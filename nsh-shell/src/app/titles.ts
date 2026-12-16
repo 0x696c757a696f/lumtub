@@ -1,17 +1,23 @@
 // Titles in lists translated (Translate titles in lists): each title on
 // screen is handed to the Rust queue, which asks for it once it stays and
 // says when its translation came; only that title's views change.
-import { cleanup, effect, type Signal, signal } from "nsh";
-import { Titles } from "lumtub-native";
-import { chineseAsOne, neverTranslate, titleTranslation, translationConfig } from "./preferences";
-import { immersiveTarget } from "./translation";
+import {cleanup, effect, type Signal, signal} from 'nsh';
+import {Titles} from 'lumtub-native';
+import {
+  chineseAsOne,
+  neverTranslate,
+  titleTranslation,
+  translationConfig,
+} from './preferences';
+import {immersiveTarget} from './translation';
 
 const TAKE_EVERY = 300;
-const shown = new Map<string, { views: number; translation: Signal<string> }>();
+const shown = new Map<string, {views: number; translation: Signal<string>}>();
 let timer: ReturnType<typeof setInterval> | undefined;
 
 function take(): void {
-  for (const text of Titles.take()) shown.get(text)?.translation.set(Titles.lookup(text));
+  for (const text of Titles.take())
+    shown.get(text)?.translation.set(Titles.lookup(text));
   if (Titles.waiting() === 0 && timer !== undefined) {
     clearInterval(timer);
     timer = undefined;
@@ -19,7 +25,8 @@ function take(): void {
 }
 
 function follow(): void {
-  if (timer === undefined && Titles.waiting() > 0) timer = setInterval(take, TAKE_EVERY);
+  if (timer === undefined && Titles.waiting() > 0)
+    timer = setInterval(take, TAKE_EVERY);
 }
 
 /** Hands the queue the service, target and languages left alone of
@@ -28,9 +35,21 @@ export function followTitleSettings(): void {
   effect(() => {
     const target = immersiveTarget();
     const kept = neverTranslate();
-    const setup = [target, chineseAsOne(), JSON.stringify(translationConfig()), ...kept].join("|");
-    Titles.configure(titleTranslation() !== "off", target, kept, chineseAsOne(), setup);
-    for (const [text, title] of shown) title.translation.set(Titles.lookup(text));
+    const setup = [
+      target,
+      chineseAsOne(),
+      JSON.stringify(translationConfig()),
+      ...kept,
+    ].join('|');
+    Titles.configure(
+      titleTranslation() !== 'off',
+      target,
+      kept,
+      chineseAsOne(),
+      setup,
+    );
+    for (const [text, title] of shown)
+      title.translation.set(Titles.lookup(text));
     follow();
   });
 }
@@ -38,12 +57,12 @@ export function followTitleSettings(): void {
 /** The translation of [text] to show while it is on screen; empty while
  * there is none. Call while a view is made. */
 export function translatedTitle(text: () => string): () => string {
-  const value = signal("");
+  const value = signal('');
   effect(() => {
     const title = text();
     let entry = shown.get(title);
     if (!entry) {
-      entry = { views: 0, translation: signal(Titles.lookup(title)) };
+      entry = {views: 0, translation: signal(Titles.lookup(title))};
       shown.set(title, entry);
     }
     entry.views++;

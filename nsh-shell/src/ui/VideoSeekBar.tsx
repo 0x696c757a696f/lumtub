@@ -1,6 +1,6 @@
-import { Image, View } from "nsh";
-import { Slider } from "nsh/base";
-import { moving } from "./tokens";
+import {Image, View} from 'nsh';
+import {Slider} from 'nsh/base';
+import {moving} from './tokens';
 
 /** The inset of the slider's rail in its track, in points: half its thumb. */
 const INSET = 7;
@@ -19,23 +19,43 @@ export function VideoSeekBar(props: {
   heat?: string;
   onSeek: (seconds: number) => void;
 }) {
-  const share = (value: number) => (props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0);
+  const share = (value: number) =>
+    props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0;
   return (
-    <View class="group" style={{ height: 20, justifyContent: "center" }}>
+    <View class="group" style={{height: 20, justifyContent: 'center'}}>
       <If when={props.heat}>
-        {(svg) => (
+        {svg => (
           <Image
             src={`data:image/svg+xml;utf8,${encodeURIComponent(svg())}`}
             accessible={false}
-            style={{ position: "absolute", left: INSET, right: INSET, bottom: 13, height: 16, objectFit: "fill", pointerEvents: "none" }}
+            style={{
+              position: 'absolute',
+              left: INSET,
+              right: INSET,
+              bottom: 13,
+              height: 16,
+              objectFit: 'fill',
+              pointerEvents: 'none',
+            }}
           />
         )}
       </If>
       <View
         accessible={false}
-        style={{ position: "absolute", left: INSET, right: INSET, height: 4, borderRadius: 2, overflow: "hidden", pointerEvents: "none" }}
+        style={{
+          position: 'absolute',
+          left: INSET,
+          right: INSET,
+          height: 4,
+          borderRadius: 2,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+        }}
       >
-        <View class="bg-white/45" style={{ width: `${share(props.buffered) * 100}%`, height: "100%" }} />
+        <View
+          class="bg-white/45"
+          style={{width: `${share(props.buffered) * 100}%`, height: '100%'}}
+        />
       </View>
       <Slider
         accessibilityLabel={props.label}
@@ -44,18 +64,39 @@ export function VideoSeekBar(props: {
         max={Math.max(props.length, 1)}
         step={1}
         disabled={props.length <= 0}
-        onChangeEnd={(e) => props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)}
-        style={{ height: 20 }}
+        onChangeEnd={e =>
+          props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)
+        }
+        style={{height: 20}}
         trackClass="h-5 justify-center px-[7px]"
-        indicatorClass={`h-1 rounded-full bg-white/25 group-hover:h-1.5 ${moving("transition-all")}`}
+        indicatorClass={`h-1 rounded-full bg-white/25 group-hover:h-1.5 ${moving('transition-all')}`}
         rangeClass="rounded-full bg-primary"
-        thumbClass={`w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-white ${moving("transition-transform")}`}
+        thumbClass={`w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-white ${moving('transition-transform')}`}
       />
-      <View accessible={false} style={{ position: "absolute", left: INSET, right: INSET, top: 7, height: 6, pointerEvents: "none" }}>
+      <View
+        accessible={false}
+        style={{
+          position: 'absolute',
+          left: INSET,
+          right: INSET,
+          top: 7,
+          height: 6,
+          pointerEvents: 'none',
+        }}
+      >
         {(props.marks ?? [])
-          .filter((m) => m > 0 && m < props.length)
-          .map((m) => (
-            <View class="bg-black/80" style={{ position: "absolute", left: `${share(m) * 100}%`, marginLeft: -1, width: 2, height: "100%" }} />
+          .filter(m => m > 0 && m < props.length)
+          .map(m => (
+            <View
+              class="bg-black/80"
+              style={{
+                position: 'absolute',
+                left: `${share(m) * 100}%`,
+                marginLeft: -1,
+                width: 2,
+                height: '100%',
+              }}
+            />
           ))}
       </View>
     </View>

@@ -1,54 +1,68 @@
-import { effect, Image, List, signal, Text, View } from "nsh";
-import { AlertDialog, Progress } from "nsh/base";
-import { Downloads, type DownloadItem, type DownloadList, type VideoSummary } from "lumtub-native";
-import { tr } from "../app/l10n";
-import { say } from "../app/say";
-import { clock } from "../app/clock";
-import { formatBytes } from "../app/local-data";
-import { Button, Icon, MENU_ITEM, Notice, space, type } from "../ui";
+import {effect, Image, List, signal, Text, View} from 'nsh';
+import {AlertDialog, Progress} from 'nsh/base';
+import {
+  Downloads,
+  type DownloadItem,
+  type DownloadList,
+  type VideoSummary,
+} from 'lumtub-native';
+import {tr} from '../app/l10n';
+import {say} from '../app/say';
+import {clock} from '../app/clock';
+import {formatBytes} from '../app/local-data';
+import {Button, Notice, space, type} from '../ui';
 
 /** How often the list is read while the page is open, in milliseconds. */
 const REFRESH = 1000;
 /** The qualities offered, as the Flutter app's `DownloadQuality`. */
 export const QUALITIES = [
-  { value: "best", label: "Best quality" },
-  { value: "p1080", label: "1080p" },
-  { value: "p720", label: "720p" },
-  { value: "audio", label: "Audio only (m4a)" },
+  {value: 'best', label: 'Best quality'},
+  {value: 'p1080', label: '1080p'},
+  {value: 'p720', label: '720p'},
+  {value: 'audio', label: 'Audio only (m4a)'},
 ] as const;
 
-
 function qualityLabel(value: string): string {
-  return tr(QUALITIES.find((q) => q.value === value)?.label ?? "Best quality");
+  return tr(QUALITIES.find(q => q.value === value)?.label ?? 'Best quality');
 }
 
 /** The status line of a download (lib/ui/pages/downloads_page.dart `_status`). */
 function status(item: DownloadItem): string {
   switch (item.status) {
-    case "queued":
-      return tr("Waiting");
-    case "downloading": {
+    case 'queued':
+      return tr('Waiting');
+    case 'downloading': {
       if (item.live) {
-        if (item.saving) return tr("Saving the recording…");
-        return [tr("Recording"), formatBytes(item.downloaded), item.speed != null ? `${formatBytes(Math.round(item.speed))}/s` : ""].filter((p) => p).join(" · ");
+        if (item.saving) return tr('Saving the recording…');
+        return [
+          tr('Recording'),
+          formatBytes(item.downloaded),
+          item.speed != null ? `${formatBytes(Math.round(item.speed))}/s` : '',
+        ]
+          .filter(p => p)
+          .join(' · ');
       }
-      const fraction = item.total ? Math.min(1, item.downloaded / item.total) : null;
+      const fraction = item.total
+        ? Math.min(1, item.downloaded / item.total)
+        : null;
       const parts = [
-        fraction != null ? `${(fraction * 100).toFixed(1)}%` : "",
-        item.total ? `${formatBytes(item.downloaded)} / ${formatBytes(item.total)}` : "",
-        item.speed != null ? `${formatBytes(Math.round(item.speed))}/s` : "",
-        item.eta != null ? tr("{0} left", clock(item.eta)) : "",
-      ].filter((p) => p);
-      return parts.length ? parts.join(" · ") : tr("Downloading…");
+        fraction != null ? `${(fraction * 100).toFixed(1)}%` : '',
+        item.total
+          ? `${formatBytes(item.downloaded)} / ${formatBytes(item.total)}`
+          : '',
+        item.speed != null ? `${formatBytes(Math.round(item.speed))}/s` : '',
+        item.eta != null ? tr('{0} left', clock(item.eta)) : '',
+      ].filter(p => p);
+      return parts.length ? parts.join(' · ') : tr('Downloading…');
     }
-    case "paused":
-      return tr("Paused");
-    case "done":
-      return `${tr("Completed")} · ${qualityLabel(item.quality)}`;
-    case "failed":
-      return tr("Download failed: {0}", item.error ?? "");
+    case 'paused':
+      return tr('Paused');
+    case 'done':
+      return `${tr('Completed')} · ${qualityLabel(item.quality)}`;
+    case 'failed':
+      return tr('Download failed: {0}', item.error ?? '');
     default:
-      return tr("Canceled");
+      return tr('Canceled');
   }
 }
 
@@ -57,14 +71,18 @@ function status(item: DownloadItem): string {
 export function recordLive(video: VideoSummary): boolean {
   const localMs = Date.now() - new Date().getTimezoneOffset() * 60_000;
   const added = Downloads.record(video.id, video.title, video.channel, localMs);
-  say(added ? tr("Recording the live stream; stop it in Downloads") : tr("Already in the download list"));
+  say(
+    added
+      ? tr('Recording the live stream; stop it in Downloads')
+      : tr('Already in the download list'),
+  );
   return added;
 }
 
 /** Adds [video] at [quality]; the Downloads page shows how it goes. */
 export function download(video: VideoSummary, quality: string): boolean {
   const added = Downloads.add(video.id, video.title, video.channel, quality);
-  say(added ? tr("Added to downloads") : tr("Already in the download list"));
+  say(added ? tr('Added to downloads') : tr('Already in the download list'));
   return added;
 }
 
@@ -82,107 +100,215 @@ export function DownloadsPage() {
   };
   const drop = async (item: DownloadItem) => {
     const answer = await AlertDialog.show({
-      title: tr("Delete this download?"),
-      description: tr("Remove it from the list only, or also delete the video file on disk."),
+      title: tr('Delete this download?'),
+      description: tr(
+        'Remove it from the list only, or also delete the video file on disk.',
+      ),
       actions: [
-        { id: "cancel", label: tr("Cancel"), role: "cancel" },
-        { id: "list", label: tr("Remove from list only") },
-        { id: "files", label: tr("Delete the files too"), role: "destructive" },
+        {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
+        {id: 'list', label: tr('Remove from list only')},
+        {id: 'files', label: tr('Delete the files too'), role: 'destructive'},
       ],
       closeOnEscape: true,
     });
-    if (answer.action === "list" || answer.action === "files") {
-      Downloads.remove(item.id, answer.action === "files");
+    if (answer.action === 'list' || answer.action === 'files') {
+      Downloads.remove(item.id, answer.action === 'files');
       list.set(Downloads.list());
     }
   };
   const header = (
-    <View style={{ paddingTop: space.lg, paddingBottom: space.lg, gap: space.xs }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700" }}>
-            {tr("Downloads")}
+    <View
+      style={{paddingTop: space.lg, paddingBottom: space.lg, gap: space.xs}}
+    >
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
+        <View style={{flex: 1, gap: 2}}>
+          <Text
+            role="header"
+            class="text-foreground font-display"
+            style={{fontSize: type.heading, fontWeight: '700'}}
+          >
+            {tr('Downloads')}
           </Text>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-            {tr("{0} videos · up to {1} at a time", list().items.length, list().concurrent)}
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {tr(
+              '{0} videos · up to {1} at a time',
+              list().items.length,
+              list().concurrent,
+            )}
           </Text>
         </View>
-        <Button label={tr("Open folder")} icon="folderOpen" variant="ghost" onPress={() => Downloads.reveal(null)} />
+        <Button
+          label={tr('Open folder')}
+          icon="folderOpen"
+          variant="ghost"
+          onPress={() => Downloads.reveal(null)}
+        />
       </View>
-      <Text class="text-muted-foreground select-text" style={{ fontSize: type.caption }}>
-        {tr("Saved in: {0}", list().directory)}
+      <Text
+        class="text-muted-foreground select-text"
+        style={{fontSize: type.caption}}
+      >
+        {tr('Saved in: {0}', list().directory)}
       </Text>
     </View>
   );
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{flex: 1}}>
       <List
         each={list().items}
-        keyExtractor={(item) => item.id}
+        keyExtractor={item => item.id}
         header={header}
         footer={
           <If when={list().items.length === 0}>
-            <Notice icon="arrowCircleDown" title={tr("No downloads yet")} />
+            <Notice icon="arrowCircleDown" title={tr('No downloads yet')} />
           </If>
         }
-        style={{ flex: 1 }}
+        style={{flex: 1}}
         contentClass="px-6 pb-6"
       >
-        {(item) => <DownloadRow item={item()} onAct={act} onDelete={(i) => void drop(i)} />}
+        {item => (
+          <DownloadRow item={item()} onAct={act} onDelete={i => void drop(i)} />
+        )}
       </List>
     </View>
   );
 }
 
-function DownloadRow(props: { item: DownloadItem; onAct: (id: string, action: string) => void; onDelete: (item: DownloadItem) => void }) {
-  const fraction = () => (props.item.total ? Math.min(100, (props.item.downloaded / props.item.total) * 100) : 0);
-  const active = () => props.item.status === "queued" || props.item.status === "downloading";
+function DownloadRow(props: {
+  item: DownloadItem;
+  onAct: (id: string, action: string) => void;
+  onDelete: (item: DownloadItem) => void;
+}) {
+  const fraction = () =>
+    props.item.total
+      ? Math.min(100, (props.item.downloaded / props.item.total) * 100)
+      : 0;
+  const active = () =>
+    props.item.status === 'queued' || props.item.status === 'downloading';
   return (
-    <View class="border-b border-border" style={{ flexDirection: "row", gap: space.md, paddingVertical: space.md, alignItems: "center" }}>
-      <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: 160, height: 90, overflow: "hidden" }}>
-        <Image src={props.item.thumbnail} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+    <View
+      class="border-b border-border"
+      style={{
+        flexDirection: 'row',
+        gap: space.md,
+        paddingVertical: space.md,
+        alignItems: 'center',
+      }}
+    >
+      <View
+        class="bg-muted rounded-(--radius-thumbnail)"
+        style={{width: 160, height: 90, overflow: 'hidden'}}
+      >
+        <Image
+          src={props.item.thumbnail}
+          accessible={false}
+          style={{width: '100%', height: '100%', objectFit: 'cover'}}
+        />
       </View>
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600", numberOfLines: 2 }}>
+      <View style={{flex: 1, gap: space.xs}}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: type.body, fontWeight: '600', numberOfLines: 2}}
+        >
           {props.item.title || props.item.id}
         </Text>
-        <Text class="text-muted-foreground" style={{ fontSize: type.caption, numberOfLines: 1 }}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.caption, numberOfLines: 1}}
+        >
           {props.item.channel}
         </Text>
-        <Text class={props.item.status === "failed" ? "text-destructive" : "text-muted-foreground"} style={{ fontSize: type.caption, numberOfLines: 2 }}>
+        <Text
+          class={
+            props.item.status === 'failed'
+              ? 'text-destructive'
+              : 'text-muted-foreground'
+          }
+          style={{fontSize: type.caption, numberOfLines: 2}}
+        >
           {status(props.item)}
         </Text>
         <If when={active()}>
           <Progress
             value={fraction()}
-            indeterminate={props.item.status === "queued" || !props.item.total}
+            indeterminate={props.item.status === 'queued' || !props.item.total}
             accessibilityLabel={props.item.title}
             trackClass="bg-muted rounded-full h-1"
             indicatorClass="bg-primary rounded-full h-1"
           />
         </If>
       </View>
-      <View style={{ flexDirection: "row", gap: space.xs }}>
+      <View style={{flexDirection: 'row', gap: space.xs}}>
         <If when={active() && props.item.live && !props.item.saving}>
-          <Button label={tr("Stop recording and save")} icon="stop" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "pause")} />
+          <Button
+            label={tr('Stop recording and save')}
+            icon="stop"
+            iconOnly
+            variant="ghost"
+            onPress={() => props.onAct(props.item.id, 'pause')}
+          />
         </If>
         <If when={active() && !props.item.live}>
-          <Button label={tr("Pause")} icon="pauseCircle" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "pause")} />
+          <Button
+            label={tr('Pause')}
+            icon="pauseCircle"
+            iconOnly
+            variant="ghost"
+            onPress={() => props.onAct(props.item.id, 'pause')}
+          />
         </If>
-        <If when={props.item.status === "paused" && !props.item.live}>
-          <Button label={tr("Resume")} icon="playCircle" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "resume")} />
+        <If when={props.item.status === 'paused' && !props.item.live}>
+          <Button
+            label={tr('Resume')}
+            icon="playCircle"
+            iconOnly
+            variant="ghost"
+            onPress={() => props.onAct(props.item.id, 'resume')}
+          />
         </If>
-        <If when={(active() || props.item.status === "paused") && !props.item.saving}>
-          <Button label={tr("Cancel")} icon="x" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "cancel")} />
+        <If
+          when={
+            (active() || props.item.status === 'paused') && !props.item.saving
+          }
+        >
+          <Button
+            label={tr('Cancel')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            onPress={() => props.onAct(props.item.id, 'cancel')}
+          />
         </If>
-        <If when={props.item.status === "failed" || props.item.status === "cancelled"}>
-          <Button label={tr("Retry")} icon="arrowClockwise" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "resume")} />
+        <If
+          when={
+            props.item.status === 'failed' || props.item.status === 'cancelled'
+          }
+        >
+          <Button
+            label={tr('Retry')}
+            icon="arrowClockwise"
+            iconOnly
+            variant="ghost"
+            onPress={() => props.onAct(props.item.id, 'resume')}
+          />
         </If>
-        <If when={props.item.status === "done"}>
-          <Button label={tr("Show in folder")} icon="folderOpen" iconOnly variant="ghost" onPress={() => Downloads.reveal(props.item.file ?? null)} />
+        <If when={props.item.status === 'done'}>
+          <Button
+            label={tr('Show in folder')}
+            icon="folderOpen"
+            iconOnly
+            variant="ghost"
+            onPress={() => Downloads.reveal(props.item.file ?? null)}
+          />
         </If>
         <If when={!active()}>
-          <Button label={tr("Delete")} icon="trashSimple" iconOnly variant="ghost" onPress={() => props.onDelete(props.item)} />
+          <Button
+            label={tr('Delete')}
+            icon="trashSimple"
+            iconOnly
+            variant="ghost"
+            onPress={() => props.onDelete(props.item)}
+          />
         </If>
       </View>
     </View>

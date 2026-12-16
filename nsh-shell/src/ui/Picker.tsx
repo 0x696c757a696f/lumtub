@@ -1,8 +1,8 @@
-import { Text, View } from "nsh";
-import { Select } from "nsh/base";
-import { Icon } from "./Icon";
-import type { IconName } from "./icons";
-import { control, space, type } from "./tokens";
+import {Text, View} from 'nsh';
+import {Select} from 'nsh/base';
+import {Icon} from './Icon';
+import type {IconName} from './icons';
+import {control, space, type} from './tokens';
 
 export interface PickerItem {
   value: string;
@@ -20,7 +20,8 @@ export function Picker(props: {
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
-  const title = () => props.items.find((item) => item.value === props.value)?.title ?? props.value;
+  const title = () =>
+    props.items.find(item => item.value === props.value)?.title ?? props.value;
   return (
     <Select
       accessibilityLabel={props.label}
@@ -29,17 +30,28 @@ export function Picker(props: {
       disabled={props.disabled}
       searchable
       searchPlaceholder={props.searchLabel}
-      onChange={(e) => e.value && props.onChange(e.value)}
+      onChange={e => e.value && props.onChange(e.value)}
       offset={4}
       popupClass="bg-popover border border-border rounded-(--radius-lg)"
       itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
       trigger={
         <View
           class="bg-card border border-input rounded-(--radius) hover:bg-accent disabled:opacity-50"
-          style={{ height: control.sm, minWidth: 180, flexDirection: "row", alignItems: "center", gap: space.xs, paddingLeft: space.sm, paddingRight: space.xs }}
+          style={{
+            height: control.sm,
+            minWidth: 180,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.xs,
+            paddingLeft: space.sm,
+            paddingRight: space.xs,
+          }}
         >
           <Icon name={props.icon} size={16} tone="muted-foreground" />
-          <Text class="text-foreground" style={{ flex: 1, fontSize: type.body, numberOfLines: 1 }}>
+          <Text
+            class="text-foreground"
+            style={{flex: 1, fontSize: type.body, numberOfLines: 1}}
+          >
             {title()}
           </Text>
           <Icon name="caretDown" size={16} tone="muted-foreground" />

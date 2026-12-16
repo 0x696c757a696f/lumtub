@@ -2,12 +2,12 @@
 // `WatchProgress`): seconds in and seconds long, for the last MAX_PROGRESS
 // videos. A video watched to the credits is kept as finished and starts
 // from the beginning. Written at most twice a minute, and when a video ends.
-import { signal, Storage } from "nsh";
-import { incognito, recordProgress } from "./preferences";
+import {signal, Storage} from 'nsh';
+import {incognito, recordProgress} from './preferences';
 
 /** The most videos remembered (`_maxProgress`). */
 const MAX_PROGRESS = 500;
-const KEY = "progress";
+const KEY = 'progress';
 /** How long after a change the positions are written, in milliseconds. */
 const WRITE_AFTER = 30_000;
 /** Past this share of a video it counts as watched to the end. */
@@ -39,7 +39,11 @@ export async function startProgress(): Promise<void> {
     if (!Array.isArray(kept)) return;
     const valid = kept.filter(
       (e): e is [string, [number, number]] =>
-        Array.isArray(e) && typeof e[0] === "string" && Array.isArray(e[1]) && Number.isFinite(e[1][0]) && Number.isFinite(e[1][1]),
+        Array.isArray(e) &&
+        typeof e[0] === 'string' &&
+        Array.isArray(e[1]) &&
+        Number.isFinite(e[1][0]) &&
+        Number.isFinite(e[1][1]),
     );
     progress.set(new Map(valid.slice(-MAX_PROGRESS)));
   } catch {
@@ -62,7 +66,9 @@ export function finished(id: string): boolean {
 export function resumeAt(id: string): number {
   const entry = progress().get(id);
   if (!entry || entry[1] <= 0) return 0;
-  return entry[0] >= RESUME_FROM && entry[0] / entry[1] < FINISHED ? entry[0] : 0;
+  return entry[0] >= RESUME_FROM && entry[0] / entry[1] < FINISHED
+    ? entry[0]
+    : 0;
 }
 
 let moment: [string, number] | undefined;
@@ -87,7 +93,10 @@ export function record(id: string, position: number, duration: number): void {
   const next = new Map(progress());
   next.delete(id);
   const finished = position / duration >= FINISHED;
-  next.set(id, [Math.round(finished ? duration : position), Math.round(duration)]);
+  next.set(id, [
+    Math.round(finished ? duration : position),
+    Math.round(duration),
+  ]);
   for (const oldest of next.keys()) {
     if (next.size <= MAX_PROGRESS) break;
     next.delete(oldest);

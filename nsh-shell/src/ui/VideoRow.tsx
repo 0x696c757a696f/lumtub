@@ -1,15 +1,15 @@
-import { Image, Text, View } from "nsh";
-import { Button as BaseButton } from "nsh/base";
-import type { VideoSummary } from "lumtub-native";
-import { Button } from "./Button";
-import { space, type } from "./tokens";
-import { WithVideoMenu } from "./VideoMenu";
-import { WatchedBar } from "./WatchedBar";
-import { tr } from "../app/l10n";
-import { audience, readReason, ReasonTag, WatchedLine } from "./VideoCard";
-import { thumbnailFor, titleFor } from "../app/dearrow";
-import { translatedTitle } from "../app/titles";
-import { spokenTitle, TitleText } from "./TitleText";
+import {Image, Text, View} from 'nsh';
+import {Button as BaseButton} from 'nsh/base';
+import type {VideoSummary} from 'lumtub-native';
+import {Button} from './Button';
+import {space, type} from './tokens';
+import {WithVideoMenu} from './VideoMenu';
+import {WatchedBar} from './WatchedBar';
+import {tr} from '../app/l10n';
+import {audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
+import {thumbnailFor, titleFor} from '../app/dearrow';
+import {translatedTitle} from '../app/titles';
+import {spokenTitle, TitleText} from './TitleText';
 
 /** The width of a row's picture, in points (16:9). */
 const PICTURE = 168;
@@ -32,51 +32,125 @@ export function VideoRow(props: {
 }) {
   const translation = translatedTitle(() => titleFor(props.video));
   const why = () => readReason(props.reason);
-  const status = () => (props.video.live ? tr("Live now") : "");
+  const status = () => (props.video.live ? tr('Live now') : '');
   const details = () =>
-    [status() || (props.text ? props.video.length : ""), audience(props.video)].filter((part) => part).join(" · ");
+    [status() || (props.text ? props.video.length : ''), audience(props.video)]
+      .filter(part => part)
+      .join(' · ');
   return (
     <WithVideoMenu video={props.video}>
-      <View class="group" style={{ flexDirection: "row", alignItems: "center" }}>
+      <View class="group" style={{flexDirection: 'row', alignItems: 'center'}}>
         <BaseButton
-          accessibilityLabel={[spokenTitle(titleFor(props.video), translation()), why()?.text ?? "", props.video.channel, props.video.length, details(), props.watched ? tr("Watched {0}", props.watched) : ""]
-            .filter((part) => part)
-            .join(", ")}
+          accessibilityLabel={[
+            spokenTitle(titleFor(props.video), translation()),
+            why()?.text ?? '',
+            props.video.channel,
+            props.video.length,
+            details(),
+            props.watched ? tr('Watched {0}', props.watched) : '',
+          ]
+            .filter(part => part)
+            .join(', ')}
           onPress={() => props.onOpen(props.video)}
           class="rounded-(--radius-lg) hover:bg-accent active:bg-accent/80 focus-visible:ring-2 focus-visible:ring-ring"
-          style={{ flex: 1, flexDirection: "row", gap: space.md, padding: space.sm, alignItems: "flex-start" }}
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            gap: space.md,
+            padding: space.sm,
+            alignItems: 'flex-start',
+          }}
         >
           <If when={!props.text}>
-            <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: PICTURE, height: (PICTURE * 9) / 16, overflow: "hidden" }}>
-              <Image src={thumbnailFor(props.video)} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <View
+              class="bg-muted rounded-(--radius-thumbnail)"
+              style={{
+                width: PICTURE,
+                height: (PICTURE * 9) / 16,
+                overflow: 'hidden',
+              }}
+            >
+              <Image
+                src={thumbnailFor(props.video)}
+                accessible={false}
+                style={{width: '100%', height: '100%', objectFit: 'cover'}}
+              />
               <If when={!props.video.live && props.video.length}>
-                <Text class="text-white rounded-sm" style={{ position: "absolute", right: 4, bottom: 4, paddingHorizontal: 4, fontSize: 11, backgroundColor: "rgba(0, 0, 0, 0.75)" }}>
+                <Text
+                  class="text-white rounded-sm"
+                  style={{
+                    position: 'absolute',
+                    right: 4,
+                    bottom: 4,
+                    paddingHorizontal: 4,
+                    fontSize: 11,
+                    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                  }}
+                >
                   {props.video.length}
                 </Text>
               </If>
               <WatchedBar id={props.video.id} />
             </View>
           </If>
-          <View style={{ flex: 1, gap: space.xs, paddingTop: 2 }}>
-            <TitleText text={titleFor(props.video)} translation={translation()} lines={props.text ? 1 : 2} look={{ fontSize: type.title, fontWeight: "600" }} />
+          <View style={{flex: 1, gap: space.xs, paddingTop: 2}}>
+            <TitleText
+              text={titleFor(props.video)}
+              translation={translation()}
+              lines={props.text ? 1 : 2}
+              look={{fontSize: type.title, fontWeight: '600'}}
+            />
             <If when={!props.text && props.video.channel}>
-              <Text class="text-muted-foreground" style={{ fontSize: type.body, numberOfLines: 1 }}>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.body, numberOfLines: 1}}
+              >
                 {props.video.channel}
               </Text>
             </If>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-              <If when={why()}>{(reason) => <ReasonTag label={reason().label} />}</If>
-              <Text class={props.video.live ? "text-primary" : "text-muted-foreground"} style={{ flexShrink: 1, fontSize: type.caption, numberOfLines: 1 }}>
-                {props.text ? [props.video.channel, details()].filter((part) => part).join(" · ") : details()}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.xs,
+              }}
+            >
+              <If when={why()}>
+                {reason => <ReasonTag label={reason().label} />}
+              </If>
+              <Text
+                class={
+                  props.video.live ? 'text-primary' : 'text-muted-foreground'
+                }
+                style={{
+                  flexShrink: 1,
+                  fontSize: type.caption,
+                  numberOfLines: 1,
+                }}
+              >
+                {props.text
+                  ? [props.video.channel, details()]
+                      .filter(part => part)
+                      .join(' · ')
+                  : details()}
               </Text>
             </View>
-            <If when={props.watched}>{(when) => <WatchedLine when={when()} />}</If>
+            <If when={props.watched}>
+              {when => <WatchedLine when={when()} />}
+            </If>
           </View>
         </BaseButton>
         <If when={props.onRemove}>
-          {(remove) => (
+          {remove => (
             <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-              <Button label={props.removeLabel ?? tr("Remove")} icon="x" iconOnly variant="ghost" size="sm" onPress={() => remove()(props.video)} />
+              <Button
+                label={props.removeLabel ?? tr('Remove')}
+                icon="x"
+                iconOnly
+                variant="ghost"
+                size="sm"
+                onPress={() => remove()(props.video)}
+              />
             </View>
           )}
         </If>

@@ -1,17 +1,111 @@
-import { appInfo, cleanup, openUrl, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
-import { AlertDialog, Button as BaseButton, Input } from "nsh/base";
-import { Application } from "nsh/desktop";
-import { AudioOutput, type AudioDevice, type BlockEntry, type BlockGroup, BlockLists, Downloads, LocalFiles, Formats, type FormatStatus, Diagnostics, GraphicsCard, Network, type NetworkCheck, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
-import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
-import { allowedEntries, blockChoices, blockedChannels, blockedKeywords, blockGroups, blockListVersion, blockStateMedia, filterFollowed, hideMembers, hideShorts, hideWatched, MIN_LENGTHS, minLength, updateBlockLists, useEntries, useFilterFollowed, useFilterSwitch, useGroup, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
-import { forgetAll, history } from "../app/history";
-import { forgetAllProgress } from "../app/progress";
-import { exportBackup, importBackup } from "../app/backup";
-import { checkComponents, componentsSaid, componentStatus, rollBackYtDlp } from "../app/components";
-import { cacheUsage, clearCache, clearLocalData, LOCAL_DATA, type LocalData, resetSettings } from "../app/local-data";
-import { forgetSearches } from "../app/searches";
-import { language, languageChoice, languages, tr, trMessage, useLanguage } from "../app/l10n";
-import { clearNotInterested, notInterested } from "../app/not-interested";
+import {
+  appInfo,
+  cleanup,
+  openUrl,
+  type Signal,
+  platform,
+  Clipboard,
+  effect,
+  Image,
+  token,
+  type JSX,
+  type KeyEvent,
+  keymap,
+  reduceMotion,
+  Scroll,
+  signal,
+  Text,
+  untracked,
+  View,
+  type ViewRef,
+} from 'nsh';
+import {AlertDialog, Button as BaseButton, Input} from 'nsh/base';
+import {Application} from 'nsh/desktop';
+import {
+  AudioOutput,
+  type AudioDevice,
+  type BlockEntry,
+  type BlockGroup,
+  BlockLists,
+  Downloads,
+  LocalFiles,
+  Formats,
+  type FormatStatus,
+  Diagnostics,
+  GraphicsCard,
+  Network,
+  type NetworkCheck,
+  Playback,
+  type RelayList,
+  Relays,
+  Shortcuts,
+  Languages,
+  PlayerTuning,
+  type Rejected,
+  Skins,
+  WarmLight,
+} from 'lumtub-native';
+import {
+  EYE_CARE,
+  type EyeCare,
+  font,
+  fontChoices,
+  skin,
+  sunLabel,
+  useFont,
+  useWarm,
+  warmChoice,
+} from '../app/appearance';
+import {
+  allowedEntries,
+  blockChoices,
+  blockedChannels,
+  blockedKeywords,
+  blockGroups,
+  blockListVersion,
+  blockStateMedia,
+  filterFollowed,
+  hideMembers,
+  hideShorts,
+  hideWatched,
+  MIN_LENGTHS,
+  minLength,
+  updateBlockLists,
+  useEntries,
+  useFilterFollowed,
+  useFilterSwitch,
+  useGroup,
+  useHideShorts,
+  useHideWatched,
+  useMinLength,
+} from '../app/filters';
+import {forgetAll, history} from '../app/history';
+import {forgetAllProgress} from '../app/progress';
+import {exportBackup, importBackup} from '../app/backup';
+import {
+  checkComponents,
+  componentsSaid,
+  componentStatus,
+  rollBackYtDlp,
+} from '../app/components';
+import {
+  cacheUsage,
+  clearCache,
+  clearLocalData,
+  LOCAL_DATA,
+  type LocalData,
+  resetSettings,
+} from '../app/local-data';
+import {forgetSearches} from '../app/searches';
+import {
+  language,
+  languageChoice,
+  languages,
+  tr,
+  trMessage,
+  useLanguage,
+} from '../app/l10n';
+import {clearNotInterested, notInterested} from '../app/not-interested';
 import {
   DEFAULT_SUBTITLE_LOOK,
   FEED_INTERVALS,
@@ -203,18 +297,34 @@ import {
   useRelayFallback,
   signInWhenBlocked,
   useSignInWhenBlocked,
-} from "../app/preferences";
-import { Button, compact, Modal, Icon, type IconName, minCardWidth, OnOff, Picker, rowHeight, SearchField, space, Tick, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
-import { BlockedChannelList, KeywordEditor } from "./filters";
-import { exportFollows, importFollows } from "./follow-import";
-import { AccountSettings } from "./account-settings";
-import { LaterPage } from "./later";
-import { navigate } from "../app/nav";
-import { forgetChannels } from "../app/channel-playback";
-import { forgetBrandings } from "../app/dearrow";
-import { feedLoading, refreshFeed } from "../app/feed";
-import { follows } from "../app/follows";
-import { keysOf, recordingKey, shortcutKeys } from "../app/shortcuts";
+} from '../app/preferences';
+import {
+  Button,
+  compact,
+  Modal,
+  Icon,
+  type IconName,
+  minCardWidth,
+  OnOff,
+  Picker,
+  rowHeight,
+  SearchField,
+  space,
+  Tick,
+  type,
+  VIDEO_LAYOUTS,
+  videoLayout,
+} from '../ui';
+import {BlockedChannelList, KeywordEditor} from './filters';
+import {exportFollows, importFollows} from './follow-import';
+import {AccountSettings} from './account-settings';
+import {LaterPage} from './later';
+import {navigate} from '../app/nav';
+import {forgetChannels} from '../app/channel-playback';
+import {forgetBrandings} from '../app/dearrow';
+import {feedLoading, refreshFeed} from '../app/feed';
+import {follows} from '../app/follows';
+import {keysOf, recordingKey, shortcutKeys} from '../app/shortcuts';
 import {
   CARD_WIDTHS,
   hideMenuBar,
@@ -251,33 +361,138 @@ import {
   NAVIGATION_STYLES,
   navigationStyle,
   useNavigationStyle,
-} from "../app/looks";
-import { APP_ICONS, appIcon, appIconImage, useAppIcon } from "../app/app-icon";
-import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
-import { learningEntries } from "./learning-settings";
-import { SyncRow } from "./learning-sync";
-import { translationEntries } from "./translation-settings";
+} from '../app/looks';
+import {APP_ICONS, appIcon, appIconImage, useAppIcon} from '../app/app-icon';
+import {
+  glassBlur,
+  glassClarity,
+  glassOn,
+  glassState,
+  glassWhole,
+  useGlass,
+} from '../app/glass';
+import {learningEntries} from './learning-settings';
+import {SyncRow} from './learning-sync';
+import {translationEntries} from './translation-settings';
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
-const CATEGORIES: { id: string; title: string; subtitle: string; icon: IconName }[] = [
-  { id: "play", title: "Playback settings", subtitle: "Speed, autoplay, play order, mini player, fullscreen, lights off", icon: "playCircle" },
-  { id: "quality", title: "Quality & decoding", subtitle: "Default quality, video formats, hardware decoding, playback test", icon: "highDefinition" },
-  { id: "sound", title: "Sound", subtitle: "Audio quality, output device, volume, normalization, skipping silence", icon: "speakerHigh" },
-  { id: "picture", title: "Picture", subtitle: "Scaling, debanding, frame interpolation, video sync, mpv options", icon: "image" },
-  { id: "subtitles", title: "Subtitles & translation", subtitle: "Subtitle languages and style, translation and AI", icon: "subtitles" },
-  { id: "learning", title: "Learning", subtitle: "Learning pack, dictionaries, pausing after each line, blurred translation", icon: "graduationCap" },
-  { id: "controls", title: "Controls & shortcuts", subtitle: "Player controls, progress bar, keyboard and mouse", icon: "keyboard" },
-  { id: "network", title: "Network", subtitle: "Proxy, encrypted DNS, certificates, playback source, buffering", icon: "globe" },
-  { id: "recommend", title: "Home & recommendations", subtitle: "For you, Continue watching, Not interested, focus mode", icon: "compass" },
-  { id: "filters", title: "Filters & blocking", subtitle: "Blocked channels, block lists, Shorts, AI videos, keywords, length", icon: "funnel" },
-  { id: "subscriptions", title: "Subscription settings", subtitle: "Subscription feed refresh and filtering", icon: "stackSimple" },
-  { id: "enhance", title: "YouTube extras", subtitle: "SponsorBlock, dislikes, DeArrow", icon: "puzzlePiece" },
-  { id: "privacy", title: "Privacy settings", subtitle: "Incognito mode, watch history, playback progress, connected servers", icon: "shieldWarning" },
-  { id: "style", title: "Appearance", subtitle: "Language, theme, skins, fonts, warm light, layout, tray", icon: "cards" },
-  { id: "storage", title: "Storage & updates", subtitle: "Components, updates, cache, download and data locations, backup", icon: "hardDrive" },
-  { id: "account", title: "YouTube account", subtitle: "Browser sign-in, Google sign-in, syncing subscriptions and playlists", icon: "userCircle" },
-  { id: "about", title: "About", subtitle: "Version, logs, diagnostics, open-source licenses", icon: "info" },
+const CATEGORIES: {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: IconName;
+}[] = [
+  {
+    id: 'play',
+    title: 'Playback settings',
+    subtitle:
+      'Speed, autoplay, play order, mini player, fullscreen, lights off',
+    icon: 'playCircle',
+  },
+  {
+    id: 'quality',
+    title: 'Quality & decoding',
+    subtitle:
+      'Default quality, video formats, hardware decoding, playback test',
+    icon: 'highDefinition',
+  },
+  {
+    id: 'sound',
+    title: 'Sound',
+    subtitle:
+      'Audio quality, output device, volume, normalization, skipping silence',
+    icon: 'speakerHigh',
+  },
+  {
+    id: 'picture',
+    title: 'Picture',
+    subtitle:
+      'Scaling, debanding, frame interpolation, video sync, mpv options',
+    icon: 'image',
+  },
+  {
+    id: 'subtitles',
+    title: 'Subtitles & translation',
+    subtitle: 'Subtitle languages and style, translation and AI',
+    icon: 'subtitles',
+  },
+  {
+    id: 'learning',
+    title: 'Learning',
+    subtitle:
+      'Learning pack, dictionaries, pausing after each line, blurred translation',
+    icon: 'graduationCap',
+  },
+  {
+    id: 'controls',
+    title: 'Controls & shortcuts',
+    subtitle: 'Player controls, progress bar, keyboard and mouse',
+    icon: 'keyboard',
+  },
+  {
+    id: 'network',
+    title: 'Network',
+    subtitle: 'Proxy, encrypted DNS, certificates, playback source, buffering',
+    icon: 'globe',
+  },
+  {
+    id: 'recommend',
+    title: 'Home & recommendations',
+    subtitle: 'For you, Continue watching, Not interested, focus mode',
+    icon: 'compass',
+  },
+  {
+    id: 'filters',
+    title: 'Filters & blocking',
+    subtitle:
+      'Blocked channels, block lists, Shorts, AI videos, keywords, length',
+    icon: 'funnel',
+  },
+  {
+    id: 'subscriptions',
+    title: 'Subscription settings',
+    subtitle: 'Subscription feed refresh and filtering',
+    icon: 'stackSimple',
+  },
+  {
+    id: 'enhance',
+    title: 'YouTube extras',
+    subtitle: 'SponsorBlock, dislikes, DeArrow',
+    icon: 'puzzlePiece',
+  },
+  {
+    id: 'privacy',
+    title: 'Privacy settings',
+    subtitle:
+      'Incognito mode, watch history, playback progress, connected servers',
+    icon: 'shieldWarning',
+  },
+  {
+    id: 'style',
+    title: 'Appearance',
+    subtitle: 'Language, theme, skins, fonts, warm light, layout, tray',
+    icon: 'cards',
+  },
+  {
+    id: 'storage',
+    title: 'Storage & updates',
+    subtitle: 'Components, updates, cache, download and data locations, backup',
+    icon: 'hardDrive',
+  },
+  {
+    id: 'account',
+    title: 'YouTube account',
+    subtitle:
+      'Browser sign-in, Google sign-in, syncing subscriptions and playlists',
+    icon: 'userCircle',
+  },
+  {
+    id: 'about',
+    title: 'About',
+    subtitle: 'Version, logs, diagnostics, open-source licenses',
+    icon: 'info',
+  },
 ];
 
 /** At least this wide, the groups and the chosen group's settings sit
@@ -301,57 +516,74 @@ export interface Entry {
 export function GlassRows() {
   const note = () =>
     !glassOn()
-      ? tr("The desktop shows through the frame round the pages, as through Windows 7 glass, in the colors of any skin.")
+      ? tr(
+          'The desktop shows through the frame round the pages, as through Windows 7 glass, in the colors of any skin.',
+        )
       : !glassState().shown
-        ? tr("This desktop cannot show what is behind a window: it needs a compositor.")
+        ? tr(
+            'This desktop cannot show what is behind a window: it needs a compositor.',
+          )
         : glassBlur() && !glassState().blurred
-          ? tr("This desktop cannot blur what is behind; the window is only see-through.")
-          : tr("The desktop shows through the window.");
+          ? tr(
+              'This desktop cannot blur what is behind; the window is only see-through.',
+            )
+          : tr('The desktop shows through the window.');
   return (
     <View>
-      <SwitchRow icon="browsers" title={tr("See the desktop through the window")} subtitle={note()} checked={glassOn()} onChange={(on) => useGlass({ on })} />
+      <SwitchRow
+        icon="browsers"
+        title={tr('See the desktop through the window')}
+        subtitle={note()}
+        checked={glassOn()}
+        onChange={on => useGlass({on})}
+      />
       <If when={glassOn()}>
-        <SettingRow icon="drop" title={tr("Transparency")}>
+        <SettingRow icon="drop" title={tr('Transparency')}>
           <Picker
-            label={tr("Transparency")}
-            searchLabel={tr("Search")}
+            label={tr('Transparency')}
+            searchLabel={tr('Search')}
             icon="drop"
-            items={Array.from({ length: 11 }, (_, i) => ({ value: String(i * 10), title: `${i * 10}%` }))}
+            items={Array.from({length: 11}, (_, i) => ({
+              value: String(i * 10),
+              title: `${i * 10}%`,
+            }))}
             value={String(Math.round(glassClarity() * 10) * 10)}
-            onChange={(v) => useGlass({ clarity: Number(v) / 100 })}
+            onChange={v => useGlass({clarity: Number(v) / 100})}
           />
         </SettingRow>
-        <SettingRow icon="frameCorners" title={tr("Where it is see-through")}>
+        <SettingRow icon="frameCorners" title={tr('Where it is see-through')}>
           <Picker
-            label={tr("Where it is see-through")}
-            searchLabel={tr("Search")}
+            label={tr('Where it is see-through')}
+            searchLabel={tr('Search')}
             icon="frameCorners"
             items={[
-              { value: "frame", title: tr("Frame only") },
-              { value: "whole", title: tr("Whole window") },
+              {value: 'frame', title: tr('Frame only')},
+              {value: 'whole', title: tr('Whole window')},
             ]}
-            value={glassWhole() ? "whole" : "frame"}
-            onChange={(v) => useGlass({ whole: v === "whole" })}
+            value={glassWhole() ? 'whole' : 'frame'}
+            onChange={v => useGlass({whole: v === 'whole'})}
           />
         </SettingRow>
         <SwitchRow
           icon="sparkle"
-          title={tr("Blur what is behind")}
-          subtitle={tr("Frosted like Windows 7; where the desktop cannot blur, the window is only see-through.")}
+          title={tr('Blur what is behind')}
+          subtitle={tr(
+            'Frosted like Windows 7; where the desktop cannot blur, the window is only see-through.',
+          )}
           checked={glassBlur()}
-          onChange={(blur) => useGlass({ blur })}
+          onChange={blur => useGlass({blur})}
         />
       </If>
     </View>
   );
 }
 
-export function SettingsPage(props: { category?: string }) {
+export function SettingsPage(props: {category?: string}) {
   const width = signal(0);
-  const chosen = signal("style");
+  const chosen = signal('style');
   /** In a narrow window, the group opened, or none for the list. */
   const opened = signal<string | null>(null);
-  const query = signal("");
+  const query = signal('');
   const wide = () => width() >= WIDE;
   const searching = () => query().trim().length > 0;
 
@@ -361,14 +593,19 @@ export function SettingsPage(props: { category?: string }) {
     for (const c of CATEGORIES) {
       const whole = tr(c.title).toLowerCase().includes(q);
       for (const e of entries(c.id)) {
-        if (whole || e.title.toLowerCase().includes(q) || (e.words ?? "").toLowerCase().includes(q)) rows.push(e);
+        if (
+          whole ||
+          e.title.toLowerCase().includes(q) ||
+          (e.words ?? '').toLowerCase().includes(q)
+        )
+          rows.push(e);
       }
     }
     return rows;
   };
 
   const choose = (id: string) => {
-    query.set("");
+    query.set('');
     chosen.set(id);
     if (!wide()) opened.set(id);
   };
@@ -379,17 +616,32 @@ export function SettingsPage(props: { category?: string }) {
   });
 
   const list = () => (
-    <Scroll style={{ flex: 1 }} contentStyle={{ paddingBottom: space.xl }}>
-      <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md }}>
-        <SearchField value={query()} placeholder={tr("Search settings")} onChange={(v) => query.set(v)} onSubmit={() => {}} />
+    <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.xl}}>
+      <View
+        style={{
+          paddingHorizontal: space.lg,
+          paddingTop: space.sm,
+          paddingBottom: space.md,
+        }}
+      >
+        <SearchField
+          value={query()}
+          placeholder={tr('Search settings')}
+          onChange={v => query.set(v)}
+          onSubmit={() => {}}
+        />
       </View>
       <If when={!searching() || wide()}>
-        <View role="tablist" accessibilityLabel={tr("Settings")}>
+        <View role="tablist" accessibilityLabel={tr('Settings')}>
           <Each of={CATEGORIES}>
-            {(c) => (
+            {c => (
               <CategoryTile
                 title={tr(c().title)}
-                subtitle={c().id === "account" || c().id === "about" ? "" : tr(c().subtitle)}
+                subtitle={
+                  c().id === 'account' || c().id === 'about'
+                    ? ''
+                    : tr(c().subtitle)
+                }
                 icon={c().icon}
                 selected={wide() && !searching() && chosen() === c().id}
                 onPress={() => choose(c().id)}
@@ -406,12 +658,15 @@ export function SettingsPage(props: { category?: string }) {
 
   const group = (id: string) => {
     const rows = entries(id);
-    const category = CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
+    const category = CATEGORIES.find(c => c.id === id) ?? CATEGORIES[0];
     return (
-      <Scroll style={{ flex: 1 }} contentStyle={{ paddingVertical: space.sm, paddingBottom: space.xl }}>
+      <Scroll
+        style={{flex: 1}}
+        contentStyle={{paddingVertical: space.sm, paddingBottom: space.xl}}
+      >
         <Rows entries={rows} />
-        <If when={id !== "account"}>
-          <View style={{ padding: space.lg }}>
+        <If when={id !== 'account'}>
+          <View style={{padding: space.lg}}>
             <LaterPage title={tr(category.title)} icon={category.icon} />
           </View>
         </If>
@@ -420,14 +675,20 @@ export function SettingsPage(props: { category?: string }) {
   };
 
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => width.set(e.bounds.size.width)}>
+    <View style={{flex: 1}} onLayout={e => width.set(e.bounds.size.width)}>
       <If when={wide()}>
-        <View style={{ flex: 1, flexDirection: "row" }}>
-          <View style={{ flex: 4 }}>{list()}</View>
-          <View class="bg-border" style={{ width: 1 }} />
-          <View style={{ flex: 6 }}>
+        <View style={{flex: 1, flexDirection: 'row'}}>
+          <View style={{flex: 4}}>{list()}</View>
+          <View class="bg-border" style={{width: 1}} />
+          <View style={{flex: 6}}>
             <If when={searching()}>
-              <Scroll style={{ flex: 1 }} contentStyle={{ paddingVertical: space.sm, paddingBottom: space.xl }}>
+              <Scroll
+                style={{flex: 1}}
+                contentStyle={{
+                  paddingVertical: space.sm,
+                  paddingBottom: space.xl,
+                }}
+              >
                 <Rows entries={matching()} />
               </Scroll>
             </If>
@@ -438,14 +699,31 @@ export function SettingsPage(props: { category?: string }) {
       <If when={!wide()}>
         <If when={opened() === null}>{list()}</If>
         <If when={opened() !== null}>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.sm }}>
-              <Button label={tr("Back")} icon="arrowLeft" iconOnly variant="ghost" onPress={() => opened.set(null)} />
-              <Text role="header" class="text-foreground" style={{ fontSize: type.title, fontWeight: "600" }}>
-                {tr(CATEGORIES.find((c) => c.id === opened())?.title ?? "")}
+          <View style={{flex: 1}}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm,
+                padding: space.sm,
+              }}
+            >
+              <Button
+                label={tr('Back')}
+                icon="arrowLeft"
+                iconOnly
+                variant="ghost"
+                onPress={() => opened.set(null)}
+              />
+              <Text
+                role="header"
+                class="text-foreground"
+                style={{fontSize: type.title, fontWeight: '600'}}
+              >
+                {tr(CATEGORIES.find(c => c.id === opened())?.title ?? '')}
               </Text>
             </View>
-            {group(opened() ?? "style")}
+            {group(opened() ?? 'style')}
           </View>
         </If>
       </If>
@@ -454,23 +732,39 @@ export function SettingsPage(props: { category?: string }) {
 }
 
 /** A group in the list: its icon, name and what it holds (a `ListTile`). */
-function CategoryTile(props: { title: string; subtitle: string; icon: IconName; selected: boolean; onPress: () => void }) {
+function CategoryTile(props: {
+  title: string;
+  subtitle: string;
+  icon: IconName;
+  selected: boolean;
+  onPress: () => void;
+}) {
   return (
     <BaseButton
       role="tab"
       selected={props.selected}
       accessibilityLabel={props.title}
       onPress={props.onPress}
-      class={`focus-visible:ring-2 focus-visible:ring-ring ${props.selected ? "bg-accent" : "hover:bg-accent"}`}
-      style={{ flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.sm, minHeight: 56 }}
+      class={`focus-visible:ring-2 focus-visible:ring-ring ${props.selected ? 'bg-accent' : 'hover:bg-accent'}`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.lg,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
+        minHeight: 56,
+      }}
     >
       <Icon name={props.icon} size={24} tone="foreground" />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "500" }}>
+      <View style={{flex: 1, gap: 2}}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: type.title, fontWeight: '500'}}
+        >
           {props.title}
         </Text>
         <If when={props.subtitle.length > 0}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
             {props.subtitle}
           </Text>
         </If>
@@ -479,17 +773,17 @@ function CategoryTile(props: { title: string; subtitle: string; icon: IconName; 
   );
 }
 
-function Rows(props: { entries: Entry[] }) {
+function Rows(props: {entries: Entry[]}) {
   return (
     <View>
       <If when={props.entries.length === 0}>
-        <View style={{ padding: space.xl, alignItems: "center" }}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.body }}>
-            {tr("No matching settings")}
+        <View style={{padding: space.xl, alignItems: 'center'}}>
+          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+            {tr('No matching settings')}
           </Text>
         </View>
       </If>
-      <Each of={props.entries}>{(e) => e().row()}</Each>
+      <Each of={props.entries}>{e => e().row()}</Each>
     </View>
   );
 }
@@ -497,28 +791,56 @@ function Rows(props: { entries: Entry[] }) {
 /** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
  * icon, name and current value or help, and its control at the right;
  * with [onPress], the whole row is a button. */
-const CODEC_NAMES: Record<string, string> = { av1: "AV1", vp9: "VP9", h264: "H.264", vp8: "VP8" };
+const CODEC_NAMES: Record<string, string> = {
+  av1: 'AV1',
+  vp9: 'VP9',
+  h264: 'H.264',
+  vp8: 'VP8',
+};
 
 /** The rule the formats follow now (`FormatPolicy.summary`). */
 function formatRule(status: FormatStatus): string {
-  const strategyName = tr(STRATEGIES.find((s) => s.id === status.strategy)?.name ?? "");
-  const order = status.strategy === "quality" ? tr("best resolution and frame rate first") : status.order.map((c) => CODEC_NAMES[c] ?? c).join(" › ");
-  const rule = tr("Current rule: {0}, codec order {1}", strategyName, order || tr("None"));
-  return status.disabled.length === 0 ? rule : rule + tr(", disabled: {0}", status.disabled.map((c) => CODEC_NAMES[c] ?? c).join(", "));
+  const strategyName = tr(
+    STRATEGIES.find(s => s.id === status.strategy)?.name ?? '',
+  );
+  const order =
+    status.strategy === 'quality'
+      ? tr('best resolution and frame rate first')
+      : status.order.map(c => CODEC_NAMES[c] ?? c).join(' › ');
+  const rule = tr(
+    'Current rule: {0}, codec order {1}',
+    strategyName,
+    order || tr('None'),
+  );
+  return status.disabled.length === 0
+    ? rule
+    : rule +
+        tr(
+          ', disabled: {0}',
+          status.disabled.map(c => CODEC_NAMES[c] ?? c).join(', '),
+        );
 }
 
 /** How this device decodes AV1 and what automatic playback does about it. */
 function av1Note(status: FormatStatus): string {
-  if (status.disabled.includes("av1")) return tr("AV1 is disabled");
-  if (status.av1 > 0) return tr("Hardware decoding. Smart auto prefers AV1: the same picture in less data");
-  if (hwdec() === "no" || status.adapter) return tr("Software decoding. Smart auto avoids AV1, which costs much power on the CPU");
-  return tr("Not verified yet. Smart auto prefers other codecs until an AV1 video has played in hardware");
+  if (status.disabled.includes('av1')) return tr('AV1 is disabled');
+  if (status.av1 > 0)
+    return tr(
+      'Hardware decoding. Smart auto prefers AV1: the same picture in less data',
+    );
+  if (hwdec() === 'no' || status.adapter)
+    return tr(
+      'Software decoding. Smart auto avoids AV1, which costs much power on the CPU',
+    );
+  return tr(
+    'Not verified yet. Smart auto prefers other codecs until an AV1 video has played in hardware',
+  );
 }
 
 const GRAPHICS_CARDS = [
-  { id: "system", name: "As Windows decides (default)" },
-  { id: "low-power", name: "Power saving (integrated graphics)" },
-  { id: "high-performance", name: "High performance (dedicated graphics)" },
+  {id: 'system', name: 'As Windows decides (default)'},
+  {id: 'low-power', name: 'Power saving (integrated graphics)'},
+  {id: 'high-performance', name: 'High performance (dedicated graphics)'},
 ] as const;
 
 /** 显卡: the card used from the next start, with a restart offered. */
@@ -528,38 +850,47 @@ function GraphicsCardRow() {
     if (id === chosen() || !GraphicsCard.set(id)) return;
     chosen.set(id);
     const answer = await AlertDialog.show({
-      title: tr("Graphics card"),
-      description: tr("Lumtub uses the new graphics card after a restart. Restart now?"),
+      title: tr('Graphics card'),
+      description: tr(
+        'Lumtub uses the new graphics card after a restart. Restart now?',
+      ),
       actions: [
-        { id: "cancel", label: tr("Cancel"), role: "cancel" },
-        { id: "restart", label: tr("Restart now") },
+        {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
+        {id: 'restart', label: tr('Restart now')},
       ],
       closeOnEscape: true,
     });
-    if (answer.action === "restart") Application.restart();
+    if (answer.action === 'restart') Application.restart();
   };
   return (
-    <SettingRow icon="monitorPlay" title={tr("Graphics card")}>
-      <Picker label={tr("Graphics card")} searchLabel={tr("Search")} icon="monitorPlay" items={GRAPHICS_CARDS.map((g) => ({ value: g.id, title: tr(g.name) }))} value={chosen()} onChange={(v) => void pick(v)} />
+    <SettingRow icon="monitorPlay" title={tr('Graphics card')}>
+      <Picker
+        label={tr('Graphics card')}
+        searchLabel={tr('Search')}
+        icon="monitorPlay"
+        items={GRAPHICS_CARDS.map(g => ({value: g.id, title: tr(g.name)}))}
+        value={chosen()}
+        onChange={v => void pick(v)}
+      />
     </SettingRow>
   );
 }
 
 /** What each option shown means and when a change takes effect. */
 const MPV_OPTIONS: Record<string, [string, string]> = {
-  hwdec: ["Hardware decoding method", "Next segment"],
-  scale: ["Video scaling algorithm", "Immediately"],
-  deband: ["Debanding", "Immediately"],
-  interpolation: ["Frame interpolation", "Next segment"],
-  "vd-lavc-dr": ["Decode directly to video memory", "Next segment"],
-  "video-sync": ["Video sync", "Immediately"],
-  autosync: ["Auto sync", "Immediately"],
-  af: ["Audio filter", "Immediately"],
-  "cache-secs": ["Cache read-ahead time", "Immediately"],
-  "demuxer-max-bytes": ["Cache memory limit", "Immediately"],
-  "volume-max": ["Max volume", "Immediately"],
-  cache: ["Network cache mode", "Immediately"],
-  "audio-device": ["Audio output device", "Immediately"],
+  hwdec: ['Hardware decoding method', 'Next segment'],
+  scale: ['Video scaling algorithm', 'Immediately'],
+  deband: ['Debanding', 'Immediately'],
+  interpolation: ['Frame interpolation', 'Next segment'],
+  'vd-lavc-dr': ['Decode directly to video memory', 'Next segment'],
+  'video-sync': ['Video sync', 'Immediately'],
+  autosync: ['Auto sync', 'Immediately'],
+  af: ['Audio filter', 'Immediately'],
+  'cache-secs': ['Cache read-ahead time', 'Immediately'],
+  'demuxer-max-bytes': ['Cache memory limit', 'Immediately'],
+  'volume-max': ['Max volume', 'Immediately'],
+  cache: ['Network cache mode', 'Immediately'],
+  'audio-device': ['Audio output device', 'Immediately'],
 };
 
 /** 高级 libmpv 选项: the options handed to libmpv, and a way back to the
@@ -567,36 +898,81 @@ const MPV_OPTIONS: Record<string, [string, string]> = {
 function AdvancedOptions() {
   const open = signal(false);
   const options = signal(Playback.options());
-  const shown = () => options().filter((o) => o.custom || o.name in MPV_OPTIONS);
+  const shown = () => options().filter(o => o.custom || o.name in MPV_OPTIONS);
   return (
     <View>
-      <SettingRow icon="slidersHorizontal" title={tr("Advanced libmpv options")} subtitle={tr("See the options passed to libmpv, or restore defaults")} onPress={() => (options.set(Playback.options()), open.set(!open()))}>
-        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      <SettingRow
+        icon="slidersHorizontal"
+        title={tr('Advanced libmpv options')}
+        subtitle={tr('See the options passed to libmpv, or restore defaults')}
+        onPress={() => (options.set(Playback.options()), open.set(!open()))}
+      >
+        <Icon
+          name={open() ? 'caretUp' : 'caretDown'}
+          size={16}
+          tone="muted-foreground"
+        />
       </SettingRow>
       <If when={open()}>
-        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm }}>
+        <View
+          style={{
+            paddingHorizontal: space.lg,
+            paddingBottom: space.md,
+            gap: space.sm,
+          }}
+        >
           <Each of={shown()}>
-            {(o) => {
-              const [what, when] = o().custom ? ["Custom options", "Immediately or next video"] : MPV_OPTIONS[o().name];
+            {o => {
+              const [what, when] = o().custom
+                ? ['Custom options', 'Immediately or next video']
+                : MPV_OPTIONS[o().name];
               return (
-                <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text class="text-foreground" style={{ fontSize: type.caption, fontFamily: "monospace" }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: space.md,
+                    alignItems: 'center',
+                  }}
+                >
+                  <View style={{flex: 1, gap: 2}}>
+                    <Text
+                      class="text-foreground"
+                      style={{fontSize: type.caption, fontFamily: 'monospace'}}
+                    >
                       {o().name}
                     </Text>
-                    <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-                      {tr("{0} · takes effect {1}", tr(what), tr(when))}
+                    <Text
+                      class="text-muted-foreground"
+                      style={{fontSize: type.caption}}
+                    >
+                      {tr('{0} · takes effect {1}', tr(what), tr(when))}
                     </Text>
                   </View>
-                  <Text class="text-primary select-text" style={{ fontSize: type.caption, fontFamily: "monospace", numberOfLines: 2, maxWidth: 260 }}>
-                    {o().value === "" ? tr("(None)") : o().value}
+                  <Text
+                    class="text-primary select-text"
+                    style={{
+                      fontSize: type.caption,
+                      fontFamily: 'monospace',
+                      numberOfLines: 2,
+                      maxWidth: 260,
+                    }}
+                  >
+                    {o().value === '' ? tr('(None)') : o().value}
                   </Text>
                 </View>
               );
             }}
           </Each>
-          <View style={{ flexDirection: "row" }}>
-            <Button label={tr("Restore all player defaults")} icon="arrowCounterClockwise" variant="secondary" onPress={() => (restorePlayerDefaults(), options.set(Playback.options()))} />
+          <View style={{flexDirection: 'row'}}>
+            <Button
+              label={tr('Restore all player defaults')}
+              icon="arrowCounterClockwise"
+              variant="secondary"
+              onPress={() => (
+                restorePlayerDefaults(),
+                options.set(Playback.options())
+              )}
+            />
           </View>
         </View>
       </If>
@@ -608,28 +984,67 @@ function AdvancedOptions() {
 function DecodingStatus() {
   const open = signal(false);
   const status = formatStatus;
-  const label = (height: number) => (status().adapter === null ? tr("Not verified yet") : height > 0 ? status().decoder : tr("Software decoding verified"));
+  const label = (height: number) =>
+    status().adapter === null
+      ? tr('Not verified yet')
+      : height > 0
+        ? status().decoder
+        : tr('Software decoding verified');
   return (
     <View>
-      <SettingRow icon="gauge" title={tr("Decoding status")} subtitle={status().adapter ?? tr("Not detected or unreadable")} onPress={() => (formatStatus.set(Formats.status()), open.set(!open()))}>
-        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      <SettingRow
+        icon="gauge"
+        title={tr('Decoding status')}
+        subtitle={status().adapter ?? tr('Not detected or unreadable')}
+        onPress={() => (formatStatus.set(Formats.status()), open.set(!open()))}
+      >
+        <Icon
+          name={open() ? 'caretUp' : 'caretDown'}
+          size={16}
+          tone="muted-foreground"
+        />
       </SettingRow>
       <If when={open()}>
-        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.xs }}>
-          <Each of={[["H.264", status().h264], ["VP9", status().vp9], ["AV1", status().av1]] as const}>
-            {(row) => (
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text class="text-foreground" style={{ fontSize: type.caption }}>
-                  {tr("{0} hardware decoding", row()[0])}
+        <View
+          style={{
+            paddingHorizontal: space.lg,
+            paddingBottom: space.md,
+            gap: space.xs,
+          }}
+        >
+          <Each
+            of={
+              [
+                ['H.264', status().h264],
+                ['VP9', status().vp9],
+                ['AV1', status().av1],
+              ] as const
+            }
+          >
+            {row => (
+              <View
+                style={{flexDirection: 'row', justifyContent: 'space-between'}}
+              >
+                <Text class="text-foreground" style={{fontSize: type.caption}}>
+                  {tr('{0} hardware decoding', row()[0])}
                 </Text>
-                <Text class={status().adapter !== null && row()[1] > 0 ? "text-primary" : "text-muted-foreground"} style={{ fontSize: type.caption }}>
+                <Text
+                  class={
+                    status().adapter !== null && row()[1] > 0
+                      ? 'text-primary'
+                      : 'text-muted-foreground'
+                  }
+                  style={{fontSize: type.caption}}
+                >
                   {label(row()[1])}
                 </Text>
               </View>
             )}
           </Each>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-            {tr("The status updates only after a video in that format has played.")}
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {tr(
+              'The status updates only after a video in that format has played.',
+            )}
           </Text>
         </View>
       </If>
@@ -640,36 +1055,68 @@ function DecodingStatus() {
 /** Piped servers / Invidious instances (lib/ui/pages/relay_servers_page.dart):
  * the fastest server automatically or one, each server's last speed, and
  * the public list downloaded again. */
-function RelayServers(props: { kind: "piped" | "invidious"; open: Signal<boolean> }) {
-  const piped = props.kind === "piped";
+function RelayServers(props: {
+  kind: 'piped' | 'invidious';
+  open: Signal<boolean>;
+}) {
+  const piped = props.kind === 'piped';
   const list = signal<RelayList>(Relays.servers(props.kind));
-  const busy = signal("");
-  const typed = signal("");
+  const busy = signal('');
+  const typed = signal('');
   const run = async (label: string, update: boolean) => {
-    if (busy() !== "") return;
+    if (busy() !== '') return;
     busy.set(label);
     try {
       list.set(await Relays.measure(props.kind, update));
     } finally {
-      busy.set("");
+      busy.set('');
     }
   };
-  const custom = () => (playbackSource() === `${props.kind}Custom` ? (piped ? pipedServer() : invidiousServer()) : "");
+  const custom = () =>
+    playbackSource() === `${props.kind}Custom`
+      ? piped
+        ? pipedServer()
+        : invidiousServer()
+      : '';
   const automatic = () => playbackSource() === `${props.kind}Auto`;
   const toggle = () => {
     props.open.set(!props.open());
-    if (props.open() && !list().servers.some((server) => server.tried)) void run(tr("Testing speed…"), false);
+    if (props.open() && !list().servers.some(server => server.tried))
+      void run(tr('Testing speed…'), false);
   };
   const typedServer = () => Relays.normalize(typed());
   const updated = () => {
     const at = list().updated;
-    if (at == null) return "";
+    if (at == null) return '';
     const day = new Date(at);
-    return tr(" · list updated {0}/{1} at {2}", day.getMonth() + 1, day.getDate(), `${String(day.getHours()).padStart(2, "0")}:${String(day.getMinutes()).padStart(2, "0")}`);
+    return tr(
+      ' · list updated {0}/{1} at {2}',
+      day.getMonth() + 1,
+      day.getDate(),
+      `${String(day.getHours()).padStart(2, '0')}:${String(day.getMinutes()).padStart(2, '0')}`,
+    );
   };
-  const title = piped ? tr("Piped servers") : tr("Invidious instance");
-  const option = (selected: boolean, label: string, onPress: () => void, note?: string, timing?: JSX.Element) => (
-    <SettingRow icon="circle" leading={<Icon name={selected ? "radioButton" : "circle"} size={20} tone={selected ? "primary" : "muted-foreground"} />} title={label} subtitle={note} onPress={onPress}>
+  const title = piped ? tr('Piped servers') : tr('Invidious instance');
+  const option = (
+    selected: boolean,
+    label: string,
+    onPress: () => void,
+    note?: string,
+    timing?: JSX.Element,
+  ) => (
+    <SettingRow
+      icon="circle"
+      leading={
+        <Icon
+          name={selected ? 'radioButton' : 'circle'}
+          size={20}
+          tone={selected ? 'primary' : 'muted-foreground'}
+        />
+      }
+      title={label}
+      subtitle={note}
+      onPress={onPress}
+    >
       {timing}
     </SettingRow>
   );
@@ -679,66 +1126,169 @@ function RelayServers(props: { kind: "piped" | "invidious"; open: Signal<boolean
         icon="gauge"
         title={title}
         subtitle={
-          custom() !== ""
-            ? tr("Current: {0}", custom())
+          custom() !== ''
+            ? tr('Current: {0}', custom())
             : piped
-              ? tr("Current: automatically picks the fastest server. You can run a speed test or choose manually; the list updates daily")
-              : tr("Current: automatically selects the fastest instance. You can run speed tests or choose manually; the list updates daily.")
+              ? tr(
+                  'Current: automatically picks the fastest server. You can run a speed test or choose manually; the list updates daily',
+                )
+              : tr(
+                  'Current: automatically selects the fastest instance. You can run speed tests or choose manually; the list updates daily.',
+                )
         }
         onPress={toggle}
       >
-        <Icon name={props.open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+        <Icon
+          name={props.open() ? 'caretUp' : 'caretDown'}
+          size={16}
+          tone="muted-foreground"
+        />
       </SettingRow>
       <If when={props.open()}>
-        <View style={{ paddingLeft: space.xl, paddingBottom: space.md, gap: space.xs }}>
-          <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg }}>
-            <Button label={tr("Speed test")} icon="gauge" onPress={() => void run(tr("Testing speed…"), false)} />
-            <Button label={tr("Update list")} icon="arrowsClockwise" onPress={() => void run(tr("Updating list and testing speed…"), true)} />
+        <View
+          style={{
+            paddingLeft: space.xl,
+            paddingBottom: space.md,
+            gap: space.xs,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: space.sm,
+              paddingHorizontal: space.lg,
+            }}
+          >
+            <Button
+              label={tr('Speed test')}
+              icon="gauge"
+              onPress={() => void run(tr('Testing speed…'), false)}
+            />
+            <Button
+              label={tr('Update list')}
+              icon="arrowsClockwise"
+              onPress={() =>
+                void run(tr('Updating list and testing speed…'), true)
+              }
+            />
           </View>
-          {option(automatic(), tr("Pick the fastest server automatically"), () => useRelay(props.kind), tr("Retest speed every 3 hours and switch to the next server on failure"))}
-          <If when={custom() !== "" && !list().servers.some((server) => server.address === custom())}>
-            {option(true, custom(), () => undefined, tr("Manually entered address"))}
+          {option(
+            automatic(),
+            tr('Pick the fastest server automatically'),
+            () => useRelay(props.kind),
+            tr(
+              'Retest speed every 3 hours and switch to the next server on failure',
+            ),
+          )}
+          <If
+            when={
+              custom() !== '' &&
+              !list().servers.some(server => server.address === custom())
+            }
+          >
+            {option(
+              true,
+              custom(),
+              () => undefined,
+              tr('Manually entered address'),
+            )}
           </If>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+              paddingHorizontal: space.lg,
+            }}
+          >
             <Input
               value={typed()}
-              placeholder={piped ? tr("e.g. https://pipedapi.kavin.rocks") : tr("For example https://yewtu.be")}
-              accessibilityLabel={tr("Enter address manually…")}
-              onChange={(e) => typed.set(e.value)}
-              onSubmit={() => useRelay(props.kind, typed()) && typed.set("")}
+              placeholder={
+                piped
+                  ? tr('e.g. https://pipedapi.kavin.rocks')
+                  : tr('For example https://yewtu.be')
+              }
+              accessibilityLabel={tr('Enter address manually…')}
+              onChange={e => typed.set(e.value)}
+              onSubmit={() => useRelay(props.kind, typed()) && typed.set('')}
               class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-              style={{ width: 280, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+              style={{
+                width: 280,
+                height: 32,
+                paddingHorizontal: space.sm,
+                fontSize: type.body,
+              }}
             />
-            <Button label={tr("Save")} onPress={() => useRelay(props.kind, typed()) && typed.set("")} />
+            <Button
+              label={tr('Save')}
+              onPress={() => useRelay(props.kind, typed()) && typed.set('')}
+            />
           </View>
-          <If when={typed().trim() !== ""}>
-            <Text class={typedServer() == null ? "text-destructive" : "text-muted-foreground"} style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
-              {typedServer() == null ? (piped ? tr("Enter the Piped API address (https://…)") : tr("Enter the Invidious instance address (https://…)")) : tr("Will use {0}", typedServer() ?? "")}
+          <If when={typed().trim() !== ''}>
+            <Text
+              class={
+                typedServer() == null
+                  ? 'text-destructive'
+                  : 'text-muted-foreground'
+              }
+              style={{fontSize: type.caption, paddingHorizontal: space.lg}}
+            >
+              {typedServer() == null
+                ? piped
+                  ? tr('Enter the Piped API address (https://…)')
+                  : tr('Enter the Invidious instance address (https://…)')
+                : tr('Will use {0}', typedServer() ?? '')}
             </Text>
           </If>
-          <Text class="text-primary" style={{ fontSize: type.caption, paddingTop: space.sm, paddingHorizontal: space.lg }}>
-            {`${busy() || tr("{0} in all, {1} reachable", list().servers.length, list().servers.filter((server) => server.ms != null).length)}${updated()}`}
+          <Text
+            class="text-primary"
+            style={{
+              fontSize: type.caption,
+              paddingTop: space.sm,
+              paddingHorizontal: space.lg,
+            }}
+          >
+            {`${busy() || tr('{0} in all, {1} reachable', list().servers.length, list().servers.filter(server => server.ms != null).length)}${updated()}`}
           </Text>
-          <Each of={list().servers} key={(server: RelayServerRow) => server.address}>
-            {(server) =>
+          <Each
+            of={list().servers}
+            key={(server: RelayServerRow) => server.address}
+          >
+            {server =>
               option(
                 server().address === custom(),
                 server().host,
                 () => useRelay(props.kind, server().address),
                 server().address,
-                <Text class={server().ms == null ? (server().tried ? "text-destructive" : "text-muted-foreground") : "text-foreground"} style={{ fontSize: type.caption }}>
-                  {server().ms == null ? (server().tried ? tr("Couldn't connect") : tr("Not tested")) : `${server().ms} ms`}
+                <Text
+                  class={
+                    server().ms == null
+                      ? server().tried
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
+                      : 'text-foreground'
+                  }
+                  style={{fontSize: type.caption}}
+                >
+                  {server().ms == null
+                    ? server().tried
+                      ? tr("Couldn't connect")
+                      : tr('Not tested')
+                    : `${server().ms} ms`}
                 </Text>,
               )
             }
           </Each>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption, paddingHorizontal: space.lg}}
+          >
             {piped
               ? tr(
                   "The list updates daily from the official Piped docs (public-instances) and piped-instances.kavin.rocks. Speed tests only hit each server's /healthcheck; connecting doesn't guarantee playback. YouTube often blocks public servers, in which case Lumtub falls back to connecting to YouTube directly.",
                 )
               : tr(
-                  "The list is updated daily from api.invidious.io and keeps only https instances with the API enabled. Speed tests have the instance resolve a public short video; an instance counts as connectable only if it resolves. YouTube often blocks public instances, so on failure it automatically switches to direct YouTube connection.",
+                  'The list is updated daily from api.invidious.io and keeps only https instances with the API enabled. Speed tests have the instance resolve a public short video; an instance counts as connectable only if it resolves. YouTube often blocks public instances, so on failure it automatically switches to direct YouTube connection.',
                 )}
           </Text>
         </View>
@@ -747,7 +1297,7 @@ function RelayServers(props: { kind: "piped" | "invidious"; open: Signal<boolean
   );
 }
 
-type RelayServerRow = RelayList["servers"][number];
+type RelayServerRow = RelayList['servers'][number];
 
 /** Whether each network's server list is open; 播放来源 opens one. */
 const pipedOpen = signal(false);
@@ -755,27 +1305,43 @@ const invidiousOpen = signal(false);
 
 /** 播放来源 (`playbackSource`): a named-server choice opens that
  * network's list when no server is named yet. */
-function PlaybackSourceRow(props: { open: (kind: "piped" | "invidious") => void }) {
-  const name = () => tr(PLAYBACK_SOURCES.find((s) => s.id === playbackSource())?.name ?? "");
-  const named = () => (playbackSource() === "pipedCustom" ? ` ${pipedServer()}` : playbackSource() === "invidiousCustom" ? ` ${invidiousServer()}` : "");
+function PlaybackSourceRow(props: {
+  open: (kind: 'piped' | 'invidious') => void;
+}) {
+  const name = () =>
+    tr(PLAYBACK_SOURCES.find(s => s.id === playbackSource())?.name ?? '');
+  const named = () =>
+    playbackSource() === 'pipedCustom'
+      ? ` ${pipedServer()}`
+      : playbackSource() === 'invidiousCustom'
+        ? ` ${invidiousServer()}`
+        : '';
   const choose = (id: string) => {
-    const kind = id.startsWith("piped") ? "piped" : "invidious";
-    if (id === "youtube") useChoice(playbackSource, PLAYBACK_SOURCES, id);
-    else if (id.endsWith("Auto")) useRelay(kind);
-    else if ((kind === "piped" ? pipedServer() : invidiousServer()) !== "") useRelay(kind, kind === "piped" ? pipedServer() : invidiousServer());
+    const kind = id.startsWith('piped') ? 'piped' : 'invidious';
+    if (id === 'youtube') useChoice(playbackSource, PLAYBACK_SOURCES, id);
+    else if (id.endsWith('Auto')) useRelay(kind);
+    else if ((kind === 'piped' ? pipedServer() : invidiousServer()) !== '')
+      useRelay(kind, kind === 'piped' ? pipedServer() : invidiousServer());
     else props.open(kind);
   };
   return (
     <SettingRow
       icon="hardDrives"
-      title={tr("Playback source")}
+      title={tr('Playback source')}
       subtitle={tr(
-        "Current: {0}{1}. Piped and Invidious servers fetch videos from YouTube for you, which avoids rate limits, but they will know which videos you watch. On failure, for livestreams, or when subtitles are on, connect directly to YouTube. When YouTube returns 429, they are tried automatically.",
+        'Current: {0}{1}. Piped and Invidious servers fetch videos from YouTube for you, which avoids rate limits, but they will know which videos you watch. On failure, for livestreams, or when subtitles are on, connect directly to YouTube. When YouTube returns 429, they are tried automatically.',
         name(),
         named(),
       )}
     >
-      <Picker label={tr("Playback source")} searchLabel={tr("Search")} icon="hardDrives" items={PLAYBACK_SOURCES.map((s) => ({ value: s.id, title: tr(s.name) }))} value={playbackSource()} onChange={choose} />
+      <Picker
+        label={tr('Playback source')}
+        searchLabel={tr('Search')}
+        icon="hardDrives"
+        items={PLAYBACK_SOURCES.map(s => ({value: s.id, title: tr(s.name)}))}
+        value={playbackSource()}
+        onChange={choose}
+      />
     </SettingRow>
   );
 }
@@ -796,48 +1362,103 @@ function NetworkCheckRow() {
       checking.set(false);
     }
   };
-  const state = (c: NetworkCheck) => (c.skipped ? "–" : c.ok ? "OK" : tr("Failed"));
+  const state = (c: NetworkCheck) =>
+    c.skipped ? '–' : c.ok ? 'OK' : tr('Failed');
   const masked = (text: string) =>
-    text.replace(/\b\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){4,7}\b/gi, (ip) => (ip.includes(".") ? ip.replace(/\.\d+$/, ".x") : `${ip.split(":").slice(0, 4).join(":")}:…`));
+    text.replace(
+      /\b\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){4,7}\b/gi,
+      ip =>
+        ip.includes('.')
+          ? ip.replace(/\.\d+$/, '.x')
+          : `${ip.split(':').slice(0, 4).join(':')}:…`,
+    );
   const report = () =>
     [
-      `Lumtub ${appInfo().version ?? ""} · ${platform.os}`,
-      "",
-      tr("Network"),
-      ...checks().map((c) => `${trMessage(c.name)}: ${state(c)}${c.ms == null ? "" : ` · ${c.ms} ms`}${c.route === "" ? "" : ` · ${trMessage(c.route)}`}${c.detail === "" ? "" : ` · ${masked(trMessage(c.detail))}`}`),
-    ].join("\n");
+      `Lumtub ${appInfo().version ?? ''} · ${platform.os}`,
+      '',
+      tr('Network'),
+      ...checks().map(
+        c =>
+          `${trMessage(c.name)}: ${state(c)}${c.ms == null ? '' : ` · ${c.ms} ms`}${c.route === '' ? '' : ` · ${trMessage(c.route)}`}${c.detail === '' ? '' : ` · ${masked(trMessage(c.detail))}`}`,
+      ),
+    ].join('\n');
   return (
     <View>
       <SettingRow
         icon="globe"
-        title={tr("Network check")}
-        subtitle={tr("Tries the YouTube API, stream extraction, video servers, subtitles and thumbnails one by one, and shows whether each went through the proxy and where it came out")}
+        title={tr('Network check')}
+        subtitle={tr(
+          'Tries the YouTube API, stream extraction, video servers, subtitles and thumbnails one by one, and shows whether each went through the proxy and where it came out',
+        )}
         onPress={() => {
           open.set(!open());
           if (open() && checks().length === 0) void check();
         }}
       >
-        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+        <Icon
+          name={open() ? 'caretUp' : 'caretDown'}
+          size={16}
+          tone="muted-foreground"
+        />
       </SettingRow>
       <If when={open()}>
-        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm }}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-            {tr("Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.")}
+        <View
+          style={{
+            paddingHorizontal: space.lg,
+            paddingBottom: space.md,
+            gap: space.sm,
+          }}
+        >
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {tr(
+              'Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.',
+            )}
           </Text>
-          <View style={{ flexDirection: "row", gap: space.sm }}>
-            <Button label={checking() ? tr("Checking…") : tr("Check again")} disabled={checking()} onPress={() => void check()} />
-            <Button label={tr("Copy results")} icon="copy" disabled={checks().length === 0} onPress={() => void Clipboard.writeText(report())} />
+          <View style={{flexDirection: 'row', gap: space.sm}}>
+            <Button
+              label={checking() ? tr('Checking…') : tr('Check again')}
+              disabled={checking()}
+              onPress={() => void check()}
+            />
+            <Button
+              label={tr('Copy results')}
+              icon="copy"
+              disabled={checks().length === 0}
+              onPress={() => void Clipboard.writeText(report())}
+            />
           </View>
           <Each of={checks()}>
-            {(c) => (
-              <View style={{ flexDirection: "row", gap: space.md }}>
-                <Icon name={c().skipped ? "minus" : c().ok ? "checkCircle" : "warningCircle"} size={18} tone={c().skipped ? "muted-foreground" : c().ok ? "primary" : "destructive"} />
-                <View style={{ flexShrink: 1 }}>
-                  <Text class="text-foreground" style={{ fontSize: type.body }}>
-                    {`${trMessage(c().name)}${c().ms == null ? "" : `  ·  ${c().ms} ms`}`}
+            {c => (
+              <View style={{flexDirection: 'row', gap: space.md}}>
+                <Icon
+                  name={
+                    c().skipped
+                      ? 'minus'
+                      : c().ok
+                        ? 'checkCircle'
+                        : 'warningCircle'
+                  }
+                  size={18}
+                  tone={
+                    c().skipped
+                      ? 'muted-foreground'
+                      : c().ok
+                        ? 'primary'
+                        : 'destructive'
+                  }
+                />
+                <View style={{flexShrink: 1}}>
+                  <Text class="text-foreground" style={{fontSize: type.body}}>
+                    {`${trMessage(c().name)}${c().ms == null ? '' : `  ·  ${c().ms} ms`}`}
                   </Text>
-                  <Text class="text-muted-foreground select-text" style={{ fontSize: type.caption }}>
-                    {[c().route, c().detail].filter((t) => t !== "").map(trMessage).join("\n")}
+                  <Text
+                    class="text-muted-foreground select-text"
+                    style={{fontSize: type.caption}}
+                  >
+                    {[c().route, c().detail]
+                      .filter(t => t !== '')
+                      .map(trMessage)
+                      .join('\n')}
                   </Text>
                 </View>
               </View>
@@ -852,107 +1473,236 @@ function NetworkCheckRow() {
 /** 屏蔽争议宗教团体 / 屏蔽国家宣传媒体 (lib/ui/pages/settings_subpages.dart
  * `_openBlockList`): the switch, each list ticked or not, and a list's
  * entries ticked one by one. */
-function BlockListRows(props: { media: boolean }) {
+function BlockListRows(props: {media: boolean}) {
   const open = signal(false);
-  const shown = signal("");
+  const shown = signal('');
   const master = () => (props.media ? blockStateMedia() : blockGroups());
-  const groups = () => (blockChoices(), BlockLists.groups(props.media ? "state-media" : "religion", language()));
-  const title = props.media ? tr("Block state propaganda media") : tr("Block controversial religious groups");
-  const onCount = () => groups().filter((g) => g.on).length;
+  const groups = () => (
+    blockChoices(),
+    BlockLists.groups(props.media ? 'state-media' : 'religion', language())
+  );
+  const title = props.media
+    ? tr('Block state propaganda media')
+    : tr('Block controversial religious groups');
+  const onCount = () => groups().filter(g => g.on).length;
   const kinds = [
-    ["channel", "Channel names"],
-    ["exact", "Whole channel name"],
-    ["handle", "@handles"],
-    ["id", "Channel ids"],
+    ['channel', 'Channel names'],
+    ['exact', 'Whole channel name'],
+    ['handle', '@handles'],
+    ['id', 'Channel ids'],
   ] as const;
   const tip = (text: string) => (
-    <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg, paddingVertical: space.xs }}>
+    <Text
+      class="text-muted-foreground"
+      style={{
+        fontSize: type.caption,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.xs,
+      }}
+    >
       {text}
     </Text>
   );
   return (
     <View>
       <SettingRow
-        icon={props.media ? "megaphone" : "prohibit"}
+        icon={props.media ? 'megaphone' : 'prohibit'}
         title={title}
-        subtitle={!master() ? tr("Off") : props.media ? tr("On, blocking {0} kinds of media", onCount()) : tr("On, {0} groups blocked; a search for a channel's exact name still finds it", onCount())}
+        subtitle={
+          !master()
+            ? tr('Off')
+            : props.media
+              ? tr('On, blocking {0} kinds of media', onCount())
+              : tr(
+                  "On, {0} groups blocked; a search for a channel's exact name still finds it",
+                  onCount(),
+                )
+        }
         onPress={() => open.set(!open())}
       >
-        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+        <Icon
+          name={open() ? 'caretUp' : 'caretDown'}
+          size={16}
+          tone="muted-foreground"
+        />
       </SettingRow>
       <If when={open()}>
-        <View style={{ paddingLeft: space.xl, paddingBottom: space.md }}>
+        <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
           <SwitchRow
-            icon={props.media ? "megaphone" : "prohibit"}
+            icon={props.media ? 'megaphone' : 'prohibit'}
             title={title}
             subtitle={
               props.media
-                ? `${tr("Channels and videos of the government propaganda outlets below are hidden from recommendations, Explore, related videos and search")}. ${tr("Only the channel name counts, so videos from other channels that repost or report on them still show. Editorially independent public broadcasters such as the BBC, NHK and PBS are not included. Searching for the exact channel name (case-sensitive) still finds them.")}`
+                ? `${tr('Channels and videos of the government propaganda outlets below are hidden from recommendations, Explore, related videos and search')}. ${tr('Only the channel name counts, so videos from other channels that repost or report on them still show. Editorially independent public broadcasters such as the BBC, NHK and PBS are not included. Searching for the exact channel name (case-sensitive) still finds them.')}`
                 : `${tr("Channels and videos of the groups below are left out of recommendations, Explore, related videos and search; other channels' reports about them, and searches for their names, are not affected")}. ${tr("Searching for a channel's exact name (letter case included; not one character more or less) still finds that channel and its videos. Followed channels still show in subscriptions.")}`
             }
             checked={master()}
-            onChange={(on) => useFilterSwitch(props.media ? blockStateMedia : blockGroups, on)}
+            onChange={on =>
+              useFilterSwitch(props.media ? blockStateMedia : blockGroups, on)
+            }
           />
           {tip(
             props.media
-              ? tr("The list stays on this computer. Add any channel it misses under Privacy › Blocked channels.")
-              : tr("Tap a group to see its whole list and untick entries one by one. Only channel names, @handles and channel IDs are matched, never titles or descriptions, and the list stays on this computer. To block more, use Home & search › Title keyword filter, or Privacy › Blocked channels."),
+              ? tr(
+                  'The list stays on this computer. Add any channel it misses under Privacy › Blocked channels.',
+                )
+              : tr(
+                  'Tap a group to see its whole list and untick entries one by one. Only channel names, @handles and channel IDs are matched, never titles or descriptions, and the list stays on this computer. To block more, use Home & search › Title keyword filter, or Privacy › Blocked channels.',
+                ),
           )}
-          <Text class="text-primary" style={{ fontSize: type.caption, paddingHorizontal: space.lg, paddingTop: space.sm }}>
-            {tr("Groups to block")}
+          <Text
+            class="text-primary"
+            style={{
+              fontSize: type.caption,
+              paddingHorizontal: space.lg,
+              paddingTop: space.sm,
+            }}
+          >
+            {tr('Groups to block')}
           </Text>
           <Each of={groups()} key={(g: BlockGroup) => g.id}>
-            {(group) => {
-              const unticked = () => group().entries.filter((e) => allowedEntries().includes(e.key)).length;
+            {group => {
+              const unticked = () =>
+                group().entries.filter(e => allowedEntries().includes(e.key))
+                  .length;
               const parts = () =>
                 [
-                  tr("{0} entries", group().entries.length),
-                  ...(unticked() > 0 ? [tr("{0} unticked", unticked())] : []),
-                  ...(group().notByDefault ? [tr("Not blocked by default")] : []),
+                  tr('{0} entries', group().entries.length),
+                  ...(unticked() > 0 ? [tr('{0} unticked', unticked())] : []),
+                  ...(group().notByDefault
+                    ? [tr('Not blocked by default')]
+                    : []),
                   group()
                     .entries.slice(0, 4)
-                    .map((e) => e.forms[0] ?? "")
-                    .join(tr(", ")),
-                ].join(" · ");
+                    .map(e => e.forms[0] ?? '')
+                    .join(tr(', ')),
+                ].join(' · ');
               return (
                 <View>
-                  <View style={{ flexDirection: "row", alignItems: "center", opacity: master() ? 1 : 0.5 }}>
-                    <Tick checked={group().on} label={group().label} disabled={!master()} onChange={(on) => useGroup(group().id, on, props.media)} />
-                    <View style={{ flex: 1 }}>
-                      <SettingRow icon="caretRight" leading={<View />} title={group().label} subtitle={[...(group().note ? [tr(group().note ?? "")] : []), parts()].join("\n")} onPress={() => shown.set(shown() === group().id ? "" : group().id)}>
-                        <Icon name={shown() === group().id ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      opacity: master() ? 1 : 0.5,
+                    }}
+                  >
+                    <Tick
+                      checked={group().on}
+                      label={group().label}
+                      disabled={!master()}
+                      onChange={on => useGroup(group().id, on, props.media)}
+                    />
+                    <View style={{flex: 1}}>
+                      <SettingRow
+                        icon="caretRight"
+                        leading={<View />}
+                        title={group().label}
+                        subtitle={[
+                          ...(group().note ? [tr(group().note ?? '')] : []),
+                          parts(),
+                        ].join('\n')}
+                        onPress={() =>
+                          shown.set(shown() === group().id ? '' : group().id)
+                        }
+                      >
+                        <Icon
+                          name={
+                            shown() === group().id ? 'caretUp' : 'caretDown'
+                          }
+                          size={16}
+                          tone="muted-foreground"
+                        />
                       </SettingRow>
                     </View>
                   </View>
                   <If when={shown() === group().id}>
-                    <View style={{ paddingLeft: space.xl, paddingBottom: space.sm }}>
+                    <View
+                      style={{paddingLeft: space.xl, paddingBottom: space.sm}}
+                    >
                       <SwitchRow
                         icon="prohibit"
-                        title={tr("Block this group")}
-                        subtitle={props.media ? tr('Needs "Block state propaganda media" on') : tr('Needs "Block controversial religious groups" on')}
+                        title={tr('Block this group')}
+                        subtitle={
+                          props.media
+                            ? tr('Needs "Block state propaganda media" on')
+                            : tr(
+                                'Needs "Block controversial religious groups" on',
+                              )
+                        }
                         checked={group().on}
-                        onChange={(on) => useGroup(group().id, on, props.media)}
+                        onChange={on => useGroup(group().id, on, props.media)}
                       />
-                      <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg }}>
-                        <Button label={tr("Tick all")} onPress={() => useEntries(group().entries.map((e) => e.key), true)} />
-                        <Button label={tr("Untick all")} onPress={() => useEntries(group().entries.map((e) => e.key), false)} />
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          gap: space.sm,
+                          paddingHorizontal: space.lg,
+                        }}
+                      >
+                        <Button
+                          label={tr('Tick all')}
+                          onPress={() =>
+                            useEntries(
+                              group().entries.map(e => e.key),
+                              true,
+                            )
+                          }
+                        />
+                        <Button
+                          label={tr('Untick all')}
+                          onPress={() =>
+                            useEntries(
+                              group().entries.map(e => e.key),
+                              false,
+                            )
+                          }
+                        />
                       </View>
-                      <Each of={kinds.filter(([kind]) => group().entries.some((e) => e.kind === kind))}>
-                        {(kind) => (
+                      <Each
+                        of={kinds.filter(([kind]) =>
+                          group().entries.some(e => e.kind === kind),
+                        )}
+                      >
+                        {kind => (
                           <View>
-                            <Text class="text-primary" style={{ fontSize: type.caption, paddingHorizontal: space.lg, paddingTop: space.sm }}>
-                              {`${tr(kind()[1])} · ${group().entries.filter((e) => e.kind === kind()[0]).length}`}
+                            <Text
+                              class="text-primary"
+                              style={{
+                                fontSize: type.caption,
+                                paddingHorizontal: space.lg,
+                                paddingTop: space.sm,
+                              }}
+                            >
+                              {`${tr(kind()[1])} · ${group().entries.filter(e => e.kind === kind()[0]).length}`}
                             </Text>
-                            <Each of={group().entries.filter((e) => e.kind === kind()[0])} key={(e: BlockEntry) => e.key}>
-                              {(entry) => (
-                                <Tick checked={!allowedEntries().includes(entry().key)} label={entry().forms[0] ?? ""} disabled={!(group().on && master())} onChange={(on) => useEntries([entry().key], on)}>
-                                  <View style={{ flexShrink: 1 }}>
-                                    <Text class="text-foreground" style={{ fontSize: type.body }}>
-                                      {entry().forms[0] ?? ""}
+                            <Each
+                              of={group().entries.filter(
+                                e => e.kind === kind()[0],
+                              )}
+                              key={(e: BlockEntry) => e.key}
+                            >
+                              {entry => (
+                                <Tick
+                                  checked={
+                                    !allowedEntries().includes(entry().key)
+                                  }
+                                  label={entry().forms[0] ?? ''}
+                                  disabled={!(group().on && master())}
+                                  onChange={on => useEntries([entry().key], on)}
+                                >
+                                  <View style={{flexShrink: 1}}>
+                                    <Text
+                                      class="text-foreground"
+                                      style={{fontSize: type.body}}
+                                    >
+                                      {entry().forms[0] ?? ''}
                                     </Text>
                                     <If when={entry().forms.length > 1}>
-                                      <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-                                        {entry().forms.slice(1).join(tr(", "))}
+                                      <Text
+                                        class="text-muted-foreground"
+                                        style={{fontSize: type.caption}}
+                                      >
+                                        {entry().forms.slice(1).join(tr(', '))}
                                       </Text>
                                     </If>
                                   </View>
@@ -962,19 +1712,33 @@ function BlockListRows(props: { media: boolean }) {
                           </View>
                         )}
                       </Each>
-                      {tip(tr('"Words in titles and channel names" block wherever they appear in a title or channel name; "Channel names" only count the channel name, which must be the name or start with it; @handles and channel ids must match exactly.'))}
+                      {tip(
+                        tr(
+                          '"Words in titles and channel names" block wherever they appear in a title or channel name; "Channel names" only count the channel name, which must be the name or start with it; @handles and channel ids must match exactly.',
+                        ),
+                      )}
                     </View>
                   </If>
                 </View>
               );
             }}
           </Each>
-          {tip(tr("A channel is blocked when its name is one of these or starts with one, followed by a space or sign."))}
+          {tip(
+            tr(
+              'A channel is blocked when its name is one of these or starts with one, followed by a space or sign.',
+            ),
+          )}
           <SettingRow
             icon="arrowSquareOut"
-            title={tr("Suggest a channel or report a mistake")}
-            subtitle={tr("The lists are public on GitHub, and anyone can add to them. Every entry needs a public source")}
-            onPress={() => void openUrl("https://github.com/0x696c757a696f/lumtub/issues/new?template=block_list.yml")}
+            title={tr('Suggest a channel or report a mistake')}
+            subtitle={tr(
+              'The lists are public on GitHub, and anyone can add to them. Every entry needs a public source',
+            )}
+            onPress={() =>
+              void openUrl(
+                'https://github.com/0x696c757a696f/lumtub/issues/new?template=block_list.yml',
+              )
+            }
           />
         </View>
       </If>
@@ -986,29 +1750,59 @@ function BlockListRows(props: { media: boolean }) {
 function blockListsVersion(): string {
   const day = (seconds: number) => {
     const t = new Date(seconds * 1000);
-    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   };
-  const { version, waiting } = blockListVersion();
-  const current = version > 0 ? day(version) : "?";
-  return waiting != null ? tr("Lists of {0}; those of {1} are used after a restart", current, day(waiting)) : tr("Lists of {0}", current);
+  const {version, waiting} = blockListVersion();
+  const current = version > 0 ? day(version) : '?';
+  return waiting != null
+    ? tr(
+        'Lists of {0}; those of {1} are used after a restart',
+        current,
+        day(waiting),
+      )
+    : tr('Lists of {0}', current);
 }
 
 /** A row whose picker sets [setting] to one of [list] (`pickFromDialog`). */
-function ChoiceRow(props: { icon: IconName; title: string; list: readonly { id: string; name: string }[]; setting: Signal<string>; subtitle: (name: string) => string; disabled?: boolean }) {
-  const name = () => tr(props.list.find((item) => item.id === props.setting())?.name ?? "");
+function ChoiceRow(props: {
+  icon: IconName;
+  title: string;
+  list: readonly {id: string; name: string}[];
+  setting: Signal<string>;
+  subtitle: (name: string) => string;
+  disabled?: boolean;
+}) {
+  const name = () =>
+    tr(props.list.find(item => item.id === props.setting())?.name ?? '');
   return (
-    <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle(name())} disabled={props.disabled}>
-      <Picker label={props.title} searchLabel={tr("Search")} icon={props.icon} disabled={props.disabled} items={props.list.map((item) => ({ value: item.id, title: tr(item.name) }))} value={props.setting()} onChange={(v) => useChoice(props.setting, props.list, v)} />
+    <SettingRow
+      icon={props.icon}
+      title={props.title}
+      subtitle={props.subtitle(name())}
+      disabled={props.disabled}
+    >
+      <Picker
+        label={props.title}
+        searchLabel={tr('Search')}
+        icon={props.icon}
+        disabled={props.disabled}
+        items={props.list.map(item => ({value: item.id, title: tr(item.name)}))}
+        value={props.setting()}
+        onChange={v => useChoice(props.setting, props.list, v)}
+      />
     </SettingRow>
   );
 }
 
 /** A list of what does what, one line each (`_showHelpSheet`). */
-async function showHelp(title: string, rows: [string, string][]): Promise<void> {
+async function showHelp(
+  title: string,
+  rows: [string, string][],
+): Promise<void> {
   await AlertDialog.show({
     title,
-    description: rows.map(([what, does]) => `${what}: ${does}`).join("\n"),
-    actions: [{ id: "ok", label: tr("OK"), role: "cancel" }],
+    description: rows.map(([what, does]) => `${what}: ${does}`).join('\n'),
+    actions: [{id: 'ok', label: tr('OK'), role: 'cancel'}],
     closeOnEscape: true,
   });
 }
@@ -1017,46 +1811,80 @@ async function showHelp(title: string, rows: [string, string][]): Promise<void> 
 async function showKeyExchanges(): Promise<void> {
   const seen = Network.keyExchanges();
   await AlertDialog.show({
-    title: tr("Key exchange by site"),
+    title: tr('Key exchange by site'),
     description:
       seen.length === 0
-        ? tr("No HTTPS connection yet since Lumtub started")
-        : seen.map((site) => `${site.host}: ${site.postQuantum ? tr("{0}, post-quantum", site.group) : tr("{0}, not post-quantum", site.group)}`).join("\n"),
-    actions: [{ id: "close", label: tr("Close"), role: "cancel" }],
+        ? tr('No HTTPS connection yet since Lumtub started')
+        : seen
+            .map(
+              site =>
+                `${site.host}: ${site.postQuantum ? tr('{0}, post-quantum', site.group) : tr('{0}, not post-quantum', site.group)}`,
+            )
+            .join('\n'),
+    actions: [{id: 'close', label: tr('Close'), role: 'cancel'}],
     closeOnEscape: true,
   });
 }
 
 /** What the mouse does over the video (`playerMouseHelp`). */
 function mouseHelp(): [string, string][] {
-  const name = (list: readonly { id: string; name: string }[], id: string) => tr(list.find((item) => item.id === id)?.name ?? "");
+  const name = (list: readonly {id: string; name: string}[], id: string) =>
+    tr(list.find(item => item.id === id)?.name ?? '');
   return [
-    [tr("Click the video"), tr("Play or pause")],
-    [tr("Scroll wheel over the video"), name(WHEEL_GESTURES, wheelGesture())],
-    [tr("Ctrl + wheel"), tr("Slow down or speed up playback")],
-    [tr("Right click on the video"), name(RIGHT_CLICKS, rightClick())],
-    [tr("Middle click on the video"), name(MIDDLE_CLICKS, middleClick())],
+    [tr('Click the video'), tr('Play or pause')],
+    [tr('Scroll wheel over the video'), name(WHEEL_GESTURES, wheelGesture())],
+    [tr('Ctrl + wheel'), tr('Slow down or speed up playback')],
+    [tr('Right click on the video'), name(RIGHT_CLICKS, rightClick())],
+    [tr('Middle click on the video'), name(MIDDLE_CLICKS, middleClick())],
   ];
 }
 
 /** Every player key and what it does (`playerShortcutHelp`). */
 function keyHelp(): [string, string][] {
   return shortcutNames()
-    .filter((entry) => keysOf(entry.action).length > 0)
-    .map((entry) => [keysOf(entry.action).map((key) => keymap.label(key)).join(", "), entry.title]);
+    .filter(entry => keysOf(entry.action).length > 0)
+    .map(entry => [
+      keysOf(entry.action)
+        .map(key => keymap.label(key))
+        .join(', '),
+      entry.title,
+    ]);
 }
 
-export function SettingRow(props: { icon: IconName; leading?: JSX.Element; title: string; subtitle?: string; disabled?: boolean; onPress?: () => void; children?: JSX.Element }) {
-  const style = () => ({ flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: compact() ? space.xs : space.sm, minHeight: rowHeight(), opacity: props.disabled ? 0.5 : 1 }) as const;
+export function SettingRow(props: {
+  icon: IconName;
+  leading?: JSX.Element;
+  title: string;
+  subtitle?: string;
+  disabled?: boolean;
+  onPress?: () => void;
+  children?: JSX.Element;
+}) {
+  const style = () =>
+    ({
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.lg,
+      paddingHorizontal: space.lg,
+      paddingVertical: compact() ? space.xs : space.sm,
+      minHeight: rowHeight(),
+      opacity: props.disabled ? 0.5 : 1,
+    }) as const;
   const body = () => (
     <>
       {props.leading ?? <Icon name={props.icon} size={24} tone="foreground" />}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "500" }}>
+      <View style={{flex: 1, gap: 2}}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: type.body, fontWeight: '500'}}
+        >
           {props.title}
         </Text>
-        <If when={(props.subtitle ?? "").length > 0}>
-          <Text class="text-muted-foreground select-text" style={{ fontSize: type.caption }}>
+        <If when={(props.subtitle ?? '').length > 0}>
+          <Text
+            class="text-muted-foreground select-text"
+            style={{fontSize: type.caption}}
+          >
             {props.subtitle}
           </Text>
         </If>
@@ -1066,8 +1894,14 @@ export function SettingRow(props: { icon: IconName; leading?: JSX.Element; title
   );
   return (
     <If when={props.onPress} else={<View style={style()}>{body()}</View>}>
-      {(onPress) => (
-        <BaseButton accessibilityLabel={props.title} disabled={props.disabled} onPress={onPress()} class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" style={style()}>
+      {onPress => (
+        <BaseButton
+          accessibilityLabel={props.title}
+          disabled={props.disabled}
+          onPress={onPress()}
+          class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          style={style()}
+        >
           {body()}
         </BaseButton>
       )}
@@ -1075,127 +1909,267 @@ export function SettingRow(props: { icon: IconName; leading?: JSX.Element; title
   );
 }
 
-export function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function SwitchRow(props: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+}) {
   return (
     <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle}>
-      <OnOff label={props.title} checked={props.checked} disabled={props.disabled} onChange={props.onChange} />
+      <OnOff
+        label={props.title}
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={props.onChange}
+      />
     </SettingRow>
   );
 }
 
-const qualityLabel = (h: number) => (h === 0 ? tr("Auto (up to screen resolution)") : `${h}P`);
+const qualityLabel = (h: number) =>
+  h === 0 ? tr('Auto (up to screen resolution)') : `${h}P`;
 
 /** The scaling kinds' names (`_scaleModes`). */
 const scaleNames = (): Record<string, string> => ({
-  spline36: tr("Spline36 (default)"),
-  bilinear: tr("Bilinear (lightest)"),
-  lanczos: tr("Lanczos (sharper)"),
-  ewa_lanczossharp: tr("EWA Lanczos Sharp (sharpest, heavy GPU load)"),
+  spline36: tr('Spline36 (default)'),
+  bilinear: tr('Bilinear (lightest)'),
+  lanczos: tr('Lanczos (sharper)'),
+  ewa_lanczossharp: tr('EWA Lanczos Sharp (sharpest, heavy GPU load)'),
 });
 /** The normalization presets' names (`audioFilterPresets`). */
-const normalizationNames = (): string[] => [tr("Close"), tr("Preset dynaudnorm (dynamic normalization)"), tr("Preset loudnorm (loudness normalization)")];
+const normalizationNames = (): string[] => [
+  tr('Close'),
+  tr('Preset dynaudnorm (dynamic normalization)'),
+  tr('Preset loudnorm (loudness normalization)'),
+];
 /** The play orders' names (`PlayOrder`). */
 const playOrderNames = (): Record<PlayOrder, string> => ({
-  pause: tr("Pause when finished"),
-  singleCycle: tr("Loop one"),
-  autoPlayRelated: tr("Autoplay next"),
+  pause: tr('Pause when finished'),
+  singleCycle: tr('Loop one'),
+  autoPlayRelated: tr('Autoplay next'),
 });
 /** A shortest length's name (`_durations`). */
 const minLengthName = (minutes: number) =>
-  minutes === 0 ? tr("Any") : minutes === 1 ? tr("1 minute") : tr(`${minutes} minutes`);
+  minutes === 0
+    ? tr('Any')
+    : minutes === 1
+      ? tr('1 minute')
+      : tr(`${minutes} minutes`);
 /** The controls' display times' names (`_hideTimes`). */
 const hideTimeName = (seconds: number) =>
-  ({ 0: tr("Never hide"), 2: tr("2 seconds"), 3: tr("3 seconds (default)"), 5: tr("5 seconds"), 10: tr("10 seconds"), 30: tr("30 seconds (for screen readers)") })[seconds] ?? String(seconds);
+  ({
+    0: tr('Never hide'),
+    2: tr('2 seconds'),
+    3: tr('3 seconds (default)'),
+    5: tr('5 seconds'),
+    10: tr('10 seconds'),
+    30: tr('30 seconds (for screen readers)'),
+  })[seconds] ?? String(seconds);
 /** The seek durations offered, 1 to 30 seconds. */
-const SEEKS = Array.from({ length: 30 }, (_, i) => i + 1);
+const SEEKS = Array.from({length: 30}, (_, i) => i + 1);
 const LONG_SEEKS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 /** The volume steps offered, 1 to 20 %. */
-const VOLUME_STEPS = Array.from({ length: 20 }, (_, i) => i + 1);
+const VOLUME_STEPS = Array.from({length: 20}, (_, i) => i + 1);
 /** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
-const VOLUMES = Array.from({ length: 21 }, (_, i) => i * 5);
+const VOLUMES = Array.from({length: 21}, (_, i) => i * 5);
 /** Steps a style picker offers: from [from] to [to] by [step]. */
 function steps(from: number, to: number, step: number): number[] {
   const out: number[] = [];
-  for (let i = 0; from + i * step <= to + 1e-9; i++) out.push(Math.round((from + i * step) * 100) / 100);
+  for (let i = 0; from + i * step <= to + 1e-9; i++)
+    out.push(Math.round((from + i * step) * 100) / 100);
   return out;
 }
-const colorLabel = (rgb: number) => `#${rgb.toString(16).padStart(6, "0").toUpperCase()}`;
+const colorLabel = (rgb: number) =>
+  `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
 
 /** The first subtitle's style (lib/ui/pages/settings_subpages.dart
  * `openSubtitleSettings`): it applies to a playing video at once. */
 function subtitleStyleEntries(): Entry[] {
   const look = subtitleLook;
   const fontName = (id: string) => {
-    const known = SUBTITLE_FONTS.find((f) => f.id === id);
-    return known?.name ? tr(known.name) : id || tr("Default");
+    const known = SUBTITLE_FONTS.find(f => f.id === id);
+    return known?.name ? tr(known.name) : id || tr('Default');
   };
   return [
     {
-      title: tr("Font"),
-      words: tr("First subtitle style"),
+      title: tr('Font'),
+      words: tr('First subtitle style'),
       row: () => (
-        <SettingRow icon="textAUnderline" title={tr("Font")} subtitle={fontName(look().font)}>
-          <Picker label={`${tr("First subtitle style")} · ${tr("Font")}`} searchLabel={tr("Search")} icon="textAUnderline" items={SUBTITLE_FONTS.map((f) => ({ value: f.id || "default", title: fontName(f.id) }))} value={look().font || "default"} onChange={(v) => useSubtitleLook({ font: v === "default" ? "" : v })} />
+        <SettingRow
+          icon="textAUnderline"
+          title={tr('Font')}
+          subtitle={fontName(look().font)}
+        >
+          <Picker
+            label={`${tr('First subtitle style')} · ${tr('Font')}`}
+            searchLabel={tr('Search')}
+            icon="textAUnderline"
+            items={SUBTITLE_FONTS.map(f => ({
+              value: f.id || 'default',
+              title: fontName(f.id),
+            }))}
+            value={look().font || 'default'}
+            onChange={v => useSubtitleLook({font: v === 'default' ? '' : v})}
+          />
         </SettingRow>
       ),
     },
     {
-      title: tr("Size"),
-      words: tr("First subtitle style"),
+      title: tr('Size'),
+      words: tr('First subtitle style'),
       row: () => (
-        <SettingRow icon="textAa" title={tr("Size")} subtitle={`${look().scale.toFixed(1)}×`}>
-          <Picker label={tr("Subtitle size")} searchLabel={tr("Search")} icon="textAa" items={steps(0.5, 3, 0.1).map((v) => ({ value: v.toFixed(1), title: `${v.toFixed(1)}×` }))} value={look().scale.toFixed(1)} onChange={(v) => useSubtitleLook({ scale: Number(v) })} />
+        <SettingRow
+          icon="textAa"
+          title={tr('Size')}
+          subtitle={`${look().scale.toFixed(1)}×`}
+        >
+          <Picker
+            label={tr('Subtitle size')}
+            searchLabel={tr('Search')}
+            icon="textAa"
+            items={steps(0.5, 3, 0.1).map(v => ({
+              value: v.toFixed(1),
+              title: `${v.toFixed(1)}×`,
+            }))}
+            value={look().scale.toFixed(1)}
+            onChange={v => useSubtitleLook({scale: Number(v)})}
+          />
         </SettingRow>
       ),
     },
     {
-      title: tr("Color"),
-      words: tr("First subtitle style"),
+      title: tr('Color'),
+      words: tr('First subtitle style'),
       row: () => (
-        <SettingRow icon="palette" title={tr("Color")} subtitle={colorLabel(look().color)}>
-          <Picker label={`${tr("First subtitle style")} · ${tr("Color")}`} searchLabel={tr("Search")} icon="palette" items={SUBTITLE_COLORS.map((c) => ({ value: String(c), title: colorLabel(c) }))} value={String(look().color)} onChange={(v) => useSubtitleLook({ color: Number(v) })} />
+        <SettingRow
+          icon="palette"
+          title={tr('Color')}
+          subtitle={colorLabel(look().color)}
+        >
+          <Picker
+            label={`${tr('First subtitle style')} · ${tr('Color')}`}
+            searchLabel={tr('Search')}
+            icon="palette"
+            items={SUBTITLE_COLORS.map(c => ({
+              value: String(c),
+              title: colorLabel(c),
+            }))}
+            value={String(look().color)}
+            onChange={v => useSubtitleLook({color: Number(v)})}
+          />
         </SettingRow>
       ),
     },
     {
-      title: tr("Opacity"),
-      words: tr("First subtitle style"),
+      title: tr('Opacity'),
+      words: tr('First subtitle style'),
       row: () => (
-        <SettingRow icon="drop" title={tr("Opacity")} subtitle={`${Math.round(look().opacity * 100)}%`}>
-          <Picker label={`${tr("First subtitle style")} · ${tr("Opacity")}`} searchLabel={tr("Search")} icon="drop" items={steps(0.1, 1, 0.1).map((v) => ({ value: v.toFixed(1), title: `${Math.round(v * 100)}%` }))} value={look().opacity.toFixed(1)} onChange={(v) => useSubtitleLook({ opacity: Number(v) })} />
+        <SettingRow
+          icon="drop"
+          title={tr('Opacity')}
+          subtitle={`${Math.round(look().opacity * 100)}%`}
+        >
+          <Picker
+            label={`${tr('First subtitle style')} · ${tr('Opacity')}`}
+            searchLabel={tr('Search')}
+            icon="drop"
+            items={steps(0.1, 1, 0.1).map(v => ({
+              value: v.toFixed(1),
+              title: `${Math.round(v * 100)}%`,
+            }))}
+            value={look().opacity.toFixed(1)}
+            onChange={v => useSubtitleLook({opacity: Number(v)})}
+          />
         </SettingRow>
       ),
     },
     {
-      title: tr("Subtitle position"),
+      title: tr('Subtitle position'),
       row: () => (
-        <SettingRow icon="alignBottom" title={tr("Subtitle position")} subtitle={tr("Current: {0}% (100 is the bottom of the frame)", look().position)}>
-          <Picker label={tr("Subtitle position")} searchLabel={tr("Search")} icon="alignBottom" items={steps(0, 100, 5).map((v) => ({ value: String(v), title: `${v}%` }))} value={String(look().position)} onChange={(v) => useSubtitleLook({ position: Number(v) })} />
+        <SettingRow
+          icon="alignBottom"
+          title={tr('Subtitle position')}
+          subtitle={tr(
+            'Current: {0}% (100 is the bottom of the frame)',
+            look().position,
+          )}
+        >
+          <Picker
+            label={tr('Subtitle position')}
+            searchLabel={tr('Search')}
+            icon="alignBottom"
+            items={steps(0, 100, 5).map(v => ({
+              value: String(v),
+              title: `${v}%`,
+            }))}
+            value={String(look().position)}
+            onChange={v => useSubtitleLook({position: Number(v)})}
+          />
         </SettingRow>
       ),
     },
     {
-      title: tr("Outline thickness"),
+      title: tr('Outline thickness'),
       row: () => (
-        <SettingRow icon="rectangleDashed" title={tr("Outline thickness")} subtitle={tr("Current: {0}", look().border.toFixed(1))}>
-          <Picker label={tr("Outline thickness")} searchLabel={tr("Search")} icon="rectangleDashed" items={steps(0, 8, 0.5).map((v) => ({ value: v.toFixed(1), title: v.toFixed(1) }))} value={look().border.toFixed(1)} onChange={(v) => useSubtitleLook({ border: Number(v) })} />
+        <SettingRow
+          icon="rectangleDashed"
+          title={tr('Outline thickness')}
+          subtitle={tr('Current: {0}', look().border.toFixed(1))}
+        >
+          <Picker
+            label={tr('Outline thickness')}
+            searchLabel={tr('Search')}
+            icon="rectangleDashed"
+            items={steps(0, 8, 0.5).map(v => ({
+              value: v.toFixed(1),
+              title: v.toFixed(1),
+            }))}
+            value={look().border.toFixed(1)}
+            onChange={v => useSubtitleLook({border: Number(v)})}
+          />
         </SettingRow>
       ),
     },
     {
-      title: tr("Background box"),
-      row: () => <SwitchRow icon="rectangle" title={tr("Background box")} subtitle={tr("Add a semi-transparent black background behind subtitles instead of an outline")} checked={look().background} onChange={(on) => useSubtitleLook({ background: on })} />,
-    },
-    {
-      title: tr("Bold"),
-      words: tr("First subtitle style"),
-      row: () => <SwitchRow icon="textB" title={tr("Bold")} checked={look().bold} onChange={(on) => useSubtitleLook({ bold: on })} />,
-    },
-    {
-      title: tr("Restore default style"),
+      title: tr('Background box'),
       row: () => (
-        <SettingRow icon="arrowCounterClockwise" title={tr("Restore default style")}>
-          <Button label={tr("Restore default style")} onPress={() => useSubtitleLook({ ...DEFAULT_SUBTITLE_LOOK })} />
+        <SwitchRow
+          icon="rectangle"
+          title={tr('Background box')}
+          subtitle={tr(
+            'Add a semi-transparent black background behind subtitles instead of an outline',
+          )}
+          checked={look().background}
+          onChange={on => useSubtitleLook({background: on})}
+        />
+      ),
+    },
+    {
+      title: tr('Bold'),
+      words: tr('First subtitle style'),
+      row: () => (
+        <SwitchRow
+          icon="textB"
+          title={tr('Bold')}
+          checked={look().bold}
+          onChange={on => useSubtitleLook({bold: on})}
+        />
+      ),
+    },
+    {
+      title: tr('Restore default style'),
+      row: () => (
+        <SettingRow
+          icon="arrowCounterClockwise"
+          title={tr('Restore default style')}
+        >
+          <Button
+            label={tr('Restore default style')}
+            onPress={() => useSubtitleLook({...DEFAULT_SUBTITLE_LOOK})}
+          />
         </SettingRow>
       ),
     },
@@ -1203,118 +2177,220 @@ function subtitleStyleEntries(): Entry[] {
 }
 
 /** A loudest volume as the Flutter app names it (`_volumeMaxes`). */
-const volumeLabel = (percent: number) => (percent === 100 ? tr("100% (no boost)") : `${percent}%`);
+const volumeLabel = (percent: number) =>
+  percent === 100 ? tr('100% (no boost)') : `${percent}%`;
 /** How many videos may download at a time (`maxConcurrentLimit`). */
 const CONCURRENT = [1, 2, 3, 4, 5];
 /** What the last import of a follow list came to. */
-const imported = signal("");
+const imported = signal('');
 /** Where the last export of the follow list went. */
-const exported = signal("");
+const exported = signal('');
 
 /** An automatic feed refresh's interval by name (`_feedIntervals`). */
 function feedIntervalName(minutes: number): string {
-  const names: Record<number, string> = { 5: "5 minutes", 10: "10 minutes", 30: "30 minutes", 60: "1 hour", 180: "3 hours" };
-  return tr(names[minutes] ?? "10 minutes");
+  const names: Record<number, string> = {
+    5: '5 minutes',
+    10: '10 minutes',
+    30: '30 minutes',
+    60: '1 hour',
+    180: '3 hours',
+  };
+  return tr(names[minutes] ?? '10 minutes');
 }
 
 /** The downloads at a time, read from the shared list when the row shows. */
 const concurrent = signal(0);
 
 /** The proxy choices (lib/network_proxy.dart `ProxyMode`). */
-const proxyModes = (): { value: ProxyMode; title: string }[] => [
-  { value: "system", title: tr("Follow system (recommended)") },
-  { value: "none", title: tr("No proxy") },
-  { value: "manual", title: tr("Enter manually") },
+const proxyModes = (): {value: ProxyMode; title: string}[] => [
+  {value: 'system', title: tr('Follow system (recommended)')},
+  {value: 'none', title: tr('No proxy')},
+  {value: 'manual', title: tr('Enter manually')},
 ];
 
 /** The rows of group [id] this build has. */
 function entries(id: string): Entry[] {
   switch (id) {
-    case "account":
+    case 'account':
       return [
         {
-          title: tr("YouTube account"),
-          words: tr("Browser sign-in, Google sign-in, syncing subscriptions and playlists"),
+          title: tr('YouTube account'),
+          words: tr(
+            'Browser sign-in, Google sign-in, syncing subscriptions and playlists',
+          ),
           row: () => <AccountSettings />,
         },
       ];
-    case "play":
+    case 'play':
       return [
         {
-          title: tr("Speed settings"),
-          words: tr("Playback speed"),
+          title: tr('Speed settings'),
+          words: tr('Playback speed'),
           row: () => <SpeedSettings />,
         },
         {
-          title: tr("Resume from last position"),
-          words: tr("Resume progress"),
+          title: tr('Resume from last position'),
+          words: tr('Resume progress'),
           row: () => (
             <SwitchRow
               icon="clockCounterClockwise"
-              title={tr("Resume from last position")}
-              subtitle={recordProgress() ? tr("Jump to where you left off when reopening an unfinished video") : tr("Needs Save playback position in Privacy settings")}
+              title={tr('Resume from last position')}
+              subtitle={
+                recordProgress()
+                  ? tr(
+                      'Jump to where you left off when reopening an unfinished video',
+                    )
+                  : tr('Needs Save playback position in Privacy settings')
+              }
               checked={resumePlayback()}
               onChange={useResumePlayback}
             />
           ),
         },
         {
-          title: tr("Playback order"),
-          words: tr("Autoplay next, loop"),
+          title: tr('Playback order'),
+          words: tr('Autoplay next, loop'),
           row: () => (
-            <SettingRow icon="repeat" title={tr("Playback order")} subtitle={tr("Current: {0}", playOrderNames()[playOrder()])}>
-              <Picker label={tr("Playback order")} searchLabel={tr("Search")} icon="repeat" items={PLAY_ORDERS.map((o) => ({ value: o, title: playOrderNames()[o] }))} value={playOrder()} onChange={(v) => usePlayOrder(v as PlayOrder)} />
+            <SettingRow
+              icon="repeat"
+              title={tr('Playback order')}
+              subtitle={tr('Current: {0}', playOrderNames()[playOrder()])}
+            >
+              <Picker
+                label={tr('Playback order')}
+                searchLabel={tr('Search')}
+                icon="repeat"
+                items={PLAY_ORDERS.map(o => ({
+                  value: o,
+                  title: playOrderNames()[o],
+                }))}
+                value={playOrder()}
+                onChange={v => usePlayOrder(v as PlayOrder)}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Autoplay"),
-          row: () => <SwitchRow icon="playCircle" title={tr("Autoplay")} subtitle={tr("Start playing as soon as a video opens")} checked={autoPlay()} onChange={(on) => useSwitch(autoPlay, on)} />,
-        },
-        {
-          title: tr("Auto fullscreen"),
-          row: () => <SwitchRow icon="cornersOut" title={tr("Auto fullscreen")} subtitle={tr("Go fullscreen when a video starts playing")} checked={autoFullscreen()} onChange={(on) => useSwitch(autoFullscreen, on)} />,
-        },
-        {
-          title: tr("Exit fullscreen automatically"),
+          title: tr('Autoplay'),
           row: () => (
-            <SwitchRow icon="cornersIn" title={tr("Exit fullscreen automatically")} subtitle={tr("Exit fullscreen when a video ends and nothing is next")} checked={exitFullscreenOnEnd()} onChange={(on) => useSwitch(exitFullscreenOnEnd, on)} />
+            <SwitchRow
+              icon="playCircle"
+              title={tr('Autoplay')}
+              subtitle={tr('Start playing as soon as a video opens')}
+              checked={autoPlay()}
+              onChange={on => useSwitch(autoPlay, on)}
+            />
           ),
         },
         {
-          title: tr("Lights off while playing"),
-          words: tr("Cinema mode"),
-          row: () => <SwitchRow icon="lightbulb" title={tr("Lights off while playing")} subtitle={tr("Dims everything but the video while it plays, back when paused")} checked={autoLightsOff()} onChange={(on) => useSwitch(autoLightsOff, on)} />,
+          title: tr('Auto fullscreen'),
+          row: () => (
+            <SwitchRow
+              icon="cornersOut"
+              title={tr('Auto fullscreen')}
+              subtitle={tr('Go fullscreen when a video starts playing')}
+              checked={autoFullscreen()}
+              onChange={on => useSwitch(autoFullscreen, on)}
+            />
+          ),
         },
         {
-          title: tr("Lights-off darkness"),
-          words: tr("Cinema mode"),
+          title: tr('Exit fullscreen automatically'),
           row: () => (
-            <SettingRow icon="moon" title={tr("Lights-off darkness")} subtitle={tr("Everything but the video goes {0}% dark", lightsOffDim())}>
-              <Picker label={tr("Lights-off darkness")} searchLabel={tr("Search")} icon="moon" items={LIGHTS_OFF_DIMS.map((d) => ({ value: String(d), title: `${d}%` }))} value={String(lightsOffDim())} onChange={(v) => useLightsOffDim(Number(v))} />
+            <SwitchRow
+              icon="cornersIn"
+              title={tr('Exit fullscreen automatically')}
+              subtitle={tr(
+                'Exit fullscreen when a video ends and nothing is next',
+              )}
+              checked={exitFullscreenOnEnd()}
+              onChange={on => useSwitch(exitFullscreenOnEnd, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Lights off while playing'),
+          words: tr('Cinema mode'),
+          row: () => (
+            <SwitchRow
+              icon="lightbulb"
+              title={tr('Lights off while playing')}
+              subtitle={tr(
+                'Dims everything but the video while it plays, back when paused',
+              )}
+              checked={autoLightsOff()}
+              onChange={on => useSwitch(autoLightsOff, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Lights-off darkness'),
+          words: tr('Cinema mode'),
+          row: () => (
+            <SettingRow
+              icon="moon"
+              title={tr('Lights-off darkness')}
+              subtitle={tr(
+                'Everything but the video goes {0}% dark',
+                lightsOffDim(),
+              )}
+            >
+              <Picker
+                label={tr('Lights-off darkness')}
+                searchLabel={tr('Search')}
+                icon="moon"
+                items={LIGHTS_OFF_DIMS.map(d => ({
+                  value: String(d),
+                  title: `${d}%`,
+                }))}
+                value={String(lightsOffDim())}
+                onChange={v => useLightsOffDim(Number(v))}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("In-app mini player"),
-          words: tr("mini player leave watch page floating"),
-          row: () => <SwitchRow icon="pictureInpicture" title={tr("In-app mini player")} subtitle={tr("Keep the video playing in the mini player when leaving the watch page; off stops playback")} checked={miniPlayer()} onChange={(on) => useSwitch(miniPlayer, on)} />,
+          title: tr('In-app mini player'),
+          words: tr('mini player leave watch page floating'),
+          row: () => (
+            <SwitchRow
+              icon="pictureInpicture"
+              title={tr('In-app mini player')}
+              subtitle={tr(
+                'Keep the video playing in the mini player when leaving the watch page; off stops playback',
+              )}
+              checked={miniPlayer()}
+              onChange={on => useSwitch(miniPlayer, on)}
+            />
+          ),
         },
         {
-          title: tr("Remove from Watch later when finished"),
-          words: tr("watch later auto remove"),
-          row: () => <SwitchRow icon="clock" title={tr("Remove from Watch later when finished")} subtitle={tr("Videos in Watch later leave the list once played to the end")} checked={watchLaterAutoRemove()} onChange={(on) => useSwitch(watchLaterAutoRemove, on)} />,
+          title: tr('Remove from Watch later when finished'),
+          words: tr('watch later auto remove'),
+          row: () => (
+            <SwitchRow
+              icon="clock"
+              title={tr('Remove from Watch later when finished')}
+              subtitle={tr(
+                'Videos in Watch later leave the list once played to the end',
+              )}
+              checked={watchLaterAutoRemove()}
+              onChange={on => useSwitch(watchLaterAutoRemove, on)}
+            />
+          ),
         },
         {
-          title: tr("Remember speed and volume per channel"),
-          words: tr("channel speed volume"),
+          title: tr('Remember speed and volume per channel'),
+          words: tr('channel speed volume'),
           row: () => (
             <SwitchRow
               icon="slidersHorizontal"
-              title={tr("Remember speed and volume per channel")}
-              subtitle={tr("The speed and volume you set on a channel's videos are used again the next time that channel plays")}
+              title={tr('Remember speed and volume per channel')}
+              subtitle={tr(
+                "The speed and volume you set on a channel's videos are used again the next time that channel plays",
+              )}
               checked={rememberChannelPlayback()}
-              onChange={(on) => {
+              onChange={on => {
                 if (!on) forgetChannels();
                 useSwitch(rememberChannelPlayback, on);
               }}
@@ -1322,215 +2398,401 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Pause when minimized"),
-          words: tr("Background playback"),
-          row: () => <SwitchRow icon="minus" title={tr("Pause when minimized / play when restored")} checked={pauseOnMinimize()} onChange={(on) => useSwitch(pauseOnMinimize, on)} />,
+          title: tr('Pause when minimized'),
+          words: tr('Background playback'),
+          row: () => (
+            <SwitchRow
+              icon="minus"
+              title={tr('Pause when minimized / play when restored')}
+              checked={pauseOnMinimize()}
+              onChange={on => useSwitch(pauseOnMinimize, on)}
+            />
+          ),
         },
         {
-          title: tr("Audio only when minimized"),
-          words: tr("Background playback"),
+          title: tr('Audio only when minimized'),
+          words: tr('Background playback'),
           row: () => (
             <SwitchRow
               icon="headphones"
-              title={tr("Audio only when minimized")}
-              subtitle={pauseOnMinimize() ? tr("Not needed while Pause when minimized is on") : tr("Decode no picture while the window is minimized or in the tray; restored with the window")}
+              title={tr('Audio only when minimized')}
+              subtitle={
+                pauseOnMinimize()
+                  ? tr('Not needed while Pause when minimized is on')
+                  : tr(
+                      'Decode no picture while the window is minimized or in the tray; restored with the window',
+                    )
+              }
               checked={audioOnlyInBackground()}
               disabled={pauseOnMinimize()}
-              onChange={(on) => useSwitch(audioOnlyInBackground, on)}
+              onChange={on => useSwitch(audioOnlyInBackground, on)}
             />
           ),
         },
         {
-          title: tr("Expand video description by default"),
-          row: () => <SwitchRow icon="textAlignLeft" title={tr("Expand video description by default")} checked={expandDescription()} onChange={(on) => useSwitch(expandDescription, on)} />,
+          title: tr('Expand video description by default'),
+          row: () => (
+            <SwitchRow
+              icon="textAlignLeft"
+              title={tr('Expand video description by default')}
+              checked={expandDescription()}
+              onChange={on => useSwitch(expandDescription, on)}
+            />
+          ),
         },
       ];
-    case "sound":
+    case 'sound':
       return [
         {
-          title: tr("Player volume"),
+          title: tr('Player volume'),
           row: () => (
-            <SettingRow icon="speakerHigh" title={tr("Player volume")} subtitle={tr("Startup volume: {0}%", defaultVolume())}>
-              <Picker label={tr("Player volume")} searchLabel={tr("Search")} icon="speakerHigh" items={VOLUMES.map((v) => ({ value: String(v), title: `${v}%` }))} value={String(defaultVolume())} onChange={(v) => useDefaultVolume(Number(v))} />
+            <SettingRow
+              icon="speakerHigh"
+              title={tr('Player volume')}
+              subtitle={tr('Startup volume: {0}%', defaultVolume())}
+            >
+              <Picker
+                label={tr('Player volume')}
+                searchLabel={tr('Search')}
+                icon="speakerHigh"
+                items={VOLUMES.map(v => ({value: String(v), title: `${v}%`}))}
+                value={String(defaultVolume())}
+                onChange={v => useDefaultVolume(Number(v))}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Audio output device"),
-          words: tr("Sound card headphones speakers"),
+          title: tr('Audio output device'),
+          words: tr('Sound card headphones speakers'),
           row: () => <AudioDeviceRow />,
         },
         {
-          title: tr("Max volume"),
-          words: tr("Volume boost"),
+          title: tr('Max volume'),
+          words: tr('Volume boost'),
           row: () => (
-            <SettingRow icon="speakerHigh" title={tr("Max volume")} subtitle={tr("Current: {0}. Above 100% boosts quiet videos", volumeLabel(volumeMax()))}>
-              <Picker label={tr("Max volume")} searchLabel={tr("Search")} icon="speakerHigh" items={VOLUME_MAXES.map((v) => ({ value: String(v), title: volumeLabel(v) }))} value={String(volumeMax())} onChange={(v) => usePlaybackMore({ volumeMax: Number(v) })} />
+            <SettingRow
+              icon="speakerHigh"
+              title={tr('Max volume')}
+              subtitle={tr(
+                'Current: {0}. Above 100% boosts quiet videos',
+                volumeLabel(volumeMax()),
+              )}
+            >
+              <Picker
+                label={tr('Max volume')}
+                searchLabel={tr('Search')}
+                icon="speakerHigh"
+                items={VOLUME_MAXES.map(v => ({
+                  value: String(v),
+                  title: volumeLabel(v),
+                }))}
+                value={String(volumeMax())}
+                onChange={v => usePlaybackMore({volumeMax: Number(v)})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Volume normalization"),
-          words: `${tr("loudnorm dynaudnorm af loudness")} ${tr("Custom audio filter")}`,
+          title: tr('Volume normalization'),
+          words: `${tr('loudnorm dynaudnorm af loudness')} ${tr('Custom audio filter')}`,
           row: () => <NormalizationRow />,
         },
         {
-          title: tr("Volume balance"),
-          words: tr("Evens out loudness between videos and within one; 0% turns it off"),
+          title: tr('Volume balance'),
+          words: tr(
+            'Evens out loudness between videos and within one; 0% turns it off',
+          ),
           row: () => (
-            <SettingRow icon="waveform" title={tr("Volume balance")} subtitle={`${volumeBalance() === 0 ? tr("Off") : `${volumeBalance()}%`} · ${tr("Evens out loudness between videos and within one; 0% turns it off")}`}>
-              <Picker label={tr("Volume balance")} searchLabel={tr("Search")} icon="waveform" items={VOLUME_BALANCES.map((v) => ({ value: String(v), title: v === 0 ? tr("Off") : `${v}%` }))} value={String(volumeBalance())} onChange={(v) => useVolumeBalance(Number(v))} />
+            <SettingRow
+              icon="waveform"
+              title={tr('Volume balance')}
+              subtitle={`${volumeBalance() === 0 ? tr('Off') : `${volumeBalance()}%`} · ${tr('Evens out loudness between videos and within one; 0% turns it off')}`}
+            >
+              <Picker
+                label={tr('Volume balance')}
+                searchLabel={tr('Search')}
+                icon="waveform"
+                items={VOLUME_BALANCES.map(v => ({
+                  value: String(v),
+                  title: v === 0 ? tr('Off') : `${v}%`,
+                }))}
+                value={String(volumeBalance())}
+                onChange={v => useVolumeBalance(Number(v))}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Skip silence"),
-          words: tr("Silence skip silent pauses faster"),
+          title: tr('Skip silence'),
+          words: tr('Silence skip silent pauses faster'),
           row: () => (
             <SwitchRow
               icon="fastForward"
-              title={tr("Skip silence")}
-              subtitle={tr("Plays silent stretches of a video faster. Not used for livestreams; the speed menu may show 4X while it skips")}
+              title={tr('Skip silence')}
+              subtitle={tr(
+                'Plays silent stretches of a video faster. Not used for livestreams; the speed menu may show 4X while it skips',
+              )}
               checked={skipSilence()}
-              onChange={(on) => useSwitch(skipSilence, on)}
+              onChange={on => useSwitch(skipSilence, on)}
             />
           ),
         },
         {
-          title: tr("Default audio quality"),
-          words: tr("audio bitrate data saver"),
+          title: tr('Default audio quality'),
+          words: tr('audio bitrate data saver'),
           row: () => (
-            <SettingRow icon="musicNotes" title={tr("Default audio quality")} subtitle={tr("Current: {0}", tr(AUDIO_QUALITIES.find((a) => a.id === audioQuality())?.name ?? "Highest"))}>
-              <Picker label={tr("Default audio quality")} searchLabel={tr("Search")} icon="musicNotes" items={AUDIO_QUALITIES.map((a) => ({ value: a.id, title: tr(a.name) }))} value={audioQuality()} onChange={(v) => useFormats({ audio: v })} />
+            <SettingRow
+              icon="musicNotes"
+              title={tr('Default audio quality')}
+              subtitle={tr(
+                'Current: {0}',
+                tr(
+                  AUDIO_QUALITIES.find(a => a.id === audioQuality())?.name ??
+                    'Highest',
+                ),
+              )}
+            >
+              <Picker
+                label={tr('Default audio quality')}
+                searchLabel={tr('Search')}
+                icon="musicNotes"
+                items={AUDIO_QUALITIES.map(a => ({
+                  value: a.id,
+                  title: tr(a.name),
+                }))}
+                value={audioQuality()}
+                onChange={v => useFormats({audio: v})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Dubbed audio"),
+          title: tr('Dubbed audio'),
           row: () => (
-            <SettingRow icon="musicNotes" title={tr("Dubbed audio")} subtitle={tr("Current: {0}", tr(DUBBED_AUDIO.find((d) => d.id === dubbedAudio())!.name))}>
-              <Picker label={tr("Dubbed audio")} searchLabel={tr("Search")} icon="musicNotes" items={DUBBED_AUDIO.map((d) => ({ value: d.id, title: tr(d.name) }))} value={dubbedAudio()} onChange={useDubbedAudio} />
+            <SettingRow
+              icon="musicNotes"
+              title={tr('Dubbed audio')}
+              subtitle={tr(
+                'Current: {0}',
+                tr(DUBBED_AUDIO.find(d => d.id === dubbedAudio())!.name),
+              )}
+            >
+              <Picker
+                label={tr('Dubbed audio')}
+                searchLabel={tr('Search')}
+                icon="musicNotes"
+                items={DUBBED_AUDIO.map(d => ({
+                  value: d.id,
+                  title: tr(d.name),
+                }))}
+                value={dubbedAudio()}
+                onChange={useDubbedAudio}
+              />
             </SettingRow>
           ),
         },
       ];
-    case "picture":
+    case 'picture':
       return [
         {
-          title: tr("Video scaling algorithm"),
-          words: tr("scale upscaling"),
+          title: tr('Video scaling algorithm'),
+          words: tr('scale upscaling'),
           row: () => (
-            <SettingRow icon="imagesSquare" title={tr("Video scaling algorithm")} subtitle={tr("Current: {0}", scaleNames()[scale()] ?? scale())}>
-              <Picker label={tr("Video scaling algorithm")} searchLabel={tr("Search")} icon="imagesSquare" items={SCALES.map((k) => ({ value: k, title: scaleNames()[k] }))} value={scale()} onChange={(v) => usePlayback({ scale: v })} />
+            <SettingRow
+              icon="imagesSquare"
+              title={tr('Video scaling algorithm')}
+              subtitle={tr('Current: {0}', scaleNames()[scale()] ?? scale())}
+            >
+              <Picker
+                label={tr('Video scaling algorithm')}
+                searchLabel={tr('Search')}
+                icon="imagesSquare"
+                items={SCALES.map(k => ({value: k, title: scaleNames()[k]}))}
+                value={scale()}
+                onChange={v => usePlayback({scale: v})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Picture enhancement"),
-          words: tr("upscaling super resolution shaders Anime4K FSRCNNX RAVU"),
+          title: tr('Picture enhancement'),
+          words: tr('upscaling super resolution shaders Anime4K FSRCNNX RAVU'),
           row: () => {
-            const now = () => UPSCALINGS.find((u) => u.id === upscaling()) ?? UPSCALINGS[0];
+            const now = () =>
+              UPSCALINGS.find(u => u.id === upscaling()) ?? UPSCALINGS[0];
             return (
               <SettingRow
                 icon="sparkle"
-                title={tr("Picture enhancement")}
-                subtitle={tr("{0}: {1}. Only when the picture is drawn larger than it is; left out with Low resource use first, and on battery with Smart auto", tr(now().name), tr(now().detail))}
+                title={tr('Picture enhancement')}
+                subtitle={tr(
+                  '{0}: {1}. Only when the picture is drawn larger than it is; left out with Low resource use first, and on battery with Smart auto',
+                  tr(now().name),
+                  tr(now().detail),
+                )}
               >
-                <Picker label={tr("Picture enhancement")} searchLabel={tr("Search")} icon="sparkle" items={UPSCALINGS.map((u) => ({ value: u.id, title: tr(u.name) }))} value={upscaling()} onChange={useUpscaling} />
+                <Picker
+                  label={tr('Picture enhancement')}
+                  searchLabel={tr('Search')}
+                  icon="sparkle"
+                  items={UPSCALINGS.map(u => ({
+                    value: u.id,
+                    title: tr(u.name),
+                  }))}
+                  value={upscaling()}
+                  onChange={useUpscaling}
+                />
               </SettingRow>
             );
           },
         },
         {
-          title: tr("Debanding"),
-          words: "deband",
-          row: () => (
-            <SwitchRow icon="gradient" title={tr("Debanding")} subtitle={tr("Reduces banding in gradients; slightly increases GPU load")} checked={deband()} onChange={(on) => usePlayback({ deband: on })} />
-          ),
-        },
-        {
-          title: tr("Frame interpolation"),
-          words: "interpolation",
+          title: tr('Debanding'),
+          words: 'deband',
           row: () => (
             <SwitchRow
-              icon="spiral"
-              title={tr("Frame interpolation")}
-              subtitle={tr("Makes motion smoother but increases GPU load. Takes effect on the next video. It needs video sync to the display, so with video sync set to audio it uses display-resample.")}
-              checked={interpolation()}
-              onChange={(on) => usePlaybackMore({ interpolation: on })}
+              icon="gradient"
+              title={tr('Debanding')}
+              subtitle={tr(
+                'Reduces banding in gradients; slightly increases GPU load',
+              )}
+              checked={deband()}
+              onChange={on => usePlayback({deband: on})}
             />
           ),
         },
         {
-          title: tr("Video sync"),
-          words: "video-sync display-resample",
+          title: tr('Frame interpolation'),
+          words: 'interpolation',
+          row: () => (
+            <SwitchRow
+              icon="spiral"
+              title={tr('Frame interpolation')}
+              subtitle={tr(
+                'Makes motion smoother but increases GPU load. Takes effect on the next video. It needs video sync to the display, so with video sync set to audio it uses display-resample.',
+              )}
+              checked={interpolation()}
+              onChange={on => usePlaybackMore({interpolation: on})}
+            />
+          ),
+        },
+        {
+          title: tr('Video sync'),
+          words: 'video-sync display-resample',
           row: () => (
             <SettingRow
               icon="timer"
-              title={tr("Video sync")}
-              subtitle={tr("Current: {0}, {1} (this is mpv's --video-sync)", videoSync(), tr(SYNCS.find((v) => v.id === videoSync())?.name ?? ""))}
+              title={tr('Video sync')}
+              subtitle={tr(
+                "Current: {0}, {1} (this is mpv's --video-sync)",
+                videoSync(),
+                tr(SYNCS.find(v => v.id === videoSync())?.name ?? ''),
+              )}
             >
-              <Picker label={tr("Video sync")} searchLabel={tr("Search")} icon="timer" items={SYNCS.map((v) => ({ value: v.id, title: tr(v.name) }))} value={videoSync()} onChange={(v) => usePlaybackMore({ sync: v })} />
+              <Picker
+                label={tr('Video sync')}
+                searchLabel={tr('Search')}
+                icon="timer"
+                items={SYNCS.map(v => ({value: v.id, title: tr(v.name)}))}
+                value={videoSync()}
+                onChange={v => usePlaybackMore({sync: v})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Auto sync"),
-          words: "autosync",
+          title: tr('Auto sync'),
+          words: 'autosync',
           row: () => (
-            <SettingRow icon="arrowsCounterClockwise" title={tr("Auto sync")} subtitle={tr("Current: {0} (this is mpv's --autosync; 0 is off)", autosync() === 0 ? tr("Close") : autosync())}>
-              <Picker label={tr("Auto sync")} searchLabel={tr("Search")} icon="arrowsCounterClockwise" items={steps(0, 30, 1).map((v) => ({ value: String(v), title: v === 0 ? tr("Close") : String(v) }))} value={String(autosync())} onChange={(v) => useTuning({ autosync: Number(v) })} />
+            <SettingRow
+              icon="arrowsCounterClockwise"
+              title={tr('Auto sync')}
+              subtitle={tr(
+                "Current: {0} (this is mpv's --autosync; 0 is off)",
+                autosync() === 0 ? tr('Close') : autosync(),
+              )}
+            >
+              <Picker
+                label={tr('Auto sync')}
+                searchLabel={tr('Search')}
+                icon="arrowsCounterClockwise"
+                items={steps(0, 30, 1).map(v => ({
+                  value: String(v),
+                  title: v === 0 ? tr('Close') : String(v),
+                }))}
+                value={String(autosync())}
+                onChange={v => useTuning({autosync: Number(v)})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Video and A/V sync adjustments"),
-          words: tr("brightness contrast saturation gamma hue audio delay audio-delay"),
+          title: tr('Video and A/V sync adjustments'),
+          words: tr(
+            'brightness contrast saturation gamma hue audio delay audio-delay',
+          ),
           row: () => <AdjustmentRows />,
         },
         {
-          title: tr("Custom mpv options"),
-          words: tr("Custom mpv.conf options"),
+          title: tr('Custom mpv options'),
+          words: tr('Custom mpv.conf options'),
           row: () => <MpvConfRow />,
         },
         {
-          title: tr("Advanced libmpv options"),
-          words: tr("Restore default settings"),
+          title: tr('Advanced libmpv options'),
+          words: tr('Restore default settings'),
           row: () => <AdvancedOptions />,
         },
       ];
-    case "enhance":
+    case 'enhance':
       return [
         {
-          title: tr("SponsorBlock"),
-          words: tr("SponsorBlock skip sponsor ads"),
+          title: tr('SponsorBlock'),
+          words: tr('SponsorBlock skip sponsor ads'),
           row: () => (
             <View>
               <SwitchRow
                 icon="airplaneTakeoff"
-                title={tr("SponsorBlock")}
-                subtitle={sponsorBlock() ? tr("On · Skipping {0} segment types, click to configure", sponsorCategories().length) : undefined}
+                title={tr('SponsorBlock')}
+                subtitle={
+                  sponsorBlock()
+                    ? tr(
+                        'On · Skipping {0} segment types, click to configure',
+                        sponsorCategories().length,
+                      )
+                    : undefined
+                }
                 checked={sponsorBlock()}
-                onChange={(on) => useSwitch(sponsorBlock, on)}
+                onChange={on => useSwitch(sponsorBlock, on)}
               />
               <If when={sponsorBlock()}>
-                <SwitchRow icon="bell" title={tr("Show a notice when skipping")} checked={sponsorNotice()} onChange={(on) => useSwitch(sponsorNotice, on)} />
+                <SwitchRow
+                  icon="bell"
+                  title={tr('Show a notice when skipping')}
+                  checked={sponsorNotice()}
+                  onChange={on => useSwitch(sponsorNotice, on)}
+                />
                 <SwitchRow
                   icon="scissors"
-                  title={tr("Cut them out of downloads")}
-                  subtitle={tr("Downloaded videos leave these segments out, cut at keyframes without encoding again")}
+                  title={tr('Cut them out of downloads')}
+                  subtitle={tr(
+                    'Downloaded videos leave these segments out, cut at keyframes without encoding again',
+                  )}
                   checked={sponsorCut()}
-                  onChange={(on) => useSwitch(sponsorCut, on)}
+                  onChange={on => useSwitch(sponsorCut, on)}
                 />
-                <Each of={[...SPONSOR_CATEGORIES]} key={(c: (typeof SPONSOR_CATEGORIES)[number]) => c.id}>
-                  {(category) => (
-                    <View style={{ paddingLeft: 40 }}>
+                <Each
+                  of={[...SPONSOR_CATEGORIES]}
+                  key={(c: (typeof SPONSOR_CATEGORIES)[number]) => c.id}
+                >
+                  {category => (
+                    <View style={{paddingLeft: 40}}>
                       <SwitchRow
                         icon="scissors"
                         title={tr(category().name)}
                         subtitle={tr(category().detail)}
                         checked={sponsorCategories().includes(category().id)}
-                        onChange={(on) => useSponsorCategory(category().id, on)}
+                        onChange={on => useSponsorCategory(category().id, on)}
                       />
                     </View>
                   )}
@@ -1540,363 +2802,627 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Show dislikes"),
-          words: tr("Return YouTube Dislike dislikes"),
+          title: tr('Show dislikes'),
+          words: tr('Return YouTube Dislike dislikes'),
           row: () => (
             <SwitchRow
               icon="thumbsDown"
-              title={tr("Show dislikes")}
-              subtitle={tr("Return YouTube Dislike's estimated dislikes, shown on the watch page; when on, the id of the video you watch is sent to its server")}
+              title={tr('Show dislikes')}
+              subtitle={tr(
+                "Return YouTube Dislike's estimated dislikes, shown on the watch page; when on, the id of the video you watch is sent to its server",
+              )}
               checked={showDislikes()}
-              onChange={(on) => useSwitch(showDislikes, on)}
+              onChange={on => useSwitch(showDislikes, on)}
             />
           ),
         },
         {
-          title: tr("DeArrow titles"),
-          words: tr("DeArrow clickbait titles thumbnails"),
+          title: tr('DeArrow titles'),
+          words: tr('DeArrow clickbait titles thumbnails'),
           row: () => (
             <SwitchRow
               icon="textT"
-              title={tr("DeArrow titles")}
-              subtitle={tr("Replace clickbait titles with ones DeArrow's users submitted. Like SponsorBlock, only the first digits of a hash of the video id are sent, so the server cannot tell what you watch")}
+              title={tr('DeArrow titles')}
+              subtitle={tr(
+                "Replace clickbait titles with ones DeArrow's users submitted. Like SponsorBlock, only the first digits of a hash of the video id are sent, so the server cannot tell what you watch",
+              )}
               checked={deArrowTitles()}
-              onChange={(on) => (forgetBrandings(), useSwitch(deArrowTitles, on))}
+              onChange={on => (forgetBrandings(), useSwitch(deArrowTitles, on))}
             />
           ),
         },
         {
-          title: tr("DeArrow thumbnails"),
-          words: tr("DeArrow cover thumbnail"),
+          title: tr('DeArrow thumbnails'),
+          words: tr('DeArrow cover thumbnail'),
           row: () => (
             <SwitchRow
               icon="image"
-              title={tr("DeArrow thumbnails")}
-              subtitle={tr("Replace exaggerated thumbnails with a frame DeArrow's users picked. Its server renders the frame, so when on, the ids of videos with a replacement are sent to it")}
+              title={tr('DeArrow thumbnails')}
+              subtitle={tr(
+                "Replace exaggerated thumbnails with a frame DeArrow's users picked. Its server renders the frame, so when on, the ids of videos with a replacement are sent to it",
+              )}
               checked={deArrowThumbnails()}
-              onChange={(on) => (forgetBrandings(), useSwitch(deArrowThumbnails, on))}
+              onChange={on => (
+                forgetBrandings(),
+                useSwitch(deArrowThumbnails, on)
+              )}
             />
           ),
         },
       ];
-    case "privacy":
+    case 'privacy':
       return [
         {
-          title: tr("Incognito mode"),
-          words: tr("incognito private no history"),
+          title: tr('Incognito mode'),
+          words: tr('incognito private no history'),
           row: () => (
             <SwitchRow
               icon="eyeSlash"
-              title={tr("Incognito mode")}
-              subtitle={tr("Watch history, searches and progress aren't recorded and For you doesn't learn; it ends when Lumtub closes. Shortcut Ctrl+Shift+N")}
+              title={tr('Incognito mode')}
+              subtitle={tr(
+                "Watch history, searches and progress aren't recorded and For you doesn't learn; it ends when Lumtub closes. Shortcut Ctrl+Shift+N",
+              )}
               checked={incognito()}
-              onChange={(on) => incognito.set(on)}
+              onChange={on => incognito.set(on)}
             />
           ),
         },
         {
-          title: tr("Save watch history"),
+          title: tr('Save watch history'),
           row: () => (
             <SwitchRow
               icon="clockCounterClockwise"
-              title={tr("Save watch history")}
-              subtitle={tr("When off, newly watched videos won't appear in History or Home, and search terms aren't saved")}
+              title={tr('Save watch history')}
+              subtitle={tr(
+                "When off, newly watched videos won't appear in History or Home, and search terms aren't saved",
+              )}
               checked={recordHistory()}
-              onChange={(on) => useSwitch(recordHistory, on)}
+              onChange={on => useSwitch(recordHistory, on)}
             />
           ),
         },
         {
-          title: tr("Watch statistics"),
-          words: tr("Watch time"),
+          title: tr('Watch statistics'),
+          words: tr('Watch time'),
           row: () => (
             <SettingRow
               icon="chartLineUp"
-              title={tr("Watch statistics")}
-              subtitle={tr("How long you watched each day and your most watched channels, kept on this computer only")}
-              onPress={() => navigate({ name: "watchStats" })}
+              title={tr('Watch statistics')}
+              subtitle={tr(
+                'How long you watched each day and your most watched channels, kept on this computer only',
+              )}
+              onPress={() => navigate({name: 'watchStats'})}
             />
           ),
         },
         {
-          title: tr("Save playback position"),
+          title: tr('Save playback position'),
           row: () => (
-            <SwitchRow icon="hourglassMedium" title={tr("Save playback position")} subtitle={tr("Used for resuming playback and progress bars on cards")} checked={recordProgress()} onChange={useRecordProgress} />
+            <SwitchRow
+              icon="hourglassMedium"
+              title={tr('Save playback position')}
+              subtitle={tr(
+                'Used for resuming playback and progress bars on cards',
+              )}
+              checked={recordProgress()}
+              onChange={useRecordProgress}
+            />
           ),
         },
         {
-          title: tr("Clear watch history"),
+          title: tr('Clear watch history'),
           row: () => (
-            <SettingRow icon="trashSimple" title={tr("Clear watch history")} subtitle={tr("{0} entries", history().length)}>
-              <Button label={tr("Clear")} onPress={() => void confirmClear(tr("Clear watch history?"), tr("Only deletes records on this device. Your YouTube account is not affected."), forgetAll)} />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr("Clear search history"),
-          row: () => (
-            <SettingRow icon="listMagnifyingGlass" title={tr("Clear search history")} subtitle={tr("Recent searches shown below the search box")}>
+            <SettingRow
+              icon="trashSimple"
+              title={tr('Clear watch history')}
+              subtitle={tr('{0} entries', history().length)}
+            >
               <Button
-                label={tr("Clear")}
-                onPress={() => void confirmClear(tr("Clear search history?"), tr("Only deletes search terms saved on this device."), forgetSearches)}
+                label={tr('Clear')}
+                onPress={() =>
+                  void confirmClear(
+                    tr('Clear watch history?'),
+                    tr(
+                      'Only deletes records on this device. Your YouTube account is not affected.',
+                    ),
+                    forgetAll,
+                  )
+                }
               />
             </SettingRow>
           ),
         },
         {
-          title: tr("Clear playback progress"),
+          title: tr('Clear search history'),
           row: () => (
-            <SettingRow icon="arrowCounterClockwise" title={tr("Clear playback progress")} subtitle={tr("Start all videos from the beginning")}>
-              <Button label={tr("Clear")} onPress={() => void confirmClear(tr("Clear playback progress?"), tr('"Continue watching" and the progress bars on cards will also be cleared.'), forgetAllProgress)} />
+            <SettingRow
+              icon="listMagnifyingGlass"
+              title={tr('Clear search history')}
+              subtitle={tr('Recent searches shown below the search box')}
+            >
+              <Button
+                label={tr('Clear')}
+                onPress={() =>
+                  void confirmClear(
+                    tr('Clear search history?'),
+                    tr('Only deletes search terms saved on this device.'),
+                    forgetSearches,
+                  )
+                }
+              />
             </SettingRow>
           ),
-        },        {
-          title: tr("Connected servers"),
-          words: tr("privacy servers network connections telemetry third party"),
+        },
+        {
+          title: tr('Clear playback progress'),
+          row: () => (
+            <SettingRow
+              icon="arrowCounterClockwise"
+              title={tr('Clear playback progress')}
+              subtitle={tr('Start all videos from the beginning')}
+            >
+              <Button
+                label={tr('Clear')}
+                onPress={() =>
+                  void confirmClear(
+                    tr('Clear playback progress?'),
+                    tr(
+                      '"Continue watching" and the progress bars on cards will also be cleared.',
+                    ),
+                    forgetAllProgress,
+                  )
+                }
+              />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr('Connected servers'),
+          words: tr(
+            'privacy servers network connections telemetry third party',
+          ),
           row: () => <ConnectedServers />,
         },
         {
-          title: tr("Clear local data"),
-          words: tr("clear delete data privacy reset uninstall"),
+          title: tr('Clear local data'),
+          words: tr('clear delete data privacy reset uninstall'),
           row: () => <ClearLocalDataRow />,
         },
       ];
-    case "recommend":
+    case 'recommend':
       return [
         {
-          title: tr("Show For you on Home"),
-          row: () => <SwitchRow icon="sparkle" title={tr('Show "For you" on Home')} subtitle={tr("Calculated on this device from your watch history, favorites and follows. Nothing is uploaded")} checked={homeFeed()} onChange={(on) => useSwitch(homeFeed, on)} />,
-        },
-        {
-          title: tr("Source of For you"),
-          words: tr("youtube recommendations local only mix"),
+          title: tr('Show For you on Home'),
           row: () => (
-            <ChoiceRow
-              icon="funnelSimple"
-              title={tr("Source of For you")}
-              list={FEED_SOURCES}
-              setting={feedSource}
-              disabled={!homeFeed()}
-              subtitle={(name) => tr("Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device", name)}
+            <SwitchRow
+              icon="sparkle"
+              title={tr('Show "For you" on Home')}
+              subtitle={tr(
+                'Calculated on this device from your watch history, favorites and follows. Nothing is uploaded',
+              )}
+              checked={homeFeed()}
+              onChange={on => useSwitch(homeFeed, on)}
             />
           ),
         },
         {
-          title: tr("Auto-refresh For you"),
-          words: tr("startup refresh"),
+          title: tr('Source of For you'),
+          words: tr('youtube recommendations local only mix'),
+          row: () => (
+            <ChoiceRow
+              icon="funnelSimple"
+              title={tr('Source of For you')}
+              list={FEED_SOURCES}
+              setting={feedSource}
+              disabled={!homeFeed()}
+              subtitle={name =>
+                tr(
+                  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device",
+                  name,
+                )
+              }
+            />
+          ),
+        },
+        {
+          title: tr('Auto-refresh For you'),
+          words: tr('startup refresh'),
           row: () => (
             <SwitchRow
               icon="arrowClockwise"
               title={tr('Auto-refresh "For you"')}
-              subtitle={tr("Gathers it again at launch and once the list is over 30 minutes old; when off, the last list stays until you press Refresh")}
+              subtitle={tr(
+                'Gathers it again at launch and once the list is over 30 minutes old; when off, the last list stays until you press Refresh',
+              )}
               checked={homeAutoRefresh()}
               disabled={!homeFeed()}
-              onChange={(on) => useSwitch(homeAutoRefresh, on)}
+              onChange={on => useSwitch(homeAutoRefresh, on)}
             />
           ),
         },
         {
-          title: tr("Shorts in For You"),
+          title: tr('Shorts in For You'),
           words: tr("shorts fewer don't recommend"),
           row: () => (
             <ChoiceRow
               icon="deviceMobile"
-              title={tr("Shorts in For You")}
+              title={tr('Shorts in For You')}
               list={FEED_LEVELS}
               setting={feedShorts}
               disabled={hideShorts()}
-              subtitle={(name) =>
+              subtitle={name =>
                 hideShorts()
-                  ? tr("All Shorts are hidden")
-                  : tr("Now: {0}. Shorts use YouTube Shorts metadata or short duration. They are separate from ordinary vertical videos and affect For You on Home and Explore only", name)
+                  ? tr('All Shorts are hidden')
+                  : tr(
+                      'Now: {0}. Shorts use YouTube Shorts metadata or short duration. They are separate from ordinary vertical videos and affect For You on Home and Explore only',
+                      name,
+                    )
               }
             />
           ),
         },
         {
-          title: tr("Vertical videos in For You"),
+          title: tr('Vertical videos in For You'),
           words: tr("vertical fewer don't recommend"),
           row: () => (
             <ChoiceRow
               icon="deviceMobileSpeaker"
-              title={tr("Vertical videos in For You")}
+              title={tr('Vertical videos in For You')}
               list={FEED_LEVELS}
               setting={feedVertical}
-              subtitle={(name) =>
-                tr("Now: {0}. Told by a frame taller than wide, or by the bars at the sides of the thumbnail. Separate from Shorts. Fewer applies to For You; Don't recommend also removes them from every Explore list", name)
+              subtitle={name =>
+                tr(
+                  "Now: {0}. Told by a frame taller than wide, or by the bars at the sides of the thumbnail. Separate from Shorts. Fewer applies to For You; Don't recommend also removes them from every Explore list",
+                  name,
+                )
               }
             />
           ),
         },
         {
-          title: tr("Show Continue watching on Home"),
-          row: () => <SwitchRow icon="playCircle" title={tr('Show "Continue watching" on Home')} subtitle={tr("Unfinished videos")} checked={homeContinue()} onChange={(on) => useSwitch(homeContinue, on)} />,
+          title: tr('Show Continue watching on Home'),
+          row: () => (
+            <SwitchRow
+              icon="playCircle"
+              title={tr('Show "Continue watching" on Home')}
+              subtitle={tr('Unfinished videos')}
+              checked={homeContinue()}
+              onChange={on => useSwitch(homeContinue, on)}
+            />
+          ),
         },
         {
-          title: tr("Show Recently watched on Home"),
-          row: () => <SwitchRow icon="clockCountdown" title={tr('Show "Recently watched" on Home')} checked={homeRecent()} onChange={(on) => useSwitch(homeRecent, on)} />,
+          title: tr('Show Recently watched on Home'),
+          row: () => (
+            <SwitchRow
+              icon="clockCountdown"
+              title={tr('Show "Recently watched" on Home')}
+              checked={homeRecent()}
+              onChange={on => useSwitch(homeRecent, on)}
+            />
+          ),
         },
         {
-          title: tr("Clear Not interested"),
+          title: tr('Clear Not interested'),
           row: () => (
             <SettingRow
               icon="thumbsDown"
               title={tr('Clear "Not interested" list')}
-              subtitle={tr("{0} videos", notInterested().videos.length)}
+              subtitle={tr('{0} videos', notInterested().videos.length)}
               onPress={async () => {
                 const answer = await AlertDialog.show({
                   title: tr('Clear "Not interested" list?'),
-                  description: tr("Marked videos and channels will show up in recommendations again."),
+                  description: tr(
+                    'Marked videos and channels will show up in recommendations again.',
+                  ),
                   actions: [
-                    { id: "cancel", label: tr("Cancel"), role: "cancel" },
-                    { id: "clear", label: tr("Clear"), role: "destructive" },
+                    {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
+                    {id: 'clear', label: tr('Clear'), role: 'destructive'},
                   ],
                   closeOnEscape: true,
                 });
-                if (answer.action === "clear") clearNotInterested();
+                if (answer.action === 'clear') clearNotInterested();
               }}
             />
           ),
         },
         {
-          title: tr("Focus mode: hide the home page"),
-          words: tr("Focus mode"),
-          row: () => <SwitchRow icon="personSimpleTaiChi" title={tr("Focus mode: hide the home page")} subtitle={tr("The home page shows no videos, only search")} checked={focusHome()} onChange={(on) => useSwitch(focusHome, on)} />,
-        },
-        {
-          title: tr("Focus mode: hide related videos"),
-          words: tr("Focus mode"),
-          row: () => <SwitchRow icon="filmReel" title={tr("Focus mode: hide related videos")} checked={!showRelated()} onChange={(on) => useSwitch(showRelated, !on)} />,
-        },
-        {
-          title: tr("Focus mode: hide comments"),
-          words: tr("Focus mode"),
-          row: () => <SwitchRow icon="chatCircleSlash" title={tr("Focus mode: hide comments")} subtitle={tr("The watch page neither shows nor loads comments")} checked={!showComments()} onChange={(on) => useSwitch(showComments, !on)} />,
-        },
-      ];
-    case "controls":
-      return [
-        {
-          title: tr("Playback controls display time"),
-          words: tr("Controls hide"),
-          row: () => (
-            <SettingRow
-              icon="handTap"
-              title={tr("Playback controls display time")}
-              subtitle={controlsHide() === 0 ? tr("Never hide") : tr("Hide after {0} without mouse movement", hideTimeName(controlsHide()))}
-            >
-              <Picker label={tr("Playback controls display time")} searchLabel={tr("Search")} icon="handTap" items={HIDE_TIMES.map((t) => ({ value: String(t), title: hideTimeName(t) }))} value={String(controlsHide())} onChange={(v) => useControlsHide(Number(v))} />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr("Enable keyboard controls"),
-          words: tr("Keyboard shortcuts"),
-          row: () => (
-            <SwitchRow icon="keyboard" title={tr("Enable keyboard controls")} subtitle={tr("Space to pause, arrow keys to seek and change volume, F for full screen and more")} checked={keyboardControls()} onChange={useKeyboardControls} />
-          ),
-        },
-        {
-          title: tr("Seek duration"),
-          words: tr("Arrow keys"),
-          row: () => (
-            <SettingRow icon="fastForward" title={tr("Seek duration")} subtitle={tr("{0}: {1} s", "← →", seekSeconds())}>
-              <Picker label={tr("Seek duration")} searchLabel={tr("Search")} icon="fastForward" items={SEEKS.map((n) => ({ value: String(n), title: tr("{0} s", n) }))} value={String(seekSeconds())} onChange={(v) => useSeekSeconds(Number(v))} />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr("Long seek duration"),
-          row: () => (
-            <SettingRow icon="caretDoubleRight" title={tr("Long seek duration")} subtitle={tr("{0}: {1} s", [...keysOf("longSeekBack"), ...keysOf("longSeekForward")].map((k) => keymap.label(k)).join(" "), longSeekSeconds())}>
-              <Picker label={tr("Long seek duration")} searchLabel={tr("Search")} icon="caretDoubleRight" items={LONG_SEEKS.map((n) => ({ value: String(n), title: tr("{0} s", n) }))} value={String(longSeekSeconds())} onChange={(v) => useLongSeekSeconds(Number(v))} />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr("Volume step"),
-          row: () => (
-            <SettingRow icon="speakerLow" title={tr("Volume step")} subtitle={tr("Current: {0}", `↑ ↓ ${volumeStep()}%`)}>
-              <Picker label={tr("Volume step")} searchLabel={tr("Search")} icon="speakerLow" items={VOLUME_STEPS.map((n) => ({ value: String(n), title: `${n}%` }))} value={String(volumeStep())} onChange={(v) => useVolumeStep(Number(v))} />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr("Most replayed curve"),
-          words: tr("heatmap progress bar most replayed"),
+          title: tr('Focus mode: hide the home page'),
+          words: tr('Focus mode'),
           row: () => (
             <SwitchRow
-              icon="chartBar"
-              title={tr('Show the "Most replayed" curve above the progress bar')}
-              subtitle={tr("Only popular videos have it; shows which parts are replayed most")}
-              checked={showHeatmap()}
-              onChange={(on) => useSwitch(showHeatmap, on)}
+              icon="personSimpleTaiChi"
+              title={tr('Focus mode: hide the home page')}
+              subtitle={tr('The home page shows no videos, only search')}
+              checked={focusHome()}
+              onChange={on => useSwitch(focusHome, on)}
             />
           ),
         },
         {
-          title: tr("Thin progress line"),
-          words: tr("progress bar mini hidden"),
+          title: tr('Focus mode: hide related videos'),
+          words: tr('Focus mode'),
           row: () => (
-            <ChoiceRow icon="lineSegment" title={tr("Thin progress line")} list={PROGRESS_LINES} setting={progressLine} subtitle={(name) => tr("Now: {0}; a thin line at the bottom of the picture while the controls are hidden", name)} />
+            <SwitchRow
+              icon="filmReel"
+              title={tr('Focus mode: hide related videos')}
+              checked={!showRelated()}
+              onChange={on => useSwitch(showRelated, !on)}
+            />
           ),
         },
         {
-          title: tr("Scroll wheel over the video"),
-          words: tr("mouse wheel volume brightness"),
+          title: tr('Focus mode: hide comments'),
+          words: tr('Focus mode'),
           row: () => (
-            <ChoiceRow icon="arrowsDownUp" title={tr("Scroll wheel over the video")} list={WHEEL_GESTURES} setting={wheelGesture} subtitle={(name) => tr("Now: {0}. Ctrl + wheel always changes the speed", name)} />
+            <SwitchRow
+              icon="chatCircleSlash"
+              title={tr('Focus mode: hide comments')}
+              subtitle={tr('The watch page neither shows nor loads comments')}
+              checked={!showComments()}
+              onChange={on => useSwitch(showComments, !on)}
+            />
           ),
         },
+      ];
+    case 'controls':
+      return [
         {
-          title: tr("Mouse and touch on the video"),
-          words: "手势 鼠标 mouse click double click wheel touch gesture",
+          title: tr('Playback controls display time'),
+          words: tr('Controls hide'),
           row: () => (
-            <SettingRow icon="handTap" title={tr("Mouse and touch on the video")} subtitle={tr("What clicks, the scroll wheel and a touch screen do on the video")} onPress={() => void showHelp(tr("Mouse and touch on the video"), mouseHelp())} />
-          ),
-        },
-        {
-          title: tr("Right click on the video"),
-          words: `${tr("mouse back")} ${tr("Fill the window")}`,
-          row: () => <ChoiceRow icon="handTap" title={tr("Right click on the video")} list={RIGHT_CLICKS} setting={rightClick} subtitle={(name) => name} />,
-        },
-        {
-          title: tr("Middle click on the video"),
-          words: `${tr("Play or pause")} ${tr("Mute or unmute")} ${tr("Picture in picture")}`,
-          row: () => <ChoiceRow icon="handTap" title={tr("Middle click on the video")} list={MIDDLE_CLICKS} setting={middleClick} subtitle={(name) => name} />,
-        },
-        {
-          title: tr("Keyboard shortcuts help"),
-          row: () => (
-            <SettingRow icon="question" title={tr("Keyboard shortcuts help")} subtitle={tr("View all player shortcuts")} onPress={() => void showHelp(tr("Keyboard shortcuts"), keyHelp())} />
-          ),
-        },
-        {
-          title: tr("Customize shortcuts"),
-          words: tr("Keyboard shortcuts"),
-          row: () => (
-            <SettingRow icon="keyboard" title={tr("Customize shortcuts")} subtitle={`${tr("Choose the keys for seeking, volume, fullscreen and more")}\n${tr("0-9 and the media keys stay as they are.")}`}>
-              <Button label={tr("Reset all")} onPress={() => useShortcutReset()} />
+            <SettingRow
+              icon="handTap"
+              title={tr('Playback controls display time')}
+              subtitle={
+                controlsHide() === 0
+                  ? tr('Never hide')
+                  : tr(
+                      'Hide after {0} without mouse movement',
+                      hideTimeName(controlsHide()),
+                    )
+              }
+            >
+              <Picker
+                label={tr('Playback controls display time')}
+                searchLabel={tr('Search')}
+                icon="handTap"
+                items={HIDE_TIMES.map(t => ({
+                  value: String(t),
+                  title: hideTimeName(t),
+                }))}
+                value={String(controlsHide())}
+                onChange={v => useControlsHide(Number(v))}
+              />
             </SettingRow>
           ),
         },
-        ...shortcutNames().map((entry) => ({
+        {
+          title: tr('Enable keyboard controls'),
+          words: tr('Keyboard shortcuts'),
+          row: () => (
+            <SwitchRow
+              icon="keyboard"
+              title={tr('Enable keyboard controls')}
+              subtitle={tr(
+                'Space to pause, arrow keys to seek and change volume, F for full screen and more',
+              )}
+              checked={keyboardControls()}
+              onChange={useKeyboardControls}
+            />
+          ),
+        },
+        {
+          title: tr('Seek duration'),
+          words: tr('Arrow keys'),
+          row: () => (
+            <SettingRow
+              icon="fastForward"
+              title={tr('Seek duration')}
+              subtitle={tr('{0}: {1} s', '← →', seekSeconds())}
+            >
+              <Picker
+                label={tr('Seek duration')}
+                searchLabel={tr('Search')}
+                icon="fastForward"
+                items={SEEKS.map(n => ({
+                  value: String(n),
+                  title: tr('{0} s', n),
+                }))}
+                value={String(seekSeconds())}
+                onChange={v => useSeekSeconds(Number(v))}
+              />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr('Long seek duration'),
+          row: () => (
+            <SettingRow
+              icon="caretDoubleRight"
+              title={tr('Long seek duration')}
+              subtitle={tr(
+                '{0}: {1} s',
+                [...keysOf('longSeekBack'), ...keysOf('longSeekForward')]
+                  .map(k => keymap.label(k))
+                  .join(' '),
+                longSeekSeconds(),
+              )}
+            >
+              <Picker
+                label={tr('Long seek duration')}
+                searchLabel={tr('Search')}
+                icon="caretDoubleRight"
+                items={LONG_SEEKS.map(n => ({
+                  value: String(n),
+                  title: tr('{0} s', n),
+                }))}
+                value={String(longSeekSeconds())}
+                onChange={v => useLongSeekSeconds(Number(v))}
+              />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr('Volume step'),
+          row: () => (
+            <SettingRow
+              icon="speakerLow"
+              title={tr('Volume step')}
+              subtitle={tr('Current: {0}', `↑ ↓ ${volumeStep()}%`)}
+            >
+              <Picker
+                label={tr('Volume step')}
+                searchLabel={tr('Search')}
+                icon="speakerLow"
+                items={VOLUME_STEPS.map(n => ({
+                  value: String(n),
+                  title: `${n}%`,
+                }))}
+                value={String(volumeStep())}
+                onChange={v => useVolumeStep(Number(v))}
+              />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr('Most replayed curve'),
+          words: tr('heatmap progress bar most replayed'),
+          row: () => (
+            <SwitchRow
+              icon="chartBar"
+              title={tr(
+                'Show the "Most replayed" curve above the progress bar',
+              )}
+              subtitle={tr(
+                'Only popular videos have it; shows which parts are replayed most',
+              )}
+              checked={showHeatmap()}
+              onChange={on => useSwitch(showHeatmap, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Thin progress line'),
+          words: tr('progress bar mini hidden'),
+          row: () => (
+            <ChoiceRow
+              icon="lineSegment"
+              title={tr('Thin progress line')}
+              list={PROGRESS_LINES}
+              setting={progressLine}
+              subtitle={name =>
+                tr(
+                  'Now: {0}; a thin line at the bottom of the picture while the controls are hidden',
+                  name,
+                )
+              }
+            />
+          ),
+        },
+        {
+          title: tr('Scroll wheel over the video'),
+          words: tr('mouse wheel volume brightness'),
+          row: () => (
+            <ChoiceRow
+              icon="arrowsDownUp"
+              title={tr('Scroll wheel over the video')}
+              list={WHEEL_GESTURES}
+              setting={wheelGesture}
+              subtitle={name =>
+                tr('Now: {0}. Ctrl + wheel always changes the speed', name)
+              }
+            />
+          ),
+        },
+        {
+          title: tr('Mouse and touch on the video'),
+          words: '手势 鼠标 mouse click double click wheel touch gesture',
+          row: () => (
+            <SettingRow
+              icon="handTap"
+              title={tr('Mouse and touch on the video')}
+              subtitle={tr(
+                'What clicks, the scroll wheel and a touch screen do on the video',
+              )}
+              onPress={() =>
+                void showHelp(tr('Mouse and touch on the video'), mouseHelp())
+              }
+            />
+          ),
+        },
+        {
+          title: tr('Right click on the video'),
+          words: `${tr('mouse back')} ${tr('Fill the window')}`,
+          row: () => (
+            <ChoiceRow
+              icon="handTap"
+              title={tr('Right click on the video')}
+              list={RIGHT_CLICKS}
+              setting={rightClick}
+              subtitle={name => name}
+            />
+          ),
+        },
+        {
+          title: tr('Middle click on the video'),
+          words: `${tr('Play or pause')} ${tr('Mute or unmute')} ${tr('Picture in picture')}`,
+          row: () => (
+            <ChoiceRow
+              icon="handTap"
+              title={tr('Middle click on the video')}
+              list={MIDDLE_CLICKS}
+              setting={middleClick}
+              subtitle={name => name}
+            />
+          ),
+        },
+        {
+          title: tr('Keyboard shortcuts help'),
+          row: () => (
+            <SettingRow
+              icon="question"
+              title={tr('Keyboard shortcuts help')}
+              subtitle={tr('View all player shortcuts')}
+              onPress={() => void showHelp(tr('Keyboard shortcuts'), keyHelp())}
+            />
+          ),
+        },
+        {
+          title: tr('Customize shortcuts'),
+          words: tr('Keyboard shortcuts'),
+          row: () => (
+            <SettingRow
+              icon="keyboard"
+              title={tr('Customize shortcuts')}
+              subtitle={`${tr('Choose the keys for seeking, volume, fullscreen and more')}\n${tr('0-9 and the media keys stay as they are.')}`}
+            >
+              <Button
+                label={tr('Reset all')}
+                onPress={() => useShortcutReset()}
+              />
+            </SettingRow>
+          ),
+        },
+        ...shortcutNames().map(entry => ({
           title: entry.title,
-          words: `${tr("Keyboard shortcuts")} ${entry.page ? tr("Every page") : tr("Player")}`,
+          words: `${tr('Keyboard shortcuts')} ${entry.page ? tr('Every page') : tr('Player')}`,
           row: () => <ShortcutRow action={entry.action} title={entry.title} />,
         })),
       ];
-    case "filters":
+    case 'filters':
       return [
         {
-          title: tr("Blocked channels"),
-          words: tr("blocklist not recommended"),
+          title: tr('Blocked channels'),
+          words: tr('blocklist not recommended'),
           row: () => (
             <View>
               <SettingRow
                 icon="prohibit"
-                title={tr("Blocked channels")}
-                subtitle={tr("Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.")}
+                title={tr('Blocked channels')}
+                subtitle={tr(
+                  'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
+                )}
               />
               <If when={blockedChannels().length > 0}>
                 <BlockedChannelList />
@@ -1905,128 +3431,219 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Hide Shorts"),
-          words: tr("shorts hide"),
-          row: () => <SwitchRow icon="deviceMobile" title={tr("Hide all Shorts")} subtitle={tr("No Shorts in search, channels, Home or Explore")} checked={hideShorts()} onChange={useHideShorts} />,
-        },
-        {
-          title: tr("Hide AI-generated videos"),
-          words: tr("AI artificial intelligence generated synthetic hide"),
+          title: tr('Hide Shorts'),
+          words: tr('shorts hide'),
           row: () => (
-            <ChoiceRow
-              icon="robot"
-              title={tr("Hide AI-generated videos")}
-              list={AI_FILTERS}
-              setting={aiFilter}
-              subtitle={(name) => tr("Now: {0}. Applies to Home, search, Explore, related videos and channels; subscribed channels are not affected. Each video is checked once with YouTube for its AI label. The AI channel lists come from KillSlop (killslop.app, CC BY-SA 4.0) and AiSList (CC BY-NC 4.0) and are downloaded daily", name)}
+            <SwitchRow
+              icon="deviceMobile"
+              title={tr('Hide all Shorts')}
+              subtitle={tr('No Shorts in search, channels, Home or Explore')}
+              checked={hideShorts()}
+              onChange={useHideShorts}
             />
           ),
         },
         {
-          title: tr("Block controversial religious groups"),
-          words: tr("Falun Gong Almighty God Shincheonji Unification cult heresy 法轮功 全能神 新天地 统一教"),
+          title: tr('Hide AI-generated videos'),
+          words: tr('AI artificial intelligence generated synthetic hide'),
+          row: () => (
+            <ChoiceRow
+              icon="robot"
+              title={tr('Hide AI-generated videos')}
+              list={AI_FILTERS}
+              setting={aiFilter}
+              subtitle={name =>
+                tr(
+                  'Now: {0}. Applies to Home, search, Explore, related videos and channels; subscribed channels are not affected. Each video is checked once with YouTube for its AI label. The AI channel lists come from KillSlop (killslop.app, CC BY-SA 4.0) and AiSList (CC BY-NC 4.0) and are downloaded daily',
+                  name,
+                )
+              }
+            />
+          ),
+        },
+        {
+          title: tr('Block controversial religious groups'),
+          words: tr(
+            'Falun Gong Almighty God Shincheonji Unification cult heresy 法轮功 全能神 新天地 统一教',
+          ),
           row: () => <BlockListRows media={false} />,
         },
         {
-          title: tr("Block state propaganda media"),
-          words: tr("CGTN CCTV RT government propaganda state media"),
+          title: tr('Block state propaganda media'),
+          words: tr('CGTN CCTV RT government propaganda state media'),
           row: () => <BlockListRows media={true} />,
         },
         {
-          title: tr("Update block lists automatically"),
-          row: () => <SwitchRow icon="arrowsClockwise" title={tr("Update block lists automatically")} subtitle={blockListsVersion()} checked={updateBlockLists()} onChange={(on) => useFilterSwitch(updateBlockLists, on)} />,
+          title: tr('Update block lists automatically'),
+          row: () => (
+            <SwitchRow
+              icon="arrowsClockwise"
+              title={tr('Update block lists automatically')}
+              subtitle={blockListsVersion()}
+              checked={updateBlockLists()}
+              onChange={on => useFilterSwitch(updateBlockLists, on)}
+            />
+          ),
         },
         {
-          title: tr("Title keyword filter"),
-          words: tr("Block keywords"),
+          title: tr('Title keyword filter'),
+          words: tr('Block keywords'),
           row: () => (
             <View>
-              <SettingRow icon="funnelSimple" title={tr("Title keyword filter")} subtitle={blockedKeywords().length === 0 ? undefined : tr("{0} keywords", blockedKeywords().length)} />
+              <SettingRow
+                icon="funnelSimple"
+                title={tr('Title keyword filter')}
+                subtitle={
+                  blockedKeywords().length === 0
+                    ? undefined
+                    : tr('{0} keywords', blockedKeywords().length)
+                }
+              />
               <KeywordEditor />
             </View>
           ),
         },
         {
-          title: tr("Minimum video length"),
-          words: tr("Duration filter"),
+          title: tr('Minimum video length'),
+          words: tr('Duration filter'),
           row: () => (
-            <SettingRow icon="timer" title={tr("Minimum video length")} subtitle={tr("Current: {0}. Shorter videos are hidden", minLengthName(minLength()))}>
-              <Picker label={tr("Minimum video length")} searchLabel={tr("Search")} icon="timer" items={MIN_LENGTHS.map((m) => ({ value: String(m), title: minLengthName(m) }))} value={String(minLength())} onChange={(v) => useMinLength(Number(v))} />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr("Hide watched videos"),
-          row: () => <SwitchRow icon="eyeSlash" title={tr("Hide watched videos")} subtitle={tr("Based on playback progress on this device")} checked={hideWatched()} onChange={useHideWatched} />,
-        },
-        {
-          title: tr("Hide members-only videos"),
-          words: tr("members only membership"),
-          row: () => <SwitchRow icon="eyeSlash" title={tr("Hide members-only videos")} subtitle={tr("Videos only channel members can watch are left out of lists")} checked={hideMembers()} onChange={(on) => useFilterSwitch(hideMembers, on)} />,
-        },
-      ];
-    case "subscriptions":
-      return [
-        {
-          title: tr("Refresh automatically when opening Subscriptions"),
-          row: () => (
-            <SwitchRow
-              icon="arrowsCounterClockwise"
-              title={tr("Refresh automatically when opening Subscriptions")}
-              subtitle={tr("When off, updates only when you tap refresh")}
-              checked={feedAutoRefresh()}
-              onChange={(on) => useSwitch(feedAutoRefresh, on)}
-            />
-          ),
-        },
-        {
-          title: tr("Auto-refresh interval"),
-          row: () => (
-            <SettingRow icon="clockClockwise" title={tr("Auto-refresh interval")} subtitle={tr("Current: {0}. Revisiting within this interval won't reload", feedIntervalName(feedRefreshMinutes()))}>
+            <SettingRow
+              icon="timer"
+              title={tr('Minimum video length')}
+              subtitle={tr(
+                'Current: {0}. Shorter videos are hidden',
+                minLengthName(minLength()),
+              )}
+            >
               <Picker
-                label={tr("Auto-refresh interval")}
-                searchLabel={tr("Search")}
-                icon="clockClockwise"
-                disabled={!feedAutoRefresh()}
-                items={FEED_INTERVALS.map((n) => ({ value: String(n), title: feedIntervalName(n) }))}
-                value={String(feedRefreshMinutes())}
-                onChange={(v) => useFeedRefreshMinutes(Number(v))}
+                label={tr('Minimum video length')}
+                searchLabel={tr('Search')}
+                icon="timer"
+                items={MIN_LENGTHS.map(m => ({
+                  value: String(m),
+                  title: minLengthName(m),
+                }))}
+                value={String(minLength())}
+                onChange={v => useMinLength(Number(v))}
               />
             </SettingRow>
           ),
         },
         {
-          title: tr("Apply filters to subscription feed too"),
+          title: tr('Hide watched videos'),
+          row: () => (
+            <SwitchRow
+              icon="eyeSlash"
+              title={tr('Hide watched videos')}
+              subtitle={tr('Based on playback progress on this device')}
+              checked={hideWatched()}
+              onChange={useHideWatched}
+            />
+          ),
+        },
+        {
+          title: tr('Hide members-only videos'),
+          words: tr('members only membership'),
+          row: () => (
+            <SwitchRow
+              icon="eyeSlash"
+              title={tr('Hide members-only videos')}
+              subtitle={tr(
+                'Videos only channel members can watch are left out of lists',
+              )}
+              checked={hideMembers()}
+              onChange={on => useFilterSwitch(hideMembers, on)}
+            />
+          ),
+        },
+      ];
+    case 'subscriptions':
+      return [
+        {
+          title: tr('Refresh automatically when opening Subscriptions'),
+          row: () => (
+            <SwitchRow
+              icon="arrowsCounterClockwise"
+              title={tr('Refresh automatically when opening Subscriptions')}
+              subtitle={tr('When off, updates only when you tap refresh')}
+              checked={feedAutoRefresh()}
+              onChange={on => useSwitch(feedAutoRefresh, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Auto-refresh interval'),
+          row: () => (
+            <SettingRow
+              icon="clockClockwise"
+              title={tr('Auto-refresh interval')}
+              subtitle={tr(
+                "Current: {0}. Revisiting within this interval won't reload",
+                feedIntervalName(feedRefreshMinutes()),
+              )}
+            >
+              <Picker
+                label={tr('Auto-refresh interval')}
+                searchLabel={tr('Search')}
+                icon="clockClockwise"
+                disabled={!feedAutoRefresh()}
+                items={FEED_INTERVALS.map(n => ({
+                  value: String(n),
+                  title: feedIntervalName(n),
+                }))}
+                value={String(feedRefreshMinutes())}
+                onChange={v => useFeedRefreshMinutes(Number(v))}
+              />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr('Apply filters to subscription feed too'),
           row: () => (
             <SwitchRow
               icon="funnel"
-              title={tr("Apply filters to subscription feed too")}
-              subtitle={tr("Keywords, Shorts, duration and watched videos; blocked channels are always hidden")}
+              title={tr('Apply filters to subscription feed too')}
+              subtitle={tr(
+                'Keywords, Shorts, duration and watched videos; blocked channels are always hidden',
+              )}
               checked={filterFollowed()}
               onChange={useFilterFollowed}
             />
           ),
         },
         {
-          title: tr("Refresh subscription feed now"),
+          title: tr('Refresh subscription feed now'),
           row: () => (
-            <SettingRow icon="arrowsClockwise" title={tr("Refresh subscription feed now")} subtitle={tr("Following {0} channels", follows().length)}>
-              <Button label={tr("Refresh")} disabled={feedLoading()} onPress={() => void refreshFeed()} />
+            <SettingRow
+              icon="arrowsClockwise"
+              title={tr('Refresh subscription feed now')}
+              subtitle={tr('Following {0} channels', follows().length)}
+            >
+              <Button
+                label={tr('Refresh')}
+                disabled={feedLoading()}
+                onPress={() => void refreshFeed()}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Import from file"),
+          title: tr('Import from file'),
           row: () => (
             <SettingRow
               icon="downloadSimple"
-              title={tr("Import from file")}
-              subtitle={imported() || tr("Import subscriptions from a NewPipe, FreeTube or Google Takeout file; nothing is uploaded")}
+              title={tr('Import from file')}
+              subtitle={
+                imported() ||
+                tr(
+                  'Import subscriptions from a NewPipe, FreeTube or Google Takeout file; nothing is uploaded',
+                )
+              }
             >
               <Button
-                label={tr("Import")}
+                label={tr('Import')}
                 onPress={() =>
-                  void importFollows().then((said) => {
+                  void importFollows().then(said => {
                     if (said) imported.set(said);
                   })
                 }
@@ -2035,120 +3652,184 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Export subscriptions"),
-          words: tr("Backup"),
+          title: tr('Export subscriptions'),
+          words: tr('Backup'),
           row: () => (
             <SettingRow
               icon="fileArrowUp"
-              title={tr("Export subscriptions")}
-              subtitle={exported() || tr("Saves your followed channels as a NewPipe file, which NewPipe, FreeTube and Lumtub can import. Exporting settings also includes them")}
+              title={tr('Export subscriptions')}
+              subtitle={
+                exported() ||
+                tr(
+                  'Saves your followed channels as a NewPipe file, which NewPipe, FreeTube and Lumtub can import. Exporting settings also includes them',
+                )
+              }
             >
-              <Button label={tr("Export")} onPress={() => void exportFollows().then((said) => exported.set(said))} />
+              <Button
+                label={tr('Export')}
+                onPress={() =>
+                  void exportFollows().then(said => exported.set(said))
+                }
+              />
             </SettingRow>
           ),
         },
       ];
-    case "storage":
+    case 'storage':
       return [
         {
-          title: tr("Check for component updates automatically"),
+          title: tr('Check for component updates automatically'),
           row: () => (
             <SwitchRow
               icon="arrowLineDown"
-              title={tr("Check for component updates automatically")}
-              subtitle={tr("Check libmpv, yt-dlp and Deno once a day")}
+              title={tr('Check for component updates automatically')}
+              subtitle={tr('Check libmpv, yt-dlp and Deno once a day')}
               checked={autoCheckUpdates()}
-              onChange={(on) => useSwitch(autoCheckUpdates, on)}
+              onChange={on => useSwitch(autoCheckUpdates, on)}
             />
           ),
         },
         {
-          title: tr("Components & data packs"),
-          words: tr("libmpv yt-dlp Deno check for updates roll back data packs models shaders"),
+          title: tr('Components & data packs'),
+          words: tr(
+            'libmpv yt-dlp Deno check for updates roll back data packs models shaders',
+          ),
           row: () => <ComponentsRow />,
         },
         {
-          title: tr("Clear cache"),
-          words: tr("Cache usage"),
+          title: tr('Clear cache'),
+          words: tr('Cache usage'),
           row: () => <ClearCacheRow />,
         },
         {
-          title: tr("Download location"),
-          words: tr("downloads save location folder"),
-          row: () => <SettingRow icon="arrowCircleDown" title={tr("Download location")} subtitle={tr("Saved in: {0}", Downloads.list().directory)} onPress={() => void Downloads.reveal(null)} />,
+          title: tr('Download location'),
+          words: tr('downloads save location folder'),
+          row: () => (
+            <SettingRow
+              icon="arrowCircleDown"
+              title={tr('Download location')}
+              subtitle={tr('Saved in: {0}', Downloads.list().directory)}
+              onPress={() => void Downloads.reveal(null)}
+            />
+          ),
         },
         {
-          title: tr("Simultaneous downloads"),
-          words: tr("downloads at the same time parallel concurrent"),
+          title: tr('Simultaneous downloads'),
+          words: tr('downloads at the same time parallel concurrent'),
           row: () => <ConcurrentRow />,
         },
         {
-          title: tr("Data location"),
+          title: tr('Data location'),
           row: () => (
             <SettingRow
               icon="archive"
-              title={tr("Data location")}
-              subtitle={tr("{0}\nSettings, watch history, favorites and downloaded components are stored here and kept when you uninstall.", LocalFiles.dataRoot())}
+              title={tr('Data location')}
+              subtitle={tr(
+                '{0}\nSettings, watch history, favorites and downloaded components are stored here and kept when you uninstall.',
+                LocalFiles.dataRoot(),
+              )}
               onPress={() => void LocalFiles.revealData()}
             />
           ),
         },
         {
-          title: tr("Export settings"),
-          words: tr("Backup"),
+          title: tr('Export settings'),
+          words: tr('Backup'),
           row: () => <BackupRow />,
         },
         {
-          title: tr("Sync across devices"),
-          words: tr("Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox"),
+          title: tr('Sync across devices'),
+          words: tr(
+            'Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox',
+          ),
           row: () => <SyncRow />,
         },
         {
-          title: tr("Reset all settings"),
+          title: tr('Reset all settings'),
           row: () => (
             <SettingRow
               icon="clockCounterClockwise"
-              title={tr("Reset all settings")}
-              subtitle={tr("Restores defaults; watch history, favorites, playlists and account are not affected")}
+              title={tr('Reset all settings')}
+              subtitle={tr(
+                'Restores defaults; watch history, favorites, playlists and account are not affected',
+              )}
               onPress={() => void confirmReset()}
             />
           ),
         },
       ];
-    case "about":
+    case 'about':
       return [
         {
-          title: tr("Current version"),
-          words: tr("Current version update"),
+          title: tr('Current version'),
+          words: tr('Current version update'),
           row: () => {
-            const version = appInfo().version ?? "";
+            const version = appInfo().version ?? '';
             return (
-              <SettingRow icon="gitCommit" title={tr("Current version")} subtitle={version}>
-                <Button label={tr("Copy")} onPress={() => void Clipboard.writeText(version)} />
+              <SettingRow
+                icon="gitCommit"
+                title={tr('Current version')}
+                subtitle={version}
+              >
+                <Button
+                  label={tr('Copy')}
+                  onPress={() => void Clipboard.writeText(version)}
+                />
               </SettingRow>
             );
           },
         },
       ];
-    case "quality":
+    case 'quality':
       return [
         {
-          title: tr("Default quality"),
-          words: tr("Quality resolution"),
+          title: tr('Default quality'),
+          words: tr('Quality resolution'),
           row: () => (
-            <SettingRow icon="sealCheck" title={tr("Default quality")} subtitle={tr("Current: {0}", qualityLabel(defaultQuality()))}>
-              <Picker label={tr("Default quality")} searchLabel={tr("Search")} icon="sealCheck" items={QUALITY_HEIGHTS.map((h) => ({ value: String(h), title: qualityLabel(h) }))} value={String(defaultQuality())} onChange={(v) => useDefaultQuality(Number(v))} />
+            <SettingRow
+              icon="sealCheck"
+              title={tr('Default quality')}
+              subtitle={tr('Current: {0}', qualityLabel(defaultQuality()))}
+            >
+              <Picker
+                label={tr('Default quality')}
+                searchLabel={tr('Search')}
+                icon="sealCheck"
+                items={QUALITY_HEIGHTS.map(h => ({
+                  value: String(h),
+                  title: qualityLabel(h),
+                }))}
+                value={String(defaultQuality())}
+                onChange={v => useDefaultQuality(Number(v))}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Playback strategy"),
-          words: tr("video format codec H.264 VP9 AV1 smart auto quality first low resource"),
+          title: tr('Playback strategy'),
+          words: tr(
+            'video format codec H.264 VP9 AV1 smart auto quality first low resource',
+          ),
           row: () => {
-            const now = () => STRATEGIES.find((s) => s.id === strategy()) ?? STRATEGIES[0];
+            const now = () =>
+              STRATEGIES.find(s => s.id === strategy()) ?? STRATEGIES[0];
             return (
-              <SettingRow icon="filmStrip" title={tr("Playback strategy")} subtitle={tr("{0}: {1}", tr(now().name), tr(now().detail))}>
-                <Picker label={tr("Playback strategy")} searchLabel={tr("Search")} icon="filmStrip" items={STRATEGIES.map((s) => ({ value: s.id, title: tr(s.name) }))} value={strategy()} onChange={(v) => useFormats({ strategy: v })} />
+              <SettingRow
+                icon="filmStrip"
+                title={tr('Playback strategy')}
+                subtitle={tr('{0}: {1}', tr(now().name), tr(now().detail))}
+              >
+                <Picker
+                  label={tr('Playback strategy')}
+                  searchLabel={tr('Search')}
+                  icon="filmStrip"
+                  items={STRATEGIES.map(s => ({
+                    value: s.id,
+                    title: tr(s.name),
+                  }))}
+                  value={strategy()}
+                  onChange={v => useFormats({strategy: v})}
+                />
               </SettingRow>
             );
           },
@@ -2156,13 +3837,34 @@ function entries(id: string): Entry[] {
         ...(untracked(formatStatus).hasBattery
           ? [
               {
-                title: tr("Playback strategy on battery"),
-                words: tr("battery power saving laptop unplugged playback strategy"),
+                title: tr('Playback strategy on battery'),
+                words: tr(
+                  'battery power saving laptop unplugged playback strategy',
+                ),
                 row: () => {
-                  const now = () => BATTERY_STRATEGIES.find((b) => b.id === batteryStrategy()) ?? BATTERY_STRATEGIES[0];
+                  const now = () =>
+                    BATTERY_STRATEGIES.find(b => b.id === batteryStrategy()) ??
+                    BATTERY_STRATEGIES[0];
                   return (
-                    <SettingRow icon="lightning" title={tr("Playback strategy on battery")} subtitle={tr("{0}. Also with battery saver on; the picture follows at once, streams from the next video", tr(now().name))}>
-                      <Picker label={tr("Playback strategy on battery")} searchLabel={tr("Search")} icon="lightning" items={BATTERY_STRATEGIES.map((b) => ({ value: b.id, title: tr(b.name) }))} value={batteryStrategy()} onChange={(v) => useFormats({ battery: v })} />
+                    <SettingRow
+                      icon="lightning"
+                      title={tr('Playback strategy on battery')}
+                      subtitle={tr(
+                        '{0}. Also with battery saver on; the picture follows at once, streams from the next video',
+                        tr(now().name),
+                      )}
+                    >
+                      <Picker
+                        label={tr('Playback strategy on battery')}
+                        searchLabel={tr('Search')}
+                        icon="lightning"
+                        items={BATTERY_STRATEGIES.map(b => ({
+                          value: b.id,
+                          title: tr(b.name),
+                        }))}
+                        value={batteryStrategy()}
+                        onChange={v => useFormats({battery: v})}
+                      />
                     </SettingRow>
                   );
                 },
@@ -2170,178 +3872,287 @@ function entries(id: string): Entry[] {
             ]
           : []),
         ...CODECS.map((codec, i) => ({
-          title: tr("Disable {0}", codec.name),
-          words: tr("video format disable video codecs"),
+          title: tr('Disable {0}', codec.name),
+          words: tr('video format disable video codecs'),
           row: () => (
             <SwitchRow
               icon="prohibit"
-              title={tr("Disable {0}", codec.name)}
-              subtitle={i === 0 ? tr("Once disabled, no playback strategy picks that codec.") : undefined}
+              title={tr('Disable {0}', codec.name)}
+              subtitle={
+                i === 0
+                  ? tr('Once disabled, no playback strategy picks that codec.')
+                  : undefined
+              }
               checked={formatStatus().disabled.includes(codec.id)}
-              onChange={(on) => useFormats({ disabled: on ? [...formatStatus().disabled, codec.id] : formatStatus().disabled.filter((c) => c !== codec.id) })}
+              onChange={on =>
+                useFormats({
+                  disabled: on
+                    ? [...formatStatus().disabled, codec.id]
+                    : formatStatus().disabled.filter(c => c !== codec.id),
+                })
+              }
             />
           ),
         })),
         {
-          title: tr("Current rule"),
-          words: tr("Video format"),
-          row: () => <SettingRow icon="checkSquare" title={tr("Current rule")} subtitle={formatRule(formatStatus())} />,
+          title: tr('Current rule'),
+          words: tr('Video format'),
+          row: () => (
+            <SettingRow
+              icon="checkSquare"
+              title={tr('Current rule')}
+              subtitle={formatRule(formatStatus())}
+            />
+          ),
         },
         {
-          title: tr("AV1 on this device"),
-          words: tr("AV1 hardware decoding"),
-          row: () => <SettingRow icon="cpu" title={tr("AV1 on this device")} subtitle={av1Note(formatStatus())} />,
+          title: tr('AV1 on this device'),
+          words: tr('AV1 hardware decoding'),
+          row: () => (
+            <SettingRow
+              icon="cpu"
+              title={tr('AV1 on this device')}
+              subtitle={av1Note(formatStatus())}
+            />
+          ),
         },
         {
-          title: tr("HDR videos"),
-          words: tr("HDR tone mapping standard range SDR"),
+          title: tr('HDR videos'),
+          words: tr('HDR tone mapping standard range SDR'),
           row: () => {
-            const now = () => HDR_CHOICES.find((h) => h.id === hdr()) ?? HDR_CHOICES[0];
+            const now = () =>
+              HDR_CHOICES.find(h => h.id === hdr()) ?? HDR_CHOICES[0];
             return (
-              <SettingRow icon="sun" title={tr("HDR videos")} subtitle={tr("{0}: {1}", tr(now().name), tr(now().detail))}>
-                <Picker label={tr("HDR videos")} searchLabel={tr("Search")} icon="sun" items={HDR_CHOICES.map((h) => ({ value: h.id, title: tr(h.name) }))} value={hdr()} onChange={(v) => useFormats({ hdr: v })} />
+              <SettingRow
+                icon="sun"
+                title={tr('HDR videos')}
+                subtitle={tr('{0}: {1}', tr(now().name), tr(now().detail))}
+              >
+                <Picker
+                  label={tr('HDR videos')}
+                  searchLabel={tr('Search')}
+                  icon="sun"
+                  items={HDR_CHOICES.map(h => ({
+                    value: h.id,
+                    title: tr(h.name),
+                  }))}
+                  value={hdr()}
+                  onChange={v => useFormats({hdr: v})}
+                />
               </SettingRow>
             );
           },
         },
         {
-          title: tr("Enable hardware decoding"),
-          words: tr("Hardware decoding hwdec"),
+          title: tr('Enable hardware decoding'),
+          words: tr('Hardware decoding hwdec'),
           row: () => (
             <SwitchRow
               icon="cpu"
-              title={tr("Enable hardware decoding")}
-              subtitle={tr("Plays video with lower power use. Turn off if playback freezes.")}
-              checked={hwdec() !== "no"}
-              onChange={(on) => usePlayback({ hwdec: on ? "auto-safe" : "no" })}
+              title={tr('Enable hardware decoding')}
+              subtitle={tr(
+                'Plays video with lower power use. Turn off if playback freezes.',
+              )}
+              checked={hwdec() !== 'no'}
+              onChange={on => usePlayback({hwdec: on ? 'auto-safe' : 'no'})}
             />
           ),
         },
         {
-          title: tr("Hardware decoding mode"),
-          words: "hwdec D3D11VA D3D12VA DXVA2 NVDEC Vulkan AMF QSV VA-API VideoToolbox",
+          title: tr('Hardware decoding mode'),
+          words:
+            'hwdec D3D11VA D3D12VA DXVA2 NVDEC Vulkan AMF QSV VA-API VideoToolbox',
           row: () => (
             <SettingRow
               icon="circuitry"
-              title={tr("Hardware decoding mode")}
-              subtitle={hwdec() === "no" ? tr("Hardware decoding off") : tr("Current: {0} (this is mpv's --hwdec, tried in order)", hwdec())}
+              title={tr('Hardware decoding mode')}
+              subtitle={
+                hwdec() === 'no'
+                  ? tr('Hardware decoding off')
+                  : tr(
+                      "Current: {0} (this is mpv's --hwdec, tried in order)",
+                      hwdec(),
+                    )
+              }
             >
               <Picker
-                label={tr("Hardware decoding mode")}
-                searchLabel={tr("Search")}
+                label={tr('Hardware decoding mode')}
+                searchLabel={tr('Search')}
                 icon="circuitry"
-                items={DECODERS.filter((d) => d.id !== "no").map((d) => ({ value: d.id, title: tr(d.name) }))}
-                value={hwdec() === "no" ? "auto-safe" : hwdec()}
-                onChange={(v) => usePlayback({ hwdec: v })}
+                items={DECODERS.filter(d => d.id !== 'no').map(d => ({
+                  value: d.id,
+                  title: tr(d.name),
+                }))}
+                value={hwdec() === 'no' ? 'auto-safe' : hwdec()}
+                onChange={v => usePlayback({hwdec: v})}
               />
             </SettingRow>
           ),
         },
         {
-          title: tr("Decode directly to video memory"),
-          words: "vd-lavc-dr direct rendering",
+          title: tr('Decode directly to video memory'),
+          words: 'vd-lavc-dr direct rendering',
           row: () => (
-            <SettingRow icon="cpu" title={tr("Decode directly to video memory (vd-lavc-dr)")} subtitle={directLabel(directRendering())}>
-              <Picker label={tr("Decode directly to video memory (vd-lavc-dr)")} searchLabel={tr("Search")} icon="cpu" items={DIRECT_RENDERING.map((d) => ({ value: d, title: directLabel(d) }))} value={directRendering()} onChange={(v) => useTuning({ directRendering: v as DirectRendering })} />
+            <SettingRow
+              icon="cpu"
+              title={tr('Decode directly to video memory (vd-lavc-dr)')}
+              subtitle={directLabel(directRendering())}
+            >
+              <Picker
+                label={tr('Decode directly to video memory (vd-lavc-dr)')}
+                searchLabel={tr('Search')}
+                icon="cpu"
+                items={DIRECT_RENDERING.map(d => ({
+                  value: d,
+                  title: directLabel(d),
+                }))}
+                value={directRendering()}
+                onChange={v =>
+                  useTuning({directRendering: v as DirectRendering})
+                }
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Decoding status"),
-          words: tr("GPU current decoding mode VP9 AV1 video extensions"),
+          title: tr('Decoding status'),
+          words: tr('GPU current decoding mode VP9 AV1 video extensions'),
           row: () => <DecodingStatus />,
         },
-        ...(platform.os === "windows"
+        ...(platform.os === 'windows'
           ? [
               {
-                title: tr("Graphics card"),
-                words: tr("GPU integrated dedicated battery power saving laptop"),
+                title: tr('Graphics card'),
+                words: tr(
+                  'GPU integrated dedicated battery power saving laptop',
+                ),
                 row: () => <GraphicsCardRow />,
               },
             ]
           : []),
       ];
-    case "subtitles":
+    case 'subtitles':
       return [
         {
-          title: tr("Turn on subtitles automatically"),
-          row: () => <SwitchRow icon="closedCaptioning" title={tr("Turn on subtitles automatically")} checked={subtitlesOn()} onChange={useSubtitlesOn} />,
-        },
-        {
-          title: tr("First subtitle language"),
-          words: tr("Subtitle language"),
-          row: () => <SubtitleLanguageRow />,
-        },
-        {
-          title: tr("Second subtitle language"),
-          words: tr("Subtitle language"),
-          row: () => <SecondLanguageRow />,
-        },
-        ...subtitleStyleEntries(),
-        {
-          title: tr("Size"),
-          words: tr("Second subtitle style"),
-          row: () => (
-            <SettingRow icon="textAa" title={`${tr("Second subtitle style")} · ${tr("Size")}`} subtitle={tr("While mpv draws subtitles, the second subtitle takes the first one's font and color; its size can be set.")}>
-              <Picker label={`${tr("Second subtitle style")} · ${tr("Size")}`} searchLabel={tr("Search")} icon="textAa" items={steps(0.5, 3, 0.1).map((v) => ({ value: v.toFixed(1), title: `${v.toFixed(1)}×` }))} value={secondScale().toFixed(1)} onChange={(v) => useSecondScale(Number(v))} />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr("Subtitles in picture in picture"),
-          row: () => <SwitchRow icon="pictureInpicture" title={tr("Subtitles in picture in picture")} checked={pipSubtitles()} onChange={(on) => useSmallSubtitles({ pip: on })} />,
-        },
-        {
-          title: tr("Subtitles in the mini player"),
-          row: () => <SwitchRow icon="closedCaptioning" title={tr("Subtitles in the mini player")} checked={miniPlayerSubtitles()} onChange={(on) => useSmallSubtitles({ mini: on })} />,
-        },
-        {
-          title: tr("Read subtitles aloud"),
-          words: tr("screen reader accessibility blind"),
+          title: tr('Turn on subtitles automatically'),
           row: () => (
             <SwitchRow
-              icon="speakerHigh"
-              title={tr("Read subtitles aloud")}
-              subtitle={tr("A running screen reader says each new subtitle line; subtitles drawn on the video are pictures it cannot read")}
-              checked={speakSubtitles()}
-              onChange={(on) => useSwitch(speakSubtitles, on)}
+              icon="closedCaptioning"
+              title={tr('Turn on subtitles automatically')}
+              checked={subtitlesOn()}
+              onChange={useSubtitlesOn}
             />
           ),
         },
         {
-          title: tr("Audio description"),
-          words: tr("screen reader accessibility blind"),
+          title: tr('First subtitle language'),
+          words: tr('Subtitle language'),
+          row: () => <SubtitleLanguageRow />,
+        },
+        {
+          title: tr('Second subtitle language'),
+          words: tr('Subtitle language'),
+          row: () => <SecondLanguageRow />,
+        },
+        ...subtitleStyleEntries(),
+        {
+          title: tr('Size'),
+          words: tr('Second subtitle style'),
+          row: () => (
+            <SettingRow
+              icon="textAa"
+              title={`${tr('Second subtitle style')} · ${tr('Size')}`}
+              subtitle={tr(
+                "While mpv draws subtitles, the second subtitle takes the first one's font and color; its size can be set.",
+              )}
+            >
+              <Picker
+                label={`${tr('Second subtitle style')} · ${tr('Size')}`}
+                searchLabel={tr('Search')}
+                icon="textAa"
+                items={steps(0.5, 3, 0.1).map(v => ({
+                  value: v.toFixed(1),
+                  title: `${v.toFixed(1)}×`,
+                }))}
+                value={secondScale().toFixed(1)}
+                onChange={v => useSecondScale(Number(v))}
+              />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr('Subtitles in picture in picture'),
+          row: () => (
+            <SwitchRow
+              icon="pictureInpicture"
+              title={tr('Subtitles in picture in picture')}
+              checked={pipSubtitles()}
+              onChange={on => useSmallSubtitles({pip: on})}
+            />
+          ),
+        },
+        {
+          title: tr('Subtitles in the mini player'),
+          row: () => (
+            <SwitchRow
+              icon="closedCaptioning"
+              title={tr('Subtitles in the mini player')}
+              checked={miniPlayerSubtitles()}
+              onChange={on => useSmallSubtitles({mini: on})}
+            />
+          ),
+        },
+        {
+          title: tr('Read subtitles aloud'),
+          words: tr('screen reader accessibility blind'),
+          row: () => (
+            <SwitchRow
+              icon="speakerHigh"
+              title={tr('Read subtitles aloud')}
+              subtitle={tr(
+                'A running screen reader says each new subtitle line; subtitles drawn on the video are pictures it cannot read',
+              )}
+              checked={speakSubtitles()}
+              onChange={on => useSwitch(speakSubtitles, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Audio description'),
+          words: tr('screen reader accessibility blind'),
           row: () => (
             <SwitchRow
               icon="ear"
-              title={tr("Audio description")}
-              subtitle={tr("Play the described sound track when a video has one, which tells what happens on screen")}
+              title={tr('Audio description')}
+              subtitle={tr(
+                'Play the described sound track when a video has one, which tells what happens on screen',
+              )}
               checked={audioDescription()}
-              onChange={(on) => useSwitch(audioDescription, on)}
+              onChange={on => useSwitch(audioDescription, on)}
             />
           ),
         },
         ...translationEntries(),
       ];
-    case "learning":
+    case 'learning':
       return learningEntries();
-    case "network":
+    case 'network':
       return [
         {
-          title: tr("Network proxy"),
-          words: tr("proxy Clash v2rayN system proxy http-proxy"),
+          title: tr('Network proxy'),
+          words: tr('proxy Clash v2rayN system proxy http-proxy'),
           row: () => <ProxyRow />,
         },
         {
-          title: tr("IPv4 only"),
-          words: tr("IPv4 IPv6 force-ipv4 slow start network"),
+          title: tr('IPv4 only'),
+          words: tr('IPv4 IPv6 force-ipv4 slow start network'),
           row: () => (
             <ChoiceRow
               icon="globe"
-              title={tr("IPv4 only")}
+              title={tr('IPv4 only')}
               list={IP_VERSIONS}
               setting={ipVersion}
-              subtitle={(name) =>
+              subtitle={name =>
                 tr(
                   "Now: {0}. Whether yt-dlp connects over IPv4 only. Automatic checks at start whether IPv6 reaches YouTube and keeps to IPv4 when it doesn't, so a network with IPv6 addresses that don't work doesn't slow every video down; behind a proxy the proxy decides",
                   name,
@@ -2351,341 +4162,556 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Playback source"),
-          words: tr("Piped Invidious server rate limit instance instance 429"),
-          row: () => <PlaybackSourceRow open={(kind) => (kind === "piped" ? pipedOpen : invidiousOpen).set(true)} />,
+          title: tr('Playback source'),
+          words: tr('Piped Invidious server rate limit instance instance 429'),
+          row: () => (
+            <PlaybackSourceRow
+              open={kind =>
+                (kind === 'piped' ? pipedOpen : invidiousOpen).set(true)
+              }
+            />
+          ),
         },
         {
-          title: tr("Fall back to Piped or Invidious when YouTube refuses"),
-          words: tr("Piped Invidious fallback privacy bot check 429"),
+          title: tr('Fall back to Piped or Invidious when YouTube refuses'),
+          words: tr('Piped Invidious fallback privacy bot check 429'),
           row: () => (
             <SwitchRow
               icon="hardDrives"
-              title={tr("Fall back to Piped or Invidious when YouTube refuses")}
-              subtitle={tr("When YouTube answers with a bot check, a rate limit or a refusal, play the video from a public Piped or Invidious server instead. That server learns which video you watch. When off, the error is shown instead")}
+              title={tr('Fall back to Piped or Invidious when YouTube refuses')}
+              subtitle={tr(
+                'When YouTube answers with a bot check, a rate limit or a refusal, play the video from a public Piped or Invidious server instead. That server learns which video you watch. When off, the error is shown instead',
+              )}
               checked={relayFallback()}
               onChange={useRelayFallback}
             />
           ),
         },
         {
-          title: tr("Ask again with my account when blocked"),
-          words: tr("bot not a bot blocked sign in cookies account"),
+          title: tr('Ask again with my account when blocked'),
+          words: tr('bot not a bot blocked sign in cookies account'),
           row: () => (
             <SwitchRow
               icon="key"
-              title={tr("Ask again with my account when blocked")}
-              subtitle={tr("When YouTube takes this network for a bot, the video you open or download is asked for once more with the browser sign-in's account, and for the next 30 minutes videos are asked for with the account right away (at most 20 times an hour). YouTube then knows the account watched it, and an account used often from a shared address may be flagged too")}
+              title={tr('Ask again with my account when blocked')}
+              subtitle={tr(
+                "When YouTube takes this network for a bot, the video you open or download is asked for once more with the browser sign-in's account, and for the next 30 minutes videos are asked for with the account right away (at most 20 times an hour). YouTube then knows the account watched it, and an account used often from a shared address may be flagged too",
+              )}
               checked={signInWhenBlocked()}
               onChange={useSignInWhenBlocked}
             />
           ),
         },
         {
-          title: tr("Piped servers"),
-          words: tr("Piped server speed test list update instance"),
+          title: tr('Piped servers'),
+          words: tr('Piped server speed test list update instance'),
           row: () => <RelayServers kind="piped" open={pipedOpen} />,
         },
         {
-          title: tr("Invidious instance"),
-          words: tr("Invidious instance speed test list update instance"),
+          title: tr('Invidious instance'),
+          words: tr('Invidious instance speed test list update instance'),
           row: () => <RelayServers kind="invidious" open={invidiousOpen} />,
         },
         {
-          title: tr("Buffering mode"),
-          words: tr("Network cache"),
-          row: () => <ChoiceRow icon="database" title={tr("Buffering mode")} list={CACHE_MODES} setting={cacheMode} subtitle={(name) => tr("Current: {0}. Memory only, nothing written to disk", name)} />,
+          title: tr('Buffering mode'),
+          words: tr('Network cache'),
+          row: () => (
+            <ChoiceRow
+              icon="database"
+              title={tr('Buffering mode')}
+              list={CACHE_MODES}
+              setting={cacheMode}
+              subtitle={name =>
+                tr('Current: {0}. Memory only, nothing written to disk', name)
+              }
+            />
+          ),
         },
         {
-          title: tr("Buffer size"),
-          words: tr("Memory limit"),
+          title: tr('Buffer size'),
+          words: tr('Memory limit'),
           row: () => (
-            <SettingRow icon="database" title={tr("Buffer size")} subtitle={tr("Current: {0} MB, memory limit for read-ahead", cacheMemoryMb())}>
-              <Picker label={tr("Buffer size")} searchLabel={tr("Search")} icon="database" items={CACHE_SIZES.map((m) => ({ value: String(m), title: `${m} MB` }))} value={String(cacheMemoryMb())} onChange={(v) => usePlaybackMore({ cacheMemoryMb: Number(v) })} />
+            <SettingRow
+              icon="database"
+              title={tr('Buffer size')}
+              subtitle={tr(
+                'Current: {0} MB, memory limit for read-ahead',
+                cacheMemoryMb(),
+              )}
+            >
+              <Picker
+                label={tr('Buffer size')}
+                searchLabel={tr('Search')}
+                icon="database"
+                items={CACHE_SIZES.map(m => ({
+                  value: String(m),
+                  title: `${m} MB`,
+                }))}
+                value={String(cacheMemoryMb())}
+                onChange={v => usePlaybackMore({cacheMemoryMb: Number(v)})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Buffer duration"),
-          words: tr("Read-ahead time"),
+          title: tr('Buffer duration'),
+          words: tr('Read-ahead time'),
           row: () => (
-            <SettingRow icon="timer" title={tr("Buffer duration")} subtitle={tr("Current: {0} seconds, the maximum video to read ahead", cacheSeconds())}>
-              <Picker label={tr("Buffer duration")} searchLabel={tr("Search")} icon="timer" items={CACHE_TIMES.map((t) => ({ value: String(t), title: `${t}${tr(" s")}` }))} value={String(cacheSeconds())} onChange={(v) => usePlaybackMore({ cacheSeconds: Number(v) })} />
+            <SettingRow
+              icon="timer"
+              title={tr('Buffer duration')}
+              subtitle={tr(
+                'Current: {0} seconds, the maximum video to read ahead',
+                cacheSeconds(),
+              )}
+            >
+              <Picker
+                label={tr('Buffer duration')}
+                searchLabel={tr('Search')}
+                icon="timer"
+                items={CACHE_TIMES.map(t => ({
+                  value: String(t),
+                  title: `${t}${tr(' s')}`,
+                }))}
+                value={String(cacheSeconds())}
+                onChange={v => usePlaybackMore({cacheSeconds: Number(v)})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Network check"),
-          words: tr("diagnostics network test proxy exit address connection"),
+          title: tr('Network check'),
+          words: tr('diagnostics network test proxy exit address connection'),
           row: () => <NetworkCheckRow />,
         },
         {
-          title: tr("Encrypted DNS"),
-          words: tr("DNS DoH DNS-over-HTTPS Cloudflare Google Quad9 encrypted poisoning"),
+          title: tr('Encrypted DNS'),
+          words: tr(
+            'DNS DoH DNS-over-HTTPS Cloudflare Google Quad9 encrypted poisoning',
+          ),
           row: () => (
             <SettingRow
               icon="hardDrives"
-              title={tr("Encrypted DNS")}
+              title={tr('Encrypted DNS')}
               subtitle={tr(
                 "Current: {0}. On a direct connection, host names are looked up over DNS-over-HTTPS so DNS can't be tampered with; if the server can't be reached, the system DNS is used. Through a proxy the proxy looks names up and this has no effect. Keep it off with Clash's TUN/fake-ip mode",
-                tr(DNS_SERVERS.find((d) => d.id === dnsServer())?.name ?? "Off (system DNS)"),
+                tr(
+                  DNS_SERVERS.find(d => d.id === dnsServer())?.name ??
+                    'Off (system DNS)',
+                ),
               )}
             >
-              <Picker label={tr("Encrypted DNS")} searchLabel={tr("Search")} icon="hardDrives" items={DNS_SERVERS.map((d) => ({ value: d.id || "off", title: tr(d.name) }))} value={dnsServer() || "off"} onChange={(v) => useSecurity({ dns: v === "off" ? "" : v })} />
+              <Picker
+                label={tr('Encrypted DNS')}
+                searchLabel={tr('Search')}
+                icon="hardDrives"
+                items={DNS_SERVERS.map(d => ({
+                  value: d.id || 'off',
+                  title: tr(d.name),
+                }))}
+                value={dnsServer() || 'off'}
+                onChange={v => useSecurity({dns: v === 'off' ? '' : v})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Restricted CA trust"),
-          words: tr("restricted CA trust jurisdiction country certificate authority China MITM"),
+          title: tr('Restricted CA trust'),
+          words: tr(
+            'restricted CA trust jurisdiction country certificate authority China MITM',
+          ),
           row: () => <RestrictRow />,
         },
         {
-          title: tr("Certificate authorities"),
-          words: tr("certificate CA root TLS HTTPS Mozilla Google Chrome Firefox"),
+          title: tr('Certificate authorities'),
+          words: tr(
+            'certificate CA root TLS HTTPS Mozilla Google Chrome Firefox',
+          ),
           row: () => (
             <SettingRow
               icon="sealCheck"
-              title={tr("Certificate authorities")}
+              title={tr('Certificate authorities')}
               subtitle={tr(
                 "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not",
-                tr(ROOTS.find((r) => r.id === certificateRoots())?.name ?? "System"),
+                tr(
+                  ROOTS.find(r => r.id === certificateRoots())?.name ??
+                    'System',
+                ),
               )}
             >
-              <Picker label={tr("Certificate authorities")} searchLabel={tr("Search")} icon="sealCheck" items={ROOTS.map((r) => ({ value: r.id, title: tr(r.name) }))} value={certificateRoots()} onChange={(v) => useSecurity({ roots: v })} />
+              <Picker
+                label={tr('Certificate authorities')}
+                searchLabel={tr('Search')}
+                icon="sealCheck"
+                items={ROOTS.map(r => ({value: r.id, title: tr(r.name)}))}
+                value={certificateRoots()}
+                onChange={v => useSecurity({roots: v})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Post-quantum encryption"),
-          words: tr("post-quantum quantum ML-KEM Kyber X25519MLKEM768 TLS 1.3 key exchange"),
+          title: tr('Post-quantum encryption'),
+          words: tr(
+            'post-quantum quantum ML-KEM Kyber X25519MLKEM768 TLS 1.3 key exchange',
+          ),
           row: () => (
             <SettingRow
               icon="lockSimple"
-              title={tr("Post-quantum encryption")}
+              title={tr('Post-quantum encryption')}
               subtitle={[
                 tr(
                   "Now: {0}. Lumtub's HTTPS connections (YouTube's pages and data, yt-dlp, videos and live streams, encrypted DNS, updates) offer the X25519MLKEM768 key exchange first, which a future quantum computer can't break; servers without it use a classic exchange. Require refuses servers without it and TLS 1.2. Piped and Invidious servers are not covered",
-                  tr(QUANTUM.find((q) => q.id === postQuantum())?.name ?? "Prefer (default)"),
+                  tr(
+                    QUANTUM.find(q => q.id === postQuantum())?.name ??
+                      'Prefer (default)',
+                  ),
                 ),
-                postQuantum() === "require" ? tr("With Require, videos don't play and updates aren't found: YouTube's video servers and GitHub don't offer post-quantum encryption yet") : "",
+                postQuantum() === 'require'
+                  ? tr(
+                      "With Require, videos don't play and updates aren't found: YouTube's video servers and GitHub don't offer post-quantum encryption yet",
+                    )
+                  : '',
               ]
-                .filter((t) => t)
-                .join("\n")}
+                .filter(t => t)
+                .join('\n')}
             >
-              <Picker label={tr("Post-quantum encryption")} searchLabel={tr("Search")} icon="lockSimple" items={QUANTUM.map((q) => ({ value: q.id, title: tr(q.name) }))} value={postQuantum()} onChange={(v) => useSecurity({ quantum: v })} />
+              <Picker
+                label={tr('Post-quantum encryption')}
+                searchLabel={tr('Search')}
+                icon="lockSimple"
+                items={QUANTUM.map(q => ({value: q.id, title: tr(q.name)}))}
+                value={postQuantum()}
+                onChange={v => useSecurity({quantum: v})}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Key exchange by site"),
-          words: tr("post-quantum TLS key exchange X25519MLKEM768 sites hosts"),
+          title: tr('Key exchange by site'),
+          words: tr('post-quantum TLS key exchange X25519MLKEM768 sites hosts'),
           row: () => (
-            <SettingRow icon="key" title={tr("Key exchange by site")} subtitle={tr("What each site agreed on the last time Lumtub connected to it")} onPress={() => void showKeyExchanges()} />
+            <SettingRow
+              icon="key"
+              title={tr('Key exchange by site')}
+              subtitle={tr(
+                'What each site agreed on the last time Lumtub connected to it',
+              )}
+              onPress={() => void showKeyExchanges()}
+            />
           ),
         },
       ];
-    case "style":
+    case 'style':
       return [
         {
-          title: tr("Skins"),
+          title: tr('Skins'),
           row: () => (
             <SettingRow
               icon="paintBrush"
-              title={tr("Skins")}
-              subtitle={tr("Current: {0}", Skins.name(skin(), language()))}
-              onPress={() => navigate({ name: "skins" })}
+              title={tr('Skins')}
+              subtitle={tr('Current: {0}', Skins.name(skin(), language()))}
+              onPress={() => navigate({name: 'skins'})}
             >
-              <View class="bg-primary" style={{ width: 24, height: 24, borderRadius: 12 }} />
+              <View
+                class="bg-primary"
+                style={{width: 24, height: 24, borderRadius: 12}}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Window transparency"),
-          words: tr("transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through"),
+          title: tr('Window transparency'),
+          words: tr(
+            'transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through',
+          ),
           row: () => (
             <SwitchRow
               icon="browsers"
-              title={tr("See the desktop through the window")}
-              subtitle={tr("Glass like Windows 7 under any skin; how clear, where and blur are on the Skins page")}
+              title={tr('See the desktop through the window')}
+              subtitle={tr(
+                'Glass like Windows 7 under any skin; how clear, where and blur are on the Skins page',
+              )}
               checked={glassOn()}
-              onChange={(on) => useGlass({ on })}
+              onChange={on => useGlass({on})}
             />
           ),
         },
         {
-          title: tr("Warm light"),
-          words: tr("eye care warm blue light night mode night light color temperature"),
+          title: tr('Warm light'),
+          words: tr(
+            'eye care warm blue light night mode night light color temperature',
+          ),
           row: () => <WarmRows />,
         },
         {
-          title: tr("Interface language"),
+          title: tr('Interface language'),
           row: () => (
-            <SettingRow icon="globe" title={tr("Interface language")}>
+            <SettingRow icon="globe" title={tr('Interface language')}>
               <Picker
-                label={tr("Interface language")}
-                searchLabel={tr("Search")}
+                label={tr('Interface language')}
+                searchLabel={tr('Search')}
                 icon="globe"
-                items={[{ value: "system", title: tr("Follow system") }, ...languages().map((l) => ({ value: l.tag, title: l.name }))]}
+                items={[
+                  {value: 'system', title: tr('Follow system')},
+                  ...languages().map(l => ({value: l.tag, title: l.name})),
+                ]}
                 value={languageChoice()}
-                onChange={(tag) => void useLanguage(tag)}
+                onChange={tag => void useLanguage(tag)}
               />
             </SettingRow>
           ),
         },
         {
-          title: tr("App font"),
-          words: tr("Font size text size"),
+          title: tr('App font'),
+          words: tr('Font size text size'),
           row: () => (
             <SettingRow
               icon="textbox"
-              title={tr("App font")}
-              subtitle={tr("{0} · font size {1}%", fontChoices().find((f) => f.value === font())?.title ?? tr("System default"), Math.round(textScale() * 100))}
+              title={tr('App font')}
+              subtitle={tr(
+                '{0} · font size {1}%',
+                fontChoices().find(f => f.value === font())?.title ??
+                  tr('System default'),
+                Math.round(textScale() * 100),
+              )}
             >
-              <Picker label={tr("Font")} searchLabel={tr("Search")} icon="textAa" items={fontChoices()} value={font()} onChange={useFont} />
               <Picker
-                label={tr("Font size")}
-                searchLabel={tr("Search")}
+                label={tr('Font')}
+                searchLabel={tr('Search')}
                 icon="textAa"
-                items={TEXT_SCALES.map((t) => ({ value: String(t), title: `${Math.round(t * 100)}%` }))}
+                items={fontChoices()}
+                value={font()}
+                onChange={useFont}
+              />
+              <Picker
+                label={tr('Font size')}
+                searchLabel={tr('Search')}
+                icon="textAa"
+                items={TEXT_SCALES.map(t => ({
+                  value: String(t),
+                  title: `${Math.round(t * 100)}%`,
+                }))}
                 value={String(textScale())}
-                onChange={(v) => useTextScale(Number(v))}
+                onChange={v => useTextScale(Number(v))}
               />
             </SettingRow>
           ),
         },
         {
-          title: tr("Use the system title bar"),
-          words: tr("window frame title bar menu bar"),
+          title: tr('Use the system title bar'),
+          words: tr('window frame title bar menu bar'),
           row: () => (
             <SwitchRow
               icon="browsers"
-              title={tr("Use the system title bar")}
-              subtitle={tr("Keep the usual window frame instead of the title bar and menu bar a skin draws")}
+              title={tr('Use the system title bar')}
+              subtitle={tr(
+                'Keep the usual window frame instead of the title bar and menu bar a skin draws',
+              )}
               checked={systemTitleBar()}
-              onChange={(on) => useWindowBar("system", on)}
+              onChange={on => useWindowBar('system', on)}
             />
           ),
         },
-        ...(systemTitleBar() || token("menubar-height") === 0
+        ...(systemTitleBar() || token('menubar-height') === 0
           ? []
           : [
               {
-                title: tr("Hide the title bar"),
-                words: tr("window frame title bar menu bar"),
+                title: tr('Hide the title bar'),
+                words: tr('window frame title bar menu bar'),
                 row: () => (
                   <SwitchRow
                     icon="rows"
-                    title={tr("Hide the title bar")}
-                    subtitle={tr("The window buttons move into the menu bar. Turns off “{0}”", tr("Hide the menu bar"))}
+                    title={tr('Hide the title bar')}
+                    subtitle={tr(
+                      'The window buttons move into the menu bar. Turns off “{0}”',
+                      tr('Hide the menu bar'),
+                    )}
                     checked={hideTitleBar()}
-                    onChange={(on) => useWindowBar("title", on)}
+                    onChange={on => useWindowBar('title', on)}
                   />
                 ),
               },
               {
-                title: tr("Hide the menu bar"),
-                words: tr("window frame title bar menu bar"),
+                title: tr('Hide the menu bar'),
+                words: tr('window frame title bar menu bar'),
                 row: () => (
                   <SwitchRow
                     icon="rows"
-                    title={tr("Hide the menu bar")}
-                    subtitle={tr("More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”", tr("Hide the title bar"))}
+                    title={tr('Hide the menu bar')}
+                    subtitle={tr(
+                      'More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”',
+                      tr('Hide the title bar'),
+                    )}
                     checked={hideMenuBar()}
-                    onChange={(on) => useWindowBar("menu", on)}
+                    onChange={on => useWindowBar('menu', on)}
                   />
                 ),
               },
             ]),
         {
-          title: tr("Show bottom status bar"),
+          title: tr('Show bottom status bar'),
           row: () => (
             <SwitchRow
               icon="lineSegment"
-              title={tr("Show bottom status bar")}
-              subtitle={tr("libmpv version and status at the bottom of the window")}
+              title={tr('Show bottom status bar')}
+              subtitle={tr(
+                'libmpv version and status at the bottom of the window',
+              )}
               checked={showStatusBar()}
-              onChange={(on) => useWindowBar("status", on)}
+              onChange={on => useWindowBar('status', on)}
             />
           ),
         },
         {
-          title: tr("Low resource mode"),
-          words: tr("battery performance low end memory smooth"),
+          title: tr('Low resource mode'),
+          words: tr('battery performance low end memory smooth'),
           row: () => (
             <SwitchRow
               icon="gauge"
-              title={tr("Low resource mode")}
-              subtitle={tr("No animations, the smallest thumbnails, nothing loaded while the pointer rests on a video, and a smaller image cache. For older computers or to save laptop battery")}
+              title={tr('Low resource mode')}
+              subtitle={tr(
+                'No animations, the smallest thumbnails, nothing loaded while the pointer rests on a video, and a smaller image cache. For older computers or to save laptop battery',
+              )}
               checked={lowResource()}
               onChange={useLowResource}
             />
           ),
         },
         {
-          title: tr("Compact mode"),
-          words: tr("spacing density"),
-          row: () => <SwitchRow icon="rows" title={tr("Compact mode")} subtitle={tr("Tighter lists, menus and settings rows, so more fits on screen")} checked={compact()} onChange={(on) => useLookSwitch(compact, on)} />,
+          title: tr('Compact mode'),
+          words: tr('spacing density'),
+          row: () => (
+            <SwitchRow
+              icon="rows"
+              title={tr('Compact mode')}
+              subtitle={tr(
+                'Tighter lists, menus and settings rows, so more fits on screen',
+              )}
+              checked={compact()}
+              onChange={on => useLookSwitch(compact, on)}
+            />
+          ),
         },
         {
-          title: tr("Video list style"),
-          words: tr("list grid text only layout"),
+          title: tr('Video list style'),
+          words: tr('list grid text only layout'),
           row: () => (
-            <SettingRow icon="listDashes" title={tr("Video list style")}>
-              <Picker label={tr("Video list style")} searchLabel={tr("Search")} icon="listDashes" items={VIDEO_LAYOUTS.map((l) => ({ value: l.id, title: tr(l.name) }))} value={videoLayout()} onChange={useVideoLayout} />
+            <SettingRow icon="listDashes" title={tr('Video list style')}>
+              <Picker
+                label={tr('Video list style')}
+                searchLabel={tr('Search')}
+                icon="listDashes"
+                items={VIDEO_LAYOUTS.map(l => ({
+                  value: l.id,
+                  title: tr(l.name),
+                }))}
+                value={videoLayout()}
+                onChange={useVideoLayout}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Pure black theme"),
-          words: "AMOLED",
-          row: () => <SwitchRow icon="moon" title={tr("Pure black theme")} subtitle={tr("Pure black background in dark mode")} checked={pureBlack()} onChange={(on) => useLookSwitch(pureBlack, on)} />,
+          title: tr('Pure black theme'),
+          words: 'AMOLED',
+          row: () => (
+            <SwitchRow
+              icon="moon"
+              title={tr('Pure black theme')}
+              subtitle={tr('Pure black background in dark mode')}
+              checked={pureBlack()}
+              onChange={on => useLookSwitch(pureBlack, on)}
+            />
+          ),
         },
         {
-          title: tr("App icon"),
-          words: tr("logo launcher dock taskbar tray icon"),
+          title: tr('App icon'),
+          words: tr('logo launcher dock taskbar tray icon'),
           row: () => (
             <SettingRow
               icon="image"
-              leading={<Image src={appIconImage()} style={{ width: 24, height: 24, borderRadius: 5 }} />}
-              title={tr("App icon")}
-              subtitle={tr("Current: {0}", tr(APP_ICONS.find((i) => i.id === appIcon())!.name))}
+              leading={
+                <Image
+                  src={appIconImage()}
+                  style={{width: 24, height: 24, borderRadius: 5}}
+                />
+              }
+              title={tr('App icon')}
+              subtitle={tr(
+                'Current: {0}',
+                tr(APP_ICONS.find(i => i.id === appIcon())!.name),
+              )}
             >
-              <Picker label={tr("App icon")} searchLabel={tr("Search")} icon="image" items={APP_ICONS.map((i) => ({ value: i.id, title: tr(i.name) }))} value={appIcon()} onChange={useAppIcon} />
+              <Picker
+                label={tr('App icon')}
+                searchLabel={tr('Search')}
+                icon="image"
+                items={APP_ICONS.map(i => ({value: i.id, title: tr(i.name)}))}
+                value={appIcon()}
+                onChange={useAppIcon}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Page transitions"),
+          title: tr('Page transitions'),
           row: () => (
-            <SettingRow icon="spiral" title={tr("Page transitions")} subtitle={tr("Current: {0}", tr(PAGE_TRANSITIONS.find((t) => t.id === pageTransition())?.name ?? ""))}>
-              <Picker label={tr("Page transitions")} searchLabel={tr("Search")} icon="spiral" items={PAGE_TRANSITIONS.map((t) => ({ value: t.id, title: tr(t.name) }))} value={pageTransition()} onChange={usePageTransition} />
+            <SettingRow
+              icon="spiral"
+              title={tr('Page transitions')}
+              subtitle={tr(
+                'Current: {0}',
+                tr(
+                  PAGE_TRANSITIONS.find(t => t.id === pageTransition())?.name ??
+                    '',
+                ),
+              )}
+            >
+              <Picker
+                label={tr('Page transitions')}
+                searchLabel={tr('Search')}
+                icon="spiral"
+                items={PAGE_TRANSITIONS.map(t => ({
+                  value: t.id,
+                  title: tr(t.name),
+                }))}
+                value={pageTransition()}
+                onChange={usePageTransition}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Reduce animations"),
-          words: tr("animation motion reduce motion accessibility"),
+          title: tr('Reduce animations'),
+          words: tr('animation motion reduce motion accessibility'),
           row: () => (
             <SettingRow
               icon="videoCameraSlash"
-              title={tr("Reduce animations")}
+              title={tr('Reduce animations')}
               subtitle={
                 lowResource()
-                  ? tr("Set by Low resource mode")
+                  ? tr('Set by Low resource mode')
                   : tr(
-                      "Current: {0}{1}. With fewer animations, page changes, expanding sections and hover effects finish at once",
-                      tr(MOTIONS.find((m) => m.id === motionPreference())?.name ?? ""),
-                      motionPreference() === "system" ? (reduceMotion() ? tr(" (animations are off in the system)") : tr(" (animations are on in the system)")) : "",
+                      'Current: {0}{1}. With fewer animations, page changes, expanding sections and hover effects finish at once',
+                      tr(
+                        MOTIONS.find(m => m.id === motionPreference())?.name ??
+                          '',
+                      ),
+                      motionPreference() === 'system'
+                        ? reduceMotion()
+                          ? tr(' (animations are off in the system)')
+                          : tr(' (animations are on in the system)')
+                        : '',
                     )
               }
             >
               <Picker
-                label={tr("Reduce animations")}
-                searchLabel={tr("Search")}
+                label={tr('Reduce animations')}
+                searchLabel={tr('Search')}
                 icon="videoCameraSlash"
                 disabled={lowResource()}
-                items={MOTIONS.map((m) => ({ value: m.id, title: tr(m.name) }))}
+                items={MOTIONS.map(m => ({value: m.id, title: tr(m.name)}))}
                 value={motionPreference()}
                 onChange={useMotion}
               />
@@ -2693,63 +4719,98 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Navigation bar style"),
-          words: tr("sidebar bottom bar"),
+          title: tr('Navigation bar style'),
+          words: tr('sidebar bottom bar'),
           row: () => (
-            <SettingRow icon="sidebar" title={tr("Navigation bar style")}>
-              <Picker label={tr("Navigation bar style")} searchLabel={tr("Search")} icon="sidebar" items={NAVIGATION_STYLES.map((n) => ({ value: n.id, title: tr(n.name) }))} value={navigationStyle()} onChange={useNavigationStyle} />
+            <SettingRow icon="sidebar" title={tr('Navigation bar style')}>
+              <Picker
+                label={tr('Navigation bar style')}
+                searchLabel={tr('Search')}
+                icon="sidebar"
+                items={NAVIGATION_STYLES.map(n => ({
+                  value: n.id,
+                  title: tr(n.name),
+                }))}
+                value={navigationStyle()}
+                onChange={useNavigationStyle}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Hide the side rail while watching"),
-          words: tr("sidebar bottom bar"),
+          title: tr('Hide the side rail while watching'),
+          words: tr('sidebar bottom bar'),
           row: () => (
             <SwitchRow
               icon="sidebar"
-              title={tr("Hide the side rail while watching")}
-              subtitle={tr("The video gets its room, as on YouTube; theater mode always hides it")}
+              title={tr('Hide the side rail while watching')}
+              subtitle={tr(
+                'The video gets its room, as on YouTube; theater mode always hides it',
+              )}
               checked={watchHidesRail()}
               onChange={useWatchHidesRail}
             />
           ),
         },
         {
-          title: tr("Side rail icons only"),
-          words: tr("sidebar bottom bar"),
+          title: tr('Side rail icons only'),
+          words: tr('sidebar bottom bar'),
           row: () => (
             <SwitchRow
               icon="sidebar"
-              title={tr("Side rail icons only")}
-              subtitle={tr("Hides the page names so the rail is narrower; pointing at an icon shows its name")}
+              title={tr('Side rail icons only')}
+              subtitle={tr(
+                'Hides the page names so the rail is narrower; pointing at an icon shows its name',
+              )}
               checked={railIconsOnly()}
               onChange={useRailIconsOnly}
             />
           ),
         },
         {
-          title: tr("Default start page"),
+          title: tr('Default start page'),
           row: () => (
-            <SettingRow icon="house" title={tr("Default start page")}>
-              <Picker label={tr("Default start page")} searchLabel={tr("Search")} icon="house" items={START_PAGES.map((p) => ({ value: p.id, title: tr(p.name) }))} value={startPage()} onChange={useStartPage} />
+            <SettingRow icon="house" title={tr('Default start page')}>
+              <Picker
+                label={tr('Default start page')}
+                searchLabel={tr('Search')}
+                icon="house"
+                items={START_PAGES.map(p => ({value: p.id, title: tr(p.name)}))}
+                value={startPage()}
+                onChange={useStartPage}
+              />
             </SettingRow>
           ),
         },
         {
-          title: tr("Thumbnail quality"),
-          words: tr("Thumbnail"),
+          title: tr('Thumbnail quality'),
+          words: tr('Thumbnail'),
           row: () => (
             <SettingRow
               icon="image"
-              title={tr("Thumbnail quality")}
-              subtitle={lowResource() ? tr("Set by Low resource mode") : tr("Current: {0}", tr(THUMBNAIL_QUALITIES.find((q) => q.id === thumbnailQuality())?.name ?? ""))}
+              title={tr('Thumbnail quality')}
+              subtitle={
+                lowResource()
+                  ? tr('Set by Low resource mode')
+                  : tr(
+                      'Current: {0}',
+                      tr(
+                        THUMBNAIL_QUALITIES.find(
+                          q => q.id === thumbnailQuality(),
+                        )?.name ?? '',
+                      ),
+                    )
+              }
             >
               <Picker
-                label={tr("Thumbnail quality")}
-                searchLabel={tr("Search")}
+                label={tr('Thumbnail quality')}
+                searchLabel={tr('Search')}
                 icon="image"
                 disabled={lowResource()}
-                items={THUMBNAIL_QUALITIES.map((q) => ({ value: q.id, title: tr(q.name) }))}
+                items={THUMBNAIL_QUALITIES.map(q => ({
+                  value: q.id,
+                  title: tr(q.name),
+                }))}
                 value={thumbnailQuality()}
                 onChange={useThumbnailQuality}
               />
@@ -2757,41 +4818,69 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Minimize to tray on close"),
-          words: tr("tray background playback"),
+          title: tr('Minimize to tray on close'),
+          words: tr('tray background playback'),
           row: () => (
             <SwitchRow
               icon="layout"
-              title={tr("Minimize to tray on close")}
-              subtitle={tr("The close button hides the window to the tray icon and playback continues; exit from the tray menu")}
+              title={tr('Minimize to tray on close')}
+              subtitle={tr(
+                'The close button hides the window to the tray icon and playback continues; exit from the tray menu',
+              )}
               checked={closeToTray()}
-              onChange={(on) => useSwitch(closeToTray, on)}
+              onChange={on => useSwitch(closeToTray, on)}
             />
           ),
         },
         {
-          title: tr("Minimize to tray"),
-          words: tr("tray background playback"),
+          title: tr('Minimize to tray'),
+          words: tr('tray background playback'),
           row: () => (
             <SwitchRow
               icon="minus"
-              title={tr("Minimize to tray")}
-              subtitle={tr("Minimizing hides the window to the tray icon and takes it off the taskbar; click the icon to bring it back")}
+              title={tr('Minimize to tray')}
+              subtitle={tr(
+                'Minimizing hides the window to the tray icon and takes it off the taskbar; click the icon to bring it back',
+              )}
               checked={minimizeToTray()}
-              onChange={(on) => useSwitch(minimizeToTray, on)}
+              onChange={on => useSwitch(minimizeToTray, on)}
             />
           ),
         },
         {
-          title: tr("Use dark theme on the video page"),
-          row: () => <SwitchRow icon="circleHalf" title={tr("Use dark theme on the video page")} checked={darkWatchPage()} onChange={(on) => useLookSwitch(darkWatchPage, on)} />,
+          title: tr('Use dark theme on the video page'),
+          row: () => (
+            <SwitchRow
+              icon="circleHalf"
+              title={tr('Use dark theme on the video page')}
+              checked={darkWatchPage()}
+              onChange={on => useLookSwitch(darkWatchPage, on)}
+            />
+          ),
         },
         {
-          title: tr("Minimum video card width"),
-          words: tr("column width columns"),
+          title: tr('Minimum video card width'),
+          words: tr('column width columns'),
           row: () => (
-            <SettingRow icon="gridFour" title={tr("Minimum video card width")} subtitle={tr("Current: {0} px. Smaller fits more videos per row", minCardWidth())}>
-              <Picker label={tr("Minimum video card width")} searchLabel={tr("Search")} icon="gridFour" items={CARD_WIDTHS.map((w) => ({ value: String(w), title: `${w}${tr(" px")}` }))} value={String(minCardWidth())} onChange={(v) => useCardWidth(Number(v))} />
+            <SettingRow
+              icon="gridFour"
+              title={tr('Minimum video card width')}
+              subtitle={tr(
+                'Current: {0} px. Smaller fits more videos per row',
+                minCardWidth(),
+              )}
+            >
+              <Picker
+                label={tr('Minimum video card width')}
+                searchLabel={tr('Search')}
+                icon="gridFour"
+                items={CARD_WIDTHS.map(w => ({
+                  value: String(w),
+                  title: `${w}${tr(' px')}`,
+                }))}
+                value={String(minCardWidth())}
+                onChange={v => useCardWidth(Number(v))}
+              />
             </SettingRow>
           ),
         },
@@ -2806,17 +4895,33 @@ function entries(id: string): Entry[] {
  * (`openPrivacyConnections`). */
 function ConnectedServers() {
   const open = signal(false);
-  const notInUse = tr("Not in use");
-  const relay = () => PLAYBACK_SOURCES.find((p) => p.id === playbackSource() && p.id !== "youtube");
-  const dns = () => DNS_SERVERS.find((d) => d.id === dnsServer() && d.id !== "");
+  const notInUse = tr('Not in use');
+  const relay = () =>
+    PLAYBACK_SOURCES.find(p => p.id === playbackSource() && p.id !== 'youtube');
+  const dns = () => DNS_SERVERS.find(d => d.id === dnsServer() && d.id !== '');
   const heading = (text: string) => (
-    <Text role="header" class="text-muted-foreground" style={{ fontSize: type.caption, fontWeight: "600", paddingHorizontal: space.lg, paddingTop: space.md }}>
+    <Text
+      role="header"
+      class="text-muted-foreground"
+      style={{
+        fontSize: type.caption,
+        fontWeight: '600',
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+      }}
+    >
       {text}
     </Text>
   );
-  const fixed = (icon: IconName, title: string, hosts: string, detail: string, state: string) => (
+  const fixed = (
+    icon: IconName,
+    title: string,
+    hosts: string,
+    detail: string,
+    state: string,
+  ) => (
     <SettingRow icon={icon} title={title} subtitle={`${hosts}\n${detail}`}>
-      <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
         {state}
       </Text>
     </SettingRow>
@@ -2825,39 +4930,52 @@ function ConnectedServers() {
     <View>
       <SettingRow
         icon="network"
-        title={tr("Connected servers")}
-        subtitle={tr("Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here")}
+        title={tr('Connected servers')}
+        subtitle={tr(
+          'Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here',
+        )}
         onPress={() => open.set(!open())}
       >
-        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+        <Icon
+          name={open() ? 'caretUp' : 'caretDown'}
+          size={16}
+          tone="muted-foreground"
+        />
       </SettingRow>
       <If when={open()}>
-        <View style={{ paddingLeft: space.xl, paddingBottom: space.md }}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
-            {tr("Lumtub has no analytics, telemetry or crash reporting, and never uploads watch history, cookies or account data. These are all the servers it connects to; with a proxy on, all go through it.")}
+        <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption, paddingHorizontal: space.lg}}
+          >
+            {tr(
+              'Lumtub has no analytics, telemetry or crash reporting, and never uploads watch history, cookies or account data. These are all the servers it connects to; with a proxy on, all go through it.',
+            )}
           </Text>
-          {heading(tr("Required"))}
+          {heading(tr('Required'))}
           {fixed(
-            "monitorPlay",
-            "YouTube",
-            "www.youtube.com · *.googlevideo.com · i.ytimg.com · jnn-pa.googleapis.com",
-            tr("Search, lists, playback and thumbnails. YouTube sees your IP and what you watch, as in a browser"),
-            tr("Required"),
+            'monitorPlay',
+            'YouTube',
+            'www.youtube.com · *.googlevideo.com · i.ytimg.com · jnn-pa.googleapis.com',
+            tr(
+              'Search, lists, playback and thumbnails. YouTube sees your IP and what you watch, as in a browser',
+            ),
+            tr('Required'),
           )}
-          {heading(tr("Can be turned off"))}
+          {heading(tr('Can be turned off'))}
           <SwitchRow
             icon="fastForward"
-            title={tr("SponsorBlock")}
+            title={tr('SponsorBlock')}
             subtitle={`sponsor.ajay.app\n${tr("Sponsor segments are looked up by a prefix of the video ID's hash, so the server doesn't learn which video")}`}
             checked={sponsorBlock()}
-            onChange={(on) => useSwitch(sponsorBlock, on)}
+            onChange={on => useSwitch(sponsorBlock, on)}
           />
           <SwitchRow
             icon="textT"
             title="DeArrow"
             subtitle={`sponsor.ajay.app · dearrow-thumb.ajay.app\n${tr("Replaces clickbait with community titles and thumbnails; titles are looked up by a prefix of the video ID's hash, replacement thumbnails are downloaded by video ID")}`}
             checked={deArrowTitles() || deArrowThumbnails()}
-            onChange={(on) => {
+            onChange={on => {
               deArrowTitles.set(on);
               useSwitch(deArrowThumbnails, on);
             }}
@@ -2865,23 +4983,27 @@ function ConnectedServers() {
           <SwitchRow
             icon="thumbsDown"
             title="Return YouTube Dislike"
-            subtitle={`returnyoutubedislikeapi.com\n${tr("Shows estimated dislikes on the watch page; sends it the ID of the video you watch")}`}
+            subtitle={`returnyoutubedislikeapi.com\n${tr('Shows estimated dislikes on the watch page; sends it the ID of the video you watch')}`}
             checked={showDislikes()}
-            onChange={(on) => useSwitch(showDislikes, on)}
+            onChange={on => useSwitch(showDislikes, on)}
           />
           {fixed(
-            "graph",
-            tr("Piped / Invidious"),
-            relay() ? tr(relay()?.name ?? "") : notInUse,
-            tr("Fetch videos from YouTube for you; they learn which video you watch. Also tried briefly when YouTube answers 429"),
-            relay() ? tr("In use") : tr("Fallback only"),
+            'graph',
+            tr('Piped / Invidious'),
+            relay() ? tr(relay()?.name ?? '') : notInUse,
+            tr(
+              'Fetch videos from YouTube for you; they learn which video you watch. Also tried briefly when YouTube answers 429',
+            ),
+            relay() ? tr('In use') : tr('Fallback only'),
           )}
           {fixed(
-            "hardDrives",
-            tr("Encrypted DNS"),
+            'hardDrives',
+            tr('Encrypted DNS'),
             dns()?.name ?? notInUse,
-            tr("Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there"),
-            dns() ? tr("In use") : tr("Close"),
+            tr(
+              'Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there',
+            ),
+            dns() ? tr('In use') : tr('Close'),
           )}
         </View>
       </If>
@@ -2894,9 +5016,9 @@ function ConnectedServers() {
 function ClearLocalDataRow() {
   const open = signal(false);
   const chosen = signal<LocalData[]>([]);
-  const said = signal("");
+  const said = signal('');
   const show = () => {
-    chosen.set(["history", "progress", "recommendations", "cache"]);
+    chosen.set(['history', 'progress', 'recommendations', 'cache']);
     open.set(true);
   };
   const clear = async () => {
@@ -2908,34 +5030,65 @@ function ClearLocalDataRow() {
     <>
       <SettingRow
         icon="broom"
-        title={tr("Clear local data")}
-        subtitle={said() || tr("Choose what to remove from this computer; favorites, playlists and followed channels are kept")}
+        title={tr('Clear local data')}
+        subtitle={
+          said() ||
+          tr(
+            'Choose what to remove from this computer; favorites, playlists and followed channels are kept',
+          )
+        }
         onPress={show}
       />
       <Modal
         open={open()}
-        title={tr("Clear local data")}
+        title={tr('Clear local data')}
         onClose={() => open.set(false)}
         actions={
           <>
-            <Button label={tr("Cancel")} variant="ghost" onPress={() => open.set(false)} />
-            <Button label={tr("Clear")} disabled={chosen().length === 0} onPress={() => void clear()} />
+            <Button
+              label={tr('Cancel')}
+              variant="ghost"
+              onPress={() => open.set(false)}
+            />
+            <Button
+              label={tr('Clear')}
+              disabled={chosen().length === 0}
+              onPress={() => void clear()}
+            />
           </>
         }
       >
         <View>
-          <Each of={LOCAL_DATA} key={(kind: (typeof LOCAL_DATA)[number]) => kind.id}>
-            {(kind) => (
-              <Tick checked={chosen().includes(kind().id)} label={tr(kind().name)} onChange={(on) => chosen.set(on ? [...chosen(), kind().id] : chosen().filter((k) => k !== kind().id))}>
-                <Text class="text-popover-foreground" style={{ fontSize: type.body }}>
+          <Each
+            of={LOCAL_DATA}
+            key={(kind: (typeof LOCAL_DATA)[number]) => kind.id}
+          >
+            {kind => (
+              <Tick
+                checked={chosen().includes(kind().id)}
+                label={tr(kind().name)}
+                onChange={on =>
+                  chosen.set(
+                    on
+                      ? [...chosen(), kind().id]
+                      : chosen().filter(k => k !== kind().id),
+                  )
+                }
+              >
+                <Text
+                  class="text-popover-foreground"
+                  style={{fontSize: type.body}}
+                >
                   {tr(kind().name)}
                 </Text>
               </Tick>
             )}
           </Each>
         </View>
-        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-          {tr("Only data on this computer is removed; your YouTube account isn't affected. Favorites, playlists and followed channels are kept.")}
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {tr(
+            "Only data on this computer is removed; your YouTube account isn't affected. Favorites, playlists and followed channels are kept.",
+          )}
         </Text>
       </Modal>
     </>
@@ -2948,26 +5101,61 @@ function ComponentsRow() {
   const status = () => componentStatus();
   return (
     <View>
-      <SettingRow icon="puzzlePiece" title={tr("Components & data packs")} subtitle={`yt-dlp ${status().ytDlp ?? tr("Not installed")}`} onPress={() => open.set(!open())}>
-        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      <SettingRow
+        icon="puzzlePiece"
+        title={tr('Components & data packs')}
+        subtitle={`yt-dlp ${status().ytDlp ?? tr('Not installed')}`}
+        onPress={() => open.set(!open())}
+      >
+        <Icon
+          name={open() ? 'caretUp' : 'caretDown'}
+          size={16}
+          tone="muted-foreground"
+        />
       </SettingRow>
       <If when={open()}>
-        <View style={{ paddingLeft: space.xl, paddingBottom: space.md }}>
-          <SettingRow icon="terminal" title="yt-dlp" subtitle={status().ytDlp ?? tr("Not installed")}>
+        <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
+          <SettingRow
+            icon="terminal"
+            title="yt-dlp"
+            subtitle={status().ytDlp ?? tr('Not installed')}
+          >
             <If when={status().canRollBack}>
-              <Button label={tr("Roll back to previous version")} variant="ghost" onPress={rollBackYtDlp} />
+              <Button
+                label={tr('Roll back to previous version')}
+                variant="ghost"
+                onPress={rollBackYtDlp}
+              />
             </If>
           </SettingRow>
-          <SettingRow icon="code" title="Deno" subtitle={status().deno ?? tr("Not installed")} />
+          <SettingRow
+            icon="code"
+            title="Deno"
+            subtitle={status().deno ?? tr('Not installed')}
+          />
           <SettingRow
             icon="arrowLineDown"
-            title={status().checking ? tr("Checking for updates…") : tr("Check for updates now")}
-            subtitle={componentsSaid() || tr("Downloads only from the official GitHub Release and verifies SHA-256. Takes effect after restart")}
+            title={
+              status().checking
+                ? tr('Checking for updates…')
+                : tr('Check for updates now')
+            }
+            subtitle={
+              componentsSaid() ||
+              tr(
+                'Downloads only from the official GitHub Release and verifies SHA-256. Takes effect after restart',
+              )
+            }
             disabled={status().checking}
             onPress={() => void checkComponents(true)}
           />
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
-            {tr("New libmpv falls back to the built-in version automatically if it fails. If videos won't play after a yt-dlp update, you can roll back to the previous version.")}
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption, paddingHorizontal: space.lg}}
+          >
+            {tr(
+              "New libmpv falls back to the built-in version automatically if it fails. If videos won't play after a yt-dlp update, you can roll back to the previous version.",
+            )}
           </Text>
         </View>
       </If>
@@ -2977,16 +5165,26 @@ function ComponentsRow() {
 
 /** Clear cache, with what the cache holds now. */
 function ClearCacheRow() {
-  const usage = signal("");
-  const said = signal("");
-  const measure = () => void cacheUsage().then((u) => usage.set(u));
+  const usage = signal('');
+  const said = signal('');
+  const measure = () => void cacheUsage().then(u => usage.set(u));
   measure();
   return (
-    <SettingRow icon="broom" title={tr("Clear cache")} subtitle={said() || tr("Using {0}. Only thumbnails and temporary files created by Lumtub are cleared", usage())}>
+    <SettingRow
+      icon="broom"
+      title={tr('Clear cache')}
+      subtitle={
+        said() ||
+        tr(
+          'Using {0}. Only thumbnails and temporary files created by Lumtub are cleared',
+          usage(),
+        )
+      }
+    >
       <Button
-        label={tr("Clear")}
+        label={tr('Clear')}
         onPress={() =>
-          void clearCache().then((s) => {
+          void clearCache().then(s => {
             said.set(s);
             measure();
           })
@@ -2998,18 +5196,35 @@ function ClearCacheRow() {
 
 /** Export settings and Import settings, with what the last one did. */
 function BackupRow() {
-  const said = signal("");
+  const said = signal('');
   return (
     <>
       <SettingRow
         icon="fileArrowUp"
-        title={tr("Export settings")}
-        subtitle={said() || tr("Saves one backup file with your settings, subscriptions, favorites, Watch later, playlists and everything you learnt (vocabulary book with its pictures and sounds, reviews, known words, AI explanations), without accounts, watch history or local paths")}
+        title={tr('Export settings')}
+        subtitle={
+          said() ||
+          tr(
+            'Saves one backup file with your settings, subscriptions, favorites, Watch later, playlists and everything you learnt (vocabulary book with its pictures and sounds, reviews, known words, AI explanations), without accounts, watch history or local paths',
+          )
+        }
       >
-        <Button label={tr("Export")} onPress={() => void exportBackup().then((s) => said.set(s))} />
+        <Button
+          label={tr('Export')}
+          onPress={() => void exportBackup().then(s => said.set(s))}
+        />
       </SettingRow>
-      <SettingRow icon="downloadSimple" title={tr("Import settings")} subtitle={tr("Restore from a backup file; it is merged with what is here, so nothing on this device is lost")}>
-        <Button label={tr("Import")} onPress={() => void importBackup().then((s) => s && said.set(s))} />
+      <SettingRow
+        icon="downloadSimple"
+        title={tr('Import settings')}
+        subtitle={tr(
+          'Restore from a backup file; it is merged with what is here, so nothing on this device is lost',
+        )}
+      >
+        <Button
+          label={tr('Import')}
+          onPress={() => void importBackup().then(s => s && said.set(s))}
+        />
       </SettingRow>
     </>
   );
@@ -3017,41 +5232,61 @@ function BackupRow() {
 
 async function confirmReset(): Promise<void> {
   const answer = await AlertDialog.show({
-    title: tr("Reset all settings?"),
-    description: tr("Playback, appearance and privacy settings will all be reset to defaults."),
+    title: tr('Reset all settings?'),
+    description: tr(
+      'Playback, appearance and privacy settings will all be reset to defaults.',
+    ),
     actions: [
-      { id: "cancel", label: tr("Cancel"), role: "cancel" },
-      { id: "reset", label: tr("Reset"), role: "destructive" },
+      {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
+      {id: 'reset', label: tr('Reset'), role: 'destructive'},
     ],
     closeOnEscape: true,
   });
-  if (answer.action === "reset") await resetSettings();
+  if (answer.action === 'reset') await resetSettings();
 }
 
-async function confirmClear(title: string, description: string, clear: () => void): Promise<void> {
+async function confirmClear(
+  title: string,
+  description: string,
+  clear: () => void,
+): Promise<void> {
   const answer = await AlertDialog.show({
     title,
     description,
     actions: [
-      { id: "cancel", label: tr("Cancel"), role: "cancel" },
-      { id: "clear", label: tr("Clear"), role: "destructive" },
+      {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
+      {id: 'clear', label: tr('Clear'), role: 'destructive'},
     ],
     closeOnEscape: true,
   });
-  if (answer.action === "clear") clear();
+  if (answer.action === 'clear') clear();
 }
 
 /** How many videos download at a time, kept in the download list the
  * Flutter app shares. */
 function ConcurrentRow() {
   concurrent.set(Downloads.list().concurrent);
-  const label = (n: number) => (n === 2 ? tr("{0} (default)", n) : String(n));
+  const label = (n: number) => (n === 2 ? tr('{0} (default)', n) : String(n));
   const choose = (value: string) => {
     if (Downloads.setConcurrent(Number(value))) concurrent.set(Number(value));
   };
   return (
-    <SettingRow icon="stack" title={tr("Simultaneous downloads")} subtitle={tr("Up to {0} videos download at a time; live recordings are not counted", concurrent())}>
-      <Picker label={tr("Simultaneous downloads")} searchLabel={tr("Search")} icon="stack" items={CONCURRENT.map((n) => ({ value: String(n), title: label(n) }))} value={String(concurrent())} onChange={choose} />
+    <SettingRow
+      icon="stack"
+      title={tr('Simultaneous downloads')}
+      subtitle={tr(
+        'Up to {0} videos download at a time; live recordings are not counted',
+        concurrent(),
+      )}
+    >
+      <Picker
+        label={tr('Simultaneous downloads')}
+        searchLabel={tr('Search')}
+        icon="stack"
+        items={CONCURRENT.map(n => ({value: String(n), title: label(n)}))}
+        value={String(concurrent())}
+        onChange={choose}
+      />
     </SettingRow>
   );
 }
@@ -3060,18 +5295,31 @@ function ConcurrentRow() {
  * of the languages the interface has, named in the interface language. */
 function SubtitleLanguageRow() {
   const items = () => {
-    const tags = languages().map((l) => l.tag);
+    const tags = languages().map(l => l.tag);
     const names = Languages.names(language(), tags);
     const own = names[tags.indexOf(language())] || language();
     return [
-      { value: "interface", title: tr("Interface language ({0})", own) },
-      ...tags.map((tag, i) => ({ value: tag, title: names[i] || tag })),
+      {value: 'interface', title: tr('Interface language ({0})', own)},
+      ...tags.map((tag, i) => ({value: tag, title: names[i] || tag})),
     ];
   };
-  const shown = () => items().find((i) => i.value === subtitleLanguage())?.title ?? subtitleLanguage();
+  const shown = () =>
+    items().find(i => i.value === subtitleLanguage())?.title ??
+    subtitleLanguage();
   return (
-    <SettingRow icon="subtitles" title={tr("First subtitle language")} subtitle={tr("Current: {0}", shown())}>
-      <Picker label={tr("First subtitle language")} searchLabel={tr("Search")} icon="subtitles" items={items()} value={subtitleLanguage()} onChange={useSubtitleLanguage} />
+    <SettingRow
+      icon="subtitles"
+      title={tr('First subtitle language')}
+      subtitle={tr('Current: {0}', shown())}
+    >
+      <Picker
+        label={tr('First subtitle language')}
+        searchLabel={tr('Search')}
+        icon="subtitles"
+        items={items()}
+        value={subtitleLanguage()}
+        onChange={useSubtitleLanguage}
+      />
     </SettingRow>
   );
 }
@@ -3080,84 +5328,113 @@ function SubtitleLanguageRow() {
  * them (lib/ui/player_shortcuts.dart `shortcutActionLabel`): those this
  * build does. */
 /** Every action, in the Flutter app's order, with where it works. */
-const ACTIONS = Shortcuts.keys("");
+const ACTIONS = Shortcuts.keys('');
 
-function shortcutNames(): { action: string; title: string; page: boolean }[] {
+function shortcutNames(): {action: string; title: string; page: boolean}[] {
   const names: Record<string, string> = {
-    playPause: tr("Play or pause"),
-    seekBack: tr("Back {0} s", seekSeconds()),
-    seekForward: tr("Forward {0} s", seekSeconds()),
-    longSeekBack: tr("Back {0} s", longSeekSeconds()),
-    longSeekForward: tr("Forward {0} s", longSeekSeconds()),
-    volumeUp: tr("Volume up {0}%", volumeStep()),
-    volumeDown: tr("Volume down {0}%", volumeStep()),
-    mute: tr("Mute"),
-    slower: tr("Slow down playback"),
-    faster: tr("Speed up playback"),
-    fullscreen: tr("Fullscreen"),
-    exitFullscreen: tr("Exit fullscreen"),
-    previous: tr("Previous video"),
-    next: tr("Next video"),
-    frameBack: tr("Previous frame"),
-    frameForward: tr("Next frame"),
-    start: tr("Start"),
-    end: tr("End"),
-    lineBack: tr("Previous line"),
-    lineNext: tr("Next line"),
-    lineReplay: tr("Replay this line"),
-    lineLoop: tr("Loop this line on or off"),
-    shadow: tr("Record yourself saying this line"),
-    linePause: tr("Pause after each line on or off"),
-    revealTranslation: tr("Show or hide the translation"),
-    copySubtitle: tr("Copy the current subtitle"),
-    saveNote: tr("Save a note at this moment"),
-    theater: tr("Theater mode"),
-    fillWindow: tr("Fill the window"),
-    lightsOff: tr("Lights off"),
-    screenshot: tr("Screenshot"),
-    stats: tr("Show or hide playback stats"),
-    captions: tr("Subtitles on or off"),
-    captionsBigger: tr("Larger subtitles"),
-    captionsSmaller: tr("Smaller subtitles"),
-    miniPlayer: tr("Mini player"),
-    danmaku: tr("Bullet chat on or off"),
-    chapterBack: tr("Previous chapter"),
-    chapterNext: tr("Next chapter"),
-    search: tr("Search"),
-    incognito: tr("Incognito mode"),
-    back: tr("Go back"),
-    top: tr("Scroll to the top"),
-    bottom: tr("Scroll to the bottom"),
-    pageDown: tr("Scroll down a page"),
-    pageUp: tr("Scroll up a page"),
-    help: tr("Keyboard shortcuts"),
+    playPause: tr('Play or pause'),
+    seekBack: tr('Back {0} s', seekSeconds()),
+    seekForward: tr('Forward {0} s', seekSeconds()),
+    longSeekBack: tr('Back {0} s', longSeekSeconds()),
+    longSeekForward: tr('Forward {0} s', longSeekSeconds()),
+    volumeUp: tr('Volume up {0}%', volumeStep()),
+    volumeDown: tr('Volume down {0}%', volumeStep()),
+    mute: tr('Mute'),
+    slower: tr('Slow down playback'),
+    faster: tr('Speed up playback'),
+    fullscreen: tr('Fullscreen'),
+    exitFullscreen: tr('Exit fullscreen'),
+    previous: tr('Previous video'),
+    next: tr('Next video'),
+    frameBack: tr('Previous frame'),
+    frameForward: tr('Next frame'),
+    start: tr('Start'),
+    end: tr('End'),
+    lineBack: tr('Previous line'),
+    lineNext: tr('Next line'),
+    lineReplay: tr('Replay this line'),
+    lineLoop: tr('Loop this line on or off'),
+    shadow: tr('Record yourself saying this line'),
+    linePause: tr('Pause after each line on or off'),
+    revealTranslation: tr('Show or hide the translation'),
+    copySubtitle: tr('Copy the current subtitle'),
+    saveNote: tr('Save a note at this moment'),
+    theater: tr('Theater mode'),
+    fillWindow: tr('Fill the window'),
+    lightsOff: tr('Lights off'),
+    screenshot: tr('Screenshot'),
+    stats: tr('Show or hide playback stats'),
+    captions: tr('Subtitles on or off'),
+    captionsBigger: tr('Larger subtitles'),
+    captionsSmaller: tr('Smaller subtitles'),
+    miniPlayer: tr('Mini player'),
+    danmaku: tr('Bullet chat on or off'),
+    chapterBack: tr('Previous chapter'),
+    chapterNext: tr('Next chapter'),
+    search: tr('Search'),
+    incognito: tr('Incognito mode'),
+    back: tr('Go back'),
+    top: tr('Scroll to the top'),
+    bottom: tr('Scroll to the bottom'),
+    pageDown: tr('Scroll down a page'),
+    pageUp: tr('Scroll up a page'),
+    help: tr('Keyboard shortcuts'),
   };
-  return ACTIONS.map((a) => ({ action: a.action, title: names[a.action] ?? a.action, page: a.page }));
+  return ACTIONS.map(a => ({
+    action: a.action,
+    title: names[a.action] ?? a.action,
+    page: a.page,
+  }));
 }
 
 /** One action's keys: each can be removed, a key pressed is added, and
  * the defaults come back with Reset (lib/ui/shortcut_settings.dart). */
-function ShortcutRow(props: { action: string; title: string }) {
+function ShortcutRow(props: {action: string; title: string}) {
   const listening = signal(false);
-  const note = signal("");
+  const note = signal('');
   let catcher: ViewRef | undefined;
   const keys = () => keysOf(props.action);
-  const owner = (key: string) => shortcutKeys().find((a) => a.action !== props.action && a.keys.includes(key) && a.page === shortcutKeys().find((b) => b.action === props.action)?.page);
+  const owner = (key: string) =>
+    shortcutKeys().find(
+      a =>
+        a.action !== props.action &&
+        a.keys.includes(key) &&
+        a.page === shortcutKeys().find(b => b.action === props.action)?.page,
+    );
   const take = (e: KeyEvent) => {
-    const key = Shortcuts.pressed(e.key, e.code, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, e.modifiers.platform);
+    const key = Shortcuts.pressed(
+      e.key,
+      e.code,
+      e.modifiers.control,
+      e.modifiers.alt,
+      e.modifiers.shift,
+      e.modifiers.platform,
+    );
     if (!key) {
-      if (!["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock"].includes(e.key)) note.set(tr("0-9 and the media keys stay as they are; press another key."));
+      if (
+        !['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock'].includes(
+          e.key,
+        )
+      )
+        note.set(
+          tr('0-9 and the media keys stay as they are; press another key.'),
+        );
       return;
     }
     const from = owner(key);
-    const name = from ? shortcutNames().find((n) => n.action === from.action)?.title ?? from.action : "";
+    const name = from
+      ? (shortcutNames().find(n => n.action === from.action)?.title ??
+        from.action)
+      : '';
     listening.set(false);
     recordingKey.set(false);
     if (!keys().includes(key)) useShortcut(props.action, [...keys(), key]);
-    note.set(from ? tr('{0} was taken from "{1}"', keymap.label(key), name) : "");
+    note.set(
+      from ? tr('{0} was taken from "{1}"', keymap.label(key), name) : '',
+    );
   };
   const listen = () => {
-    note.set("");
+    note.set('');
     listening.set(true);
     recordingKey.set(true);
     queueMicrotask(() => catcher?.focus());
@@ -3169,41 +5446,96 @@ function ShortcutRow(props: { action: string; title: string }) {
   cleanup(stop);
   return (
     <View>
-      <SettingRow icon="keyboard" title={props.title} subtitle={note() || undefined}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, flexWrap: "wrap", justifyContent: "flex-end", maxWidth: 420 }}>
+      <SettingRow
+        icon="keyboard"
+        title={props.title}
+        subtitle={note() || undefined}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.xs,
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            maxWidth: 420,
+          }}
+        >
           <Each of={keys()} key={(k: string) => k}>
-            {(key) => (
-              <View class="bg-muted rounded-(--radius)" style={{ flexDirection: "row", alignItems: "center", paddingLeft: space.sm, height: 28 }}>
-                <Text class="text-foreground" style={{ fontSize: type.caption }}>
+            {key => (
+              <View
+                class="bg-muted rounded-(--radius)"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingLeft: space.sm,
+                  height: 28,
+                }}
+              >
+                <Text class="text-foreground" style={{fontSize: type.caption}}>
                   {keymap.label(key())}
                 </Text>
-                <Button label={`${tr("Remove")} ${keymap.label(key())}`} icon="x" iconOnly variant="ghost" size="sm" onPress={() => useShortcut(props.action, keys().filter((k) => k !== key()))} />
+                <Button
+                  label={`${tr('Remove')} ${keymap.label(key())}`}
+                  icon="x"
+                  iconOnly
+                  variant="ghost"
+                  size="sm"
+                  onPress={() =>
+                    useShortcut(
+                      props.action,
+                      keys().filter(k => k !== key()),
+                    )
+                  }
+                />
               </View>
             )}
           </Each>
           <If
             when={listening()}
-            else={<Button label={tr("Add a key")} accessibilityLabel={`${tr("Add a key")}: ${props.title}`} size="sm" onPress={listen} />}
+            else={
+              <Button
+                label={tr('Add a key')}
+                accessibilityLabel={`${tr('Add a key')}: ${props.title}`}
+                size="sm"
+                onPress={listen}
+              />
+            }
           >
             <View
-              ref={(node) => (catcher = node)}
+              ref={node => (catcher = node)}
               focusable
               captureKeys="all"
               role="button"
-              accessibilityLabel={`${tr("Press a key")}: ${props.title}`}
+              accessibilityLabel={`${tr('Press a key')}: ${props.title}`}
               class="border border-ring rounded-(--radius)"
-              style={{ height: 28, paddingHorizontal: space.sm, justifyContent: "center" }}
+              style={{
+                height: 28,
+                paddingHorizontal: space.sm,
+                justifyContent: 'center',
+              }}
               onKeyDown={take}
               onBlur={stop}
               onPress={() => catcher?.focus()}
             >
-              <Text class="text-foreground" style={{ fontSize: type.caption }}>
-                {tr("Press a key")}
+              <Text class="text-foreground" style={{fontSize: type.caption}}>
+                {tr('Press a key')}
               </Text>
             </View>
-            <Button label={tr("Cancel")} size="sm" variant="ghost" onPress={stop} />
+            <Button
+              label={tr('Cancel')}
+              size="sm"
+              variant="ghost"
+              onPress={stop}
+            />
           </If>
-          <Button label={tr("Reset")} accessibilityLabel={`${tr("Reset")}: ${props.title}`} size="sm" variant="ghost" onPress={() => (note.set(""), useShortcutReset(props.action))} />
+          <Button
+            label={tr('Reset')}
+            accessibilityLabel={`${tr('Reset')}: ${props.title}`}
+            size="sm"
+            variant="ghost"
+            onPress={() => (note.set(''), useShortcutReset(props.action))}
+          />
         </View>
       </SettingRow>
     </View>
@@ -3214,54 +5546,88 @@ function ShortcutRow(props: { action: string; title: string }) {
  * `openPlaySpeed`): a speed's button makes it the default; the others can
  * be deleted. The player's speed menu offers this list. */
 function SpeedSettings() {
-  const typed = signal("");
+  const typed = signal('');
   const refused = signal(false);
   const label = (speed: number) => `${Number(speed.toFixed(2))}x`;
   const add = () => {
-    const ok = typed().trim() !== "" && addSpeed(Number(typed().trim()));
+    const ok = typed().trim() !== '' && addSpeed(Number(typed().trim()));
     refused.set(!ok);
-    if (ok) typed.set("");
+    if (ok) typed.set('');
   };
   return (
     <View>
-      <SettingRow icon="gauge" title={tr("Speed settings")} subtitle={tr("Default {0}x, {1} presets available", Number(defaultSpeed().toFixed(2)), speeds().length)}>
-        <Button label={tr("Reset")} onPress={resetSpeeds} />
+      <SettingRow
+        icon="gauge"
+        title={tr('Speed settings')}
+        subtitle={tr(
+          'Default {0}x, {1} presets available',
+          Number(defaultSpeed().toFixed(2)),
+          speeds().length,
+        )}
+      >
+        <Button label={tr('Reset')} onPress={resetSpeeds} />
       </SettingRow>
-      <View style={{ paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm, gap: space.sm }}>
-        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-          {tr("Tap the buttons below to set the default (preferred) speed or delete it")}
+      <View
+        style={{
+          paddingLeft: 64,
+          paddingRight: space.lg,
+          paddingBottom: space.sm,
+          gap: space.sm,
+        }}
+      >
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {tr(
+            'Tap the buttons below to set the default (preferred) speed or delete it',
+          )}
         </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
           <Each of={speeds()} key={(s: number) => String(s)}>
-            {(speed) => (
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Button label={label(speed())} variant={speed() === defaultSpeed() ? "primary" : "secondary"} onPress={() => useDefaultSpeed(speed())} />
+            {speed => (
+              <View style={{flexDirection: 'row', alignItems: 'center'}}>
+                <Button
+                  label={label(speed())}
+                  variant={speed() === defaultSpeed() ? 'primary' : 'secondary'}
+                  onPress={() => useDefaultSpeed(speed())}
+                />
                 <If when={speed() !== defaultSpeed() && speeds().length > 1}>
-                  <Button label={`${tr("Delete this item")} ${label(speed())}`} icon="x" iconOnly variant="ghost" onPress={() => removeSpeed(speed())} />
+                  <Button
+                    label={`${tr('Delete this item')} ${label(speed())}`}
+                    icon="x"
+                    iconOnly
+                    variant="ghost"
+                    onPress={() => removeSpeed(speed())}
+                  />
                 </If>
               </View>
             )}
           </Each>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+        >
           <Input
             value={typed()}
-            placeholder={tr("Between 0.1 and 5")}
-            accessibilityLabel={tr("Custom speed")}
+            placeholder={tr('Between 0.1 and 5')}
+            accessibilityLabel={tr('Custom speed')}
             maxLength={8}
-            onChange={(e) => (typed.set(e.value), refused.set(false))}
+            onChange={e => (typed.set(e.value), refused.set(false))}
             onSubmit={add}
             class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{ width: 160, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+            style={{
+              width: 160,
+              height: 32,
+              paddingHorizontal: space.sm,
+              fontSize: type.body,
+            }}
           />
-          <Button label={tr("Add speed")} onPress={add} />
+          <Button label={tr('Add speed')} onPress={add} />
           <If when={refused()}>
-            <Text class="text-destructive" style={{ fontSize: type.caption }}>
-              {tr("Speed must be between 0.1 and 5")}
+            <Text class="text-destructive" style={{fontSize: type.caption}}>
+              {tr('Speed must be between 0.1 and 5')}
             </Text>
           </If>
         </View>
-        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
           {tr("The speed menu in the player's bottom bar uses this list.")}
         </Text>
       </View>
@@ -3274,25 +5640,43 @@ function SpeedSettings() {
  * or one of the interface's languages. */
 function SecondLanguageRow() {
   const items = () => {
-    const tags = languages().map((l) => l.tag);
+    const tags = languages().map(l => l.tag);
     const names = Languages.names(language(), tags);
     const own = names[tags.indexOf(language())] || language();
     return [
-      { value: "never", title: tr("Never") },
-      { value: "interface", title: tr("Interface language ({0})", own) },
-      { value: "original", title: tr("Video's own language (uploaded or auto-generated)") },
-      ...tags.map((tag, i) => ({ value: tag, title: names[i] || tag })),
+      {value: 'never', title: tr('Never')},
+      {value: 'interface', title: tr('Interface language ({0})', own)},
+      {
+        value: 'original',
+        title: tr("Video's own language (uploaded or auto-generated)"),
+      },
+      ...tags.map((tag, i) => ({value: tag, title: names[i] || tag})),
     ];
   };
-  const value = () => secondLanguage() || "never";
-  const shown = () => items().find((i) => i.value === value())?.title ?? value();
+  const value = () => secondLanguage() || 'never';
+  const shown = () => items().find(i => i.value === value())?.title ?? value();
   const tip = () =>
     subtitlesOn()
-      ? tr('The first subtitle is shown in the first subtitle language, translated by YouTube when the video has none in it. The second subtitle appears above it; "Video\'s own language" is the subtitle in the language spoken in the video. It is hidden when it matches the first.')
-      : tr("Turn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.");
+      ? tr(
+          'The first subtitle is shown in the first subtitle language, translated by YouTube when the video has none in it. The second subtitle appears above it; "Video\'s own language" is the subtitle in the language spoken in the video. It is hidden when it matches the first.',
+        )
+      : tr(
+          'Turn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.',
+        );
   return (
-    <SettingRow icon="closedCaptioning" title={tr("Second subtitle language")} subtitle={`${tr("Current: {0}", shown())}\n${tip()}`}>
-      <Picker label={tr("Second subtitle language")} searchLabel={tr("Search")} icon="closedCaptioning" items={items()} value={value()} onChange={(v) => useSecondLanguage(v === "never" ? "" : v)} />
+    <SettingRow
+      icon="closedCaptioning"
+      title={tr('Second subtitle language')}
+      subtitle={`${tr('Current: {0}', shown())}\n${tip()}`}
+    >
+      <Picker
+        label={tr('Second subtitle language')}
+        searchLabel={tr('Search')}
+        icon="closedCaptioning"
+        items={items()}
+        value={value()}
+        onChange={v => useSecondLanguage(v === 'never' ? '' : v)}
+      />
     </SettingRow>
   );
 }
@@ -3302,10 +5686,10 @@ function SecondLanguageRow() {
 function ProxyRow() {
   // Read once: a later change of the setting must not make the row anew.
   const typed = signal(untracked(proxyAddress));
-  const editing = signal(untracked(() => proxyMode() === "manual"));
+  const editing = signal(untracked(() => proxyMode() === 'manual'));
   const refused = signal(false);
   const choose = (mode: string) => {
-    if (mode === "manual") {
+    if (mode === 'manual') {
       editing.set(true);
       return;
     }
@@ -3313,30 +5697,68 @@ function ProxyRow() {
     refused.set(false);
     useProxy(mode as ProxyMode);
   };
-  const save = () => refused.set(!useProxy("manual", typed()));
-  const now = () => (proxyMode() === "manual" ? proxyAddress() : proxyModes().find((m) => m.value === proxyMode())?.title ?? "");
+  const save = () => refused.set(!useProxy('manual', typed()));
+  const now = () =>
+    proxyMode() === 'manual'
+      ? proxyAddress()
+      : (proxyModes().find(m => m.value === proxyMode())?.title ?? '');
   return (
     <View>
-      <SettingRow icon="lockKey" title={tr("Network proxy")} subtitle={tr("Current: {0}", now())}>
-        <Picker label={tr("Network proxy")} searchLabel={tr("Search")} icon="lockKey" items={proxyModes()} value={editing() ? "manual" : proxyMode()} onChange={choose} />
+      <SettingRow
+        icon="lockKey"
+        title={tr('Network proxy')}
+        subtitle={tr('Current: {0}', now())}
+      >
+        <Picker
+          label={tr('Network proxy')}
+          searchLabel={tr('Search')}
+          icon="lockKey"
+          items={proxyModes()}
+          value={editing() ? 'manual' : proxyMode()}
+          onChange={choose}
+        />
       </SettingRow>
       <If when={editing()}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.sm,
+            paddingLeft: 64,
+            paddingRight: space.lg,
+            paddingBottom: space.sm,
+          }}
+        >
           <Input
             value={typed()}
-            placeholder={tr("e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891")}
-            accessibilityLabel={tr("Proxy address")}
+            placeholder={tr('e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891')}
+            accessibilityLabel={tr('Proxy address')}
             maxLength={300}
-            onChange={(e) => typed.set(e.value)}
+            onChange={e => typed.set(e.value)}
             onSubmit={save}
             class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{ flex: 1, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+            style={{
+              flex: 1,
+              height: 32,
+              paddingHorizontal: space.sm,
+              fontSize: type.body,
+            }}
           />
-          <Button label={tr("Save")} onPress={save} />
+          <Button label={tr('Save')} onPress={save} />
         </View>
         <If when={refused()}>
-          <Text role="alert" class="text-destructive" style={{ fontSize: type.caption, paddingLeft: 64, paddingBottom: space.sm }}>
-            {tr("Enter host:port, optionally prefixed with http:// or socks5://")}
+          <Text
+            role="alert"
+            class="text-destructive"
+            style={{
+              fontSize: type.caption,
+              paddingLeft: 64,
+              paddingBottom: space.sm,
+            }}
+          >
+            {tr(
+              'Enter host:port, optionally prefixed with http:// or socks5://',
+            )}
           </Text>
         </If>
       </If>
@@ -3345,10 +5767,11 @@ function ProxyRow() {
 }
 
 /** How [choice] of `--vd-lavc-dr` is named (`directRendering`). */
-const directLabel = (choice: DirectRendering) => (choice === "auto" ? tr("auto (default)") : choice);
+const directLabel = (choice: DirectRendering) =>
+  choice === 'auto' ? tr('auto (default)') : choice;
 
 /** Marks a custom choice in a picker of presets. */
-const CUSTOM = "\u0000custom";
+const CUSTOM = '\u0000custom';
 
 /** Volume normalization: a preset, or the person's own audio filter. */
 function NormalizationRow() {
@@ -3356,8 +5779,14 @@ function NormalizationRow() {
   const typed = signal(customAudioFilter());
   const refused = signal(false);
   const current = () => {
-    if (customAudioFilter()) return tr("Custom: {0}", customAudioFilter());
-    return normalizationNames()[NORMALIZATIONS.indexOf(normalization() as (typeof NORMALIZATIONS)[number])] ?? "";
+    if (customAudioFilter()) return tr('Custom: {0}', customAudioFilter());
+    return (
+      normalizationNames()[
+        NORMALIZATIONS.indexOf(
+          normalization() as (typeof NORMALIZATIONS)[number],
+        )
+      ] ?? ''
+    );
   };
   const choose = (value: string) => {
     refused.set(false);
@@ -3367,42 +5796,84 @@ function NormalizationRow() {
       return;
     }
     editing.set(false);
-    usePlayback({ normalization: value });
+    usePlayback({normalization: value});
   };
   const save = () => {
     if (!PlayerTuning.filterUsable(typed())) {
       refused.set(true);
       return;
     }
-    useTuning({ customAudioFilter: typed() });
+    useTuning({customAudioFilter: typed()});
     editing.set(false);
   };
   const items = () => [
-    ...NORMALIZATIONS.map((f, i) => ({ value: f, title: normalizationNames()[i] })),
-    { value: CUSTOM, title: customAudioFilter() ? tr("Custom: {0}", customAudioFilter()) : tr("Custom") },
+    ...NORMALIZATIONS.map((f, i) => ({
+      value: f,
+      title: normalizationNames()[i],
+    })),
+    {
+      value: CUSTOM,
+      title: customAudioFilter()
+        ? tr('Custom: {0}', customAudioFilter())
+        : tr('Custom'),
+    },
   ];
   return (
     <View>
-      <SettingRow icon="equalizer" title={tr("Volume normalization")} subtitle={tr("Current: {0}", current())}>
-        <Picker label={tr("Volume normalization")} searchLabel={tr("Search")} icon="equalizer" items={items()} value={editing() || customAudioFilter() ? CUSTOM : normalization()} onChange={choose} />
+      <SettingRow
+        icon="equalizer"
+        title={tr('Volume normalization')}
+        subtitle={tr('Current: {0}', current())}
+      >
+        <Picker
+          label={tr('Volume normalization')}
+          searchLabel={tr('Search')}
+          icon="equalizer"
+          items={items()}
+          value={editing() || customAudioFilter() ? CUSTOM : normalization()}
+          onChange={choose}
+        />
       </SettingRow>
       <If when={editing()}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.sm,
+            paddingLeft: 64,
+            paddingRight: space.lg,
+            paddingBottom: space.sm,
+          }}
+        >
           <Input
             value={typed()}
-            placeholder={tr("e.g. loudnorm=I=-14:LRA=7:TP=-2")}
-            accessibilityLabel={tr("Custom audio filter")}
+            placeholder={tr('e.g. loudnorm=I=-14:LRA=7:TP=-2')}
+            accessibilityLabel={tr('Custom audio filter')}
             maxLength={4000}
-            onChange={(e) => typed.set(e.value)}
+            onChange={e => typed.set(e.value)}
             onSubmit={save}
             class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{ flex: 1, height: 32, paddingHorizontal: space.sm, fontSize: type.body, fontFamily: "monospace" }}
+            style={{
+              flex: 1,
+              height: 32,
+              paddingHorizontal: space.sm,
+              fontSize: type.body,
+              fontFamily: 'monospace',
+            }}
           />
-          <Button label={tr("Save")} onPress={save} />
+          <Button label={tr('Save')} onPress={save} />
         </View>
         <If when={refused()}>
-          <Text role="alert" class="text-destructive" style={{ fontSize: type.caption, paddingLeft: 64, paddingBottom: space.sm }}>
-            {tr("Invalid option value")}
+          <Text
+            role="alert"
+            class="text-destructive"
+            style={{
+              fontSize: type.caption,
+              paddingLeft: 64,
+              paddingBottom: space.sm,
+            }}
+          >
+            {tr('Invalid option value')}
           </Text>
         </If>
       </If>
@@ -3411,48 +5882,85 @@ function NormalizationRow() {
 }
 
 /** The picture properties' names, as [PICTURE_KEYS]. */
-const pictureNames = (): string[] => [tr("Brightness"), tr("Contrast"), tr("Saturation"), tr("Gamma"), tr("Hue")];
+const pictureNames = (): string[] => [
+  tr('Brightness'),
+  tr('Contrast'),
+  tr('Saturation'),
+  tr('Gamma'),
+  tr('Hue'),
+];
 /** The audio delays offered, in milliseconds. */
 const AUDIO_DELAYS = steps(-1000, 1000, 50);
 
 /** Brightness, contrast, saturation, gamma, hue and the audio delay; a
  * playing video takes each at once. */
 function AdjustmentRows() {
-  const adjusted = () => picture().some((v) => v !== 0) || audioDelayMs() !== 0;
+  const adjusted = () => picture().some(v => v !== 0) || audioDelayMs() !== 0;
   return (
     <View>
       <SettingRow
         icon="slidersHorizontal"
-        title={tr("Video and A/V sync adjustments")}
-        subtitle={adjusted() ? tr("Adjusted") : tr("Brightness, contrast, saturation, gamma, hue, audio delay")}
+        title={tr('Video and A/V sync adjustments')}
+        subtitle={
+          adjusted()
+            ? tr('Adjusted')
+            : tr('Brightness, contrast, saturation, gamma, hue, audio delay')
+        }
       >
-        <Button label={tr("Reset")} disabled={!adjusted()} onPress={resetAdjustments} />
+        <Button
+          label={tr('Reset')}
+          disabled={!adjusted()}
+          onPress={resetAdjustments}
+        />
       </SettingRow>
       <Each of={[...PICTURE_KEYS]} key={(k: string) => k}>
         {(key, index) => (
-          <View style={{ paddingLeft: 40 }}>
-            <SettingRow icon="sun" title={pictureNames()[index()]} subtitle={String(picture()[index()])}>
+          <View style={{paddingLeft: 40}}>
+            <SettingRow
+              icon="sun"
+              title={pictureNames()[index()]}
+              subtitle={String(picture()[index()])}
+            >
               <Picker
                 label={pictureNames()[index()]}
-                searchLabel={tr("Search")}
+                searchLabel={tr('Search')}
                 icon="sun"
-                items={steps(-PICTURE_LIMITS[index()], PICTURE_LIMITS[index()], 5).map((v) => ({ value: String(v), title: v > 0 ? `+${v}` : String(v) }))}
+                items={steps(
+                  -PICTURE_LIMITS[index()],
+                  PICTURE_LIMITS[index()],
+                  5,
+                ).map(v => ({
+                  value: String(v),
+                  title: v > 0 ? `+${v}` : String(v),
+                }))}
                 value={String(picture()[index()])}
-                onChange={(v) => useAdjustment({ index: index(), value: Number(v) })}
+                onChange={v =>
+                  useAdjustment({index: index(), value: Number(v)})
+                }
               />
             </SettingRow>
           </View>
         )}
       </Each>
-      <View style={{ paddingLeft: 40 }}>
-        <SettingRow icon="waveform" title={tr("Audio delay")} subtitle={`${audioDelayMs()} ms`}>
+      <View style={{paddingLeft: 40}}>
+        <SettingRow
+          icon="waveform"
+          title={tr('Audio delay')}
+          subtitle={`${audioDelayMs()} ms`}
+        >
           <Picker
-            label={tr("Audio delay")}
-            searchLabel={tr("Search")}
+            label={tr('Audio delay')}
+            searchLabel={tr('Search')}
             icon="waveform"
-            items={(AUDIO_DELAYS.includes(audioDelayMs()) ? AUDIO_DELAYS : [...AUDIO_DELAYS, audioDelayMs()].sort((a, b) => a - b)).map((v) => ({ value: String(v), title: `${v > 0 ? "+" : ""}${v} ms` }))}
+            items={(AUDIO_DELAYS.includes(audioDelayMs())
+              ? AUDIO_DELAYS
+              : [...AUDIO_DELAYS, audioDelayMs()].sort((a, b) => a - b)
+            ).map(v => ({
+              value: String(v),
+              title: `${v > 0 ? '+' : ''}${v} ms`,
+            }))}
             value={String(audioDelayMs())}
-            onChange={(v) => useAdjustment({ audioDelayMs: Number(v) })}
+            onChange={v => useAdjustment({audioDelayMs: Number(v)})}
           />
         </SettingRow>
       </View>
@@ -3464,9 +5972,9 @@ function AdjustmentRows() {
 const problemText = (problem: string): string =>
   ({
     profile: tr("Profiles aren't supported"),
-    name: tr("Invalid option name"),
+    name: tr('Invalid option name'),
     blocked: tr("Lumtub doesn't allow setting this option"),
-  })[problem] ?? tr("Invalid option value");
+  })[problem] ?? tr('Invalid option value');
 
 /** The person's own libmpv options in mpv.conf form, with the lines that
  * could not be used and why. */
@@ -3475,18 +5983,29 @@ function MpvConfRow() {
   const typed = signal(mpvConf());
   const summary = () => {
     const check = confCheck();
-    if (check.options === 0 && check.rejected.length === 0) return tr("Use mpv.conf format, e.g. demuxer-readahead-secs=20");
-    return tr("{0} options set{1}", check.options, check.rejected.length === 0 ? "" : tr(", {0} lines couldn't be used", check.rejected.length));
+    if (check.options === 0 && check.rejected.length === 0)
+      return tr('Use mpv.conf format, e.g. demuxer-readahead-secs=20');
+    return tr(
+      '{0} options set{1}',
+      check.options,
+      check.rejected.length === 0
+        ? ''
+        : tr(", {0} lines couldn't be used", check.rejected.length),
+    );
   };
   const save = () => {
-    useTuning({ mpvConf: typed() });
+    useTuning({mpvConf: typed()});
     editing.set(false);
   };
   return (
     <View>
-      <SettingRow icon="code" title={tr("Custom mpv options")} subtitle={summary()}>
+      <SettingRow
+        icon="code"
+        title={tr('Custom mpv options')}
+        subtitle={summary()}
+      >
         <Button
-          label={editing() ? tr("Save") : tr("Edit")}
+          label={editing() ? tr('Save') : tr('Edit')}
           onPress={() => {
             if (editing()) save();
             else {
@@ -3497,22 +6016,41 @@ function MpvConfRow() {
         />
       </SettingRow>
       <If when={editing()}>
-        <View style={{ paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm }}>
+        <View
+          style={{
+            paddingLeft: 64,
+            paddingRight: space.lg,
+            paddingBottom: space.sm,
+          }}
+        >
           <Input
             value={typed()}
             multiline
             placeholder="demuxer-readahead-secs=20"
-            accessibilityLabel={tr("Custom mpv options")}
+            accessibilityLabel={tr('Custom mpv options')}
             maxLength={200000}
-            onChange={(e) => typed.set(e.value)}
+            onChange={e => typed.set(e.value)}
             class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{ height: 160, padding: space.sm, fontSize: type.body, fontFamily: "monospace" }}
+            style={{
+              height: 160,
+              padding: space.sm,
+              fontSize: type.body,
+              fontFamily: 'monospace',
+            }}
           />
         </View>
       </If>
       <Each of={confCheck().rejected} key={(r: Rejected) => r.line}>
-        {(rejected) => (
-          <Text class="text-destructive" style={{ fontSize: type.caption, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.xs }}>
+        {rejected => (
+          <Text
+            class="text-destructive"
+            style={{
+              fontSize: type.caption,
+              paddingLeft: 64,
+              paddingRight: space.lg,
+              paddingBottom: space.xs,
+            }}
+          >
             {`${rejected().line}: ${problemText(rejected().problem)}`}
           </Text>
         )}
@@ -3522,60 +6060,87 @@ function MpvConfRow() {
 }
 
 /** The levels of 限制 CA 信任范围 with their names (`CaRestrict`). */
-const restrictLevels = (): { value: string; title: string }[] => [
-  { value: "off", title: tr("Off (default)") },
-  { value: "core", title: tr("Core: {0} countries and regions", 25) },
-  { value: "extended", title: tr("Extended: {0} countries and regions", 63) },
-  { value: "all", title: tr("Extended and under review: {0}", 71) },
-  { value: "custom", title: tr("My own list") },
+const restrictLevels = (): {value: string; title: string}[] => [
+  {value: 'off', title: tr('Off (default)')},
+  {value: 'core', title: tr('Core: {0} countries and regions', 25)},
+  {value: 'extended', title: tr('Extended: {0} countries and regions', 63)},
+  {value: 'all', title: tr('Extended and under review: {0}', 71)},
+  {value: 'custom', title: tr('My own list')},
 ];
 
 /** 限制 CA 信任范围: a level, or the person's own list of countries. */
 function RestrictRow() {
   const editing = signal(false);
-  const typed = signal("");
+  const typed = signal('');
   const now = () => {
-    const name = restrictLevels().find((l) => l.value === caRestrict())?.title ?? "";
-    return restrictedCountries().length === 0 ? name : `${name} (${restrictedCountries().join(" ")})`;
+    const name =
+      restrictLevels().find(l => l.value === caRestrict())?.title ?? '';
+    return restrictedCountries().length === 0
+      ? name
+      : `${name} (${restrictedCountries().join(' ')})`;
   };
   const choose = (level: string) => {
-    if (level !== "custom") {
+    if (level !== 'custom') {
       editing.set(false);
       useRestrict(level);
       return;
     }
-    typed.set(caRestrictCustom() || "CN HK MO KP MM VN AF KZ TM TJ UZ RU BY AZ IR SA AE SY EG LY SD ER GQ CU VE");
+    typed.set(
+      caRestrictCustom() ||
+        'CN HK MO KP MM VN AF KZ TM TJ UZ RU BY AZ IR SA AE SY EG LY SD ER GQ CU VE',
+    );
     editing.set(true);
   };
   const save = () => {
-    useRestrict("custom", typed());
+    useRestrict('custom', typed());
     editing.set(false);
   };
   return (
     <View>
       <SettingRow
         icon="shield"
-        title={tr("Restricted CA trust")}
+        title={tr('Restricted CA trust')}
         subtitle={tr(
           "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too",
           now(),
         )}
       >
-        <Picker label={tr("Restricted CA trust")} searchLabel={tr("Search")} icon="shield" items={restrictLevels()} value={editing() ? "custom" : caRestrict()} onChange={choose} />
+        <Picker
+          label={tr('Restricted CA trust')}
+          searchLabel={tr('Search')}
+          icon="shield"
+          items={restrictLevels()}
+          value={editing() ? 'custom' : caRestrict()}
+          onChange={choose}
+        />
       </SettingRow>
       <If when={editing()}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.sm,
+            paddingLeft: 64,
+            paddingRight: space.lg,
+            paddingBottom: space.sm,
+          }}
+        >
           <Input
             value={typed()}
-            placeholder={tr("Country codes, such as CN HK RU")}
-            accessibilityLabel={tr("My own list")}
+            placeholder={tr('Country codes, such as CN HK RU')}
+            accessibilityLabel={tr('My own list')}
             maxLength={2000}
-            onChange={(e) => typed.set(e.value)}
+            onChange={e => typed.set(e.value)}
             onSubmit={save}
             class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{ flex: 1, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+            style={{
+              flex: 1,
+              height: 32,
+              paddingHorizontal: space.sm,
+              fontSize: type.body,
+            }}
           />
-          <Button label={tr("Save")} onPress={save} />
+          <Button label={tr('Save')} onPress={save} />
         </View>
       </If>
     </View>
@@ -3585,63 +6150,129 @@ function RestrictRow() {
 /** The audio output devices libmpv found, asked once per settings visit. */
 function AudioDeviceRow() {
   const devices = signal<AudioDevice[]>([]);
-  void AudioOutput.devices().then((found) => devices.set(found));
-  const describe = (name: string) => (name === "auto" ? tr("Auto (system default)") : devices().find((d) => d.name === name)?.description ?? name);
+  void AudioOutput.devices().then(found => devices.set(found));
+  const describe = (name: string) =>
+    name === 'auto'
+      ? tr('Auto (system default)')
+      : (devices().find(d => d.name === name)?.description ?? name);
   const items = () => {
-    const listed = devices().filter((d) => d.name !== "auto");
-    const known = audioDevice() === "auto" || listed.some((d) => d.name === audioDevice());
+    const listed = devices().filter(d => d.name !== 'auto');
+    const known =
+      audioDevice() === 'auto' || listed.some(d => d.name === audioDevice());
     return [
-      { value: "auto", title: tr("Auto (system default)") },
-      ...listed.map((d) => ({ value: d.name, title: d.description })),
-      ...(known ? [] : [{ value: audioDevice(), title: audioDevice() }]),
+      {value: 'auto', title: tr('Auto (system default)')},
+      ...listed.map(d => ({value: d.name, title: d.description})),
+      ...(known ? [] : [{value: audioDevice(), title: audioDevice()}]),
     ];
   };
   return (
-    <SettingRow icon="speakerHigh" title={tr("Audio output device")} subtitle={tr("Current: {0}", describe(audioDevice()))}>
-      <Picker label={tr("Audio output device")} searchLabel={tr("Search")} icon="speakerHigh" items={items()} value={audioDevice()} onChange={useAudioDevice} />
+    <SettingRow
+      icon="speakerHigh"
+      title={tr('Audio output device')}
+      subtitle={tr('Current: {0}', describe(audioDevice()))}
+    >
+      <Picker
+        label={tr('Audio output device')}
+        searchLabel={tr('Search')}
+        icon="speakerHigh"
+        items={items()}
+        value={audioDevice()}
+        onChange={useAudioDevice}
+      />
     </SettingRow>
   );
 }
 
 /** 护眼暖色's choices with their names (`EyeCare`). */
-const eyeCareNames = (): Record<EyeCare, string> => ({ off: tr("Close"), always: tr("Always on"), sun: tr("Sunset to sunrise"), hours: tr("Set hours") });
+const eyeCareNames = (): Record<EyeCare, string> => ({
+  off: tr('Close'),
+  always: tr('Always on'),
+  sun: tr('Sunset to sunrise'),
+  hours: tr('Set hours'),
+});
 /** Hours as the Flutter app shows a span of them (`_hoursLabel`). */
-export const hoursLabel = (start: number, end: number) => tr("{0}:00 to {1}:00", start, end);
+export const hoursLabel = (start: number, end: number) =>
+  tr('{0}:00 to {1}:00', start, end);
 /** The warmths offered, as colour temperatures. */
-const WARMTHS = steps(0.1, 1, 0.1).map((w) => Math.round(w * 10) / 10);
+const WARMTHS = steps(0.1, 1, 0.1).map(w => Math.round(w * 10) / 10);
 
 /** The warm light: when, on which hours, and how warm. */
 function WarmRows() {
   const now = () => warmChoice();
   const label = () =>
-    now().eyeCare === "hours" ? hoursLabel(now().eyeCareStart, now().eyeCareEnd) : now().eyeCare === "sun" ? tr("Sunset to sunrise ({0})", sunLabel()) : eyeCareNames()[now().eyeCare];
-  const hours = steps(0, 23, 1).map((h) => ({ value: String(h), title: `${h}:00` }));
+    now().eyeCare === 'hours'
+      ? hoursLabel(now().eyeCareStart, now().eyeCareEnd)
+      : now().eyeCare === 'sun'
+        ? tr('Sunset to sunrise ({0})', sunLabel())
+        : eyeCareNames()[now().eyeCare];
+  const hours = steps(0, 23, 1).map(h => ({
+    value: String(h),
+    title: `${h}:00`,
+  }));
   return (
     <View>
       <SettingRow
         icon="eye"
-        title={tr("Warm light")}
-        subtitle={tr("Now: {0}. Lays a warm light over the whole window, video included, with less blue; black stays black and white turns warm like paper", label())}
+        title={tr('Warm light')}
+        subtitle={tr(
+          'Now: {0}. Lays a warm light over the whole window, video included, with less blue; black stays black and white turns warm like paper',
+          label(),
+        )}
       >
-        <Picker label={tr("Warm light")} searchLabel={tr("Search")} icon="eye" items={EYE_CARE.map((e) => ({ value: e, title: eyeCareNames()[e] }))} value={now().eyeCare} onChange={(v) => useWarm({ eyeCare: v as EyeCare })} />
+        <Picker
+          label={tr('Warm light')}
+          searchLabel={tr('Search')}
+          icon="eye"
+          items={EYE_CARE.map(e => ({value: e, title: eyeCareNames()[e]}))}
+          value={now().eyeCare}
+          onChange={v => useWarm({eyeCare: v as EyeCare})}
+        />
       </SettingRow>
-      <If when={now().eyeCare === "hours"}>
-        <SettingRow icon="clock" title={tr("Warm light hours")} subtitle={hoursLabel(now().eyeCareStart, now().eyeCareEnd)}>
-          <View style={{ flexDirection: "row", gap: space.sm }}>
-            <Picker label={`${tr("Warm light hours")} · ${tr("From")}`} searchLabel={tr("Search")} icon="clock" items={hours} value={String(now().eyeCareStart)} onChange={(v) => useWarm({ eyeCareStart: Number(v) })} />
-            <Picker label={`${tr("Warm light hours")} · ${tr("to")}`} searchLabel={tr("Search")} icon="clock" items={hours} value={String(now().eyeCareEnd)} onChange={(v) => useWarm({ eyeCareEnd: Number(v) })} />
+      <If when={now().eyeCare === 'hours'}>
+        <SettingRow
+          icon="clock"
+          title={tr('Warm light hours')}
+          subtitle={hoursLabel(now().eyeCareStart, now().eyeCareEnd)}
+        >
+          <View style={{flexDirection: 'row', gap: space.sm}}>
+            <Picker
+              label={`${tr('Warm light hours')} · ${tr('From')}`}
+              searchLabel={tr('Search')}
+              icon="clock"
+              items={hours}
+              value={String(now().eyeCareStart)}
+              onChange={v => useWarm({eyeCareStart: Number(v)})}
+            />
+            <Picker
+              label={`${tr('Warm light hours')} · ${tr('to')}`}
+              searchLabel={tr('Search')}
+              icon="clock"
+              items={hours}
+              value={String(now().eyeCareEnd)}
+              onChange={v => useWarm({eyeCareEnd: Number(v)})}
+            />
           </View>
         </SettingRow>
       </If>
-      <If when={now().eyeCare !== "off"}>
-        <SettingRow icon="thermometer" title={tr("Color temperature")} subtitle={tr("{0} K, lower is warmer; on a schedule it changes over an hour", WarmLight.kelvin(now().warmth))}>
+      <If when={now().eyeCare !== 'off'}>
+        <SettingRow
+          icon="thermometer"
+          title={tr('Color temperature')}
+          subtitle={tr(
+            '{0} K, lower is warmer; on a schedule it changes over an hour',
+            WarmLight.kelvin(now().warmth),
+          )}
+        >
           <Picker
-            label={tr("Color temperature")}
-            searchLabel={tr("Search")}
+            label={tr('Color temperature')}
+            searchLabel={tr('Search')}
             icon="thermometer"
-            items={WARMTHS.map((w) => ({ value: w.toFixed(1), title: `${WarmLight.kelvin(w)} K` }))}
+            items={WARMTHS.map(w => ({
+              value: w.toFixed(1),
+              title: `${WarmLight.kelvin(w)} K`,
+            }))}
             value={(Math.round(now().warmth * 10) / 10).toFixed(1)}
-            onChange={(v) => useWarm({ warmth: Number(v) })}
+            onChange={v => useWarm({warmth: Number(v)})}
           />
         </SettingRow>
       </If>

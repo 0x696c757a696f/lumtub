@@ -2,12 +2,34 @@
 // translates it into the chosen language and shows the translation as the
 // layout and style say; immersive translation does so by itself for text
 // in none of the languages the person reads. Nothing is sent before that.
-import { effect, type JSX, type Signal, signal, Text, untracked, View } from "nsh";
-import { Translate } from "lumtub-native";
-import { tr, trMessage } from "../app/l10n";
-import { bilingualTranslation, chineseAsOne, immersiveTranslation, neverTranslate, skipSameLanguage, translationConfig, translationFirst, translationStyle, useSwitch } from "../app/preferences";
-import { immersiveTarget, languageLabel, translateTarget } from "../app/translation";
-import { Button, space, TranslationView, translationText, type } from "../ui";
+import {
+  effect,
+  type JSX,
+  type Signal,
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
+import {Translate} from 'lumtub-native';
+import {tr, trMessage} from '../app/l10n';
+import {
+  bilingualTranslation,
+  chineseAsOne,
+  immersiveTranslation,
+  neverTranslate,
+  skipSameLanguage,
+  translationConfig,
+  translationFirst,
+  translationStyle,
+  useSwitch,
+} from '../app/preferences';
+import {
+  immersiveTarget,
+  languageLabel,
+  translateTarget,
+} from '../app/translation';
+import {Button, space, TranslationView, translationText, type} from '../ui';
 
 /** The languages immersive translation leaves alone. */
 function readLanguages(): string[] {
@@ -26,15 +48,16 @@ export function Translatable(props: {
   render: (text: string, look: string) => JSX.Element;
 }) {
   const translation = signal<string | undefined>(undefined);
-  const into = signal("");
+  const into = signal('');
   const showing = signal(false);
   const loading = signal(false);
-  const error = signal("");
+  const error = signal('');
   const byImmersive = signal(false);
   let autoTried = false;
   let round = 0;
 
-  const visible = () => showing() && !(byImmersive() && !immersiveTranslation());
+  const visible = () =>
+    showing() && !(byImmersive() && !immersiveTranslation());
 
   async function toggle(quiet = false): Promise<void> {
     const target = quiet ? immersiveTarget() : translateTarget();
@@ -51,14 +74,23 @@ export function Translatable(props: {
     const text = props.text;
     const asked = ++round;
     loading.set(true);
-    error.set("");
+    error.set('');
     try {
       const kept = quiet ? [target, ...neverTranslate()] : [target];
-      const done = await Translate.translateForeign(text, target, kept, quiet && chineseAsOne(), skipSameLanguage());
+      const done = await Translate.translateForeign(
+        text,
+        target,
+        kept,
+        quiet && chineseAsOne(),
+        skipSameLanguage(),
+      );
       if (asked !== round) return;
       loading.set(false);
       if (!done) {
-        if (!quiet) error.set(tr("Already in {0}, nothing to translate", languageLabel(target)));
+        if (!quiet)
+          error.set(
+            tr('Already in {0}, nothing to translate', languageLabel(target)),
+          );
         return;
       }
       translation.set(done);
@@ -68,28 +100,41 @@ export function Translatable(props: {
     } catch (e) {
       if (asked !== round) return;
       loading.set(false);
-      if (!quiet) error.set(trMessage(e) || tr("Translation failed. Check your network or proxy."));
+      if (!quiet)
+        error.set(
+          trMessage(e) ||
+            tr('Translation failed. Check your network or proxy.'),
+        );
     }
   }
 
   // A new text, service or language: what shows is made again the new way
   // (the cache answers what was made before).
   effect(() => {
-    const setup = [props.text, translateTarget(), immersiveTarget(), chineseAsOne(), skipSameLanguage(), JSON.stringify(translationConfig()), ...neverTranslate()].join("|");
+    const setup = [
+      props.text,
+      translateTarget(),
+      immersiveTarget(),
+      chineseAsOne(),
+      skipSameLanguage(),
+      JSON.stringify(translationConfig()),
+      ...neverTranslate(),
+    ].join('|');
     const asked = untracked(() => showing() && !byImmersive());
     round++;
     translation.set(undefined);
     showing.set(false);
     byImmersive.set(false);
     loading.set(false);
-    error.set("");
+    error.set('');
     autoTried = false;
     if (setup && asked) void toggle();
   });
   effect(() => {
     if (!immersiveTranslation() || autoTried || !props.text.trim()) return;
     autoTried = true;
-    if (untracked(() => needsTranslation(props.text)) && !untracked(visible)) void toggle(true);
+    if (untracked(() => needsTranslation(props.text)) && !untracked(visible))
+      void toggle(true);
   });
 
   const shown = () => (visible() ? translation() : undefined);
@@ -99,21 +144,39 @@ export function Translatable(props: {
   };
   const besideView = () => (
     <If when={beside()}>
-      {(text) => (
-        <TranslationView style={translationStyle()} label={tr("Translation")}>
+      {text => (
+        <TranslationView style={translationStyle()} label={tr('Translation')}>
           {props.render(text(), translationText(translationStyle()))}
         </TranslationView>
       )}
     </If>
   );
   return (
-    <View style={{ gap: space.xs, alignItems: "stretch" }}>
+    <View style={{gap: space.xs, alignItems: 'stretch'}}>
       <If when={translationFirst()}>{besideView()}</If>
-      {props.render(shown() !== undefined && !bilingualTranslation() ? shown()! : props.text, "")}
+      {props.render(
+        shown() !== undefined && !bilingualTranslation()
+          ? shown()!
+          : props.text,
+        '',
+      )}
       <If when={!translationFirst()}>{besideView()}</If>
-      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: space.sm,
+        }}
+      >
         <Button
-          label={visible() ? (bilingualTranslation() ? tr("Hide translation") : tr("Show original")) : tr("Translation")}
+          label={
+            visible()
+              ? bilingualTranslation()
+                ? tr('Hide translation')
+                : tr('Show original')
+              : tr('Translation')
+          }
           icon="translate"
           variant="ghost"
           size="sm"
@@ -122,7 +185,7 @@ export function Translatable(props: {
           onPress={() => void toggle()}
         />
         <If when={error()}>
-          <Text class="text-destructive" style={{ fontSize: type.caption }}>
+          <Text class="text-destructive" style={{fontSize: type.caption}}>
             {error()}
           </Text>
         </If>
@@ -135,7 +198,7 @@ export function Translatable(props: {
 export function ImmersiveSwitch() {
   return (
     <Button
-      label={tr("Immersive translation")}
+      label={tr('Immersive translation')}
       icon="translate"
       variant="ghost"
       size="sm"
@@ -158,7 +221,8 @@ export function chatMessageAsked(id: string): Signal<boolean> {
   if (!asked) {
     asked = signal(false);
     chatAsked.set(id, asked);
-    if (chatAsked.size > CHAT_KEPT) chatAsked.delete(chatAsked.keys().next().value!);
+    if (chatAsked.size > CHAT_KEPT)
+      chatAsked.delete(chatAsked.keys().next().value!);
   }
   return asked;
 }
@@ -166,40 +230,54 @@ export function chatMessageAsked(id: string): Signal<boolean> {
 /** A chat message's text with its translation while immersive translation
  * is on or it was asked for by hand, as the translation layout says; each
  * message is translated once, when it is first shown. */
-export function ChatTranslation(props: { id: string; text: string; render: (text: string, look: string) => JSX.Element }) {
-  const made = signal("");
+export function ChatTranslation(props: {
+  id: string;
+  text: string;
+  render: (text: string, look: string) => JSX.Element;
+}) {
+  const made = signal('');
   effect(() => {
     const asked = chatMessageAsked(props.id)();
     if (!asked && !immersiveTranslation()) {
-      made.set("");
+      made.set('');
       return;
     }
     const target = asked ? translateTarget() : immersiveTarget();
     const kept = asked ? [target] : readLanguages();
     const one = !asked && chineseAsOne();
     // Channel emoji are written as :name: and are no words to translate.
-    const text = props.text.replace(/:[A-Za-z][\w-]*:/g, " ").trim();
-    const key = [asked, target, one, JSON.stringify(translationConfig()), ...kept, props.id].join("|");
+    const text = props.text.replace(/:[A-Za-z][\w-]*:/g, ' ').trim();
+    const key = [
+      asked,
+      target,
+      one,
+      JSON.stringify(translationConfig()),
+      ...kept,
+      props.id,
+    ].join('|');
     let job = chatMade.get(key);
     if (!job) {
-      job = Translate.translateForeign(text, target, kept, one, true).catch(() => "");
+      job = Translate.translateForeign(text, target, kept, one, true).catch(
+        () => '',
+      );
       chatMade.set(key, job);
-      if (chatMade.size > CHAT_KEPT) chatMade.delete(chatMade.keys().next().value!);
+      if (chatMade.size > CHAT_KEPT)
+        chatMade.delete(chatMade.keys().next().value!);
     }
-    void job.then((done) => {
+    void job.then(done => {
       if (chatMade.get(key) === job) made.set(done);
     });
   });
-  const original = () => props.render(props.text, "");
+  const original = () => props.render(props.text, '');
   const translated = () => (
-    <TranslationView style={translationStyle()} label={tr("Translation")}>
+    <TranslationView style={translationStyle()} label={tr('Translation')}>
       {props.render(made(), translationText(translationStyle()))}
     </TranslationView>
   );
   return (
     <If when={made()} else={original()}>
-      <If when={bilingualTranslation()} else={props.render(made(), "")}>
-        <View style={{ gap: space.xs, alignItems: "stretch" }}>
+      <If when={bilingualTranslation()} else={props.render(made(), '')}>
+        <View style={{gap: space.xs, alignItems: 'stretch'}}>
           <If when={translationFirst()}>{translated()}</If>
           {original()}
           <If when={!translationFirst()}>{translated()}</If>

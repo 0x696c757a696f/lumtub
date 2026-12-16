@@ -1,9 +1,9 @@
 // The playing video's live chat or chat replay (lib/app/chat_actions.dart),
 // read on the Rust side and taken here once a second: the messages for the
 // panel beside the video, and each new batch for 弹幕.
-import { cleanup, effect, signal, untracked, type Signal } from "nsh";
-import { Chat, type ChatLine } from "lumtub-native";
-import { chatView } from "./preferences";
+import {cleanup, effect, signal, untracked, type Signal} from 'nsh';
+import {Chat, type ChatLine} from 'lumtub-native';
+import {chatView} from './preferences';
 
 /** How often what came in is taken. */
 const TAKE_EVERY = 1000;
@@ -13,7 +13,7 @@ const MAX_LIVE = 5000;
 export interface ChatFeed {
   messages: Signal<ChatLine[]>;
   /** The newest batch, for 弹幕; `serial` changes with each. */
-  fresh: Signal<{ serial: number; lines: ChatLine[] }>;
+  fresh: Signal<{serial: number; lines: ChatLine[]}>;
   replay: Signal<boolean>;
   /** The chat offers Top chat and All messages. */
   views: Signal<boolean>;
@@ -31,7 +31,7 @@ export interface ChatFeed {
 export function followChat(id: () => string | undefined): ChatFeed {
   const feed: ChatFeed = {
     messages: signal<ChatLine[]>([]),
-    fresh: signal({ serial: 0, lines: [] as ChatLine[] }),
+    fresh: signal({serial: 0, lines: [] as ChatLine[]}),
     replay: signal(false),
     views: signal(false),
     restricted: signal<string | null>(null),
@@ -44,7 +44,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
   const tries = signal(0);
   effect(() => {
     const video = id();
-    const all = chatView() === "all";
+    const all = chatView() === 'all';
     tries();
     untracked(() => {
       feed.messages.set([]);
@@ -71,11 +71,24 @@ export function followChat(id: () => string | undefined): ChatFeed {
       if (update.messages.length > 0 || update.done) feed.loading.set(false);
       const gone = new Set(update.removed);
       const goneAuthors = new Set(update.removedAuthors);
-      const kept = (m: ChatLine) => !gone.has(m.id) && !goneAuthors.has(m.authorId);
-      if (update.messages.length === 0 && gone.size === 0 && goneAuthors.size === 0) return;
-      const all = [...feed.messages().filter(kept), ...update.messages.filter(kept)];
+      const kept = (m: ChatLine) =>
+        !gone.has(m.id) && !goneAuthors.has(m.authorId);
+      if (
+        update.messages.length === 0 &&
+        gone.size === 0 &&
+        goneAuthors.size === 0
+      )
+        return;
+      const all = [
+        ...feed.messages().filter(kept),
+        ...update.messages.filter(kept),
+      ];
       feed.messages.set(update.replay ? all : all.slice(-MAX_LIVE));
-      if (update.messages.length > 0) feed.fresh.set({ serial: feed.fresh().serial + 1, lines: update.messages });
+      if (update.messages.length > 0)
+        feed.fresh.set({
+          serial: feed.fresh().serial + 1,
+          lines: update.messages,
+        });
     };
     const timer = setInterval(take, TAKE_EVERY);
     cleanup(() => {

@@ -1,40 +1,89 @@
 // The app's ui layer: the only place that draws controls. Pages compose
 // these and never style `nsh/base` elements themselves (DESIGN.md).
 
-export { Avatar } from "./Avatar";
-export { Button, ButtonRow, type ButtonSize, type ButtonVariant } from "./Button";
-export { Icon, type IconTone } from "./Icon";
-export type { IconName } from "./icons";
-export { Notice } from "./Notice";
-export { SearchField } from "./SearchField";
-export { SeekBar } from "./SeekBar";
-export { ValueSlider } from "./ValueSlider";
-export { Picker, type PickerItem } from "./Picker";
-export { Spinner } from "./Spinner";
-export { OnOff } from "./OnOff";
-export { Tick } from "./Tick";
-export { spokenTitle, TitleText } from "./TitleText";
-export { translationText, TranslationView } from "./TranslationView";
-export { forgetSkinDrawings, glassThinning, plainSkin, SKIN_GLASS_MIN, skinBackdrop, SkinDecorations, skinGlass, skinRevision, skinSurface, Surface } from "./Surface";
-export { compact, control, duration, motion, motionChoice, motionReduced, moving, pressTarget, rowHeight, slopFor, space, type } from "./tokens";
-export { VideoCard } from "./VideoCard";
-export { minCardWidth, VIDEO_LAYOUTS, VideoGrid, videoLayout, VideoShelf, type VideoLayout } from "./VideoGrid";
-export { VideoRow } from "./VideoRow";
-export { VideoSeekBar } from "./VideoSeekBar";
-export { MENU_ITEM, MENU_POPUP, videoMenu, WithVideoMenu } from "./VideoMenu";
-export { Choice } from "./Choice";
-export { Chips } from "./Chips";
-export { inkOf, type Ink, Meter, Panel } from "./Panel";
-export { Tap } from "./Tap";
-export { PageBar } from "./PageBar";
-export { Dark } from "./Dark";
-export { Modal } from "./Modal";
-export { SideRail } from "./SideRail";
-export { CARD_INK, CARD_QUIET, GlassCard, StateChip, WORD_COLORS } from "./GlassCard";
-export { type Explanation, explanationOf, LineExplanation } from "./LineExplanation";
-export { RubyLine, type RubyLineProps } from "./RubyLine";
-export { WordCard, type WordCardProps } from "./WordCard";
-export { TextField } from "./TextField";
-export { Assurance, Feature, PitchDemo, PriceTag, TrialBar } from "./PitchParts";
-export { LearnBox, LearnChoices, LearnOption, LearnSection, LearnTabs, LearnTap, StepCard } from "./LearnParts";
-export { ShadowNote, ShadowVerdict, ShadowWave } from "./ShadowParts";
+export {Avatar} from './Avatar';
+export {Button, ButtonRow, type ButtonSize, type ButtonVariant} from './Button';
+export {Icon, type IconTone} from './Icon';
+export type {IconName} from './icons';
+export {Notice} from './Notice';
+export {SearchField} from './SearchField';
+export {SeekBar} from './SeekBar';
+export {ValueSlider} from './ValueSlider';
+export {Picker, type PickerItem} from './Picker';
+export {Spinner} from './Spinner';
+export {OnOff} from './OnOff';
+export {Tick} from './Tick';
+export {spokenTitle, TitleText} from './TitleText';
+export {translationText, TranslationView} from './TranslationView';
+export {
+  forgetSkinDrawings,
+  glassThinning,
+  plainSkin,
+  SKIN_GLASS_MIN,
+  skinBackdrop,
+  SkinDecorations,
+  skinGlass,
+  skinRevision,
+  skinSurface,
+  Surface,
+} from './Surface';
+export {
+  compact,
+  control,
+  duration,
+  motion,
+  motionChoice,
+  motionReduced,
+  moving,
+  pressTarget,
+  rowHeight,
+  slopFor,
+  space,
+  type,
+} from './tokens';
+export {VideoCard} from './VideoCard';
+export {
+  minCardWidth,
+  VIDEO_LAYOUTS,
+  VideoGrid,
+  videoLayout,
+  VideoShelf,
+  type VideoLayout,
+} from './VideoGrid';
+export {VideoRow} from './VideoRow';
+export {VideoSeekBar} from './VideoSeekBar';
+export {MENU_ITEM, MENU_POPUP, videoMenu, WithVideoMenu} from './VideoMenu';
+export {Choice} from './Choice';
+export {Chips} from './Chips';
+export {inkOf, type Ink, Meter, Panel} from './Panel';
+export {Tap} from './Tap';
+export {PageBar} from './PageBar';
+export {Dark} from './Dark';
+export {Modal} from './Modal';
+export {SideRail} from './SideRail';
+export {
+  CARD_INK,
+  CARD_QUIET,
+  GlassCard,
+  StateChip,
+  WORD_COLORS,
+} from './GlassCard';
+export {
+  type Explanation,
+  explanationOf,
+  LineExplanation,
+} from './LineExplanation';
+export {RubyLine, type RubyLineProps} from './RubyLine';
+export {WordCard, type WordCardProps} from './WordCard';
+export {TextField} from './TextField';
+export {Assurance, Feature, PitchDemo, PriceTag, TrialBar} from './PitchParts';
+export {
+  LearnBox,
+  LearnChoices,
+  LearnOption,
+  LearnSection,
+  LearnTabs,
+  LearnTap,
+  StepCard,
+} from './LearnParts';
+export {ShadowNote, ShadowVerdict, ShadowWave} from './ShadowParts';

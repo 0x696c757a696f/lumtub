@@ -1,11 +1,11 @@
 // Where the app is: the page shown and the way back, as the Flutter app's
 // `PageMode` and its back stack (lib/app/navigation_actions.dart).
 
-import { signal } from "nsh";
-import type { ChannelSummary, Playable, VideoSummary } from "lumtub-native";
+import {signal} from 'nsh';
+import type {ChannelSummary, Playable, VideoSummary} from 'lumtub-native';
 
 /** What the player plays: a video, or a downloaded or local file. */
-export type WatchTarget = { video: VideoSummary } | { playable: Playable };
+export type WatchTarget = {video: VideoSummary} | {playable: Playable};
 
 /** The video playing now, on the watch page or in the mini player over
  * the other pages. */
@@ -14,28 +14,35 @@ export const playing = signal<WatchTarget | undefined>(undefined);
 export const playingAt = signal(0);
 
 /** The rail's pages, in the Flutter app's order. */
-export type Section = "home" | "explore" | "subscriptions" | "history" | "playlists" | "downloads" | "learning";
+export type Section =
+  | 'home'
+  | 'explore'
+  | 'subscriptions'
+  | 'history'
+  | 'playlists'
+  | 'downloads'
+  | 'learning';
 
 export type Page =
-  | { name: Section }
-  | { name: "search"; query: string }
-  | { name: "settings"; category?: string }
-  | { name: "watch"; video?: VideoSummary; playable?: Playable }
-  | { name: "channel"; channel: ChannelSummary }
-  | { name: "playlist"; id: string }
-  | { name: "youtubePlaylist"; playlist: VideoSummary }
-  | { name: "skins" }
-  | { name: "watchStats" }
-  | { name: "gallery" }
-  | { name: "vocabulary" }
-  | { name: "review"; video?: string }
-  | { name: "levelTest"; language?: string }
-  | { name: "levelVideos" };
+  | {name: Section}
+  | {name: 'search'; query: string}
+  | {name: 'settings'; category?: string}
+  | {name: 'watch'; video?: VideoSummary; playable?: Playable}
+  | {name: 'channel'; channel: ChannelSummary}
+  | {name: 'playlist'; id: string}
+  | {name: 'youtubePlaylist'; playlist: VideoSummary}
+  | {name: 'skins'}
+  | {name: 'watchStats'}
+  | {name: 'gallery'}
+  | {name: 'vocabulary'}
+  | {name: 'review'; video?: string}
+  | {name: 'levelTest'; language?: string}
+  | {name: 'levelVideos'};
 
 /** The longest way back kept. */
 const MAX_BACK = 50;
 
-export const page = signal<Page>({ name: "home" });
+export const page = signal<Page>({name: 'home'});
 const backStack: Page[] = [];
 
 /** Shows [next], keeping where the app was for `back`. */
@@ -58,19 +65,19 @@ export function back(): boolean {
 /** The rail entry [p] belongs to, none for pages outside the rail. */
 export function sectionOf(p: Page): Section | null {
   switch (p.name) {
-    case "home":
-    case "explore":
-    case "subscriptions":
-    case "history":
-    case "playlists":
-    case "downloads":
-    case "learning":
+    case 'home':
+    case 'explore':
+    case 'subscriptions':
+    case 'history':
+    case 'playlists':
+    case 'downloads':
+    case 'learning':
       return p.name;
-    case "vocabulary":
-    case "review":
-    case "levelTest":
-    case "levelVideos":
-      return "learning";
+    case 'vocabulary':
+    case 'review':
+    case 'levelTest':
+    case 'levelVideos':
+      return 'learning';
     default:
       return null;
   }
@@ -80,5 +87,5 @@ export function sectionOf(p: Page): Section | null {
  * with the frame, in theater mode (the rail hidden, the picture across the
  * page), filling the window (W), which full screen (F) also does, or
  * the window made a small picture in picture over the others. */
-export type PlayerLayout = "normal" | "theater" | "fill" | "pip";
-export const playerLayout = signal<PlayerLayout>("normal");
+export type PlayerLayout = 'normal' | 'theater' | 'fill' | 'pip';
+export const playerLayout = signal<PlayerLayout>('normal');

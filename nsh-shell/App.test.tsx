@@ -1,1254 +1,1740 @@
 // `nsh test`: the app headless against the real crate, as a Windows
 // desktop window. No network: search and playback need YouTube and are
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
-import { expect, open, test } from "nsh/test";
-import { Learning, LearningLog, LearningSync, LevelTest, Reviews, WordCards } from "lumtub-native";
+import {expect, open, test} from 'nsh/test';
+import {
+  Learning,
+  LearningLog,
+  LearningSync,
+  LevelTest,
+  Reviews,
+  WordCards,
+} from 'lumtub-native';
 
-const desktop = { platform: "windows", width: 1100, height: 720 } as const;
+const desktop = {platform: 'windows', width: 1100, height: 720} as const;
 /** No level kept for any language, so the Learning page asks for one. */
 function forgetLevels() {
   Learning.start(false);
-  for (const language of LevelTest.languages()) Learning.setLevel(language, language === "en" ? -1 : 0);
+  for (const language of LevelTest.languages())
+    Learning.setLevel(language, language === 'en' ? -1 : 0);
 }
 
-const sections = ["Home", "Explore", "Subscriptions", "History", "Playlist", "Downloads", "Learning"];
+const sections = [
+  'Home',
+  'Explore',
+  'Subscriptions',
+  'History',
+  'Playlist',
+  'Downloads',
+  'Learning',
+];
 
-test("starts on the home page with the top bar and the rail", async () => {
-  const app = await open("./App.tsx", desktop);
-  expect(app.texts()).toContain("Lumtub");
-  expect(app.shows("label:Search YouTube")).toBe(true);
-  for (const name of sections) expect(app.shows(`role:tab[${name}]`)).toBe(true);
-  expect(app.accessibility("role:tab[Home]")?.selected).toBe(true);
+test('starts on the home page with the top bar and the rail', async () => {
+  const app = await open('./App.tsx', desktop);
+  expect(app.texts()).toContain('Lumtub');
+  expect(app.shows('label:Search YouTube')).toBe(true);
+  for (const name of sections)
+    expect(app.shows(`role:tab[${name}]`)).toBe(true);
+  expect(app.accessibility('role:tab[Home]')?.selected).toBe(true);
 });
 
-test("the rail opens each page and marks it", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[History]");
-  expect(app.accessibility("role:tab[History]")?.selected).toBe(true);
-  expect(app.accessibility("role:tab[Home]")?.selected).toBe(false);
-  await app.keyboard.press("escape");
-  expect(app.accessibility("role:tab[Home]")?.selected).toBe(true);
+test('the rail opens each page and marks it', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[History]');
+  expect(app.accessibility('role:tab[History]')?.selected).toBe(true);
+  expect(app.accessibility('role:tab[Home]')?.selected).toBe(false);
+  await app.keyboard.press('escape');
+  expect(app.accessibility('role:tab[Home]')?.selected).toBe(true);
 });
 
-test("the gallery shows every component and Escape leaves it", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.keyboard.press("ctrl+shift+g");
-  for (const title of ["Buttons", "Search field", "Seek bar", "Spinner", "Video row", "Notice"]) {
+test('the gallery shows every component and Escape leaves it', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.keyboard.press('ctrl+shift+g');
+  for (const title of [
+    'Buttons',
+    'Search field',
+    'Seek bar',
+    'Spinner',
+    'Video row',
+    'Notice',
+  ]) {
     expect(app.texts()).toContain(title);
   }
-  await app.keyboard.press("escape");
-  expect(app.accessibility("role:tab[Home]")?.selected).toBe(true);
+  await app.keyboard.press('escape');
+  expect(app.accessibility('role:tab[Home]')?.selected).toBe(true);
 });
 
-test("a skin recolours the window in place", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.type("label:Search YouTube", "kept");
-  const before = app.viewStyle("id:top-search")?.backgroundColor;
-  await app.press("label:Settings");
-  await app.press("label:Skins");
-  await app.waitFor("text:Built-in skins");
-  await app.press("label:Night Voyage");
-  expect(app.accessibility("label:Night Voyage")?.selected).toBe(true);
-  await app.press("label:Back");
+test('a skin recolours the window in place', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.type('label:Search YouTube', 'kept');
+  const before = app.viewStyle('id:top-search')?.backgroundColor;
+  await app.press('label:Settings');
+  await app.press('label:Skins');
+  await app.waitFor('text:Built-in skins');
+  await app.press('label:Night Voyage');
+  expect(app.accessibility('label:Night Voyage')?.selected).toBe(true);
+  await app.press('label:Back');
   expect(before).toBeDefined();
-  expect(app.value("label:Search YouTube")).toBe("kept");
-  expect(app.viewStyle("id:top-search")?.backgroundColor).not.toBe(before);
+  expect(app.value('label:Search YouTube')).toBe('kept');
+  expect(app.viewStyle('id:top-search')?.backgroundColor).not.toBe(before);
 });
 
-test("the clear button empties a search field", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.keyboard.press("ctrl+shift+g");
-  await app.type("label:Search the gallery", "music");
-  await app.press("label:Clear");
-  expect(app.value("label:Search the gallery")).toBe("");
-  expect(app.shows("label:Clear")).toBe(false);
+test('the clear button empties a search field', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.keyboard.press('ctrl+shift+g');
+  await app.type('label:Search the gallery', 'music');
+  await app.press('label:Clear');
+  expect(app.value('label:Search the gallery')).toBe('');
+  expect(app.shows('label:Clear')).toBe(false);
 });
 
-test("controls are big enough to press and named", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.keyboard.press("ctrl+shift+g");
-  for (const label of ["Play", "Pause", "Close >> nth=1"]) {
+test('controls are big enough to press and named', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.keyboard.press('ctrl+shift+g');
+  for (const label of ['Play', 'Pause', 'Close >> nth=1']) {
     const box = app.layout(`label:${label}`);
     expect(box).not.toBeNull();
     expect((box?.height ?? 0) >= 28).toBe(true);
   }
-  for (const label of ["Settings", "Check for component updates", "Account"]) {
+  for (const label of ['Settings', 'Check for component updates', 'Account']) {
     expect((app.layout(`label:${label}`)?.height ?? 0) >= 28).toBe(true);
   }
 });
 
-test("the interface language changes every label in place", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:combobox[Interface language]");
-  await app.waitFor("role:option[简体中文]");
-  await app.press("role:option[简体中文]");
-  await app.waitFor("role:tab[首页]");
-  expect(app.shows("role:tab[订阅]")).toBe(true);
-  expect(app.shows("label:搜索 YouTube")).toBe(true);
-  expect(app.shows("role:combobox[界面语言]")).toBe(true);
+test('the interface language changes every label in place', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:combobox[Interface language]');
+  await app.waitFor('role:option[简体中文]');
+  await app.press('role:option[简体中文]');
+  await app.waitFor('role:tab[首页]');
+  expect(app.shows('role:tab[订阅]')).toBe(true);
+  expect(app.shows('label:搜索 YouTube')).toBe(true);
+  expect(app.shows('role:combobox[界面语言]')).toBe(true);
 });
 
-test("a font choice reaches the theme without losing the skin", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:combobox[Font]");
-  await app.waitFor("role:option[System default]");
-  await app.press("role:option[System default]");
-  expect(app.shows("label:Skins")).toBe(true);
-  await app.press("role:combobox[Font size]");
-  await app.press("role:option[120%]");
-  await app.waitFor("text:System default · font size 120%");
+test('a font choice reaches the theme without losing the skin', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:combobox[Font]');
+  await app.waitFor('role:option[System default]');
+  await app.press('role:option[System default]');
+  expect(app.shows('label:Skins')).toBe(true);
+  await app.press('role:combobox[Font size]');
+  await app.press('role:option[120%]');
+  await app.waitFor('text:System default · font size 120%');
 });
 
 test("settings list the app's groups and search finds a setting", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  for (const group of ["Playback settings", "Network", "Appearance", "About"]) {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  for (const group of ['Playback settings', 'Network', 'Appearance', 'About']) {
     expect(app.shows(`role:tab[${group}]`)).toBe(true);
   }
-  await app.type("label:Search settings", "proxy");
-  await app.waitFor("role:combobox[Network proxy]");
-  await app.clear("label:Search settings");
-  await app.type("label:Search settings", "zzzz");
-  await app.waitFor("text:No matching settings");
+  await app.type('label:Search settings', 'proxy');
+  await app.waitFor('role:combobox[Network proxy]');
+  await app.clear('label:Search settings');
+  await app.type('label:Search settings', 'zzzz');
+  await app.waitFor('text:No matching settings');
 });
 
-test("the account page offers both sign-ins while signed out", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Account");
-  for (const text of ["Signing in is optional", "Browser sign-in", "Google sign-in", "Sign in with a browser", "Import a cookies.txt instead", "Custom Google client"]) {
+test('the account page offers both sign-ins while signed out', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Account');
+  for (const text of [
+    'Signing in is optional',
+    'Browser sign-in',
+    'Google sign-in',
+    'Sign in with a browser',
+    'Import a cookies.txt instead',
+    'Custom Google client',
+  ]) {
     await app.waitFor(`text:${text}`);
   }
-  expect(app.shows("label:Sync now")).toBe(false);
+  expect(app.shows('label:Sync now')).toBe(false);
 });
 
-test("a proxy address that is not one is refused", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Network]");
-  await app.press("role:combobox[Network proxy]");
-  await app.waitFor("role:option[Enter manually]");
-  await app.press("role:option[Enter manually]");
-  await app.type("label:Proxy address", "ftp://example");
-  await app.press("label:Save");
-  await app.waitFor("text:Enter host:port, optionally prefixed with http:// or socks5://");
-  await app.clear("label:Proxy address");
-  await app.type("label:Proxy address", "127.0.0.1:7890");
-  await app.press("label:Save");
-  await app.waitFor("text:Current: http://127.0.0.1:7890");
-  expect(app.shows("text:Enter host:port, optionally prefixed with http:// or socks5://")).toBe(false);
+test('a proxy address that is not one is refused', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Network]');
+  await app.press('role:combobox[Network proxy]');
+  await app.waitFor('role:option[Enter manually]');
+  await app.press('role:option[Enter manually]');
+  await app.type('label:Proxy address', 'ftp://example');
+  await app.press('label:Save');
+  await app.waitFor(
+    'text:Enter host:port, optionally prefixed with http:// or socks5://',
+  );
+  await app.clear('label:Proxy address');
+  await app.type('label:Proxy address', '127.0.0.1:7890');
+  await app.press('label:Save');
+  await app.waitFor('text:Current: http://127.0.0.1:7890');
+  expect(
+    app.shows(
+      'text:Enter host:port, optionally prefixed with http:// or socks5://',
+    ),
+  ).toBe(false);
 });
 
-test("restricted CA trust takes a level or an own list", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Network]");
-  await app.press("role:combobox[Restricted CA trust]");
-  await app.waitFor("role:option[Core: 25 countries and regions]");
-  await app.press("role:option[Core: 25 countries and regions]");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Now: Core: 25 countries and regions (CN HK MO")));
-  await app.press("role:combobox[Restricted CA trust]");
-  await app.waitFor("role:option[My own list]");
-  await app.press("role:option[My own list]");
-  await app.clear("label:My own list");
-  await app.type("label:My own list", "ru, cn x usa");
-  await app.press("role:button[Save]");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Now: My own list (RU CN)")));
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.caRestrict, kept.caRestrictCustom]).toEqual(["custom", "RU CN"]);
+test('restricted CA trust takes a level or an own list', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Network]');
+  await app.press('role:combobox[Restricted CA trust]');
+  await app.waitFor('role:option[Core: 25 countries and regions]');
+  await app.press('role:option[Core: 25 countries and regions]');
+  await app.waitUntil(() =>
+    app
+      .texts()
+      .some(t => t.startsWith('Now: Core: 25 countries and regions (CN HK MO')),
+  );
+  await app.press('role:combobox[Restricted CA trust]');
+  await app.waitFor('role:option[My own list]');
+  await app.press('role:option[My own list]');
+  await app.clear('label:My own list');
+  await app.type('label:My own list', 'ru, cn x usa');
+  await app.press('role:button[Save]');
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Now: My own list (RU CN)')),
+  );
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.caRestrict, kept.caRestrictCustom]).toEqual(['custom', 'RU CN']);
 });
 
-test("encrypted DNS, certificate authorities and post-quantum choices are kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Network]");
-  await app.press("role:combobox[Encrypted DNS]");
-  await app.waitFor("role:option[Quad9]");
-  await app.press("role:option[Quad9]");
-  await app.press("role:combobox[Certificate authorities]");
-  await app.waitFor("role:option[System]");
-  await app.press("role:option[System]");
-  await app.press("role:combobox[Post-quantum encryption]");
-  await app.waitFor("role:option[Require]");
-  await app.press("role:option[Require]");
-  await app.waitUntil(() => app.texts().some((t) => t.includes("With Require, videos don't play")));
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.dnsServer).toBe("quad9");
-  expect(kept.certificateRoots).toBe("system");
-  expect(kept.postQuantum).toBe("require");
+test('encrypted DNS, certificate authorities and post-quantum choices are kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Network]');
+  await app.press('role:combobox[Encrypted DNS]');
+  await app.waitFor('role:option[Quad9]');
+  await app.press('role:option[Quad9]');
+  await app.press('role:combobox[Certificate authorities]');
+  await app.waitFor('role:option[System]');
+  await app.press('role:option[System]');
+  await app.press('role:combobox[Post-quantum encryption]');
+  await app.waitFor('role:option[Require]');
+  await app.press('role:option[Require]');
+  await app.waitUntil(() =>
+    app.texts().some(t => t.includes("With Require, videos don't play")),
+  );
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.dnsServer).toBe('quad9');
+  expect(kept.certificateRoots).toBe('system');
+  expect(kept.postQuantum).toBe('require');
 });
 
-test("frame interpolation, video sync, volume boost and buffering are kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Picture]");
-  await app.press("role:switch[Frame interpolation]");
-  await app.press("role:combobox[Video sync]");
-  await app.waitFor("role:option[Resample audio to display refresh rate]");
-  await app.press("role:option[Resample audio to display refresh rate]");
-  await app.press("role:tab[Sound]");
-  await app.press("role:combobox[Max volume]");
-  await app.waitFor("role:option[150%]");
-  await app.press("role:option[150%]");
-  await app.press("role:tab[Network]");
-  await app.press("role:combobox[Buffer size]");
-  await app.waitFor("role:option[200 MB]");
-  await app.press("role:option[200 MB]");
-  await app.waitFor("text:Current: 200 MB, memory limit for read-ahead");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
+test('frame interpolation, video sync, volume boost and buffering are kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Picture]');
+  await app.press('role:switch[Frame interpolation]');
+  await app.press('role:combobox[Video sync]');
+  await app.waitFor('role:option[Resample audio to display refresh rate]');
+  await app.press('role:option[Resample audio to display refresh rate]');
+  await app.press('role:tab[Sound]');
+  await app.press('role:combobox[Max volume]');
+  await app.waitFor('role:option[150%]');
+  await app.press('role:option[150%]');
+  await app.press('role:tab[Network]');
+  await app.press('role:combobox[Buffer size]');
+  await app.waitFor('role:option[200 MB]');
+  await app.press('role:option[200 MB]');
+  await app.waitFor('text:Current: 200 MB, memory limit for read-ahead');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect(kept.interpolation).toBe(true);
-  expect(kept.videoSync).toBe("display-tempo");
+  expect(kept.videoSync).toBe('display-tempo');
   expect(kept.volumeMax).toBe(150);
   expect(kept.cacheMemoryMb).toBe(200);
 });
 
-test("the rail, the card width and the start page are set and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Appearance]");
-  await app.press("role:switch[Side rail icons only]");
-  expect(app.shows("text:Subscriptions")).toBe(false);
-  await app.press("role:combobox[Default start page]");
-  await app.waitFor("role:option[Explore]");
-  await app.press("role:option[Explore]");
-  await app.press("role:combobox[Minimum video card width]");
-  await app.waitFor("role:option[300 px]");
-  await app.press("role:option[300 px]");
-  await app.waitFor("text:Current: 300 px. Smaller fits more videos per row");
-  const looks = app.storage().looks ?? "{}";
-  expect(JSON.parse(looks)).toMatchObject({ railIconsOnly: true, watchHidesRail: false, cardWidth: 300, startPage: "explore" });
-  const again = await open("./App.tsx", { ...desktop, storage: { looks } });
-  await again.waitUntil(() => again.accessibility("role:tab[Explore]")?.selected === true);
+test('the rail, the card width and the start page are set and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Appearance]');
+  await app.press('role:switch[Side rail icons only]');
+  expect(app.shows('text:Subscriptions')).toBe(false);
+  await app.press('role:combobox[Default start page]');
+  await app.waitFor('role:option[Explore]');
+  await app.press('role:option[Explore]');
+  await app.press('role:combobox[Minimum video card width]');
+  await app.waitFor('role:option[300 px]');
+  await app.press('role:option[300 px]');
+  await app.waitFor('text:Current: 300 px. Smaller fits more videos per row');
+  const looks = app.storage().looks ?? '{}';
+  expect(JSON.parse(looks)).toMatchObject({
+    railIconsOnly: true,
+    watchHidesRail: false,
+    cardWidth: 300,
+    startPage: 'explore',
+  });
+  const again = await open('./App.tsx', {...desktop, storage: {looks}});
+  await again.waitUntil(
+    () => again.accessibility('role:tab[Explore]')?.selected === true,
+  );
 });
 
-test("autoplay, fullscreen and description switches are kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Playback settings]");
-  await app.press("role:switch[Autoplay]");
-  await app.press("role:switch[Auto fullscreen]");
-  await app.press("role:switch[Exit fullscreen automatically]");
-  await app.press("role:switch[Expand video description by default]");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.autoPlay, kept.autoFullscreen, kept.exitFullscreenOnEnd, kept.expandDescription]).toEqual([false, true, true, true]);
+test('autoplay, fullscreen and description switches are kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Playback settings]');
+  await app.press('role:switch[Autoplay]');
+  await app.press('role:switch[Auto fullscreen]');
+  await app.press('role:switch[Exit fullscreen automatically]');
+  await app.press('role:switch[Expand video description by default]');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([
+    kept.autoPlay,
+    kept.autoFullscreen,
+    kept.exitFullscreenOnEnd,
+    kept.expandDescription,
+  ]).toEqual([false, true, true, true]);
 });
 
-test("the subtitle style is chosen, kept and restored", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Subtitles & translation]");
-  await app.press("role:combobox[Subtitle size]");
-  await app.waitFor("role:option[1.5×]");
-  await app.press("role:option[1.5×]");
-  await app.press("role:switch[Background box]");
-  await app.press("role:switch[Bold]");
-  let kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.subtitleScale, kept.subtitleBackground, kept.subtitleBold]).toEqual([1.5, true, true]);
-  await app.press("role:button[Restore default style]");
-  kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.subtitleScale, kept.subtitleBackground, kept.subtitleBold]).toEqual([1, false, false]);
+test('the subtitle style is chosen, kept and restored', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:combobox[Subtitle size]');
+  await app.waitFor('role:option[1.5×]');
+  await app.press('role:option[1.5×]');
+  await app.press('role:switch[Background box]');
+  await app.press('role:switch[Bold]');
+  let kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([
+    kept.subtitleScale,
+    kept.subtitleBackground,
+    kept.subtitleBold,
+  ]).toEqual([1.5, true, true]);
+  await app.press('role:button[Restore default style]');
+  kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([
+    kept.subtitleScale,
+    kept.subtitleBackground,
+    kept.subtitleBold,
+  ]).toEqual([1, false, false]);
 });
 
 test("the second subtitle's language and size are chosen and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Subtitles & translation]");
-  await app.waitFor("text:Current: Interface language (English)\nTurn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.");
-  await app.press("role:combobox[Second subtitle language]");
-  await app.waitFor("role:option[Video's own language (uploaded or auto-generated)]");
-  await app.press("role:option[Video's own language (uploaded or auto-generated)]");
-  await app.press("role:combobox[Second subtitle style · Size]");
-  await app.waitFor("role:option[1.0×]");
-  await app.press("role:option[1.0×]");
-  let kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.secondarySubtitleLanguageV2, kept.secondaryScale]).toEqual(["original", 1]);
-  await app.press("role:combobox[Second subtitle language]");
-  await app.waitFor("role:option[Never]");
-  await app.press("role:option[Never]");
-  kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.secondarySubtitleLanguageV2).toBe("");
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.waitFor(
+    'text:Current: Interface language (English)\nTurn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.',
+  );
+  await app.press('role:combobox[Second subtitle language]');
+  await app.waitFor(
+    "role:option[Video's own language (uploaded or auto-generated)]",
+  );
+  await app.press(
+    "role:option[Video's own language (uploaded or auto-generated)]",
+  );
+  await app.press('role:combobox[Second subtitle style · Size]');
+  await app.waitFor('role:option[1.0×]');
+  await app.press('role:option[1.0×]');
+  let kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.secondarySubtitleLanguageV2, kept.secondaryScale]).toEqual([
+    'original',
+    1,
+  ]);
+  await app.press('role:combobox[Second subtitle language]');
+  await app.waitFor('role:option[Never]');
+  await app.press('role:option[Never]');
+  kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.secondarySubtitleLanguageV2).toBe('');
 });
 
-test("speeds are added, made the default and deleted, and playback switches kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Playback settings]");
-  await app.waitFor("text:Default 1x, 8 presets available");
-  await app.type("label:Custom speed", "7");
-  await app.press("role:button[Add speed]");
-  await app.waitFor("text:Speed must be between 0.1 and 5");
-  await app.clear("label:Custom speed");
-  await app.type("label:Custom speed", "1.1");
-  await app.press("role:button[Add speed]");
-  await app.waitFor("text:Default 1x, 9 presets available");
-  await app.press("role:button[1.1x]");
-  await app.waitFor("text:Default 1.1x, 9 presets available");
-  await app.press("role:button[Delete this item 3x]");
-  await app.waitFor("text:Default 1.1x, 8 presets available");
-  await app.press("role:switch[Lights off while playing]");
-  await app.press("role:switch[Remember speed and volume per channel]");
-  await app.press("role:switch[Pause when minimized / play when restored]");
-  await app.press("role:combobox[Lights-off darkness]");
-  await app.waitFor("role:option[95%]");
-  await app.press("role:option[95%]");
-  await app.waitFor("text:Everything but the video goes 95% dark");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
+test('speeds are added, made the default and deleted, and playback switches kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Playback settings]');
+  await app.waitFor('text:Default 1x, 8 presets available');
+  await app.type('label:Custom speed', '7');
+  await app.press('role:button[Add speed]');
+  await app.waitFor('text:Speed must be between 0.1 and 5');
+  await app.clear('label:Custom speed');
+  await app.type('label:Custom speed', '1.1');
+  await app.press('role:button[Add speed]');
+  await app.waitFor('text:Default 1x, 9 presets available');
+  await app.press('role:button[1.1x]');
+  await app.waitFor('text:Default 1.1x, 9 presets available');
+  await app.press('role:button[Delete this item 3x]');
+  await app.waitFor('text:Default 1.1x, 8 presets available');
+  await app.press('role:switch[Lights off while playing]');
+  await app.press('role:switch[Remember speed and volume per channel]');
+  await app.press('role:switch[Pause when minimized / play when restored]');
+  await app.press('role:combobox[Lights-off darkness]');
+  await app.waitFor('role:option[95%]');
+  await app.press('role:option[95%]');
+  await app.waitFor('text:Everything but the video goes 95% dark');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect(kept.speeds).toEqual([0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2]);
-  expect([kept.defaultSpeed, kept.autoLightsOff, kept.rememberChannelPlayback, kept.pauseOnMinimize, kept.lightsOffDim]).toEqual([1.1, true, true, true, 95]);
+  expect([
+    kept.defaultSpeed,
+    kept.autoLightsOff,
+    kept.rememberChannelPlayback,
+    kept.pauseOnMinimize,
+    kept.lightsOffDim,
+  ]).toEqual([1.1, true, true, true, 95]);
 });
 
 test("a shortcut's keys are added, taken from another action, kept and reset", async () => {
   // Headless, only Linux hands raw keys to the focused view.
-  const app = await open("./App.tsx", { ...desktop, platform: "linux" });
-  await app.press("label:Settings");
-  await app.press("role:tab[Controls & shortcuts]");
-  await app.press("label:Add a key: Mute");
-  await app.waitFor("label:Press a key: Mute");
-  await app.keyboard.press("t");
+  const app = await open('./App.tsx', {...desktop, platform: 'linux'});
+  await app.press('label:Settings');
+  await app.press('role:tab[Controls & shortcuts]');
+  await app.press('label:Add a key: Mute');
+  await app.waitFor('label:Press a key: Mute');
+  await app.keyboard.press('t');
   await app.waitFor('text:T was taken from "Theater mode"');
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.shortcutKeys).toEqual({ mute: ["109", "116"] });
-  expect(app.shows("text:Theater mode")).toBe(true);
-  await app.press("label:Reset: Theater mode");
-  const reset = JSON.parse(app.storage().preferences ?? "{}");
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.shortcutKeys).toEqual({mute: ['109', '116']});
+  expect(app.shows('text:Theater mode')).toBe(true);
+  await app.press('label:Reset: Theater mode');
+  const reset = JSON.parse(app.storage().preferences ?? '{}');
   expect(reset.shortcutKeys).toEqual({});
 });
 
-test("DeArrow titles and thumbnails are switched on and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[YouTube extras]");
-  await app.press("role:switch[DeArrow titles]");
-  await app.press("role:switch[DeArrow thumbnails]");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
+test('DeArrow titles and thumbnails are switched on and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[YouTube extras]');
+  await app.press('role:switch[DeArrow titles]');
+  await app.press('role:switch[DeArrow thumbnails]');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect([kept.deArrowTitles, kept.deArrowThumbnails]).toEqual([true, true]);
   // Cards keep YouTube's titles while DeArrow cannot be reached.
-  await app.press("role:tab[Home]");
-  expect(app.shows("role:tab[Home]")).toBe(true);
+  await app.press('role:tab[Home]');
+  expect(app.shows('role:tab[Home]')).toBe(true);
 });
 
-test("custom mpv options, audio filter and picture adjustments are checked and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Picture]");
-  await app.press("role:button[Edit]");
-  await app.type("label:Custom mpv options", "demuxer-readahead-secs=20\nscript=evil.lua\n[profile]");
-  await app.press("role:button[Save]");
+test('custom mpv options, audio filter and picture adjustments are checked and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Picture]');
+  await app.press('role:button[Edit]');
+  await app.type(
+    'label:Custom mpv options',
+    'demuxer-readahead-secs=20\nscript=evil.lua\n[profile]',
+  );
+  await app.press('role:button[Save]');
   await app.waitFor("text:1 options set, 2 lines couldn't be used");
-  expect(app.shows("text:script=evil.lua: Lumtub doesn't allow setting this option")).toBe(true);
-  await app.press("role:combobox[Brightness]");
-  await app.waitFor("role:option[+10]");
-  await app.press("role:option[+10]");
-  await app.waitFor("text:Adjusted");
-  await app.press("role:tab[Sound]");
-  await app.press("role:combobox[Volume normalization]");
-  await app.waitFor("role:option[Custom]");
-  await app.press("role:option[Custom]");
-  await app.type("label:Custom audio filter", "lavfi=[amovie=/etc/passwd]");
-  await app.press("role:button[Save]");
-  await app.waitFor("text:Invalid option value");
-  await app.clear("label:Custom audio filter");
-  await app.type("label:Custom audio filter", "loudnorm=I=-14");
-  await app.press("role:button[Save]");
-  await app.waitFor("text:Current: Custom: loudnorm=I=-14");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.mpvConf.startsWith("demuxer-readahead-secs=20"), kept.picture, kept.audioFilter]).toEqual([true, { brightness: 10 }, "loudnorm=I=-14"]);
+  expect(
+    app.shows("text:script=evil.lua: Lumtub doesn't allow setting this option"),
+  ).toBe(true);
+  await app.press('role:combobox[Brightness]');
+  await app.waitFor('role:option[+10]');
+  await app.press('role:option[+10]');
+  await app.waitFor('text:Adjusted');
+  await app.press('role:tab[Sound]');
+  await app.press('role:combobox[Volume normalization]');
+  await app.waitFor('role:option[Custom]');
+  await app.press('role:option[Custom]');
+  await app.type('label:Custom audio filter', 'lavfi=[amovie=/etc/passwd]');
+  await app.press('role:button[Save]');
+  await app.waitFor('text:Invalid option value');
+  await app.clear('label:Custom audio filter');
+  await app.type('label:Custom audio filter', 'loudnorm=I=-14');
+  await app.press('role:button[Save]');
+  await app.waitFor('text:Current: Custom: loudnorm=I=-14');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([
+    kept.mpvConf.startsWith('demuxer-readahead-secs=20'),
+    kept.picture,
+    kept.audioFilter,
+  ]).toEqual([true, {brightness: 10}, 'loudnorm=I=-14']);
 });
 
-test("the audio output device and skipping silence are kept", async () => {
-  const app = await open("./App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ audioDevice: "pulse/usb-headset" }) } });
-  await app.press("label:Settings");
-  await app.press("role:tab[Sound]");
-  await app.waitFor("text:Current: pulse/usb-headset");
-  await app.press("role:combobox[Audio output device]");
-  await app.waitFor("role:option[Auto (system default)]");
-  await app.press("role:option[Auto (system default)]");
-  await app.waitFor("text:Current: Auto (system default)");
-  await app.press("role:switch[Skip silence]");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.audioDevice, kept.skipSilence]).toEqual(["auto", true]);
+test('the audio output device and skipping silence are kept', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {preferences: JSON.stringify({audioDevice: 'pulse/usb-headset'})},
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[Sound]');
+  await app.waitFor('text:Current: pulse/usb-headset');
+  await app.press('role:combobox[Audio output device]');
+  await app.waitFor('role:option[Auto (system default)]');
+  await app.press('role:option[Auto (system default)]');
+  await app.waitFor('text:Current: Auto (system default)');
+  await app.press('role:switch[Skip silence]');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.audioDevice, kept.skipSilence]).toEqual(['auto', true]);
 });
 
-test("the warm light is chosen with its hours and colour temperature, and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Appearance]");
-  await app.press("role:combobox[Warm light]");
-  await app.waitFor("role:option[Set hours]");
-  await app.press("role:option[Set hours]");
-  await app.waitFor("text:20:00 to 7:00");
-  await app.press("role:combobox[Warm light hours · From]");
-  await app.waitFor("role:option[21:00]");
-  await app.press("role:option[21:00]");
-  await app.press("role:combobox[Color temperature]");
-  await app.waitFor("role:option[3740 K]");
-  await app.press("role:option[3740 K]");
-  await app.waitFor("text:3740 K, lower is warmer; on a schedule it changes over an hour");
-  const kept = JSON.parse(app.storage().warmLight ?? "{}");
-  expect(kept).toEqual({ eyeCare: "hours", warmth: 0.6, eyeCareStart: 21, eyeCareEnd: 7 });
+test('the warm light is chosen with its hours and colour temperature, and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Appearance]');
+  await app.press('role:combobox[Warm light]');
+  await app.waitFor('role:option[Set hours]');
+  await app.press('role:option[Set hours]');
+  await app.waitFor('text:20:00 to 7:00');
+  await app.press('role:combobox[Warm light hours · From]');
+  await app.waitFor('role:option[21:00]');
+  await app.press('role:option[21:00]');
+  await app.press('role:combobox[Color temperature]');
+  await app.waitFor('role:option[3740 K]');
+  await app.press('role:option[3740 K]');
+  await app.waitFor(
+    'text:3740 K, lower is warmer; on a schedule it changes over an hour',
+  );
+  const kept = JSON.parse(app.storage().warmLight ?? '{}');
+  expect(kept).toEqual({
+    eyeCare: 'hours',
+    warmth: 0.6,
+    eyeCareStart: 21,
+    eyeCareEnd: 7,
+  });
 });
 
-test("picture, sound and download settings are chosen and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Picture]");
-  await app.press("role:combobox[Video scaling algorithm]");
-  await app.waitFor("role:option[Lanczos (sharper)]");
-  await app.press("role:option[Lanczos (sharper)]");
-  await app.waitFor("text:Current: Lanczos (sharper)");
-  await app.press("role:tab[Sound]");
-  await app.press("role:combobox[Volume normalization]");
-  await app.waitFor("role:option[Preset loudnorm (loudness normalization)]");
-  await app.press("role:option[Preset loudnorm (loudness normalization)]");
-  await app.waitFor("text:Current: Preset loudnorm (loudness normalization)");
-  await app.press("role:tab[Storage & updates]");
-  await app.waitFor("text:Up to 2 videos download at a time; live recordings are not counted");
-  await app.press("role:tab[Privacy settings]");
-  await app.waitFor("text:0 entries");
-  expect(app.shows("role:switch[Save playback position]")).toBe(true);
-  expect(app.shows("text:Start all videos from the beginning")).toBe(true);
+test('picture, sound and download settings are chosen and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Picture]');
+  await app.press('role:combobox[Video scaling algorithm]');
+  await app.waitFor('role:option[Lanczos (sharper)]');
+  await app.press('role:option[Lanczos (sharper)]');
+  await app.waitFor('text:Current: Lanczos (sharper)');
+  await app.press('role:tab[Sound]');
+  await app.press('role:combobox[Volume normalization]');
+  await app.waitFor('role:option[Preset loudnorm (loudness normalization)]');
+  await app.press('role:option[Preset loudnorm (loudness normalization)]');
+  await app.waitFor('text:Current: Preset loudnorm (loudness normalization)');
+  await app.press('role:tab[Storage & updates]');
+  await app.waitFor(
+    'text:Up to 2 videos download at a time; live recordings are not counted',
+  );
+  await app.press('role:tab[Privacy settings]');
+  await app.waitFor('text:0 entries');
+  expect(app.shows('role:switch[Save playback position]')).toBe(true);
+  expect(app.shows('text:Start all videos from the beginning')).toBe(true);
 });
 
-test("quality and decoding settings reach the playback rules and are kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Quality & decoding]");
-  await app.press("role:combobox[Playback strategy]");
-  await app.waitFor("role:option[Low resource use first]");
-  await app.press("role:option[Low resource use first]");
-  await app.waitFor("text:Low resource use first: Uses hardware decoding wherever possible to lower CPU use");
-  await app.waitFor("text:Current rule: Low resource use first, codec order H.264 › VP8, disabled: AV1, VP9");
-  await app.waitFor("text:AV1 is disabled");
-  await app.press("role:switch[Disable AV1]");
-  await app.waitFor("text:Current rule: Low resource use first, codec order H.264 › AV1 › VP8, disabled: VP9");
-  await app.waitFor("text:Not verified yet. Smart auto prefers other codecs until an AV1 video has played in hardware");
-  await app.press("label:Decoding status");
-  await app.waitFor("text:AV1 hardware decoding");
-  await app.press("role:switch[Enable hardware decoding]");
-  await app.waitFor("text:Hardware decoding off");
-  await app.press("role:tab[Sound]");
-  await app.press("role:combobox[Default audio quality]");
-  await app.waitFor("role:option[Data saver (≤64 kbps)]");
-  await app.press("role:option[Data saver (≤64 kbps)]");
-  await app.waitFor("text:Current: Data saver (≤64 kbps)");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.strategy).toBe("lowResource");
-  expect(kept.disabledCodecs).toEqual(["vp9"]);
-  expect(kept.hwdec).toBe("no");
-  expect(kept.audioQuality).toBe("low");
+test('quality and decoding settings reach the playback rules and are kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Quality & decoding]');
+  await app.press('role:combobox[Playback strategy]');
+  await app.waitFor('role:option[Low resource use first]');
+  await app.press('role:option[Low resource use first]');
+  await app.waitFor(
+    'text:Low resource use first: Uses hardware decoding wherever possible to lower CPU use',
+  );
+  await app.waitFor(
+    'text:Current rule: Low resource use first, codec order H.264 › VP8, disabled: AV1, VP9',
+  );
+  await app.waitFor('text:AV1 is disabled');
+  await app.press('role:switch[Disable AV1]');
+  await app.waitFor(
+    'text:Current rule: Low resource use first, codec order H.264 › AV1 › VP8, disabled: VP9',
+  );
+  await app.waitFor(
+    'text:Not verified yet. Smart auto prefers other codecs until an AV1 video has played in hardware',
+  );
+  await app.press('label:Decoding status');
+  await app.waitFor('text:AV1 hardware decoding');
+  await app.press('role:switch[Enable hardware decoding]');
+  await app.waitFor('text:Hardware decoding off');
+  await app.press('role:tab[Sound]');
+  await app.press('role:combobox[Default audio quality]');
+  await app.waitFor('role:option[Data saver (≤64 kbps)]');
+  await app.press('role:option[Data saver (≤64 kbps)]');
+  await app.waitFor('text:Current: Data saver (≤64 kbps)');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.strategy).toBe('lowResource');
+  expect(kept.disabledCodecs).toEqual(['vp9']);
+  expect(kept.hwdec).toBe('no');
+  expect(kept.audioQuality).toBe('low');
 });
 
-test("the controls group sets how long the controls stay and how far keys seek", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Controls & shortcuts]");
-  await app.press("role:combobox[Playback controls display time]");
-  await app.waitFor("role:option[Never hide]");
-  await app.press("role:option[Never hide]");
-  await app.waitFor("role:combobox[Seek duration]");
-  expect(app.shows("role:switch[Enable keyboard controls]")).toBe(true);
-  await app.press("role:combobox[Seek duration]");
-  await app.waitFor("role:option[10 s]");
-  await app.press("role:option[10 s]");
-  await app.waitFor("text:← →: 10 s");
+test('the controls group sets how long the controls stay and how far keys seek', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Controls & shortcuts]');
+  await app.press('role:combobox[Playback controls display time]');
+  await app.waitFor('role:option[Never hide]');
+  await app.press('role:option[Never hide]');
+  await app.waitFor('role:combobox[Seek duration]');
+  expect(app.shows('role:switch[Enable keyboard controls]')).toBe(true);
+  await app.press('role:combobox[Seek duration]');
+  await app.waitFor('role:option[10 s]');
+  await app.press('role:option[10 s]');
+  await app.waitFor('text:← →: 10 s');
 });
 
-test("focus mode leaves the home page without videos", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Home & recommendations]");
-  await app.press("role:switch[Focus mode: hide the home page]");
-  await app.press("role:tab[Home]");
-  await app.waitFor("text:Focus mode");
+test('focus mode leaves the home page without videos', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Home & recommendations]');
+  await app.press('role:switch[Focus mode: hide the home page]');
+  await app.press('role:tab[Home]');
+  await app.waitFor('text:Focus mode');
 });
 
-test("a follow list exported by another app is imported", async () => {
-  const app = await open("./App.tsx", desktop);
+test('a follow list exported by another app is imported', async () => {
+  const app = await open('./App.tsx', desktop);
   const opml =
     '<opml><body><outline text="YouTube">' +
     '<outline text="One" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCaaaaaaaaaaaaaaaaaaaaaa"/>' +
     '<outline text="Two" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCbbbbbbbbbbbbbbbbbbbbbb"/>' +
-    "</outline></body></opml>";
-  app.onPick(() => [{ name: "subscriptions.opml", data: new TextEncoder().encode(opml) }]);
-  await app.press("label:Settings");
-  await app.press("role:tab[Subscription settings]");
-  await app.press("label:Import");
-  await app.waitFor("text:Imported: 2 added, 0 already followed, 0 skipped");
-  expect(JSON.parse(app.storage().follows ?? "[]").length).toBe(2);
+    '</outline></body></opml>';
+  app.onPick(() => [
+    {name: 'subscriptions.opml', data: new TextEncoder().encode(opml)},
+  ]);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subscription settings]');
+  await app.press('label:Import');
+  await app.waitFor('text:Imported: 2 added, 0 already followed, 0 skipped');
+  expect(JSON.parse(app.storage().follows ?? '[]').length).toBe(2);
 });
 
 test("the subscription feed's refresh is set and kept, and follows are exported", async () => {
-  const channel = (id: string, name: string) => ({ id, name, avatar: "", subscribers: "", handle: "" });
-  const app = await open("./App.tsx", {
-    ...desktop,
-    storage: { follows: JSON.stringify([channel("UCaaaaaaaaaaaaaaaaaaaaaa", "One"), channel("UCbbbbbbbbbbbbbbbbbbbbbb", "Two")]) },
+  const channel = (id: string, name: string) => ({
+    id,
+    name,
+    avatar: '',
+    subscribers: '',
+    handle: '',
   });
-  await app.press("label:Settings");
-  await app.press("role:tab[Subscription settings]");
-  expect(app.shows("text:Following 2 channels")).toBe(true);
-  await app.press("role:switch[Refresh automatically when opening Subscriptions]");
-  expect(app.enabled("label:Auto-refresh interval")).toBe(false);
-  await app.press("label:Export");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Exported 2 channels\n")));
-  const said = app.texts().find((t) => t.startsWith("Exported 2 channels\n")) ?? "";
-  expect(said.endsWith(".json")).toBe(true);
-  await app.press("role:tab[Privacy settings]");
-  await app.press("role:switch[Save watch history]");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      follows: JSON.stringify([
+        channel('UCaaaaaaaaaaaaaaaaaaaaaa', 'One'),
+        channel('UCbbbbbbbbbbbbbbbbbbbbbb', 'Two'),
+      ]),
+    },
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[Subscription settings]');
+  expect(app.shows('text:Following 2 channels')).toBe(true);
+  await app.press(
+    'role:switch[Refresh automatically when opening Subscriptions]',
+  );
+  expect(app.enabled('label:Auto-refresh interval')).toBe(false);
+  await app.press('label:Export');
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Exported 2 channels\n')),
+  );
+  const said =
+    app.texts().find(t => t.startsWith('Exported 2 channels\n')) ?? '';
+  expect(said.endsWith('.json')).toBe(true);
+  await app.press('role:tab[Privacy settings]');
+  await app.press('role:switch[Save watch history]');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect([kept.feedAutoRefresh, kept.recordHistory]).toEqual([false, false]);
 });
 
-test("SponsorBlock offers its categories once on", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[YouTube extras]");
-  expect(app.shows("role:switch[Sponsor]")).toBe(false);
-  await app.press("role:switch[SponsorBlock]");
-  await app.waitFor("role:switch[Sponsor]");
-  await app.press("role:switch[Intro]");
-  await app.waitFor("text:On · Skipping 4 segment types, click to configure");
-  expect(app.shows("role:switch[Show dislikes]")).toBe(true);
+test('SponsorBlock offers its categories once on', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[YouTube extras]');
+  expect(app.shows('role:switch[Sponsor]')).toBe(false);
+  await app.press('role:switch[SponsorBlock]');
+  await app.waitFor('role:switch[Sponsor]');
+  await app.press('role:switch[Intro]');
+  await app.waitFor('text:On · Skipping 4 segment types, click to configure');
+  expect(app.shows('role:switch[Show dislikes]')).toBe(true);
 });
 
-test("filters keep keywords and a shortest length", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Filters & blocking]");
-  await app.type("label:Keywords", "spoiler");
-  await app.press("label:Add");
-  await app.waitFor("text:1 keywords");
-  expect(app.shows("text:spoiler")).toBe(true);
-  await app.press("label:Remove");
-  await app.waitFor("text:1 keywords", { state: "gone" });
-  await app.press("role:combobox[Minimum video length]");
-  await app.waitFor("role:option[5 minutes]");
-  await app.press("role:option[5 minutes]");
-  await app.waitFor("text:Current: 5 minutes. Shorter videos are hidden");
+test('filters keep keywords and a shortest length', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Filters & blocking]');
+  await app.type('label:Keywords', 'spoiler');
+  await app.press('label:Add');
+  await app.waitFor('text:1 keywords');
+  expect(app.shows('text:spoiler')).toBe(true);
+  await app.press('label:Remove');
+  await app.waitFor('text:1 keywords', {state: 'gone'});
+  await app.press('role:combobox[Minimum video length]');
+  await app.waitFor('role:option[5 minutes]');
+  await app.press('role:option[5 minutes]');
+  await app.waitFor('text:Current: 5 minutes. Shorter videos are hidden');
 });
 
-test("home shows unfinished and recent videos above the feed", async () => {
-  const video = (id: string, title: string) => ({ id, title, channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" });
-  const app = await open("./App.tsx", {
+test('home shows unfinished and recent videos above the feed', async () => {
+  const video = (id: string, title: string) => ({
+    id,
+    title,
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  });
+  const app = await open('./App.tsx', {
     ...desktop,
     storage: {
       history: JSON.stringify([
-        { video: video("aaaaaaaaaaa", "Half seen"), at: 2 },
-        { video: video("bbbbbbbbbbb", "Seen to the end"), at: 1 },
+        {video: video('aaaaaaaaaaa', 'Half seen'), at: 2},
+        {video: video('bbbbbbbbbbb', 'Seen to the end'), at: 1},
       ]),
       progress: JSON.stringify([
-        ["aaaaaaaaaaa", [300, 600]],
-        ["bbbbbbbbbbb", [600, 600]],
+        ['aaaaaaaaaaa', [300, 600]],
+        ['bbbbbbbbbbb', [600, 600]],
       ]),
     },
   });
-  await app.waitFor("text:Continue watching");
-  expect(app.shows("text:Recently watched")).toBe(true);
-  expect(app.shows("text:Seen to the end")).toBe(true);
-  await app.press("label:View all");
-  await app.waitFor("text:Watch history");
+  await app.waitFor('text:Continue watching');
+  expect(app.shows('text:Recently watched')).toBe(true);
+  expect(app.shows('text:Seen to the end')).toBe(true);
+  await app.press('label:View all');
+  await app.waitFor('text:Watch history');
 });
 
-test("an empty watch history says where it is kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[History]");
-  await app.waitFor("text:No watch history yet");
-  expect(app.shows("text:Played videos are saved on this device, up to 5000 entries.")).toBe(true);
+test('an empty watch history says where it is kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[History]');
+  await app.waitFor('text:No watch history yet');
+  expect(
+    app.shows(
+      'text:Played videos are saved on this device, up to 5000 entries.',
+    ),
+  ).toBe(true);
 });
 
-test("subscriptions without followed channels say how to follow one", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Subscriptions]");
-  await app.waitFor("text:No followed channels yet");
+test('subscriptions without followed channels say how to follow one', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Subscriptions]');
+  await app.waitFor('text:No followed channels yet');
 });
 
-test("subscriptions list the channels down the left and narrow the videos to one", async () => {
-  const channel = (id: string, name: string) => ({ id, name, avatar: "", subscribers: "", handle: "" });
-  const app = await open("./App.tsx", {
+test('subscriptions list the channels down the left and narrow the videos to one', async () => {
+  const channel = (id: string, name: string) => ({
+    id,
+    name,
+    avatar: '',
+    subscribers: '',
+    handle: '',
+  });
+  const app = await open('./App.tsx', {
     ...desktop,
     width: 1500,
     height: 900,
-    storage: { follows: JSON.stringify([channel("UCaaaaaaaaaaaaaaaaaaaaaa", "One"), channel("UCbbbbbbbbbbbbbbbbbbbbbb", "Two")]) },
-  });
-  await app.press("role:tab[Subscriptions]");
-  await app.waitFor("role:button[Two]");
-  await app.press("role:button[Two]");
-  await app.waitFor("text:New from Two");
-  await app.press("role:button[Show all]");
-  expect(app.shows("text:New from Two")).toBe(false);
-  await app.press("label:Show all 2");
-  await app.type("text:Search 2 followed channels", "one");
-  expect(app.shows("label:Two >> nth=0") && app.count("label:Two") === 1).toBe(true);
-  await app.press("label:One >> nth=0");
-  await app.waitFor("text:New from One");
-});
-
-test("a new playlist is made, opened and deleted", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Playlist]");
-  await app.waitFor("text:Favorites");
-  expect(app.shows("text:Watch later")).toBe(true);
-  await app.clear("label:New playlist");
-  await app.type("label:New playlist", "Cooking");
-  await app.press("role:button[New]");
-  await app.waitFor("text:Cooking");
-  await app.press("role:button[Cooking, 0 videos]");
-  await app.waitFor("text:This playlist is empty");
-  app.onDialog(() => "Delete");
-  await app.press("role:button[Delete playlist]");
-  await app.waitFor("text:Favorites");
-  expect(app.shows("text:Cooking")).toBe(false);
-});
-
-test("downloads show where files go and say when there are none", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Downloads]");
-  await app.waitFor("text:Open folder");
-  expect(app.shows("text:No downloads yet")).toBe(true);
-});
-
-test("explore offers the zones of videos and of live streams", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Explore]");
-  await app.waitFor("role:button[Education]");
-  expect(app.shows("role:button[Popular]")).toBe(true);
-  expect(app.shows("role:button[This week]")).toBe(true);
-  await app.press("role:button[Live]");
-  await app.waitFor("role:button[Gaming live streams]");
-  expect(app.shows("role:button[This week]")).toBe(false);
-});
-
-test("a wide explore page lists the zones down the left and keeps the user's own", async () => {
-  const app = await open("./App.tsx", { ...desktop, width: 1500, height: 900 });
-  await app.press("role:tab[Explore]");
-  await app.waitFor("role:button[Education]");
-  expect(app.shows("label:Scroll left")).toBe(false);
-  await app.press("role:button[Religion & faith]");
-  await app.waitFor("role:button[Culture & art]");
-  await app.press("role:button[Add] >> nth=1");
-  await app.type("label:Name", "Gregorian chant");
-  await app.press("role:button[Add] >> nth=0");
-  await app.waitFor("role:button[Gregorian chant]");
-  const kept = JSON.parse(app.storage().exploreZones ?? "{}");
-  expect(kept.custom).toEqual([{ label: "Gregorian chant", query: "Gregorian chant", section: "faith" }]);
-  await app.press("role:button[Videos]");
-  await app.press("label:Manage");
-  await app.press("label:Hide: Gaming");
-  await app.press("role:button[Save]");
-  expect(app.shows("role:button[Gaming]")).toBe(false);
-  expect(JSON.parse(app.storage().exploreZones ?? "{}").hidden.popular).toEqual(["Gaming"]);
-});
-
-test("a narrow explore page shows the zones in a strip and All lays them out", async () => {
-  const app = await open("./App.tsx", { ...desktop, width: 900 });
-  await app.press("role:tab[Explore]");
-  await app.waitFor("label:Scroll right");
-  await app.press("label:All");
-  await app.waitFor("text:All categories");
-  await app.press("label:Science >> nth=0");
-  await app.waitFor("role:button[Universe]");
-});
-
-test("wander picks a video from the built-in collections, then one more", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Explore]");
-  await app.press("role:button[Wander]");
-  await app.waitFor("role:tab[Time capsule]");
-  expect(app.shows("text:Wander · one video at a time from collections people made")).toBe(true);
-  await app.press("role:button[Take me somewhere]");
-  await app.waitFor("role:button[Meet another]");
-  expect(app.shows("role:button[Play]")).toBe(true);
-  expect(app.texts().some((t) => t.startsWith("From the collection"))).toBe(true);
-  await app.press("role:button[Meet another]");
-  await app.waitFor("role:button[Meet another]", { state: "gone" });
-  expect(app.shows("role:button[Play]")).toBe(true);
-  await app.press("role:tab[World radio]");
-  await app.press("role:button[Switch on the radio]");
-  await app.waitFor("role:button[Turn the dial]");
-  await app.press("role:tab[Today]");
-  await app.waitFor("text:A poem");
-  expect(app.shows("text:Something worth knowing")).toBe(true);
-  await app.press("role:tab[Drift bottles]");
-  await app.press("role:button[Take me somewhere]");
-  await app.waitFor("text:Nothing matches these choices");
-});
-
-test("search filters narrow and order the results", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.type("label:Search YouTube", "chant");
-  await app.submit("label:Search YouTube");
-  await app.waitFor("role:button[Live]");
-  expect(app.shows("role:combobox[Sort]")).toBe(true);
-  expect(app.shows("role:combobox[Duration]")).toBe(true);
-});
-
-test("the search box offers recent searches, picks one and deletes one", async () => {
-  const app = await open("./App.tsx", { ...desktop, storage: { searches: JSON.stringify(["gregorian chant", "byzantine liturgy"]) } });
-  await app.type("label:Search YouTube", "greg");
-  await app.waitFor("label:gregorian chant");
-  expect(app.shows("label:byzantine liturgy")).toBe(false);
-  await app.press("label:gregorian chant");
-  expect(app.value("label:Search YouTube")).toBe("gregorian chant");
-  await app.clear("label:Search YouTube");
-  await app.type("label:Search YouTube", "byz");
-  await app.press("label:Delete this entry");
-  await app.waitUntil(() => app.storage().searches === JSON.stringify(["gregorian chant"]));
-});
-
-test("the skin's title bar and menu bar open pages, and the settings hide them", async () => {
-  const app = await open("./App.tsx", desktop);
-  for (const name of ["Minimize", "Maximize", "Close"]) expect(app.shows(`role:button[${name}]`)).toBe(true);
-  await app.press("text:File");
-  await app.press("label:History");
-  await app.waitFor("text:History >> nth=0");
-  await app.press("text:Help");
-  await app.press("text:About Lumtub");
-  await app.waitFor("text:About >> nth=0");
-  await app.press("text:Appearance");
-  await app.press("label:Hide the menu bar");
-  expect(app.shows("text:View")).toBe(false);
-  await app.press("label:Show the menu bar");
-  await app.waitFor("text:View");
-  await app.press("label:Use the system title bar");
-  await app.waitUntil(() => !app.shows("label:Show the menu bar"));
-  expect(app.shows("role:button[Close]")).toBe(false);
-  expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ systemTitleBar: true, hideMenuBar: true });
-});
-
-test("the desktop shows through the window when asked, and the choice is kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("text:Appearance");
-  await app.press("label:See the desktop through the window");
-  await app.press("label:Skins");
-  // Windows blurs what is behind; a headless Linux desktop cannot.
-  const notes = ["This desktop cannot blur what is behind; the window is only see-through.", "The desktop shows through the window."];
-  await app.waitUntil(() => notes.some((n) => app.shows(`text:${n}`)));
-  await app.press("role:combobox[Where it is see-through]");
-  await app.press("role:option[Whole window]");
-  await app.waitUntil(() => JSON.parse(app.storage().glass ?? "{}").whole === true);
-  expect(JSON.parse(app.storage().glass ?? "{}")).toMatchObject({ on: true, whole: true, blur: true });
-});
-
-test("low resource mode asks for the smallest thumbnails and takes over the animations", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("text:Appearance");
-  await app.press("label:Low resource mode");
-  await app.waitFor("text:Set by Low resource mode >> nth=1");
-  await app.waitUntil(() => JSON.parse(app.storage().looks ?? "{}").lowResource === true);
-  expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ lowResource: true, motion: "system", thumbnailQuality: "hqdefault" });
-});
-
-test("the Skins page sets the theme mode, a glass skin's glass and its background, and keeps them", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("text:Appearance");
-  await app.press("label:Skins");
-  await app.press("role:combobox[Theme mode]");
-  await app.waitFor("role:option[Dark during set hours]");
-  await app.press("role:option[Dark during set hours]");
-  await app.waitFor("text:Dark from 19:00 to 7:00");
-  await app.press("role:combobox[Dark hours · From]");
-  await app.waitFor("role:option[22:00]");
-  await app.press("role:option[22:00]");
-  await app.waitUntil(() => JSON.parse(app.storage().themeMode ?? "{}").darkStart === 22);
-  expect(JSON.parse(app.storage().themeMode ?? "{}")).toEqual({ mode: "hours", darkStart: 22, darkEnd: 7 });
-  await app.press("label:Bubble Gel");
-  await app.press("label:Skin background");
-  await app.press("role:combobox[Glass]");
-  await app.waitFor("role:option[50% solid]");
-  await app.press("role:option[50% solid]");
-  await app.waitUntil(() => JSON.parse(app.storage().looks ?? "{}").glassOpacity === 0.5);
-  expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ skinBackground: false, glassOpacity: 0.5 });
-  expect(app.texts()).toContain("Light and dark");
-  expect(app.texts()).toContain("Make your own");
-});
-
-test("the watch history says when each video was watched, deletes the ones ticked and shows the statistics", async () => {
-  const video = (id: string, title: string) => ({ id, title, channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" });
-  const now = Date.now();
-  const app = await open("./App.tsx", {
-    ...desktop,
     storage: {
-      history: JSON.stringify([
-        { video: video("aaaaaaaaaaa", "First seen"), at: now - 3 * 3_600_000 },
-        { video: video("bbbbbbbbbbb", "Second seen"), at: now - 2 * 86_400_000 },
-        { video: video("ccccccccccc", "Third seen"), at: now - 2 * 86_400_000 },
+      follows: JSON.stringify([
+        channel('UCaaaaaaaaaaaaaaaaaaaaaa', 'One'),
+        channel('UCbbbbbbbbbbbbbbbbbbbbbb', 'Two'),
       ]),
     },
   });
-  await app.press("role:tab[History]");
-  await app.waitFor("text:Watched 3 hours ago");
-  expect(app.shows("text:Watched 2 days ago >> nth=1")).toBe(true);
-  await app.press("label:Select");
-  await app.press("label:First seen");
-  await app.press("label:Third seen");
-  await app.waitFor("text:2 selected");
-  await app.press("label:Delete selected");
-  await app.waitFor("text:Watch statistics");
-  await app.waitUntil(() => JSON.parse(app.storage().history ?? "[]").length === 1);
-  expect(JSON.parse(app.storage().history ?? "[]")[0].video.title).toBe("Second seen");
-  await app.press("label:Watch statistics");
-  await app.waitFor("text:Most watched channels, last 30 days");
-  expect(app.texts()).toContain("Daily average");
+  await app.press('role:tab[Subscriptions]');
+  await app.waitFor('role:button[Two]');
+  await app.press('role:button[Two]');
+  await app.waitFor('text:New from Two');
+  await app.press('role:button[Show all]');
+  expect(app.shows('text:New from Two')).toBe(false);
+  await app.press('label:Show all 2');
+  await app.type('text:Search 2 followed channels', 'one');
+  expect(app.shows('label:Two >> nth=0') && app.count('label:Two') === 1).toBe(
+    true,
+  );
+  await app.press('label:One >> nth=0');
+  await app.waitFor('text:New from One');
 });
 
-test("the AI summary button opens a dialog that says to set up the AI interface first", async () => {
-  const video = { id: "bad", title: "Odd one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
-  const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]) } });
-  await app.press("role:tab[History]");
-  await app.press("text:Odd one");
-  await app.waitFor("label:AI summary");
-  await app.press("label:AI summary");
-  await app.waitFor("text:Set up AI service");
-  expect(app.texts().some((t) => t.startsWith("AI summary uses the AI interface under Settings"))).toBe(true);
-  await app.press("label:Close");
-  expect(app.shows("text:Set up AI service")).toBe(false);
+test('a new playlist is made, opened and deleted', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Playlist]');
+  await app.waitFor('text:Favorites');
+  expect(app.shows('text:Watch later')).toBe(true);
+  await app.clear('label:New playlist');
+  await app.type('label:New playlist', 'Cooking');
+  await app.press('role:button[New]');
+  await app.waitFor('text:Cooking');
+  await app.press('role:button[Cooking, 0 videos]');
+  await app.waitFor('text:This playlist is empty');
+  app.onDialog(() => 'Delete');
+  await app.press('role:button[Delete playlist]');
+  await app.waitFor('text:Favorites');
+  expect(app.shows('text:Cooking')).toBe(false);
 });
 
-test("the download dialog offers the simple choices when the formats cannot be read", async () => {
-  const video = { id: "bad", title: "Odd one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
-  const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]) } });
-  await app.press("role:tab[History]");
-  await app.waitFor("text:Odd one");
-  await app.rightClick("text:Odd one");
-  await app.press("text:Downloads >> nth=1");
-  await app.waitFor("text:You can download with the simple options instead.");
-  for (const label of ["Best quality", "1080p", "720p", "Audio only (m4a)"]) expect(app.shows(`label:${label}`)).toBe(true);
-  await app.press("label:Cancel");
-  expect(app.shows("text:Download video")).toBe(false);
-  await app.rightClick("text:Odd one");
-  await app.press("text:Downloads >> nth=1");
-  await app.press("label:Download subtitles");
+test('downloads show where files go and say when there are none', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Downloads]');
+  await app.waitFor('text:Open folder');
+  expect(app.shows('text:No downloads yet')).toBe(true);
+});
+
+test('explore offers the zones of videos and of live streams', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.waitFor('role:button[Education]');
+  expect(app.shows('role:button[Popular]')).toBe(true);
+  expect(app.shows('role:button[This week]')).toBe(true);
+  await app.press('role:button[Live]');
+  await app.waitFor('role:button[Gaming live streams]');
+  expect(app.shows('role:button[This week]')).toBe(false);
+});
+
+test("a wide explore page lists the zones down the left and keeps the user's own", async () => {
+  const app = await open('./App.tsx', {...desktop, width: 1500, height: 900});
+  await app.press('role:tab[Explore]');
+  await app.waitFor('role:button[Education]');
+  expect(app.shows('label:Scroll left')).toBe(false);
+  await app.press('role:button[Religion & faith]');
+  await app.waitFor('role:button[Culture & art]');
+  await app.press('role:button[Add] >> nth=1');
+  await app.type('label:Name', 'Gregorian chant');
+  await app.press('role:button[Add] >> nth=0');
+  await app.waitFor('role:button[Gregorian chant]');
+  const kept = JSON.parse(app.storage().exploreZones ?? '{}');
+  expect(kept.custom).toEqual([
+    {label: 'Gregorian chant', query: 'Gregorian chant', section: 'faith'},
+  ]);
+  await app.press('role:button[Videos]');
+  await app.press('label:Manage');
+  await app.press('label:Hide: Gaming');
+  await app.press('role:button[Save]');
+  expect(app.shows('role:button[Gaming]')).toBe(false);
+  expect(JSON.parse(app.storage().exploreZones ?? '{}').hidden.popular).toEqual(
+    ['Gaming'],
+  );
+});
+
+test('a narrow explore page shows the zones in a strip and All lays them out', async () => {
+  const app = await open('./App.tsx', {...desktop, width: 900});
+  await app.press('role:tab[Explore]');
+  await app.waitFor('label:Scroll right');
+  await app.press('label:All');
+  await app.waitFor('text:All categories');
+  await app.press('label:Science >> nth=0');
+  await app.waitFor('role:button[Universe]');
+});
+
+test('wander picks a video from the built-in collections, then one more', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  await app.waitFor('role:tab[Time capsule]');
+  expect(
+    app.shows('text:Wander · one video at a time from collections people made'),
+  ).toBe(true);
+  await app.press('role:button[Take me somewhere]');
+  await app.waitFor('role:button[Meet another]');
+  expect(app.shows('role:button[Play]')).toBe(true);
+  expect(app.texts().some(t => t.startsWith('From the collection'))).toBe(true);
+  await app.press('role:button[Meet another]');
+  await app.waitFor('role:button[Meet another]', {state: 'gone'});
+  expect(app.shows('role:button[Play]')).toBe(true);
+  await app.press('role:tab[World radio]');
+  await app.press('role:button[Switch on the radio]');
+  await app.waitFor('role:button[Turn the dial]');
+  await app.press('role:tab[Today]');
+  await app.waitFor('text:A poem');
+  expect(app.shows('text:Something worth knowing')).toBe(true);
+  await app.press('role:tab[Drift bottles]');
+  await app.press('role:button[Take me somewhere]');
+  await app.waitFor('text:Nothing matches these choices');
+});
+
+test('search filters narrow and order the results', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.type('label:Search YouTube', 'chant');
+  await app.submit('label:Search YouTube');
+  await app.waitFor('role:button[Live]');
+  expect(app.shows('role:combobox[Sort]')).toBe(true);
+  expect(app.shows('role:combobox[Duration]')).toBe(true);
+});
+
+test('the search box offers recent searches, picks one and deletes one', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      searches: JSON.stringify(['gregorian chant', 'byzantine liturgy']),
+    },
+  });
+  await app.type('label:Search YouTube', 'greg');
+  await app.waitFor('label:gregorian chant');
+  expect(app.shows('label:byzantine liturgy')).toBe(false);
+  await app.press('label:gregorian chant');
+  expect(app.value('label:Search YouTube')).toBe('gregorian chant');
+  await app.clear('label:Search YouTube');
+  await app.type('label:Search YouTube', 'byz');
+  await app.press('label:Delete this entry');
+  await app.waitUntil(
+    () => app.storage().searches === JSON.stringify(['gregorian chant']),
+  );
+});
+
+test("the skin's title bar and menu bar open pages, and the settings hide them", async () => {
+  const app = await open('./App.tsx', desktop);
+  for (const name of ['Minimize', 'Maximize', 'Close'])
+    expect(app.shows(`role:button[${name}]`)).toBe(true);
+  await app.press('text:File');
+  await app.press('label:History');
+  await app.waitFor('text:History >> nth=0');
+  await app.press('text:Help');
+  await app.press('text:About Lumtub');
+  await app.waitFor('text:About >> nth=0');
+  await app.press('text:Appearance');
+  await app.press('label:Hide the menu bar');
+  expect(app.shows('text:View')).toBe(false);
+  await app.press('label:Show the menu bar');
+  await app.waitFor('text:View');
+  await app.press('label:Use the system title bar');
+  await app.waitUntil(() => !app.shows('label:Show the menu bar'));
+  expect(app.shows('role:button[Close]')).toBe(false);
+  expect(JSON.parse(app.storage().looks ?? '{}')).toMatchObject({
+    systemTitleBar: true,
+    hideMenuBar: true,
+  });
+});
+
+test('the desktop shows through the window when asked, and the choice is kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('text:Appearance');
+  await app.press('label:See the desktop through the window');
+  await app.press('label:Skins');
+  // Windows blurs what is behind; a headless Linux desktop cannot.
+  const notes = [
+    'This desktop cannot blur what is behind; the window is only see-through.',
+    'The desktop shows through the window.',
+  ];
+  await app.waitUntil(() => notes.some(n => app.shows(`text:${n}`)));
+  await app.press('role:combobox[Where it is see-through]');
+  await app.press('role:option[Whole window]');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().glass ?? '{}').whole === true,
+  );
+  expect(JSON.parse(app.storage().glass ?? '{}')).toMatchObject({
+    on: true,
+    whole: true,
+    blur: true,
+  });
+});
+
+test('low resource mode asks for the smallest thumbnails and takes over the animations', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('text:Appearance');
+  await app.press('label:Low resource mode');
+  await app.waitFor('text:Set by Low resource mode >> nth=1');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().looks ?? '{}').lowResource === true,
+  );
+  expect(JSON.parse(app.storage().looks ?? '{}')).toMatchObject({
+    lowResource: true,
+    motion: 'system',
+    thumbnailQuality: 'hqdefault',
+  });
+});
+
+test("the Skins page sets the theme mode, a glass skin's glass and its background, and keeps them", async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('text:Appearance');
+  await app.press('label:Skins');
+  await app.press('role:combobox[Theme mode]');
+  await app.waitFor('role:option[Dark during set hours]');
+  await app.press('role:option[Dark during set hours]');
+  await app.waitFor('text:Dark from 19:00 to 7:00');
+  await app.press('role:combobox[Dark hours · From]');
+  await app.waitFor('role:option[22:00]');
+  await app.press('role:option[22:00]');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().themeMode ?? '{}').darkStart === 22,
+  );
+  expect(JSON.parse(app.storage().themeMode ?? '{}')).toEqual({
+    mode: 'hours',
+    darkStart: 22,
+    darkEnd: 7,
+  });
+  await app.press('label:Bubble Gel');
+  await app.press('label:Skin background');
+  await app.press('role:combobox[Glass]');
+  await app.waitFor('role:option[50% solid]');
+  await app.press('role:option[50% solid]');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().looks ?? '{}').glassOpacity === 0.5,
+  );
+  expect(JSON.parse(app.storage().looks ?? '{}')).toMatchObject({
+    skinBackground: false,
+    glassOpacity: 0.5,
+  });
+  expect(app.texts()).toContain('Light and dark');
+  expect(app.texts()).toContain('Make your own');
+});
+
+test('the watch history says when each video was watched, deletes the ones ticked and shows the statistics', async () => {
+  const video = (id: string, title: string) => ({
+    id,
+    title,
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  });
+  const now = Date.now();
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([
+        {video: video('aaaaaaaaaaa', 'First seen'), at: now - 3 * 3_600_000},
+        {video: video('bbbbbbbbbbb', 'Second seen'), at: now - 2 * 86_400_000},
+        {video: video('ccccccccccc', 'Third seen'), at: now - 2 * 86_400_000},
+      ]),
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Watched 3 hours ago');
+  expect(app.shows('text:Watched 2 days ago >> nth=1')).toBe(true);
+  await app.press('label:Select');
+  await app.press('label:First seen');
+  await app.press('label:Third seen');
+  await app.waitFor('text:2 selected');
+  await app.press('label:Delete selected');
+  await app.waitFor('text:Watch statistics');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().history ?? '[]').length === 1,
+  );
+  expect(JSON.parse(app.storage().history ?? '[]')[0].video.title).toBe(
+    'Second seen',
+  );
+  await app.press('label:Watch statistics');
+  await app.waitFor('text:Most watched channels, last 30 days');
+  expect(app.texts()).toContain('Daily average');
+});
+
+test('the AI summary button opens a dialog that says to set up the AI interface first', async () => {
+  const video = {
+    id: 'bad',
+    title: 'Odd one',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Odd one');
+  await app.waitFor('label:AI summary');
+  await app.press('label:AI summary');
+  await app.waitFor('text:Set up AI service');
+  expect(
+    app
+      .texts()
+      .some(t =>
+        t.startsWith('AI summary uses the AI interface under Settings'),
+      ),
+  ).toBe(true);
+  await app.press('label:Close');
+  expect(app.shows('text:Set up AI service')).toBe(false);
+});
+
+test('the download dialog offers the simple choices when the formats cannot be read', async () => {
+  const video = {
+    id: 'bad',
+    title: 'Odd one',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Odd one');
+  await app.rightClick('text:Odd one');
+  await app.press('text:Downloads >> nth=1');
+  await app.waitFor('text:You can download with the simple options instead.');
+  for (const label of ['Best quality', '1080p', '720p', 'Audio only (m4a)'])
+    expect(app.shows(`label:${label}`)).toBe(true);
+  await app.press('label:Cancel');
+  expect(app.shows('text:Download video')).toBe(false);
+  await app.rightClick('text:Odd one');
+  await app.press('text:Downloads >> nth=1');
+  await app.press('label:Download subtitles');
   await app.waitFor("text:Couldn't read the subtitle list");
-  expect(app.shows("text:Download video")).toBe(false);
-  await app.rightClick("text:Odd one");
-  await app.press("text:Downloads >> nth=1");
-  await app.press("label:Download cover");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Could not save: ")));
+  expect(app.shows('text:Download video')).toBe(false);
+  await app.rightClick('text:Odd one');
+  await app.press('text:Downloads >> nth=1');
+  await app.press('label:Download cover');
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Could not save: ')),
+  );
 });
 
-test("the list styles show history as rows, text only without pictures", async () => {
-  const video = { id: "abcdefghijk", title: "Row one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
-  const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]), looks: JSON.stringify({ layout: "text" }) } });
-  await app.press("role:tab[History]");
-  await app.waitFor("text:Row one");
-  expect(app.shows("text:Channel · 10:00")).toBe(true);
-  await app.press("label:Delete from history");
-  await app.waitUntil(() => !app.shows("text:Row one"));
+test('the list styles show history as rows, text only without pictures', async () => {
+  const video = {
+    id: 'abcdefghijk',
+    title: 'Row one',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([{video, at: Date.now()}]),
+      looks: JSON.stringify({layout: 'text'}),
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Row one');
+  expect(app.shows('text:Channel · 10:00')).toBe(true);
+  await app.press('label:Delete from history');
+  await app.waitUntil(() => !app.shows('text:Row one'));
 });
 
-test("with Minimize to tray on close the close button hides the window instead", async () => {
-  const app = await open("./App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ closeToTray: true }) } });
-  await app.waitFor("role:tab[History]");
-  await app.window("main").pressClose();
-  const state = app.window("main").state();
+test('with Minimize to tray on close the close button hides the window instead', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {preferences: JSON.stringify({closeToTray: true})},
+  });
+  await app.waitFor('role:tab[History]');
+  await app.window('main').pressClose();
+  const state = app.window('main').state();
   expect(state).not.toBe(null);
   expect(state?.visible).toBe(false);
 });
 
-test("a narrow window has the bottom bar, its Library tab switching between the library pages", async () => {
-  const app = await open("./App.tsx", { ...desktop, width: 640 });
-  await app.waitFor("role:tab[Library]");
-  expect(app.shows("role:tab[History]")).toBe(false);
-  await app.press("role:tab[Library]");
-  await app.waitFor("text:No watch history yet");
-  await app.press("label:Downloads");
-  await app.waitUntil(() => !app.shows("text:No watch history yet"));
-  await app.press("role:tab[Home]");
-  await app.press("role:tab[Library]");
-  await app.waitUntil(() => app.shows("label:Downloads") && !app.shows("text:No watch history yet"));
+test('a narrow window has the bottom bar, its Library tab switching between the library pages', async () => {
+  const app = await open('./App.tsx', {...desktop, width: 640});
+  await app.waitFor('role:tab[Library]');
+  expect(app.shows('role:tab[History]')).toBe(false);
+  await app.press('role:tab[Library]');
+  await app.waitFor('text:No watch history yet');
+  await app.press('label:Downloads');
+  await app.waitUntil(() => !app.shows('text:No watch history yet'));
+  await app.press('role:tab[Home]');
+  await app.press('role:tab[Library]');
+  await app.waitUntil(
+    () =>
+      app.shows('label:Downloads') && !app.shows('text:No watch history yet'),
+  );
 });
 
-test("Always use sidebar keeps the rail on a narrow window", async () => {
-  const app = await open("./App.tsx", { ...desktop, width: 640, storage: { looks: JSON.stringify({ navigation: "rail" }) } });
-  await app.waitFor("role:tab[History]");
-  expect(app.shows("role:tab[Library]")).toBe(false);
-});
-
-test("volume balance and dubbed audio are kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Sound]");
-  await app.press("role:combobox[Volume balance]");
-  await app.press("role:option[50%]");
-  await app.waitFor("text:50% · Evens out loudness between videos and within one; 0% turns it off");
-  await app.press("role:combobox[Dubbed audio]");
-  await app.press("role:option[Dub in my language, if any]");
-  await app.waitFor("text:Current: Dub in my language, if any");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.volumeBalance).toBe(50);
-  expect(kept.dubbedAudio).toBe("myLanguage");
-});
-
-test("the advanced libmpv options show what mpv gets, and restoring the player defaults puts them back", async () => {
-  const app = await open("./App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ hwdec: "no", deband: true, volumeBalance: 30, closeToTray: true }) } });
-  await app.press("label:Settings");
-  await app.press("role:tab[Picture]");
-  await app.press("label:Advanced libmpv options");
-  await app.waitFor("text:Hardware decoding method · takes effect Next segment");
-  expect(app.shows("text:vd-lavc-dr")).toBe(true);
-  await app.press("label:Restore all player defaults");
-  await app.waitUntil(() => {
-    const kept = JSON.parse(app.storage().preferences ?? "{}");
-    return kept.hwdec === "auto-safe" && kept.deband === false && kept.volumeBalance === 0;
+test('Always use sidebar keeps the rail on a narrow window', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    width: 640,
+    storage: {looks: JSON.stringify({navigation: 'rail'})},
   });
-  expect(JSON.parse(app.storage().preferences ?? "{}").closeToTray).toBe(true);
+  await app.waitFor('role:tab[History]');
+  expect(app.shows('role:tab[Library]')).toBe(false);
 });
 
-test("the mouse choices are kept and the shortcuts help lists the keys", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Controls & shortcuts]");
-  await app.press("role:combobox[Middle click on the video]");
-  await app.press("role:option[Mute or unmute]");
-  await app.press("role:combobox[Thin progress line]");
-  await app.press("role:option[Never]");
-  await app.press("role:switch[Show the \"Most replayed\" curve above the progress bar]");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.middleClick).toBe("mute");
-  expect(kept.progressLine).toBe("never");
+test('volume balance and dubbed audio are kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Sound]');
+  await app.press('role:combobox[Volume balance]');
+  await app.press('role:option[50%]');
+  await app.waitFor(
+    'text:50% · Evens out loudness between videos and within one; 0% turns it off',
+  );
+  await app.press('role:combobox[Dubbed audio]');
+  await app.press('role:option[Dub in my language, if any]');
+  await app.waitFor('text:Current: Dub in my language, if any');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.volumeBalance).toBe(50);
+  expect(kept.dubbedAudio).toBe('myLanguage');
+});
+
+test('the advanced libmpv options show what mpv gets, and restoring the player defaults puts them back', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      preferences: JSON.stringify({
+        hwdec: 'no',
+        deband: true,
+        volumeBalance: 30,
+        closeToTray: true,
+      }),
+    },
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[Picture]');
+  await app.press('label:Advanced libmpv options');
+  await app.waitFor(
+    'text:Hardware decoding method · takes effect Next segment',
+  );
+  expect(app.shows('text:vd-lavc-dr')).toBe(true);
+  await app.press('label:Restore all player defaults');
+  await app.waitUntil(() => {
+    const kept = JSON.parse(app.storage().preferences ?? '{}');
+    return (
+      kept.hwdec === 'auto-safe' &&
+      kept.deband === false &&
+      kept.volumeBalance === 0
+    );
+  });
+  expect(JSON.parse(app.storage().preferences ?? '{}').closeToTray).toBe(true);
+});
+
+test('the mouse choices are kept and the shortcuts help lists the keys', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Controls & shortcuts]');
+  await app.press('role:combobox[Middle click on the video]');
+  await app.press('role:option[Mute or unmute]');
+  await app.press('role:combobox[Thin progress line]');
+  await app.press('role:option[Never]');
+  await app.press(
+    'role:switch[Show the "Most replayed" curve above the progress bar]',
+  );
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.middleClick).toBe('mute');
+  expect(kept.progressLine).toBe('never');
   expect(kept.showHeatmap).toBe(false);
-  let shown = "";
-  app.onDialog((dialog) => ((shown = dialog.message ?? ""), "OK"));
-  await app.press("label:Keyboard shortcuts help");
-  await app.waitUntil(() => shown.includes(": Play or pause") && shown.includes("M: Mute"));
+  let shown = '';
+  app.onDialog(dialog => ((shown = dialog.message ?? ''), 'OK'));
+  await app.press('label:Keyboard shortcuts help');
+  await app.waitUntil(
+    () => shown.includes(': Play or pause') && shown.includes('M: Mute'),
+  );
 });
 
-test("a named Piped server is asked for when none is kept, and the fallback switch is kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Network]");
-  await app.press("role:combobox[Playback source]");
-  await app.press("role:option[Piped · Specific server]");
-  await app.waitFor("text:Pick the fastest server automatically");
-  await app.type("label:Enter address manually…", "http://example.org");
-  await app.waitFor("text:Enter the Piped API address (https://…)");
-  await app.clear("label:Enter address manually…");
-  await app.type("label:Enter address manually…", "pipedapi.example.org/");
-  await app.waitFor("text:Will use https://pipedapi.example.org");
-  await app.press("role:button[Save]");
-  await app.waitFor("text:Current: https://pipedapi.example.org");
-  await app.press("label:Fall back to Piped or Invidious when YouTube refuses");
-  await app.waitUntil(() => JSON.parse(app.storage().preferences ?? "{}").relayFallback === false);
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.playbackSourceV2).toBe("pipedCustom");
-  expect(kept.pipedServer).toBe("https://pipedapi.example.org");
+test('a named Piped server is asked for when none is kept, and the fallback switch is kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Network]');
+  await app.press('role:combobox[Playback source]');
+  await app.press('role:option[Piped · Specific server]');
+  await app.waitFor('text:Pick the fastest server automatically');
+  await app.type('label:Enter address manually…', 'http://example.org');
+  await app.waitFor('text:Enter the Piped API address (https://…)');
+  await app.clear('label:Enter address manually…');
+  await app.type('label:Enter address manually…', 'pipedapi.example.org/');
+  await app.waitFor('text:Will use https://pipedapi.example.org');
+  await app.press('role:button[Save]');
+  await app.waitFor('text:Current: https://pipedapi.example.org');
+  await app.press('label:Fall back to Piped or Invidious when YouTube refuses');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().preferences ?? '{}').relayFallback === false,
+  );
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.playbackSourceV2).toBe('pipedCustom');
+  expect(kept.pipedServer).toBe('https://pipedapi.example.org');
 });
 
-test("the network check starts when opened", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Network]");
-  await app.press("label:Network check");
-  await app.waitFor("text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.");
-  await app.waitFor("label:Checking…");
+test('the network check starts when opened', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Network]');
+  await app.press('label:Network check');
+  await app.waitFor(
+    'text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.',
+  );
+  await app.waitFor('label:Checking…');
 });
 
 test("For you's source, refresh and Shorts are kept, and Not interested can be cleared", async () => {
-  const app = await open("./App.tsx", { ...desktop, storage: { notInterested: JSON.stringify({ videos: ["a", "b"], channels: ["c"] }) } });
-  await app.press("label:Settings");
-  await app.press("role:tab[Home & recommendations]");
-  await app.press("role:combobox[Shorts in For You]");
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      notInterested: JSON.stringify({videos: ['a', 'b'], channels: ['c']}),
+    },
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[Home & recommendations]');
+  await app.press('role:combobox[Shorts in For You]');
   await app.press("role:option[Don't recommend]");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Now: Don't recommend. Shorts")));
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith("Now: Don't recommend. Shorts")),
+  );
   await app.press('label:Auto-refresh "For you"');
-  await app.press("role:combobox[Source of For you]");
-  await app.press("role:option[Lumtub only]");
-  await app.waitFor("text:2 videos");
-  app.onDialog(() => "Clear");
+  await app.press('role:combobox[Source of For you]');
+  await app.press('role:option[Lumtub only]');
+  await app.waitFor('text:2 videos');
+  app.onDialog(() => 'Clear');
   await app.press('label:Clear "Not interested" list');
-  await app.waitFor("text:0 videos");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.feedShorts, kept.homeAutoRefresh, kept.feedSource]).toEqual(["drop", false, "local"]);
-  expect(JSON.parse(app.storage().notInterested ?? "{}").videos).toEqual([]);
+  await app.waitFor('text:0 videos');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.feedShorts, kept.homeAutoRefresh, kept.feedSource]).toEqual([
+    'drop',
+    false,
+    'local',
+  ]);
+  expect(JSON.parse(app.storage().notInterested ?? '{}').videos).toEqual([]);
 });
 
 test("the religious groups' lists tick on and off, entries one by one, and members-only is kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Filters & blocking]");
-  await app.press("label:Block controversial religious groups");
-  await app.waitFor("text:Groups to block");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("On, ") && t.includes("groups blocked")));
-  await app.press("label:Hide members-only videos");
-  await app.waitUntil(() => JSON.parse(app.storage().filters ?? "{}").hideMembersOnly === true);
-  const before = JSON.parse(app.storage().filters ?? "{}");
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Filters & blocking]');
+  await app.press('label:Block controversial religious groups');
+  await app.waitFor('text:Groups to block');
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('On, ') && t.includes('groups blocked')),
+  );
+  await app.press('label:Hide members-only videos');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().filters ?? '{}').hideMembersOnly === true,
+  );
+  const before = JSON.parse(app.storage().filters ?? '{}');
   expect(before.blockGroups).toBe(true);
-  await app.press("role:checkbox[Church of Almighty God]");
-  await app.waitUntil(() => (JSON.parse(app.storage().filters ?? "{}").allowedGroups ?? []).length === 1);
+  await app.press('role:checkbox[Church of Almighty God]');
+  await app.waitUntil(
+    () =>
+      (JSON.parse(app.storage().filters ?? '{}').allowedGroups ?? []).length ===
+      1,
+  );
 });
 
-test("the AI filter is a choice kept with the preferences", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Filters & blocking]");
-  await app.waitFor("text:Hide AI-generated videos");
+test('the AI filter is a choice kept with the preferences', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Filters & blocking]');
+  await app.waitFor('text:Hide AI-generated videos');
 });
 
-test("privacy lists the servers, switches them and clears the chosen local data", async () => {
-  const app = await open("./App.tsx", { ...desktop, storage: { notInterested: JSON.stringify({ videos: ["abcdefghijk"], channels: [] }) } });
-  await app.press("label:Settings");
-  await app.press("role:tab[Privacy settings]");
-  await app.press("label:Connected servers");
-  await app.waitFor("text:Can be turned off");
-  await app.press("label:SponsorBlock");
-  await app.waitUntil(() => JSON.parse(app.storage().preferences ?? "{}").sponsorBlock === true);
-  await app.press("label:Clear local data");
-  await app.press("role:checkbox[Playback progress]");
-  await app.press("label:Clear local data >> label:Clear");
-  await app.waitUntil(() => JSON.parse(app.storage().notInterested ?? "{}").videos?.length === 0);
+test('privacy lists the servers, switches them and clears the chosen local data', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      notInterested: JSON.stringify({videos: ['abcdefghijk'], channels: []}),
+    },
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[Privacy settings]');
+  await app.press('label:Connected servers');
+  await app.waitFor('text:Can be turned off');
+  await app.press('label:SponsorBlock');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().preferences ?? '{}').sponsorBlock === true,
+  );
+  await app.press('label:Clear local data');
+  await app.press('role:checkbox[Playback progress]');
+  await app.press('label:Clear local data >> label:Clear');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().notInterested ?? '{}').videos?.length === 0,
+  );
 });
 
-test("storage shows the cache, the folders and resets nothing until confirmed", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Storage & updates]");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Using ")));
-  await app.waitFor("text:Data location");
-  await app.press("label:Components & data packs");
-  await app.waitFor("text:Check for updates now");
-  app.onDialog(() => "Cancel");
-  await app.press("label:Reset all settings");
+test('storage shows the cache, the folders and resets nothing until confirmed', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Storage & updates]');
+  await app.waitUntil(() => app.texts().some(t => t.startsWith('Using ')));
+  await app.waitFor('text:Data location');
+  await app.press('label:Components & data packs');
+  await app.waitFor('text:Check for updates now');
+  app.onDialog(() => 'Cancel');
+  await app.press('label:Reset all settings');
 });
 
-test("a settings backup is merged in: followed channels added, settings taken", async () => {
-  const mine = [{ id: "UCaaaaaaaaaaaaaaaaaaaaaa", name: "Mine", handle: "", avatar: "", subscribers: "" }];
-  const theirs = [{ id: "UCbbbbbbbbbbbbbbbbbbbbbb", name: "Theirs", handle: "", avatar: "", subscribers: "" }];
-  const app = await open("./App.tsx", { ...desktop, storage: { follows: JSON.stringify(mine) } });
-  const backup = { app: "Lumtub", storage: { follows: JSON.stringify(theirs), preferences: JSON.stringify({ sponsorBlock: true }) } };
-  app.onPick(() => [{ name: "Lumtub_backup.json", data: new TextEncoder().encode(JSON.stringify(backup)) }]);
-  await app.press("label:Settings");
-  await app.press("role:tab[Storage & updates]");
-  await app.press("label:Import");
-  await app.waitUntil(() => (JSON.parse(app.storage().follows ?? "[]") as unknown[]).length === 2);
-  expect(JSON.parse(app.storage().preferences ?? "{}").sponsorBlock).toBe(true);
+test('a settings backup is merged in: followed channels added, settings taken', async () => {
+  const mine = [
+    {
+      id: 'UCaaaaaaaaaaaaaaaaaaaaaa',
+      name: 'Mine',
+      handle: '',
+      avatar: '',
+      subscribers: '',
+    },
+  ];
+  const theirs = [
+    {
+      id: 'UCbbbbbbbbbbbbbbbbbbbbbb',
+      name: 'Theirs',
+      handle: '',
+      avatar: '',
+      subscribers: '',
+    },
+  ];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {follows: JSON.stringify(mine)},
+  });
+  const backup = {
+    app: 'Lumtub',
+    storage: {
+      follows: JSON.stringify(theirs),
+      preferences: JSON.stringify({sponsorBlock: true}),
+    },
+  };
+  app.onPick(() => [
+    {
+      name: 'Lumtub_backup.json',
+      data: new TextEncoder().encode(JSON.stringify(backup)),
+    },
+  ]);
+  await app.press('label:Settings');
+  await app.press('role:tab[Storage & updates]');
+  await app.press('label:Import');
+  await app.waitUntil(
+    () => (JSON.parse(app.storage().follows ?? '[]') as unknown[]).length === 2,
+  );
+  expect(JSON.parse(app.storage().preferences ?? '{}').sponsorBlock).toBe(true);
 });
 
-test("reading subtitles aloud and audio description are kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Subtitles & translation]");
-  await app.press("role:switch[Read subtitles aloud]");
-  await app.press("role:switch[Audio description]");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
+test('reading subtitles aloud and audio description are kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:switch[Read subtitles aloud]');
+  await app.press('role:switch[Audio description]');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect([kept.speakSubtitles, kept.audioDescription]).toEqual([true, true]);
 });
 
-test("the learning settings are kept, the pack offers its trial and a wrong license code is refused", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Learning] >> nth=1");
-  await app.press("role:switch[Pause after each line]");
-  await app.press("role:switch[Show pinyin and kana above subtitles]");
-  await app.press("role:switch[Show pinyin and kana above subtitles]");
-  expect(JSON.parse(app.storage().preferences ?? "{}").pauseEachLine).toBe(true);
-  await app.press("role:switch[Pause after each line]");
-  await app.press("label:Learning pack");
-  await app.waitFor("text:Download the languages you watch; then everything works offline");
-  await app.press("label:Have a license code? Enter it");
-  await app.type("label:Enter license code >> label:License", "LT1.not-a-code");
-  await app.press("label:OK");
-  await app.waitFor("text:This license code is not valid. Copy the whole code and try again.");
-  await app.press("label:Cancel");
-  await app.waitUntil(() => !app.texts().includes("Enter license code"));
-  await app.press("label:Close");
-  await app.waitUntil(() => !app.texts().includes("Dictionaries"));
-  await app.press("role:switch[Learning mode]");
-  expect(app.texts()).not.toContain("Pause while the mouse is on a subtitle line");
-  await app.press("role:switch[Learning mode]");
-  expect(JSON.parse(app.storage().preferences ?? "{}").learningMode).toBe(true);
+test('the learning settings are kept, the pack offers its trial and a wrong license code is refused', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Learning] >> nth=1');
+  await app.press('role:switch[Pause after each line]');
+  await app.press('role:switch[Show pinyin and kana above subtitles]');
+  await app.press('role:switch[Show pinyin and kana above subtitles]');
+  expect(JSON.parse(app.storage().preferences ?? '{}').pauseEachLine).toBe(
+    true,
+  );
+  await app.press('role:switch[Pause after each line]');
+  await app.press('label:Learning pack');
+  await app.waitFor(
+    'text:Download the languages you watch; then everything works offline',
+  );
+  await app.press('label:Have a license code? Enter it');
+  await app.type('label:Enter license code >> label:License', 'LT1.not-a-code');
+  await app.press('label:OK');
+  await app.waitFor(
+    'text:This license code is not valid. Copy the whole code and try again.',
+  );
+  await app.press('label:Cancel');
+  await app.waitUntil(() => !app.texts().includes('Enter license code'));
+  await app.press('label:Close');
+  await app.waitUntil(() => !app.texts().includes('Dictionaries'));
+  await app.press('role:switch[Learning mode]');
+  expect(app.texts()).not.toContain(
+    'Pause while the mouse is on a subtitle line',
+  );
+  await app.press('role:switch[Learning mode]');
+  expect(JSON.parse(app.storage().preferences ?? '{}').learningMode).toBe(true);
 });
 
-test("the Learning page leads with the level invitation, keeps skipping it and goes to the vocabulary book", async () => {
+test('the Learning page leads with the level invitation, keeps skipping it and goes to the vocabulary book', async () => {
   forgetLevels();
-  expect(WordCards.add("en", `overview${Date.now()}`, "", "a short account", "An overview of the day.", "", "", "", 0)).toBe(true);
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Learning]");
-  expect(app.accessibility("role:tab[Learning]")?.selected).toBe(true);
-  await app.waitFor("text:What do you want to hear today?");
-  for (const text of ["Find videos that suit you", "Start the test · 2 min", "Skip for now", "My learning", "Suits me", "Graded listening", "Native videos", "Lessons"]) {
+  expect(
+    WordCards.add(
+      'en',
+      `overview${Date.now()}`,
+      '',
+      'a short account',
+      'An overview of the day.',
+      '',
+      '',
+      '',
+      0,
+    ),
+  ).toBe(true);
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Learning]');
+  expect(app.accessibility('role:tab[Learning]')?.selected).toBe(true);
+  await app.waitFor('text:What do you want to hear today?');
+  for (const text of [
+    'Find videos that suit you',
+    'Start the test · 2 min',
+    'Skip for now',
+    'My learning',
+    'Suits me',
+    'Graded listening',
+    'Native videos',
+    'Lessons',
+  ]) {
     expect(app.texts()).toContain(text);
   }
-  await app.press("label:Skip for now");
-  await app.waitUntil(() => !app.texts().includes("Find videos that suit you"));
-  expect(JSON.parse(app.storage()["learning.picks"] ?? "{}").asked.length).toBe(1);
-  await app.press("label:Learning language");
-  expect(app.texts()).toContain("Start the test");
-  await app.keyboard.press("escape");
-  await app.press("label:Vocabulary book");
-  await app.waitFor("text:Word states");
-  for (const text of ["Today's review", "Study activity", "Where your words come from", "All words"]) {
+  await app.press('label:Skip for now');
+  await app.waitUntil(() => !app.texts().includes('Find videos that suit you'));
+  expect(JSON.parse(app.storage()['learning.picks'] ?? '{}').asked.length).toBe(
+    1,
+  );
+  await app.press('label:Learning language');
+  expect(app.texts()).toContain('Start the test');
+  await app.keyboard.press('escape');
+  await app.press('label:Vocabulary book');
+  await app.waitFor('text:Word states');
+  for (const text of [
+    "Today's review",
+    'Study activity',
+    'Where your words come from',
+    'All words',
+  ]) {
     expect(app.texts()).toContain(text);
   }
-  await app.press("label:Six months");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Past six months")));
-  await app.press("label:Back");
-  await app.waitFor("text:My learning");
+  await app.press('label:Six months');
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Past six months')),
+  );
+  await app.press('label:Back');
+  await app.waitFor('text:My learning');
 });
 
-test("the Learning page sells the pack, asks for the order to unlock it and gives the vocabulary book out", async () => {
+test('the Learning page sells the pack, asks for the order to unlock it and gives the vocabulary book out', async () => {
   forgetLevels();
-  expect(WordCards.add("en", `export${Date.now()}`, "", "a short account", "An export of the day.", "", "", "", 0)).toBe(true);
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Learning]");
-  await app.waitFor("text:Everything in the pack");
-  for (const text of ["Learn languages from the videos you love", "Paid once, no subscription", "Tap any word in a subtitle", "Orders and refunds", "I bought it: unlock"]) {
+  expect(
+    WordCards.add(
+      'en',
+      `export${Date.now()}`,
+      '',
+      'a short account',
+      'An export of the day.',
+      '',
+      '',
+      '',
+      0,
+    ),
+  ).toBe(true);
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Learning]');
+  await app.waitFor('text:Everything in the pack');
+  for (const text of [
+    'Learn languages from the videos you love',
+    'Paid once, no subscription',
+    'Tap any word in a subtitle',
+    'Orders and refunds',
+    'I bought it: unlock',
+  ]) {
     expect(app.texts()).toContain(text);
   }
-  await app.press("label:Orders and refunds");
-  await app.waitUntil(() => app.texts().some((t) => t.includes("Orders, refunds and questions: 7poad30n5@mozmail.com")));
-  await app.press("role:dialog[Orders and refunds] >> label:Close");
-  await app.press("label:I bought it: unlock");
-  await app.waitFor("text:Unlock your purchase");
-  await app.type("label:Unlock your purchase >> label:Ko-fi transaction ID", "order-1");
-  await app.type("label:Unlock your purchase >> label:Email you paid with on Ko-fi", "a@example.com");
-  expect(app.accessibility("label:Unlock")?.disabled).toBe(true);
-  await app.press("role:checkbox");
-  await app.press("label:Unlock");
-  await app.waitFor("text:Could not reach the license server. Check your connection, or ask for your code by message.");
-  await app.press("label:Cancel");
-  await app.press("label:Vocabulary book");
-  await app.waitFor("text:Word states");
-  await app.press("label:CSV");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Vocabulary exported")));
-  expect(LearningLog.entries()[0]?.kind).toBe("csv");
+  await app.press('label:Orders and refunds');
+  await app.waitUntil(() =>
+    app
+      .texts()
+      .some(t =>
+        t.includes('Orders, refunds and questions: 7poad30n5@mozmail.com'),
+      ),
+  );
+  await app.press('role:dialog[Orders and refunds] >> label:Close');
+  await app.press('label:I bought it: unlock');
+  await app.waitFor('text:Unlock your purchase');
+  await app.type(
+    'label:Unlock your purchase >> label:Ko-fi transaction ID',
+    'order-1',
+  );
+  await app.type(
+    'label:Unlock your purchase >> label:Email you paid with on Ko-fi',
+    'a@example.com',
+  );
+  expect(app.accessibility('label:Unlock')?.disabled).toBe(true);
+  await app.press('role:checkbox');
+  await app.press('label:Unlock');
+  await app.waitFor(
+    'text:Could not reach the license server. Check your connection, or ask for your code by message.',
+  );
+  await app.press('label:Cancel');
+  await app.press('label:Vocabulary book');
+  await app.waitFor('text:Word states');
+  await app.press('label:CSV');
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Vocabulary exported')),
+  );
+  expect(LearningLog.entries()[0]?.kind).toBe('csv');
 });
 
-test("sync across devices is set up with a WebDAV address and refuses a short password and an insecure address", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Storage & updates]");
-  await app.press("label:Sync across devices");
-  await app.waitFor("text:Other WebDAV");
-  for (const text of ["Jianguoyun", "Nextcloud", "Koofr", "pCloud", "NAS (Synology, QNAP…)"]) expect(app.texts()).toContain(text);
-  await app.press("label:Other WebDAV");
-  await app.type("label:Sync across devices >> label:WebDAV address", "http://example.com/dav/");
-  await app.type("label:Sync across devices >> label:Sync password", "short");
-  await app.press("label:Connect");
-  await app.waitFor("text:Use a sync password of at least 8 characters");
-  await app.type("label:Sync across devices >> label:Sync password", "long enough password");
-  await app.press("label:Connect");
-  await app.waitFor("text:Check the WebDAV address: it starts with https://, or http:// on your home network");
-  await app.press("label:Cancel");
+test('sync across devices is set up with a WebDAV address and refuses a short password and an insecure address', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Storage & updates]');
+  await app.press('label:Sync across devices');
+  await app.waitFor('text:Other WebDAV');
+  for (const text of [
+    'Jianguoyun',
+    'Nextcloud',
+    'Koofr',
+    'pCloud',
+    'NAS (Synology, QNAP…)',
+  ])
+    expect(app.texts()).toContain(text);
+  await app.press('label:Other WebDAV');
+  await app.type(
+    'label:Sync across devices >> label:WebDAV address',
+    'http://example.com/dav/',
+  );
+  await app.type('label:Sync across devices >> label:Sync password', 'short');
+  await app.press('label:Connect');
+  await app.waitFor('text:Use a sync password of at least 8 characters');
+  await app.type(
+    'label:Sync across devices >> label:Sync password',
+    'long enough password',
+  );
+  await app.press('label:Connect');
+  await app.waitFor(
+    'text:Check the WebDAV address: it starts with https://, or http:// on your home network',
+  );
+  await app.press('label:Cancel');
   expect(LearningSync.view().on).toBe(false);
 });
 
-test("the level test asks word after word, undoes one and keeps the level it finds", async () => {
+test('the level test asks word after word, undoes one and keeps the level it finds', async () => {
   forgetLevels();
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Learning]");
-  await app.waitFor("text:Find videos that suit you");
-  await app.press("label:Start the test · 2 min");
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Learning]');
+  await app.waitFor('text:Find videos that suit you');
+  await app.press('label:Start the test · 2 min');
   // The test comes from the learning release, or from the copy kept offline.
-  await app.waitUntil(() => app.texts().includes("About 30 words, 1 to 2 minutes") || app.texts().includes("Try again"), { timeout: 60000 });
-  if (app.texts().includes("Try again")) {
-    expect(app.texts()).toContain("The test could not be downloaded. Check the connection and try again.");
+  await app.waitUntil(
+    () =>
+      app.texts().includes('About 30 words, 1 to 2 minutes') ||
+      app.texts().includes('Try again'),
+    {timeout: 60000},
+  );
+  if (app.texts().includes('Try again')) {
+    expect(app.texts()).toContain(
+      'The test could not be downloaded. Check the connection and try again.',
+    );
     return;
   }
-  await app.press("label:Start the test");
-  await app.waitFor("label:Know it");
+  await app.press('label:Start the test');
+  await app.waitFor('label:Know it');
   expect(app.texts()).toContain("Keys: ← or F don't know, → or J know it");
-  await app.press("label:Know it");
-  await app.press("label:Back one word (Backspace)");
+  await app.press('label:Know it');
+  await app.press('label:Back one word (Backspace)');
   let asked = 0;
-  while (app.shows("label:Know it") && asked < 200) {
-    await app.press(asked % 5 === 4 ? "label:Don't know" : "label:Know it");
+  while (app.shows('label:Know it') && asked < 200) {
+    await app.press(asked % 5 === 4 ? "label:Don't know" : 'label:Know it');
     asked += 1;
   }
-  await app.waitFor("text:Your result");
-  expect(app.texts()).toContain("Words you know at each level");
-  await app.press("label:Test again");
-  await app.waitFor("label:Know it");
-  await app.keyboard.press("right");
-  await app.keyboard.press("left");
-  while (app.shows("label:Know it") && asked < 400) {
+  await app.waitFor('text:Your result');
+  expect(app.texts()).toContain('Words you know at each level');
+  await app.press('label:Test again');
+  await app.waitFor('label:Know it');
+  await app.keyboard.press('right');
+  await app.keyboard.press('left');
+  while (app.shows('label:Know it') && asked < 400) {
     await app.press("label:Don't know");
     asked += 1;
   }
-  await app.waitFor("text:Your result");
-  const use = app.texts().find((t) => t.startsWith("Use ") && t.endsWith(" as my level"));
+  await app.waitFor('text:Your result');
+  const use = app
+    .texts()
+    .find(t => t.startsWith('Use ') && t.endsWith(' as my level'));
   expect(use).toBeDefined();
   await app.press(`label:${use}`);
-  await app.waitFor("label:Done");
-  expect(Learning.state().levels.length + (Learning.state().englishLevel >= 0 ? 1 : 0)).toBe(1);
+  await app.waitFor('label:Done');
+  expect(
+    Learning.state().levels.length +
+      (Learning.state().englishLevel >= 0 ? 1 : 0),
+  ).toBe(1);
   forgetLevels();
 });
 
-test("the review page turns a saved word over, grades it and says when it is done", async () => {
+test('the review page turns a saved word over, grades it and says when it is done', async () => {
   const word = `cat${Date.now()}`;
   Learning.start(false);
-  expect(WordCards.add("en", word, "", "a small pet", `The ${word} sleeps.`, "", "dQw4w9WgXcQ", "A video", 5000)).toBe(true);
-  const app = await open("./App.tsx", desktop);
-  await app.press("role:tab[Learning]");
-  await app.waitFor("text:Today’s review");
-  expect(app.texts()).toContain("To review");
-  await app.press("label:Start review");
-  await app.waitFor("label:Show the answer");
-  expect(app.texts()).toContain("Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode");
+  expect(
+    WordCards.add(
+      'en',
+      word,
+      '',
+      'a small pet',
+      `The ${word} sleeps.`,
+      '',
+      'dQw4w9WgXcQ',
+      'A video',
+      5000,
+    ),
+  ).toBe(true);
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Learning]');
+  await app.waitFor('text:Today’s review');
+  expect(app.texts()).toContain('To review');
+  await app.press('label:Start review');
+  await app.waitFor('label:Show the answer');
+  expect(app.texts()).toContain(
+    'Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode',
+  );
   const left = Reviews.today(0, null).queue.length;
   expect(app.texts()).toContain(`${left} left`);
-  await app.keyboard.press("space");
-  await app.waitFor("text:Remembered");
-  expect(app.texts()).toContain("Forgot");
-  await app.press("label:Focus mode: no numbers (F)");
-  await app.waitFor("label:Leave focus mode (F)");
-  await app.press("label:Leave focus mode (F)");
+  await app.keyboard.press('space');
+  await app.waitFor('text:Remembered');
+  expect(app.texts()).toContain('Forgot');
+  await app.press('label:Focus mode: no numbers (F)');
+  await app.waitFor('label:Leave focus mode (F)');
+  await app.press('label:Leave focus mode (F)');
   let graded = 0;
-  while (!app.texts().includes("Done for today") && graded < 40) {
-    if (app.shows("label:Show the answer")) await app.keyboard.press("space");
-    await app.keyboard.press("4");
+  while (!app.texts().includes('Done for today') && graded < 40) {
+    if (app.shows('label:Show the answer')) await app.keyboard.press('space');
+    await app.keyboard.press('4');
     graded += 1;
   }
-  await app.waitFor("text:Done for today");
-  expect(app.texts()).toContain("reviewed now");
+  await app.waitFor('text:Done for today');
+  expect(app.texts()).toContain('reviewed now');
   expect(Reviews.today(0, null).queue.length).toBe(0);
 });
 
-test("the translation service, its key and how translations show are chosen and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Subtitles & translation]");
-  await app.press("label:Translation service");
-  await app.press("role:option[DeepL]");
-  await app.press("label:API key >> nth=0");
-  await app.type("label:API key for DeepL >> label:API key", "abcdefghijkl:fx");
-  await app.press("label:API key for DeepL >> label:Save");
-  await app.waitFor("text:Set (abc••••l:fx)");
-  await app.press("label:Translation layout");
-  await app.press("role:option[Translation replaces the original]");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.translation.service).toBe("deepl");
-  expect([kept.bilingualTranslation, kept.translationFirst]).toEqual([false, false]);
-  await app.press("label:API key >> nth=0");
-  await app.press("label:Delete key");
-  expect(app.texts().filter((x) => x.startsWith("Set (")).length).toBe(0);
+test('the translation service, its key and how translations show are chosen and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.press('label:Translation service');
+  await app.press('role:option[DeepL]');
+  await app.press('label:API key >> nth=0');
+  await app.type('label:API key for DeepL >> label:API key', 'abcdefghijkl:fx');
+  await app.press('label:API key for DeepL >> label:Save');
+  await app.waitFor('text:Set (abc••••l:fx)');
+  await app.press('label:Translation layout');
+  await app.press('role:option[Translation replaces the original]');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.translation.service).toBe('deepl');
+  expect([kept.bilingualTranslation, kept.translationFirst]).toEqual([
+    false,
+    false,
+  ]);
+  await app.press('label:API key >> nth=0');
+  await app.press('label:Delete key');
+  expect(app.texts().filter(x => x.startsWith('Set (')).length).toBe(0);
 });
 
-test("the speech recognition service, its address, model and key are chosen and kept", async () => {
-  const app = await open("./App.tsx", desktop);
-  await app.press("label:Settings");
-  await app.press("role:tab[Subtitles & translation]");
-  await app.press("label:Speech recognition service");
-  await app.press("role:option[Deepgram (Nova-3)]");
-  await app.waitFor("text:https://api.deepgram.com/v1");
-  expect(app.texts()).toContain("nova-3");
-  await app.press("label:Endpoint >> nth=1");
-  await app.type("label:Endpoint >> nth=1", "http://localhost:8000/v1");
-  await app.press("label:Save");
-  await app.waitFor("text:http://localhost:8000/v1");
-  await app.press("label:Model >> nth=1");
-  await app.type("label:Model >> nth=1", "nova-3-medical");
-  await app.press("label:Save");
-  await app.waitFor("text:nova-3-medical");
-  await app.press("label:API key >> nth=2");
-  await app.type("label:Speech recognition API key >> label:API key", "abcdefghijkl");
-  await app.press("label:Speech recognition API key >> label:Save");
-  await app.waitFor("text:Set (abc••••ijkl)");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect([kept.translation.speechPreset, kept.translation.speechBaseUrl, kept.translation.speechModel]).toEqual(["deepgram", "http://localhost:8000/v1", "nova-3-medical"]);
-  await app.press("label:API key >> nth=2");
-  await app.press("label:Delete key");
-  expect(app.texts().filter((x) => x.startsWith("Set (")).length).toBe(0);
+test('the speech recognition service, its address, model and key are chosen and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.press('label:Speech recognition service');
+  await app.press('role:option[Deepgram (Nova-3)]');
+  await app.waitFor('text:https://api.deepgram.com/v1');
+  expect(app.texts()).toContain('nova-3');
+  await app.press('label:Endpoint >> nth=1');
+  await app.type('label:Endpoint >> nth=1', 'http://localhost:8000/v1');
+  await app.press('label:Save');
+  await app.waitFor('text:http://localhost:8000/v1');
+  await app.press('label:Model >> nth=1');
+  await app.type('label:Model >> nth=1', 'nova-3-medical');
+  await app.press('label:Save');
+  await app.waitFor('text:nova-3-medical');
+  await app.press('label:API key >> nth=2');
+  await app.type(
+    'label:Speech recognition API key >> label:API key',
+    'abcdefghijkl',
+  );
+  await app.press('label:Speech recognition API key >> label:Save');
+  await app.waitFor('text:Set (abc••••ijkl)');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([
+    kept.translation.speechPreset,
+    kept.translation.speechBaseUrl,
+    kept.translation.speechModel,
+  ]).toEqual(['deepgram', 'http://localhost:8000/v1', 'nova-3-medical']);
+  await app.press('label:API key >> nth=2');
+  await app.press('label:Delete key');
+  expect(app.texts().filter(x => x.startsWith('Set (')).length).toBe(0);
 });

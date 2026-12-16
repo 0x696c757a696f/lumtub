@@ -1,242 +1,304 @@
 // The watch page's controls over the picture, headless: run with
 // LUMTUB_NSH_BENCH_VIDEO naming any file, which opens it at start
 // (ext/lumtub-native/src/bench.rs), as the CI does.
-import { expect, open, test } from "nsh/test";
+import {expect, open, test} from 'nsh/test';
 
-const desktop = { platform: "windows", width: 1100, height: 720 } as const;
+const desktop = {platform: 'windows', width: 1100, height: 720} as const;
 
-test("the controls lie over the picture and hide nothing of the page", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Play (Space)");
-  const picture = app.layout("id:picture");
-  const play = app.layout("label:Play (Space)");
+test('the controls lie over the picture and hide nothing of the page', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  const picture = app.layout('id:picture');
+  const play = app.layout('label:Play (Space)');
   expect(picture).not.toBeNull();
   expect(play).not.toBeNull();
   const inside = (b: NonNullable<typeof play>) =>
     b.y >= picture!.y && b.y + b.height <= picture!.y + picture!.height + 0.5;
   expect(inside(play!)).toBe(true);
-  for (const label of ["Mute (M)", "Fill the window (W)", "Fullscreen (F)", "Theater mode (T)", "Speed"]) {
+  for (const label of [
+    'Mute (M)',
+    'Fill the window (W)',
+    'Fullscreen (F)',
+    'Theater mode (T)',
+    'Speed',
+  ]) {
     const box = app.layout(`label:${label}`);
     expect(box).not.toBeNull();
     expect(inside(box!)).toBe(true);
   }
 });
 
-test("filling the window drops the frame and Escape brings it back", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Fill the window (W)");
-  expect(app.shows("role:tab[Home]")).toBe(true);
-  await app.press("label:Fill the window (W)");
-  expect(app.shows("role:tab[Home]")).toBe(false);
-  expect(app.shows("label:Search YouTube")).toBe(false);
-  await app.keyboard.press("escape");
-  expect(app.shows("role:tab[Home]")).toBe(true);
+test('filling the window drops the frame and Escape brings it back', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fill the window (W)');
+  expect(app.shows('role:tab[Home]')).toBe(true);
+  await app.press('label:Fill the window (W)');
+  expect(app.shows('role:tab[Home]')).toBe(false);
+  expect(app.shows('label:Search YouTube')).toBe(false);
+  await app.keyboard.press('escape');
+  expect(app.shows('role:tab[Home]')).toBe(true);
 });
 
-test("theater mode hides the rail and keeps the top bar", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Theater mode (T)");
-  await app.press("label:Theater mode (T)");
-  expect(app.shows("role:tab[Home]")).toBe(false);
-  expect(app.shows("label:Search YouTube")).toBe(true);
-  expect(app.shows("label:Exit theater mode (T)")).toBe(true);
+test('theater mode hides the rail and keeps the top bar', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Theater mode (T)');
+  await app.press('label:Theater mode (T)');
+  expect(app.shows('role:tab[Home]')).toBe(false);
+  expect(app.shows('label:Search YouTube')).toBe(true);
+  expect(app.shows('label:Exit theater mode (T)')).toBe(true);
 });
 
 test("the speed menu offers the app's speeds", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Speed");
-  await app.press("label:Speed");
-  for (const s of ["0.5X", "1X", "1.5X", "3X"]) await app.waitFor(`role:option[${s}]`);
-  await app.press("role:option[1.5X]");
-  expect(app.texts()).toContain("1.5X");
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Speed');
+  await app.press('label:Speed');
+  for (const s of ['0.5X', '1X', '1.5X', '3X'])
+    await app.waitFor(`role:option[${s}]`);
+  await app.press('role:option[1.5X]');
+  expect(app.texts()).toContain('1.5X');
 });
 
-test("what plays next has its place on the page", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Play (Space)");
-  expect(app.shows("role:tab[Up next]")).toBe(true);
-  expect(app.shows("role:tab[Comments]")).toBe(false);
+test('what plays next has its place on the page', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  expect(app.shows('role:tab[Up next]')).toBe(true);
+  expect(app.shows('role:tab[Comments]')).toBe(false);
 });
 
-test("keys changed in Settings drive the player, and lights off dims the page", async () => {
-  const storage = { preferences: JSON.stringify({ shortcutKeys: { lightsOff: ["116"] } }) };
-  const app = await open("../App.tsx", { ...desktop, storage });
-  await app.waitFor("label:Lights off (B)");
-  await app.keyboard.press("t");
-  await app.waitFor("label:Lights on (B)");
-  expect(app.shows("label:Exit theater mode (T)")).toBe(false);
-  await app.keyboard.press("b");
-  expect(app.shows("label:Lights on (B)")).toBe(true);
-  await app.press("label:Lights on (B)");
-  expect(app.shows("label:Lights off (B)")).toBe(true);
+test('keys changed in Settings drive the player, and lights off dims the page', async () => {
+  const storage = {
+    preferences: JSON.stringify({shortcutKeys: {lightsOff: ['116']}}),
+  };
+  const app = await open('../App.tsx', {...desktop, storage});
+  await app.waitFor('label:Lights off (B)');
+  await app.keyboard.press('t');
+  await app.waitFor('label:Lights on (B)');
+  expect(app.shows('label:Exit theater mode (T)')).toBe(false);
+  await app.keyboard.press('b');
+  expect(app.shows('label:Lights on (B)')).toBe(true);
+  await app.press('label:Lights on (B)');
+  expect(app.shows('label:Lights off (B)')).toBe(true);
 });
 
-test("leaving the watch page keeps the video in the mini player", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Fill the window (W)");
-  await app.press("role:tab[Home]");
-  await app.waitFor("label:Back to the watch page");
-  const mini = app.layout("label:Close the mini player and stop playback");
+test('leaving the watch page keeps the video in the mini player', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fill the window (W)');
+  await app.press('role:tab[Home]');
+  await app.waitFor('label:Back to the watch page');
+  const mini = app.layout('label:Close the mini player and stop playback');
   expect(mini).not.toBeNull();
   expect(mini!.x).toBeGreaterThan(700);
-  expect(app.shows("label:Fill the window (W)")).toBe(false);
-  await app.press("label:Back to the watch page");
-  await app.waitFor("label:Fill the window (W)");
-  await app.press("role:tab[Home]");
-  await app.press("label:Close the mini player and stop playback");
-  expect(app.shows("label:Back to the watch page")).toBe(false);
+  expect(app.shows('label:Fill the window (W)')).toBe(false);
+  await app.press('label:Back to the watch page');
+  await app.waitFor('label:Fill the window (W)');
+  await app.press('role:tab[Home]');
+  await app.press('label:Close the mini player and stop playback');
+  expect(app.shows('label:Back to the watch page')).toBe(false);
 });
 
-test("with the mini player off, leaving the watch page stops the video", async () => {
-  const storage = { preferences: JSON.stringify({ miniPlayer: false }) };
-  const app = await open("../App.tsx", { ...desktop, storage });
-  await app.waitFor("label:Fill the window (W)");
-  await app.press("role:tab[Home]");
-  expect(app.shows("label:Back to the watch page")).toBe(false);
+test('with the mini player off, leaving the watch page stops the video', async () => {
+  const storage = {preferences: JSON.stringify({miniPlayer: false})};
+  const app = await open('../App.tsx', {...desktop, storage});
+  await app.waitFor('label:Fill the window (W)');
+  await app.press('role:tab[Home]');
+  expect(app.shows('label:Back to the watch page')).toBe(false);
 });
 
-test("More settings opens beside the picture, sets its choices and closes on Escape", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:More settings");
-  await app.press("label:More settings");
-  for (const label of ["Keep window on top", "Listen only", "Mirror", "A-B loop", "Aspect ratio", "Rotate", "Zoom", "Sleep timer", "Screenshot (S)", "Reload video"]) {
+test('More settings opens beside the picture, sets its choices and closes on Escape', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  for (const label of [
+    'Keep window on top',
+    'Listen only',
+    'Mirror',
+    'A-B loop',
+    'Aspect ratio',
+    'Rotate',
+    'Zoom',
+    'Sleep timer',
+    'Screenshot (S)',
+    'Reload video',
+  ]) {
     await app.waitFor(`label:${label}`);
   }
-  await app.press("label:Mirror");
-  await app.press("label:A-B loop");
-  await app.waitFor("label:Set point B");
-  await app.keyboard.press("escape");
-  expect(app.shows("label:Keep window on top")).toBe(false);
-  expect(app.shows("label:Play (Space)")).toBe(true);
+  await app.press('label:Mirror');
+  await app.press('label:A-B loop');
+  await app.waitFor('label:Set point B');
+  await app.keyboard.press('escape');
+  expect(app.shows('label:Keep window on top')).toBe(false);
+  expect(app.shows('label:Play (Space)')).toBe(true);
 });
 
-test("the subtitle list opens from More settings and asks for a subtitle when none is on", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:More settings");
-  await app.press("label:More settings");
-  await app.press("label:Subtitle list");
-  await app.waitFor("text:Turn on a subtitle first");
-  expect(app.shows("label:Search subtitles")).toBe(true);
-  await app.keyboard.press("escape");
-  expect(app.shows("label:Search subtitles")).toBe(false);
+test('the subtitle list opens from More settings and asks for a subtitle when none is on', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.press('label:Subtitle list');
+  await app.waitFor('text:Turn on a subtitle first');
+  expect(app.shows('label:Search subtitles')).toBe(true);
+  await app.keyboard.press('escape');
+  expect(app.shows('label:Search subtitles')).toBe(false);
 });
 
 test("playback info shows the player's figures and hides again", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:More settings");
-  await app.press("label:More settings");
-  await app.press("label:Playback info");
-  await app.waitFor("text:Resolution");
-  for (const label of ["Decoding", "Frame rate", "Dropped frames", "Download speed"]) expect(app.shows(`text:${label}`)).toBe(true);
-  await app.press("label:Playback info");
-  expect(app.shows("text:Resolution")).toBe(false);
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.press('label:Playback info');
+  await app.waitFor('text:Resolution');
+  for (const label of [
+    'Decoding',
+    'Frame rate',
+    'Dropped frames',
+    'Download speed',
+  ])
+    expect(app.shows(`text:${label}`)).toBe(true);
+  await app.press('label:Playback info');
+  expect(app.shows('text:Resolution')).toBe(false);
 });
 
-test("the cast dialog searches for devices, then says when there are none, and keeps the quality chosen", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Cast");
-  await app.press("label:Cast");
-  await app.waitFor("text:Searching for devices…");
-  expect(app.shows("text:Cast quality")).toBe(true);
-  expect(app.shows("text:1080p H.264, which nearly every TV plays")).toBe(true);
-  await app.press("label:Cast quality >> nth=0");
-  await app.press("role:option[4K (2160p)]");
-  await app.waitFor("text:Above 1080p the picture is VP9 or AV1 at up to 60 fps, which needs a newer TV or Chromecast");
-  expect(JSON.parse(app.storage().preferences ?? "{}").castMaxHeight).toBe(2160);
-  await app.waitFor("text:No devices found. Make sure the TV and this computer are on the same network, casting (DLNA or Chromecast) is turned on, and this app is allowed through the Windows firewall.", { timeout: 15_000 });
-  expect(app.shows("text:Searching for devices…")).toBe(false);
-  await app.press("role:dialog >> label:Close >> nth=0");
-  expect(app.shows("text:Cast quality")).toBe(false);
+test('the cast dialog searches for devices, then says when there are none, and keeps the quality chosen', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Cast');
+  await app.press('label:Cast');
+  await app.waitFor('text:Searching for devices…');
+  expect(app.shows('text:Cast quality')).toBe(true);
+  expect(app.shows('text:1080p H.264, which nearly every TV plays')).toBe(true);
+  await app.press('label:Cast quality >> nth=0');
+  await app.press('role:option[4K (2160p)]');
+  await app.waitFor(
+    'text:Above 1080p the picture is VP9 or AV1 at up to 60 fps, which needs a newer TV or Chromecast',
+  );
+  expect(JSON.parse(app.storage().preferences ?? '{}').castMaxHeight).toBe(
+    2160,
+  );
+  await app.waitFor(
+    'text:No devices found. Make sure the TV and this computer are on the same network, casting (DLNA or Chromecast) is turned on, and this app is allowed through the Windows firewall.',
+    {timeout: 15_000},
+  );
+  expect(app.shows('text:Searching for devices…')).toBe(false);
+  await app.press('role:dialog >> label:Close >> nth=0');
+  expect(app.shows('text:Cast quality')).toBe(false);
 });
 
-test("picture in picture makes the window a small picture and Escape puts it back", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Picture in picture");
-  const before = app.window("main").state()!.bounds;
-  await app.press("label:Picture in picture");
-  await app.waitFor("label:Leave picture in picture");
-  const small = app.window("main").state()!.bounds;
+test('picture in picture makes the window a small picture and Escape puts it back', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Picture in picture');
+  const before = app.window('main').state()!.bounds;
+  await app.press('label:Picture in picture');
+  await app.waitFor('label:Leave picture in picture');
+  const small = app.window('main').state()!.bounds;
   // A window manager may round the size to the picture's ratio.
-  expect(Math.abs(Math.min(small.size.width, small.size.height) - 280) <= 4).toBe(true);
-  expect(app.shows("role:tab[Home]")).toBe(false);
-  expect(app.shows("label:More settings")).toBe(false);
-  for (const label of ["Back 10 s", "Forward 10 s", "Position"]) expect(app.shows(`label:${label}`)).toBe(true);
-  await app.keyboard.press("escape");
-  expect(app.shows("role:tab[Home]")).toBe(true);
-  await app.waitUntil(() => app.window("main").state()!.bounds.size.width === before.size.width);
-  expect(app.window("main").state()!.bounds.size).toEqual(before.size);
+  expect(
+    Math.abs(Math.min(small.size.width, small.size.height) - 280) <= 4,
+  ).toBe(true);
+  expect(app.shows('role:tab[Home]')).toBe(false);
+  expect(app.shows('label:More settings')).toBe(false);
+  for (const label of ['Back 10 s', 'Forward 10 s', 'Position'])
+    expect(app.shows(`label:${label}`)).toBe(true);
+  await app.keyboard.press('escape');
+  expect(app.shows('role:tab[Home]')).toBe(true);
+  await app.waitUntil(
+    () => app.window('main').state()!.bounds.size.width === before.size.width,
+  );
+  expect(app.window('main').state()!.bounds.size).toEqual(before.size);
 });
 
-
-test("the wheel over the picture changes the volume and a right click fills the window, as Settings say", async () => {
-  const app = await open("../App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ wheelGesture: "volume", volumeStep: 5 }) } });
-  await app.waitFor("label:Play (Space)");
-  await app.wheel("id:picture", { y: 120 });
-  await app.waitFor("text:95%");
-  await app.rightClick("id:picture");
-  await app.waitUntil(() => !app.shows("role:tab[Home]"));
+test('the wheel over the picture changes the volume and a right click fills the window, as Settings say', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {
+      preferences: JSON.stringify({wheelGesture: 'volume', volumeStep: 5}),
+    },
+  });
+  await app.waitFor('label:Play (Space)');
+  await app.wheel('id:picture', {y: 120});
+  await app.waitFor('text:95%');
+  await app.rightClick('id:picture');
+  await app.waitUntil(() => !app.shows('role:tab[Home]'));
 });
 
-test("bullet chat turns on and is set beside the picture, kept with the preferences", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Turn on bullet chat");
-  await app.press("label:Turn on bullet chat");
-  await app.press("label:Bullet chat settings");
-  await app.waitFor("label:Show bullet chat");
-  await app.press("text:Top quarter");
-  await app.press("label:Show Super Chats and memberships");
-  const kept = JSON.parse(app.storage().preferences ?? "{}");
-  expect(kept.danmaku).toEqual({ enabled: true, opacity: 0.85, size: 52, seconds: 16, area: 0.25, paid: false, comments: true, version: 4 });
-  await app.keyboard.press("escape");
-  expect(app.shows("label:Show bullet chat")).toBe(false);
-  await app.keyboard.press("shift+d");
-  await app.waitFor("label:Turn on bullet chat");
+test('bullet chat turns on and is set beside the picture, kept with the preferences', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Turn on bullet chat');
+  await app.press('label:Turn on bullet chat');
+  await app.press('label:Bullet chat settings');
+  await app.waitFor('label:Show bullet chat');
+  await app.press('text:Top quarter');
+  await app.press('label:Show Super Chats and memberships');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.danmaku).toEqual({
+    enabled: true,
+    opacity: 0.85,
+    size: 52,
+    seconds: 16,
+    area: 0.25,
+    paid: false,
+    comments: true,
+    version: 4,
+  });
+  await app.keyboard.press('escape');
+  expect(app.shows('label:Show bullet chat')).toBe(false);
+  await app.keyboard.press('shift+d');
+  await app.waitFor('label:Turn on bullet chat');
 });
 
-test("theater mode in a wide window keeps what plays next beside the video, folded and unfolded", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Theater mode (T)");
-  await app.press("label:Theater mode (T)");
-  await app.waitFor("label:Collapse");
-  expect(app.shows("role:tab[Up next]")).toBe(true);
-  await app.press("label:Collapse");
-  expect(app.shows("label:Collapse")).toBe(false);
-  await app.press("label:Expand");
-  await app.waitFor("label:Collapse");
+test('theater mode in a wide window keeps what plays next beside the video, folded and unfolded', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Theater mode (T)');
+  await app.press('label:Theater mode (T)');
+  await app.waitFor('label:Collapse');
+  expect(app.shows('role:tab[Up next]')).toBe(true);
+  await app.press('label:Collapse');
+  expect(app.shows('label:Collapse')).toBe(false);
+  await app.press('label:Expand');
+  await app.waitFor('label:Collapse');
 });
 
-test("a subtitle line is left to the player until a learning dictionary is ready to look its words up", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Play (Space)");
-  await app.nativeEvent("label:Test video >> nth=0", "subText", { text: "你好世界" });
-  expect(app.shows("text:你好世界")).toBe(false);
+test('a subtitle line is left to the player until a learning dictionary is ready to look its words up', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  await app.nativeEvent('label:Test video >> nth=0', 'subText', {
+    text: '你好世界',
+  });
+  expect(app.shows('text:你好世界')).toBe(false);
 });
 
 test("the learning drawer opens from the picture's edge, shows its tabs and closes", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Play (Space)");
-  await app.press("id:picture >> label:Learning");
-  await app.waitFor("role:tab[Four steps]");
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  await app.press('id:picture >> label:Learning');
+  await app.waitFor('role:tab[Four steps]');
   // The four steps are laid out, with the way to start.
-  expect(app.shows("text:Start studying")).toBe(true);
-  expect(app.shows("text:Listen blind")).toBe(true);
-  await app.press("role:tab[Subtitles]");
-  expect(app.shows("text:Turn on a subtitle first")).toBe(true);
-  expect(app.shows("text:Pause after each line")).toBe(true);
-  await app.press("role:tab[Words in this video]");
-  expect(app.shows("text:How much you understand")).toBe(true);
-  await app.press("role:dialog >> label:Close >> nth=0");
-  expect(app.shows("role:tab[Four steps]")).toBe(false);
+  expect(app.shows('text:Start studying')).toBe(true);
+  expect(app.shows('text:Listen blind')).toBe(true);
+  await app.press('role:tab[Subtitles]');
+  expect(app.shows('text:Turn on a subtitle first')).toBe(true);
+  expect(app.shows('text:Pause after each line')).toBe(true);
+  await app.press('role:tab[Words in this video]');
+  expect(app.shows('text:How much you understand')).toBe(true);
+  await app.press('role:dialog >> label:Close >> nth=0');
+  expect(app.shows('role:tab[Four steps]')).toBe(false);
 });
 
-test("the line buttons wait for a subtitle, and a line stepped with no list leaves the player alone", async () => {
-  const app = await open("../App.tsx", desktop);
-  await app.waitFor("label:Play (Space)");
-  await app.nativeEvent("label:Test video >> nth=0", "subText", { text: "你好世界" });
-  await app.nativeEvent("label:Test video >> nth=0", "secondText", { text: "Hello world" });
-  for (const label of ["Previous line", "Replay this line", "Next line", "Record yourself saying this line"]) {
+test('the line buttons wait for a subtitle, and a line stepped with no list leaves the player alone', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  await app.nativeEvent('label:Test video >> nth=0', 'subText', {
+    text: '你好世界',
+  });
+  await app.nativeEvent('label:Test video >> nth=0', 'secondText', {
+    text: 'Hello world',
+  });
+  for (const label of [
+    'Previous line',
+    'Replay this line',
+    'Next line',
+    'Record yourself saying this line',
+  ]) {
     expect(app.shows(`label:${label}`)).toBe(false);
   }
-  await app.keyboard.press("d");
-  expect(app.shows("label:Play (Space)")).toBe(true);
+  await app.keyboard.press('d');
+  expect(app.shows('label:Play (Space)')).toBe(true);
 });

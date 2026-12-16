@@ -1,7 +1,7 @@
-import { Picker } from "nsh";
-import { YouTube } from "lumtub-native";
-import { followAll, follows } from "../app/follows";
-import { tr } from "../app/l10n";
+import {Picker} from 'nsh';
+import {YouTube} from 'lumtub-native';
+import {followAll, follows} from '../app/follows';
+import {tr} from '../app/l10n';
 
 /** The largest file taken as a follow list export, as the core reads it. */
 const MAX_FILE = 20 << 20;
@@ -14,40 +14,58 @@ export async function importFollows(): Promise<string | null> {
   let picked;
   try {
     picked = await Picker.pickFiles({
-      filters: [{ name: tr("Subscription export"), extensions: ["json", "db", "csv", "opml", "xml", "txt"] }],
+      filters: [
+        {
+          name: tr('Subscription export'),
+          extensions: ['json', 'db', 'csv', 'opml', 'xml', 'txt'],
+        },
+      ],
       maxSize: MAX_FILE,
     });
   } catch {
-    return tr("Could not open the file");
+    return tr('Could not open the file');
   }
   const file = picked[0];
   if (!file) return null;
-  if (file.status === "tooLarge" || !file.file) return tr("That file is too large to be a subscription export (over {0} MB)", MAX_FILE >> 20);
+  if (file.status === 'tooLarge' || !file.file)
+    return tr(
+      'That file is too large to be a subscription export (over {0} MB)',
+      MAX_FILE >> 20,
+    );
   let found;
   try {
-    found = YouTube.importFollows(new Uint8Array(await file.file.arrayBuffer()));
+    found = YouTube.importFollows(
+      new Uint8Array(await file.file.arrayBuffer()),
+    );
   } catch {
-    return tr("Could not open the file");
+    return tr('Could not open the file');
   }
   if (found.channels.length === 0) {
-    return tr("No YouTube channels were found in this file. Use a NewPipe, FreeTube or Google Takeout subscriptions export.");
+    return tr(
+      'No YouTube channels were found in this file. Use a NewPipe, FreeTube or Google Takeout subscriptions export.',
+    );
   }
   const outcome = followAll(found.channels);
-  return tr("Imported: {0} added, {1} already followed, {2} skipped", outcome.added, outcome.already, found.skipped + found.channels.length - outcome.added - outcome.already);
+  return tr(
+    'Imported: {0} added, {1} already followed, {2} skipped',
+    outcome.added,
+    outcome.already,
+    found.skipped + found.channels.length - outcome.added - outcome.already,
+  );
 }
 
 /** Saves the followed channels as a NewPipe file in the download folder
  * and says where, or why not. */
 export async function exportFollows(): Promise<string> {
   const channels = follows();
-  if (channels.length === 0) return tr("No followed channels to export");
+  if (channels.length === 0) return tr('No followed channels to export');
   try {
     const path = await YouTube.exportFollows(
-      channels.map((c) => c.id),
-      channels.map((c) => c.name),
+      channels.map(c => c.id),
+      channels.map(c => c.name),
     );
-    return `${tr("Exported {0} channels", channels.length)}\n${path}`;
+    return `${tr('Exported {0} channels', channels.length)}\n${path}`;
   } catch (e) {
-    return tr("Export failed: {0}", String(e));
+    return tr('Export failed: {0}', String(e));
   }
 }

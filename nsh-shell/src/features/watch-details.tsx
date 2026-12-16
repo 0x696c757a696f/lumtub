@@ -1,19 +1,33 @@
-import { Image, type JSX, List, resource, Scroll, signal, Text, View } from "nsh";
-import { Extras, type Playable, type VideoSummary, type WatchDetails } from "lumtub-native";
-import { language, tr, trMessage } from "../app/l10n";
-import { expandDescription, showComments, showDislikes, showRelated } from "../app/preferences";
-import { Button as BaseButton, Menu } from "nsh/base";
-import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
-import { account } from "../app/account";
-import { SaveItems } from "./playlists";
-import { RatingButton, SaveToYouTube, SaveToYouTubeDialogs } from "./youtube-actions";
-import { askDownload } from "./download-dialog";
-import { recordLive } from "./downloads";
-import { FollowButton, openChannel } from "./channel";
-import { Comments } from "./comments";
-import { titleFor } from "../app/dearrow";
-import { SummaryDialog } from "./summary-dialog";
-import { Translatable } from "./translatable";
+import {Image, type JSX, List, resource, Scroll, signal, Text, View} from 'nsh';
+import {
+  Extras,
+  type Playable,
+  type VideoSummary,
+  type WatchDetails,
+} from 'lumtub-native';
+import {language, tr, trMessage} from '../app/l10n';
+import {
+  expandDescription,
+  showComments,
+  showDislikes,
+  showRelated,
+} from '../app/preferences';
+import {Button as BaseButton, Menu} from 'nsh/base';
+import {Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow} from '../ui';
+import {account} from '../app/account';
+import {SaveItems} from './playlists';
+import {
+  RatingButton,
+  SaveToYouTube,
+  SaveToYouTubeDialogs,
+} from './youtube-actions';
+import {askDownload} from './download-dialog';
+import {recordLive} from './downloads';
+import {FollowButton, openChannel} from './channel';
+import {Comments} from './comments';
+import {titleFor} from '../app/dearrow';
+import {SummaryDialog} from './summary-dialog';
+import {Translatable} from './translatable';
 
 /** The side panel's width beside the video in a wide window
  * (lib/ui/pages/watch_page.dart `_sidePanelWidth`). */
@@ -33,7 +47,12 @@ const FOLDED_LINES = 3;
  * `formatDate`); the core gives midnight UTC of the day shown. */
 function day(seconds: number): string {
   const date = new Date(seconds * 1000);
-  return tr("{1}/{2}/{0}", date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+  return tr(
+    '{1}/{2}/{0}',
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+  );
 }
 
 /** Under the picture: the title, the channel, views, likes and day, and the
@@ -52,58 +71,111 @@ export function VideoDetails(props: {
   const summaryOpen = signal(false);
   // Return YouTube Dislike's estimate, asked only with Settings' switch on.
   const dislikes = resource(
-    () => (showDislikes() && props.video ? `${props.video.id} ${language()}` : ""),
-    async (key) => (key ? Extras.dislikes(key.split(" ")[0], language()) : null),
+    () =>
+      showDislikes() && props.video ? `${props.video.id} ${language()}` : '',
+    async key => (key ? Extras.dislikes(key.split(' ')[0], language()) : null),
   );
   // DeArrow's title, when Settings turned it on, as the cards show it.
-  const title = () => titleFor({ id: props.video?.id ?? "", title: props.details?.title || props.title });
+  const title = () =>
+    titleFor({
+      id: props.video?.id ?? '',
+      title: props.details?.title || props.title,
+    });
   const facts = () =>
     [
-      props.details?.views ? tr("{0} views", props.details.views) : "",
-      props.details?.published != null ? day(props.details.published) : "",
+      props.details?.views ? tr('{0} views', props.details.views) : '',
+      props.details?.published != null ? day(props.details.published) : '',
     ]
-      .filter((part) => part)
-      .join(" · ");
-  const description = () => props.details?.description ?? "";
+      .filter(part => part)
+      .join(' · ');
+  const description = () => props.details?.description ?? '';
   return (
-    <View style={{ padding: space.lg, gap: space.sm }}>
+    <View style={{padding: space.lg, gap: space.sm}}>
       <Translatable
         text={title()}
         render={(text, look) => (
-          <Text class={`${look || "text-foreground"} font-display select-text`} style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 2 }}>
+          <Text
+            class={`${look || 'text-foreground'} font-display select-text`}
+            style={{
+              fontSize: type.heading,
+              fontWeight: '700',
+              numberOfLines: 2,
+            }}
+          >
             {text}
           </Text>
         )}
       />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
         <If
           when={props.details?.channel}
           else={
-            <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", flexShrink: 1, numberOfLines: 1 }}>
-              {props.channel || tr("YouTube")}
+            <Text
+              class="text-foreground"
+              style={{
+                fontSize: type.title,
+                fontWeight: '600',
+                flexShrink: 1,
+                numberOfLines: 1,
+              }}
+            >
+              {props.channel || tr('YouTube')}
             </Text>
           }
         >
-          {(channel) => (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, flexShrink: 1 }}>
+          {channel => (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                flexShrink: 1,
+              }}
+            >
               <BaseButton
                 accessibilityLabel={channel().name}
                 onPress={() => openChannel(channel())}
                 class="rounded-(--radius) focus-visible:ring-2 focus-visible:ring-ring"
-                style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 1 }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.sm,
+                  flexShrink: 1,
+                }}
               >
-                <View class="bg-muted rounded-full" style={{ width: 36, height: 36, overflow: "hidden" }}>
+                <View
+                  class="bg-muted rounded-full"
+                  style={{width: 36, height: 36, overflow: 'hidden'}}
+                >
                   <If when={channel().avatar}>
-                    <Image src={channel().avatar} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <Image
+                      src={channel().avatar}
+                      accessible={false}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                      }}
+                    />
                   </If>
                 </View>
-                <View style={{ flexShrink: 1 }}>
-                  <Text class="text-foreground hover:underline" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 1 }}>
-                    {channel().name || props.channel || tr("YouTube")}
+                <View style={{flexShrink: 1}}>
+                  <Text
+                    class="text-foreground hover:underline"
+                    style={{
+                      fontSize: type.title,
+                      fontWeight: '600',
+                      numberOfLines: 1,
+                    }}
+                  >
+                    {channel().name || props.channel || tr('YouTube')}
                   </Text>
                   <If when={channel().subscribers}>
-                    <Text class="text-muted-foreground" style={{ fontSize: type.caption, numberOfLines: 1 }}>
-                      {tr("{0} subscribers", channel().subscribers)}
+                    <Text
+                      class="text-muted-foreground"
+                      style={{fontSize: type.caption, numberOfLines: 1}}
+                    >
+                      {tr('{0} subscribers', channel().subscribers)}
                     </Text>
                   </If>
                 </View>
@@ -112,19 +184,30 @@ export function VideoDetails(props: {
             </View>
           )}
         </If>
-        <View style={{ flex: 1 }} />
+        <View style={{flex: 1}} />
         <If when={props.video}>
-          {(video) => (
+          {video => (
             <Menu
-              accessibilityLabel={tr("Save")}
+              accessibilityLabel={tr('Save')}
               placement="bottom"
               align="end"
               offset={6}
               popupClass={MENU_POPUP}
               trigger={
-                <View class="bg-muted hover:bg-accent rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
+                <View
+                  class="bg-muted hover:bg-accent rounded-full"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.xs,
+                    paddingHorizontal: space.md,
+                    height: 32,
+                  }}
+                >
                   <Icon name="bookmarkSimple" size={16} />
-                  <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("Save")}</Text>
+                  <Text class="text-foreground" style={{fontSize: type.body}}>
+                    {tr('Save')}
+                  </Text>
                 </View>
               }
             >
@@ -133,34 +216,72 @@ export function VideoDetails(props: {
           )}
         </If>
         <If when={props.video}>
-          {(video) => (
+          {video => (
             <BaseButton
-              accessibilityLabel={video().live ? tr("Record the live stream") : tr("Downloads")}
+              accessibilityLabel={
+                video().live ? tr('Record the live stream') : tr('Downloads')
+              }
               class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
-              style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}
-              onPress={() => (video().live ? recordLive(video()) : askDownload(video()))}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.xs,
+                paddingHorizontal: space.md,
+                height: 32,
+              }}
+              onPress={() =>
+                video().live ? recordLive(video()) : askDownload(video())
+              }
             >
-              <Icon name={video().live ? "radioButton" : "downloadSimple"} size={16} />
-              <Text class="text-foreground" style={{ fontSize: type.body }}>{video().live ? tr("Record the live stream") : tr("Download")}</Text>
+              <Icon
+                name={video().live ? 'radioButton' : 'downloadSimple'}
+                size={16}
+              />
+              <Text class="text-foreground" style={{fontSize: type.body}}>
+                {video().live ? tr('Record the live stream') : tr('Download')}
+              </Text>
             </BaseButton>
           )}
         </If>
         <If when={props.video && !props.video.live}>
           <BaseButton
-            accessibilityLabel={tr("AI summary")}
+            accessibilityLabel={tr('AI summary')}
             class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
-            style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.xs,
+              paddingHorizontal: space.md,
+              height: 32,
+            }}
             onPress={() => summaryOpen.set(true)}
           >
             <Icon name="sparkle" size={16} />
-            <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("AI summary")}</Text>
+            <Text class="text-foreground" style={{fontSize: type.body}}>
+              {tr('AI summary')}
+            </Text>
           </BaseButton>
         </If>
         <If when={props.video}>
-          {(video) => (
+          {video => (
             <>
-              <RatingButton video={video()} rating="like" count={props.details?.likes} />
-              <RatingButton video={video()} rating="dislike" count={dislikes()} note={dislikes() ? tr("The dislike count is Return YouTube Dislike's estimate") : undefined} />
+              <RatingButton
+                video={video()}
+                rating="like"
+                count={props.details?.likes}
+              />
+              <RatingButton
+                video={video()}
+                rating="dislike"
+                count={dislikes()}
+                note={
+                  dislikes()
+                    ? tr(
+                        "The dislike count is Return YouTube Dislike's estimate",
+                      )
+                    : undefined
+                }
+              />
               <If when={account().active}>
                 <SaveToYouTube video={video()} />
               </If>
@@ -170,24 +291,52 @@ export function VideoDetails(props: {
       </View>
       <SaveToYouTubeDialogs />
       <If when={summaryOpen() ? props.video : undefined}>
-        {(video) => <SummaryDialog video={video()} playable={props.playable} details={props.details} onSeek={props.onSeek} onClose={() => summaryOpen.set(false)} />}
+        {video => (
+          <SummaryDialog
+            video={video()}
+            playable={props.playable}
+            details={props.details}
+            onSeek={props.onSeek}
+            onClose={() => summaryOpen.set(false)}
+          />
+        )}
       </If>
       <If when={facts() || description()}>
-        <View class="bg-muted rounded-(--radius-lg)" style={{ padding: space.md, gap: space.xs }}>
+        <View
+          class="bg-muted rounded-(--radius-lg)"
+          style={{padding: space.md, gap: space.xs}}
+        >
           <If when={facts()}>
-            <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600" }}>{facts()}</Text>
+            <Text
+              class="text-foreground"
+              style={{fontSize: type.body, fontWeight: '600'}}
+            >
+              {facts()}
+            </Text>
           </If>
           <If when={description()}>
             <Translatable
               text={description()}
               render={(text, look) => (
-                <Text class={`${look || "text-foreground"} select-text`} style={open() ? { fontSize: type.body } : { fontSize: type.body, numberOfLines: FOLDED_LINES }}>
+                <Text
+                  class={`${look || 'text-foreground'} select-text`}
+                  style={
+                    open()
+                      ? {fontSize: type.body}
+                      : {fontSize: type.body, numberOfLines: FOLDED_LINES}
+                  }
+                >
                   {text}
                 </Text>
               )}
             />
-            <View style={{ flexDirection: "row" }}>
-              <Button label={open() ? tr("Collapse") : tr("Expand")} variant="ghost" size="sm" onPress={() => open.set(!open())} />
+            <View style={{flexDirection: 'row'}}>
+              <Button
+                label={open() ? tr('Collapse') : tr('Expand')}
+                variant="ghost"
+                size="sm"
+                onPress={() => open.set(!open())}
+              />
             </View>
           </If>
         </View>
@@ -207,28 +356,37 @@ export function UpNext(props: {
   header?: JSX.Element;
 }) {
   const footer = () => (
-    <View style={{ padding: space.lg, alignItems: "center", gap: space.sm }}>
+    <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
       <If when={props.loading}>
-        <Spinner label={tr("Loading…")} />
+        <Spinner label={tr('Loading…')} />
       </If>
       <If when={!props.loading && props.error}>
-        <Text class="text-muted-foreground" style={{ fontSize: type.body, textAlign: "center" }}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, textAlign: 'center'}}
+        >
           {trMessage(props.error)}
         </Text>
-        <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={props.onRetry} />
+        <Button
+          label={tr('Retry')}
+          icon="arrowClockwise"
+          variant="secondary"
+          size="sm"
+          onPress={props.onRetry}
+        />
       </If>
     </View>
   );
   return (
     <List
       each={props.related}
-      keyExtractor={(video) => video.id}
+      keyExtractor={video => video.id}
       header={props.header}
       footer={footer()}
-      style={{ flex: 1 }}
+      style={{flex: 1}}
       contentClass="px-2 pb-4"
     >
-      {(video) => <VideoRow video={video()} onOpen={props.onOpen} />}
+      {video => <VideoRow video={video()} onOpen={props.onOpen} />}
     </List>
   );
 }
@@ -252,52 +410,91 @@ export function WatchPanel(props: {
   /** At the end of the tab row. */
   trailing?: JSX.Element;
 }) {
-  type Tab = { id: "next" | "comments" | "chat"; label: string };
-  const tab = signal<Tab["id"]>("next");
+  type Tab = {id: 'next' | 'comments' | 'chat'; label: string};
+  const tab = signal<Tab['id']>('next');
   // Focus mode leaves out what plays next, the comments, or both.
   const tabs = (): Tab[] => {
-    const chat: Tab[] = props.chat ? [{ id: "chat", label: tr("Chat") }] : [];
+    const chat: Tab[] = props.chat ? [{id: 'chat', label: tr('Chat')}] : [];
     return [
       ...(props.chatFirst ? chat : []),
-      ...(showRelated() ? [{ id: "next" as const, label: tr("Up next") }] : []),
-      ...(props.id && showComments() ? [{ id: "comments" as const, label: tr("Comments") }] : []),
+      ...(showRelated() ? [{id: 'next' as const, label: tr('Up next')}] : []),
+      ...(props.id && showComments()
+        ? [{id: 'comments' as const, label: tr('Comments')}]
+        : []),
       ...(props.chatFirst ? [] : chat),
     ];
   };
-  const shown = () => (tabs().some((t) => t.id === tab()) ? tab() : tabs()[0]?.id);
+  const shown = () =>
+    tabs().some(t => t.id === tab()) ? tab() : tabs()[0]?.id;
   const bar = (
     <View>
       {props.header}
-      <View role="tablist" class="border-b border-border" style={{ flexDirection: "row", paddingHorizontal: space.md, gap: space.xs }}>
+      <View
+        role="tablist"
+        class="border-b border-border"
+        style={{
+          flexDirection: 'row',
+          paddingHorizontal: space.md,
+          gap: space.xs,
+        }}
+      >
         <Each of={tabs()} key={(t: Tab) => t.id}>
-          {(entry) => (
+          {entry => (
             <BaseButton
               role="tab"
               accessibilityLabel={entry().label}
               selected={shown() === entry().id}
               onPress={() => tab.set(entry().id)}
               class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-              style={{ paddingHorizontal: space.md, paddingVertical: space.sm }}
+              style={{paddingHorizontal: space.md, paddingVertical: space.sm}}
             >
-              <Text class={shown() === entry().id ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: type.body, fontWeight: shown() === entry().id ? "600" : "400" }}>
+              <Text
+                class={
+                  shown() === entry().id
+                    ? 'text-foreground'
+                    : 'text-muted-foreground'
+                }
+                style={{
+                  fontSize: type.body,
+                  fontWeight: shown() === entry().id ? '600' : '400',
+                }}
+              >
                 {entry().label}
               </Text>
             </BaseButton>
           )}
         </Each>
-        <View style={{ flex: 1 }} />
+        <View style={{flex: 1}} />
         {props.trailing}
       </View>
     </View>
   );
   return (
-    <If when={shown() !== undefined} else={<Scroll style={{ flex: 1 }}>{props.header}</Scroll>}>
-      <If when={shown() === "chat" ? props.chat : undefined} else={
-        <If when={shown() === "comments" && props.id} else={<UpNext related={props.related} loading={props.loading} error={props.error} onOpen={props.onOpen} onRetry={props.onRetry} header={bar} />}>
-          <Comments id={props.id} header={bar} />
-        </If>
-      }>
-        {(chat) => chat()(bar)}
+    <If
+      when={shown() !== undefined}
+      else={<Scroll style={{flex: 1}}>{props.header}</Scroll>}
+    >
+      <If
+        when={shown() === 'chat' ? props.chat : undefined}
+        else={
+          <If
+            when={shown() === 'comments' && props.id}
+            else={
+              <UpNext
+                related={props.related}
+                loading={props.loading}
+                error={props.error}
+                onOpen={props.onOpen}
+                onRetry={props.onRetry}
+                header={bar}
+              />
+            }
+          >
+            <Comments id={props.id} header={bar} />
+          </If>
+        }
+      >
+        {chat => chat()(bar)}
       </If>
     </If>
   );

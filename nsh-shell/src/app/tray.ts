@@ -2,12 +2,12 @@
 // windows/runner/windows_shell.cpp): the close button and minimizing hide
 // the window there when the settings say, playback going on; a click on
 // the icon brings it back, and its menu plays, pauses, skips or exits.
-import { effect, signal } from "nsh";
-import { Application, Tray, type WindowRef } from "nsh/desktop";
-import { tr } from "./l10n";
-import { closeToTray, minimizeToTray } from "./preferences";
-import { appIconImage } from "./app-icon";
-import { actionOf } from "./shortcuts";
+import {effect, signal} from 'nsh';
+import {Application, Tray, type WindowRef} from 'nsh/desktop';
+import {tr} from './l10n';
+import {closeToTray, minimizeToTray} from './preferences';
+import {appIconImage} from './app-icon';
+import {actionOf} from './shortcuts';
 
 /** The window was hidden to the tray once; the icon stays while either
  * setting is on. */
@@ -19,11 +19,11 @@ export function useTray(win: WindowRef): void {
     hidden.set(true);
     win.hide();
   };
-  effect(() => win.set({ closeOnPress: !closeToTray() }));
-  win.on("closePress", () => {
+  effect(() => win.set({closeOnPress: !closeToTray()}));
+  win.on('closePress', () => {
     if (closeToTray()) hide();
   });
-  win.on("modeChange", (e) => {
+  win.on('modeChange', e => {
     if (e.minimized && minimizeToTray()) hide();
   });
   const show = () => {
@@ -31,17 +31,18 @@ export function useTray(win: WindowRef): void {
     win.focus();
   };
   effect(() => {
-    if (!hidden() || !(closeToTray() || minimizeToTray())) return Tray.set(null);
+    if (!hidden() || !(closeToTray() || minimizeToTray()))
+      return Tray.set(null);
     Tray.set({
       icon: appIconImage(),
-      tooltip: "Lumtub",
+      tooltip: 'Lumtub',
       onClick: show,
       menu: [
-        { label: tr("Show window"), onSelect: show },
-        { label: tr("Play/Pause"), onSelect: () => actionOf("playPause")?.() },
-        { label: tr("Next"), onSelect: () => actionOf("next")?.() },
-        { type: "separator" },
-        { label: tr("Exit"), onSelect: () => Application.quit() },
+        {label: tr('Show window'), onSelect: show},
+        {label: tr('Play/Pause'), onSelect: () => actionOf('playPause')?.()},
+        {label: tr('Next'), onSelect: () => actionOf('next')?.()},
+        {type: 'separator'},
+        {label: tr('Exit'), onSelect: () => Application.quit()},
       ],
     });
   });

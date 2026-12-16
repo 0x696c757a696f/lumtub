@@ -2,143 +2,206 @@
 // keeps them (lib/player_settings.dart): the default speed and quality, the
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
-import { platform, type Signal, signal, Storage } from "nsh";
-import { loadShortcuts, resetShortcut, savedShortcuts, setShortcut } from "./shortcuts";
-import { Account, AudioOutput, type ConfCheck, Filters, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle, Translate } from "lumtub-native";
+import {platform, type Signal, signal, Storage} from 'nsh';
+import {
+  loadShortcuts,
+  resetShortcut,
+  savedShortcuts,
+  setShortcut,
+} from './shortcuts';
+import {
+  Account,
+  AudioOutput,
+  type ConfCheck,
+  Filters,
+  Formats,
+  type FormatStatus,
+  Network,
+  Playback,
+  PlayerTuning,
+  Relays,
+  SubtitleStyle,
+  Translate,
+} from 'lumtub-native';
 
 /** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
 /** Heights offered as the default quality, 0 for Auto (`qualityHeights`). */
 export const QUALITY_HEIGHTS = [0, 2160, 1440, 1080, 720, 480, 360];
 
-export type ProxyMode = "system" | "none" | "manual";
+export type ProxyMode = 'system' | 'none' | 'manual';
 
 /** The scaling kinds, the default first (lib/ui/pages/settings_sections.dart
  * `_scaleModes`). */
-export const SCALES = ["spline36", "bilinear", "lanczos", "ewa_lanczossharp"] as const;
+export const SCALES = [
+  'spline36',
+  'bilinear',
+  'lanczos',
+  'ewa_lanczossharp',
+] as const;
 /** The volume normalization presets as mpv `--af` filters, none first
  * (`audioFilterPresets`). */
-export const NORMALIZATIONS = ["", "dynaudnorm=g=5:f=250:r=0.9:p=0.5", "loudnorm=I=-16:LRA=11:TP=-1.5"] as const;
+export const NORMALIZATIONS = [
+  '',
+  'dynaudnorm=g=5:f=250:r=0.9:p=0.5',
+  'loudnorm=I=-16:LRA=11:TP=-1.5',
+] as const;
 /** What happens when a video ends (`PlayOrder`; this build has no queue,
  * so no list orders). */
-export const PLAY_ORDERS = ["pause", "singleCycle", "autoPlayRelated"] as const;
+export const PLAY_ORDERS = ['pause', 'singleCycle', 'autoPlayRelated'] as const;
 export type PlayOrder = (typeof PLAY_ORDERS)[number];
 
 /** The playback strategies (`PlaybackStrategy`), with what each does. */
 export const STRATEGIES = [
-  { id: "auto", name: "Smart auto (recommended)", detail: "Chosen automatically from hardware decoding support and video quality" },
-  { id: "quality", name: "Quality first", detail: "Prefers resolution, frame rate and quality; software decoding allowed" },
-  { id: "lowResource", name: "Low resource use first", detail: "Uses hardware decoding wherever possible to lower CPU use" },
+  {
+    id: 'auto',
+    name: 'Smart auto (recommended)',
+    detail:
+      'Chosen automatically from hardware decoding support and video quality',
+  },
+  {
+    id: 'quality',
+    name: 'Quality first',
+    detail:
+      'Prefers resolution, frame rate and quality; software decoding allowed',
+  },
+  {
+    id: 'lowResource',
+    name: 'Low resource use first',
+    detail: 'Uses hardware decoding wherever possible to lower CPU use',
+  },
 ] as const;
 /** Which sound plays when a video has dubs (`DubbedAudio`). */
 export const DUBBED_AUDIO = [
-  { id: "original", name: "Original audio" },
-  { id: "myLanguage", name: "Dub in my language, if any" },
+  {id: 'original', name: 'Original audio'},
+  {id: 'myLanguage', name: 'Dub in my language, if any'},
 ] as const;
-export const dubbedAudio = signal<string>("original");
+export const dubbedAudio = signal<string>('original');
 
 /** The playback strategies on battery (`BatteryStrategy`). */
 export const BATTERY_STRATEGIES = [
-  { id: "same", name: "Same as when plugged in", detail: "Uses the playback strategy chosen for mains power" },
+  {
+    id: 'same',
+    name: 'Same as when plugged in',
+    detail: 'Uses the playback strategy chosen for mains power',
+  },
   ...STRATEGIES,
 ] as const;
 /** The codecs that may be turned off, with their names (`VideoCodec`);
  * H.264 stays on, as nothing here verified VP9 or AV1 in hardware. */
 export const CODECS = [
-  { id: "av1", name: "AV1" },
-  { id: "vp9", name: "VP9" },
-  { id: "vp8", name: "VP8" },
+  {id: 'av1', name: 'AV1'},
+  {id: 'vp9', name: 'VP9'},
+  {id: 'vp8', name: 'VP8'},
 ] as const;
 /** Audio qualities (`AudioQuality`). */
 export const AUDIO_QUALITIES = [
-  { id: "best", name: "Highest" },
-  { id: "medium", name: "Medium (≤128 kbps)" },
-  { id: "low", name: "Data saver (≤64 kbps)" },
+  {id: 'best', name: 'Highest'},
+  {id: 'medium', name: 'Medium (≤128 kbps)'},
+  {id: 'low', name: 'Data saver (≤64 kbps)'},
 ] as const;
 /** HDR choices (`HdrPreference`). */
 export const HDR_CHOICES = [
-  { id: "auto", name: "Automatic", detail: "Standard range version; HDR with Quality first or on a screen that shows HDR" },
-  { id: "sdr", name: "Standard range version", detail: "Plays the version YouTube made for normal screens; less decoding work" },
-  { id: "hdr", name: "HDR version", detail: "Tone mapped to this screen; 10-bit decoding uses more power" },
+  {
+    id: 'auto',
+    name: 'Automatic',
+    detail:
+      'Standard range version; HDR with Quality first or on a screen that shows HDR',
+  },
+  {
+    id: 'sdr',
+    name: 'Standard range version',
+    detail:
+      'Plays the version YouTube made for normal screens; less decoding work',
+  },
+  {
+    id: 'hdr',
+    name: 'HDR version',
+    detail: 'Tone mapped to this screen; 10-bit decoding uses more power',
+  },
 ] as const;
 /** mpv's hardware decoders offered here (`hwdecChoicesFor`), software
  * first and the default second; names as the Flutter app gives them. */
-export const DECODERS: { id: string; name: string }[] = (() => {
+export const DECODERS: {id: string; name: string}[] = (() => {
   const common = [
-    { id: "no", name: "Software decoding" },
-    { id: "auto-safe", name: "Best stable hardware decoder (default)" },
-    { id: "auto", name: "Any available hardware decoder" },
-    { id: "auto-copy", name: "Best hardware decoder with copy-back" },
+    {id: 'no', name: 'Software decoding'},
+    {id: 'auto-safe', name: 'Best stable hardware decoder (default)'},
+    {id: 'auto', name: 'Any available hardware decoder'},
+    {id: 'auto-copy', name: 'Best hardware decoder with copy-back'},
   ];
   const os = platform.os;
-  if (os === "windows") {
+  if (os === 'windows') {
     return [
       ...common,
-      { id: "d3d12va", name: "DirectX 12 (Windows 10 and later, zero-copy)" },
-      { id: "d3d12va-copy", name: "DirectX 12 (copy-back)" },
-      { id: "d3d11va", name: "DirectX 11 (Windows 8 and later, zero-copy)" },
-      { id: "d3d11va-copy", name: "DirectX 11 (copy-back)" },
-      { id: "dxva2", name: "DXVA2 (Windows 7 and later, zero-copy)" },
-      { id: "dxva2-copy", name: "DXVA2 (copy-back)" },
-      { id: "nvdec", name: "NVDEC (NVIDIA only, zero-copy)" },
-      { id: "nvdec-copy", name: "NVDEC (NVIDIA only, copy-back)" },
-      { id: "vulkan", name: "Vulkan (experimental, zero-copy)" },
-      { id: "vulkan-copy", name: "Vulkan (experimental, copy-back)" },
-      { id: "cuda", name: "CUDA (NVIDIA only, legacy, zero-copy)" },
-      { id: "cuda-copy", name: "CUDA (NVIDIA only, legacy, copy-back)" },
-      { id: "amf", name: "AMF (AMD only, zero-copy)" },
-      { id: "amf-copy", name: "AMF (AMD only, copy-back)" },
-      { id: "qsv", name: "Quick Sync Video (Intel only, zero-copy)" },
-      { id: "qsv-copy", name: "Quick Sync Video (Intel only, copy-back)" },
+      {id: 'd3d12va', name: 'DirectX 12 (Windows 10 and later, zero-copy)'},
+      {id: 'd3d12va-copy', name: 'DirectX 12 (copy-back)'},
+      {id: 'd3d11va', name: 'DirectX 11 (Windows 8 and later, zero-copy)'},
+      {id: 'd3d11va-copy', name: 'DirectX 11 (copy-back)'},
+      {id: 'dxva2', name: 'DXVA2 (Windows 7 and later, zero-copy)'},
+      {id: 'dxva2-copy', name: 'DXVA2 (copy-back)'},
+      {id: 'nvdec', name: 'NVDEC (NVIDIA only, zero-copy)'},
+      {id: 'nvdec-copy', name: 'NVDEC (NVIDIA only, copy-back)'},
+      {id: 'vulkan', name: 'Vulkan (experimental, zero-copy)'},
+      {id: 'vulkan-copy', name: 'Vulkan (experimental, copy-back)'},
+      {id: 'cuda', name: 'CUDA (NVIDIA only, legacy, zero-copy)'},
+      {id: 'cuda-copy', name: 'CUDA (NVIDIA only, legacy, copy-back)'},
+      {id: 'amf', name: 'AMF (AMD only, zero-copy)'},
+      {id: 'amf-copy', name: 'AMF (AMD only, copy-back)'},
+      {id: 'qsv', name: 'Quick Sync Video (Intel only, zero-copy)'},
+      {id: 'qsv-copy', name: 'Quick Sync Video (Intel only, copy-back)'},
     ];
   }
-  if (os === "macos") {
-    return [...common, { id: "videotoolbox", name: "VideoToolbox (zero-copy)" }, { id: "videotoolbox-copy", name: "VideoToolbox (copy-back)" }];
+  if (os === 'macos') {
+    return [
+      ...common,
+      {id: 'videotoolbox', name: 'VideoToolbox (zero-copy)'},
+      {id: 'videotoolbox-copy', name: 'VideoToolbox (copy-back)'},
+    ];
   }
   return [
     ...common,
-    { id: "vaapi", name: "VA-API (Intel, AMD, zero-copy)" },
-    { id: "vaapi-copy", name: "VA-API (copy-back)" },
-    { id: "nvdec", name: "NVDEC (NVIDIA only, zero-copy)" },
-    { id: "nvdec-copy", name: "NVDEC (NVIDIA only, copy-back)" },
-    { id: "vulkan", name: "Vulkan (experimental, zero-copy)" },
-    { id: "vulkan-copy", name: "Vulkan (experimental, copy-back)" },
-    { id: "cuda", name: "CUDA (NVIDIA only, legacy, zero-copy)" },
-    { id: "cuda-copy", name: "CUDA (NVIDIA only, legacy, copy-back)" },
+    {id: 'vaapi', name: 'VA-API (Intel, AMD, zero-copy)'},
+    {id: 'vaapi-copy', name: 'VA-API (copy-back)'},
+    {id: 'nvdec', name: 'NVDEC (NVIDIA only, zero-copy)'},
+    {id: 'nvdec-copy', name: 'NVDEC (NVIDIA only, copy-back)'},
+    {id: 'vulkan', name: 'Vulkan (experimental, zero-copy)'},
+    {id: 'vulkan-copy', name: 'Vulkan (experimental, copy-back)'},
+    {id: 'cuda', name: 'CUDA (NVIDIA only, legacy, zero-copy)'},
+    {id: 'cuda-copy', name: 'CUDA (NVIDIA only, legacy, copy-back)'},
   ];
 })();
 
 /** Encrypted DNS servers (lib/encrypted_dns.dart), "" for the system's. */
 export const DNS_SERVERS = [
-  { id: "", name: "Off (system DNS)" },
-  { id: "cloudflare", name: "Cloudflare" },
-  { id: "google", name: "Google" },
-  { id: "quad9", name: "Quad9" },
+  {id: '', name: 'Off (system DNS)'},
+  {id: 'cloudflare', name: 'Cloudflare'},
+  {id: 'google', name: 'Google'},
+  {id: 'quad9', name: 'Quad9'},
 ] as const;
 /** The certificate authorities trusted (`certificateRoots`). */
 export const ROOTS = [
-  { id: "mozilla", name: "Mozilla, the list Firefox uses (default)" },
-  { id: "google", name: "Google (the list Chrome uses)" },
-  { id: "system", name: "System" },
+  {id: 'mozilla', name: 'Mozilla, the list Firefox uses (default)'},
+  {id: 'google', name: 'Google (the list Chrome uses)'},
+  {id: 'system', name: 'System'},
 ] as const;
 /** Post-quantum key exchange (`postQuantum`). */
 export const QUANTUM = [
-  { id: "prefer", name: "Prefer (default)" },
-  { id: "off", name: "Off" },
-  { id: "require", name: "Require" },
+  {id: 'prefer', name: 'Prefer (default)'},
+  {id: 'off', name: 'Off'},
+  {id: 'require', name: 'Require'},
 ] as const;
 
 /** mpv's `--video-sync` modes (`VideoSync`), the default first. */
 export const SYNCS = [
-  { id: "audio", name: "Sync to audio (default)" },
-  { id: "display-resample", name: "Resample to display refresh rate (smoother)" },
-  { id: "display-resample-vdrop", name: "Resample, drop frames if needed" },
-  { id: "display-resample-desync", name: "Resample, don't sync audio" },
-  { id: "display-tempo", name: "Resample audio to display refresh rate" },
-  { id: "display-vdrop", name: "Sync to display, drop or repeat video frames" },
-  { id: "display-adrop", name: "Sync to display, drop or repeat audio" },
-  { id: "display-desync", name: "Sync to display, don't sync audio" },
-  { id: "desync", name: "Don't sync (debug only)" },
+  {id: 'audio', name: 'Sync to audio (default)'},
+  {id: 'display-resample', name: 'Resample to display refresh rate (smoother)'},
+  {id: 'display-resample-vdrop', name: 'Resample, drop frames if needed'},
+  {id: 'display-resample-desync', name: "Resample, don't sync audio"},
+  {id: 'display-tempo', name: 'Resample audio to display refresh rate'},
+  {id: 'display-vdrop', name: 'Sync to display, drop or repeat video frames'},
+  {id: 'display-adrop', name: 'Sync to display, drop or repeat audio'},
+  {id: 'display-desync', name: "Sync to display, don't sync audio"},
+  {id: 'desync', name: "Don't sync (debug only)"},
 ] as const;
 /** The loudest volume offered, in percent (`_volumeMaxes`). */
 export const VOLUME_MAXES = [100, 130, 150, 200];
@@ -149,56 +212,59 @@ export const CACHE_TIMES = [10, 30, 60, 120, 300, 600];
 /** Subtitle fonts offered on this system (lib/ui/subtitle_style.dart
  * `subtitleFonts`), "" for mpv's default; a name with no label shows as
  * itself. */
-export const SUBTITLE_FONTS: { id: string; name?: string }[] = (() => {
+export const SUBTITLE_FONTS: {id: string; name?: string}[] = (() => {
   const os = platform.os;
-  if (os === "windows") {
+  if (os === 'windows') {
     return [
-      { id: "", name: "Default" },
-      { id: "Microsoft YaHei", name: "Microsoft YaHei" },
-      { id: "DengXian", name: "DengXian" },
-      { id: "SimHei", name: "Sans-serif (Hei)" },
-      { id: "SimSun", name: "SimSun" },
-      { id: "KaiTi", name: "KaiTi" },
-      { id: "Microsoft JhengHei", name: "Microsoft JhengHei" },
-      { id: "Segoe UI" },
-      { id: "Arial" },
-      { id: "Verdana" },
-      { id: "Georgia" },
-      { id: "Yu Gothic" },
-      { id: "Malgun Gothic" },
+      {id: '', name: 'Default'},
+      {id: 'Microsoft YaHei', name: 'Microsoft YaHei'},
+      {id: 'DengXian', name: 'DengXian'},
+      {id: 'SimHei', name: 'Sans-serif (Hei)'},
+      {id: 'SimSun', name: 'SimSun'},
+      {id: 'KaiTi', name: 'KaiTi'},
+      {id: 'Microsoft JhengHei', name: 'Microsoft JhengHei'},
+      {id: 'Segoe UI'},
+      {id: 'Arial'},
+      {id: 'Verdana'},
+      {id: 'Georgia'},
+      {id: 'Yu Gothic'},
+      {id: 'Malgun Gothic'},
     ];
   }
-  if (os === "macos") {
+  if (os === 'macos') {
     return [
-      { id: "", name: "Default" },
-      { id: "PingFang SC", name: "PingFang" },
-      { id: "Hiragino Sans GB", name: "Hiragino Sans GB" },
-      { id: "Songti SC", name: "SimSun" },
-      { id: "Kaiti SC", name: "KaiTi" },
-      { id: "PingFang TC", name: "PingFang (Traditional)" },
-      { id: "Helvetica Neue" },
-      { id: "Arial" },
-      { id: "Verdana" },
-      { id: "Georgia" },
-      { id: "Hiragino Sans" },
-      { id: "Apple SD Gothic Neo" },
+      {id: '', name: 'Default'},
+      {id: 'PingFang SC', name: 'PingFang'},
+      {id: 'Hiragino Sans GB', name: 'Hiragino Sans GB'},
+      {id: 'Songti SC', name: 'SimSun'},
+      {id: 'Kaiti SC', name: 'KaiTi'},
+      {id: 'PingFang TC', name: 'PingFang (Traditional)'},
+      {id: 'Helvetica Neue'},
+      {id: 'Arial'},
+      {id: 'Verdana'},
+      {id: 'Georgia'},
+      {id: 'Hiragino Sans'},
+      {id: 'Apple SD Gothic Neo'},
     ];
   }
   return [
-    { id: "", name: "Default" },
-    { id: "Noto Sans CJK SC" },
-    { id: "Noto Serif CJK SC" },
-    { id: "WenQuanYi Micro Hei", name: "WenQuanYi Micro Hei" },
-    { id: "Noto Sans CJK TC" },
-    { id: "Noto Sans" },
-    { id: "DejaVu Sans" },
-    { id: "Liberation Sans" },
-    { id: "Noto Sans CJK JP" },
-    { id: "Noto Sans CJK KR" },
+    {id: '', name: 'Default'},
+    {id: 'Noto Sans CJK SC'},
+    {id: 'Noto Serif CJK SC'},
+    {id: 'WenQuanYi Micro Hei', name: 'WenQuanYi Micro Hei'},
+    {id: 'Noto Sans CJK TC'},
+    {id: 'Noto Sans'},
+    {id: 'DejaVu Sans'},
+    {id: 'Liberation Sans'},
+    {id: 'Noto Sans CJK JP'},
+    {id: 'Noto Sans CJK KR'},
   ];
 })();
 /** Subtitle colours offered (`subtitleColors`), 0xRRGGBB. */
-export const SUBTITLE_COLORS = [0xffffff, 0xffe7a8, 0xfff59d, 0xffeb3b, 0xffc107, 0xff9800, 0xf48fb1, 0x80deea, 0x4fc3f7, 0xa5d6a7, 0x69f0ae, 0xb0bec5];
+export const SUBTITLE_COLORS = [
+  0xffffff, 0xffe7a8, 0xfff59d, 0xffeb3b, 0xffc107, 0xff9800, 0xf48fb1,
+  0x80deea, 0x4fc3f7, 0xa5d6a7, 0x69f0ae, 0xb0bec5,
+];
 /** The first subtitle's look (`PlayerSettings` defaults). */
 export interface SubtitleLook {
   font: string;
@@ -211,7 +277,7 @@ export interface SubtitleLook {
   bold: boolean;
 }
 export const DEFAULT_SUBTITLE_LOOK: SubtitleLook = {
-  font: platform.os === "windows" ? "Microsoft YaHei" : "",
+  font: platform.os === 'windows' ? 'Microsoft YaHei' : '',
   scale: 1,
   color: 0xffffff,
   opacity: 1,
@@ -220,7 +286,7 @@ export const DEFAULT_SUBTITLE_LOOK: SubtitleLook = {
   background: false,
   bold: false,
 };
-export const subtitleLook = signal<SubtitleLook>({ ...DEFAULT_SUBTITLE_LOOK });
+export const subtitleLook = signal<SubtitleLook>({...DEFAULT_SUBTITLE_LOOK});
 
 export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
@@ -230,32 +296,32 @@ export const subtitlesOn = signal(false);
 export const pipSubtitles = signal(true);
 export const miniPlayerSubtitles = signal(true);
 /** Their language: a tag, or "interface" for the interface language's. */
-export const subtitleLanguage = signal("interface");
+export const subtitleLanguage = signal('interface');
 /** The second subtitle's language, shown above the first: a tag,
  * "interface", "original" (the language spoken) or "" for none. */
-export const secondLanguage = signal("interface");
+export const secondLanguage = signal('interface');
 /** The second subtitle's size, times the first one's font. */
 export const secondScale = signal(0.8);
-export const proxyMode = signal<ProxyMode>("system");
+export const proxyMode = signal<ProxyMode>('system');
 /** The address typed in for the manual proxy. */
-export const proxyAddress = signal("");
-export const dnsServer = signal<string>("");
-export const certificateRoots = signal<string>("mozilla");
-export const postQuantum = signal<string>("prefer");
-export const strategy = signal<string>("auto");
-export const batteryStrategy = signal<string>("same");
+export const proxyAddress = signal('');
+export const dnsServer = signal<string>('');
+export const certificateRoots = signal<string>('mozilla');
+export const postQuantum = signal<string>('prefer');
+export const strategy = signal<string>('auto');
+export const batteryStrategy = signal<string>('same');
 /** The codecs the user turned off; Lumtub's own choice until then
  * (`chosenCodecs` null: VP9 and AV1 off unless decoded in hardware). */
 export const disabledCodecs = signal<string[]>([]);
 export const codecsChosen = signal(false);
 /** What decides the formats now, read again after each change. */
 export const formatStatus = signal<FormatStatus>(Formats.status());
-export const audioQuality = signal<string>("best");
-export const hdr = signal<string>("auto");
+export const audioQuality = signal<string>('best');
+export const hdr = signal<string>('auto');
 /** mpv's `--hwdec`: "no" for software decoding. */
-export const hwdec = signal("auto-safe");
+export const hwdec = signal('auto-safe');
 export const interpolation = signal(false);
-export const videoSync = signal<string>("audio");
+export const videoSync = signal<string>('audio');
 export const volumeMax = signal(100);
 export const cacheSeconds = signal(60);
 export const cacheMemoryMb = signal(100);
@@ -263,32 +329,50 @@ export const scale = signal<string>(SCALES[0]);
 export const deband = signal(false);
 /** 画质增强 (`Upscaling`). */
 export const UPSCALINGS = [
-  { id: "off", name: "Off", detail: "Plain scaling" },
-  { id: "light", name: "Light (RAVU)", detail: "Sharper edges for a little GPU work" },
-  { id: "strong", name: "Strong (FSRCNNX)", detail: "More detail in filmed video; needs a capable graphics card" },
-  { id: "anime", name: "Anime (Anime4K)", detail: "Cleaner lines in animation; needs a capable graphics card" },
+  {id: 'off', name: 'Off', detail: 'Plain scaling'},
+  {
+    id: 'light',
+    name: 'Light (RAVU)',
+    detail: 'Sharper edges for a little GPU work',
+  },
+  {
+    id: 'strong',
+    name: 'Strong (FSRCNNX)',
+    detail: 'More detail in filmed video; needs a capable graphics card',
+  },
+  {
+    id: 'anime',
+    name: 'Anime (Anime4K)',
+    detail: 'Cleaner lines in animation; needs a capable graphics card',
+  },
 ] as const;
-export const upscaling = signal<string>("off");
+export const upscaling = signal<string>('off');
 export const normalization = signal<string>(NORMALIZATIONS[0]);
 /** 限制 CA 信任范围: the level (`off`, `core`, `extended`, `all`,
  * `custom`), the person's own list and the countries refused now. */
-export const caRestrict = signal("off");
-export const caRestrictCustom = signal("");
+export const caRestrict = signal('off');
+export const caRestrictCustom = signal('');
 export const restrictedCountries = signal<string[]>([]);
 /** The person's own audio filter, used in place of a preset; empty for none. */
-export const customAudioFilter = signal("");
+export const customAudioFilter = signal('');
 /** The person's own libmpv options in mpv.conf form. */
-export const mpvConf = signal("");
+export const mpvConf = signal('');
 /** What the Rust side made of [mpvConf]. */
-export const confCheck = signal<ConfCheck>({ options: 0, rejected: [] });
+export const confCheck = signal<ConfCheck>({options: 0, rejected: []});
 /** mpv's `--autosync`; 0 is off. */
 export const autosync = signal(0);
 /** mpv's `--vd-lavc-dr` choices (`directRendering`). */
-export const DIRECT_RENDERING = ["auto", "yes", "no"] as const;
+export const DIRECT_RENDERING = ['auto', 'yes', 'no'] as const;
 export type DirectRendering = (typeof DIRECT_RENDERING)[number];
-export const directRendering = signal<DirectRendering>("auto");
+export const directRendering = signal<DirectRendering>('auto');
 /** The picture properties offered, kept under these names (`pictureProperties`). */
-export const PICTURE_KEYS = ["brightness", "contrast", "saturation", "gamma", "hue"] as const;
+export const PICTURE_KEYS = [
+  'brightness',
+  'contrast',
+  'saturation',
+  'gamma',
+  'hue',
+] as const;
 /** How far each may go either way (`pictureLimit`). */
 export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
 export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
@@ -296,30 +380,30 @@ export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
 export const skipSilence = signal(false);
 /** Whether yt-dlp keeps to IPv4 (`ipVersion`). */
 export const IP_VERSIONS = [
-  { id: "auto", name: "Automatic (default)" },
-  { id: "ipv4", name: "Always IPv4" },
-  { id: "any", name: "IPv4 and IPv6" },
+  {id: 'auto', name: 'Automatic (default)'},
+  {id: 'ipv4', name: 'Always IPv4'},
+  {id: 'any', name: 'IPv4 and IPv6'},
 ] as const;
-export const ipVersion = signal<string>("auto");
+export const ipVersion = signal<string>('auto');
 /** mpv's buffering (`cacheMode`). */
 export const CACHE_MODES = [
-  { id: "auto", name: "Auto (recommended)" },
-  { id: "yes", name: "Enable" },
-  { id: "no", name: "Disable" },
+  {id: 'auto', name: 'Auto (recommended)'},
+  {id: 'yes', name: 'Enable'},
+  {id: 'no', name: 'Disable'},
 ] as const;
-export const cacheMode = signal<string>("auto");
+export const cacheMode = signal<string>('auto');
 /** 播放来源 (`PlaybackSource`): YouTube, or Piped / Invidious, the
  * fastest server or a named one. */
 export const PLAYBACK_SOURCES = [
-  { id: "pipedAuto", name: "Piped · Auto-select server" },
-  { id: "pipedCustom", name: "Piped · Specific server" },
-  { id: "invidiousAuto", name: "Invidious · Auto-select instance" },
-  { id: "invidiousCustom", name: "Invidious · Specified instance" },
-  { id: "youtube", name: "Connect to YouTube directly (default)" },
+  {id: 'pipedAuto', name: 'Piped · Auto-select server'},
+  {id: 'pipedCustom', name: 'Piped · Specific server'},
+  {id: 'invidiousAuto', name: 'Invidious · Auto-select instance'},
+  {id: 'invidiousCustom', name: 'Invidious · Specified instance'},
+  {id: 'youtube', name: 'Connect to YouTube directly (default)'},
 ] as const;
-export const playbackSource = signal<string>("youtube");
-export const pipedServer = signal("");
-export const invidiousServer = signal("");
+export const playbackSource = signal<string>('youtube');
+export const pipedServer = signal('');
+export const invidiousServer = signal('');
 /** Whether Piped and Invidious step in when YouTube refuses (`relayFallback`). */
 export const relayFallback = signal(true);
 /** Whether a video YouTube asks a bot check for is asked again with the sign-in (`signInWhenBlocked`). */
@@ -327,56 +411,56 @@ export const signInWhenBlocked = signal(true);
 
 /** The mouse over the video (`WheelGesture`, `RightClick`, `MiddleClick`). */
 export const WHEEL_GESTURES = [
-  { id: "off", name: "Off" },
-  { id: "volume", name: "Volume" },
-  { id: "brightness", name: "Brightness" },
-  { id: "split", name: "Left half brightness, right half volume" },
+  {id: 'off', name: 'Off'},
+  {id: 'volume', name: 'Volume'},
+  {id: 'brightness', name: 'Brightness'},
+  {id: 'split', name: 'Left half brightness, right half volume'},
 ] as const;
 export const RIGHT_CLICKS = [
-  { id: "fillWindow", name: "Fill the window" },
-  { id: "back", name: "Exit fullscreen, or else go back" },
-  { id: "off", name: "Off" },
+  {id: 'fillWindow', name: 'Fill the window'},
+  {id: 'back', name: 'Exit fullscreen, or else go back'},
+  {id: 'off', name: 'Off'},
 ] as const;
 export const MIDDLE_CLICKS = [
-  { id: "off", name: "Off" },
-  { id: "playPause", name: "Play or pause" },
-  { id: "mute", name: "Mute or unmute" },
-  { id: "fillWindow", name: "Fill the window" },
-  { id: "pip", name: "Picture in picture" },
+  {id: 'off', name: 'Off'},
+  {id: 'playPause', name: 'Play or pause'},
+  {id: 'mute', name: 'Mute or unmute'},
+  {id: 'fillWindow', name: 'Fill the window'},
+  {id: 'pip', name: 'Picture in picture'},
 ] as const;
 /** When the thin progress line shows while the controls are hidden. */
 export const PROGRESS_LINES = [
-  { id: "always", name: "Always" },
-  { id: "fullscreen", name: "Fullscreen only" },
-  { id: "never", name: "Never" },
+  {id: 'always', name: 'Always'},
+  {id: 'fullscreen', name: 'Fullscreen only'},
+  {id: 'never', name: 'Never'},
 ] as const;
-export const wheelGesture = signal<string>("off");
-export const rightClick = signal<string>("fillWindow");
-export const middleClick = signal<string>("off");
-export const progressLine = signal<string>("always");
+export const wheelGesture = signal<string>('off');
+export const rightClick = signal<string>('fillWindow');
+export const middleClick = signal<string>('off');
+export const progressLine = signal<string>('always');
 /** The "Most replayed" curve above the progress bar. */
 export const showHeatmap = signal(true);
 
 /** 音量平衡: 0 (off) to 100 %, in tens. */
-export const VOLUME_BALANCES = Array.from({ length: 11 }, (_, i) => i * 10);
+export const VOLUME_BALANCES = Array.from({length: 11}, (_, i) => i * 10);
 export const volumeBalance = signal(0);
 /** The audio output device, mpv's `audio-device`; `auto` for the system's. */
-export const audioDevice = signal("auto");
+export const audioDevice = signal('auto');
 /** How far the sound is moved against the picture, in milliseconds. */
 export const audioDelayMs = signal(0);
 /** The volume a video starts at, 0 to 100. */
 export const defaultVolume = signal(100);
-export const playOrder = signal<PlayOrder>("pause");
+export const playOrder = signal<PlayOrder>('pause');
 /** What the subtitle list shows while both subtitles are on
  * (`SubtitleListMode`), with each one's name. */
 export const SUBTITLE_LIST_MODES = [
-  { id: "firstOver", name: "Both, first subtitle on top" },
-  { id: "secondOver", name: "Both, second subtitle on top" },
-  { id: "first", name: "First subtitle only" },
-  { id: "second", name: "Second subtitle only" },
+  {id: 'firstOver', name: 'Both, first subtitle on top'},
+  {id: 'secondOver', name: 'Both, second subtitle on top'},
+  {id: 'first', name: 'First subtitle only'},
+  {id: 'second', name: 'Second subtitle only'},
 ] as const;
-export type SubtitleListMode = (typeof SUBTITLE_LIST_MODES)[number]["id"];
-export const subtitleListMode = signal<SubtitleListMode>("firstOver");
+export type SubtitleListMode = (typeof SUBTITLE_LIST_MODES)[number]['id'];
+export const subtitleListMode = signal<SubtitleListMode>('firstOver');
 /** Incognito: nothing is added to the watch history. Not kept: it ends
  * when Lumtub closes. */
 export const incognito = signal(false);
@@ -395,16 +479,48 @@ export const volumeStep = signal(5);
 /** SponsorBlock's categories, with their names and what they are
  * (`sponsorCategoryNames`); the first three are skipped by default. */
 export const SPONSOR_CATEGORIES = [
-  { id: "sponsor", name: "Sponsor", detail: "Paid promotions, paid referrals and direct ads" },
-  { id: "selfpromo", name: "Self-promotion", detail: "Unpaid promotion: merch, donations or collaborator info" },
-  { id: "interaction", name: "Like and subscribe reminders", detail: "Reminders to like, subscribe or follow" },
-  { id: "intro", name: "Intro", detail: "Intro animations and pause screens with no real content" },
-  { id: "outro", name: "Outro", detail: "End credits, outro animations and next-episode previews" },
-  { id: "preview", name: "Recaps & previews", detail: "Highlights or recap of the previous episode" },
-  { id: "music_offtopic", name: "Music: non-music section", detail: "Non-music segments in music videos" },
-  { id: "filler", name: "Off-topic chatter", detail: "Off-topic segments just for entertainment" },
+  {
+    id: 'sponsor',
+    name: 'Sponsor',
+    detail: 'Paid promotions, paid referrals and direct ads',
+  },
+  {
+    id: 'selfpromo',
+    name: 'Self-promotion',
+    detail: 'Unpaid promotion: merch, donations or collaborator info',
+  },
+  {
+    id: 'interaction',
+    name: 'Like and subscribe reminders',
+    detail: 'Reminders to like, subscribe or follow',
+  },
+  {
+    id: 'intro',
+    name: 'Intro',
+    detail: 'Intro animations and pause screens with no real content',
+  },
+  {
+    id: 'outro',
+    name: 'Outro',
+    detail: 'End credits, outro animations and next-episode previews',
+  },
+  {
+    id: 'preview',
+    name: 'Recaps & previews',
+    detail: 'Highlights or recap of the previous episode',
+  },
+  {
+    id: 'music_offtopic',
+    name: 'Music: non-music section',
+    detail: 'Non-music segments in music videos',
+  },
+  {
+    id: 'filler',
+    name: 'Off-topic chatter',
+    detail: 'Off-topic segments just for entertainment',
+  },
 ] as const;
-const SPONSOR_IDS: readonly string[] = SPONSOR_CATEGORIES.map((c) => c.id);
+const SPONSOR_IDS: readonly string[] = SPONSOR_CATEGORIES.map(c => c.id);
 /** SponsorBlock skips the parts its users marked; off by default. */
 /** The close button and minimizing hide the window to the tray. */
 export const closeToTray = signal(false);
@@ -414,7 +530,11 @@ export const sponsorBlock = signal(false);
 export const sponsorNotice = signal(true);
 /** Downloads leave the segments out. */
 export const sponsorCut = signal(false);
-export const sponsorCategories = signal<string[]>(["sponsor", "selfpromo", "interaction"]);
+export const sponsorCategories = signal<string[]>([
+  'sponsor',
+  'selfpromo',
+  'interaction',
+]);
 /** Return YouTube Dislike's estimate shows on the watch page; off by
  * default, as it is sent the video's id. */
 export const showDislikes = signal(false);
@@ -425,28 +545,28 @@ export const homeFeed = signal(true);
 /** Where "For you" comes from (`FeedSource`); signed out it is always
  * picked on this device. */
 export const FEED_SOURCES = [
-  { id: "mixed", name: "Lumtub and YouTube" },
-  { id: "youtube", name: "YouTube only" },
-  { id: "local", name: "Lumtub only" },
+  {id: 'mixed', name: 'Lumtub and YouTube'},
+  {id: 'youtube', name: 'YouTube only'},
+  {id: 'local', name: 'Lumtub only'},
 ] as const;
-export const feedSource = signal<string>("mixed");
+export const feedSource = signal<string>('mixed');
 /** How much "For you" shows Shorts (`FeedLevel`). */
 export const FEED_LEVELS = [
-  { id: "off", name: "Any" },
-  { id: "reduce", name: "Fewer" },
-  { id: "drop", name: "Don't recommend" },
+  {id: 'off', name: 'Any'},
+  {id: 'reduce', name: 'Fewer'},
+  {id: 'drop', name: "Don't recommend"},
 ] as const;
-export const feedShorts = signal<string>("reduce");
+export const feedShorts = signal<string>('reduce');
 /** How much "For you" shows vertical videos; Don't recommend also takes
  * them out of Explore, told by their thumbnails. */
-export const feedVertical = signal<string>("reduce");
+export const feedVertical = signal<string>('reduce');
 /** How far the AI filter goes (`AiFilterMode`). */
 export const AI_FILTERS = [
-  { id: "off", name: "Close" },
-  { id: "labeled", name: "Hide videos YouTube labels as made with AI" },
-  { id: "labeledAndList", name: "Also hide known AI content-farm channels" },
+  {id: 'off', name: 'Close'},
+  {id: 'labeled', name: 'Hide videos YouTube labels as made with AI'},
+  {id: 'labeledAndList', name: 'Also hide known AI content-farm channels'},
 ] as const;
-export const aiFilter = signal<string>("off");
+export const aiFilter = signal<string>('off');
 /** Whether "For you" is gathered again at launch and once it is half an
  * hour old (`homeAutoRefresh`). */
 export const homeAutoRefresh = signal(true);
@@ -499,10 +619,10 @@ export const deArrowThumbnails = signal(false);
 export const watchLaterAutoRemove = signal(true);
 /** Which messages of a live chat show (`ChatView`). */
 export const CHAT_VIEWS = [
-  { id: "top", name: "Top chat" },
-  { id: "all", name: "All messages" },
+  {id: 'top', name: 'Top chat'},
+  {id: 'all', name: 'All messages'},
 ] as const;
-export const chatView = signal<string>("top");
+export const chatView = signal<string>('top');
 /** The tallest picture cast to a TV (`AppPreferences.castMaxHeight`). */
 export const CAST_HEIGHTS = [720, 1080, 1440, 2160, 4320] as const;
 export const castMaxHeight = signal<number>(1080);
@@ -510,24 +630,26 @@ export const castMaxHeight = signal<number>(1080);
  * left out is cast in Auto. */
 export const castFormats = signal<Record<string, string>>({});
 /** 翻译: the target language's code, "" for the interface language's. */
-export const translateLanguage = signal("");
+export const translateLanguage = signal('');
 /** The service's settings as the Flutter app keeps them
  * (`TranslationConfig`), defaults filled by the Rust side. */
-export const translationConfig = signal<Record<string, unknown>>(JSON.parse(Translate.config()) as Record<string, unknown>);
+export const translationConfig = signal<Record<string, unknown>>(
+  JSON.parse(Translate.config()) as Record<string, unknown>,
+);
 /** Translated subtitles come from the chosen service, not YouTube's. */
 export const subtitlesByService = signal(false);
 /** Comments, posts and live chat in other languages are translated. */
 export const immersiveTranslation = signal(false);
 /** Into which language, "" for the target language. */
-export const immersiveLanguage = signal("");
+export const immersiveLanguage = signal('');
 /** How titles in lists are translated (`TitleTranslation`). */
 export const TITLE_TRANSLATIONS = [
-  { id: "off", name: "Close" },
-  { id: "replace", name: "Translation replaces the title" },
-  { id: "translationFirst", name: "Translation above, original below" },
-  { id: "originalFirst", name: "Original above, translation below" },
+  {id: 'off', name: 'Close'},
+  {id: 'replace', name: 'Translation replaces the title'},
+  {id: 'translationFirst', name: 'Translation above, original below'},
+  {id: 'originalFirst', name: 'Original above, translation below'},
 ] as const;
-export const titleTranslation = signal<string>("replace");
+export const titleTranslation = signal<string>('replace');
 /** The languages left untranslated besides the target. */
 export const neverTranslate = signal<string[]>([]);
 /** The translation shows with its original, under it unless first. */
@@ -535,14 +657,14 @@ export const bilingualTranslation = signal(true);
 export const translationFirst = signal(false);
 /** How a translation under its original looks (`TranslationStyle`). */
 export const TRANSLATION_STYLES = [
-  { id: "quote", name: "Quote bar" },
-  { id: "plain", name: "Plain" },
-  { id: "highlight", name: "Highlighted" },
-  { id: "underline", name: "Dashed underline" },
-  { id: "box", name: "Dashed box" },
-  { id: "blur", name: "Blurred (hover to reveal)" },
+  {id: 'quote', name: 'Quote bar'},
+  {id: 'plain', name: 'Plain'},
+  {id: 'highlight', name: 'Highlighted'},
+  {id: 'underline', name: 'Dashed underline'},
+  {id: 'box', name: 'Dashed box'},
+  {id: 'blur', name: 'Blurred (hover to reveal)'},
 ] as const;
-export const translationStyle = signal<string>("quote");
+export const translationStyle = signal<string>('quote');
 export const skipSameLanguage = signal(true);
 export const chineseAsOne = signal(true);
 /** A running screen reader says each new subtitle line. */
@@ -575,14 +697,22 @@ export interface DanmakuLook {
   comments: boolean;
 }
 export const DANMAKU_AREAS = [
-  { value: 0.25, name: "Top quarter" },
-  { value: 0.5, name: "Top half" },
-  { value: 1, name: "Fullscreen" },
+  {value: 0.25, name: 'Top quarter'},
+  {value: 0.5, name: 'Top half'},
+  {value: 1, name: 'Fullscreen'},
 ] as const;
-export const DEFAULT_DANMAKU: DanmakuLook = { enabled: false, opacity: 0.85, size: 52, seconds: 16, area: 0.5, paid: true, comments: true };
-export const danmaku = signal<DanmakuLook>({ ...DEFAULT_DANMAKU });
+export const DEFAULT_DANMAKU: DanmakuLook = {
+  enabled: false,
+  opacity: 0.85,
+  size: 52,
+  seconds: 16,
+  area: 0.5,
+  paid: true,
+  comments: true,
+};
+export const danmaku = signal<DanmakuLook>({...DEFAULT_DANMAKU});
 
-const KEY = "preferences";
+const KEY = 'preferences';
 
 interface Kept {
   defaultSpeed?: number;
@@ -765,7 +895,11 @@ function keptNow(): Kept {
     mpvConf: mpvConf(),
     autosync: autosync(),
     directRendering: directRendering(),
-    picture: Object.fromEntries(PICTURE_KEYS.map((key, i) => [key, picture()[i]]).filter(([, v]) => v !== 0)),
+    picture: Object.fromEntries(
+      PICTURE_KEYS.map((key, i) => [key, picture()[i]]).filter(
+        ([, v]) => v !== 0,
+      ),
+    ),
     audioDelayMs: audioDelayMs(),
     audioDevice: audioDevice(),
     skipSilence: skipSilence(),
@@ -808,7 +942,7 @@ function keptNow(): Kept {
     keyboardShortcuts: keyboardControls(),
     seekSeconds: seekSeconds(),
     longSeekSeconds: longSeekSeconds(),
-    shortcutKeys: JSON.parse(savedShortcuts() || "{}") as unknown,
+    shortcutKeys: JSON.parse(savedShortcuts() || '{}') as unknown,
     volumeStep: volumeStep(),
     homeShowRecommended: homeFeed(),
     feedSource: feedSource(),
@@ -832,7 +966,7 @@ function keptNow(): Kept {
     chatView: chatView(),
     castMaxHeight: castMaxHeight(),
     castFormats: castFormats(),
-    danmaku: { ...danmaku(), version: 4 },
+    danmaku: {...danmaku(), version: 4},
     speakSubtitles: speakSubtitles(),
     learningMode: learningMode(),
     pauseEachLine: pauseEachLine(),
@@ -869,35 +1003,68 @@ export async function startPreferences(): Promise<void> {
 
 /** Takes the settings [kept] holds and hands them to the Rust side. */
 function applyKept(kept: Kept): void {
-  if (typeof kept.defaultSpeed === "number" && usableSpeed(kept.defaultSpeed)) defaultSpeed.set(kept.defaultSpeed);
-  if (typeof kept.defaultQuality === "number" && QUALITY_HEIGHTS.includes(kept.defaultQuality)) defaultQuality.set(kept.defaultQuality);
-  if (typeof kept.subtitlesOn === "boolean") subtitlesOn.set(kept.subtitlesOn);
-  if (typeof kept.pipSubtitles === "boolean") pipSubtitles.set(kept.pipSubtitles);
-  if (typeof kept.miniPlayerSubtitles === "boolean") miniPlayerSubtitles.set(kept.miniPlayerSubtitles);
-  if (typeof kept.subtitleLanguage === "string" && kept.subtitleLanguage.length <= 16) subtitleLanguage.set(kept.subtitleLanguage);
-  if (kept.proxyMode === "system" || kept.proxyMode === "none" || kept.proxyMode === "manual") proxyMode.set(kept.proxyMode);
-  if (typeof kept.proxyAddress === "string" && kept.proxyAddress.length <= 300) proxyAddress.set(kept.proxyAddress);
-  const ids = (list: readonly { id: string }[]) => list.map((item) => item.id);
-  if (ids(DNS_SERVERS).includes(kept.dnsServer ?? "-")) dnsServer.set(kept.dnsServer!);
-  if (ids(ROOTS).includes(kept.certificateRoots ?? "")) certificateRoots.set(kept.certificateRoots!);
-  if (ids(QUANTUM).includes(kept.postQuantum ?? "")) postQuantum.set(kept.postQuantum!);
-  if (ids(STRATEGIES).includes(kept.strategy ?? "")) strategy.set(kept.strategy!);
+  if (typeof kept.defaultSpeed === 'number' && usableSpeed(kept.defaultSpeed))
+    defaultSpeed.set(kept.defaultSpeed);
+  if (
+    typeof kept.defaultQuality === 'number' &&
+    QUALITY_HEIGHTS.includes(kept.defaultQuality)
+  )
+    defaultQuality.set(kept.defaultQuality);
+  if (typeof kept.subtitlesOn === 'boolean') subtitlesOn.set(kept.subtitlesOn);
+  if (typeof kept.pipSubtitles === 'boolean')
+    pipSubtitles.set(kept.pipSubtitles);
+  if (typeof kept.miniPlayerSubtitles === 'boolean')
+    miniPlayerSubtitles.set(kept.miniPlayerSubtitles);
+  if (
+    typeof kept.subtitleLanguage === 'string' &&
+    kept.subtitleLanguage.length <= 16
+  )
+    subtitleLanguage.set(kept.subtitleLanguage);
+  if (
+    kept.proxyMode === 'system' ||
+    kept.proxyMode === 'none' ||
+    kept.proxyMode === 'manual'
+  )
+    proxyMode.set(kept.proxyMode);
+  if (typeof kept.proxyAddress === 'string' && kept.proxyAddress.length <= 300)
+    proxyAddress.set(kept.proxyAddress);
+  const ids = (list: readonly {id: string}[]) => list.map(item => item.id);
+  if (ids(DNS_SERVERS).includes(kept.dnsServer ?? '-'))
+    dnsServer.set(kept.dnsServer!);
+  if (ids(ROOTS).includes(kept.certificateRoots ?? ''))
+    certificateRoots.set(kept.certificateRoots!);
+  if (ids(QUANTUM).includes(kept.postQuantum ?? ''))
+    postQuantum.set(kept.postQuantum!);
+  if (ids(STRATEGIES).includes(kept.strategy ?? ''))
+    strategy.set(kept.strategy!);
   if (Array.isArray(kept.disabledCodecs)) {
-    disabledCodecs.set(ids(CODECS).filter((c) => (kept.disabledCodecs as unknown[]).includes(c)));
+    disabledCodecs.set(
+      ids(CODECS).filter(c => (kept.disabledCodecs as unknown[]).includes(c)),
+    );
     codecsChosen.set(true);
   }
-  if (ids(BATTERY_STRATEGIES).includes(kept.batteryStrategy ?? "")) batteryStrategy.set(kept.batteryStrategy!);
-  if (ids(DUBBED_AUDIO).includes(kept.dubbedAudio ?? "")) dubbedAudio.set(kept.dubbedAudio!);
-  if (ids(AUDIO_QUALITIES).includes(kept.audioQuality ?? "")) audioQuality.set(kept.audioQuality!);
-  if (ids(HDR_CHOICES).includes(kept.hdr ?? "")) hdr.set(kept.hdr!);
-  if (ids(DECODERS).includes(kept.hwdec ?? "")) hwdec.set(kept.hwdec!);
-  if (typeof kept.interpolation === "boolean") interpolation.set(kept.interpolation);
-  if (ids(SYNCS).includes(kept.videoSync ?? "")) videoSync.set(kept.videoSync!);
-  if (VOLUME_MAXES.includes(kept.volumeMax ?? -1)) volumeMax.set(kept.volumeMax!);
-  if (CACHE_TIMES.includes(kept.cacheSeconds ?? -1)) cacheSeconds.set(kept.cacheSeconds!);
-  if (CACHE_SIZES.includes(kept.cacheMemoryMb ?? -1)) cacheMemoryMb.set(kept.cacheMemoryMb!);
+  if (ids(BATTERY_STRATEGIES).includes(kept.batteryStrategy ?? ''))
+    batteryStrategy.set(kept.batteryStrategy!);
+  if (ids(DUBBED_AUDIO).includes(kept.dubbedAudio ?? ''))
+    dubbedAudio.set(kept.dubbedAudio!);
+  if (ids(AUDIO_QUALITIES).includes(kept.audioQuality ?? ''))
+    audioQuality.set(kept.audioQuality!);
+  if (ids(HDR_CHOICES).includes(kept.hdr ?? '')) hdr.set(kept.hdr!);
+  if (ids(DECODERS).includes(kept.hwdec ?? '')) hwdec.set(kept.hwdec!);
+  if (typeof kept.interpolation === 'boolean')
+    interpolation.set(kept.interpolation);
+  if (ids(SYNCS).includes(kept.videoSync ?? '')) videoSync.set(kept.videoSync!);
+  if (VOLUME_MAXES.includes(kept.volumeMax ?? -1))
+    volumeMax.set(kept.volumeMax!);
+  if (CACHE_TIMES.includes(kept.cacheSeconds ?? -1))
+    cacheSeconds.set(kept.cacheSeconds!);
+  if (CACHE_SIZES.includes(kept.cacheMemoryMb ?? -1))
+    cacheMemoryMb.set(kept.cacheMemoryMb!);
   const look: SubtitleLook = {
-    font: typeof kept.subtitleFont === "string" ? kept.subtitleFont : DEFAULT_SUBTITLE_LOOK.font,
+    font:
+      typeof kept.subtitleFont === 'string'
+        ? kept.subtitleFont
+        : DEFAULT_SUBTITLE_LOOK.font,
     scale: kept.subtitleScale ?? DEFAULT_SUBTITLE_LOOK.scale,
     color: kept.subtitleColor ?? DEFAULT_SUBTITLE_LOOK.color,
     opacity: kept.subtitleOpacity ?? DEFAULT_SUBTITLE_LOOK.opacity,
@@ -908,23 +1075,50 @@ function applyKept(kept: Kept): void {
   };
   if (applyLook(look)) subtitleLook.set(look);
   else applyLook(subtitleLook());
-  if (typeof kept.secondarySubtitleLanguageV2 === "string" && kept.secondarySubtitleLanguageV2.length <= 16) secondLanguage.set(kept.secondarySubtitleLanguageV2);
-  if (typeof kept.secondaryScale === "number" && SubtitleStyle.setSecond(kept.secondaryScale)) secondScale.set(kept.secondaryScale);
-  if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
-  if (typeof kept.deband === "boolean") deband.set(kept.deband);
-  if (ids(UPSCALINGS).includes(kept.upscaling ?? "")) upscaling.set(kept.upscaling!);
-  if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
-  else if (typeof kept.audioFilter === "string" && PlayerTuning.filterUsable(kept.audioFilter)) customAudioFilter.set(kept.audioFilter.trim());
-  if (typeof kept.mpvConf === "string" && kept.mpvConf.length <= 200000) mpvConf.set(kept.mpvConf);
+  if (
+    typeof kept.secondarySubtitleLanguageV2 === 'string' &&
+    kept.secondarySubtitleLanguageV2.length <= 16
+  )
+    secondLanguage.set(kept.secondarySubtitleLanguageV2);
+  if (
+    typeof kept.secondaryScale === 'number' &&
+    SubtitleStyle.setSecond(kept.secondaryScale)
+  )
+    secondScale.set(kept.secondaryScale);
+  if ((SCALES as readonly string[]).includes(kept.scale ?? ''))
+    scale.set(kept.scale!);
+  if (typeof kept.deband === 'boolean') deband.set(kept.deband);
+  if (ids(UPSCALINGS).includes(kept.upscaling ?? ''))
+    upscaling.set(kept.upscaling!);
+  if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? '-'))
+    normalization.set(kept.audioFilter!);
+  else if (
+    typeof kept.audioFilter === 'string' &&
+    PlayerTuning.filterUsable(kept.audioFilter)
+  )
+    customAudioFilter.set(kept.audioFilter.trim());
+  if (typeof kept.mpvConf === 'string' && kept.mpvConf.length <= 200000)
+    mpvConf.set(kept.mpvConf);
   if (whole(kept.autosync, 0, 100)) autosync.set(kept.autosync);
-  if ((DIRECT_RENDERING as readonly string[]).includes(kept.directRendering ?? "")) directRendering.set(kept.directRendering as DirectRendering);
-  if (typeof kept.picture === "object" && kept.picture !== null) {
+  if (
+    (DIRECT_RENDERING as readonly string[]).includes(kept.directRendering ?? '')
+  )
+    directRendering.set(kept.directRendering as DirectRendering);
+  if (typeof kept.picture === 'object' && kept.picture !== null) {
     const saved = kept.picture as Record<string, unknown>;
-    picture.set(PICTURE_KEYS.map((key, i) => (whole(saved[key], -PICTURE_LIMITS[i], PICTURE_LIMITS[i]) ? (saved[key] as number) : 0)));
+    picture.set(
+      PICTURE_KEYS.map((key, i) =>
+        whole(saved[key], -PICTURE_LIMITS[i], PICTURE_LIMITS[i])
+          ? (saved[key] as number)
+          : 0,
+      ),
+    );
   }
-  if (whole(kept.audioDelayMs, -5000, 5000)) audioDelayMs.set(kept.audioDelayMs);
-  if (typeof kept.skipSilence === "boolean") skipSilence.set(kept.skipSilence);
-  if (VOLUME_BALANCES.includes(kept.volumeBalance ?? -1)) volumeBalance.set(kept.volumeBalance!);
+  if (whole(kept.audioDelayMs, -5000, 5000))
+    audioDelayMs.set(kept.audioDelayMs);
+  if (typeof kept.skipSilence === 'boolean') skipSilence.set(kept.skipSilence);
+  if (VOLUME_BALANCES.includes(kept.volumeBalance ?? -1))
+    volumeBalance.set(kept.volumeBalance!);
   for (const [setting, list, value] of [
     [wheelGesture, WHEEL_GESTURES, kept.wheelGesture],
     [rightClick, RIGHT_CLICKS, kept.rightClick],
@@ -941,82 +1135,174 @@ function applyKept(kept: Kept): void {
     [titleTranslation, TITLE_TRANSLATIONS, kept.titleTranslation],
     [translationStyle, TRANSLATION_STYLES, kept.translationStyle],
   ] as const) {
-    if (ids(list).includes(value ?? "")) setting.set(value!);
+    if (ids(list).includes(value ?? '')) setting.set(value!);
   }
-  if (CAST_HEIGHTS.includes(kept.castMaxHeight as 720)) castMaxHeight.set(kept.castMaxHeight!);
-  if (typeof kept.castFormats === "object" && kept.castFormats !== null && !Array.isArray(kept.castFormats)) {
-    castFormats.set(Object.fromEntries(Object.entries(kept.castFormats).filter((e): e is [string, string] => typeof e[1] === "string")));
+  if (CAST_HEIGHTS.includes(kept.castMaxHeight as 720))
+    castMaxHeight.set(kept.castMaxHeight!);
+  if (
+    typeof kept.castFormats === 'object' &&
+    kept.castFormats !== null &&
+    !Array.isArray(kept.castFormats)
+  ) {
+    castFormats.set(
+      Object.fromEntries(
+        Object.entries(kept.castFormats).filter(
+          (e): e is [string, string] => typeof e[1] === 'string',
+        ),
+      ),
+    );
   }
-  if (typeof kept.showHeatmap === "boolean") showHeatmap.set(kept.showHeatmap);
-  pipedServer.set(Relays.normalize(String(kept.pipedServer ?? "")) ?? "");
-  invidiousServer.set(Relays.normalize(String(kept.invidiousServer ?? "")) ?? "");
-  if (typeof kept.relayFallback === "boolean") relayFallback.set(kept.relayFallback);
-  if (typeof kept.signInWhenBlocked === "boolean") signInWhenBlocked.set(kept.signInWhenBlocked);
+  if (typeof kept.showHeatmap === 'boolean') showHeatmap.set(kept.showHeatmap);
+  pipedServer.set(Relays.normalize(String(kept.pipedServer ?? '')) ?? '');
+  invidiousServer.set(
+    Relays.normalize(String(kept.invidiousServer ?? '')) ?? '',
+  );
+  if (typeof kept.relayFallback === 'boolean')
+    relayFallback.set(kept.relayFallback);
+  if (typeof kept.signInWhenBlocked === 'boolean')
+    signInWhenBlocked.set(kept.signInWhenBlocked);
   Account.setSignInWhenBlocked(signInWhenBlocked());
-  if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
-  if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
-  if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
-  const listMode = SUBTITLE_LIST_MODES.find((m) => m.id === kept.subtitleListMode);
+  if (typeof kept.audioDevice === 'string' && AudioOutput.set(kept.audioDevice))
+    audioDevice.set(kept.audioDevice);
+  if (
+    typeof kept.defaultVolume === 'number' &&
+    kept.defaultVolume >= 0 &&
+    kept.defaultVolume <= 100
+  )
+    defaultVolume.set(Math.round(kept.defaultVolume));
+  if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? ''))
+    playOrder.set(kept.playOrder as PlayOrder);
+  const listMode = SUBTITLE_LIST_MODES.find(
+    m => m.id === kept.subtitleListMode,
+  );
   if (listMode) subtitleListMode.set(listMode.id);
-  if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
-  if (typeof kept.resumePlayback === "boolean") resumePlayback.set(kept.resumePlayback);
-  if (typeof kept.autoPlay === "boolean") autoPlay.set(kept.autoPlay);
+  if (typeof kept.recordProgress === 'boolean')
+    recordProgress.set(kept.recordProgress);
+  if (typeof kept.resumePlayback === 'boolean')
+    resumePlayback.set(kept.resumePlayback);
+  if (typeof kept.autoPlay === 'boolean') autoPlay.set(kept.autoPlay);
   const keptSpeeds = speedList(kept.speeds);
   if (keptSpeeds.length > 0) speeds.set(keptSpeeds);
-  if (typeof kept.autoLightsOff === "boolean") autoLightsOff.set(kept.autoLightsOff);
-  if (typeof kept.lightsOffDim === "number" && Number.isInteger(kept.lightsOffDim) && kept.lightsOffDim >= 50 && kept.lightsOffDim <= 98) lightsOffDim.set(kept.lightsOffDim);
-  if (typeof kept.pauseOnMinimize === "boolean") pauseOnMinimize.set(kept.pauseOnMinimize);
-  if (typeof kept.audioOnlyInBackground === "boolean") audioOnlyInBackground.set(kept.audioOnlyInBackground);
-  if (typeof kept.rememberChannelPlayback === "boolean") rememberChannelPlayback.set(kept.rememberChannelPlayback);
-  if (typeof kept.watchLaterAutoRemove === "boolean") watchLaterAutoRemove.set(kept.watchLaterAutoRemove);
-  if (typeof kept.deArrowTitles === "boolean") deArrowTitles.set(kept.deArrowTitles);
-  if (typeof kept.miniPlayer === "boolean") miniPlayer.set(kept.miniPlayer);
-  if (typeof kept.feedAutoRefresh === "boolean") feedAutoRefresh.set(kept.feedAutoRefresh);
-  if (whole(kept.feedRefreshMinutes, 1, 1440)) feedRefreshMinutes.set(kept.feedRefreshMinutes);
-  if (typeof kept.recordHistory === "boolean") recordHistory.set(kept.recordHistory);
-  if (typeof kept.deArrowThumbnails === "boolean") deArrowThumbnails.set(kept.deArrowThumbnails);
-  if (typeof kept.autoFullscreen === "boolean") autoFullscreen.set(kept.autoFullscreen);
-  if (typeof kept.exitFullscreenOnEnd === "boolean") exitFullscreenOnEnd.set(kept.exitFullscreenOnEnd);
-  if (typeof kept.expandDescription === "boolean") expandDescription.set(kept.expandDescription);
-  if (typeof kept.controlsHideSeconds === "number" && HIDE_TIMES.includes(kept.controlsHideSeconds)) controlsHide.set(kept.controlsHideSeconds);
-  if (typeof kept.keyboardShortcuts === "boolean") keyboardControls.set(kept.keyboardShortcuts);
+  if (typeof kept.autoLightsOff === 'boolean')
+    autoLightsOff.set(kept.autoLightsOff);
+  if (
+    typeof kept.lightsOffDim === 'number' &&
+    Number.isInteger(kept.lightsOffDim) &&
+    kept.lightsOffDim >= 50 &&
+    kept.lightsOffDim <= 98
+  )
+    lightsOffDim.set(kept.lightsOffDim);
+  if (typeof kept.pauseOnMinimize === 'boolean')
+    pauseOnMinimize.set(kept.pauseOnMinimize);
+  if (typeof kept.audioOnlyInBackground === 'boolean')
+    audioOnlyInBackground.set(kept.audioOnlyInBackground);
+  if (typeof kept.rememberChannelPlayback === 'boolean')
+    rememberChannelPlayback.set(kept.rememberChannelPlayback);
+  if (typeof kept.watchLaterAutoRemove === 'boolean')
+    watchLaterAutoRemove.set(kept.watchLaterAutoRemove);
+  if (typeof kept.deArrowTitles === 'boolean')
+    deArrowTitles.set(kept.deArrowTitles);
+  if (typeof kept.miniPlayer === 'boolean') miniPlayer.set(kept.miniPlayer);
+  if (typeof kept.feedAutoRefresh === 'boolean')
+    feedAutoRefresh.set(kept.feedAutoRefresh);
+  if (whole(kept.feedRefreshMinutes, 1, 1440))
+    feedRefreshMinutes.set(kept.feedRefreshMinutes);
+  if (typeof kept.recordHistory === 'boolean')
+    recordHistory.set(kept.recordHistory);
+  if (typeof kept.deArrowThumbnails === 'boolean')
+    deArrowThumbnails.set(kept.deArrowThumbnails);
+  if (typeof kept.autoFullscreen === 'boolean')
+    autoFullscreen.set(kept.autoFullscreen);
+  if (typeof kept.exitFullscreenOnEnd === 'boolean')
+    exitFullscreenOnEnd.set(kept.exitFullscreenOnEnd);
+  if (typeof kept.expandDescription === 'boolean')
+    expandDescription.set(kept.expandDescription);
+  if (
+    typeof kept.controlsHideSeconds === 'number' &&
+    HIDE_TIMES.includes(kept.controlsHideSeconds)
+  )
+    controlsHide.set(kept.controlsHideSeconds);
+  if (typeof kept.keyboardShortcuts === 'boolean')
+    keyboardControls.set(kept.keyboardShortcuts);
   if (whole(kept.seekSeconds, 1, 30)) seekSeconds.set(kept.seekSeconds);
-  if (whole(kept.longSeekSeconds, 1, 120)) longSeekSeconds.set(kept.longSeekSeconds);
-  if (typeof kept.shortcutKeys === "object" && kept.shortcutKeys !== null && !Array.isArray(kept.shortcutKeys)) loadShortcuts(JSON.stringify(kept.shortcutKeys));
+  if (whole(kept.longSeekSeconds, 1, 120))
+    longSeekSeconds.set(kept.longSeekSeconds);
+  if (
+    typeof kept.shortcutKeys === 'object' &&
+    kept.shortcutKeys !== null &&
+    !Array.isArray(kept.shortcutKeys)
+  )
+    loadShortcuts(JSON.stringify(kept.shortcutKeys));
   if (whole(kept.volumeStep, 1, 20)) volumeStep.set(kept.volumeStep);
-  if (typeof kept.homeShowRecommended === "boolean") homeFeed.set(kept.homeShowRecommended);
-  if (typeof kept.homeAutoRefresh === "boolean") homeAutoRefresh.set(kept.homeAutoRefresh);
-  if (typeof kept.homeShowContinue === "boolean") homeContinue.set(kept.homeShowContinue);
-  if (typeof kept.homeShowRecent === "boolean") homeRecent.set(kept.homeShowRecent);
-  if (typeof kept.focusHideHome === "boolean") focusHome.set(kept.focusHideHome);
-  if (typeof kept.showRelated === "boolean") showRelated.set(kept.showRelated);
-  if (typeof kept.focusHideComments === "boolean") showComments.set(!kept.focusHideComments);
-  if (typeof kept.closeToTray === "boolean") closeToTray.set(kept.closeToTray);
-  if (typeof kept.minimizeToTray === "boolean") minimizeToTray.set(kept.minimizeToTray);
-  if (typeof kept.sponsorBlock === "boolean") sponsorBlock.set(kept.sponsorBlock);
-  if (typeof kept.sponsorNotice === "boolean") sponsorNotice.set(kept.sponsorNotice);
-  if (typeof kept.sponsorCut === "boolean") sponsorCut.set(kept.sponsorCut);
+  if (typeof kept.homeShowRecommended === 'boolean')
+    homeFeed.set(kept.homeShowRecommended);
+  if (typeof kept.homeAutoRefresh === 'boolean')
+    homeAutoRefresh.set(kept.homeAutoRefresh);
+  if (typeof kept.homeShowContinue === 'boolean')
+    homeContinue.set(kept.homeShowContinue);
+  if (typeof kept.homeShowRecent === 'boolean')
+    homeRecent.set(kept.homeShowRecent);
+  if (typeof kept.focusHideHome === 'boolean')
+    focusHome.set(kept.focusHideHome);
+  if (typeof kept.showRelated === 'boolean') showRelated.set(kept.showRelated);
+  if (typeof kept.focusHideComments === 'boolean')
+    showComments.set(!kept.focusHideComments);
+  if (typeof kept.closeToTray === 'boolean') closeToTray.set(kept.closeToTray);
+  if (typeof kept.minimizeToTray === 'boolean')
+    minimizeToTray.set(kept.minimizeToTray);
+  if (typeof kept.sponsorBlock === 'boolean')
+    sponsorBlock.set(kept.sponsorBlock);
+  if (typeof kept.sponsorNotice === 'boolean')
+    sponsorNotice.set(kept.sponsorNotice);
+  if (typeof kept.sponsorCut === 'boolean') sponsorCut.set(kept.sponsorCut);
   if (Array.isArray(kept.sponsorCategories)) {
-    sponsorCategories.set(kept.sponsorCategories.filter((c): c is string => typeof c === "string" && SPONSOR_IDS.includes(c)));
+    sponsorCategories.set(
+      kept.sponsorCategories.filter(
+        (c): c is string => typeof c === 'string' && SPONSOR_IDS.includes(c),
+      ),
+    );
   }
-  if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
-  if (typeof kept.autoCheckUpdates === "boolean") autoCheckUpdates.set(kept.autoCheckUpdates);
+  if (typeof kept.returnDislike === 'boolean')
+    showDislikes.set(kept.returnDislike);
+  if (typeof kept.autoCheckUpdates === 'boolean')
+    autoCheckUpdates.set(kept.autoCheckUpdates);
   danmaku.set(danmakuOf(kept.danmaku));
-  if (typeof kept.speakSubtitles === "boolean") speakSubtitles.set(kept.speakSubtitles);
-  if (typeof kept.learningMode === "boolean") learningMode.set(kept.learningMode);
-  if (typeof kept.pauseEachLine === "boolean") pauseEachLine.set(kept.pauseEachLine);
-  if (typeof kept.blurSecondary === "boolean") blurSecondary.set(kept.blurSecondary);
-  if (typeof kept.learningLegend === "boolean") learningLegend.set(kept.learningLegend);
-  if (typeof kept.audioDescription === "boolean") audioDescription.set(kept.audioDescription);
-  const codes = Translate.languages().map((l) => l.code);
+  if (typeof kept.speakSubtitles === 'boolean')
+    speakSubtitles.set(kept.speakSubtitles);
+  if (typeof kept.learningMode === 'boolean')
+    learningMode.set(kept.learningMode);
+  if (typeof kept.pauseEachLine === 'boolean')
+    pauseEachLine.set(kept.pauseEachLine);
+  if (typeof kept.blurSecondary === 'boolean')
+    blurSecondary.set(kept.blurSecondary);
+  if (typeof kept.learningLegend === 'boolean')
+    learningLegend.set(kept.learningLegend);
+  if (typeof kept.audioDescription === 'boolean')
+    audioDescription.set(kept.audioDescription);
+  const codes = Translate.languages().map(l => l.code);
   // Simplified Chinese was the default before the interface language was
   // followed, so a value saved then follows it too.
-  const target = "translateLanguageV2" in kept ? kept.translateLanguageV2 : kept.translateLanguage === "zh-CN" ? "" : kept.translateLanguage;
-  translateLanguage.set(codes.includes(target ?? "") ? target! : "");
-  immersiveLanguage.set(codes.includes(kept.immersiveLanguage ?? "") ? kept.immersiveLanguage! : "");
-  if (Array.isArray(kept.neverTranslate)) neverTranslate.set(kept.neverTranslate.filter((c): c is string => typeof c === "string" && codes.includes(c)));
-  if (typeof kept.translation === "object" && kept.translation !== null) Translate.configure(JSON.stringify(kept.translation));
-  translationConfig.set(JSON.parse(Translate.config()) as Record<string, unknown>);
+  const target =
+    'translateLanguageV2' in kept
+      ? kept.translateLanguageV2
+      : kept.translateLanguage === 'zh-CN'
+        ? ''
+        : kept.translateLanguage;
+  translateLanguage.set(codes.includes(target ?? '') ? target! : '');
+  immersiveLanguage.set(
+    codes.includes(kept.immersiveLanguage ?? '') ? kept.immersiveLanguage! : '',
+  );
+  if (Array.isArray(kept.neverTranslate))
+    neverTranslate.set(
+      kept.neverTranslate.filter(
+        (c): c is string => typeof c === 'string' && codes.includes(c),
+      ),
+    );
+  if (typeof kept.translation === 'object' && kept.translation !== null)
+    Translate.configure(JSON.stringify(kept.translation));
+  translationConfig.set(
+    JSON.parse(Translate.config()) as Record<string, unknown>,
+  );
   for (const [setting, value] of [
     [subtitlesByService, kept.subtitlesByService],
     [immersiveTranslation, kept.immersiveTranslation],
@@ -1025,33 +1311,58 @@ function applyKept(kept: Kept): void {
     [skipSameLanguage, kept.skipSameLanguage],
     [chineseAsOne, kept.chineseAsOne],
   ] as const) {
-    if (typeof value === "boolean") setting.set(value);
+    if (typeof value === 'boolean') setting.set(value);
   }
   Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
-  if (typeof kept.caRestrictCustom === "string" && kept.caRestrictCustom.length <= 2000) caRestrictCustom.set(kept.caRestrictCustom);
-  if (Network.restrictLevels().includes(kept.caRestrict ?? "")) caRestrict.set(kept.caRestrict!);
-  restrictedCountries.set(Network.setRestrict(caRestrict(), caRestrictCustom()) ?? []);
-  if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
+  if (
+    typeof kept.caRestrictCustom === 'string' &&
+    kept.caRestrictCustom.length <= 2000
+  )
+    caRestrictCustom.set(kept.caRestrictCustom);
+  if (Network.restrictLevels().includes(kept.caRestrict ?? ''))
+    caRestrict.set(kept.caRestrict!);
+  restrictedCountries.set(
+    Network.setRestrict(caRestrict(), caRestrictCustom()) ?? [],
+  );
+  if (!Network.setProxy(proxyMode(), proxyAddress()))
+    Network.setProxy('system', '');
   Playback.set(hwdec(), scale(), deband(), normalization());
   Playback.setUpscaling(upscaling());
   Playback.setCacheMode(cacheMode());
   Network.setIpVersion(ipVersion());
   applyRelays();
   Filters.setVertical(feedVertical());
-  Formats.set(strategy(), batteryStrategy(), !codecsChosen(), disabledCodecs(), audioQuality(), hdr());
+  Formats.set(
+    strategy(),
+    batteryStrategy(),
+    !codecsChosen(),
+    disabledCodecs(),
+    audioQuality(),
+    hdr(),
+  );
   formatStatus.set(Formats.status());
-  Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
+  Playback.setMore(
+    interpolation(),
+    videoSync(),
+    volumeMax(),
+    cacheSeconds(),
+    cacheMemoryMb(),
+  );
   applyTuning();
-  if (!PlayerTuning.adjust(picture(), audioDelayMs())) picture.set(PICTURE_KEYS.map(() => 0));
+  if (!PlayerTuning.adjust(picture(), audioDelayMs()))
+    picture.set(PICTURE_KEYS.map(() => 0));
 }
 
 /** Refuses the certificate authorities of the countries [level] names
  * (`custom`: the codes in [custom]) from now on. */
-export function useRestrict(level: string, custom: string = caRestrictCustom()): void {
+export function useRestrict(
+  level: string,
+  custom: string = caRestrictCustom(),
+): void {
   const countries = Network.setRestrict(level, custom);
   if (countries == null) return;
   caRestrict.set(level);
-  if (level === "custom") caRestrictCustom.set(countries.join(" "));
+  if (level === 'custom') caRestrictCustom.set(countries.join(' '));
   restrictedCountries.set(countries);
   save();
 }
@@ -1059,19 +1370,79 @@ export function useRestrict(level: string, custom: string = caRestrictCustom()):
 /** The settings of the player (Flutter's `PlayerSettings`), which
  * "Restore all player defaults" puts back. */
 const PLAYER_KEYS: (keyof Kept)[] = [
-  "strategy", "batteryStrategy", "disabledCodecs", "audioQuality", "dubbedAudio", "audioDevice", "videoSync", "upscaling", "hdr", "defaultQuality",
-  "playOrder", "defaultSpeed", "speeds", "defaultVolume", "volumeMax", "subtitlesOn", "subtitleLanguage", "secondarySubtitleLanguageV2", "subtitleFont",
-  "subtitleScale", "subtitleColor", "subtitleOpacity", "subtitlePosition", "subtitleBorder", "subtitleBackground", "subtitleBold", "secondaryScale",
-  "pipSubtitles", "miniPlayerSubtitles", "learningMode", "pauseEachLine", "blurSecondary", "sponsorBlock", "returnDislike", "deArrowTitles", "deArrowThumbnails", "sponsorCategories", "sponsorNotice",
-  "sponsorCut", "mpvConf", "proxyMode", "proxyAddress", "dnsServer", "certificateRoots", "caRestrict", "caRestrictCustom", "postQuantum", "skipSilence",
-  "volumeBalance", "directRendering", "autosync", "audioFilter", "picture", "audioDelayMs", "hwdec", "scale", "deband", "interpolation", "cacheSeconds",
-  "cacheMemoryMb", "ipVersion", "cacheMode", "playbackSourceV2", "pipedServer", "invidiousServer", "relayFallback", "signInWhenBlocked",
+  'strategy',
+  'batteryStrategy',
+  'disabledCodecs',
+  'audioQuality',
+  'dubbedAudio',
+  'audioDevice',
+  'videoSync',
+  'upscaling',
+  'hdr',
+  'defaultQuality',
+  'playOrder',
+  'defaultSpeed',
+  'speeds',
+  'defaultVolume',
+  'volumeMax',
+  'subtitlesOn',
+  'subtitleLanguage',
+  'secondarySubtitleLanguageV2',
+  'subtitleFont',
+  'subtitleScale',
+  'subtitleColor',
+  'subtitleOpacity',
+  'subtitlePosition',
+  'subtitleBorder',
+  'subtitleBackground',
+  'subtitleBold',
+  'secondaryScale',
+  'pipSubtitles',
+  'miniPlayerSubtitles',
+  'learningMode',
+  'pauseEachLine',
+  'blurSecondary',
+  'sponsorBlock',
+  'returnDislike',
+  'deArrowTitles',
+  'deArrowThumbnails',
+  'sponsorCategories',
+  'sponsorNotice',
+  'sponsorCut',
+  'mpvConf',
+  'proxyMode',
+  'proxyAddress',
+  'dnsServer',
+  'certificateRoots',
+  'caRestrict',
+  'caRestrictCustom',
+  'postQuantum',
+  'skipSilence',
+  'volumeBalance',
+  'directRendering',
+  'autosync',
+  'audioFilter',
+  'picture',
+  'audioDelayMs',
+  'hwdec',
+  'scale',
+  'deband',
+  'interpolation',
+  'cacheSeconds',
+  'cacheMemoryMb',
+  'ipVersion',
+  'cacheMode',
+  'playbackSourceV2',
+  'pipedServer',
+  'invidiousServer',
+  'relayFallback',
+  'signInWhenBlocked',
 ];
 
 /** Puts every player setting back as it was at first (the cache folder
  * and what the GPU decodes stay). */
 export function restorePlayerDefaults(): void {
-  const next: Record<string, unknown> = { ...keptNow() };
+  const next: Record<string, unknown> = {...keptNow()};
   for (const key of PLAYER_KEYS) next[key] = DEFAULTS[key];
   codecsChosen.set(false);
   disabledCodecs.set([]);
@@ -1082,29 +1453,53 @@ export function restorePlayerDefaults(): void {
 /** Hands the finer player settings to the Rust side and keeps what it
  * made of the custom lines. */
 function applyTuning(): void {
-  confCheck.set(PlayerTuning.set(mpvConf(), customAudioFilter(), autosync(), directRendering()));
+  confCheck.set(
+    PlayerTuning.set(
+      mpvConf(),
+      customAudioFilter(),
+      autosync(),
+      directRendering(),
+    ),
+  );
 }
 
 /** Uses the custom mpv.conf lines, audio filter, autosync and direct
  * rendering from the next video on. */
-export function useTuning(change: { mpvConf?: string; customAudioFilter?: string; autosync?: number; directRendering?: DirectRendering }): void {
-  if (change.customAudioFilter !== undefined && !PlayerTuning.filterUsable(change.customAudioFilter)) return;
-  if (change.mpvConf !== undefined) mpvConf.set(change.mpvConf.slice(0, 200000));
+export function useTuning(change: {
+  mpvConf?: string;
+  customAudioFilter?: string;
+  autosync?: number;
+  directRendering?: DirectRendering;
+}): void {
+  if (
+    change.customAudioFilter !== undefined &&
+    !PlayerTuning.filterUsable(change.customAudioFilter)
+  )
+    return;
+  if (change.mpvConf !== undefined)
+    mpvConf.set(change.mpvConf.slice(0, 200000));
   if (change.customAudioFilter !== undefined) {
     customAudioFilter.set(change.customAudioFilter.trim());
-    if (customAudioFilter()) usePlayback({ normalization: NORMALIZATIONS[0] });
+    if (customAudioFilter()) usePlayback({normalization: NORMALIZATIONS[0]});
   }
-  if (change.autosync !== undefined && whole(change.autosync, 0, 100)) autosync.set(change.autosync);
-  if (change.directRendering !== undefined) directRendering.set(change.directRendering);
+  if (change.autosync !== undefined && whole(change.autosync, 0, 100))
+    autosync.set(change.autosync);
+  if (change.directRendering !== undefined)
+    directRendering.set(change.directRendering);
   applyTuning();
   save();
 }
 
 /** Moves picture property [index] (as [PICTURE_KEYS]) or the audio
  * delay; a playing video takes it at once. */
-export function useAdjustment(change: { index?: number; value?: number; audioDelayMs?: number }): void {
+export function useAdjustment(change: {
+  index?: number;
+  value?: number;
+  audioDelayMs?: number;
+}): void {
   const next = [...picture()];
-  if (change.index !== undefined && change.value !== undefined) next[change.index] = change.value;
+  if (change.index !== undefined && change.value !== undefined)
+    next[change.index] = change.value;
   const delay = change.audioDelayMs ?? audioDelayMs();
   if (!PlayerTuning.adjust(next, delay)) return;
   picture.set(next);
@@ -1122,7 +1517,13 @@ export function useAudioDevice(name: string): void {
 
 /** Puts every picture property and the audio delay back to 0. */
 export function resetAdjustments(): void {
-  if (!PlayerTuning.adjust(PICTURE_KEYS.map(() => 0), 0)) return;
+  if (
+    !PlayerTuning.adjust(
+      PICTURE_KEYS.map(() => 0),
+      0,
+    )
+  )
+    return;
   picture.set(PICTURE_KEYS.map(() => 0));
   audioDelayMs.set(0);
   save();
@@ -1133,37 +1534,53 @@ export function resetAdjustments(): void {
  * crossings give way to today's defaults. */
 function danmakuOf(raw: unknown): DanmakuLook {
   const d = DEFAULT_DANMAKU;
-  if (typeof raw !== "object" || raw === null) return { ...d };
+  if (typeof raw !== 'object' || raw === null) return {...d};
   const kept = raw as Record<string, unknown>;
   const number = (key: string, fallback: number, min: number, max: number) => {
     const value = kept[key];
-    return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+    return typeof value === 'number' && Number.isFinite(value)
+      ? Math.min(max, Math.max(min, value))
+      : fallback;
   };
-  const version = typeof kept["version"] === "number" ? kept["version"] : 0;
+  const version = typeof kept['version'] === 'number' ? kept['version'] : 0;
   return {
-    enabled: typeof kept["enabled"] === "boolean" ? kept["enabled"] : d.enabled,
-    opacity: number("opacity", d.opacity, 0.2, 1),
-    size: version < 3 && kept["size"] === 44 ? d.size : number("size", d.size, 24, 96),
-    seconds: version < 2 || (version < 4 && kept["seconds"] === 12) ? d.seconds : number("seconds", d.seconds, 4, 20),
-    area: number("area", d.area, 0.25, 1),
-    paid: typeof kept["paid"] === "boolean" ? kept["paid"] : d.paid,
-    comments: typeof kept["comments"] === "boolean" ? kept["comments"] : d.comments,
+    enabled: typeof kept['enabled'] === 'boolean' ? kept['enabled'] : d.enabled,
+    opacity: number('opacity', d.opacity, 0.2, 1),
+    size:
+      version < 3 && kept['size'] === 44
+        ? d.size
+        : number('size', d.size, 24, 96),
+    seconds:
+      version < 2 || (version < 4 && kept['seconds'] === 12)
+        ? d.seconds
+        : number('seconds', d.seconds, 4, 20),
+    area: number('area', d.area, 0.25, 1),
+    paid: typeof kept['paid'] === 'boolean' ? kept['paid'] : d.paid,
+    comments:
+      typeof kept['comments'] === 'boolean' ? kept['comments'] : d.comments,
   };
 }
 
 /** Changes the translation service's settings (`TranslationConfig`). */
 export function useTranslationConfig(change: Record<string, unknown>): void {
-  if (!Translate.configure(JSON.stringify({ ...translationConfig(), ...change }))) return;
-  translationConfig.set(JSON.parse(Translate.config()) as Record<string, unknown>);
+  if (!Translate.configure(JSON.stringify({...translationConfig(), ...change})))
+    return;
+  translationConfig.set(
+    JSON.parse(Translate.config()) as Record<string, unknown>,
+  );
   save();
 }
 
 /** Sets one of the translation choices kept as text or a list. */
-export function useTranslationChoice(change: { target?: string; immersive?: string; never?: string[] }): void {
+export function useTranslationChoice(change: {
+  target?: string;
+  immersive?: string;
+  never?: string[];
+}): void {
   if (change.target !== undefined) translateLanguage.set(change.target);
   if (change.immersive !== undefined) {
-    immersiveTranslation.set(change.immersive !== "off");
-    if (change.immersive !== "off") immersiveLanguage.set(change.immersive);
+    immersiveTranslation.set(change.immersive !== 'off');
+    if (change.immersive !== 'off') immersiveLanguage.set(change.immersive);
   }
   if (change.never !== undefined) neverTranslate.set(change.never);
   save();
@@ -1171,13 +1588,18 @@ export function useTranslationChoice(change: { target?: string; immersive?: stri
 
 /** Changes the 弹幕 settings; a playing video takes them at once. */
 export function useDanmaku(change: Partial<DanmakuLook>): void {
-  danmaku.set(danmakuOf({ ...danmaku(), ...change, version: 4 }));
+  danmaku.set(danmakuOf({...danmaku(), ...change, version: 4}));
   save();
 }
 
 /** Whether [value] is a whole number from [min] to [max]. */
 function whole(value: unknown, min: number, max: number): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max
+  );
 }
 
 export function useControlsHide(seconds: number): void {
@@ -1195,7 +1617,7 @@ export function useSwitch(which: Signal<boolean>, on: boolean): void {
 /** Skips SponsorBlock category [id] with [on], or no longer. */
 export function useSponsorCategory(id: string, on: boolean): void {
   if (!SPONSOR_IDS.includes(id)) return;
-  const rest = sponsorCategories().filter((c) => c !== id);
+  const rest = sponsorCategories().filter(c => c !== id);
   sponsorCategories.set(on ? [...rest, id] : rest);
   save();
 }
@@ -1226,7 +1648,7 @@ export function useShortcut(action: string, keys: string[]): void {
 /** Puts shortcut [action], or every one with none, back on its keys. */
 export function useShortcutReset(action?: string): void {
   if (action) resetShortcut(action);
-  else loadShortcuts("");
+  else loadShortcuts('');
   save();
 }
 
@@ -1237,15 +1659,26 @@ export function useVolumeStep(percent: number): void {
 }
 
 /** Uses the picture and sound settings from the next video on. */
-export function usePlayback(change: { hwdec?: string; scale?: string; deband?: boolean; normalization?: string }): void {
-  const next = { hwdec: change.hwdec ?? hwdec(), scale: change.scale ?? scale(), deband: change.deband ?? deband(), normalization: change.normalization ?? normalization() };
-  if (!Playback.set(next.hwdec, next.scale, next.deband, next.normalization)) return;
+export function usePlayback(change: {
+  hwdec?: string;
+  scale?: string;
+  deband?: boolean;
+  normalization?: string;
+}): void {
+  const next = {
+    hwdec: change.hwdec ?? hwdec(),
+    scale: change.scale ?? scale(),
+    deband: change.deband ?? deband(),
+    normalization: change.normalization ?? normalization(),
+  };
+  if (!Playback.set(next.hwdec, next.scale, next.deband, next.normalization))
+    return;
   hwdec.set(next.hwdec);
   scale.set(next.scale);
   deband.set(next.deband);
   normalization.set(next.normalization);
   if (change.normalization) {
-    customAudioFilter.set("");
+    customAudioFilter.set('');
     applyTuning();
   }
   save();
@@ -1253,7 +1686,13 @@ export function usePlayback(change: { hwdec?: string; scale?: string; deband?: b
 
 /** Uses frame interpolation, video sync, the volume boost and how far
  * ahead the player reads from the next video on. */
-export function usePlaybackMore(change: { interpolation?: boolean; sync?: string; volumeMax?: number; cacheSeconds?: number; cacheMemoryMb?: number }): void {
+export function usePlaybackMore(change: {
+  interpolation?: boolean;
+  sync?: string;
+  volumeMax?: number;
+  cacheSeconds?: number;
+  cacheMemoryMb?: number;
+}): void {
   const next = {
     interpolation: change.interpolation ?? interpolation(),
     sync: change.sync ?? videoSync(),
@@ -1261,7 +1700,16 @@ export function usePlaybackMore(change: { interpolation?: boolean; sync?: string
     cacheSeconds: change.cacheSeconds ?? cacheSeconds(),
     cacheMemoryMb: change.cacheMemoryMb ?? cacheMemoryMb(),
   };
-  if (!Playback.setMore(next.interpolation, next.sync, next.volumeMax, next.cacheSeconds, next.cacheMemoryMb)) return;
+  if (
+    !Playback.setMore(
+      next.interpolation,
+      next.sync,
+      next.volumeMax,
+      next.cacheSeconds,
+      next.cacheMemoryMb,
+    )
+  )
+    return;
   interpolation.set(next.interpolation);
   videoSync.set(next.sync);
   volumeMax.set(next.volumeMax);
@@ -1271,12 +1719,21 @@ export function usePlaybackMore(change: { interpolation?: boolean; sync?: string
 }
 
 function applyLook(look: SubtitleLook): boolean {
-  return SubtitleStyle.set(look.font, look.scale, look.color, look.opacity, look.position, look.border, look.background, look.bold);
+  return SubtitleStyle.set(
+    look.font,
+    look.scale,
+    look.color,
+    look.opacity,
+    look.position,
+    look.border,
+    look.background,
+    look.bold,
+  );
 }
 
 /** Draws the first subtitle as [change] says, on a playing video too. */
 export function useSubtitleLook(change: Partial<SubtitleLook>): void {
-  const next = { ...subtitleLook(), ...change };
+  const next = {...subtitleLook(), ...change};
   if (!applyLook(next)) return;
   subtitleLook.set(next);
   save();
@@ -1299,8 +1756,10 @@ export function useSecondScale(scale: number): void {
 /** The dub's language: the first subtitle language's, else the
  * interface's (`dubLanguage`); empty for the original sound. */
 export function dubLanguage(interfaceLanguage: string): string {
-  if (dubbedAudio() === "original") return "";
-  return (subtitleLanguage() === "interface" ? interfaceLanguage : subtitleLanguage()).split("-")[0];
+  if (dubbedAudio() === 'original') return '';
+  return (
+    subtitleLanguage() === 'interface' ? interfaceLanguage : subtitleLanguage()
+  ).split('-')[0];
 }
 
 export function useUpscaling(tier: string): void {
@@ -1311,8 +1770,12 @@ export function useUpscaling(tier: string): void {
 
 /** Sets one of the mouse or progress bar choices [setting] to [id] from
  * [list], and keeps it. */
-export function useChoice(setting: Signal<string>, list: readonly { id: string }[], id: string): void {
-  if (!list.some((item) => item.id === id)) return;
+export function useChoice(
+  setting: Signal<string>,
+  list: readonly {id: string}[],
+  id: string,
+): void {
+  if (!list.some(item => item.id === id)) return;
   setting.set(id);
   Playback.setCacheMode(cacheMode());
   Network.setIpVersion(ipVersion());
@@ -1331,22 +1794,32 @@ export function useCastMaxHeight(height: number): void {
 /** Casts to device [id] in [format] (`ts`, `hls`, `mp4`, `mkv`; empty for
  * Auto). */
 export function useCastFormat(id: string, format: string): void {
-  const { [id]: _, ...rest } = castFormats();
-  castFormats.set(format ? { ...rest, [id]: format } : rest);
+  const rest = {...castFormats()};
+  delete rest[id];
+  castFormats.set(format ? {...rest, [id]: format} : rest);
   save();
 }
 
 function applyRelays(): void {
-  Relays.set(playbackSource(), pipedServer(), invidiousServer(), relayFallback());
+  Relays.set(
+    playbackSource(),
+    pipedServer(),
+    invidiousServer(),
+    relayFallback(),
+  );
 }
 
 /** Plays from Piped or Invidious (`kind`): the fastest server, or
  * [server] when given; false when it is no https address. */
-export function useRelay(kind: "piped" | "invidious", server?: string): boolean {
-  const address = server == null ? "" : Relays.normalize(server);
+export function useRelay(
+  kind: 'piped' | 'invidious',
+  server?: string,
+): boolean {
+  const address = server == null ? '' : Relays.normalize(server);
   if (address == null) return false;
-  if (server != null) (kind === "piped" ? pipedServer : invidiousServer).set(address);
-  playbackSource.set(`${kind}${server == null ? "Auto" : "Custom"}`);
+  if (server != null)
+    (kind === 'piped' ? pipedServer : invidiousServer).set(address);
+  playbackSource.set(`${kind}${server == null ? 'Auto' : 'Custom'}`);
   applyRelays();
   save();
   return true;
@@ -1371,16 +1844,25 @@ export function useVolumeBalance(strength: number): void {
 }
 
 export function useDubbedAudio(id: string): void {
-  if (!DUBBED_AUDIO.some((d) => d.id === id)) return;
+  if (!DUBBED_AUDIO.some(d => d.id === id)) return;
   dubbedAudio.set(id);
   save();
 }
 
 /** Uses the format choices from the next video on. Codecs turned off as
  * Lumtub would go back to its own choice (`withDisabledCodecs`). */
-export function useFormats(change: { strategy?: string; battery?: string; disabled?: string[]; audio?: string; hdr?: string }): void {
-  const same = (a: string[], b: string[]) => a.length === b.length && a.every((c) => b.includes(c));
-  const chosen = change.disabled ? !same(change.disabled, Formats.automatic()) : codecsChosen();
+export function useFormats(change: {
+  strategy?: string;
+  battery?: string;
+  disabled?: string[];
+  audio?: string;
+  hdr?: string;
+}): void {
+  const same = (a: string[], b: string[]) =>
+    a.length === b.length && a.every(c => b.includes(c));
+  const chosen = change.disabled
+    ? !same(change.disabled, Formats.automatic())
+    : codecsChosen();
   const next = {
     strategy: change.strategy ?? strategy(),
     battery: change.battery ?? batteryStrategy(),
@@ -1388,7 +1870,17 @@ export function useFormats(change: { strategy?: string; battery?: string; disabl
     audio: change.audio ?? audioQuality(),
     hdr: change.hdr ?? hdr(),
   };
-  if (!Formats.set(next.strategy, next.battery, !chosen, chosen ? next.disabled : [], next.audio, next.hdr)) return;
+  if (
+    !Formats.set(
+      next.strategy,
+      next.battery,
+      !chosen,
+      chosen ? next.disabled : [],
+      next.audio,
+      next.hdr,
+    )
+  )
+    return;
   strategy.set(next.strategy);
   batteryStrategy.set(next.battery);
   codecsChosen.set(chosen);
@@ -1426,14 +1918,21 @@ export function usePlayOrder(order: PlayOrder): void {
 
 /** A speed the player takes: 0.1 to 5, in hundredths. */
 export function usableSpeed(value: number): boolean {
-  return Number.isFinite(value) && value >= 0.1 && value <= 5 && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+  return (
+    Number.isFinite(value) &&
+    value >= 0.1 &&
+    value <= 5 &&
+    Math.abs(value * 100 - Math.round(value * 100)) < 1e-6
+  );
 }
 
 /** [raw] as a speed list: usable speeds, each once, lowest first, at most
  * 30. */
 function speedList(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
-  const usable = raw.filter((v): v is number => typeof v === "number" && usableSpeed(v));
+  const usable = raw.filter(
+    (v): v is number => typeof v === 'number' && usableSpeed(v),
+  );
   return [...new Set(usable)].sort((a, b) => a - b).slice(0, 30);
 }
 
@@ -1449,7 +1948,7 @@ export function addSpeed(value: number): boolean {
 /** Takes [value] off the speed list, unless it is the default or the last. */
 export function removeSpeed(value: number): void {
   if (value === defaultSpeed() || speeds().length <= 1) return;
-  speeds.set(speeds().filter((s) => s !== value));
+  speeds.set(speeds().filter(s => s !== value));
   save();
 }
 
@@ -1490,7 +1989,10 @@ export function useSubtitlesOn(on: boolean): void {
 }
 
 /** Settings' "Subtitles in picture in picture" and "… in the mini player". */
-export function useSmallSubtitles(change: { pip?: boolean; mini?: boolean }): void {
+export function useSmallSubtitles(change: {
+  pip?: boolean;
+  mini?: boolean;
+}): void {
   if (change.pip !== undefined) pipSubtitles.set(change.pip);
   if (change.mini !== undefined) miniPlayerSubtitles.set(change.mini);
   save();
@@ -1505,8 +2007,16 @@ export function useSubtitleLanguage(tag: string): void {
  * changed, when the address is not a proxy address. */
 /** Uses the encrypted DNS, certificate and post-quantum choices for every
  * connection from now on. */
-export function useSecurity(change: { dns?: string; roots?: string; quantum?: string }): void {
-  const next = { dns: change.dns ?? dnsServer(), roots: change.roots ?? certificateRoots(), quantum: change.quantum ?? postQuantum() };
+export function useSecurity(change: {
+  dns?: string;
+  roots?: string;
+  quantum?: string;
+}): void {
+  const next = {
+    dns: change.dns ?? dnsServer(),
+    roots: change.roots ?? certificateRoots(),
+    quantum: change.quantum ?? postQuantum(),
+  };
   if (!Network.setSecurity(next.dns, next.roots, next.quantum)) return;
   dnsServer.set(next.dns);
   certificateRoots.set(next.roots);
@@ -1515,8 +2025,9 @@ export function useSecurity(change: { dns?: string; roots?: string; quantum?: st
 }
 
 export function useProxy(mode: ProxyMode, address = proxyAddress()): boolean {
-  const kept = mode === "manual" ? Network.proxyAddress(address) : address;
-  if (kept === null || kept === undefined || !Network.setProxy(mode, kept)) return false;
+  const kept = mode === 'manual' ? Network.proxyAddress(address) : address;
+  if (kept === null || kept === undefined || !Network.setProxy(mode, kept))
+    return false;
   proxyMode.set(mode);
   proxyAddress.set(kept);
   save();

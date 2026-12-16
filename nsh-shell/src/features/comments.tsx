@@ -1,10 +1,19 @@
-import { Image, type JSX, List, openUrl, resource, signal, Text, View } from "nsh";
-import { Button as BaseButton, Input } from "nsh/base";
-import { YouTube, type CommentPage, type CommentRow } from "lumtub-native";
-import { account, postComment } from "../app/account";
-import { language, tr, trMessage } from "../app/l10n";
-import { Button, Spinner, space, type } from "../ui";
-import { ImmersiveSwitch, Translatable } from "./translatable";
+import {
+  Image,
+  type JSX,
+  List,
+  openUrl,
+  resource,
+  signal,
+  Text,
+  View,
+} from 'nsh';
+import {Button as BaseButton, Input} from 'nsh/base';
+import {YouTube, type CommentPage, type CommentRow} from 'lumtub-native';
+import {account, postComment} from '../app/account';
+import {language, tr, trMessage} from '../app/l10n';
+import {Button, Spinner, space, type} from '../ui';
+import {ImmersiveSwitch, Translatable} from './translatable';
 
 /** The avatar's size beside a comment, in points. */
 const AVATAR = 36;
@@ -15,7 +24,11 @@ const REPLY_AVATAR = 24;
  * [post] (lib/ui/comments_view.dart): popular or latest first, a page at a
  * time, each comment's replies under it on request. [header] goes above
  * them in the same scrolling list. */
-export function Comments(props: { id: string; post?: boolean; header?: JSX.Element }) {
+export function Comments(props: {
+  id: string;
+  post?: boolean;
+  header?: JSX.Element;
+}) {
   const newest = signal(false);
   const more = signal<CommentRow[]>([]);
   const continuation = signal<string | null>(null);
@@ -28,7 +41,11 @@ export function Comments(props: { id: string; post?: boolean; header?: JSX.Eleme
       more.set([]);
       own.set([]);
       moreFailed.set(undefined);
-      const page = await (props.post ? YouTube.postComments : YouTube.comments)(props.id, newest(), language());
+      const page = await (props.post ? YouTube.postComments : YouTube.comments)(
+        props.id,
+        newest(),
+        language(),
+      );
       continuation.set(page.continuation ?? null);
       return page;
     },
@@ -38,7 +55,12 @@ export function Comments(props: { id: string; post?: boolean; header?: JSX.Eleme
   const comments = () => [...own(), ...(first()?.comments ?? []), ...more()];
   const canWrite = () => !props.post && account().active;
   const publish = async (text: string): Promise<boolean> => {
-    const posted = await postComment(props.id, text, undefined, first()?.createParams ?? undefined);
+    const posted = await postComment(
+      props.id,
+      text,
+      undefined,
+      first()?.createParams ?? undefined,
+    );
     if (posted) own.set([ownComment(text), ...own()]);
     return posted;
   };
@@ -50,10 +72,14 @@ export function Comments(props: { id: string; post?: boolean; header?: JSX.Eleme
     loadingMore.set(true);
     moreFailed.set(undefined);
     try {
-      const page = await YouTube.moreComments(token, props.post === true, language());
+      const page = await YouTube.moreComments(
+        token,
+        props.post === true,
+        language(),
+      );
       if (first() !== asked) return;
-      const seen = new Set(comments().map((c) => c.id));
-      more.set([...more(), ...page.comments.filter((c) => !seen.has(c.id))]);
+      const seen = new Set(comments().map(c => c.id));
+      more.set([...more(), ...page.comments.filter(c => !seen.has(c.id))]);
       continuation.set(page.continuation ?? null);
     } catch (error) {
       moreFailed.set(error);
@@ -62,57 +88,126 @@ export function Comments(props: { id: string; post?: boolean; header?: JSX.Eleme
     }
   }
 
-  const heading = () => (first()?.count ? tr("Comments · {0}", first()!.count) : tr("Comments"));
+  const heading = () =>
+    first()?.count ? tr('Comments · {0}', first()!.count) : tr('Comments');
   const composer = (
     <If when={canWrite()}>
-      <View style={{ paddingHorizontal: space.lg }}>
-        <Composer hint={tr("Add a comment…")} onSubmit={publish} thanksFor={props.id} />
+      <View style={{paddingHorizontal: space.lg}}>
+        <Composer
+          hint={tr('Add a comment…')}
+          onSubmit={publish}
+          thanksFor={props.id}
+        />
       </View>
     </If>
   );
   const header = (
     <View>
       {props.header}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xs }}>
-        <Text class="text-foreground" role="header" style={{ fontSize: type.title, fontWeight: "600", flex: 1 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          paddingHorizontal: space.lg,
+          paddingTop: space.sm,
+          paddingBottom: space.xs,
+        }}
+      >
+        <Text
+          class="text-foreground"
+          role="header"
+          style={{fontSize: type.title, fontWeight: '600', flex: 1}}
+        >
           {heading()}
         </Text>
         <ImmersiveSwitch />
-        <Button label={tr("Popular")} variant="ghost" size="sm" active={!newest()} onPress={() => newest.set(false)} />
-        <Button label={tr("Latest")} variant="ghost" size="sm" active={newest()} onPress={() => newest.set(true)} />
+        <Button
+          label={tr('Popular')}
+          variant="ghost"
+          size="sm"
+          active={!newest()}
+          onPress={() => newest.set(false)}
+        />
+        <Button
+          label={tr('Latest')}
+          variant="ghost"
+          size="sm"
+          active={newest()}
+          onPress={() => newest.set(true)}
+        />
       </View>
       {composer}
     </View>
   );
   const footer = () => (
-    <View style={{ padding: space.lg, alignItems: "center", gap: space.sm }}>
+    <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
       <If when={first.loading() || loadingMore()}>
-        <Spinner label={tr("Loading…")} />
+        <Spinner label={tr('Loading…')} />
       </If>
       <If when={!first.loading() && first.error()}>
-        <Text class="text-muted-foreground" style={{ fontSize: type.body, textAlign: "center" }}>{trMessage(first.error())}</Text>
-        <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={() => first.refetch()} />
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, textAlign: 'center'}}
+        >
+          {trMessage(first.error())}
+        </Text>
+        <Button
+          label={tr('Retry')}
+          icon="arrowClockwise"
+          variant="secondary"
+          size="sm"
+          onPress={() => first.refetch()}
+        />
       </If>
       <If when={!first.loading() && !first.error() && comments().length === 0}>
-        <Text class="text-muted-foreground" style={{ fontSize: type.body, textAlign: "center" }}>
-          {tr("No comments yet, or comments are turned off")}
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, textAlign: 'center'}}
+        >
+          {tr('No comments yet, or comments are turned off')}
         </Text>
       </If>
       <If when={!loadingMore() && moreFailed() !== undefined}>
-        <Button label={tr("Load more comments")} icon="arrowClockwise" variant="secondary" size="sm" onPress={loadMore} />
+        <Button
+          label={tr('Load more comments')}
+          icon="arrowClockwise"
+          variant="secondary"
+          size="sm"
+          onPress={loadMore}
+        />
       </If>
     </View>
   );
 
   return (
-    <List each={comments()} keyExtractor={(c) => c.id} onLoadMore={loadMore} header={header} footer={footer()} style={{ flex: 1 }} contentClass="pb-4">
-      {(comment) => <CommentView comment={comment()} post={props.post === true} video={canWrite() ? props.id : undefined} />}
+    <List
+      each={comments()}
+      keyExtractor={c => c.id}
+      onLoadMore={loadMore}
+      header={header}
+      footer={footer()}
+      style={{flex: 1}}
+      contentClass="pb-4"
+    >
+      {comment => (
+        <CommentView
+          comment={comment()}
+          post={props.post === true}
+          video={canWrite() ? props.id : undefined}
+        />
+      )}
     </List>
   );
 }
 
 /** One comment: avatar, author, when, the text, likes, and its replies. */
-function CommentView(props: { comment: CommentRow; post: boolean; reply?: boolean; video?: string }) {
+function CommentView(props: {
+  comment: CommentRow;
+  post: boolean;
+  reply?: boolean;
+  video?: string;
+}) {
   const open = signal(false);
   const replying = signal(false);
   const replies = signal<CommentRow[]>([]);
@@ -142,7 +237,12 @@ function CommentView(props: { comment: CommentRow; post: boolean; reply?: boolea
   }
 
   const reply = async (text: string): Promise<boolean> => {
-    const posted = await postComment(props.video ?? "", text, props.comment.id, props.comment.replyParams ?? undefined);
+    const posted = await postComment(
+      props.video ?? '',
+      text,
+      props.comment.id,
+      props.comment.replyParams ?? undefined,
+    );
     if (posted) {
       replies.set([...replies(), ownComment(text)]);
       open.set(true);
@@ -151,70 +251,141 @@ function CommentView(props: { comment: CommentRow; post: boolean; reply?: boolea
     return posted;
   };
   const marks = () =>
-    [props.comment.pinned ? tr("Pinned") : "", props.comment.hearted ? tr("Liked by creator") : ""].filter((m) => m).join(" · ");
+    [
+      props.comment.pinned ? tr('Pinned') : '',
+      props.comment.hearted ? tr('Liked by creator') : '',
+    ]
+      .filter(m => m)
+      .join(' · ');
   return (
-    <View style={{ flexDirection: "row", gap: space.md, paddingHorizontal: props.reply ? 0 : space.lg, paddingVertical: space.sm }}>
-      <If when={props.comment.avatar} else={<View class="bg-muted rounded-full" style={{ width: size(), height: size() }} />}>
-        <Image src={props.comment.avatar} accessible={false} class="bg-muted rounded-full" style={{ width: size(), height: size() }} />
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: space.md,
+        paddingHorizontal: props.reply ? 0 : space.lg,
+        paddingVertical: space.sm,
+      }}
+    >
+      <If
+        when={props.comment.avatar}
+        else={
+          <View
+            class="bg-muted rounded-full"
+            style={{width: size(), height: size()}}
+          />
+        }
+      >
+        <Image
+          src={props.comment.avatar}
+          accessible={false}
+          class="bg-muted rounded-full"
+          style={{width: size(), height: size()}}
+        />
       </If>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{flex: 1, gap: 2}}>
         <If when={marks()}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{marks()}</Text>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {marks()}
+          </Text>
         </If>
-        <View style={{ flexDirection: "row", gap: space.sm, alignItems: "baseline" }}>
+        <View
+          style={{flexDirection: 'row', gap: space.sm, alignItems: 'baseline'}}
+        >
           <Text
-            class={props.comment.byUploader ? "text-primary" : "text-foreground"}
-            style={{ fontSize: type.body, fontWeight: "600", flexShrink: 1, numberOfLines: 1 }}
+            class={
+              props.comment.byUploader ? 'text-primary' : 'text-foreground'
+            }
+            style={{
+              fontSize: type.body,
+              fontWeight: '600',
+              flexShrink: 1,
+              numberOfLines: 1,
+            }}
           >
             {props.comment.author}
           </Text>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{props.comment.published}</Text>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {props.comment.published}
+          </Text>
         </View>
         <Translatable
           text={props.comment.text}
           render={(text, look) => (
-            <Text class={`${look || "text-foreground"} select-text`} style={{ fontSize: type.body }}>
+            <Text
+              class={`${look || 'text-foreground'} select-text`}
+              style={{fontSize: type.body}}
+            >
               {text}
             </Text>
           )}
         />
         <If when={props.comment.likes}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{`${tr("Like")} ${props.comment.likes}`}</Text>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption}}
+          >{`${tr('Like')} ${props.comment.likes}`}</Text>
         </If>
-        <If when={props.video && !props.reply && !props.comment.id.startsWith("own:")}>
-          <View style={{ flexDirection: "row" }}>
-            <Button label={tr("Reply")} variant="ghost" size="sm" onPress={() => replying.set(!replying())} />
+        <If
+          when={
+            props.video && !props.reply && !props.comment.id.startsWith('own:')
+          }
+        >
+          <View style={{flexDirection: 'row'}}>
+            <Button
+              label={tr('Reply')}
+              variant="ghost"
+              size="sm"
+              onPress={() => replying.set(!replying())}
+            />
           </View>
         </If>
         <If when={replying()}>
-          <Composer hint={tr("Reply to {0}…", props.comment.author)} autoFocus onSubmit={reply} onCancel={() => replying.set(false)} />
+          <Composer
+            hint={tr('Reply to {0}…', props.comment.author)}
+            autoFocus
+            onSubmit={reply}
+            onCancel={() => replying.set(false)}
+          />
         </If>
         <If when={!props.reply && props.comment.repliesToken}>
-          <View style={{ flexDirection: "row" }}>
+          <View style={{flexDirection: 'row'}}>
             <BaseButton
-              accessibilityLabel={open() ? tr("Hide replies") : tr("{0} replies", props.comment.replies)}
+              accessibilityLabel={
+                open()
+                  ? tr('Hide replies')
+                  : tr('{0} replies', props.comment.replies)
+              }
               onPress={toggle}
               class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-              style={{ paddingHorizontal: space.sm, paddingVertical: space.xs }}
+              style={{paddingHorizontal: space.sm, paddingVertical: space.xs}}
             >
-              <Text class="text-primary" style={{ fontSize: type.body, fontWeight: "600" }}>
-                {open() ? tr("Hide replies") : tr("{0} replies", props.comment.replies)}
+              <Text
+                class="text-primary"
+                style={{fontSize: type.body, fontWeight: '600'}}
+              >
+                {open()
+                  ? tr('Hide replies')
+                  : tr('{0} replies', props.comment.replies)}
               </Text>
             </BaseButton>
           </View>
         </If>
         <If when={open()}>
-          <View style={{ gap: space.xs }}>
+          <View style={{gap: space.xs}}>
             <Each of={replies()} key={(r: CommentRow) => r.id}>
-              {(reply) => <CommentView comment={reply()} post={props.post} reply />}
+              {reply => (
+                <CommentView comment={reply()} post={props.post} reply />
+              )}
             </Each>
             <If when={loading()}>
-              <Spinner label={tr("Loading…")} />
+              <Spinner label={tr('Loading…')} />
             </If>
             <If when={!loading() && (next() || failed() !== undefined)}>
-              <View style={{ flexDirection: "row" }}>
+              <View style={{flexDirection: 'row'}}>
                 <Button
-                  label={failed() !== undefined ? tr("Retry") : tr("More replies")}
+                  label={
+                    failed() !== undefined ? tr('Retry') : tr('More replies')
+                  }
                   variant="ghost"
                   size="sm"
                   onPress={() => {
@@ -235,11 +406,11 @@ function CommentView(props: { comment: CommentRow; post: boolean; reply?: boolea
 function ownComment(text: string): CommentRow {
   return {
     id: `own:${Date.now()}`,
-    author: account().name ?? tr("Me"),
+    author: account().name ?? tr('Me'),
     text: text.trim(),
-    avatar: account().avatar ?? "",
-    published: tr("Just now"),
-    likes: "",
+    avatar: account().avatar ?? '',
+    published: tr('Just now'),
+    likes: '',
     replies: 0,
     pinned: false,
     hearted: false,
@@ -250,8 +421,14 @@ function ownComment(text: string): CommentRow {
 /** A box to write a comment or a reply in (lib/ui/comments_view.dart
  * `CommentComposer`): Publish, or Retry the text that failed; Cancel when
  * [onCancel] is given, and Super Thanks when [thanksFor] names the video. */
-function Composer(props: { hint: string; autoFocus?: boolean; onSubmit: (text: string) => Promise<boolean>; onCancel?: () => void; thanksFor?: string }) {
-  const text = signal("");
+function Composer(props: {
+  hint: string;
+  autoFocus?: boolean;
+  onSubmit: (text: string) => Promise<boolean>;
+  onCancel?: () => void;
+  thanksFor?: string;
+}) {
+  const text = signal('');
   const sending = signal(false);
   const failedText = signal<string | null>(null);
   const send = async () => {
@@ -261,10 +438,10 @@ function Composer(props: { hint: string; autoFocus?: boolean; onSubmit: (text: s
     const posted = await props.onSubmit(value);
     sending.set(false);
     failedText.set(posted ? null : value);
-    if (posted) text.set("");
+    if (posted) text.set('');
   };
   return (
-    <View style={{ gap: space.xs, paddingBottom: space.sm }}>
+    <View style={{gap: space.xs, paddingBottom: space.sm}}>
       <Input
         value={text()}
         placeholder={props.hint}
@@ -272,26 +449,64 @@ function Composer(props: { hint: string; autoFocus?: boolean; onSubmit: (text: s
         autoFocus={props.autoFocus}
         disabled={sending()}
         maxLength={10000}
-        onChange={(e) => text.set(e.value)}
+        onChange={e => text.set(e.value)}
         onSubmit={() => void send()}
         class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-        style={{ height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+        style={{height: 32, paddingHorizontal: space.sm, fontSize: type.body}}
       />
-      <If when={failedText() !== null && failedText() === text().trim() && !sending()}>
-        <Text role="status" class="text-destructive" style={{ fontSize: type.caption }}>
+      <If
+        when={
+          failedText() !== null && failedText() === text().trim() && !sending()
+        }
+      >
+        <Text
+          role="status"
+          class="text-destructive"
+          style={{fontSize: type.caption}}
+        >
           {tr("Couldn't post")}
         </Text>
       </If>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: space.xs }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: space.xs,
+        }}
+      >
         <If when={props.thanksFor}>
-          {(video) => <Button label={tr("Super Thanks: pay and comment on YouTube in your browser")} icon="handHeart" iconOnly variant="ghost" size="sm" onPress={() => void openUrl(`https://www.youtube.com/watch?v=${video()}`)} />}
+          {video => (
+            <Button
+              label={tr(
+                'Super Thanks: pay and comment on YouTube in your browser',
+              )}
+              icon="handHeart"
+              iconOnly
+              variant="ghost"
+              size="sm"
+              onPress={() =>
+                void openUrl(`https://www.youtube.com/watch?v=${video()}`)
+              }
+            />
+          )}
         </If>
-        <View style={{ flex: 1 }} />
+        <View style={{flex: 1}} />
         <If when={props.onCancel}>
-          <Button label={tr("Cancel")} variant="ghost" size="sm" disabled={sending()} onPress={props.onCancel} />
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            size="sm"
+            disabled={sending()}
+            onPress={props.onCancel}
+          />
         </If>
         <Button
-          label={failedText() === text().trim() && failedText() !== null ? tr("Retry") : tr("Publish")}
+          label={
+            failedText() === text().trim() && failedText() !== null
+              ? tr('Retry')
+              : tr('Publish')
+          }
           variant="primary"
           size="sm"
           busy={sending()}

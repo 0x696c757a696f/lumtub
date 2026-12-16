@@ -1,9 +1,9 @@
 // 窗口透明 (docs/specs/window-glass.md): the desktop seen through the
 // window, kept as the Flutter app keeps it (`windowGlass`,
 // `windowGlassClarity`, `windowGlassWhole`, `windowGlassBlur`).
-import { effect, signal, Storage, token } from "nsh";
-import { currentWindow } from "nsh/desktop";
-import { Glass, type GlassState } from "lumtub-native";
+import {effect, signal, Storage, token} from 'nsh';
+import {currentWindow} from 'nsh/desktop';
+import {Glass, type GlassState} from 'lumtub-native';
 
 export const glassOn = signal(false);
 /** 0 (as solid as without) to 1 (as clear as words stay readable). */
@@ -12,9 +12,13 @@ export const glassClarity = signal(0.7);
 export const glassWhole = signal(false);
 export const glassBlur = signal(true);
 /** What the system managed. */
-export const glassState = signal<GlassState>({ shown: false, blurred: false, system: "none" });
+export const glassState = signal<GlassState>({
+  shown: false,
+  blurred: false,
+  system: 'none',
+});
 
-const KEY = "glass";
+const KEY = 'glass';
 
 interface Kept {
   on?: boolean;
@@ -27,24 +31,32 @@ interface Kept {
  * glass, down to the skin's `glass-floor` at full clarity. */
 export function glassAlpha(): number {
   if (!glassOn() || !glassState().shown) return 1;
-  const floor = token("glass-floor");
+  const floor = token('glass-floor');
   return 1 - glassClarity() * (1 - floor);
 }
 
 /** The page colour at [alpha], as `#rrggbbaa`. */
 export function pageAt(alpha: number): string {
-  return `${token("background").slice(0, 7)}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
+  return `${token('background').slice(0, 7)}${Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0')}`;
 }
 
 function save(): void {
-  const kept: Kept = { on: glassOn(), clarity: glassClarity(), whole: glassWhole(), blur: glassBlur() };
+  const kept: Kept = {
+    on: glassOn(),
+    clarity: glassClarity(),
+    whole: glassWhole(),
+    blur: glassBlur(),
+  };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
 
 /** Changes one of the glass settings and keeps it. */
 export function useGlass(change: Kept): void {
   if (change.on !== undefined) glassOn.set(change.on);
-  if (change.clarity !== undefined) glassClarity.set(Math.min(1, Math.max(0, change.clarity)));
+  if (change.clarity !== undefined)
+    glassClarity.set(Math.min(1, Math.max(0, change.clarity)));
   if (change.whole !== undefined) glassWhole.set(change.whole);
   if (change.blur !== undefined) glassBlur.set(change.blur);
   save();
@@ -56,10 +68,11 @@ export async function startGlass(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
   try {
     const kept = raw ? (JSON.parse(raw) as Kept) : {};
-    if (typeof kept.on === "boolean") glassOn.set(kept.on);
-    if (typeof kept.clarity === "number") glassClarity.set(Math.min(1, Math.max(0, kept.clarity)));
-    if (typeof kept.whole === "boolean") glassWhole.set(kept.whole);
-    if (typeof kept.blur === "boolean") glassBlur.set(kept.blur);
+    if (typeof kept.on === 'boolean') glassOn.set(kept.on);
+    if (typeof kept.clarity === 'number')
+      glassClarity.set(Math.min(1, Math.max(0, kept.clarity)));
+    if (typeof kept.whole === 'boolean') glassWhole.set(kept.whole);
+    if (typeof kept.blur === 'boolean') glassBlur.set(kept.blur);
   } catch {
     // Unreadable: the defaults stay.
   }
@@ -71,10 +84,15 @@ export async function startGlass(): Promise<void> {
     wasOn = on;
     // The skin's page colour frosts Windows 10's blur, as thick as the
     // glass's alpha (0xAARRGGBB).
-    const alpha = on ? 1 - glassClarity() * (1 - token("glass-floor")) : 0;
-    const tint = Math.round(Math.max(0.25, Math.min(0.9, alpha)) * 255) * 0x1000000 + parseInt(token("background").slice(1, 7), 16);
+    const alpha = on ? 1 - glassClarity() * (1 - token('glass-floor')) : 0;
+    const tint =
+      Math.round(Math.max(0.25, Math.min(0.9, alpha)) * 255) * 0x1000000 +
+      parseInt(token('background').slice(1, 7), 16);
     const state = Glass.apply(on, glassBlur(), tint);
     glassState.set(state);
-    win.set({ transparent: on, backdrop: state.system === "backdrop" ? "popover" : "none" });
+    win.set({
+      transparent: on,
+      backdrop: state.system === 'backdrop' ? 'popover' : 'none',
+    });
   });
 }

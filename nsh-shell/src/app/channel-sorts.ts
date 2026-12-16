@@ -1,9 +1,9 @@
 // The order last picked on each channel, kept for the next time it opens
 // (lib/app_preferences.dart `channelSorts`): the newest MAX_KEPT channels,
 // newest first being left out as the default.
-import { Storage } from "nsh";
+import {Storage} from 'nsh';
 
-const KEY = "channelSorts";
+const KEY = 'channelSorts';
 /** The most channels kept, the oldest picked dropped first
  * (`AppPreferences.channelSortsKept`). */
 const MAX_KEPT = 500;
@@ -17,7 +17,7 @@ export async function startChannelSorts(): Promise<void> {
   try {
     const saved = (raw ? JSON.parse(raw) : {}) as Record<string, unknown>;
     for (const [id, sort] of Object.entries(saved).slice(-MAX_KEPT)) {
-      if (typeof sort === "string") kept.set(id, sort);
+      if (typeof sort === 'string') kept.set(id, sort);
     }
   } catch {
     kept.clear();
@@ -30,7 +30,11 @@ export function channelSort(id: string): string | undefined {
 }
 
 /** Keeps [sort] as channel [id]'s order; [latest] forgets it. */
-export function keepChannelSort(id: string, sort: string, latest: string): void {
+export function keepChannelSort(
+  id: string,
+  sort: string,
+  latest: string,
+): void {
   kept.delete(id);
   if (sort !== latest) kept.set(id, sort);
   while (kept.size > MAX_KEPT) kept.delete(kept.keys().next().value as string);

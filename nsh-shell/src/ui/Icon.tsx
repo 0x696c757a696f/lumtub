@@ -1,12 +1,25 @@
-import { Text, token } from "nsh";
-import { fillOnly, icons, type IconName } from "./icons";
+import {Text, token} from 'nsh';
+import {fillOnly, icons, type IconName} from './icons';
 
 /** The theme roles an icon is drawn in. */
-export type IconTone = "foreground" | "muted-foreground" | "primary" | "primary-foreground" | "destructive" | "titlebar-foreground" | "button-foreground" | "primary-button-foreground" | "chip-foreground" | "chip-selected-foreground" | "selected-foreground" | "menu-foreground" | "on-video";
+export type IconTone =
+  | 'foreground'
+  | 'muted-foreground'
+  | 'primary'
+  | 'primary-foreground'
+  | 'destructive'
+  | 'titlebar-foreground'
+  | 'button-foreground'
+  | 'primary-button-foreground'
+  | 'chip-foreground'
+  | 'chip-selected-foreground'
+  | 'selected-foreground'
+  | 'menu-foreground'
+  | 'on-video';
 
 /** Over a video the controls are white, whatever the skin, as the Flutter
  * app's are (lib/ui/player_controls_widgets.dart). */
-const ON_VIDEO = "#ffffff";
+const ON_VIDEO = '#ffffff';
 
 export interface IconProps {
   name: IconName;
@@ -25,20 +38,27 @@ export interface IconProps {
  * text's baseline. Decorative: the control around it carries the label. */
 export function Icon(props: IconProps) {
   const size = () => props.size ?? 20;
-  const code = () => (props.name in fillOnly ? fillOnly[props.name as keyof typeof fillOnly] : icons[props.name as keyof typeof icons]);
+  const code = () =>
+    props.name in fillOnly
+      ? fillOnly[props.name as keyof typeof fillOnly]
+      : icons[props.name as keyof typeof icons];
   const filled = () => props.fill || props.name in fillOnly;
   return (
     <Text
       accessible={false}
       style={{
-        fontFamily: filled() ? "Phosphor-Fill" : "Phosphor",
+        fontFamily: filled() ? 'Phosphor-Fill' : 'Phosphor',
         fontSize: size(),
         lineHeight: size(),
         width: size(),
         height: size(),
-        textAlign: "center",
-        pointerEvents: "none",
-        color: props.color ?? (props.tone === "on-video" ? ON_VIDEO : token(props.tone ?? "foreground")),
+        textAlign: 'center',
+        pointerEvents: 'none',
+        color:
+          props.color ??
+          (props.tone === 'on-video'
+            ? ON_VIDEO
+            : token(props.tone ?? 'foreground')),
       }}
     >
       {String.fromCodePoint(code())}

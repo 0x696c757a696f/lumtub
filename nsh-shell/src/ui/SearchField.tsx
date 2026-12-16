@@ -1,9 +1,9 @@
-import { View } from "nsh";
-import { Input } from "nsh/base";
-import { Button } from "./Button";
-import { Icon } from "./Icon";
-import { control, space, type } from "./tokens";
-import { tr } from "../app/l10n";
+import {View} from 'nsh';
+import {Input} from 'nsh/base';
+import {Button} from './Button';
+import {Icon} from './Icon';
+import {control, space, type} from './tokens';
+import {tr} from '../app/l10n';
 
 export interface SearchFieldProps {
   value: string;
@@ -19,7 +19,13 @@ export function SearchField(props: SearchFieldProps) {
     <View
       testID="search-box"
       class="bg-card border border-input rounded-(--radius) focus-within:border-ring"
-      style={{ height: control.md, flexDirection: "row", alignItems: "center", paddingLeft: space.sm, gap: space.xs }}
+      style={{
+        height: control.md,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: space.sm,
+        gap: space.xs,
+      }}
     >
       <Icon name="magnifyingGlass" size={16} tone="muted-foreground" />
       <Input
@@ -29,13 +35,20 @@ export function SearchField(props: SearchFieldProps) {
         returnKeyType="search"
         autoFocus={props.autoFocus}
         maxLength={500}
-        onChange={(e) => props.onChange(e.value)}
-        onSubmit={(e) => props.onSubmit?.(e.text)}
+        onChange={e => props.onChange(e.value)}
+        onSubmit={e => props.onSubmit?.(e.text)}
         class="text-foreground placeholder:text-muted-foreground bg-transparent"
-        style={{ flex: 1, fontSize: type.body, borderWidth: 0 }}
+        style={{flex: 1, fontSize: type.body, borderWidth: 0}}
       />
       <If when={props.value.length > 0}>
-        <Button label={tr("Clear")} icon="x" iconOnly variant="ghost" size="sm" onPress={() => props.onChange("")} />
+        <Button
+          label={tr('Clear')}
+          icon="x"
+          iconOnly
+          variant="ghost"
+          size="sm"
+          onPress={() => props.onChange('')}
+        />
       </If>
     </View>
   );

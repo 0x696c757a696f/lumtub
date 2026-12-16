@@ -1,4 +1,4 @@
-import { Slider } from "nsh/base";
+import {Slider} from 'nsh/base';
 
 /** A slider over [min] to [max] in [step]s: [onChange] while it moves,
  * [onChangeEnd] once it is let go. */
@@ -12,7 +12,8 @@ export function ValueSlider(props: {
   onChange?: (value: number) => void;
   onChangeEnd: (value: number) => void;
 }) {
-  const one = (value: number | number[]) => (Array.isArray(value) ? value[0] : value);
+  const one = (value: number | number[]) =>
+    Array.isArray(value) ? value[0] : value;
   return (
     <Slider
       accessibilityLabel={props.label}
@@ -21,9 +22,9 @@ export function ValueSlider(props: {
       max={Math.max(props.max, props.min + props.step)}
       step={props.step}
       disabled={props.disabled}
-      onChange={(e) => props.onChange?.(one(e.value))}
-      onChangeEnd={(e) => props.onChangeEnd(one(e.value))}
-      style={{ flex: 1, height: 24 }}
+      onChange={e => props.onChange?.(one(e.value))}
+      onChangeEnd={e => props.onChangeEnd(one(e.value))}
+      style={{flex: 1, height: 24}}
       trackClass="h-5 justify-center px-[7px] disabled:opacity-50"
       indicatorClass="h-1.5 rounded-full bg-input/40"
       rangeClass="rounded-full bg-primary"

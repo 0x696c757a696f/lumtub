@@ -2,22 +2,23 @@
 // `checkUpdates`): checked a few seconds after the start once a day with
 // "Check for component updates automatically", and always when one is
 // missing.
-import { signal } from "nsh";
-import { Components, type ComponentStatus } from "lumtub-native";
-import { autoCheckUpdates } from "./preferences";
+import {signal} from 'nsh';
+import {Components, type ComponentStatus} from 'lumtub-native';
+import {autoCheckUpdates} from './preferences';
 
 /** How long after the start the first check runs. */
 const FIRST_CHECK_MS = 8000;
 
 export const componentStatus = signal<ComponentStatus>(Components.status());
 /** What the last check said. */
-export const componentsSaid = signal("");
+export const componentsSaid = signal('');
 
 /** Checks now with [force], else when due. */
 export async function checkComponents(force: boolean): Promise<void> {
   const now = Components.status();
-  if (!force && !autoCheckUpdates() && now.ytDlp != null && now.deno != null) return;
-  componentStatus.set({ ...now, checking: true });
+  if (!force && !autoCheckUpdates() && now.ytDlp != null && now.deno != null)
+    return;
+  componentStatus.set({...now, checking: true});
   try {
     const said = await Components.check(force);
     if (said) componentsSaid.set(said);

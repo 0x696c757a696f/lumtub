@@ -1,15 +1,22 @@
 // 弹幕 for the video playing (lib/app/chat_actions.dart `_syncDanmaku`):
 // its chat flies across the picture, or, on a video without one, the
 // comments that name a moment of it.
-import { cleanup, effect, signal, untracked } from "nsh";
-import { Chat, type ChatLine } from "lumtub-native";
-import type { ChatFeed } from "./chat";
-import { language } from "./l10n";
-import { chatView, danmaku } from "./preferences";
+import {cleanup, effect, signal, untracked} from 'nsh';
+import {Chat, type ChatLine} from 'lumtub-native';
+import type {ChatFeed} from './chat';
+import {language} from './l10n';
+import {chatView, danmaku} from './preferences';
 
 /** What the player's `danmakuAdd` reads of each message. */
 function bullet(line: ChatLine) {
-  return { id: line.id, kind: line.kind, text: line.text, amount: line.amount, offsetMs: line.offsetMs, sentUsec: line.sentUsec };
+  return {
+    id: line.id,
+    kind: line.kind,
+    text: line.text,
+    amount: line.amount,
+    offsetMs: line.offsetMs,
+    sentUsec: line.sentUsec,
+  };
 }
 
 /** Flies video [id]'s chat [feed] through [command] each time the
@@ -24,17 +31,19 @@ export function flyBullets(o: {
   command: (name: string, args: object) => void;
 }): void {
   const moments = signal<ChatLine[]>([]);
-  const add = (lines: ChatLine[]) => lines.length > 0 && o.command("danmakuAdd", { messages: lines.map(bullet) });
+  const add = (lines: ChatLine[]) =>
+    lines.length > 0 && o.command('danmakuAdd', {messages: lines.map(bullet)});
   const wanted = () => danmaku().enabled && (o.chat() || danmaku().comments);
   // The comments are read once, the first time they are wanted.
   let read = false;
   effect(() => {
-    if (read || !o.id || o.chat() || !danmaku().enabled || !danmaku().comments) return;
+    if (read || !o.id || o.chat() || !danmaku().enabled || !danmaku().comments)
+      return;
     read = true;
     let gone = false;
     cleanup(() => (gone = true));
     void Chat.moments(o.id, untracked(o.seconds), untracked(language))
-      .then((lines) => !gone && moments.set(lines))
+      .then(lines => !gone && moments.set(lines))
       .catch(() => undefined);
   });
   // A new look, or a new chat, starts over with the whole replay; a live
@@ -46,7 +55,15 @@ export function flyBullets(o: {
     const live = chat && !o.feed.replay();
     chatView();
     const on = wanted();
-    o.command("danmaku", { on, size: look.size, seconds: look.seconds, area: look.area, opacity: look.opacity, paid: look.paid, live });
+    o.command('danmaku', {
+      on,
+      size: look.size,
+      seconds: look.seconds,
+      area: look.area,
+      opacity: look.opacity,
+      paid: look.paid,
+      live,
+    });
     if (on && !live) untracked(() => add(chat ? o.feed.messages() : moments()));
   });
   effect(() => {
@@ -54,7 +71,7 @@ export function flyBullets(o: {
     if (untracked(wanted) && !untracked(o.chat)) add(lines);
   });
   effect(() => {
-    const { lines } = o.feed.fresh();
+    const {lines} = o.feed.fresh();
     if (untracked(wanted) && untracked(o.chat)) add(lines);
   });
 }

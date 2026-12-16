@@ -1,21 +1,60 @@
-import { cleanup, Clipboard, effect, type JSX, type KeyEvent, keymap, openUrl, platform, signal, Text, token, View, type ViewStyle } from "nsh";
-import type { VideoSummary } from "lumtub-native";
-import { Button as BaseButton, Menu, MenuItem, MenuSeparator, TitleBar as WindowTitleBar, Toolbar } from "nsh/base";
-import { Application, currentWindow, type ResizeEdge, titleBar } from "nsh/desktop";
-import { tr } from "../app/l10n";
-import { hideMenuBar, hideTitleBar, showStatusBar, systemTitleBar } from "../app/looks";
-import { back, navigate, page, playing, playingAt, sectionOf, type Page } from "../app/nav";
-import { contains, toggle, WATCH_LATER } from "../app/playlists";
-import { incognito } from "../app/preferences";
-import { say } from "../app/say";
-import { actionOf, keysOf } from "../app/shortcuts";
-import { openChannel } from "../features/channel";
-import { Icon, space, Surface, type } from "../ui";
-import { RAIL_ENTRIES } from "./Rail";
-import { focusSearch } from "./TopBar";
-import { WindowButtons } from "./WindowButtons";
-import { askDownload } from "../features/download-dialog";
-import { recordLive } from "../features/downloads";
+import {
+  cleanup,
+  Clipboard,
+  effect,
+  type JSX,
+  type KeyEvent,
+  keymap,
+  openUrl,
+  platform,
+  signal,
+  Text,
+  token,
+  View,
+  type ViewStyle,
+} from 'nsh';
+import type {VideoSummary} from 'lumtub-native';
+import {
+  Button as BaseButton,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  TitleBar as WindowTitleBar,
+  Toolbar,
+} from 'nsh/base';
+import {
+  Application,
+  currentWindow,
+  type ResizeEdge,
+  titleBar,
+} from 'nsh/desktop';
+import {tr} from '../app/l10n';
+import {
+  hideMenuBar,
+  hideTitleBar,
+  showStatusBar,
+  systemTitleBar,
+} from '../app/looks';
+import {
+  back,
+  navigate,
+  page,
+  playing,
+  playingAt,
+  sectionOf,
+  type Page,
+} from '../app/nav';
+import {contains, toggle, WATCH_LATER} from '../app/playlists';
+import {incognito} from '../app/preferences';
+import {say} from '../app/say';
+import {actionOf, keysOf} from '../app/shortcuts';
+import {openChannel} from '../features/channel';
+import {Icon, space, Surface, type} from '../ui';
+import {RAIL_ENTRIES} from './Rail';
+import {focusSearch} from './TopBar';
+import {WindowButtons} from './WindowButtons';
+import {askDownload} from '../features/download-dialog';
+import {recordLive} from '../features/downloads';
 
 /** One entry of a menu: a label with its `&` key, what it does (none:
  * greyed), the action whose keys it shows (or its own keys), and whether
@@ -27,7 +66,7 @@ interface Entry {
   key?: string;
   checked?: boolean;
 }
-type Item = Entry | "divider";
+type Item = Entry | 'divider';
 interface SkinMenu {
   label: string;
   items: Item[];
@@ -36,39 +75,76 @@ interface SkinMenu {
 
 /** A youtu.be link that starts at [seconds] (lib/timestamp_link.dart);
  * none for a live stream or at the very start. */
-function timestampLink(id: string, seconds: number, live: boolean): string | undefined {
+function timestampLink(
+  id: string,
+  seconds: number,
+  live: boolean,
+): string | undefined {
   const whole = Math.floor(seconds);
   if (live || whole <= 0 || !/^[A-Za-z0-9_-]{11}$/.test(id)) return undefined;
   return `https://youtu.be/${id}?t=${whole}`;
 }
 
 function copy(text: string): void {
-  void Clipboard.writeText(text).then(() => say(tr("Link copied")));
+  void Clipboard.writeText(text).then(() => say(tr('Link copied')));
 }
 
 /** The Play menu for the video playing (`_playMenu`). Entries for what this
  * version cannot do yet stay greyed. */
 function playMenu(video: VideoSummary | undefined): Item[] {
-  const action = (label: string, name: string): Entry => ({ label, run: actionOf(name), keys: name });
+  const action = (label: string, name: string): Entry => ({
+    label,
+    run: actionOf(name),
+    keys: name,
+  });
   const url = video ? `https://www.youtube.com/watch?v=${video.id}` : undefined;
   return [
-    action("&Play or pause", "playPause"),
-    action("P&revious video", "previous"),
-    action("&Next video", "next"),
-    "divider",
-    action("&Mute", "mute"),
-    action("&Audio only", "audioOnly"),
-    action("Picture in p&icture", "pip"),
-    action("Screenshot", "screenshot"),
-    "divider",
+    action('&Play or pause', 'playPause'),
+    action('P&revious video', 'previous'),
+    action('&Next video', 'next'),
+    'divider',
+    action('&Mute', 'mute'),
+    action('&Audio only', 'audioOnly'),
+    action('Picture in p&icture', 'pip'),
+    action('Screenshot', 'screenshot'),
+    'divider',
     ...(url && video
       ? [
-          { label: "Copy link", run: () => copy(url) },
-          ...(video.live ? [] : [{ label: "Copy link at current time", run: () => copy(timestampLink(video.id, playingAt(), video.live) ?? url) }]),
-          { label: "Watch later", run: () => toggle(WATCH_LATER, video), checked: contains(WATCH_LATER, video.id) },
-          video.live ? { label: "Record the live stream", run: () => recordLive(video) } : { label: "Downloads", run: () => askDownload(video) },
-          { label: "Cast" },
-          ...(video.channelId ? [{ label: "View channel", run: () => openChannel({ id: video.channelId, name: video.channel, avatar: "", subscribers: "" }) }] : []),
+          {label: 'Copy link', run: () => copy(url)},
+          ...(video.live
+            ? []
+            : [
+                {
+                  label: 'Copy link at current time',
+                  run: () =>
+                    copy(
+                      timestampLink(video.id, playingAt(), video.live) ?? url,
+                    ),
+                },
+              ]),
+          {
+            label: 'Watch later',
+            run: () => toggle(WATCH_LATER, video),
+            checked: contains(WATCH_LATER, video.id),
+          },
+          video.live
+            ? {label: 'Record the live stream', run: () => recordLive(video)}
+            : {label: 'Downloads', run: () => askDownload(video)},
+          {label: 'Cast'},
+          ...(video.channelId
+            ? [
+                {
+                  label: 'View channel',
+                  run: () =>
+                    openChannel({
+                      id: video.channelId,
+                      name: video.channel,
+                      avatar: '',
+                      subscribers: '',
+                    }),
+                },
+              ]
+            : []),
         ]
       : []),
   ];
@@ -80,55 +156,117 @@ function playMenu(video: VideoSummary | undefined): Item[] {
  * app menu first holds About, Settings and Exit. */
 function menus(appMenu: boolean): SkinMenu[] {
   const go = (to: Page) => () => navigate(to);
-  const primary = platform.os === "macos" ? "cmd" : "ctrl";
-  const settings: Entry = { label: "S&ettings", run: go({ name: "settings" }), key: `${primary}+,` };
-  const exit: Entry = { label: "E&xit", run: () => Application.quit(), key: appMenu ? `${primary}+q` : undefined };
-  const about: Entry = { label: "&About Lumtub", run: go({ name: "settings", category: "about" }) };
+  const primary = platform.os === 'macos' ? 'cmd' : 'ctrl';
+  const settings: Entry = {
+    label: 'S&ettings',
+    run: go({name: 'settings'}),
+    key: `${primary}+,`,
+  };
+  const exit: Entry = {
+    label: 'E&xit',
+    run: () => Application.quit(),
+    key: appMenu ? `${primary}+q` : undefined,
+  };
+  const about: Entry = {
+    label: '&About Lumtub',
+    run: go({name: 'settings', category: 'about'}),
+  };
   const now = playing();
   return [
-    ...(appMenu ? [{ label: "Lumtub", items: [about, "divider", settings, "divider", exit] as Item[], bold: true }] : []),
+    ...(appMenu
+      ? [
+          {
+            label: 'Lumtub',
+            items: [about, 'divider', settings, 'divider', exit] as Item[],
+            bold: true,
+          },
+        ]
+      : []),
     {
-      label: "&File",
+      label: '&File',
       items: [
-        { label: "&Search or open a link…", run: focusSearch, keys: "search" },
-        "divider",
-        { label: "&Downloads", run: go({ name: "downloads" }) },
-        { label: "History", run: go({ name: "history" }) },
-        { label: "Playlist", run: go({ name: "playlists" }) },
-        "divider",
-        { label: "&Incognito mode", run: () => incognito.set(!incognito()), keys: "incognito", checked: incognito() },
-        ...(appMenu ? [] : ["divider" as const, settings, "divider" as const, exit]),
+        {label: '&Search or open a link…', run: focusSearch, keys: 'search'},
+        'divider',
+        {label: '&Downloads', run: go({name: 'downloads'})},
+        {label: 'History', run: go({name: 'history'})},
+        {label: 'Playlist', run: go({name: 'playlists'})},
+        'divider',
+        {
+          label: '&Incognito mode',
+          run: () => incognito.set(!incognito()),
+          keys: 'incognito',
+          checked: incognito(),
+        },
+        ...(appMenu
+          ? []
+          : ['divider' as const, settings, 'divider' as const, exit]),
       ],
     },
     {
-      label: "&View",
+      label: '&View',
       items: [
-        ...RAIL_ENTRIES.map((e): Entry => ({ label: e.label, run: go({ name: e.section }), checked: sectionOf(page()) === e.section && page().name !== "watch" })),
-        "divider",
-        { label: "&Back", run: () => back(), keys: "back" },
-        "divider",
-        { label: "&Compact mode" },
-        { label: "&Status bar", run: () => showStatusBar.set(!showStatusBar()), checked: showStatusBar() },
+        ...RAIL_ENTRIES.map(
+          (e): Entry => ({
+            label: e.label,
+            run: go({name: e.section}),
+            checked: sectionOf(page()) === e.section && page().name !== 'watch',
+          }),
+        ),
+        'divider',
+        {label: '&Back', run: () => back(), keys: 'back'},
+        'divider',
+        {label: '&Compact mode'},
+        {
+          label: '&Status bar',
+          run: () => showStatusBar.set(!showStatusBar()),
+          checked: showStatusBar(),
+        },
       ],
     },
-    ...(now ? [{ label: "&Play", items: playMenu("video" in now ? now.video : undefined) }] : []),
+    ...(now
+      ? [
+          {
+            label: '&Play',
+            items: playMenu('video' in now ? now.video : undefined),
+          },
+        ]
+      : []),
     {
-      label: "Tools",
+      label: 'Tools',
       items: [
-        { label: "Check for component updates" },
-        { label: "Clear cache", run: go({ name: "settings", category: "storage" }) },
-        { label: "Error log" },
-        "divider",
-        { label: "&Skins folder" },
+        {label: 'Check for component updates'},
+        {
+          label: 'Clear cache',
+          run: go({name: 'settings', category: 'storage'}),
+        },
+        {label: 'Error log'},
+        'divider',
+        {label: '&Skins folder'},
       ],
     },
     {
-      label: "&Help",
+      label: '&Help',
       items: [
-        { label: "Keyboard shortcuts", run: go({ name: "settings", category: "controls" }), keys: "help" },
-        { label: "How to &make a skin", run: () => void openUrl("https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.md") },
-        { label: "Report a bug or suggest an idea", run: () => void openUrl("https://github.com/0x696c757a696f/lumtub/issues/new/choose") },
-        ...(appMenu ? [] : ["divider" as const, about]),
+        {
+          label: 'Keyboard shortcuts',
+          run: go({name: 'settings', category: 'controls'}),
+          keys: 'help',
+        },
+        {
+          label: 'How to &make a skin',
+          run: () =>
+            void openUrl(
+              'https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.md',
+            ),
+        },
+        {
+          label: 'Report a bug or suggest an idea',
+          run: () =>
+            void openUrl(
+              'https://github.com/0x696c757a696f/lumtub/issues/new/choose',
+            ),
+        },
+        ...(appMenu ? [] : ['divider' as const, about]),
       ],
     },
   ];
@@ -136,16 +274,33 @@ function menus(appMenu: boolean): SkinMenu[] {
 
 /** [label] without its `&`, the letter after it underlined where the skin
  * underlines access keys (`underlineKeys`). */
-function Keyed(props: { label: string; class: string; bold?: boolean }) {
+function Keyed(props: {label: string; class: string; bold?: boolean}) {
   const parts = () => {
     const text = tr(props.label);
-    const at = text.indexOf("&");
-    return at < 0 ? [text, "", ""] : [text.slice(0, at), text.slice(at + 1, at + 2), text.slice(at + 2)];
+    const at = text.indexOf('&');
+    return at < 0
+      ? [text, '', '']
+      : [text.slice(0, at), text.slice(at + 1, at + 2), text.slice(at + 2)];
   };
   return (
-    <Text class={props.class} style={{ fontSize: 13, fontWeight: props.bold ? "700" : "400", numberOfLines: 1 }}>
+    <Text
+      class={props.class}
+      style={{
+        fontSize: 13,
+        fontWeight: props.bold ? '700' : '400',
+        numberOfLines: 1,
+      }}
+    >
       {parts()[0]}
-      <Text style={{ textDecorationLine: token("menubar-underline-keys") ? "underline" : "none" }}>{parts()[1]}</Text>
+      <Text
+        style={{
+          textDecorationLine: token('menubar-underline-keys')
+            ? 'underline'
+            : 'none',
+        }}
+      >
+        {parts()[1]}
+      </Text>
       {parts()[2]}
     </Text>
   );
@@ -154,12 +309,16 @@ function Keyed(props: { label: string; class: string; bold?: boolean }) {
 /** The time of day at the end of the bar (`clock`), as the desktops of the
  * 1990s showed it, every 15 seconds. */
 function Clock() {
-  const format = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const format = () =>
+    new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
   const now = signal(format());
   const timer = setInterval(() => now.set(format()), 15_000);
   cleanup(() => clearInterval(timer));
   return (
-    <Text class="text-menubar-foreground" style={{ fontSize: 13, fontVariant: ["tabular-nums"], marginRight: 10 }}>
+    <Text
+      class="text-menubar-foreground"
+      style={{fontSize: 13, fontVariant: ['tabular-nums'], marginRight: 10}}
+    >
       {now()}
     </Text>
   );
@@ -174,11 +333,15 @@ let altAlone = false;
  * window's root view. */
 export const menuBarKeys = {
   onKeyDown: (e: KeyEvent) => {
-    altAlone = e.key === "Alt" && !e.modifiers.control && !e.modifiers.shift && !e.modifiers.platform;
-    if (e.key === "Escape") peek.set(false);
+    altAlone =
+      e.key === 'Alt' &&
+      !e.modifiers.control &&
+      !e.modifiers.shift &&
+      !e.modifiers.platform;
+    if (e.key === 'Escape') peek.set(false);
   },
   onKeyUp: (e: KeyEvent) => {
-    if (e.key === "Alt" && altAlone && hideMenuBar()) peek.set(!peek());
+    if (e.key === 'Alt' && altAlone && hideMenuBar()) peek.set(!peek());
     altAlone = false;
   },
 };
@@ -186,46 +349,77 @@ export const menuBarKeys = {
 /** The skin's menu bar: its menus' titles in a row, as a desktop's, its
  * clock at the end where the skin has one. */
 function MenuRow() {
-  const open = signal("");
-  const round = () => token("menu-radius") > 0;
+  const open = signal('');
+  const round = () => token('menu-radius') > 0;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", height: "100%" }}>
-      <Toolbar accessibilityLabel={tr("Show the menu bar")} style={{ flex: 1, flexDirection: "row", alignItems: "center", height: "100%", paddingHorizontal: space.xs }}>
-        <Each of={menus(token("menubar-app-menu") === 1)}>
-          {(menu) => (
+    <View style={{flexDirection: 'row', alignItems: 'center', height: '100%'}}>
+      <Toolbar
+        accessibilityLabel={tr('Show the menu bar')}
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          height: '100%',
+          paddingHorizontal: space.xs,
+        }}
+      >
+        <Each of={menus(token('menubar-app-menu') === 1)}>
+          {menu => (
             <Menu
               offset={0}
-              popupClass={`bg-menu border border-menu-border min-w-[180px] ${round() ? "rounded-b-(--menu-radius) p-1" : "p-0.5"}`}
-              onOpenChange={(e) => open.set(e.open ? menu().label : "")}
+              popupClass={`bg-menu border border-menu-border min-w-[180px] ${round() ? 'rounded-b-(--menu-radius) p-1' : 'p-0.5'}`}
+              onOpenChange={e => open.set(e.open ? menu().label : '')}
               trigger={
                 <View
-                  class={open() === menu().label ? "bg-menubar-highlight" : "hover:bg-menubar-highlight"}
-                  style={{ height: token("menubar-height") - 2, justifyContent: "center", paddingHorizontal: 10 }}
+                  class={
+                    open() === menu().label
+                      ? 'bg-menubar-highlight'
+                      : 'hover:bg-menubar-highlight'
+                  }
+                  style={{
+                    height: token('menubar-height') - 2,
+                    justifyContent: 'center',
+                    paddingHorizontal: 10,
+                  }}
                 >
-                  <Keyed label={menu().label} bold={menu().bold} class={open() === menu().label ? "text-menubar-highlight-foreground" : "text-menubar-foreground"} />
+                  <Keyed
+                    label={menu().label}
+                    bold={menu().bold}
+                    class={
+                      open() === menu().label
+                        ? 'text-menubar-highlight-foreground'
+                        : 'text-menubar-foreground'
+                    }
+                  />
                 </View>
               }
             >
-              <Each of={menu().items}>{(item) => <MenuEntry item={item()} />}</Each>
+              <Each of={menu().items}>
+                {item => <MenuEntry item={item()} />}
+              </Each>
             </Menu>
           )}
         </Each>
       </Toolbar>
-      <If when={token("menubar-clock")}>
+      <If when={token('menubar-clock')}>
         <Clock />
       </If>
     </View>
   );
 }
 
-function MenuEntry(props: { item: Item }): JSX.Element {
-  const round = () => token("menu-radius") > 0;
-  const keys = (entry: Entry) => entry.key ?? (entry.keys ? keysOf(entry.keys)[0] : undefined);
+function MenuEntry(props: {item: Item}): JSX.Element {
+  const round = () => token('menu-radius') > 0;
+  const keys = (entry: Entry) =>
+    entry.key ?? (entry.keys ? keysOf(entry.keys)[0] : undefined);
   return (
-    <If when={props.item !== "divider" ? props.item : null} else={<MenuSeparator class="bg-menu-foreground/30 h-px my-[3px] mx-1" />}>
-      {(entry) => (
+    <If
+      when={props.item !== 'divider' ? props.item : null}
+      else={<MenuSeparator class="bg-menu-foreground/30 h-px my-[3px] mx-1" />}
+    >
+      {entry => (
         <MenuItem
-          class={`group h-[30px] px-2 flex-row items-center gap-2 hover:bg-menubar-highlight focus:bg-menubar-highlight disabled:hover:bg-transparent ${round() ? "rounded-[4px]" : ""}`}
+          class={`group h-[30px] px-2 flex-row items-center gap-2 hover:bg-menubar-highlight focus:bg-menubar-highlight disabled:hover:bg-transparent ${round() ? 'rounded-[4px]' : ''}`}
           disabled={!entry().run}
           checked={entry().checked}
           onSelect={() => {
@@ -233,12 +427,26 @@ function MenuEntry(props: { item: Item }): JSX.Element {
             entry().run?.();
           }}
           indicator={<Icon name="check" size={16} tone="menu-foreground" />}
-          indicatorClass={entry().checked === undefined ? "w-4 opacity-0" : "w-4 opacity-0 checked:opacity-100"}
+          indicatorClass={
+            entry().checked === undefined
+              ? 'w-4 opacity-0'
+              : 'w-4 opacity-0 checked:opacity-100'
+          }
         >
-          <Keyed label={entry().label} class="text-menu-foreground group-hover:text-menubar-highlight-foreground group-focus:text-menubar-highlight-foreground group-disabled:opacity-40 flex-1" />
+          <Keyed
+            label={entry().label}
+            class="text-menu-foreground group-hover:text-menubar-highlight-foreground group-focus:text-menubar-highlight-foreground group-disabled:opacity-40 flex-1"
+          />
           <If when={keys(entry())}>
-            {(key) => (
-              <Text class="text-menu-foreground group-hover:text-menubar-highlight-foreground group-disabled:opacity-40" style={{ fontSize: type.caption, marginLeft: space.lg, opacity: 0.7 }}>
+            {key => (
+              <Text
+                class="text-menu-foreground group-hover:text-menubar-highlight-foreground group-disabled:opacity-40"
+                style={{
+                  fontSize: type.caption,
+                  marginLeft: space.lg,
+                  opacity: 0.7,
+                }}
+              >
                 {keymap.label(key())}
               </Text>
             )}
@@ -258,109 +466,160 @@ function MenuEntry(props: { item: Item }): JSX.Element {
  * there that shows it for a moment. */
 export function WindowBars() {
   const win = currentWindow();
-  const ownTitle = () => token("titlebar-height") > 0 && !systemTitleBar();
-  const menuBar = () => ownTitle() && token("menubar-height") > 0;
+  const ownTitle = () => token('titlebar-height') > 0 && !systemTitleBar();
+  const menuBar = () => ownTitle() && token('menubar-height') > 0;
   const menuShown = () => menuBar() && (!hideMenuBar() || peek());
   const merged = () => menuShown() && hideTitleBar();
   /** macOS keeps its red, amber and green buttons unless the skin copies a
    * Windows desktop (`buttons.onMac: own`). */
-  const systemButtons = () => platform.os === "macos" && !token("titlebar-own-buttons-on-mac");
-  const height = () => (merged() ? Math.max(token("menubar-height"), token("window-button-height") + 4) : token("titlebar-height"));
+  const systemButtons = () =>
+    platform.os === 'macos' && !token('titlebar-own-buttons-on-mac');
+  const height = () =>
+    merged()
+      ? Math.max(token('menubar-height'), token('window-button-height') + 4)
+      : token('titlebar-height');
   effect(() =>
     win.set(
       ownTitle()
         ? systemButtons()
-          ? { frame: "default", titleBar: { style: "hidden", height: height() } }
-          : { frame: "none", titleBar: { style: "default" } }
-        : { frame: "default", titleBar: { style: "default" } },
+          ? {frame: 'default', titleBar: {style: 'hidden', height: height()}}
+          : {frame: 'none', titleBar: {style: 'default'}}
+        : {frame: 'default', titleBar: {style: 'default'}},
     ),
   );
   const active = () => win.state()?.focused !== false;
-  const split = () => token("titlebar-buttons-split") === 1;
-  const left = () => !split() && token("titlebar-buttons-left") === 1;
-  const ink = () => (active() || merged() ? "text-titlebar-foreground" : "text-titlebar-inactive-foreground");
+  const split = () => token('titlebar-buttons-split') === 1;
+  const left = () => !split() && token('titlebar-buttons-left') === 1;
+  const ink = () =>
+    active() || merged()
+      ? 'text-titlebar-foreground'
+      : 'text-titlebar-inactive-foreground';
   const showMenus = () => (
     <If when={menuBar() && hideMenuBar()}>
       <BaseButton
-        accessibilityLabel={tr("Show the menu bar")}
-        tooltip={tr("Show the menu bar")}
+        accessibilityLabel={tr('Show the menu bar')}
+        tooltip={tr('Show the menu bar')}
         onPress={() => peek.set(!peek())}
         class="rounded-(--radius) hover:bg-menubar-highlight"
-        style={{ width: Math.max(token("window-button-width"), 24), height: Math.max(token("window-button-height"), 24), alignItems: "center", justifyContent: "center" }}
+        style={{
+          width: Math.max(token('window-button-width'), 24),
+          height: Math.max(token('window-button-height'), 24),
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
         <Icon name="listFill" size={16} tone="titlebar-foreground" />
       </BaseButton>
     </If>
   );
   const title = () => (
-    <View style={{ flex: 1, flexDirection: "row", justifyContent: token("titlebar-center") ? "center" : "flex-start" }}>
-      <View class={token("titlebar-plate-shown") ? "bg-titlebar-plate" : undefined} style={{ paddingHorizontal: token("titlebar-plate-shown") ? 8 : 0, flexShrink: 1 }}>
-        <Text class={ink()} style={{ fontSize: 13, fontWeight: "700", numberOfLines: 1 }}>
+    <View
+      style={{
+        flex: 1,
+        flexDirection: 'row',
+        justifyContent: token('titlebar-center') ? 'center' : 'flex-start',
+      }}
+    >
+      <View
+        class={token('titlebar-plate-shown') ? 'bg-titlebar-plate' : undefined}
+        style={{
+          paddingHorizontal: token('titlebar-plate-shown') ? 8 : 0,
+          flexShrink: 1,
+        }}
+      >
+        <Text
+          class={ink()}
+          style={{fontSize: 13, fontWeight: '700', numberOfLines: 1}}
+        >
           Lumtub
         </Text>
       </View>
     </View>
   );
-  const middle = () => (merged() ? <View style={{ flex: 1, height: "100%" }}><MenuRow /></View> : title());
+  const middle = () =>
+    merged() ? (
+      <View style={{flex: 1, height: '100%'}}>
+        <MenuRow />
+      </View>
+    ) : (
+      title()
+    );
   const icon = () => (
-    <If when={!merged() && token("titlebar-icon")}>
-      <View style={{ marginLeft: 6 }}>
+    <If when={!merged() && token('titlebar-icon')}>
+      <View style={{marginLeft: 6}}>
         <Icon name="playFill" size={16} tone="titlebar-foreground" />
       </View>
     </If>
   );
-  const layout = () => (systemButtons() ? "system" : split() ? "split" : left() ? "left" : "right");
+  const layout = () =>
+    systemButtons() ? 'system' : split() ? 'split' : left() ? 'left' : 'right';
   const row = () => (
     <>
-      <If when={layout() === "system"}>
+      <If when={layout() === 'system'}>
         {icon()}
-        <View style={{ width: 8 }} />
+        <View style={{width: 8}} />
         {middle()}
         {showMenus()}
       </If>
-      <If when={layout() === "split"}>
-        <View style={{ width: 8 }} />
+      <If when={layout() === 'split'}>
+        <View style={{width: 8}} />
         <WindowButtons only="close" />
-        <View style={{ width: merged() ? 8 : 4 }} />
+        <View style={{width: merged() ? 8 : 4}} />
         {middle()}
-        <View style={{ width: 4 }} />
+        <View style={{width: 4}} />
         {showMenus()}
         <WindowButtons only="others" />
-        <View style={{ width: 8 }} />
+        <View style={{width: 8}} />
       </If>
-      <If when={layout() === "left"}>
-        <View style={{ width: 9 }} />
+      <If when={layout() === 'left'}>
+        <View style={{width: 9}} />
         <WindowButtons />
-        <View style={{ width: 6 }} />
+        <View style={{width: 6}} />
         <If when={!merged()}>{showMenus()}</If>
         {icon()}
-        <View style={{ width: merged() ? 0 : 8 }} />
+        <View style={{width: merged() ? 0 : 8}} />
         {middle()}
-        <If when={!merged() && token("titlebar-center")}>
-          <View style={{ width: token("window-button-width") * 3 + 23 }} />
+        <If when={!merged() && token('titlebar-center')}>
+          <View style={{width: token('window-button-width') * 3 + 23}} />
         </If>
       </If>
-      <If when={layout() === "right"}>
+      <If when={layout() === 'right'}>
         {icon()}
-        <View style={{ width: merged() ? 0 : 8 }} />
+        <View style={{width: merged() ? 0 : 8}} />
         {middle()}
         <If when={!merged()}>{showMenus()}</If>
         <WindowButtons />
-        <View style={{ width: 3 }} />
+        <View style={{width: 3}} />
       </If>
     </>
   );
   const bar = () => (
     <Surface
-      part={merged() ? "menuBar" : active() || !token("titlebar-inactive-shown") ? "titleBar" : "titleBarInactive"}
+      part={
+        merged()
+          ? 'menuBar'
+          : active() || !token('titlebar-inactive-shown')
+            ? 'titleBar'
+            : 'titleBarInactive'
+      }
       class="border-b border-titlebar-border bg-titlebar"
-      style={{ flex: 1, height: titleBar().height || height(), flexDirection: "row", alignItems: "center", paddingLeft: systemButtons() ? titleBar().left : 0 }}
+      style={{
+        flex: 1,
+        height: titleBar().height || height(),
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: systemButtons() ? titleBar().left : 0,
+      }}
     >
       {row()}
     </Surface>
   );
   const menuRow = () => (
-    <Surface part="menuBar" class="bg-menubar" style={{ height: token("menubar-height") }}>
+    <Surface
+      part="menuBar"
+      class="bg-menubar"
+      style={{height: token('menubar-height')}}
+    >
       <MenuRow />
     </Surface>
   );
@@ -368,9 +627,13 @@ export function WindowBars() {
   return (
     <If when={ownTitle()}>
       <View>
-        <If when={menuShown() && !merged() && token("menubar-top")}>{menuRow()}</If>
+        <If when={menuShown() && !merged() && token('menubar-top')}>
+          {menuRow()}
+        </If>
         <WindowTitleBar>{bar()}</WindowTitleBar>
-        <If when={menuShown() && !merged() && !token("menubar-top")}>{menuRow()}</If>
+        <If when={menuShown() && !merged() && !token('menubar-top')}>
+          {menuRow()}
+        </If>
       </View>
     </If>
   );
@@ -380,21 +643,45 @@ export function WindowBars() {
  * the system keeps its invisible borders) resize by thin edges and corners
  * the app lays over the window's sides. */
 export function ResizeEdges() {
-  const shown = () => token("titlebar-height") > 0 && !systemTitleBar() && platform.os === "linux" && currentWindow().state()?.mode === "normal";
+  const shown = () =>
+    token('titlebar-height') > 0 &&
+    !systemTitleBar() &&
+    platform.os === 'linux' &&
+    currentWindow().state()?.mode === 'normal';
   const EDGE = 4;
-  const edges: { edge: ResizeEdge; style: ViewStyle }[] = [
-    { edge: "top", style: { top: 0, left: EDGE, right: EDGE, height: EDGE } },
-    { edge: "bottom", style: { bottom: 0, left: EDGE, right: EDGE, height: EDGE } },
-    { edge: "left", style: { left: 0, top: EDGE, bottom: EDGE, width: EDGE } },
-    { edge: "right", style: { right: 0, top: EDGE, bottom: EDGE, width: EDGE } },
-    { edge: "topLeft", style: { left: 0, top: 0, width: EDGE * 2, height: EDGE * 2 } },
-    { edge: "topRight", style: { right: 0, top: 0, width: EDGE * 2, height: EDGE * 2 } },
-    { edge: "bottomLeft", style: { left: 0, bottom: 0, width: EDGE * 2, height: EDGE * 2 } },
-    { edge: "bottomRight", style: { right: 0, bottom: 0, width: EDGE * 2, height: EDGE * 2 } },
+  const edges: {edge: ResizeEdge; style: ViewStyle}[] = [
+    {edge: 'top', style: {top: 0, left: EDGE, right: EDGE, height: EDGE}},
+    {edge: 'bottom', style: {bottom: 0, left: EDGE, right: EDGE, height: EDGE}},
+    {edge: 'left', style: {left: 0, top: EDGE, bottom: EDGE, width: EDGE}},
+    {edge: 'right', style: {right: 0, top: EDGE, bottom: EDGE, width: EDGE}},
+    {
+      edge: 'topLeft',
+      style: {left: 0, top: 0, width: EDGE * 2, height: EDGE * 2},
+    },
+    {
+      edge: 'topRight',
+      style: {right: 0, top: 0, width: EDGE * 2, height: EDGE * 2},
+    },
+    {
+      edge: 'bottomLeft',
+      style: {left: 0, bottom: 0, width: EDGE * 2, height: EDGE * 2},
+    },
+    {
+      edge: 'bottomRight',
+      style: {right: 0, bottom: 0, width: EDGE * 2, height: EDGE * 2},
+    },
   ];
   return (
     <If when={shown()}>
-      <Each of={edges}>{(e) => <View accessible={false} desktop={{ windowResize: e().edge }} style={{ position: "absolute", ...e().style }} />}</Each>
+      <Each of={edges}>
+        {e => (
+          <View
+            accessible={false}
+            desktop={{windowResize: e().edge}}
+            style={{position: 'absolute', ...e().style}}
+          />
+        )}
+      </Each>
     </If>
   );
 }

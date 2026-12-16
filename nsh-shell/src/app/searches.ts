@@ -1,12 +1,12 @@
 // Words searched for on this device, newest first, as the Flutter app keeps
 // them (lib/search_suggestions.dart `SearchHistory`): shown below the search
 // box and counted as interests by "For you".
-import { signal, Storage } from "nsh";
-import { incognito, recordHistory } from "./preferences";
+import {signal, Storage} from 'nsh';
+import {incognito, recordHistory} from './preferences';
 
 /** The most searches kept (`SearchHistory.limit`). */
 const LIMIT = 50;
-const KEY = "searches";
+const KEY = 'searches';
 
 export const searches = signal<string[]>([]);
 
@@ -19,7 +19,15 @@ export async function startSearches(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
   try {
     const kept: unknown = raw ? JSON.parse(raw) : [];
-    searches.set(Array.isArray(kept) ? kept.filter((q): q is string => typeof q === "string" && q.trim() !== "").slice(0, LIMIT) : []);
+    searches.set(
+      Array.isArray(kept)
+        ? kept
+            .filter(
+              (q): q is string => typeof q === 'string' && q.trim() !== '',
+            )
+            .slice(0, LIMIT)
+        : [],
+    );
   } catch {
     searches.set([]);
   }
@@ -29,13 +37,13 @@ export async function startSearches(): Promise<void> {
 export function rememberSearch(query: string): void {
   const text = query.trim();
   if (!text || incognito() || !recordHistory()) return;
-  searches.set([text, ...searches().filter((q) => q !== text)].slice(0, LIMIT));
+  searches.set([text, ...searches().filter(q => q !== text)].slice(0, LIMIT));
   write();
 }
 
 /** Forgets [query]. */
 export function forgetSearch(query: string): void {
-  searches.set(searches().filter((q) => q !== query));
+  searches.set(searches().filter(q => q !== query));
   write();
 }
 

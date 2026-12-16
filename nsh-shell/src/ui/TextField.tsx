@@ -1,6 +1,6 @@
-import { Text, View } from "nsh";
-import { Input } from "nsh/base";
-import { control, space, type } from "./tokens";
+import {Text, View} from 'nsh';
+import {Input} from 'nsh/base';
+import {control, space, type} from './tokens';
 
 /** A labelled text field of a dialog (Flutter's `TextField` with a
  * `labelText`, helper and error text): one line, or several for a code,
@@ -19,8 +19,10 @@ export function TextField(props: {
   autoFocus?: boolean;
 }) {
   return (
-    <View style={{ gap: space.xs }}>
-      <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{props.label}</Text>
+    <View style={{gap: space.xs}}>
+      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+        {props.label}
+      </Text>
       <Input
         value={props.value}
         placeholder={props.placeholder}
@@ -30,16 +32,28 @@ export function TextField(props: {
         disabled={props.disabled}
         autoFocus={props.autoFocus}
         autoCorrect={false}
-        onChange={(e) => props.onChange(e.value)}
+        onChange={e => props.onChange(e.value)}
         onSubmit={() => props.onSubmit?.()}
-        class={`bg-card border rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring ${props.error ? "border-destructive" : "border-input"}`}
-        style={{ height: control.md * (props.lines ?? 1), paddingHorizontal: space.sm, fontSize: type.body }}
+        class={`bg-card border rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring ${props.error ? 'border-destructive' : 'border-input'}`}
+        style={{
+          height: control.md * (props.lines ?? 1),
+          paddingHorizontal: space.sm,
+          fontSize: type.body,
+        }}
       />
       <If when={props.error}>
-        <Text role="alert" class="text-destructive" style={{ fontSize: type.caption }}>{props.error}</Text>
+        <Text
+          role="alert"
+          class="text-destructive"
+          style={{fontSize: type.caption}}
+        >
+          {props.error}
+        </Text>
       </If>
       <If when={!props.error && props.help}>
-        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{props.help}</Text>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {props.help}
+        </Text>
       </If>
     </View>
   );

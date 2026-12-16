@@ -1,14 +1,38 @@
-import { effect, type JSX, List, openUrl, resource, type ListRef, signal, Text, untracked, View } from "nsh";
-import { Button as BaseButton, Input } from "nsh/base";
-import { Account, type ChatLine } from "lumtub-native";
-import type { ChatFeed } from "../app/chat";
-import { clock } from "../app/clock";
-import { account } from "../app/account";
-import { tr, trMessage } from "../app/l10n";
-import { CHAT_VIEWS, chatView, useChoice } from "../app/preferences";
-import { Avatar, Button, Choice, Icon, type IconName, Spinner, space, type } from "../ui";
-import { openChannel } from "./channel";
-import { ChatTranslation, chatMessageAsked, ImmersiveSwitch } from "./translatable";
+import {
+  effect,
+  type JSX,
+  List,
+  openUrl,
+  resource,
+  type ListRef,
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
+import {Button as BaseButton, Input} from 'nsh/base';
+import {Account, type ChatLine} from 'lumtub-native';
+import type {ChatFeed} from '../app/chat';
+import {clock} from '../app/clock';
+import {account} from '../app/account';
+import {tr, trMessage} from '../app/l10n';
+import {CHAT_VIEWS, chatView, useChoice} from '../app/preferences';
+import {
+  Avatar,
+  Button,
+  Choice,
+  Icon,
+  type IconName,
+  Spinner,
+  space,
+  type,
+} from '../ui';
+import {openChannel} from './channel';
+import {
+  ChatTranslation,
+  chatMessageAsked,
+  ImmersiveSwitch,
+} from './translatable';
 
 /** Scrolled up further than this from the newest message, a live chat
  * holds still (`LiveChatListState._scrolled`). */
@@ -19,53 +43,134 @@ const AVATAR = 24;
 /** The live chat or chat replay beside the video (watch_page.dart
  * `_ReplayChatPanel`): which messages show, who may write, and the
  * messages, a replay's pressed to seek there. */
-export function ChatPanel(props: { feed: ChatFeed; video: string; live: boolean; header?: JSX.Element; onSeek: (seconds: number) => void }) {
+export function ChatPanel(props: {
+  feed: ChatFeed;
+  video: string;
+  live: boolean;
+  header?: JSX.Element;
+  onSeek: (seconds: number) => void;
+}) {
   const f = props.feed;
   const offered = () => f.views() || f.loading() || f.messages().length === 0;
   const views = () =>
-    CHAT_VIEWS.map((v) => ({ value: v.id, title: v.id === chatView() && !offered() ? tr("{0} (not offered here)", tr(v.name)) : tr(v.name) }));
+    CHAT_VIEWS.map(v => ({
+      value: v.id,
+      title:
+        v.id === chatView() && !offered()
+          ? tr('{0} (not offered here)', tr(v.name))
+          : tr(v.name),
+    }));
   const top = (
     <View>
       {props.header}
-      <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <Text role="header" class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 1, flexShrink: 1 }}>
-            {props.live ? tr("Chat") : tr("Chat replay")}
+      <View
+        style={{
+          paddingHorizontal: space.lg,
+          paddingTop: space.sm,
+          gap: space.sm,
+        }}
+      >
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+        >
+          <Text
+            role="header"
+            class="text-foreground"
+            style={{
+              fontSize: type.title,
+              fontWeight: '600',
+              numberOfLines: 1,
+              flexShrink: 1,
+            }}
+          >
+            {props.live ? tr('Chat') : tr('Chat replay')}
           </Text>
-          <View style={{ flex: 1, flexDirection: "row" }}>
-            <Choice label={tr("Which messages show")} items={views()} value={chatView()} onChange={(v) => useChoice(chatView, CHAT_VIEWS, v)} />
+          <View style={{flex: 1, flexDirection: 'row'}}>
+            <Choice
+              label={tr('Which messages show')}
+              items={views()}
+              value={chatView()}
+              onChange={v => useChoice(chatView, CHAT_VIEWS, v)}
+            />
           </View>
           <ImmersiveSwitch />
         </View>
         <If when={f.restricted()}>
-          <View class="bg-muted rounded-(--radius)" style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
+          <View
+            class="bg-muted rounded-(--radius)"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+              paddingHorizontal: space.md,
+              paddingVertical: space.sm,
+            }}
+          >
             <Icon name="lock" size={16} tone="muted-foreground" />
-            <Text class="text-muted-foreground" style={{ fontSize: type.body, flex: 1 }}>{f.restricted()}</Text>
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.body, flex: 1}}
+            >
+              {f.restricted()}
+            </Text>
           </View>
         </If>
         <If when={f.loading()}>
-          <Spinner label={tr("Loading…")} />
+          <Spinner label={tr('Loading…')} />
         </If>
         <If when={f.error()}>
-          <View role="alert" style={{ gap: space.sm, alignItems: "flex-start" }}>
-            <Text class="text-destructive" style={{ fontSize: type.body }}>
-              {tr(props.live ? "Couldn't load the chat: {0}" : "Couldn't load chat replay: {0}", f.error() ?? "")}
+          <View role="alert" style={{gap: space.sm, alignItems: 'flex-start'}}>
+            <Text class="text-destructive" style={{fontSize: type.body}}>
+              {tr(
+                props.live
+                  ? "Couldn't load the chat: {0}"
+                  : "Couldn't load chat replay: {0}",
+                f.error() ?? '',
+              )}
             </Text>
-            <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={f.retry} />
+            <Button
+              label={tr('Retry')}
+              icon="arrowClockwise"
+              variant="secondary"
+              size="sm"
+              onPress={f.retry}
+            />
           </View>
         </If>
         <If when={!f.loading() && !f.error() && f.messages().length === 0}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.body, paddingVertical: space.sm }}>
-            {tr(props.live ? "This live stream has no public chat" : "This live replay has no public chat replay")}
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.body, paddingVertical: space.sm}}
+          >
+            {tr(
+              props.live
+                ? 'This live stream has no public chat'
+                : 'This live replay has no public chat replay',
+            )}
           </Text>
         </If>
       </View>
     </View>
   );
-  const row = (line: () => ChatLine) => <ChatRow line={line()} onSeek={props.live ? undefined : props.onSeek} />;
+  const row = (line: () => ChatLine) => (
+    <ChatRow line={line()} onSeek={props.live ? undefined : props.onSeek} />
+  );
   return (
-    <If when={props.live} else={<List each={f.messages()} keyExtractor={(m) => m.id} header={top} style={{ flex: 1 }} contentClass="pb-4">{row}</List>}>
-      <View style={{ flex: 1 }}>
+    <If
+      when={props.live}
+      else={
+        <List
+          each={f.messages()}
+          keyExtractor={m => m.id}
+          header={top}
+          style={{flex: 1}}
+          contentClass="pb-4"
+        >
+          {row}
+        </List>
+      }
+    >
+      <View style={{flex: 1}}>
         {top}
         <LiveList messages={f.messages()}>{row}</LiveList>
         <ChatInput video={props.video} />
@@ -77,44 +182,58 @@ export function ChatPanel(props: { feed: ChatFeed; video: string; live: boolean;
 /** A live chat, newest at the bottom, following new messages; scrolled
  * up to read, it holds still and offers the new ones behind a button
  * (lib/ui/live_chat_list.dart). */
-function LiveList(props: { messages: ChatLine[]; children: (line: () => ChatLine) => JSX.Element }) {
+function LiveList(props: {
+  messages: ChatLine[];
+  children: (line: () => ChatLine) => JSX.Element;
+}) {
   let list: ListRef | undefined;
   /** The newest message shown while scrolled up; empty while following. */
-  const held = signal("");
+  const held = signal('');
   const shown = () => {
     if (!held()) return props.messages;
-    const at = props.messages.findLastIndex((m) => m.id === held());
+    const at = props.messages.findLastIndex(m => m.id === held());
     return at < 0 ? props.messages : props.messages.slice(0, at + 1);
   };
   const waiting = () => props.messages.length - shown().length;
   effect(() => {
-    props.messages;
-    if (!untracked(held)) list?.scrollToEnd();
+    if (props.messages.length > 0 && !untracked(held)) list?.scrollToEnd();
   });
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{flex: 1}}>
       <List
-        ref={(node) => (list = node)}
+        ref={node => (list = node)}
         each={shown()}
-        keyExtractor={(m) => m.id}
+        keyExtractor={m => m.id}
         initialScrollAtEnd
-        style={{ flex: 1 }}
-        onScroll={(e) => {
+        style={{flex: 1}}
+        onScroll={e => {
           const away = e.contentSize.height - e.offset.y - e.size.height > AWAY;
-          if (away && !held()) held.set(props.messages.at(-1)?.id ?? "");
-          else if (!away && held()) held.set("");
+          if (away && !held()) held.set(props.messages.at(-1)?.id ?? '');
+          else if (!away && held()) held.set('');
         }}
       >
-        {(line) => props.children(line)}
+        {line => props.children(line)}
       </List>
       <If when={held()}>
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: space.sm, alignItems: "center" }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: space.sm,
+            alignItems: 'center',
+          }}
+        >
           <Button
-            label={waiting() > 0 ? tr("{0} new messages", waiting()) : tr("Back to the latest")}
+            label={
+              waiting() > 0
+                ? tr('{0} new messages', waiting())
+                : tr('Back to the latest')
+            }
             icon="caretDown"
             variant="secondary"
             size="sm"
-            onPress={() => (held.set(""), list?.scrollToEnd({ animated: true }))}
+            onPress={() => (held.set(''), list?.scrollToEnd({animated: true}))}
           />
         </View>
       </If>
@@ -123,23 +242,38 @@ function LiveList(props: { messages: ChatLine[]; children: (line: () => ChatLine
 }
 
 /** Each kind's mark before the author (`ChatMessageRow`). */
-const KIND_ICONS: Record<string, IconName> = { paidMessage: "handHeart", paidSticker: "smileySticker", membership: "medal" };
+const KIND_ICONS: Record<string, IconName> = {
+  paidMessage: 'handHeart',
+  paidSticker: 'smileySticker',
+  membership: 'medal',
+};
 
 /** [argb] as a CSS colour. */
 function css(argb: number): string {
-  return `#${(argb & 0xffffff).toString(16).padStart(6, "0")}`;
+  return `#${(argb & 0xffffff).toString(16).padStart(6, '0')}`;
 }
 
 /** One message: the author's picture and name, which open their channel,
  * a Super Chat in its tier's colour, and where a replay's was written. */
-function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) {
+function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
   const l = () => props.line;
   const tier = () => (l().color == null ? undefined : css(l().color!));
-  const name = () => l().author || (l().kind === "mode" ? tr("Chat mode") : tr("System message"));
-  const author = () => (l().authorId.startsWith("UC") ? { id: l().authorId, name: l().author.replace(/^@/, ""), avatar: l().avatar, subscribers: "" } : undefined);
+  const name = () =>
+    l().author ||
+    (l().kind === 'mode' ? tr('Chat mode') : tr('System message'));
+  const author = () =>
+    l().authorId.startsWith('UC')
+      ? {
+          id: l().authorId,
+          name: l().author.replace(/^@/, ''),
+          avatar: l().avatar,
+          subscribers: '',
+        }
+      : undefined;
   const asked = chatMessageAsked(props.line.id);
   const seek = () => {
-    if (props.onSeek && l().offsetMs != null) props.onSeek(l().offsetMs! / 1000);
+    if (props.onSeek && l().offsetMs != null)
+      props.onSeek(l().offsetMs! / 1000);
   };
   return (
     <BaseButton
@@ -148,37 +282,90 @@ function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) 
       disabled={!props.onSeek || l().offsetMs == null}
       class="group rounded-(--radius) hover:bg-accent"
       style={{
-        flexDirection: "row",
+        flexDirection: 'row',
         gap: space.sm,
         marginHorizontal: space.md,
         paddingHorizontal: space.xs,
         paddingVertical: space.sm,
-        ...(tier() ? { backgroundColor: `${tier()}1f`, borderLeftWidth: 3, borderLeftColor: tier() } : {}),
+        ...(tier()
+          ? {
+              backgroundColor: `${tier()}1f`,
+              borderLeftWidth: 3,
+              borderLeftColor: tier(),
+            }
+          : {}),
       }}
     >
-      <If when={l().kind === "system" || l().kind === "mode"} else={
-        <BaseButton accessibilityLabel={name()} disabled={!author()} onPress={() => author() && openChannel(author()!)} class="rounded-full">
-          <Avatar channel={{ name: name().replace(/^@/, ""), avatar: l().avatar }} size={AVATAR} />
-        </BaseButton>
-      }>
-        <Icon name={l().kind === "mode" ? "hourglassMedium" : "info"} size={20} tone="muted-foreground" />
+      <If
+        when={l().kind === 'system' || l().kind === 'mode'}
+        else={
+          <BaseButton
+            accessibilityLabel={name()}
+            disabled={!author()}
+            onPress={() => author() && openChannel(author()!)}
+            class="rounded-full"
+          >
+            <Avatar
+              channel={{name: name().replace(/^@/, ''), avatar: l().avatar}}
+              size={AVATAR}
+            />
+          </BaseButton>
+        }
+      >
+        <Icon
+          name={l().kind === 'mode' ? 'hourglassMedium' : 'info'}
+          size={20}
+          tone="muted-foreground"
+        />
       </If>
-      <View style={{ flex: 1, gap: space.xs }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+      <View style={{flex: 1, gap: space.xs}}>
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
+        >
           <If when={KIND_ICONS[l().kind]}>
-            <Icon name={KIND_ICONS[l().kind]!} size={14} tone="muted-foreground" />
+            <Icon
+              name={KIND_ICONS[l().kind]!}
+              size={14}
+              tone="muted-foreground"
+            />
           </If>
-          <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600", numberOfLines: 1, flex: 1 }}>{name()}</Text>
+          <Text
+            class="text-foreground"
+            style={{
+              fontSize: type.body,
+              fontWeight: '600',
+              numberOfLines: 1,
+              flex: 1,
+            }}
+          >
+            {name()}
+          </Text>
           <If when={l().amount}>
             <Text
-              class={tier() ? undefined : "text-primary"}
-              style={{ fontSize: type.caption, fontWeight: "700", ...(tier() ? { backgroundColor: tier(), color: onTier(l().color!), borderRadius: 6, paddingHorizontal: 6 } : {}) }}
+              class={tier() ? undefined : 'text-primary'}
+              style={{
+                fontSize: type.caption,
+                fontWeight: '700',
+                ...(tier()
+                  ? {
+                      backgroundColor: tier(),
+                      color: onTier(l().color!),
+                      borderRadius: 6,
+                      paddingHorizontal: 6,
+                    }
+                  : {}),
+              }}
             >
               {l().amount}
             </Text>
           </If>
           <If when={l().offsetMs != null}>
-            <Text class="text-muted-foreground" style={{ fontSize: type.caption, fontVariant: ["tabular-nums"] }}>{clock(l().offsetMs! / 1000)}</Text>
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption, fontVariant: ['tabular-nums']}}
+            >
+              {clock(l().offsetMs! / 1000)}
+            </Text>
           </If>
         </View>
         <If when={l().text}>
@@ -186,7 +373,10 @@ function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) 
             id={l().id}
             text={l().text}
             render={(text, look) => (
-              <Text class={`${look || "text-foreground"} select-text`} style={{ fontSize: type.body }}>
+              <Text
+                class={`${look || 'text-foreground'} select-text`}
+                style={{fontSize: type.body}}
+              >
                 {text}
               </Text>
             )}
@@ -194,8 +384,18 @@ function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) 
         </If>
       </View>
       <If when={l().text.trim()}>
-        <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100" style={{ position: "absolute", top: space.xs, right: space.xs }}>
-          <Button label={asked() ? tr("Show original") : tr("Translation")} icon="translate" iconOnly variant="secondary" size="sm" onPress={() => asked.set(!asked())} />
+        <View
+          class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+          style={{position: 'absolute', top: space.xs, right: space.xs}}
+        >
+          <Button
+            label={asked() ? tr('Show original') : tr('Translation')}
+            icon="translate"
+            iconOnly
+            variant="secondary"
+            size="sm"
+            onPress={() => asked.set(!asked())}
+          />
         </View>
       </If>
     </BaseButton>
@@ -208,25 +408,28 @@ function onTier(argb: number): string {
     const c = ((argb >> shift) & 0xff) / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0) > 0.4 ? "#000000" : "#ffffff";
+  return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0) > 0.4
+    ? '#000000'
+    : '#ffffff';
 }
 
 /** The box for writing in the live chat of [props.video] as the browser
  * sign-in; it says why when this account cannot write there
  * (lib/ui/live_chat_input.dart `LiveChatInput`). */
-function ChatInput(props: { video: string }) {
-  const text = signal("");
+function ChatInput(props: {video: string}) {
+  const text = signal('');
   const sending = signal(false);
-  const error = signal("");
+  const error = signal('');
   // Opened again when the sign-in changes (`webSignIns`) or Retry is pressed.
   const tries = signal(0);
   const box = resource(
-    () => `${props.video} ${account().webSignIns} ${account().webSignedIn} ${tries()}`,
+    () =>
+      `${props.video} ${account().webSignIns} ${account().webSignedIn} ${tries()}`,
     async () => {
       try {
         return await Account.chatBox(props.video);
       } catch {
-        return { closed: "Couldn't open the chat box" };
+        return {closed: "Couldn't open the chat box"};
       }
     },
   );
@@ -234,55 +437,111 @@ function ChatInput(props: { video: string }) {
     const value = text().trim();
     if (!value || sending()) return;
     sending.set(true);
-    error.set("");
+    error.set('');
     try {
       await Account.chatSend(params, value);
-      text.set("");
+      text.set('');
     } catch (failure) {
-      error.set(trMessage(failure instanceof Error ? failure : tr("Couldn't send. Check the network or proxy")));
+      error.set(
+        trMessage(
+          failure instanceof Error
+            ? failure
+            : tr("Couldn't send. Check the network or proxy"),
+        ),
+      );
     }
     sending.set(false);
   };
   return (
-    <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm }}>
-      <If when={box()} else={<Spinner label={tr("Loading…")} size={16} />}>
-        {(open) => (
+    <View style={{paddingHorizontal: space.lg, paddingVertical: space.sm}}>
+      <If when={box()} else={<Spinner label={tr('Loading…')} size={16} />}>
+        {open => (
           <If
             when={open().params}
             else={
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.sm,
+                }}
+              >
                 <Icon name="lockSimple" size={16} tone="muted-foreground" />
-                <Text class="text-muted-foreground" style={{ fontSize: type.caption, flex: 1 }}>{trMessage(open().closed ?? "")}</Text>
-                <Button label={tr("Retry")} icon="arrowClockwise" iconOnly variant="ghost" size="sm" onPress={() => tries.set(tries() + 1)} />
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.caption, flex: 1}}
+                >
+                  {trMessage(open().closed ?? '')}
+                </Text>
+                <Button
+                  label={tr('Retry')}
+                  icon="arrowClockwise"
+                  iconOnly
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => tries.set(tries() + 1)}
+                />
               </View>
             }
           >
-            {(params) => (
-              <View style={{ gap: space.xs }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+            {params => (
+              <View style={{gap: space.xs}}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.xs,
+                  }}
+                >
                   <Input
                     value={text()}
-                    placeholder={tr("Say something in the chat")}
-                    accessibilityLabel={tr("Say something in the chat")}
+                    placeholder={tr('Say something in the chat')}
+                    accessibilityLabel={tr('Say something in the chat')}
                     disabled={sending()}
                     maxLength={200}
-                    onChange={(e) => text.set(e.value)}
+                    onChange={e => text.set(e.value)}
                     onSubmit={() => void send(params())}
                     class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-                    style={{ flex: 1, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+                    style={{
+                      flex: 1,
+                      height: 32,
+                      paddingHorizontal: space.sm,
+                      fontSize: type.body,
+                    }}
                   />
                   <Button
-                    label={tr("Super Chat: pay and send on YouTube in your browser")}
+                    label={tr(
+                      'Super Chat: pay and send on YouTube in your browser',
+                    )}
                     icon="handHeart"
                     iconOnly
                     variant="ghost"
                     size="sm"
-                    onPress={() => void openUrl(`https://www.youtube.com/live_chat?is_popout=1&v=${props.video}`)}
+                    onPress={() =>
+                      void openUrl(
+                        `https://www.youtube.com/live_chat?is_popout=1&v=${props.video}`,
+                      )
+                    }
                   />
-                  <Button label={tr("Send")} icon="paperPlaneRight" iconOnly variant="secondary" size="sm" busy={sending()} disabled={sending()} onPress={() => void send(params())} />
+                  <Button
+                    label={tr('Send')}
+                    icon="paperPlaneRight"
+                    iconOnly
+                    variant="secondary"
+                    size="sm"
+                    busy={sending()}
+                    disabled={sending()}
+                    onPress={() => void send(params())}
+                  />
                 </View>
                 <If when={error()}>
-                  <Text role="status" class="text-destructive" style={{ fontSize: type.caption }}>{error()}</Text>
+                  <Text
+                    role="status"
+                    class="text-destructive"
+                    style={{fontSize: type.caption}}
+                  >
+                    {error()}
+                  </Text>
                 </If>
               </View>
             )}

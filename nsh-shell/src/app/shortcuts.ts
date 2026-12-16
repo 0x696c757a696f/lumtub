@@ -1,13 +1,20 @@
 // Keyboard shortcuts whose keys Settings can change, kept in the Flutter
 // app's saved form (`shortcutKeys`) so the two read one another's. Which
 // key belongs to which action is decided by the Rust side (`Shortcuts`).
-import { cleanup, effect, keymap, type KeyBindingOptions, signal, untracked } from "nsh";
-import { type ActionKeys, Shortcuts } from "lumtub-native";
+import {
+  cleanup,
+  effect,
+  keymap,
+  type KeyBindingOptions,
+  signal,
+  untracked,
+} from 'nsh';
+import {type ActionKeys, Shortcuts} from 'lumtub-native';
 
 /** The saved keys, as JSON text; "" for none changed. */
-export const savedShortcuts = signal("");
+export const savedShortcuts = signal('');
 /** Every action's keys now. */
-export const shortcutKeys = signal<ActionKeys[]>(Shortcuts.keys(""));
+export const shortcutKeys = signal<ActionKeys[]>(Shortcuts.keys(''));
 
 /** Takes the saved keys read at start. */
 export function loadShortcuts(saved: string): void {
@@ -27,14 +34,17 @@ export function resetShortcut(action: string): void {
 
 /** The keys of [action] now. */
 export function keysOf(action: string): string[] {
-  return shortcutKeys().find((a) => a.action === action)?.keys ?? [];
+  return shortcutKeys().find(a => a.action === action)?.keys ?? [];
 }
 
 /** Binds the keys of each action in [handlers], following Settings'
  * changes, for as long as the calling component lives. */
-export function bindShortcuts(handlers: Record<string, () => void>, options?: KeyBindingOptions): void {
+export function bindShortcuts(
+  handlers: Record<string, () => void>,
+  options?: KeyBindingOptions,
+): void {
   let unbind: (() => void) | undefined;
-  bound.set({ ...untracked(bound), ...handlers });
+  bound.set({...untracked(bound), ...handlers});
   effect(() => {
     const table: Record<string, () => void> = {};
     for (const entry of shortcutKeys()) {
@@ -49,7 +59,13 @@ export function bindShortcuts(handlers: Record<string, () => void>, options?: Ke
   });
   cleanup(() => {
     unbind?.();
-    bound.set(Object.fromEntries(Object.entries(untracked(bound)).filter(([action, handler]) => handlers[action] !== handler)));
+    bound.set(
+      Object.fromEntries(
+        Object.entries(untracked(bound)).filter(
+          ([action, handler]) => handlers[action] !== handler,
+        ),
+      ),
+    );
   });
 }
 

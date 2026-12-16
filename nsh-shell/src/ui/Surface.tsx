@@ -1,7 +1,15 @@
-import { colorScheme, Image, type JSX, signal, token, type ViewStyle, View } from "nsh";
-import { type SkinPicture, Skins, type SurfaceEdges } from "lumtub-native";
-import { skin, warmNow } from "../app/appearance";
-import { glassAlpha, glassOn, glassState } from "../app/glass";
+import {
+  colorScheme,
+  Image,
+  type JSX,
+  signal,
+  token,
+  type ViewStyle,
+  View,
+} from 'nsh';
+import {type SkinPicture, Skins, type SurfaceEdges} from 'lumtub-native';
+import {skin, warmNow} from '../app/appearance';
+import {glassAlpha, glassOn, glassState} from '../app/glass';
 
 /** 低占用模式 (and Reduce Transparency): skins drawn plainly, without
  * patterns, the window's pictures or ornaments (`SurfaceDecoration.plain`,
@@ -24,14 +32,24 @@ export const SKIN_GLASS_MIN = 0.3;
 export const skinRevision = signal(0);
 
 /** The panes a glass skin lets the backdrop through (`Skin._glaze`). */
-const GLASS_PARTS = new Set(["titleBar", "titleBarInactive", "menuBar", "topBar", "sideBar", "statusBar", "card"]);
+const GLASS_PARTS = new Set([
+  'titleBar',
+  'titleBarInactive',
+  'menuBar',
+  'topBar',
+  'sideBar',
+  'statusBar',
+  'card',
+]);
 
 /** How much of a glass skin's page colour stays over its backdrop: all
  * of it down to the clearest its glass stays readable at, less below
  * (`SkinGlass.thinning`). */
 export function glassThinning(): number {
-  const least = token("skin-glass-min");
-  return token("skin-glass") === 1 && skinGlass() < least ? skinGlass() / least : 1;
+  const least = token('skin-glass-min');
+  return token('skin-glass') === 1 && skinGlass() < least
+    ? skinGlass() / least
+    : 1;
 }
 
 /** Forgets what was drawn of the skins, as after the user's skins were
@@ -55,18 +73,31 @@ const fills = new Map<string, string>();
 const MAX_FILLS = 160;
 const edgeCache = new Map<string, SurfaceEdges | null>();
 /** The window's frame, which the desktop shows through with 窗口透明. */
-const FRAME_PARTS = new Set(["window", "titleBar", "titleBarInactive", "menuBar", "topBar", "sideBar", "statusBar"]);
+const FRAME_PARTS = new Set([
+  'window',
+  'titleBar',
+  'titleBarInactive',
+  'menuBar',
+  'topBar',
+  'sideBar',
+  'statusBar',
+]);
 /** How long a box keeps its old fill, stretched, while it is resized. */
 const RESIZE_SETTLE_MS = 150;
 
-function fillOf(part: string, dark: boolean, width: number, height: number): string {
-  if (part.startsWith("window") && !skinBackdrop()) return "";
+function fillOf(
+  part: string,
+  dark: boolean,
+  width: number,
+  height: number,
+): string {
+  if (part.startsWith('window') && !skinBackdrop()) return '';
   const key = `${skin()}|${skinRevision()}|${part}|${dark}|${warmNow()}|${plainSkin()}|${width}x${height}`;
   let url = fills.get(key);
   if (url === undefined) {
     const svg = Skins.surface(skin(), part, dark, width, height, plainSkin());
-    url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : "";
-    if (fills.size >= MAX_FILLS) fills.delete(fills.keys().next().value ?? "");
+    url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
+    if (fills.size >= MAX_FILLS) fills.delete(fills.keys().next().value ?? '');
   } else {
     fills.delete(key);
   }
@@ -87,7 +118,12 @@ const pictureCache = new Map<string, SkinPicture[]>();
 function picturesOf(part: string, dark: boolean): SkinPicture[] {
   // The window's pictures cost memory to decode: 低占用模式 leaves them
   // out, and the glass shows the desktop in their place.
-  if (!part || (part.startsWith("window") && (plainSkin() || glassShown() || !skinBackdrop()))) return [];
+  if (
+    !part ||
+    (part.startsWith('window') &&
+      (plainSkin() || glassShown() || !skinBackdrop()))
+  )
+    return [];
   const key = `${skin()}|${skinRevision()}|${part}|${dark}`;
   let found = pictureCache.get(key);
   if (!found) {
@@ -106,11 +142,12 @@ function edgeStyle(e: SurfaceEdges | null): ViewStyle {
   if (e.radius != null) style.borderRadius = e.radius;
   if (e.border) {
     style.borderColor = e.border;
-    const on = (side: string) => (e.sides.length === 0 || e.sides.includes(side) ? e.borderWidth : 0);
-    style.borderTopWidth = on("top");
-    style.borderBottomWidth = on("bottom");
-    style.borderLeftWidth = on("left");
-    style.borderRightWidth = on("right");
+    const on = (side: string) =>
+      e.sides.length === 0 || e.sides.includes(side) ? e.borderWidth : 0;
+    style.borderTopWidth = on('top');
+    style.borderBottomWidth = on('bottom');
+    style.borderLeftWidth = on('left');
+    style.borderRightWidth = on('right');
   }
   return style;
 }
@@ -119,21 +156,27 @@ function edgeStyle(e: SurfaceEdges | null): ViewStyle {
  * (its edges), [measure] on its `onLayout`, and [layer] first among its
  * children (its fill). [part] names the surface, `:hover` included. */
 export function skinSurface(part: () => string) {
-  const size = signal({ width: 0, height: 0 });
+  const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;
-  const dark = () => colorScheme() === "dark";
-  const fill = () => (part() && size().width > 0 ? fillOf(part(), dark(), size().width, size().height) : "");
+  const dark = () => colorScheme() === 'dark';
+  const fill = () =>
+    part() && size().width > 0
+      ? fillOf(part(), dark(), size().width, size().height)
+      : '';
   /** How much of the frame's colour stays over the desktop behind, or of
    * a glass skin's pane over its backdrop. */
   const see = () => {
-    const name = part().split(":")[0];
+    const name = part().split(':')[0];
     const desktop = FRAME_PARTS.has(name) ? glassAlpha() : 1;
     if (desktop < 1) return desktop;
-    return GLASS_PARTS.has(name) && token("skin-glass") === 1 ? skinGlass() : 1;
+    return GLASS_PARTS.has(name) && token('skin-glass') === 1 ? skinGlass() : 1;
   };
-  const style = (): ViewStyle => ({ ...edgeStyle(edgesOf(part(), dark())), ...(see() < 1 ? { backgroundColor: "transparent" } : {}) });
+  const style = (): ViewStyle => ({
+    ...edgeStyle(edgesOf(part(), dark())),
+    ...(see() < 1 ? {backgroundColor: 'transparent'} : {}),
+  });
   const measure = (width: number, height: number) => {
-    const next = { width: Math.round(width), height: Math.round(height) };
+    const next = {width: Math.round(width), height: Math.round(height)};
     if (next.width === size().width && next.height === size().height) return;
     clearTimeout(settle);
     if (size().width === 0) size.set(next);
@@ -141,37 +184,51 @@ export function skinSurface(part: () => string) {
   };
   const layer = (radius?: number) => (
     <>
-    <Each of={picturesOf(part(), dark())}>
-      {(p) => (
-        <Image
-          src={p().url}
-          accessible={false}
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: p().fit === "fill" ? "fill" : p().fit === "contain" ? "contain" : "cover",
-            objectPosition: `${p().focusX * 100}% ${p().focusY * 100}%`,
-            opacity: p().opacity * see(),
-            borderRadius: style().borderRadius ?? radius,
-          }}
-        />
-      )}
-    </Each>
-    <If when={fill()}>
-      {(src) => (
-        <Image
-          src={src()}
-          accessible={false}
-          style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "fill", opacity: see(), borderRadius: style().borderRadius ?? radius }}
-        />
-      )}
-    </If>
+      <Each of={picturesOf(part(), dark())}>
+        {p => (
+          <Image
+            src={p().url}
+            accessible={false}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: '100%',
+              height: '100%',
+              objectFit:
+                p().fit === 'fill'
+                  ? 'fill'
+                  : p().fit === 'contain'
+                    ? 'contain'
+                    : 'cover',
+              objectPosition: `${p().focusX * 100}% ${p().focusY * 100}%`,
+              opacity: p().opacity * see(),
+              borderRadius: style().borderRadius ?? radius,
+            }}
+          />
+        )}
+      </Each>
+      <If when={fill()}>
+        {src => (
+          <Image
+            src={src()}
+            accessible={false}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'fill',
+              opacity: see(),
+              borderRadius: style().borderRadius ?? radius,
+            }}
+          />
+        )}
+      </If>
     </>
   );
-  return { style, measure, layer, has: () => edgesOf(part(), dark()) !== null };
+  return {style, measure, layer, has: () => edgesOf(part(), dark()) !== null};
 }
 
 /** A box drawn as the skin's [part] (`Skins.surface`: the window, a bar,
@@ -188,19 +245,25 @@ export function Surface(props: {
   children?: JSX.Element;
 }) {
   const hovered = signal(false);
-  const look = skinSurface(() => (props.hover && hovered() ? `${props.part}:hover` : props.part));
+  const look = skinSurface(() =>
+    props.hover && hovered() ? `${props.part}:hover` : props.part,
+  );
   return (
     <View
       class={props.class}
-      onLayout={(e) => {
+      onLayout={e => {
         props.onWidth?.(e.bounds.size.width);
         look.measure(e.bounds.size.width, e.bounds.size.height);
       }}
       onMouseEnter={props.hover ? () => hovered.set(true) : undefined}
       onMouseLeave={props.hover ? () => hovered.set(false) : undefined}
-      style={{ ...props.style, ...look.style() }}
+      style={{...props.style, ...look.style()}}
     >
-      {look.layer(typeof props.style?.borderRadius === "number" ? props.style.borderRadius : undefined)}
+      {look.layer(
+        typeof props.style?.borderRadius === 'number'
+          ? props.style.borderRadius
+          : undefined,
+      )}
       {props.children}
     </View>
   );
@@ -209,19 +272,21 @@ export function Surface(props: {
 /** The skin's ornaments over the window ([above]: over the content, never
  * catching the mouse; else under it), drawn once per window size
  * (`SkinDecorationPainter`); none in 低占用模式 or under glass. */
-export function SkinDecorations(props: { above: boolean }) {
-  const size = signal({ width: 0, height: 0 });
+export function SkinDecorations(props: {above: boolean}) {
+  const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;
-  const dark = () => colorScheme() === "dark";
+  const dark = () => colorScheme() === 'dark';
   const src = () => {
-    const { width, height } = size();
-    if (width === 0 || plainSkin() || glassShown() || !skinBackdrop()) return "";
+    const {width, height} = size();
+    if (width === 0 || plainSkin() || glassShown() || !skinBackdrop())
+      return '';
     const key = `${skin()}|${skinRevision()}|decorations:${props.above}|${dark()}|${warmNow()}|${width}x${height}`;
     let url = fills.get(key);
     if (url === undefined) {
       const svg = Skins.decorations(skin(), dark(), width, height, props.above);
-      url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : "";
-      if (fills.size >= MAX_FILLS) fills.delete(fills.keys().next().value ?? "");
+      url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
+      if (fills.size >= MAX_FILLS)
+        fills.delete(fills.keys().next().value ?? '');
       fills.set(key, url);
     }
     return url;
@@ -229,16 +294,35 @@ export function SkinDecorations(props: { above: boolean }) {
   return (
     <View
       accessible={false}
-      onLayout={(e) => {
-        const next = { width: Math.round(e.bounds.size.width), height: Math.round(e.bounds.size.height) };
-        if (next.width === size().width && next.height === size().height) return;
+      onLayout={e => {
+        const next = {
+          width: Math.round(e.bounds.size.width),
+          height: Math.round(e.bounds.size.height),
+        };
+        if (next.width === size().width && next.height === size().height)
+          return;
         clearTimeout(settle);
         if (size().width === 0) size.set(next);
         else settle = setTimeout(() => size.set(next), RESIZE_SETTLE_MS);
       }}
-      style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, pointerEvents: "none" }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        pointerEvents: 'none',
+      }}
     >
-      <If when={src()}>{(url) => <Image src={url()} accessible={false} style={{ width: "100%", height: "100%", objectFit: "fill" }} />}</If>
+      <If when={src()}>
+        {url => (
+          <Image
+            src={url()}
+            accessible={false}
+            style={{width: '100%', height: '100%', objectFit: 'fill'}}
+          />
+        )}
+      </If>
     </View>
   );
 }

@@ -1,8 +1,8 @@
-import { type JSX, List, signal, Text, View } from "nsh";
-import type { VideoSummary } from "lumtub-native";
-import { VideoCard } from "./VideoCard";
-import { VideoRow } from "./VideoRow";
-import { space, type } from "./tokens";
+import {type JSX, List, signal, Text, View} from 'nsh';
+import type {VideoSummary} from 'lumtub-native';
+import {VideoCard} from './VideoCard';
+import {VideoRow} from './VideoRow';
+import {space, type} from './tokens';
 
 /** The narrowest card, in points (the Flutter app's `cardWidth`), and the
  * gap between cards: its grid (lib/ui/video_card.dart `VideoGrid`). */
@@ -11,12 +11,12 @@ export const minCardWidth = signal(250);
 /** 视频列表样式 (`VideoLayout`): cards in a grid, rows with a small
  * picture, or rows of text only. */
 export const VIDEO_LAYOUTS = [
-  { id: "grid", name: "Grid (default)" },
-  { id: "list", name: "List" },
-  { id: "text", name: "Text only" },
+  {id: 'grid', name: 'Grid (default)'},
+  {id: 'list', name: 'List'},
+  {id: 'text', name: 'Text only'},
 ] as const;
-export type VideoLayout = (typeof VIDEO_LAYOUTS)[number]["id"];
-export const videoLayout = signal<VideoLayout>("grid");
+export type VideoLayout = (typeof VIDEO_LAYOUTS)[number]['id'];
+export const videoLayout = signal<VideoLayout>('grid');
 const GAP = 16;
 
 /** Cards in rows as wide as the page allows; rows load as they scroll in,
@@ -35,23 +35,36 @@ export function VideoGrid(props: {
   footer?: JSX.Element;
 }) {
   const width = signal(0);
-  const columns = () => Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
+  const columns = () =>
+    Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
   const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
   const rows = () => {
     const out: VideoSummary[][] = [];
-    for (let i = 0; i < props.videos.length; i += columns()) out.push(props.videos.slice(i, i + columns()));
+    for (let i = 0; i < props.videos.length; i += columns())
+      out.push(props.videos.slice(i, i + columns()));
     return out;
   };
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}>
+    <View
+      style={{flex: 1}}
+      onLayout={e => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}
+    >
       <If
-        when={videoLayout() === "grid"}
+        when={videoLayout() === 'grid'}
         else={
-          <List each={props.videos} keyExtractor={(v) => v.id} onLoadMore={props.onEnd} header={props.header} footer={props.footer} style={{ flex: 1 }} contentClass="px-6 pb-6">
-            {(video) => (
+          <List
+            each={props.videos}
+            keyExtractor={v => v.id}
+            onLoadMore={props.onEnd}
+            header={props.header}
+            footer={props.footer}
+            style={{flex: 1}}
+            contentClass="px-6 pb-6"
+          >
+            {video => (
               <VideoRow
                 video={video()}
-                text={videoLayout() === "text"}
+                text={videoLayout() === 'text'}
                 onOpen={props.onOpen}
                 onRemove={props.onRemove}
                 removeLabel={props.removeLabel}
@@ -64,17 +77,19 @@ export function VideoGrid(props: {
       >
         <List
           each={rows()}
-          keyExtractor={(row) => row.map((v) => v.id).join()}
+          keyExtractor={row => row.map(v => v.id).join()}
           onLoadMore={props.onEnd}
           header={props.header}
           footer={props.footer}
-          style={{ flex: 1 }}
+          style={{flex: 1}}
           contentClass="px-6 pb-6"
         >
-          {(row) => (
-            <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.lg }}>
+          {row => (
+            <View
+              style={{flexDirection: 'row', gap: GAP, paddingBottom: space.lg}}
+            >
               <Each of={row()} key={(v: VideoSummary) => v.id}>
-                {(video) => (
+                {video => (
                   <VideoCard
                     video={video()}
                     width={cardWidth()}
@@ -107,26 +122,48 @@ export function VideoShelf(props: {
   action?: JSX.Element;
 }) {
   const width = signal(0);
-  const columns = () => Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
+  const columns = () =>
+    Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
   const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
   return (
-    <View style={{ paddingTop: space.lg, gap: space.md }} onLayout={(e) => width.set(e.bounds.size.width)}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text role="header" class="text-foreground font-display" style={{ fontSize: type.title, fontWeight: "700" }}>
+    <View
+      style={{paddingTop: space.lg, gap: space.md}}
+      onLayout={e => width.set(e.bounds.size.width)}
+    >
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
+        <View style={{flex: 1, gap: 2}}>
+          <Text
+            role="header"
+            class="text-foreground font-display"
+            style={{fontSize: type.title, fontWeight: '700'}}
+          >
             {props.title}
           </Text>
           <If when={props.subtitle}>
-            <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption}}
+            >
               {props.subtitle}
             </Text>
           </If>
         </View>
         {props.action}
       </View>
-      <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.sm }}>
-        <Each of={props.videos.slice(0, columns())} key={(v: VideoSummary) => v.id}>
-          {(video) => <VideoCard video={video()} width={cardWidth()} onOpen={props.onOpen} onRemove={props.onRemove} removeLabel={props.removeLabel} />}
+      <View style={{flexDirection: 'row', gap: GAP, paddingBottom: space.sm}}>
+        <Each
+          of={props.videos.slice(0, columns())}
+          key={(v: VideoSummary) => v.id}
+        >
+          {video => (
+            <VideoCard
+              video={video()}
+              width={cardWidth()}
+              onOpen={props.onOpen}
+              onRemove={props.onRemove}
+              removeLabel={props.removeLabel}
+            />
+          )}
         </Each>
       </View>
     </View>

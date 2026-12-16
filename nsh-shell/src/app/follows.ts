@@ -1,18 +1,18 @@
 // Channels followed on this device, as the Flutter app keeps them without
 // a Google account (lib/library_store.dart `followed`): newest first, each
 // once, at most MAX_FOLLOWS.
-import { signal, Storage } from "nsh";
-import type { ChannelSummary } from "lumtub-native";
+import {signal, Storage} from 'nsh';
+import type {ChannelSummary} from 'lumtub-native';
 
 /** The most channels kept; the Subscriptions feed reads this many. */
 export const MAX_FOLLOWS = 500;
-const KEY = "follows";
+const KEY = 'follows';
 
 export const follows = signal<ChannelSummary[]>([]);
 
 function valid(entry: unknown): entry is ChannelSummary {
   const e = entry as ChannelSummary;
-  return typeof e?.id === "string" && typeof e.name === "string";
+  return typeof e?.id === 'string' && typeof e.name === 'string';
 }
 
 function write(): void {
@@ -24,46 +24,50 @@ export async function startFollows(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
   try {
     const kept: unknown = raw ? JSON.parse(raw) : [];
-    if (Array.isArray(kept)) follows.set(kept.filter(valid).slice(0, MAX_FOLLOWS));
+    if (Array.isArray(kept))
+      follows.set(kept.filter(valid).slice(0, MAX_FOLLOWS));
   } catch {
     follows.set([]);
   }
 }
 
 export function isFollowing(id: string): boolean {
-  return follows().some((c) => c.id === id);
+  return follows().some(c => c.id === id);
 }
 
 export function follow(channel: ChannelSummary): void {
-  const rest = follows().filter((c) => c.id !== channel.id);
-  follows.set([{ ...channel, subscribers: "" }, ...rest].slice(0, MAX_FOLLOWS));
+  const rest = follows().filter(c => c.id !== channel.id);
+  follows.set([{...channel, subscribers: ''}, ...rest].slice(0, MAX_FOLLOWS));
   write();
 }
 
 export function unfollow(id: string): void {
-  follows.set(follows().filter((c) => c.id !== id));
+  follows.set(follows().filter(c => c.id !== id));
   write();
 }
 
 /** Follows [channels] after the ones followed already, as many as fit;
  * how many were added and how many were followed before. */
-export function followAll(channels: ChannelSummary[]): { added: number; already: number } {
-  const have = new Set(follows().map((c) => c.id));
-  const fresh = channels.filter((c) => !have.has(c.id));
+export function followAll(channels: ChannelSummary[]): {
+  added: number;
+  already: number;
+} {
+  const have = new Set(follows().map(c => c.id));
+  const fresh = channels.filter(c => !have.has(c.id));
   const room = Math.max(0, MAX_FOLLOWS - follows().length);
   const added = fresh.slice(0, room);
   if (added.length > 0) {
-    follows.set([...follows(), ...added.map((c) => ({ ...c, subscribers: "" }))]);
+    follows.set([...follows(), ...added.map(c => ({...c, subscribers: ''}))]);
     write();
   }
-  return { added: added.length, already: channels.length - fresh.length };
+  return {added: added.length, already: channels.length - fresh.length};
 }
 
 /** Stops following the channels [ids]; how many were followed. */
 export function unfollowAll(ids: string[]): number {
   const gone = new Set(ids);
   const before = follows().length;
-  follows.set(follows().filter((c) => !gone.has(c.id)));
+  follows.set(follows().filter(c => !gone.has(c.id)));
   write();
   return before - follows().length;
 }

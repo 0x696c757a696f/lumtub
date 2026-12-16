@@ -1,37 +1,75 @@
-import { cleanup, colorScheme, Image, openUrl, Scroll, signal, Text, token, View } from "nsh";
-import { Button as BaseButton } from "nsh/base";
-import { type SkinName, Skins } from "lumtub-native";
-import { darkChoice, reloadSkins, skin, skinsPageOpen, sunLabel, THEME_MODES, type ThemeMode, useDark, useSkin } from "../app/appearance";
-import { glassOn, glassState } from "../app/glass";
-import { language, tr } from "../app/l10n";
-import { useSkinBackground, useSkinGlass } from "../app/looks";
-import { back } from "../app/nav";
-import { say } from "../app/say";
-import { Button, Icon, type IconName, moving, Picker, SKIN_GLASS_MIN, skinBackdrop, skinGlass, skinRevision, space, type } from "../ui";
-import { GlassRows, hoursLabel, SettingRow, SwitchRow } from "./settings";
+import {
+  cleanup,
+  colorScheme,
+  Image,
+  openUrl,
+  Scroll,
+  signal,
+  Text,
+  token,
+  View,
+} from 'nsh';
+import {Button as BaseButton} from 'nsh/base';
+import {type SkinName, Skins} from 'lumtub-native';
+import {
+  darkChoice,
+  reloadSkins,
+  skin,
+  skinsPageOpen,
+  sunLabel,
+  THEME_MODES,
+  type ThemeMode,
+  useDark,
+  useSkin,
+} from '../app/appearance';
+import {glassOn, glassState} from '../app/glass';
+import {language, tr} from '../app/l10n';
+import {useSkinBackground, useSkinGlass} from '../app/looks';
+import {back} from '../app/nav';
+import {say} from '../app/say';
+import {
+  Button,
+  Icon,
+  type IconName,
+  moving,
+  Picker,
+  SKIN_GLASS_MIN,
+  skinBackdrop,
+  skinGlass,
+  skinRevision,
+  space,
+  type,
+} from '../ui';
+import {GlassRows, hoursLabel, SettingRow, SwitchRow} from './settings';
 
-const GUIDE = "https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.md";
+const GUIDE =
+  'https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.md';
 /** A card's width and its preview's height (`SkinCard`). */
 const CARD_WIDTH = 168;
 const PREVIEW_HEIGHT = 104;
 /** The glass's steps offered, from the clearest to solid. */
-const GLASS_STEPS = Array.from({ length: 8 }, (_, i) => 30 + i * 10);
-const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), title: `${h}:00` }));
+const GLASS_STEPS = Array.from({length: 8}, (_, i) => 30 + i * 10);
+const HOURS = Array.from({length: 24}, (_, h) => ({
+  value: String(h),
+  title: `${h}:00`,
+}));
 
 /** The theme modes' names (`themeModes` and the two schedules). */
 const themeModeNames = (): Record<ThemeMode, string> => ({
-  system: tr("Follow system"),
-  light: tr("Light"),
-  dark: tr("Dark"),
-  sun: tr("Dark from sunset to sunrise"),
-  hours: tr("Dark during set hours"),
+  system: tr('Follow system'),
+  light: tr('Light'),
+  dark: tr('Dark'),
+  sun: tr('Dark from sunset to sunrise'),
+  hours: tr('Dark during set hours'),
 });
 
 /** The theme mode now, as the row says it (`_darkLabel`). */
 function darkLabel(): string {
   const choice = darkChoice();
-  if (choice.mode === "sun") return tr("Dark from sunset to sunrise ({0})", sunLabel());
-  if (choice.mode === "hours") return tr("Dark from {0}", hoursLabel(choice.darkStart, choice.darkEnd));
+  if (choice.mode === 'sun')
+    return tr('Dark from sunset to sunrise ({0})', sunLabel());
+  if (choice.mode === 'hours')
+    return tr('Dark from {0}', hoursLabel(choice.darkStart, choice.darkEnd));
   return themeModeNames()[choice.mode];
 }
 
@@ -40,21 +78,43 @@ function darkLabel(): string {
 function ThemeModeRows() {
   return (
     <View>
-      <SettingRow icon="sunHorizon" title={tr("Theme mode")} subtitle={darkLabel()}>
+      <SettingRow
+        icon="sunHorizon"
+        title={tr('Theme mode')}
+        subtitle={darkLabel()}
+      >
         <Picker
-          label={tr("Theme mode")}
-          searchLabel={tr("Search")}
+          label={tr('Theme mode')}
+          searchLabel={tr('Search')}
           icon="sunHorizon"
-          items={THEME_MODES.map((m) => ({ value: m, title: themeModeNames()[m] }))}
+          items={THEME_MODES.map(m => ({value: m, title: themeModeNames()[m]}))}
           value={darkChoice().mode}
-          onChange={(v) => useDark({ mode: v as ThemeMode })}
+          onChange={v => useDark({mode: v as ThemeMode})}
         />
       </SettingRow>
-      <If when={darkChoice().mode === "hours"}>
-        <SettingRow icon="clock" title={tr("Dark hours")} subtitle={hoursLabel(darkChoice().darkStart, darkChoice().darkEnd)}>
-          <View style={{ flexDirection: "row", gap: space.sm }}>
-            <Picker label={`${tr("Dark hours")} · ${tr("From")}`} searchLabel={tr("Search")} icon="clock" items={HOURS} value={String(darkChoice().darkStart)} onChange={(v) => useDark({ darkStart: Number(v) })} />
-            <Picker label={`${tr("Dark hours")} · ${tr("to")}`} searchLabel={tr("Search")} icon="clock" items={HOURS} value={String(darkChoice().darkEnd)} onChange={(v) => useDark({ darkEnd: Number(v) })} />
+      <If when={darkChoice().mode === 'hours'}>
+        <SettingRow
+          icon="clock"
+          title={tr('Dark hours')}
+          subtitle={hoursLabel(darkChoice().darkStart, darkChoice().darkEnd)}
+        >
+          <View style={{flexDirection: 'row', gap: space.sm}}>
+            <Picker
+              label={`${tr('Dark hours')} · ${tr('From')}`}
+              searchLabel={tr('Search')}
+              icon="clock"
+              items={HOURS}
+              value={String(darkChoice().darkStart)}
+              onChange={v => useDark({darkStart: Number(v)})}
+            />
+            <Picker
+              label={`${tr('Dark hours')} · ${tr('to')}`}
+              searchLabel={tr('Search')}
+              icon="clock"
+              items={HOURS}
+              value={String(darkChoice().darkEnd)}
+              onChange={v => useDark({darkEnd: Number(v)})}
+            />
           </View>
         </SettingRow>
       </If>
@@ -62,19 +122,40 @@ function ThemeModeRows() {
   );
 }
 
-function Header(props: { text: string }) {
+function Header(props: {text: string}) {
   return (
-    <Text role="header" class="text-primary" style={{ fontSize: type.body, fontWeight: "600", paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm }}>
+    <Text
+      role="header"
+      class="text-primary"
+      style={{
+        fontSize: type.body,
+        fontWeight: '600',
+        paddingHorizontal: space.lg,
+        paddingTop: space.lg,
+        paddingBottom: space.sm,
+      }}
+    >
       {props.text}
     </Text>
   );
 }
 
-function Tip(props: { text: string }) {
+function Tip(props: {text: string}) {
   return (
-    <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: space.sm,
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        paddingBottom: space.xs,
+      }}
+    >
       <Icon name="info" size={16} tone="muted-foreground" />
-      <Text class="text-muted-foreground" style={{ flex: 1, fontSize: type.caption, lineHeight: 18 }}>
+      <Text
+        class="text-muted-foreground"
+        style={{flex: 1, fontSize: type.caption, lineHeight: 18}}
+      >
         {props.text}
       </Text>
     </View>
@@ -82,24 +163,37 @@ function Tip(props: { text: string }) {
 }
 
 /** A row that does one thing when pressed (`NormalItem` with `onTap`). */
-function ActionRow(props: { icon: IconName; title: string; subtitle: string; onPress: () => void }) {
-  return <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle} onPress={props.onPress} />;
+function ActionRow(props: {
+  icon: IconName;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}) {
+  return (
+    <SettingRow
+      icon={props.icon}
+      title={props.title}
+      subtitle={props.subtitle}
+      onPress={props.onPress}
+    />
+  );
 }
 
 /** Skin [id]'s side drawn as a tiny window, as a picture's address. */
 function previewOf(id: string, dark: boolean, width: number): string {
   skinRevision();
   const svg = Skins.preview(id, dark, width, PREVIEW_HEIGHT);
-  return svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : "";
+  return svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
 }
 
 /** A skin drawn as a tiny window: its background, title bar, a card and
  * a button, with its name under it (`SkinCard`); both sides of a skin
  * that follows the theme mode. */
-function SkinCard(props: { skin: SkinName }) {
+function SkinCard(props: {skin: SkinName}) {
   const hovered = signal(false);
   const selected = () => skin() === props.skin.id;
-  const halves = () => (props.skin.sides === "both" ? [false, true] : [props.skin.sides === "dark"]);
+  const halves = () =>
+    props.skin.sides === 'both' ? [false, true] : [props.skin.sides === 'dark'];
   return (
     <BaseButton
       role="button"
@@ -110,42 +204,78 @@ function SkinCard(props: { skin: SkinName }) {
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
       class="focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
-      style={{ width: CARD_WIDTH, alignItems: "center", gap: 2 }}
+      style={{width: CARD_WIDTH, alignItems: 'center', gap: 2}}
     >
       <View
-        class={`${selected() ? "border-primary" : hovered() ? "border-muted-foreground" : "border-border"} ${moving("transition-transform")}`}
+        class={`${selected() ? 'border-primary' : hovered() ? 'border-muted-foreground' : 'border-border'} ${moving('transition-transform')}`}
         style={{
           width: CARD_WIDTH,
           height: PREVIEW_HEIGHT,
-          flexDirection: "row",
+          flexDirection: 'row',
           borderRadius: 8,
           borderWidth: selected() ? 2.5 : hovered() ? 1.5 : 1,
-          overflow: "hidden",
-          transform: [{ scale: hovered() ? 1.03 : 1 }],
-          boxShadow: hovered() ? "0 4px 12px rgba(0,0,0,0.18)" : undefined,
+          overflow: 'hidden',
+          transform: [{scale: hovered() ? 1.03 : 1}],
+          boxShadow: hovered() ? '0 4px 12px rgba(0,0,0,0.18)' : undefined,
         }}
       >
         <Each of={halves()}>
-          {(dark) => (
-            <View style={{ flex: 1, overflow: "hidden" }}>
-              <Image src={previewOf(props.skin.id, dark(), CARD_WIDTH / halves().length)} accessible={false} style={{ width: CARD_WIDTH / halves().length, height: PREVIEW_HEIGHT }} />
+          {dark => (
+            <View style={{flex: 1, overflow: 'hidden'}}>
+              <Image
+                src={previewOf(
+                  props.skin.id,
+                  dark(),
+                  CARD_WIDTH / halves().length,
+                )}
+                accessible={false}
+                style={{
+                  width: CARD_WIDTH / halves().length,
+                  height: PREVIEW_HEIGHT,
+                }}
+              />
             </View>
           )}
         </Each>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingTop: space.xs, maxWidth: CARD_WIDTH }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.xs,
+          paddingTop: space.xs,
+          maxWidth: CARD_WIDTH,
+        }}
+      >
         <If when={selected()}>
           <Icon name="checkCircle" fill size={14} tone="primary" />
         </If>
-        <Text class={selected() ? "text-primary" : "text-muted-foreground"} style={{ fontSize: type.caption, fontWeight: selected() ? "600" : "400", numberOfLines: 1 }}>
+        <Text
+          class={selected() ? 'text-primary' : 'text-muted-foreground'}
+          style={{
+            fontSize: type.caption,
+            fontWeight: selected() ? '600' : '400',
+            numberOfLines: 1,
+          }}
+        >
           {props.skin.name}
         </Text>
       </View>
-      <Text class="text-muted-foreground" style={{ fontSize: 11, fontWeight: "600" }}>
-        {props.skin.sides === "both" ? tr("Light and dark") : props.skin.sides === "dark" ? tr("Dark only") : tr("Light only")}
+      <Text
+        class="text-muted-foreground"
+        style={{fontSize: 11, fontWeight: '600'}}
+      >
+        {props.skin.sides === 'both'
+          ? tr('Light and dark')
+          : props.skin.sides === 'dark'
+            ? tr('Dark only')
+            : tr('Light only')}
       </Text>
       <If when={props.skin.description}>
-        <Text class="text-muted-foreground" style={{ fontSize: 11, textAlign: "center", numberOfLines: 2 }}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: 11, textAlign: 'center', numberOfLines: 2}}
+        >
           {props.skin.description}
         </Text>
       </If>
@@ -153,11 +283,18 @@ function SkinCard(props: { skin: SkinName }) {
   );
 }
 
-function Grid(props: { skins: SkinName[] }) {
+function Grid(props: {skins: SkinName[]}) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md, paddingHorizontal: space.md }}>
-      <Each of={props.skins} key={(s) => s.id}>
-        {(s) => <SkinCard skin={s()} />}
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: space.md,
+        paddingHorizontal: space.md,
+      }}
+    >
+      <Each of={props.skins} key={s => s.id}>
+        {s => <SkinCard skin={s()} />}
       </Each>
     </View>
   );
@@ -179,78 +316,163 @@ export function SkinsPage() {
     skinRevision();
     return Skins.problems();
   };
-  const dark = () => colorScheme() === "dark";
+  const dark = () => colorScheme() === 'dark';
   const desktopShown = () => glassOn() && glassState().shown;
   const newSkin = () => {
     try {
       const folder = Skins.newSkin();
       reloadSkins();
       Skins.reveal(folder);
-      say(tr("Made {0}. Edit skin.jsonc in it; Lumtub shows each change when you save", folder));
+      say(
+        tr(
+          'Made {0}. Edit skin.jsonc in it; Lumtub shows each change when you save',
+          folder,
+        ),
+      );
     } catch (error) {
-      say(tr("Could not make the skin: {0}", String(error)));
+      say(tr('Could not make the skin: {0}', String(error)));
     }
   };
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.sm }}>
-        <Button label={tr("Back")} icon="arrowLeft" iconOnly variant="ghost" onPress={() => back()} />
-        <Text role="header" class="text-foreground" style={{ fontSize: type.title, fontWeight: "600" }}>
-          {tr("Skins")}
+    <View style={{flex: 1}}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          padding: space.sm,
+        }}
+      >
+        <Button
+          label={tr('Back')}
+          icon="arrowLeft"
+          iconOnly
+          variant="ghost"
+          onPress={() => back()}
+        />
+        <Text
+          role="header"
+          class="text-foreground"
+          style={{fontSize: type.title, fontWeight: '600'}}
+        >
+          {tr('Skins')}
         </Text>
       </View>
-      <Scroll style={{ flex: 1 }} contentStyle={{ paddingBottom: 40 }}>
+      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: 40}}>
         <ThemeModeRows />
-        <If when={token("skin-glass") === 1}>
-          <SettingRow icon="drop" title={tr("Glass")} subtitle={tr("{0}% solid", Math.round(skinGlass() * 100))}>
+        <If when={token('skin-glass') === 1}>
+          <SettingRow
+            icon="drop"
+            title={tr('Glass')}
+            subtitle={tr('{0}% solid', Math.round(skinGlass() * 100))}
+          >
             <Picker
-              label={tr("Glass")}
-              searchLabel={tr("Search")}
+              label={tr('Glass')}
+              searchLabel={tr('Search')}
               icon="drop"
-              items={GLASS_STEPS.map((p) => ({ value: String(p), title: tr("{0}% solid", p) }))}
-              value={String(Math.max(SKIN_GLASS_MIN * 100, Math.round(skinGlass() * 10) * 10))}
-              onChange={(v) => useSkinGlass(Number(v) / 100)}
+              items={GLASS_STEPS.map(p => ({
+                value: String(p),
+                title: tr('{0}% solid', p),
+              }))}
+              value={String(
+                Math.max(
+                  SKIN_GLASS_MIN * 100,
+                  Math.round(skinGlass() * 10) * 10,
+                ),
+              )}
+              onChange={v => useSkinGlass(Number(v) / 100)}
             />
           </SettingRow>
         </If>
         <If when={Skins.hasBackground(skin(), dark())}>
           <SwitchRow
             icon="image"
-            title={tr("Skin background")}
-            subtitle={desktopShown() ? tr("Not shown while the window shows the desktop") : tr("The skin's pictures and landscape behind the pages; off leaves a plain color")}
+            title={tr('Skin background')}
+            subtitle={
+              desktopShown()
+                ? tr('Not shown while the window shows the desktop')
+                : tr(
+                    "The skin's pictures and landscape behind the pages; off leaves a plain color",
+                  )
+            }
             checked={skinBackdrop()}
             disabled={desktopShown()}
             onChange={useSkinBackground}
           />
         </If>
-        <Header text={tr("Window transparency")} />
+        <Header text={tr('Window transparency')} />
         <GlassRows />
-        <Header text={tr("Color schemes")} />
-        <Grid skins={skins().filter((s) => s.scheme)} />
-        <Tip text={tr("These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.")} />
-        <Header text={tr("Built-in skins")} />
-        <Grid skins={skins().filter((s) => !s.scheme && !s.own)} />
-        <Tip text={tr("A skin changes the colors, shapes, window frame and decorations. Warm light and Low resource mode still work: warm light tints skins too, and Low resource mode leaves out their decorations.")} />
-        <If when={skins().some((s) => s.own)}>
-          <Header text={tr("Your skins")} />
-          <Grid skins={skins().filter((s) => s.own)} />
+        <Header text={tr('Color schemes')} />
+        <Grid skins={skins().filter(s => s.scheme)} />
+        <Tip
+          text={tr(
+            "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.",
+          )}
+        />
+        <Header text={tr('Built-in skins')} />
+        <Grid skins={skins().filter(s => !s.scheme && !s.own)} />
+        <Tip
+          text={tr(
+            'A skin changes the colors, shapes, window frame and decorations. Warm light and Low resource mode still work: warm light tints skins too, and Low resource mode leaves out their decorations.',
+          )}
+        />
+        <If when={skins().some(s => s.own)}>
+          <Header text={tr('Your skins')} />
+          <Grid skins={skins().filter(s => s.own)} />
         </If>
-        <Header text={tr("Make your own")} />
-        <ActionRow icon="plus" title={tr("New skin")} subtitle={tr("Copies the commented template into your skins folder and opens it")} onPress={newSkin} />
-        <ActionRow icon="folderOpen" title={tr("Open skins folder")} subtitle={Skins.folder()} onPress={() => Skins.reveal(null)} />
-        <ActionRow icon="arrowClockwise" title={tr("Reload skins")} subtitle={tr("Saved changes show by themselves; this is for folders that cannot be watched")} onPress={reloadSkins} />
-        <ActionRow icon="question" title={tr("How to make a skin")} subtitle={tr("The guide, the format and the pitfalls to avoid")} onPress={() => void openUrl(GUIDE)} />
+        <Header text={tr('Make your own')} />
+        <ActionRow
+          icon="plus"
+          title={tr('New skin')}
+          subtitle={tr(
+            'Copies the commented template into your skins folder and opens it',
+          )}
+          onPress={newSkin}
+        />
+        <ActionRow
+          icon="folderOpen"
+          title={tr('Open skins folder')}
+          subtitle={Skins.folder()}
+          onPress={() => Skins.reveal(null)}
+        />
+        <ActionRow
+          icon="arrowClockwise"
+          title={tr('Reload skins')}
+          subtitle={tr(
+            'Saved changes show by themselves; this is for folders that cannot be watched',
+          )}
+          onPress={reloadSkins}
+        />
+        <ActionRow
+          icon="question"
+          title={tr('How to make a skin')}
+          subtitle={tr('The guide, the format and the pitfalls to avoid')}
+          onPress={() => void openUrl(GUIDE)}
+        />
         <If when={problems().length > 0}>
-          <Header text={tr("Problems found")} />
+          <Header text={tr('Problems found')} />
           <Each of={problems()}>
-            {(p) => (
-              <View style={{ flexDirection: "row", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
+            {p => (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: space.lg,
+                  paddingHorizontal: space.lg,
+                  paddingVertical: space.sm,
+                }}
+              >
                 <Icon name="warning" size={24} tone="destructive" />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "500" }}>
+                <View style={{flex: 1, gap: 2}}>
+                  <Text
+                    class="text-foreground"
+                    style={{fontSize: type.body, fontWeight: '500'}}
+                  >
                     {p().name}
                   </Text>
-                  <Text class="text-muted-foreground select-text" style={{ fontSize: type.caption }}>
+                  <Text
+                    class="text-muted-foreground select-text"
+                    style={{fontSize: type.caption}}
+                  >
                     {p().text}
                   </Text>
                 </View>

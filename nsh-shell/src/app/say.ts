@@ -1,6 +1,6 @@
 // What the app last did, shown along the window's bottom for a while, as
 // the Flutter app's snack bars say it.
-import { signal } from "nsh";
+import {signal} from 'nsh';
 
 /** How long a message stays, in milliseconds. */
 const SHOWN_FOR = 6000;
@@ -11,7 +11,7 @@ export interface SaidAction {
   run: () => void;
 }
 
-export const said = signal("");
+export const said = signal('');
 export const saidAction = signal<SaidAction | null>(null);
 let clear: ReturnType<typeof setTimeout> | undefined;
 
@@ -20,5 +20,5 @@ export function say(message: string, action?: SaidAction): void {
   said.set(message);
   saidAction.set(action ?? null);
   if (clear) clearTimeout(clear);
-  clear = setTimeout(() => (said.set(""), saidAction.set(null)), SHOWN_FOR);
+  clear = setTimeout(() => (said.set(''), saidAction.set(null)), SHOWN_FOR);
 }

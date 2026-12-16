@@ -3,14 +3,19 @@
 // (lib/ui/pages/watch_page.dart `subtitleViewFor`, lib/ui/learning/word_card.dart
 // `showWordCard`). Playback waits while the pointer rests on the line
 // (悬停暂停) and while a card is open.
-import { cleanup, effect, signal, Text, untracked, View } from "nsh";
-import { Button as BaseButton } from "nsh/base";
-import { Learning, type WordCard as Card, WordCards, type WordView } from "lumtub-native";
-import { language, tr, trMessage } from "../app/l10n";
-import { learningState, refreshLearning } from "../app/learning";
-import { say } from "../app/say";
-import { secondScale, subtitleLook } from "../app/preferences";
-import { type Explanation, explanationOf, RubyLine, WordCard } from "../ui";
+import {cleanup, effect, signal, Text, untracked, View} from 'nsh';
+import {Button as BaseButton} from 'nsh/base';
+import {
+  Learning,
+  type WordCard as Card,
+  WordCards,
+  type WordView,
+} from 'lumtub-native';
+import {language, tr, trMessage} from '../app/l10n';
+import {learningState, refreshLearning} from '../app/learning';
+import {say} from '../app/say';
+import {secondScale, subtitleLook} from '../app/preferences';
+import {type Explanation, explanationOf, RubyLine, WordCard} from '../ui';
 
 /** How long playback waits after the pointer leaves the line, in ms. */
 const RESUME_AFTER = 350;
@@ -37,7 +42,7 @@ export interface LearningLineProps {
   /** The line is drawn with its words to press (a dictionary is ready). */
   words: boolean;
   /** A word the drawer asks the card of. */
-  ask?: { sentence: string; serial: number };
+  ask?: {sentence: string; serial: number};
   /** The lines on either side, for explaining. */
   around: () => string[];
   /** The video, for what a saved word remembers. */
@@ -59,18 +64,30 @@ export interface LearningLineProps {
 const cleaned = (text: string) => text.split(/\n\s*\n/)[0].trim();
 
 /** A line as one gap-free piece, for a language with no dictionary yet. */
-const plain = (text: string): WordView[] => [{ text, reading: null, isWord: false, language: "", hard: false, known: false, learning: false, unknown: false, hidden: false }];
+const plain = (text: string): WordView[] => [
+  {
+    text,
+    reading: null,
+    isWord: false,
+    language: '',
+    hard: false,
+    known: false,
+    learning: false,
+    unknown: false,
+    hidden: false,
+  },
+];
 
 export function LearningLine(props: LearningLineProps) {
   const revision = signal(0);
-  const chosen = signal<{ first: number; last: number } | undefined>(undefined);
+  const chosen = signal<{first: number; last: number} | undefined>(undefined);
   /** The sentence the card is of: the line, or one the drawer named. */
-  const sentence = signal("");
+  const sentence = signal('');
   /** The line the translation was pressed to show on. */
-  let pressedOn = "";
+  let pressedOn = '';
   const card = signal<Card | undefined>(undefined);
-  const explanation = signal<Explanation | "busy" | undefined>(undefined);
-  const problem = signal("");
+  const explanation = signal<Explanation | 'busy' | undefined>(undefined);
+  const problem = signal('');
   let waiting: ReturnType<typeof setTimeout> | undefined;
   /** Playback was stopped by the pointer or a card, and goes on after. */
   let held = false;
@@ -87,11 +104,16 @@ export function LearningLine(props: LearningLineProps) {
     if (waiting) clearTimeout(waiting);
   });
 
-  const words = () => (revision(), WordCards.line(props.text) ?? plain(props.text));
+  const words = () => (
+    revision(),
+    WordCards.line(props.text) ?? plain(props.text)
+  );
   const look = () => subtitleLook();
   const size = () => Math.max(14, props.height * 0.05 * look().scale);
   const bottom = () => {
-    const place = (props.height * (100 - look().position)) / 100 + (props.height * MARGIN) / 720;
+    const place =
+      (props.height * (100 - look().position)) / 100 +
+      (props.height * MARGIN) / 720;
     return props.bars ? Math.max(place, BARS) : place;
   };
 
@@ -116,20 +138,20 @@ export function LearningLine(props: LearningLineProps) {
     chosen.set(undefined);
     card.set(undefined);
     explanation.set(undefined);
-    problem.set("");
+    problem.set('');
     release();
-    if (Learning.closeTrialCard()) say(tr("The free trial is over"));
+    if (Learning.closeTrialCard()) say(tr('The free trial is over'));
   };
   // A new line leaves the card of the old one, unless the drawer asked for it.
   effect(() => {
-    props.text;
-    untracked(() => card() && sentence() === props.text && close());
+    const text = props.text;
+    untracked(() => card() && sentence() === text && close());
   });
   // A new translation hides the one pressed to show (模糊翻译).
   effect(() => {
     const clean = cleaned(props.second);
     untracked(() => {
-      if (!props.revealed) pressedOn = "";
+      if (!props.revealed) pressedOn = '';
       else if (clean && clean !== pressedOn) {
         if (pressedOn) props.onRevealed(false);
         else pressedOn = clean;
@@ -143,24 +165,32 @@ export function LearningLine(props: LearningLineProps) {
 
   /** Opens the card of the words [first] to [last] of [text]'s pieces. */
   const open = (text: string, first: number, last = first) => {
-    const opened = WordCards.open(text, first, last, cleaned(props.second), props.around());
-    if (opened.blocked === "trial") {
+    const opened = WordCards.open(
+      text,
+      first,
+      last,
+      cleaned(props.second),
+      props.around(),
+    );
+    if (opened.blocked === 'trial') {
       say(tr("Today's {0} free word lookups are used up", TRIAL_PER_DAY));
       return;
     }
     if (opened.blocked) return;
     hold();
     sentence.set(text);
-    chosen.set({ first, last });
+    chosen.set({first, last});
     explanation.set(undefined);
-    problem.set("");
+    problem.set('');
     card.set(opened);
   };
   effect(() => {
     const asked = props.ask;
     if (!asked) return;
     untracked(() => {
-      const index = (WordCards.line(asked.sentence) ?? []).findIndex((w) => w.isWord);
+      const index = (WordCards.line(asked.sentence) ?? []).findIndex(
+        w => w.isWord,
+      );
       if (index >= 0) open(asked.sentence, index);
     });
   });
@@ -169,24 +199,49 @@ export function LearningLine(props: LearningLineProps) {
     const range = chosen();
     if (!c || !range) return;
     WordCards.mark(sentence(), range.first, range.last, !c.marked);
-    card.set({ ...c, marked: !c.marked });
+    card.set({...c, marked: !c.marked});
     sync();
   };
   const add = () => {
     const c = card();
-    if (!c || !WordCards.add(c.language, c.head, c.draftReading, c.draftMeaning, sentence(), cleaned(props.second), props.id, props.title, Math.round(props.position * 1000))) return;
-    card.set({ ...c, kept: true });
+    if (
+      !c ||
+      !WordCards.add(
+        c.language,
+        c.head,
+        c.draftReading,
+        c.draftMeaning,
+        sentence(),
+        cleaned(props.second),
+        props.id,
+        props.title,
+        Math.round(props.position * 1000),
+      )
+    )
+      return;
+    card.set({...c, kept: true});
     sync();
   };
   const speak = async (text: string, tongue: string) => {
     const failed = await WordCards.say(text, tongue, props.volume);
-    problem.set(failed ? trMessage(failed) : "");
+    problem.set(failed ? trMessage(failed) : '');
   };
   const explain = async (fresh: boolean) => {
-    explanation.set("busy");
-    problem.set("");
+    explanation.set('busy');
+    problem.set('');
     try {
-      explanation.set(explanationOf(await WordCards.explain(sentence(), language(), props.title, [], props.around(), fresh)));
+      explanation.set(
+        explanationOf(
+          await WordCards.explain(
+            sentence(),
+            language(),
+            props.title,
+            [],
+            props.around(),
+            fresh,
+          ),
+        ),
+      );
     } catch (error) {
       explanation.set(undefined);
       problem.set(trMessage(String(error)));
@@ -194,14 +249,25 @@ export function LearningLine(props: LearningLineProps) {
   };
 
   const cardWidth = () => Math.min(CARD_WIDTH, props.width - 24);
-  const cardHeight = () => Math.max(160, props.height - bottom() - size() * 3 - 24);
+  const cardHeight = () =>
+    Math.max(160, props.height - bottom() - size() * 3 - 24);
   return (
     <View
       accessible={false}
-      style={{ position: "absolute", left: 0, right: 0, bottom: bottom(), alignItems: "center", gap: 8, paddingHorizontal: 12, pointerEvents: "box-none", opacity: look().opacity }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: bottom(),
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 12,
+        pointerEvents: 'box-none',
+        opacity: look().opacity,
+      }}
     >
       <If when={card()}>
-        {(c) => (
+        {c => (
           <WordCard
             card={c()}
             width={cardWidth()}
@@ -215,30 +281,43 @@ export function LearningLine(props: LearningLineProps) {
             onAdd={add}
             onSay={() => void speak(c().speak, c().language)}
             onHearLine={() => void speak(sentence(), c().language)}
-            onExplain={(fresh) => void explain(fresh)}
+            onExplain={fresh => void explain(fresh)}
           />
         )}
       </If>
       <If when={props.blur && cleaned(props.second)}>
         <BaseButton
-          accessibilityLabel={tr("Show the translation")}
+          accessibilityLabel={tr('Show the translation')}
           onPress={reveal}
-          class={props.revealed ? "" : "blur-xs hover:blur-none focus-visible:blur-none"}
-          style={{ alignItems: "center" }}
+          class={
+            props.revealed
+              ? ''
+              : 'blur-xs hover:blur-none focus-visible:blur-none'
+          }
+          style={{alignItems: 'center'}}
         >
-          <Text style={{ fontSize: size() * secondScale(), color: "#ffffff", textAlign: "center", textShadow: "0 1px 5px rgba(0, 0, 0, 0.78)" }}>{cleaned(props.second)}</Text>
+          <Text
+            style={{
+              fontSize: size() * secondScale(),
+              color: '#ffffff',
+              textAlign: 'center',
+              textShadow: '0 1px 5px rgba(0, 0, 0, 0.78)',
+            }}
+          >
+            {cleaned(props.second)}
+          </Text>
         </BaseButton>
       </If>
       <If when={props.words && props.text}>
         <RubyLine
           words={words()}
           size={size()}
-          color={`#${look().color.toString(16).padStart(6, "0")}`}
+          color={`#${look().color.toString(16).padStart(6, '0')}`}
           bold={look().bold}
           font={look().font}
           background={look().background}
           chosen={sentence() === props.text ? chosen() : undefined}
-          onWord={(i) => open(props.text, i)}
+          onWord={i => open(props.text, i)}
           onPhrase={(first, last) => open(props.text, first, last)}
           onHover={hover}
         />
@@ -250,9 +329,17 @@ export function LearningLine(props: LearningLineProps) {
 /** Where the free trial stands, in a line; none once the pack is bought. */
 function trialNote(): string {
   const s = learningState();
-  if (s.unlocked && !s.inTrial) return "";
-  if (s.licensed) return "";
+  if (s.unlocked && !s.inTrial) return '';
+  if (s.licensed) return '';
   return s.inTrial
-    ? tr("Free trial: everything on for {0} more word lookups, then {1} a day. Buy once to keep it all.", s.trialTotalLeft, TRIAL_PER_DAY)
-    : tr("Trial over. Free today: {0} of {1} word lookups left. Buy once to turn everything back on.", s.trialLeft, TRIAL_PER_DAY);
+    ? tr(
+        'Free trial: everything on for {0} more word lookups, then {1} a day. Buy once to keep it all.',
+        s.trialTotalLeft,
+        TRIAL_PER_DAY,
+      )
+    : tr(
+        'Trial over. Free today: {0} of {1} word lookups left. Buy once to turn everything back on.',
+        s.trialLeft,
+        TRIAL_PER_DAY,
+      );
 }

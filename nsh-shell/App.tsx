@@ -2,69 +2,104 @@
 // Flutter app's pages in TSX over Lumtub's Rust core (`lumtub-native`).
 // Pages compose the ui layer (`src/ui`); colours come from the skins.
 
-import "./src/fonts";
-import { effect, keymap, mount, signal, token, untracked, View } from "nsh";
-import { currentWindow } from "nsh/desktop";
-import { MenuSeparator } from "nsh/base";
-import { AiFilter, Bench, Formats, Subtitles, type VideoSummary } from "lumtub-native";
-import { forcedDark, startAppearance } from "./src/app/appearance";
-import { useTray } from "./src/app/tray";
-import { startAppIcon } from "./src/app/app-icon";
-import { usePageMotion } from "./src/app/page-motion";
-import { remember, startHistory } from "./src/app/history";
-import { aiFilter, audioDescription, dubLanguage, miniPlayer, startPreferences, subtitlesByService } from "./src/app/preferences";
-import { lightsOff } from "./src/app/lights";
-import { language, startLanguage, tr } from "./src/app/l10n";
-import { back, navigate, page, playerLayout, playing, type Page } from "./src/app/nav";
-import { GalleryPage } from "./src/features/gallery";
-import { HomePage } from "./src/features/home";
-import { SearchResults } from "./src/features/search";
-import { WatchPage, type WatchTarget } from "./src/features/watch";
-import { BottomBar, LibraryTabs, Rail } from "./src/shell/Rail";
-import { StatusBar } from "./src/shell/StatusBar";
-import { TopBar } from "./src/shell/TopBar";
-import { menuBarKeys, ResizeEdges, WindowBars } from "./src/shell/WindowBars";
-import { HistoryPage } from "./src/features/history";
-import { SettingsPage } from "./src/features/settings";
-import { SkinsPage } from "./src/features/skins";
-import { LearningHome } from "./src/features/learning-home";
-import { LevelTestPage } from "./src/features/level-test";
-import { LevelVideosPage } from "./src/features/level-videos";
-import { LearningDialogHost } from "./src/features/learning-buy";
-import { ReviewPage } from "./src/features/review";
-import { VocabularyPage } from "./src/features/vocabulary";
-import { WatchStatsPage } from "./src/features/watch-stats";
-import { ChannelView, SubscriptionsPage } from "./src/features/channel";
-import { startFilters } from "./src/app/filters";
-import { follows, startFollows } from "./src/app/follows";
-import { startAccount } from "./src/app/account";
-import { startComponents } from "./src/app/components";
-import { startPlaylists } from "./src/app/playlists";
-import { startNotInterested } from "./src/app/not-interested";
-import { startSearches } from "./src/app/searches";
-import { startProgress } from "./src/app/progress";
-import { startChannelPlayback } from "./src/app/channel-playback";
-import { startChannelSorts } from "./src/app/channel-sorts";
-import { startExploreZones } from "./src/app/explore-zones";
-import { said, saidAction } from "./src/app/say";
-import { darkWatchPage, navigationStyle, RAIL_MIN_WIDTH, showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
-import { glassAlpha, glassWhole, pageAt, startGlass } from "./src/app/glass";
-import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
-import { DownloadsPage } from "./src/features/downloads";
-import { CastDialogHost } from "./src/features/cast";
-import { DownloadDialogHost, DownloadItems } from "./src/features/download-dialog";
-import { ExplorePage } from "./src/features/explore";
-import { BlockItem } from "./src/features/filters";
-import { Dark, glassThinning, SkinDecorations, Surface } from "./src/ui";
-import { bindShortcuts, recordingKey } from "./src/app/shortcuts";
-import { videoMenu } from "./src/ui";
-import { followTitleSettings } from "./src/app/titles";
+import './src/fonts';
+import {effect, keymap, mount, signal, token, untracked, View} from 'nsh';
+import {currentWindow} from 'nsh/desktop';
+import {MenuSeparator} from 'nsh/base';
+import {
+  AiFilter,
+  Bench,
+  Formats,
+  Subtitles,
+  type VideoSummary,
+} from 'lumtub-native';
+import {forcedDark, startAppearance} from './src/app/appearance';
+import {useTray} from './src/app/tray';
+import {startAppIcon} from './src/app/app-icon';
+import {usePageMotion} from './src/app/page-motion';
+import {remember, startHistory} from './src/app/history';
+import {
+  aiFilter,
+  audioDescription,
+  dubLanguage,
+  miniPlayer,
+  startPreferences,
+  subtitlesByService,
+} from './src/app/preferences';
+import {lightsOff} from './src/app/lights';
+import {language, startLanguage, tr} from './src/app/l10n';
+import {
+  back,
+  navigate,
+  page,
+  playerLayout,
+  playing,
+  type Page,
+} from './src/app/nav';
+import {GalleryPage} from './src/features/gallery';
+import {HomePage} from './src/features/home';
+import {SearchResults} from './src/features/search';
+import {WatchPage, type WatchTarget} from './src/features/watch';
+import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
+import {StatusBar} from './src/shell/StatusBar';
+import {TopBar} from './src/shell/TopBar';
+import {menuBarKeys, ResizeEdges, WindowBars} from './src/shell/WindowBars';
+import {HistoryPage} from './src/features/history';
+import {SettingsPage} from './src/features/settings';
+import {SkinsPage} from './src/features/skins';
+import {LearningHome} from './src/features/learning-home';
+import {LevelTestPage} from './src/features/level-test';
+import {LevelVideosPage} from './src/features/level-videos';
+import {LearningDialogHost} from './src/features/learning-buy';
+import {ReviewPage} from './src/features/review';
+import {VocabularyPage} from './src/features/vocabulary';
+import {WatchStatsPage} from './src/features/watch-stats';
+import {ChannelView, SubscriptionsPage} from './src/features/channel';
+import {startFilters} from './src/app/filters';
+import {follows, startFollows} from './src/app/follows';
+import {startAccount} from './src/app/account';
+import {startComponents} from './src/app/components';
+import {startPlaylists} from './src/app/playlists';
+import {startNotInterested} from './src/app/not-interested';
+import {startSearches} from './src/app/searches';
+import {startProgress} from './src/app/progress';
+import {startChannelPlayback} from './src/app/channel-playback';
+import {startChannelSorts} from './src/app/channel-sorts';
+import {startExploreZones} from './src/app/explore-zones';
+import {said, saidAction} from './src/app/say';
+import {
+  darkWatchPage,
+  navigationStyle,
+  RAIL_MIN_WIDTH,
+  showStatusBar,
+  startLooks,
+  watchHidesRail,
+} from './src/app/looks';
+import {glassAlpha, glassWhole, pageAt, startGlass} from './src/app/glass';
+import {
+  PlaylistsPage,
+  PlaylistView,
+  SaveItems,
+  YouTubePlaylistView,
+} from './src/features/playlists';
+import {DownloadsPage} from './src/features/downloads';
+import {CastDialogHost} from './src/features/cast';
+import {
+  DownloadDialogHost,
+  DownloadItems,
+} from './src/features/download-dialog';
+import {ExplorePage} from './src/features/explore';
+import {BlockItem} from './src/features/filters';
+import {Dark, glassThinning, SkinDecorations, Surface} from './src/ui';
+import {bindShortcuts, recordingKey} from './src/app/shortcuts';
+import {videoMenu} from './src/ui';
+import {followTitleSettings} from './src/app/titles';
 
 function App() {
   const win = currentWindow();
   if (win) useTray(win);
   const bench = Bench.video();
-  if (bench) page.set({ name: "watch", playable: bench });
+  if (bench) page.set({name: 'watch', playable: bench});
   void startLanguage().then(startAppearance);
   void startPreferences();
   effect(() => void Formats.setDub(dubLanguage(language())));
@@ -82,7 +117,12 @@ function App() {
   void startChannelPlayback();
   void startChannelSorts();
   void startFilters();
-  effect(() => AiFilter.set(aiFilter(), follows().map((c) => c.id)));
+  effect(() =>
+    AiFilter.set(
+      aiFilter(),
+      follows().map(c => c.id),
+    ),
+  );
   if (!bench) void startLooks();
   if (!bench) startComponents();
   if (!bench) void startAppIcon();
@@ -98,36 +138,44 @@ function App() {
   ));
 
   const open = (video: VideoSummary) => {
-    if (video.kind === "playlist") {
-      navigate({ name: "youtubePlaylist", playlist: video });
+    if (video.kind === 'playlist') {
+      navigate({name: 'youtubePlaylist', playlist: video});
       return;
     }
     remember(video);
-    navigate({ name: "watch", video });
+    navigate({name: 'watch', video});
   };
 
   keymap.bind({
     escape: () => {
       if (recordingKey()) return;
-      if (is("watch") && (playerLayout() === "fill" || playerLayout() === "pip")) {
-        playerLayout.set("normal");
-        if (win.state()?.mode === "fullScreen") win.setMode("normal");
+      if (
+        is('watch') &&
+        (playerLayout() === 'fill' || playerLayout() === 'pip')
+      ) {
+        playerLayout.set('normal');
+        if (win.state()?.mode === 'fullScreen') win.setMode('normal');
       } else back();
     },
-    "ctrl+shift+g": () => navigate(page().name === "gallery" ? { name: "home" } : { name: "gallery" }),
+    'ctrl+shift+g': () =>
+      navigate(page().name === 'gallery' ? {name: 'home'} : {name: 'gallery'}),
   });
-  bindShortcuts({ back: () => back() });
+  bindShortcuts({back: () => back()});
 
   const watching = (): WatchTarget | undefined => {
     const current = page();
-    if (current.name !== "watch") return undefined;
-    if (current.playable) return { playable: current.playable };
-    return current.video ? { video: current.video } : undefined;
+    if (current.name !== 'watch') return undefined;
+    if (current.playable) return {playable: current.playable};
+    return current.video ? {video: current.video} : undefined;
   };
   /** The video the watch page plays: kept playing in the mini player over
    * the other pages when Settings' "In-app mini player" is on. */
   const sameVideo = (a: WatchTarget, b: WatchTarget) =>
-    "video" in a && "video" in b ? a.video.id === b.video.id : "playable" in a && "playable" in b && a.playable.source === b.playable.source;
+    'video' in a && 'video' in b
+      ? a.video.id === b.video.id
+      : 'playable' in a &&
+        'playable' in b &&
+        a.playable.source === b.playable.source;
   effect(() => {
     const target = watching();
     untracked(() => {
@@ -138,155 +186,195 @@ function App() {
         if (!miniPlayer()) playing.set(undefined);
         // The page around the mini player stays lit.
         lightsOff.set(false);
-        if (playerLayout() !== "normal") playerLayout.set("normal");
+        if (playerLayout() !== 'normal') playerLayout.set('normal');
       }
     });
   });
-  const expand = (target: WatchTarget) => navigate("video" in target ? { name: "watch", video: target.video } : { name: "watch", playable: target.playable });
-  const is = (name: Page["name"]) => page().name === name;
+  const expand = (target: WatchTarget) =>
+    navigate(
+      'video' in target
+        ? {name: 'watch', video: target.video}
+        : {name: 'watch', playable: target.playable},
+    );
+  const is = (name: Page['name']) => page().name === name;
   /** The player fills the window (W, full screen, picture in picture): no
    * frame around it. */
-  const filling = () => is("watch") && (playerLayout() === "fill" || playerLayout() === "pip");
-  effect(() => forcedDark.set(is("watch") && darkWatchPage()));
+  const filling = () =>
+    is('watch') && (playerLayout() === 'fill' || playerLayout() === 'pip');
+  effect(() => forcedDark.set(is('watch') && darkWatchPage()));
   const pageMotion = usePageMotion();
   const windowWidth = signal(RAIL_MIN_WIDTH);
   /** The rail at the left, or the bottom bar under the pages. */
-  const railed = () => navigationStyle() === "rail" || (navigationStyle() === "auto" && windowWidth() >= RAIL_MIN_WIDTH);
+  const railed = () =>
+    navigationStyle() === 'rail' ||
+    (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
   effect(() => {
-    if (!is("watch") && untracked(playerLayout) !== "normal") {
-      playerLayout.set("normal");
-      if (win.state()?.mode === "fullScreen") win.setMode("normal");
+    if (!is('watch') && untracked(playerLayout) !== 'normal') {
+      playerLayout.set('normal');
+      if (win.state()?.mode === 'fullScreen') win.setMode('normal');
     }
   });
   const channel = () => {
     const current = page();
-    return current.name === "channel" ? current.channel : undefined;
+    return current.name === 'channel' ? current.channel : undefined;
   };
   const listOpen = () => {
     const current = page();
-    return current.name === "playlist" ? current.id : undefined;
+    return current.name === 'playlist' ? current.id : undefined;
   };
   const youtubeList = () => {
     const current = page();
-    return current.name === "youtubePlaylist" ? current.playlist : undefined;
+    return current.name === 'youtubePlaylist' ? current.playlist : undefined;
   };
   /** The page colour over the skin's backdrop under the pages: solid
    * while the desktop shows through the frame only, at the glass's alpha
    * while through the whole window. */
-  const veiled = () => (glassAlpha() < 1 ? pageAt(glassWhole() ? glassAlpha() : 1) : pageAt(token("veil") * glassThinning()));
+  const veiled = () =>
+    glassAlpha() < 1
+      ? pageAt(glassWhole() ? glassAlpha() : 1)
+      : pageAt(token('veil') * glassThinning());
   const settingsGroup = () => {
     const current = page();
-    return current.name === "settings" ? current.category : undefined;
+    return current.name === 'settings' ? current.category : undefined;
   };
   const review = () => {
     const current = page();
-    return current.name === "review" ? { video: current.video } : undefined;
+    return current.name === 'review' ? {video: current.video} : undefined;
   };
   const levelTest = () => {
     const current = page();
-    return current.name === "levelTest" ? { language: current.language } : undefined;
+    return current.name === 'levelTest'
+      ? {language: current.language}
+      : undefined;
   };
   const query = () => {
     const current = page();
-    return current.name === "search" ? current.query : "";
+    return current.name === 'search' ? current.query : '';
   };
 
   return (
-    <View style={{ flex: 1 }} {...menuBarKeys} onLayout={(e) => windowWidth.set(e.bounds.size.width)}>
-      <Surface part="window" class="bg-background" style={{ flex: 1 }}>
-      <SkinDecorations above={false} />
-      <If when={!filling()}>
-        <View>
-          <WindowBars />
-          <TopBar />
-          <If when={is("watch")}>
-            <Dark />
-          </If>
-        </View>
-      </If>
-      <View style={{ flex: 1, flexDirection: "row" }}>
-        <If when={railed() && !filling() && !(is("watch") && (playerLayout() === "theater" || watchHidesRail()))}>
+    <View
+      style={{flex: 1}}
+      {...menuBarKeys}
+      onLayout={e => windowWidth.set(e.bounds.size.width)}
+    >
+      <Surface part="window" class="bg-background" style={{flex: 1}}>
+        <SkinDecorations above={false} />
+        <If when={!filling()}>
           <View>
-            <Rail />
-            <If when={is("watch")}>
+            <WindowBars />
+            <TopBar />
+            <If when={is('watch')}>
               <Dark />
             </If>
           </View>
         </If>
-        <View style={{ flex: 1, backgroundColor: veiled(), ...pageMotion }}>
-          <If when={!railed()}>
-            <LibraryTabs />
+        <View style={{flex: 1, flexDirection: 'row'}}>
+          <If
+            when={
+              railed() &&
+              !filling() &&
+              !(
+                is('watch') &&
+                (playerLayout() === 'theater' || watchHidesRail())
+              )
+            }
+          >
+            <View>
+              <Rail />
+              <If when={is('watch')}>
+                <Dark />
+              </If>
+            </View>
           </If>
-          <If when={is("home")}>
-            <HomePage onOpen={open} />
-          </If>
-          <If when={is("search")}>
-            <SearchResults query={query()} onOpen={open} />
-          </If>
-          <If when={channel()}>{(c) => <ChannelView channel={c()} onOpen={open} />}</If>
-          <If when={listOpen()}>{(id) => <PlaylistView id={id()} onOpen={open} />}</If>
-          <If when={youtubeList()}>{(list) => <YouTubePlaylistView playlist={list()} onOpen={open} />}</If>
-          <If when={is("gallery")}>
-            <GalleryPage />
-          </If>
-          <If when={is("settings")}>
-            <SettingsPage category={settingsGroup()} />
-          </If>
-          <If when={is("skins")}>
-            <SkinsPage />
-          </If>
-          <If when={is("watchStats")}>
-            <WatchStatsPage />
-          </If>
-          <If when={is("explore")}>
-            <ExplorePage onOpen={open} />
-          </If>
-          <If when={is("subscriptions")}>
-            <SubscriptionsPage onOpen={open} />
-          </If>
-          <If when={is("history")}>
-            <HistoryPage onOpen={open} />
-          </If>
-          <If when={is("playlists")}>
-            <PlaylistsPage />
-          </If>
-          <If when={is("downloads")}>
-            <DownloadsPage />
-          </If>
-          <If when={is("learning")}>
-            <LearningHome onOpen={open} />
-          </If>
-          <If when={is("vocabulary")}>
-            <VocabularyPage />
-          </If>
-          <If when={review()}>{(r) => <ReviewPage video={r().video} />}</If>
-          <If when={levelTest()}>{(t) => <LevelTestPage language={t().language} />}</If>
-          <If when={is("levelVideos")}>
-            <LevelVideosPage onOpen={open} />
-          </If>
-          <If when={playing()}>
-            {(target) => (
-              <WatchPage target={target()} mini={!is("watch")} onOpen={open} onExpand={() => expand(target())} onClose={() => playing.set(undefined)} />
-            )}
-          </If>
+          <View style={{flex: 1, backgroundColor: veiled(), ...pageMotion}}>
+            <If when={!railed()}>
+              <LibraryTabs />
+            </If>
+            <If when={is('home')}>
+              <HomePage onOpen={open} />
+            </If>
+            <If when={is('search')}>
+              <SearchResults query={query()} onOpen={open} />
+            </If>
+            <If when={channel()}>
+              {c => <ChannelView channel={c()} onOpen={open} />}
+            </If>
+            <If when={listOpen()}>
+              {id => <PlaylistView id={id()} onOpen={open} />}
+            </If>
+            <If when={youtubeList()}>
+              {list => <YouTubePlaylistView playlist={list()} onOpen={open} />}
+            </If>
+            <If when={is('gallery')}>
+              <GalleryPage />
+            </If>
+            <If when={is('settings')}>
+              <SettingsPage category={settingsGroup()} />
+            </If>
+            <If when={is('skins')}>
+              <SkinsPage />
+            </If>
+            <If when={is('watchStats')}>
+              <WatchStatsPage />
+            </If>
+            <If when={is('explore')}>
+              <ExplorePage onOpen={open} />
+            </If>
+            <If when={is('subscriptions')}>
+              <SubscriptionsPage onOpen={open} />
+            </If>
+            <If when={is('history')}>
+              <HistoryPage onOpen={open} />
+            </If>
+            <If when={is('playlists')}>
+              <PlaylistsPage />
+            </If>
+            <If when={is('downloads')}>
+              <DownloadsPage />
+            </If>
+            <If when={is('learning')}>
+              <LearningHome onOpen={open} />
+            </If>
+            <If when={is('vocabulary')}>
+              <VocabularyPage />
+            </If>
+            <If when={review()}>{r => <ReviewPage video={r().video} />}</If>
+            <If when={levelTest()}>
+              {t => <LevelTestPage language={t().language} />}
+            </If>
+            <If when={is('levelVideos')}>
+              <LevelVideosPage onOpen={open} />
+            </If>
+            <If when={playing()}>
+              {target => (
+                <WatchPage
+                  target={target()}
+                  mini={!is('watch')}
+                  onOpen={open}
+                  onExpand={() => expand(target())}
+                  onClose={() => playing.set(undefined)}
+                />
+              )}
+            </If>
+          </View>
         </View>
-      </View>
-      <If when={!railed() && !filling()}>
-        <View>
-          <BottomBar />
-          <If when={is("watch")}>
-            <Dark />
-          </If>
-        </View>
-      </If>
-      <If when={!filling() && showStatusBar()}>
-        <View>
-          <StatusBar text={said() || tr("Ready")} action={saidAction()} />
-          <If when={is("watch")}>
-            <Dark />
-          </If>
-        </View>
-      </If>
+        <If when={!railed() && !filling()}>
+          <View>
+            <BottomBar />
+            <If when={is('watch')}>
+              <Dark />
+            </If>
+          </View>
+        </If>
+        <If when={!filling() && showStatusBar()}>
+          <View>
+            <StatusBar text={said() || tr('Ready')} action={saidAction()} />
+            <If when={is('watch')}>
+              <Dark />
+            </If>
+          </View>
+        </If>
       </Surface>
       <SkinDecorations above />
       <ResizeEdges />

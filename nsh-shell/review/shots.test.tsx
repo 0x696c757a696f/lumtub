@@ -1,36 +1,39 @@
 // Pictures of the pages for review, written to shots/ (git-ignored): light
 // and dark, Mint and another skin. Needs a real window, which draws them:
 // `nsh test review/shots.test.tsx --target windows` (a headless run draws nothing).
-import { open, test } from "nsh/test";
+import {open, test} from 'nsh/test';
 
-const desktop = { platform: "windows", width: 1280, height: 800 } as const;
+const desktop = {platform: 'windows', width: 1280, height: 800} as const;
 
-for (const scheme of ["light", "dark"] as const) {
+for (const scheme of ['light', 'dark'] as const) {
   test(`pictures in ${scheme}`, async () => {
-    const app = await open("../App.tsx", { ...desktop, colorScheme: scheme });
+    const app = await open('../App.tsx', {...desktop, colorScheme: scheme});
     await app.wait(4000);
     await app.screenshot(`shots/home-${scheme}.png`);
-    await app.type("label:Search YouTube", "lofi");
-    await app.submit("label:Search YouTube");
+    await app.type('label:Search YouTube', 'lofi');
+    await app.submit('label:Search YouTube');
     await app.wait(4000);
     await app.screenshot(`shots/search-${scheme}.png`);
-    await app.keyboard.press("ctrl+shift+g");
+    await app.keyboard.press('ctrl+shift+g');
     await app.screenshot(`shots/gallery-mint-${scheme}.png`);
-    await app.press("label:Settings");
-    await app.press("label:Skins");
-    await app.waitFor("text:Night Voyage");
+    await app.press('label:Settings');
+    await app.press('label:Skins');
+    await app.waitFor('text:Night Voyage');
     await app.screenshot(`shots/skins-page-${scheme}.png`);
-    await app.press("text:Night Voyage");
-    await app.press("role:tab[Home]");
+    await app.press('text:Night Voyage');
+    await app.press('role:tab[Home]');
     await app.wait(2000);
     await app.screenshot(`shots/home-night-voyage-${scheme}.png`);
-    await app.press("label:Settings");
-    await app.press("label:Skins");
-    await app.waitFor("text:Mint");
-    await app.press("text:Mint");
-    await app.press("label:Settings");
-    let picker = "Interface language";
-    for (const [tag, name, next] of [["zh-Hans", "简体中文", "界面语言"], ["ja", "日本語", "表示言語"]]) {
+    await app.press('label:Settings');
+    await app.press('label:Skins');
+    await app.waitFor('text:Mint');
+    await app.press('text:Mint');
+    await app.press('label:Settings');
+    let picker = 'Interface language';
+    for (const [tag, name, next] of [
+      ['zh-Hans', '简体中文', '界面语言'],
+      ['ja', '日本語', '表示言語'],
+    ]) {
       await app.press(`role:combobox[${picker}]`);
       await app.waitFor(`role:option[${name}]`);
       await app.press(`role:option[${name}]`);

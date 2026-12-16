@@ -4,13 +4,13 @@
 // (`setTheme`) recolours every view in place. Where each value comes from:
 // DESIGN.md.
 
-import { reduceMotion, signal } from "nsh";
+import {reduceMotion, signal} from 'nsh';
 
 /** Spacing steps, in points (the Flutter app's 4-point grid). */
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+export const space = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32} as const;
 
 /** Text sizes, in points (the Flutter app's `TextTheme` on desktop). */
-export const type = { caption: 12, body: 14, title: 16, heading: 20 } as const;
+export const type = {caption: 12, body: 14, title: 16, heading: 20} as const;
 
 /** 紧凑模式 (`compact`): tighter controls and rows, so more fits. */
 export const compact = signal(false);
@@ -35,7 +35,7 @@ export function rowHeight(): number {
 export const pressTarget = 40;
 
 /** Durations, in milliseconds (the Flutter app's `Motion` tokens). */
-export const motion = { fast: 120, normal: 200, slow: 320 } as const;
+export const motion = {fast: 120, normal: 200, slow: 320} as const;
 
 /** The app's own 减少动画 (`Motion.update`): true reduces, false keeps
  * animations, null follows the system. */
@@ -48,7 +48,7 @@ export function motionReduced(): boolean {
 
 /** [classes] (transitions), none while animations are reduced. */
 export function moving(classes: string): string {
-  return motionReduced() ? "" : classes;
+  return motionReduced() ? '' : classes;
 }
 
 /** A duration of [motion], 0 while animations are reduced. */

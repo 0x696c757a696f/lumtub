@@ -76,3 +76,11 @@ Every string is the Flutter app's English, wrapped in `tr` (src/app/l10n.ts),
 so the 82 translations in assets/l10n apply unchanged; only the file of the
 language shown is read. A message from the Rust side is its English text
 and its arguments (`trMessage`).
+
+## Code style
+
+TypeScript and TSX follow the Google TypeScript Style Guide
+(https://google.github.io/styleguide/tsguide.html). Formatting is Google's
+own `gts` Prettier settings (`.prettierrc.json`): single quotes, no spaces
+inside braces, trailing commas, 80 columns. `gts`'s ESLint rules pass, with
+`== null` allowed as the guide allows it.

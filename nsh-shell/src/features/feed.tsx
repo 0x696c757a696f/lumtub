@@ -1,10 +1,10 @@
-import { type JSX, resource, signal, Text, untracked, View } from "nsh";
-import type { SearchPage, VideoSummary } from "lumtub-native";
-import { Button, Notice, Spinner, VideoGrid, space, type } from "../ui";
-import { hideWatched } from "../app/filters";
-import { tr, trMessage } from "../app/l10n";
-import { finished } from "../app/progress";
-import { withoutAi } from "../app/ai-filter";
+import {type JSX, resource, signal, Text, untracked, View} from 'nsh';
+import type {SearchPage, VideoSummary} from 'lumtub-native';
+import {Button, Notice, Spinner, VideoGrid, space, type} from '../ui';
+import {hideWatched} from '../app/filters';
+import {tr, trMessage} from '../app/l10n';
+import {finished} from '../app/progress';
+import {withoutAi} from '../app/ai-filter';
 
 /** A page of a paged list: its items are read by the list's `items`. */
 interface Paged {
@@ -13,7 +13,12 @@ interface Paged {
 
 /** How a paged list shows its items, made once: [items] as they load,
  * [onEnd] when the end scrolls in, [header] above them, [footer] below. */
-export type ListOf<T> = (items: () => T[], onEnd: () => void, header: JSX.Element | undefined, footer: JSX.Element) => JSX.Element;
+export type ListOf<T> = (
+  items: () => T[],
+  onEnd: () => void,
+  header: JSX.Element | undefined,
+  footer: JSX.Element,
+) => JSX.Element;
 
 /** A grid of videos loaded a page at a time (see [PagedList]). */
 export function Feed<P extends SearchPage>(props: {
@@ -28,7 +33,15 @@ export function Feed<P extends SearchPage>(props: {
     <PagedList
       {...props}
       items={(page: P) => page.videos}
-      list={(videos, onEnd, header, footer) => <VideoGrid videos={videos()} onOpen={props.onOpen} onEnd={onEnd} header={header} footer={footer} />}
+      list={(videos, onEnd, header, footer) => (
+        <VideoGrid
+          videos={videos()}
+          onOpen={props.onOpen}
+          onEnd={onEnd}
+          header={header}
+          footer={footer}
+        />
+      )}
     />
   );
 }
@@ -37,7 +50,7 @@ export function Feed<P extends SearchPage>(props: {
  * page after a continuation or the next numbered page, [items] what a page
  * holds and [list] shows them. Pages that come back after [key] changed
  * are dropped. */
-export function PagedList<P extends Paged, T extends { id: string }>(props: {
+export function PagedList<P extends Paged, T extends {id: string}>(props: {
   key: string;
   first: () => Promise<P>;
   next?: (page: number, continuation: string | null) => Promise<P> | null;
@@ -81,24 +94,34 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
 
   const loaded = (): T[] => {
     const page = first();
-    return page && shownKey() === props.key ? [...props.items(page), ...more()] : [];
+    return page && shownKey() === props.key
+      ? [...props.items(page), ...more()]
+      : [];
   };
   /** What is shown: the loaded items, videos watched to the end left out
    * with Settings' "Hide watched videos" and those labeled as AI with
    * "Hide AI-generated videos". */
-  const videos = () => withoutAi(hideWatched() ? loaded().filter((v) => !finished(v.id)) : loaded());
+  const videos = () =>
+    withoutAi(hideWatched() ? loaded().filter(v => !finished(v.id)) : loaded());
 
   async function loadMore() {
     const asked = props.key;
-    if (!props.next || loadingMore() || done() || moreError() !== null || first.loading()) return;
+    if (
+      !props.next ||
+      loadingMore() ||
+      done() ||
+      moreError() !== null ||
+      first.loading()
+    )
+      return;
     const call = props.next(pages(), continuation());
     if (!call) return done.set(true);
     loadingMore.set(true);
     try {
       const page = await call;
       if (props.key !== asked) return;
-      const seen = new Set(loaded().map((v) => v.id));
-      const fresh = props.items(page).filter((v) => !seen.has(v.id));
+      const seen = new Set(loaded().map(v => v.id));
+      const fresh = props.items(page).filter(v => !seen.has(v.id));
       more.set([...more(), ...fresh]);
       continuation.set(page.continuation ?? null);
       pages.set(pages() + 1);
@@ -112,24 +135,37 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
 
   /** [content] under the header, for the states without the grid. */
   const framed = (content: JSX.Element) => (
-    <View style={{ flex: 1 }}>
+    <View style={{flex: 1}}>
       <If when={props.header}>
-        <View style={{ paddingHorizontal: space.xl }}>{props.header?.(videos, first.loading)}</View>
+        <View style={{paddingHorizontal: space.xl}}>
+          {props.header?.(videos, first.loading)}
+        </View>
       </If>
-      <View style={{ flex: 1 }}>{content}</View>
+      <View style={{flex: 1}}>{content}</View>
     </View>
   );
 
   return (
-    <If when={!first.loading() || videos().length > 0} else={framed(<Centered><Spinner label={tr("Loading…")} /></Centered>)}>
+    <If
+      when={!first.loading() || videos().length > 0}
+      else={framed(
+        <Centered>
+          <Spinner label={tr('Loading…')} />
+        </Centered>,
+      )}
+    >
       <If
         when={!first.error()}
         else={framed(
           <Notice
-            icon={props.failed ? "cloudSlash" : "warningCircle"}
+            icon={props.failed ? 'cloudSlash' : 'warningCircle'}
             title={props.failed ?? trMessage(first.error())}
             detail={props.failed ? trMessage(first.error()) : undefined}
-            action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => first.refetch() }}
+            action={{
+              label: tr('Retry'),
+              icon: 'arrowClockwise',
+              onPress: () => first.refetch(),
+            }}
           />,
         )}
       >
@@ -141,15 +177,29 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
               props.header?.(videos, first.loading),
               <View>
                 <If when={loadingMore()}>
-                  <Centered><Spinner label={tr("Loading…")} /></Centered>
+                  <Centered>
+                    <Spinner label={tr('Loading…')} />
+                  </Centered>
                 </If>
                 <If when={moreError() !== null}>
-                  <View role="alert" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md, padding: space.lg }}>
-                    <Text class="text-destructive" style={{ fontSize: type.body, flexShrink: 1 }}>
+                  <View
+                    role="alert"
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: space.md,
+                      padding: space.lg,
+                    }}
+                  >
+                    <Text
+                      class="text-destructive"
+                      style={{fontSize: type.body, flexShrink: 1}}
+                    >
                       {tr("Couldn't load more: {0}", trMessage(moreError()))}
                     </Text>
                     <Button
-                      label={tr("Retry")}
+                      label={tr('Retry')}
                       icon="arrowClockwise"
                       variant="secondary"
                       onPress={() => {
@@ -168,6 +218,17 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
   );
 }
 
-function Centered(props: { children?: JSX.Element }) {
-  return <View style={{ flex: 1, padding: space.xl, alignItems: "center", justifyContent: "center" }}>{props.children}</View>;
+function Centered(props: {children?: JSX.Element}) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        padding: space.xl,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {props.children}
+    </View>
+  );
 }

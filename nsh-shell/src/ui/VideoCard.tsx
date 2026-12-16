@@ -1,57 +1,59 @@
-import { Image, signal, Text, token, View } from "nsh";
-import { Button as BaseButton } from "nsh/base";
-import type { VideoSummary } from "lumtub-native";
-import { Button } from "./Button";
-import { Choice } from "./Choice";
-import { Icon } from "./Icon";
-import { DifficultyBadge } from "./DifficultyBadge";
-import { Surface } from "./Surface";
-import { moving, space } from "./tokens";
-import { WithVideoMenu } from "./VideoMenu";
-import { WatchedBar } from "./WatchedBar";
-import { tr, trMessage } from "../app/l10n";
-import { thumbnailFor, titleFor } from "../app/dearrow";
-import { translatedTitle } from "../app/titles";
-import { spokenTitle, TitleText } from "./TitleText";
+import {Image, signal, Text, token, View} from 'nsh';
+import {Button as BaseButton} from 'nsh/base';
+import type {VideoSummary} from 'lumtub-native';
+import {Button} from './Button';
+import {Choice} from './Choice';
+import {Icon} from './Icon';
+import {DifficultyBadge} from './DifficultyBadge';
+import {Surface} from './Surface';
+import {moving, space} from './tokens';
+import {WithVideoMenu} from './VideoMenu';
+import {WatchedBar} from './WatchedBar';
+import {tr, trMessage} from '../app/l10n';
+import {thumbnailFor, titleFor} from '../app/dearrow';
+import {translatedTitle} from '../app/titles';
+import {spokenTitle, TitleText} from './TitleText';
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
-const LIVE_RED = "#cc0000";
+const LIVE_RED = '#cc0000';
 
 /** Views, or people watching a live stream, in the language shown; a
  * playlist's videos. */
 export function audience(video: VideoSummary): string {
-  if (!video.count) return "";
-  if (video.kind === "playlist") return tr("{0} videos", video.count);
-  return tr(video.live ? "{0} watching" : "{0} views", video.count);
+  if (!video.count) return '';
+  if (video.kind === 'playlist') return tr('{0} videos', video.count);
+  return tr(video.live ? '{0} watching' : '{0} views', video.count);
 }
 
 /** The word for each kind of home feed reason (lib/feed_reason.dart
  * `ReasonKind`). */
 const REASON_KINDS: Record<string, string> = {
-  following: "Following",
-  justPosted: "Just posted",
-  oftenWatched: "Often watched",
-  related: "Related",
-  similar: "Similar",
-  nextUp: "Next up",
-  searched: "Searched",
-  explore: "Explore",
-  popular: "Popular",
-  youtube: "Recommended",
+  following: 'Following',
+  justPosted: 'Just posted',
+  oftenWatched: 'Often watched',
+  related: 'Related',
+  similar: 'Similar',
+  nextUp: 'Next up',
+  searched: 'Searched',
+  explore: 'Explore',
+  popular: 'Popular',
+  youtube: 'Recommended',
 };
 
 /** [reason] as its card shows it: a word for its kind and the full text. */
-export function readReason(reason: string | undefined): { label: string; text: string } | undefined {
+export function readReason(
+  reason: string | undefined,
+): {label: string; text: string} | undefined {
   if (!reason) return undefined;
-  const at = reason.indexOf("\u001f");
+  const at = reason.indexOf('\u001f');
   const text = trMessage(at < 0 ? reason : reason.slice(at + 1));
   const kind = at < 0 ? undefined : REASON_KINDS[reason.slice(0, at)];
-  return { label: kind ? tr(kind) : text, text };
+  return {label: kind ? tr(kind) : text, text};
 }
 
 /** Whether [video] is a YouTube playlist or album, which opens its page. */
 export function isPlaylist(video: VideoSummary): boolean {
-  return video.kind === "playlist";
+  return video.kind === 'playlist';
 }
 
 /** A video in a grid, as the Flutter app's `VideoCard`
@@ -81,114 +83,228 @@ export function VideoCard(props: {
   const meta = () =>
     playlist()
       ? props.video.channel
-        ? tr("{0} · Playlist", props.video.channel)
-        : tr("Playlist")
-      : [props.video.channel, audience(props.video)].filter((part) => part).join(" · ");
-  const badge = () => (props.video.live ? tr("Live now") : props.video.length);
+        ? tr('{0} · Playlist', props.video.channel)
+        : tr('Playlist')
+      : [props.video.channel, audience(props.video)]
+          .filter(part => part)
+          .join(' · ');
+  const badge = () => (props.video.live ? tr('Live now') : props.video.length);
   /** The skin's card surface round the card leaves this much room. */
-  const pad = () => token("card-padding");
+  const pad = () => token('card-padding');
   /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
   const missing = signal(false);
   const inner = () => Math.max(0, props.width - pad() * 2);
   return (
-    <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
-    <Surface part="card" hover class="group rounded-(--radius-lg)" style={{ width: props.width, padding: pad() }}>
-    <BaseButton
-      accessibilityLabel={[spokenTitle(titleFor(props.video), translation()), why()?.text ?? "", playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video), props.watched ? tr("Watched {0}", props.watched) : ""].filter((part) => part).join(", ")}
-      onPress={() => props.onOpen(props.video)}
-      class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
-      style={{ width: inner(), gap: space.sm, paddingBottom: pad() > 0 ? 0 : space.sm }}
+    <WithVideoMenu
+      video={props.video}
+      width={props.width}
+      disabled={playlist()}
     >
-      <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: inner(), height: (inner() * 9) / 16, overflow: "hidden" }}>
-        <Image
-          src={missing() ? thumbnailFor(props.video).replace(/\/(maxres|sd)default\.jpg$/, "/hqdefault.jpg") : thumbnailFor(props.video)}
-          onError={() => missing.set(true)}
-          accessible={false}
-          class={`group-hover:scale-105 ${moving("transition-transform duration-200")}`}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-        <If when={playlist()} else={<WatchedBar id={props.video.id} />}>
-          <View style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: 96, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: "rgba(0, 0, 0, 0.65)" }}>
-            <Icon name="playlist" size={28} tone="on-video" />
-            <If when={props.video.count}>
-              <Text style={{ color: "#ffffff", fontSize: 12 }}>{audience(props.video)}</Text>
-            </If>
-          </View>
-        </If>
-        <If when={!playlist()}>
-          <DifficultyBadge id={props.video.id} />
-        </If>
-        <If when={badge()}>
+      <Surface
+        part="card"
+        hover
+        class="group rounded-(--radius-lg)"
+        style={{width: props.width, padding: pad()}}
+      >
+        <BaseButton
+          accessibilityLabel={[
+            spokenTitle(titleFor(props.video), translation()),
+            why()?.text ?? '',
+            playlist() ? tr('Playlist') : '',
+            props.video.channel,
+            badge(),
+            audience(props.video),
+            props.watched ? tr('Watched {0}', props.watched) : '',
+          ]
+            .filter(part => part)
+            .join(', ')}
+          onPress={() => props.onOpen(props.video)}
+          class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
+          style={{
+            width: inner(),
+            gap: space.sm,
+            paddingBottom: pad() > 0 ? 0 : space.sm,
+          }}
+        >
           <View
+            class="bg-muted rounded-(--radius-thumbnail)"
             style={{
-              position: "absolute",
-              right: 6,
-              bottom: 6,
-              borderRadius: 4,
-              paddingHorizontal: 4,
-              paddingVertical: 1,
-              backgroundColor: props.video.live ? LIVE_RED : "rgba(0, 0, 0, 0.8)",
+              width: inner(),
+              height: (inner() * 9) / 16,
+              overflow: 'hidden',
             }}
           >
-            <Text class="font-mono" style={{ color: "#ffffff", fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{badge()}</Text>
+            <Image
+              src={
+                missing()
+                  ? thumbnailFor(props.video).replace(
+                      /\/(maxres|sd)default\.jpg$/,
+                      '/hqdefault.jpg',
+                    )
+                  : thumbnailFor(props.video)
+              }
+              onError={() => missing.set(true)}
+              accessible={false}
+              class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
+              style={{width: '100%', height: '100%', objectFit: 'cover'}}
+            />
+            <If when={playlist()} else={<WatchedBar id={props.video.id} />}>
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  width: 96,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 2,
+                  backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                }}
+              >
+                <Icon name="playlist" size={28} tone="on-video" />
+                <If when={props.video.count}>
+                  <Text style={{color: '#ffffff', fontSize: 12}}>
+                    {audience(props.video)}
+                  </Text>
+                </If>
+              </View>
+            </If>
+            <If when={!playlist()}>
+              <DifficultyBadge id={props.video.id} />
+            </If>
+            <If when={badge()}>
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 6,
+                  bottom: 6,
+                  borderRadius: 4,
+                  paddingHorizontal: 4,
+                  paddingVertical: 1,
+                  backgroundColor: props.video.live
+                    ? LIVE_RED
+                    : 'rgba(0, 0, 0, 0.8)',
+                }}
+              >
+                <Text
+                  class="font-mono"
+                  style={{
+                    color: '#ffffff',
+                    fontSize: 12,
+                    fontWeight: '600',
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {badge()}
+                </Text>
+              </View>
+            </If>
           </View>
+          <View style={{paddingHorizontal: 2, gap: space.xs}}>
+            <TitleText
+              text={titleFor(props.video)}
+              translation={translation()}
+              lines={2}
+              look={{fontSize: 14, lineHeight: 19, fontWeight: '500'}}
+            />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.xs,
+              }}
+            >
+              <If when={why()}>
+                {reason => <ReasonTag label={reason().label} />}
+              </If>
+              <Text
+                class="text-muted-foreground"
+                style={{flexShrink: 1, fontSize: 12, numberOfLines: 1}}
+              >
+                {meta()}
+              </Text>
+            </View>
+            <If when={props.watched}>
+              {when => <WatchedLine when={when()} />}
+            </If>
+          </View>
+        </BaseButton>
+        <If when={props.onRemove}>
+          {remove => (
+            <View
+              class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+              style={{
+                position: 'absolute',
+                top: 6,
+                right: 6,
+                borderRadius: 6,
+                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+              }}
+            >
+              <Button
+                label={props.removeLabel ?? tr('Remove')}
+                icon="x"
+                iconOnly
+                variant="video"
+                size="sm"
+                onPress={() => remove()(props.video)}
+              />
+            </View>
+          )}
         </If>
-      </View>
-      <View style={{ paddingHorizontal: 2, gap: space.xs }}>
-        <TitleText text={titleFor(props.video)} translation={translation()} lines={2} look={{ fontSize: 14, lineHeight: 19, fontWeight: "500" }} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-          <If when={why()}>{(reason) => <ReasonTag label={reason().label} />}</If>
-          <Text class="text-muted-foreground" style={{ flexShrink: 1, fontSize: 12, numberOfLines: 1 }}>
-            {meta()}
-          </Text>
-        </View>
-        <If when={props.watched}>{(when) => <WatchedLine when={when()} />}</If>
-      </View>
-    </BaseButton>
-    <If when={props.onRemove}>
-      {(remove) => (
-        <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100" style={{ position: "absolute", top: 6, right: 6, borderRadius: 6, backgroundColor: "rgba(0, 0, 0, 0.6)" }}>
-          <Button label={props.removeLabel ?? tr("Remove")} icon="x" iconOnly variant="video" size="sm" onPress={() => remove()(props.video)} />
-        </View>
-      )}
-    </If>
-    <If when={props.onFelt}>
-      {(felt) => (
-        <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100" style={{ position: "absolute", top: 6, right: 6 }}>
-          <Choice
-            icon="dotsThreeVertical"
-            label={tr("Too hard or too easy?")}
-            items={[
-              { value: "hard", title: tr("Too hard for me") },
-              { value: "easy", title: tr("Too easy for me") },
-            ]}
-            value=""
-            onChange={(value) => felt()(value === "hard")}
-          />
-        </View>
-      )}
-    </If>
-    </Surface>
+        <If when={props.onFelt}>
+          {felt => (
+            <View
+              class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+              style={{position: 'absolute', top: 6, right: 6}}
+            >
+              <Choice
+                icon="dotsThreeVertical"
+                label={tr('Too hard or too easy?')}
+                items={[
+                  {value: 'hard', title: tr('Too hard for me')},
+                  {value: 'easy', title: tr('Too easy for me')},
+                ]}
+                value=""
+                onChange={value => felt()(value === 'hard')}
+              />
+            </View>
+          )}
+        </If>
+      </Surface>
     </WithVideoMenu>
   );
 }
 
 /** Why the home feed shows a video, in a word (`ReasonTag`). */
-export function ReasonTag(props: { label: string }) {
+export function ReasonTag(props: {label: string}) {
   return (
-    <Text class="bg-primary/15 text-primary rounded-sm" style={{ maxWidth: 120, paddingHorizontal: 5, fontSize: 11, fontWeight: "500", numberOfLines: 1 }}>
+    <Text
+      class="bg-primary/15 text-primary rounded-sm"
+      style={{
+        maxWidth: 120,
+        paddingHorizontal: 5,
+        fontSize: 11,
+        fontWeight: '500',
+        numberOfLines: 1,
+      }}
+    >
       {props.label}
     </Text>
   );
 }
 
 /** When a video was watched, on a line of its own (`WatchedLine`). */
-export function WatchedLine(props: { when: string }) {
+export function WatchedLine(props: {when: string}) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}>
       <Icon name="clockCounterClockwise" size={12} tone="muted-foreground" />
-      <Text class="text-muted-foreground" style={{ flex: 1, fontSize: 12, numberOfLines: 1 }}>
-        {tr("Watched {0}", props.when)}
+      <Text
+        class="text-muted-foreground"
+        style={{flex: 1, fontSize: 12, numberOfLines: 1}}
+      >
+        {tr('Watched {0}', props.when)}
       </Text>
     </View>
   );

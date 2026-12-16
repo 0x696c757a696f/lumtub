@@ -2,10 +2,10 @@
 // Rust side. It starts the first time a page needs it, and its state is read
 // again after each change and while a background job (a dictionary
 // downloading) runs.
-import { signal } from "nsh";
-import { Learning, type LearningState } from "lumtub-native";
-import { language, trMessage } from "./l10n";
-import { say } from "./say";
+import {signal} from 'nsh';
+import {Learning, type LearningState} from 'lumtub-native';
+import {language, trMessage} from './l10n';
+import {say} from './say';
 
 /** How often the pack is read again while a dictionary loads or downloads, in ms. */
 const WATCHING = 500;
@@ -21,7 +21,7 @@ const current = signal<LearningState | undefined>(undefined);
 export function learningState(): LearningState {
   if (!started) {
     started = true;
-    current.set(Learning.start(language().startsWith("zh")));
+    current.set(Learning.start(language().startsWith('zh')));
     followPacks();
   }
   return current() ?? Learning.state();
@@ -44,7 +44,12 @@ export function followPacks(): void {
   let quiet = 0;
   watching = setInterval(() => {
     refreshLearning();
-    const busy = current()?.packs.some((p) => p.state === "downloading" || p.state === "loading" || p.state === "downloaded");
+    const busy = current()?.packs.some(
+      p =>
+        p.state === 'downloading' ||
+        p.state === 'loading' ||
+        p.state === 'downloaded',
+    );
     quiet = busy ? 0 : quiet + 1;
     if (quiet < QUIET) return;
     clearInterval(watching);

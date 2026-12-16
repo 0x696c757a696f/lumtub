@@ -3,13 +3,24 @@
 // the study going on and the learner's takes. What each step does is the
 // Rust side's (`Study`, `Shadow`); this moves the player as it says and
 // keeps what the drawer and the bar draw.
-import { cleanup, effect, resource, signal, untracked } from "nsh";
-import { Shadow, Study, SubtitleList, type LineSpan, type ShadowShape, type StudyIdle, type StudyMove, type StudyView, type SubtitleLine, WordCards } from "lumtub-native";
-import { tr, trMessage } from "../app/l10n";
-import { incognito, subtitleListMode } from "../app/preferences";
-import { learningState } from "../app/learning";
-import { showLocked } from "../app/learning-buy";
-import { say } from "../app/say";
+import {cleanup, effect, resource, signal, untracked} from 'nsh';
+import {
+  Shadow,
+  Study,
+  SubtitleList,
+  type LineSpan,
+  type ShadowShape,
+  type StudyIdle,
+  type StudyMove,
+  type StudyView,
+  type SubtitleLine,
+  WordCards,
+} from 'lumtub-native';
+import {tr, trMessage} from '../app/l10n';
+import {incognito, subtitleListMode} from '../app/preferences';
+import {learningState} from '../app/learning';
+import {showLocked} from '../app/learning-buy';
+import {say} from '../app/say';
 
 /** What the page lends the study: the video and the player. */
 export interface StudyHost {
@@ -32,14 +43,14 @@ export interface StudyHost {
 }
 
 /** What the shadowing is doing now. */
-export type ShadowStage = "idle" | "recording" | "original" | "mine";
+export type ShadowStage = 'idle' | 'recording' | 'original' | 'mine';
 
 /** A forgotten recording stops by itself, in ms. */
 const LONGEST = 120_000;
 /** How long the cut of a line is waited for, in ms. */
 const CUTTING = 25_000;
 /** Tone and pitch-accent languages, where 跟读 weighs pitch more. */
-const TONAL = new Set(["zh", "ja", "vi", "th", "lo", "my", "yue"]);
+const TONAL = new Set(['zh', 'ja', 'vi', 'th', 'lo', 'my', 'yue']);
 /** How often the position reaches the study while it runs, in ms. */
 const WATCHING = 40;
 /** How much before a line's start replaying it begins, in seconds. */
@@ -48,17 +59,19 @@ const REPLAY_EARLY = 0.08;
 /** Seconds as the study shows them ("1:05", "1:02:03"). */
 export function studyClock(seconds: number): string {
   const s = Math.floor(seconds);
-  const two = (n: number) => String(n).padStart(2, "0");
-  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return s >= 3600
+    ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`
+    : `${Math.floor(s / 60)}:${two(s % 60)}`;
 }
 
-const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+const pause = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 
 export function createStudy(host: StudyHost) {
   const lines = signal<SubtitleLine[]>([]);
   const view = signal<StudyView | undefined>(undefined);
   const idle = signal<StudyIdle | undefined>(undefined);
-  const stage = signal<ShadowStage>("idle");
+  const stage = signal<ShadowStage>('idle');
   /** Goes up with each take, so what is drawn of it is read again. */
   const takes = signal(0);
   let before: number | undefined;
@@ -70,7 +83,9 @@ export function createStudy(host: StudyHost) {
   const refresh = () => {
     const now = Study.view() ?? undefined;
     view.set(now);
-    idle.set(now ? undefined : (Study.idle(host.id(), host.chapters()) ?? undefined));
+    idle.set(
+      now ? undefined : (Study.idle(host.id(), host.chapters()) ?? undefined),
+    );
     // 跟读 plays slower; leaving it, the speed before comes back.
     if (now?.slow) {
       before ??= host.speed();
@@ -79,26 +94,42 @@ export function createStudy(host: StudyHost) {
       host.slow(before);
       before = undefined;
     }
-    host.command("progressEvery", { ms: now ? WATCHING : 250 });
+    host.command('progressEvery', {ms: now ? WATCHING : 250});
   };
   /** Moves the player as a step says, then draws what changed. */
   const apply = (move: StudyMove | null) => {
     refresh();
     if (!move) return;
     if (move.seek != null) host.seek(move.seek);
-    if (move.play && !host.playing()) host.command("pause", { on: false });
-    if (move.pause) host.command("pause", { on: true });
+    if (move.play && !host.playing()) host.command('pause', {on: false});
+    if (move.pause) host.command('pause', {on: true});
   };
 
   const read = resource(
-    () => [host.id(), host.source(), host.first(), host.second(), subtitleListMode(), host.live()] as const,
-    async ([id, source, first, second, mode, live]): Promise<SubtitleLine[]> => (id && !live && (first >= 0 || second >= 0) ? SubtitleList.lines(source, first, second, mode, false).catch(() => []) : []),
+    () =>
+      [
+        host.id(),
+        host.source(),
+        host.first(),
+        host.second(),
+        subtitleListMode(),
+        host.live(),
+      ] as const,
+    async ([id, source, first, second, mode, live]): Promise<SubtitleLine[]> =>
+      id && !live && (first >= 0 || second >= 0)
+        ? SubtitleList.lines(source, first, second, mode, false).catch(() => [])
+        : [],
   );
   effect(() => {
     const rows = read() ?? [];
     untracked(() => {
       lines.set(rows);
-      Study.setLines(host.id(), rows.map((l) => l.start), rows.map((l) => l.end), rows.map((l) => l.text));
+      Study.setLines(
+        host.id(),
+        rows.map(l => l.start),
+        rows.map(l => l.end),
+        rows.map(l => l.text),
+      );
       refresh();
     });
   });
@@ -110,7 +141,7 @@ export function createStudy(host: StudyHost) {
     video = now;
     untracked(() => {
       serial += 1;
-      stage.set("idle");
+      stage.set('idle');
       void Shadow.forget();
       refresh();
     });
@@ -120,59 +151,80 @@ export function createStudy(host: StudyHost) {
     if (limit) clearTimeout(limit);
     Study.clear();
     void Shadow.forget();
-    host.command("progressEvery", { ms: 250 });
+    host.command('progressEvery', {ms: 250});
   });
 
   /** Starts studying at the unit the position is in, or where it stopped
    * with `resume`, or from the start. */
-  function start(options: { resume?: boolean; fromStart?: boolean } = {}) {
-    if (host.live()) return say(tr("Study mode works on videos, not live streams"));
-    if (!learningState().unlocked) return showLocked(tr("Study mode is part of the learning pack"));
-    const move = Study.begin(host.id(), host.title(), host.chapters(), host.position(), options.resume ?? false, options.fromStart ?? false, incognito());
-    if (!move) return say(tr("Turn on a subtitle first"));
+  function start(options: {resume?: boolean; fromStart?: boolean} = {}) {
+    if (host.live())
+      return say(tr('Study mode works on videos, not live streams'));
+    if (!learningState().unlocked)
+      return showLocked(tr('Study mode is part of the learning pack'));
+    const move = Study.begin(
+      host.id(),
+      host.title(),
+      host.chapters(),
+      host.position(),
+      options.resume ?? false,
+      options.fromStart ?? false,
+      incognito(),
+    );
+    if (!move) return say(tr('Turn on a subtitle first'));
     apply(move);
   }
 
   /** The line [skip] lines from where playback is: -1 the one before, 0
    * this one, 1 the next. */
-  const lineAt = (skip: number) => Study.line(host.position(), skip) ?? undefined;
+  const lineAt = (skip: number) =>
+    Study.line(host.position(), skip) ?? undefined;
 
   /** Cuts the sound of [line] out of the video's cache; whether it was. */
   function cut(line: LineSpan): Promise<boolean> {
-    return new Promise((done) => {
-      const timer = setTimeout(() => (cutting.delete(line.start), done(false)), CUTTING);
+    return new Promise(done => {
+      const timer = setTimeout(
+        () => (cutting.delete(line.start), done(false)),
+        CUTTING,
+      );
       cutting.set(line.start, () => (clearTimeout(timer), done(true)));
-      host.command("lineSound", { start: line.start, end: line.end });
+      host.command('lineSound', {start: line.start, end: line.end});
     });
   }
 
   /** 本句原声: [line] drawn as the video says it, with its take beside it;
    * none when the video's cache no longer holds it. */
   async function shape(line: LineSpan): Promise<ShadowShape | null> {
-    const tone = TONAL.has(WordCards.line(lines()[line.index]?.text ?? "")?.find((w) => w.isWord)?.language ?? "");
-    return (await Shadow.shape(line.start, tone)) ?? ((await cut(line)) ? Shadow.shape(line.start, tone) : null);
+    const tone = TONAL.has(
+      WordCards.line(lines()[line.index]?.text ?? '')?.find(w => w.isWord)
+        ?.language ?? '',
+    );
+    return (
+      (await Shadow.shape(line.start, tone)) ??
+      ((await cut(line)) ? Shadow.shape(line.start, tone) : null)
+    );
   }
 
   async function record() {
-    if (stage() === "recording") return stopRecording();
-    if (stage() !== "idle") return stopComparing();
+    if (stage() === 'recording') return stopRecording();
+    if (stage() !== 'idle') return stopComparing();
     const line = lineAt(0);
-    if (!line) return say(tr("Turn on a subtitle first"));
-    if (host.playing()) host.command("pause", { on: true });
+    if (!line) return say(tr('Turn on a subtitle first'));
+    if (host.playing()) host.command('pause', {on: true});
     const failed = await Shadow.start(line.start);
-    if (failed) return say(tr("Could not start recording: {0}", failed));
+    if (failed) return say(tr('Could not start recording: {0}', failed));
     recorded = line;
-    stage.set("recording");
+    stage.set('recording');
     limit = setTimeout(() => void stopRecording(), LONGEST);
   }
 
   async function stopRecording() {
-    if (stage() !== "recording") return;
+    if (stage() !== 'recording') return;
     if (limit) clearTimeout(limit);
     const line = recorded;
     const seconds = await Shadow.stop();
-    stage.set("idle");
-    if (seconds === null || !line) return say(tr("Nothing was recorded. Check the microphone."));
+    stage.set('idle');
+    if (seconds === null || !line)
+      return say(tr('Nothing was recorded. Check the microphone.'));
     takes.set(takes() + 1);
     // The line was just played, so the video's cache still holds it.
     void cut(line);
@@ -181,30 +233,32 @@ export function createStudy(host: StudyHost) {
 
   /** Plays [start]'s line (the one recorded last without it), then its take. */
   async function compare(start = Shadow.last()) {
-    const line = lines().find((l) => l.start === start);
-    if (start === null || !line || stage() === "recording") return;
+    const line = lines().find(l => l.start === start);
+    if (start === null || !line || stage() === 'recording') return;
     const mine = (serial += 1);
     const current = () => mine === serial;
-    if (stage() !== "idle") Shadow.quiet();
-    stage.set("original");
+    if (stage() !== 'idle') Shadow.quiet();
+    stage.set('original');
     const from = Math.max(0, line.start - REPLAY_EARLY);
     host.seek(from);
-    if (!host.playing()) host.command("pause", { on: false });
-    await pause(((line.end - from) / Math.max(0.25, host.speed())) * 1000 + 200);
+    if (!host.playing()) host.command('pause', {on: false});
+    await pause(
+      ((line.end - from) / Math.max(0.25, host.speed())) * 1000 + 200,
+    );
     if (!current()) return;
-    host.command("pause", { on: true });
-    stage.set("mine");
+    host.command('pause', {on: true});
+    stage.set('mine');
     const failed = Shadow.hear(start, host.volume());
     if (failed) say(trMessage(failed));
     else await pause(Shadow.lengthOf(start) * 1000 + 300);
-    if (current()) stage.set("idle");
+    if (current()) stage.set('idle');
   }
 
   function stopComparing() {
     serial += 1;
-    stage.set("idle");
+    stage.set('idle');
     Shadow.quiet();
-    if (host.playing()) host.command("pause", { on: true });
+    if (host.playing()) host.command('pause', {on: true});
   }
 
   /** Saves the recording as one file: `what` 0 only mine, 1 the line then
@@ -212,13 +266,27 @@ export function createStudy(host: StudyHost) {
   async function save(what: number) {
     const last = Shadow.last();
     // The video's sound of each line, cut out where it was not yet.
-    const rows = what === 0 ? [] : lines().flatMap((l, index) => ((what === 2 ? Shadow.has(l.start) : l.start === last) && !Shadow.sounded(l.start) ? [{ index, start: l.start, end: l.end, seek: l.start }] : []));
+    const rows =
+      what === 0
+        ? []
+        : lines().flatMap((l, index) =>
+            (what === 2 ? Shadow.has(l.start) : l.start === last) &&
+            !Shadow.sounded(l.start)
+              ? [{index, start: l.start, end: l.end, seek: l.start}]
+              : [],
+          );
     await Promise.all(rows.map(cut));
     try {
       const saved = await Shadow.export(what, host.id());
-      say(saved.partial ? tr("Some lines are no longer buffered, so only your recording is saved for them.") : tr("Recording saved"));
+      say(
+        saved.partial
+          ? tr(
+              'Some lines are no longer buffered, so only your recording is saved for them.',
+            )
+          : tr('Recording saved'),
+      );
     } catch (e) {
-      say(tr("Export failed: {0}", trMessage(String(e))));
+      say(tr('Export failed: {0}', trMessage(String(e))));
     }
   }
 
@@ -236,7 +304,7 @@ export function createStudy(host: StudyHost) {
     compare,
     save,
     /** The lines' cut finished (the player's `lineSound`). */
-    cut: (e: { start: number; ok: boolean }) => {
+    cut: (e: {start: number; ok: boolean}) => {
       cutting.get(e.start)?.();
       cutting.delete(e.start);
     },
@@ -263,7 +331,8 @@ export function createStudy(host: StudyHost) {
     nextLine: () => apply(Study.nextLine()),
     rate: (percent: number) => apply(Study.rate(percent)),
     nextUnit: () => apply(Study.nextUnit()),
-    setUnitLength: (seconds: number) => apply(Study.setUnitLength(seconds, host.chapters(), host.playing())),
+    setUnitLength: (seconds: number) =>
+      apply(Study.setUnitLength(seconds, host.chapters(), host.playing())),
     setSlowRate(rate: number) {
       Study.setSlowRate(rate);
       apply(null);

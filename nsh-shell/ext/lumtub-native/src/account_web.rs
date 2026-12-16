@@ -8,6 +8,8 @@ use std::collections::HashSet;
 
 use serde_json::{Value, json};
 
+use lumtub_core::playlist_sync::{Entry, requests};
+
 use crate::channel::ChannelSummary;
 use crate::google_api::RemotePlaylist;
 use crate::search::{self, VideoSummary};
@@ -237,6 +239,59 @@ pub(crate) async fn add_all_to_playlist(playlist: &str, videos: &[String]) -> Re
         send("browse/edit_playlist", body).await?;
     }
     Ok(())
+}
+
+/// How many pages of a playlist are read to find its entries.
+const ENTRY_PAGES: usize = 100;
+
+/// Puts the account's playlist [id] on YouTube in the order of [wanted]
+/// (video ids), moving only the entries out of place
+/// (`WebAccountApi.reorderPlaylist`); how many entries moved.
+pub(crate) async fn reorder_playlist(id: &str, wanted: &[String]) -> Result<usize, String> {
+    let mut current = Vec::new();
+    let mut body = json!({"browseId": format!("VL{id}")});
+    let mut tokens = HashSet::new();
+    for _ in 0..ENTRY_PAGES {
+        let answer = match post("browse", body, "en", false).await {
+            Ok(answer) => answer,
+            Err(Unsent::SignedOut | Unsent::Declined) => return Err(signed_out()),
+            Err(Unsent::Broken(why)) => return Err(why),
+        };
+        if answer.status != 200 {
+            return Err(message(
+                "YouTube returned {0}",
+                &[&answer.status.to_string()],
+            ));
+        }
+        let page = lumtub_core::listing::page(&answer.json());
+        for entry in &page.entries {
+            if let (Some(video), Some(set)) =
+                (entry["id"].as_str(), entry["playlist_set_id"].as_str())
+            {
+                current.push(Entry {
+                    video: video.to_owned(),
+                    set: set.to_owned(),
+                });
+            }
+        }
+        match page.continuation {
+            Some(next) if tokens.insert(next.clone()) => body = json!({"continuation": next}),
+            _ => break,
+        }
+    }
+    if current.is_empty() {
+        return Err(message("YouTube did not list this playlist", &[]));
+    }
+    let mut moved = 0;
+    for actions in requests(&current, wanted, PER_REQUEST) {
+        moved += actions.as_array().map_or(0, Vec::len);
+        send(
+            "browse/edit_playlist",
+            json!({"playlistId": id, "actions": actions}),
+        )
+        .await?;
+    }
+    Ok(moved)
 }
 
 /// Creates a private playlist; its id.

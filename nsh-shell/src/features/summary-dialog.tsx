@@ -26,6 +26,7 @@ import {say} from '../app/say';
 import {recognizeSpeech, speechJob} from '../app/speech';
 import {Button, Icon, Modal, Spinner, space, type} from '../ui';
 import {speechStage} from './speech-offer';
+import {VideoNotesList} from './video-notes';
 
 /** How often the progress through the parts of a long video is read, in
  * milliseconds. */
@@ -406,6 +407,12 @@ export function SummaryDialog(props: {
             </View>
           )}
         </If>
+        <View class="bg-border" style={{height: 1, marginVertical: space.lg}} />
+        <VideoNotesList
+          video={props.video.id}
+          title={props.details?.title || props.video.title}
+          onSeek={seek}
+        />
       </Scroll>
     </Modal>
   );

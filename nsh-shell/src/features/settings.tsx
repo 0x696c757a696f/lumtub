@@ -38,6 +38,7 @@ import {
   Playback,
   type RelayList,
   Relays,
+  Reminder,
   Shortcuts,
   Languages,
   PlayerTuning,
@@ -3910,6 +3911,27 @@ function entries(id: string): Entry[] {
                   onPress={() => void Clipboard.writeText(version)}
                 />
               </SettingRow>
+            );
+          },
+        },
+        {
+          title: tr('Support reminder'),
+          words: tr('sponsor donate support reminder'),
+          row: () => {
+            const on = signal(Reminder.enabled());
+            return (
+              <SwitchRow
+                icon="bell"
+                title={tr('Support reminder')}
+                subtitle={tr(
+                  'Now and then, at most once every two months, ask whether to support Lumtub',
+                )}
+                checked={on()}
+                onChange={value => {
+                  Reminder.setEnabled(value);
+                  on.set(value);
+                }}
+              />
             );
           },
         },

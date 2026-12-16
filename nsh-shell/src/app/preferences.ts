@@ -626,6 +626,35 @@ export const CHAT_VIEWS = [
   {id: 'all', name: 'All messages'},
 ] as const;
 export const chatView = signal<string>('top');
+/** How the playlists are ordered after Favorites and Watch later
+ * (`PlaylistOrder`). */
+export const PLAYLIST_ORDERS = [
+  {id: 'manual', name: 'Custom order'},
+  {id: 'name', name: 'Name'},
+  {id: 'created', name: 'Recently created'},
+  {id: 'size', name: 'Most videos'},
+] as const;
+export const playlistOrder = signal<string>('manual');
+/** How the videos of one list are ordered (`VideoOrder`). */
+export const VIDEO_ORDERS = [
+  {id: 'added', name: 'Order added'},
+  {id: 'duration', name: 'Length'},
+  {id: 'title', name: 'Title'},
+] as const;
+/** The order chosen for a list, by its id; lists left out are as added. */
+export const videoOrders = signal<Record<string, string>>({});
+/** The lists shown last to first. */
+export const reversedPlaylists = signal<string[]>([]);
+/** How the subscription groups are ordered (`GroupOrder`). */
+export const GROUP_ORDERS = [
+  {id: 'manual', name: 'Custom order'},
+  {id: 'name', name: 'Name'},
+  {id: 'size', name: 'Most channels'},
+  {id: 'recent', name: 'Newest video first'},
+] as const;
+export const groupOrder = signal<string>('manual');
+/** Super Chats show in their amount's colour and pinned on top. */
+export const superChatHighlights = signal(true);
 /** The tallest picture cast to a TV (`AppPreferences.castMaxHeight`). */
 export const CAST_HEIGHTS = [720, 1080, 1440, 2160, 4320] as const;
 export const castMaxHeight = signal<number>(1080);
@@ -826,6 +855,11 @@ interface Kept {
   returnDislike?: boolean;
   autoCheckUpdates?: boolean;
   chatView?: string;
+  superChatHighlights?: boolean;
+  playlistOrder?: string;
+  videoOrders?: unknown;
+  reversedPlaylists?: unknown;
+  groupOrder?: string;
   castMaxHeight?: number;
   castFormats?: unknown;
   danmaku?: unknown;
@@ -969,6 +1003,11 @@ function keptNow(): Kept {
     returnDislike: showDislikes(),
     autoCheckUpdates: autoCheckUpdates(),
     chatView: chatView(),
+    superChatHighlights: superChatHighlights(),
+    playlistOrder: playlistOrder(),
+    videoOrders: videoOrders(),
+    reversedPlaylists: reversedPlaylists(),
+    groupOrder: groupOrder(),
     castMaxHeight: castMaxHeight(),
     castFormats: castFormats(),
     danmaku: {...danmaku(), version: 4},
@@ -1139,6 +1178,8 @@ function applyKept(kept: Kept): void {
     [feedVertical, FEED_LEVELS, kept.feedVertical],
     [aiFilter, AI_FILTERS, kept.aiFilter],
     [chatView, CHAT_VIEWS, kept.chatView],
+    [playlistOrder, PLAYLIST_ORDERS, kept.playlistOrder],
+    [groupOrder, GROUP_ORDERS, kept.groupOrder],
     [titleTranslation, TITLE_TRANSLATIONS, kept.titleTranslation],
     [translationStyle, TRANSLATION_STYLES, kept.translationStyle],
   ] as const) {
@@ -1159,6 +1200,26 @@ function applyKept(kept: Kept): void {
       ),
     );
   }
+  if (
+    typeof kept.videoOrders === 'object' &&
+    kept.videoOrders !== null &&
+    !Array.isArray(kept.videoOrders)
+  ) {
+    videoOrders.set(
+      Object.fromEntries(
+        Object.entries(kept.videoOrders).filter(
+          (e): e is [string, string] =>
+            VIDEO_ORDERS.some(order => order.id === e[1]) && e[1] !== 'added',
+        ),
+      ),
+    );
+  }
+  if (Array.isArray(kept.reversedPlaylists))
+    reversedPlaylists.set(
+      kept.reversedPlaylists.filter(
+        (id): id is string => typeof id === 'string',
+      ),
+    );
   if (typeof kept.showHeatmap === 'boolean') showHeatmap.set(kept.showHeatmap);
   pipedServer.set(Relays.normalize(String(kept.pipedServer ?? '')) ?? '');
   invidiousServer.set(
@@ -1313,6 +1374,7 @@ function applyKept(kept: Kept): void {
   for (const [setting, value] of [
     [subtitlesByService, kept.subtitlesByService],
     [immersiveTranslation, kept.immersiveTranslation],
+    [superChatHighlights, kept.superChatHighlights],
     [bilingualTranslation, kept.bilingualTranslation],
     [translationFirst, kept.translationFirst],
     [skipSameLanguage, kept.skipSameLanguage],
@@ -1618,6 +1680,25 @@ function whole(value: unknown, min: number, max: number): value is number {
 export function useControlsHide(seconds: number): void {
   if (!HIDE_TIMES.includes(seconds)) return;
   controlsHide.set(seconds);
+  save();
+}
+
+/** Shows list [id] in order [order] (`setVideoOrder`); as added is the
+ * default and is not kept. */
+export function useVideoOrder(id: string, order: string): void {
+  if (!VIDEO_ORDERS.some(o => o.id === order)) return;
+  const rest = {...videoOrders()};
+  delete rest[id];
+  videoOrders.set(order === 'added' ? rest : {...rest, [id]: order});
+  save();
+}
+
+/** Shows list [id] last to first, or as it is (`setReversed`). */
+export function useReversed(id: string, reversed: boolean): void {
+  reversedPlaylists.set([
+    ...reversedPlaylists().filter(other => other !== id),
+    ...(reversed ? [id] : []),
+  ]);
   save();
 }
 

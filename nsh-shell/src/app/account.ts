@@ -364,6 +364,41 @@ export async function uploadPlaylist(
   }
 }
 
+/** Whether the account's playlist [id] can be put in order from here: with
+ * the browser sign-in, and not Liked videos, whose order is the order of the
+ * likes (`canReorder`). */
+export function canReorder(id: string): boolean {
+  return account().webSignedIn && id !== account().likes && id !== 'LL';
+}
+
+/** Puts the account's playlist [id] in the order of [items] on YouTube,
+ * moving only the videos out of place (`pushPlaylistOrder`). */
+export async function pushPlaylistOrder(
+  id: string,
+  items: VideoSummary[],
+): Promise<void> {
+  if (!writable()) return;
+  if (!canReorder(id)) {
+    say(
+      tr('Changing the order on YouTube needs the browser (cookies) sign-in'),
+    );
+    return;
+  }
+  try {
+    const moved = await Account.pushPlaylistOrder(
+      id,
+      items.map(v => v.id),
+    );
+    say(
+      moved === 0
+        ? tr('The order on YouTube is already the same')
+        : tr('Order saved on YouTube ({0} videos moved)', moved),
+    );
+  } catch (error) {
+    failed(tr("Couldn't change the order on YouTube"), error);
+  }
+}
+
 function playlistCopy(id: string) {
   return playlist(`${REMOTE}${id}`);
 }

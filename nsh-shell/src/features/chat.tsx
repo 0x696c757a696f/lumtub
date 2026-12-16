@@ -1,9 +1,11 @@
 import {
+  cleanup,
   effect,
   type JSX,
   List,
   openUrl,
   resource,
+  Scroll,
   type ListRef,
   signal,
   Text,
@@ -12,17 +14,24 @@ import {
 } from 'nsh';
 import {Button as BaseButton, Input} from 'nsh/base';
 import {Account, type ChatLine} from 'lumtub-native';
-import type {ChatFeed} from '../app/chat';
+import type {ChatFeed, Pinned} from '../app/chat';
 import {clock} from '../app/clock';
 import {account} from '../app/account';
 import {tr, trMessage} from '../app/l10n';
-import {CHAT_VIEWS, chatView, useChoice} from '../app/preferences';
+import {
+  CHAT_VIEWS,
+  chatView,
+  superChatHighlights,
+  useChoice,
+  useSwitch,
+} from '../app/preferences';
 import {
   Avatar,
   Button,
   Choice,
   Icon,
   type IconName,
+  Modal,
   Spinner,
   space,
   type,
@@ -37,6 +46,8 @@ import {
 /** Scrolled up further than this from the newest message, a live chat
  * holds still (`LiveChatListState._scrolled`). */
 const AWAY = 48;
+/** How often pinned Super Chats past their time are dropped. */
+const PINNED_TICK = 15_000;
 /** The author's picture, in points. */
 const AVATAR = 24;
 
@@ -60,6 +71,7 @@ export function ChatPanel(props: {
           ? tr('{0} (not offered here)', tr(v.name))
           : tr(v.name),
     }));
+  const pinned = () => f.ticker();
   const top = (
     <View>
       {props.header}
@@ -93,8 +105,29 @@ export function ChatPanel(props: {
               onChange={v => useChoice(chatView, CHAT_VIEWS, v)}
             />
           </View>
+          <If when={f.messages().some(m => m.color != null) || pinned().length}>
+            <Button
+              label={
+                superChatHighlights()
+                  ? tr('Super Chats in color and pinned on top: on')
+                  : tr('Super Chats in color and pinned on top: off')
+              }
+              icon="handHeart"
+              iconOnly
+              variant="ghost"
+              size="sm"
+              fill={superChatHighlights()}
+              active={superChatHighlights()}
+              onPress={() =>
+                useSwitch(superChatHighlights, !superChatHighlights())
+              }
+            />
+          </If>
           <ImmersiveSwitch />
         </View>
+        <If when={props.live && pinned().length > 0}>
+          <SuperChatStrip pinned={f.ticker()} />
+        </If>
         <If when={f.restricted()}>
           <View
             class="bg-muted rounded-(--radius)"
@@ -257,7 +290,8 @@ function css(argb: number): string {
  * a Super Chat in its tier's colour, and where a replay's was written. */
 function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
   const l = () => props.line;
-  const tier = () => (l().color == null ? undefined : css(l().color!));
+  const tier = () =>
+    l().color == null || !superChatHighlights() ? undefined : css(l().color!);
   const name = () =>
     l().author ||
     (l().kind === 'mode' ? tr('Chat mode') : tr('System message'));
@@ -399,6 +433,74 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
         </View>
       </If>
     </BaseButton>
+  );
+}
+
+/** The recent Super Chats of a live chat in a row over it: each stays as
+ * long as its amount buys; one pressed shows in full
+ * (`SuperChatStrip`). */
+function SuperChatStrip(props: {pinned: Pinned[]}) {
+  const now = signal(Date.now());
+  const open = signal<ChatLine | undefined>(undefined);
+  effect(() => {
+    // Ones whose time ran out leave even when the chat is quiet.
+    const timer = setInterval(() => now.set(Date.now()), PINNED_TICK);
+    cleanup(() => clearInterval(timer));
+  });
+  const items = () =>
+    superChatHighlights()
+      ? props.pinned.filter(p => p.until > now() && p.line.color != null)
+      : [];
+  return (
+    <If when={items().length > 0}>
+      <Scroll horizontal style={{height: 32}}>
+        <View style={{flexDirection: 'row', gap: 6}}>
+          <Each of={items()}>
+            {item => (
+              <BaseButton
+                accessibilityLabel={`${item().line.author}: ${item().line.amount}`}
+                onPress={() => open.set(item().line)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  borderRadius: 16,
+                  paddingVertical: 4,
+                  paddingLeft: 4,
+                  paddingRight: 10,
+                  backgroundColor: css(item().line.color!),
+                }}
+              >
+                <Avatar
+                  channel={{
+                    name: item().line.author.replace(/^@/, ''),
+                    avatar: item().line.avatar,
+                  }}
+                  size={AVATAR}
+                />
+                <Text
+                  style={{
+                    fontSize: type.caption,
+                    fontWeight: '700',
+                    color: onTier(item().line.color!),
+                  }}
+                >
+                  {item().line.amount}
+                </Text>
+              </BaseButton>
+            )}
+          </Each>
+        </View>
+      </Scroll>
+      <Modal
+        open={open() != null}
+        title={open()?.author ?? ''}
+        width={360}
+        onClose={() => open.set(undefined)}
+      >
+        <If when={open()}>{line => <ChatRow line={line()} />}</If>
+      </Modal>
+    </If>
   );
 }
 

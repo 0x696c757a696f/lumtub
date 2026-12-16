@@ -58,10 +58,12 @@ import {ChannelView, SubscriptionsPage} from './src/features/channel';
 import {startFilters} from './src/app/filters';
 import {follows, startFollows} from './src/app/follows';
 import {startAccount} from './src/app/account';
+import {startGroups} from './src/app/groups';
 import {startComponents} from './src/app/components';
 import {startPlaylists} from './src/app/playlists';
 import {startNotInterested} from './src/app/not-interested';
 import {startSearches} from './src/app/searches';
+import {startSupportReminder} from './src/app/support-reminder';
 import {startProgress} from './src/app/progress';
 import {startChannelPlayback} from './src/app/channel-playback';
 import {startChannelSorts} from './src/app/channel-sorts';
@@ -109,6 +111,7 @@ function App() {
   followTitleSettings();
   void startHistory();
   void startFollows();
+  void startGroups();
   startAccount();
   void startPlaylists();
   void startNotInterested();
@@ -128,6 +131,7 @@ function App() {
   if (!bench) startComponents();
   if (!bench) void startAppIcon();
   void startExploreZones();
+  if (!bench) startSupportReminder();
   videoMenu.set((video: VideoSummary) => (
     <>
       <SaveItems video={video} />

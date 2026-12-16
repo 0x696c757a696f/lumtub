@@ -47,6 +47,8 @@ pub struct ChatLine {
     pub amount: String,
     /// Its colour, as ARGB.
     pub color: Option<f64>,
+    /// How long a live Super Chat stays pinned over the chat, in seconds.
+    pub ticker_seconds: Option<f64>,
 }
 
 /// What came in since the page last asked.
@@ -114,6 +116,7 @@ fn line(m: live_chat::Message) -> ChatLine {
         sent_usec: m.timestamp_usec.map(|t| t as f64),
         amount: m.amount.unwrap_or_default(),
         color: m.color.map(f64::from),
+        ticker_seconds: m.ticker_seconds.map(f64::from),
     }
 }
 
@@ -441,6 +444,7 @@ fn timed_comments(comments: &[crate::comments::CommentRow], length: f64) -> Vec<
                 sent_usec: None,
                 amount: String::new(),
                 color: None,
+                ticker_seconds: None,
             });
         }
     }

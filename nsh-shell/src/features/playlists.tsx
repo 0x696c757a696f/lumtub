@@ -1,11 +1,19 @@
 import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
 import {Button as BaseButton, Input, MenuItem, MenuSeparator} from 'nsh/base';
 import {YouTube, type VideoSummary} from 'lumtub-native';
-import {account, uploadPlaylist} from '../app/account';
+import {
+  account,
+  canReorder,
+  pushPlaylistOrder,
+  uploadPlaylist,
+} from '../app/account';
+import {orderPlaylists, orderVideos} from '../app/list-order';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
   add,
+  arrangeLists,
+  arrangeVideos,
   clear,
   contains,
   create,
@@ -21,9 +29,20 @@ import {
   WATCH_LATER,
   type Playlist,
 } from '../app/playlists';
+import {
+  PLAYLIST_ORDERS,
+  playlistOrder,
+  reversedPlaylists,
+  useChoice,
+  useReversed,
+  useVideoOrder,
+  VIDEO_ORDERS,
+  videoOrders,
+} from '../app/preferences';
 import {say} from '../app/say';
 import {Feed} from './feed';
 import {
+  Arrange,
   Button,
   confirm,
   Icon,
@@ -32,6 +51,7 @@ import {
   minCardWidth,
   Notice,
   Prompt,
+  SortMenu,
   space,
   type,
   VideoGrid,
@@ -125,6 +145,15 @@ export function SaveItems(props: {video: VideoSummary}) {
 export function PlaylistsPage() {
   const naming = signal('');
   const width = signal(0);
+  const arranging = signal(false);
+  /** Favorites and Watch later, then the user's own in the order chosen. */
+  const ordered = () => {
+    const all = playlists();
+    return [
+      ...all.slice(0, 2),
+      ...orderPlaylists(all.slice(2), playlistOrder()),
+    ];
+  };
   const make = () => {
     if (create(naming())) naming.set('');
   };
@@ -133,7 +162,7 @@ export function PlaylistsPage() {
   const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
   const rows = () => {
     const out: Playlist[][] = [];
-    const all = playlists();
+    const all = ordered();
     for (let i = 0; i < all.length; i += columns())
       out.push(all.slice(i, i + columns()));
     return out;
@@ -161,6 +190,15 @@ export function PlaylistsPage() {
           {tr('Saved on this device only')}
         </Text>
       </View>
+      <If when={playlists().length > 3}>
+        <SortMenu
+          label={tr('Playlist order')}
+          orders={PLAYLIST_ORDERS}
+          value={playlistOrder()}
+          onChange={order => useChoice(playlistOrder, PLAYLIST_ORDERS, order)}
+          onArrange={() => arranging.set(true)}
+        />
+      </If>
       <Input
         value={naming()}
         placeholder={tr('Playlist name')}
@@ -219,6 +257,20 @@ export function PlaylistsPage() {
           </View>
         )}
       </List>
+      <If when={arranging()}>
+        <Arrange
+          title={tr('Arrange playlists')}
+          items={ordered().slice(2)}
+          labelOf={list => list.name}
+          detailOf={list => tr('{0} videos', list.items.length)}
+          onDone={order => {
+            arranging.set(false);
+            if (!order) return;
+            arrangeLists(order.map(l => l.id));
+            useChoice(playlistOrder, PLAYLIST_ORDERS, 'manual');
+          }}
+        />
+      </If>
     </View>
   );
 }
@@ -297,6 +349,22 @@ export function PlaylistView(props: {
 }) {
   const list = () => playlist(props.id);
   const renaming = signal(false);
+  const arranging = signal(false);
+  const reversed = () => reversedPlaylists().includes(props.id);
+  /** The list's videos as shown: in the order chosen, last to first when
+   * turned around (`playlistView`). */
+  const shown = (l: Playlist) => {
+    const ordered = orderVideos(l.items, videoOrders()[props.id] ?? 'added');
+    return reversed() ? [...ordered].reverse() : ordered;
+  };
+  // A copy of one of the account's playlists takes an arranged order only
+  // when it can be sent to YouTube; the next sync would undo it otherwise.
+  const remote = () =>
+    props.id.startsWith(REMOTE) ? props.id.slice(REMOTE.length) : undefined;
+  const arrangeable = () => {
+    const id = remote();
+    return id === undefined || canReorder(id);
+  };
   const own = () => props.id !== FAVORITES && props.id !== WATCH_LATER;
   const drop = async (l: Playlist) => {
     const sure = await confirm(
@@ -356,6 +424,17 @@ export function PlaylistView(props: {
           {tr('{0} videos', l.items.length)}
         </Text>
       </View>
+      <If when={l.items.length > 1}>
+        <SortMenu
+          label={tr('Video order')}
+          orders={VIDEO_ORDERS}
+          value={videoOrders()[props.id] ?? 'added'}
+          onChange={order => useVideoOrder(props.id, order)}
+          reversed={reversed()}
+          onReverse={back => useReversed(props.id, back)}
+          onArrange={arrangeable() ? () => arranging.set(true) : undefined}
+        />
+      </If>
       <If when={props.id === WATCH_LATER && l.items.length > 0}>
         <Button
           label={tr('Clear all')}
@@ -428,11 +507,28 @@ export function PlaylistView(props: {
             }
           >
             <VideoGrid
-              videos={l().items}
+              videos={shown(l())}
               onOpen={props.onOpen}
               onRemove={v => remove(props.id, v.id)}
               removeLabel={tr('Remove from this list')}
               header={header(l())}
+            />
+          </If>
+          <If when={arranging()}>
+            <Arrange
+              title={tr('Arrange “{0}”', listName(l()))}
+              items={shown(l())}
+              labelOf={video => video.title}
+              detailOf={video => video.channel}
+              onDone={order => {
+                arranging.set(false);
+                if (!order) return;
+                arrangeVideos(props.id, order);
+                useVideoOrder(props.id, 'added');
+                useReversed(props.id, false);
+                const id = remote();
+                if (id !== undefined) void pushPlaylistOrder(id, order);
+              }}
             />
           </If>
         </>

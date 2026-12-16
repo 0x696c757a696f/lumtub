@@ -7,6 +7,7 @@ import {
   LearningLog,
   LearningSync,
   LevelTest,
+  Reminder,
   Reviews,
   WordCards,
 } from 'lumtub-native';
@@ -1875,4 +1876,86 @@ test('the subtitle font may be one typed in and the colour a typed #RRGGBB', asy
     'Fira Sans',
     0x102030,
   ]);
+});
+
+test('a subscription group is made with its channels, renamed, narrows the page and is deleted', async () => {
+  const channel = (id: string, name: string) => ({
+    id,
+    name,
+    avatar: '',
+    subscribers: '',
+    handle: '',
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    width: 1500,
+    height: 900,
+    storage: {
+      follows: JSON.stringify([
+        channel('UCaaaaaaaaaaaaaaaaaaaaaa', 'One'),
+        channel('UCbbbbbbbbbbbbbbbbbbbbbb', 'Two'),
+      ]),
+    },
+  });
+  await app.press('role:tab[Subscriptions]');
+  await app.press('role:button[New group]');
+  await app.waitFor('text:Subscription groups');
+  await app.press('role:button[New group] >> nth=0');
+  await app.type('label:Group name', 'Music');
+  await app.press('role:button[Confirm]');
+  await app.waitFor('text:Channels in “Music”');
+  await app.press('role:checkbox[Two]');
+  await app.press('role:button[Done] >> nth=0');
+  await app.press('role:button[Rename]');
+  await app.clear('label:Group name');
+  await app.type('label:Group name', 'Songs');
+  await app.press('role:button[Confirm]');
+  await app.press('role:button[Done]');
+  expect(JSON.parse(app.storage().groups ?? '[]')).toEqual([
+    {name: 'Songs', channels: ['UCbbbbbbbbbbbbbbbbbbbbbb']},
+  ]);
+  await app.press('role:button[Songs · 1]');
+  expect(app.accessibility('role:button[Songs · 1]')?.selected).toBe(true);
+  await app.press('role:button[Manage groups]');
+  await app.press('role:button[Delete group]');
+  await app.press('role:button[Done]');
+  expect(JSON.parse(app.storage().groups ?? '[]')).toEqual([]);
+});
+
+test('the playlists are arranged by hand and the choice of order is kept', async () => {
+  const list = (id: string, name: string) => ({id, name, items: []});
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      playlists: JSON.stringify([
+        list('favorites', ''),
+        list('watch-later', ''),
+        list('list-a', 'Alpha'),
+        list('list-b', 'Beta'),
+      ]),
+    },
+  });
+  await app.press('role:tab[Playlist]');
+  await app.press('label:Playlist order');
+  await app.press('text:Arrange by dragging…');
+  await app.waitFor('text:Arrange playlists');
+  await app.press('label:Move to top: Beta');
+  await app.press('role:button[Save]');
+  expect(
+    JSON.parse(app.storage().playlists ?? '[]').map((l: {id: string}) => l.id),
+  ).toEqual(['favorites', 'watch-later', 'list-b', 'list-a']);
+  expect(JSON.parse(app.storage().preferences ?? '{}').playlistOrder).toBe(
+    'manual',
+  );
+});
+
+test('the support reminder switch is kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[About]');
+  expect(Reminder.enabled()).toBe(true);
+  await app.press('role:switch[Support reminder]');
+  expect(Reminder.enabled()).toBe(false);
+  await app.press('role:switch[Support reminder]');
+  expect(Reminder.enabled()).toBe(true);
 });

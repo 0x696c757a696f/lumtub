@@ -163,3 +163,30 @@ export function mirrorRemote(
   ]);
   write();
 }
+
+/** Keeps the user's lists in [ids] order, after Favorites and Watch later
+ * (`arrangePlaylists`); a list missing from [ids] stays at the end, one
+ * gone is dropped. */
+export function arrangeLists(ids: string[]): void {
+  const own = playlists().slice(2);
+  const named = new Set(ids);
+  playlists.set([
+    ...playlists().slice(0, 2),
+    ...ids.flatMap(id => own.filter(l => l.id === id)),
+    ...own.filter(l => !named.has(l.id)),
+  ]);
+  write();
+}
+
+/** Keeps the videos of list [id] in [order] (`arrangeVideos`); a video
+ * missing from [order] stays at the end, one gone is dropped. */
+export function arrangeVideos(id: string, order: VideoSummary[]): void {
+  change(id, list => {
+    const named = new Set(order.map(v => v.id));
+    const now = new Set(list.items.map(v => v.id));
+    return [
+      ...order.filter(v => now.has(v.id)),
+      ...list.items.filter(v => !named.has(v.id)),
+    ];
+  });
+}

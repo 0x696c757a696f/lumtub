@@ -20,6 +20,7 @@ import {channelSort, keepChannelSort} from '../app/channel-sorts';
 import {DURATIONS} from '../app/durations';
 import {setSubscribed} from '../app/account';
 import {follow, follows, isFollowing, unfollow} from '../app/follows';
+import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
@@ -48,6 +49,7 @@ import {
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
 import {Feed, PagedList} from './feed';
+import {ChannelGroups, GroupChips, ManageGroups} from './groups';
 import {PostComments, postList} from './posts';
 import {Translatable} from './translatable';
 
@@ -60,8 +62,13 @@ const COMMENTS_PANEL = 440;
 const AVATAR = 72;
 
 /** Follow or Following for [channel], kept on this device. */
-export function FollowButton(props: {channel: ChannelSummary}) {
+export function FollowButton(props: {
+  channel: ChannelSummary;
+  /** Offers the subscription groups of the channel while it is followed. */
+  groups?: boolean;
+}) {
   const status = signal('');
+  const picking = signal(false);
   const toggle = () => {
     if (isFollowing(props.channel.id)) {
       unfollow(props.channel.id);
@@ -81,6 +88,21 @@ export function FollowButton(props: {channel: ChannelSummary}) {
         variant={isFollowing(props.channel.id) ? 'secondary' : 'primary'}
         onPress={toggle}
       />
+      <If when={props.groups && isFollowing(props.channel.id)}>
+        <Button
+          label={tr('Subscription groups')}
+          icon="folder"
+          iconOnly
+          variant="secondary"
+          onPress={() => picking.set(true)}
+        />
+        <If when={picking()}>
+          <ChannelGroups
+            channel={props.channel}
+            onClose={() => picking.set(false)}
+          />
+        </If>
+      </If>
       <If when={status()}>
         <Text
           role="status"
@@ -323,7 +345,7 @@ export function ChannelView(props: {
               {tr('{0} subscribers', known().subscribers)}
             </Text>
           </If>
-          <FollowButton channel={known()} />
+          <FollowButton channel={known()} groups />
         </View>
         <Button
           label={tr('Open in browser')}
@@ -650,6 +672,7 @@ function StripItem(props: {
 /** The followed channels down the left of a wide page or across the top
  * of a narrow one, All first and the full list last (`_ChannelStrip`). */
 function ChannelStrip(props: {
+  channels: ChannelSummary[];
   vertical: boolean;
   itemWidth: number;
   live: Set<string>;
@@ -657,7 +680,7 @@ function ChannelStrip(props: {
 }) {
   const ordered = () => {
     const picked = narrowed();
-    const first = follows().slice(0, SHOWN);
+    const first = props.channels.slice(0, SHOWN);
     return picked && !first.some(c => c.id === picked.id)
       ? [picked, ...first.slice(0, SHOWN - 1)]
       : first;
@@ -705,7 +728,7 @@ function ChannelStrip(props: {
   );
   const showAll = (
     <StripItem
-      label={tr('Show all {0}', follows().length)}
+      label={tr('Show all {0}', props.channels.length)}
       width={props.itemWidth}
       selected={false}
       picture={icon('listMagnifyingGlass')}
@@ -738,22 +761,22 @@ function ChannelStrip(props: {
 
 /** Every followed channel, searched by name: a pick narrows the page to
  * it, the arrow opens its page (`_AllChannels`). */
-function AllChannels(props: {onClose: () => void}) {
+function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
   const query = signal('');
   const matches = () =>
-    follows().filter(c =>
+    props.channels.filter(c =>
       c.name.toLowerCase().includes(query().trim().toLowerCase()),
     );
   return (
     <Modal
       open
       width={520}
-      title={tr('Show all {0}', follows().length)}
+      title={tr('Show all {0}', props.channels.length)}
       onClose={props.onClose}
     >
       <SearchField
         value={query()}
-        placeholder={tr('Search {0} followed channels', follows().length)}
+        placeholder={tr('Search {0} followed channels', props.channels.length)}
         autoFocus
         onChange={v => query.set(v)}
       />
@@ -833,6 +856,15 @@ export function SubscriptionsPage(props: {
   });
   const width = signal(0);
   const listing = signal(false);
+  /** The subscription group shown, or none for every channel. */
+  const groupId = signal<number | undefined>(undefined);
+  const managing = signal(false);
+  const choosing = signal<number | undefined>(undefined);
+  const group = () => groups().find(g => g.id === groupId());
+  const channels = () => {
+    const g = group();
+    return g ? follows().filter(c => g.channels.includes(c.id)) : follows();
+  };
   const wide = () => width() >= WIDE_LAYOUT;
   const live = () =>
     new Set(
@@ -842,17 +874,21 @@ export function SubscriptionsPage(props: {
     );
   const picked = () => {
     const c = narrowed();
-    return c && follows().some(f => f.id === c.id) ? c : null;
+    return c && channels().some(f => f.id === c.id) ? c : null;
   };
   const videos = () => {
     const c = picked();
+    const g = group();
     const chosen = c
       ? feedVideos().filter(v => v.channelId === c.id)
-      : feedVideos();
+      : g
+        ? feedVideos().filter(v => g.channels.includes(v.channelId))
+        : feedVideos();
     return [...chosen.filter(v => v.live), ...chosen.filter(v => !v.live)];
   };
   const strip = (vertical: boolean) => (
     <ChannelStrip
+      channels={channels()}
       vertical={vertical}
       itemWidth={vertical ? railWidth() - 12 : 72}
       live={live()}
@@ -899,6 +935,11 @@ export function SubscriptionsPage(props: {
           />
         </If>
       </View>
+      <GroupChips
+        selected={groupId()}
+        onSelect={id => (groupId.set(id), narrowed.set(null))}
+        onManage={() => managing.set(true)}
+      />
       <If when={!wide()}>{strip(false)}</If>
       <If when={picked()}>
         {c => (
@@ -940,7 +981,23 @@ export function SubscriptionsPage(props: {
   const empty = () => (
     <If
       when={picked()}
-      else={<Notice icon="tray" title={tr('No new videos yet')} />}
+      else={
+        <If
+          when={group()?.channels.length === 0 ? group() : undefined}
+          else={<Notice icon="tray" title={tr('No new videos yet')} />}
+        >
+          {g => (
+            <Notice
+              icon="folderOpen"
+              title={tr('This group has no channels yet')}
+              action={{
+                label: tr('Choose channels'),
+                onPress: () => (choosing.set(g().id), managing.set(true)),
+              }}
+            />
+          )}
+        </If>
+      }
     >
       {c => (
         <Notice
@@ -1023,7 +1080,13 @@ export function SubscriptionsPage(props: {
         </If>
       </If>
       <If when={listing()}>
-        <AllChannels onClose={() => listing.set(false)} />
+        <AllChannels channels={channels()} onClose={() => listing.set(false)} />
+      </If>
+      <If when={managing()}>
+        <ManageGroups
+          first={choosing()}
+          onClose={() => (managing.set(false), choosing.set(undefined))}
+        />
       </If>
     </View>
   );

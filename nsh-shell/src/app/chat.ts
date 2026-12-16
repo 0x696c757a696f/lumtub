@@ -10,8 +10,19 @@ const TAKE_EVERY = 1000;
 /** The most messages of a live chat kept; a replay keeps all it reads. */
 const MAX_LIVE = 5000;
 
+/** A Super Chat pinned until a time, in milliseconds since 1970. */
+export interface Pinned {
+  line: ChatLine;
+  until: number;
+}
+
+/** Most pinned Super Chats kept. */
+const MAX_PINNED = 50;
+
 export interface ChatFeed {
   messages: Signal<ChatLine[]>;
+  /** A live chat's Super Chats still pinned over it, newest first. */
+  ticker: Signal<Pinned[]>;
   /** The newest batch, for 弹幕; `serial` changes with each. */
   fresh: Signal<{serial: number; lines: ChatLine[]}>;
   replay: Signal<boolean>;
@@ -31,6 +42,7 @@ export interface ChatFeed {
 export function followChat(id: () => string | undefined): ChatFeed {
   const feed: ChatFeed = {
     messages: signal<ChatLine[]>([]),
+    ticker: signal<Pinned[]>([]),
     fresh: signal({serial: 0, lines: [] as ChatLine[]}),
     replay: signal(false),
     views: signal(false),
@@ -48,6 +60,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
     tries();
     untracked(() => {
       feed.messages.set([]);
+      feed.ticker.set([]);
       feed.error.set(null);
       feed.none.set(false);
       feed.loading.set(Boolean(video));
@@ -83,6 +96,17 @@ export function followChat(id: () => string | undefined): ChatFeed {
         ...feed.messages().filter(kept),
         ...update.messages.filter(kept),
       ];
+      if (!update.replay) {
+        const now = Date.now();
+        const pinned: Pinned[] = [
+          ...update.messages
+            .filter(m => kept(m) && m.tickerSeconds != null)
+            .reverse()
+            .map(line => ({line, until: now + line.tickerSeconds! * 1000})),
+          ...feed.ticker().filter(p => p.until > now && kept(p.line)),
+        ];
+        feed.ticker.set(pinned.slice(0, MAX_PINNED));
+      }
       feed.messages.set(update.replay ? all : all.slice(-MAX_LIVE));
       if (update.messages.length > 0)
         feed.fresh.set({

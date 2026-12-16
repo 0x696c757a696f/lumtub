@@ -3,6 +3,7 @@
 // once, at most MAX_FOLLOWS.
 import {signal, Storage} from 'nsh';
 import type {ChannelSummary} from 'lumtub-native';
+import {leaveGroups} from './groups';
 
 /** The most channels kept; the Subscriptions feed reads this many. */
 export const MAX_FOLLOWS = 500;
@@ -43,6 +44,7 @@ export function follow(channel: ChannelSummary): void {
 
 export function unfollow(id: string): void {
   follows.set(follows().filter(c => c.id !== id));
+  leaveGroups([id]);
   write();
 }
 
@@ -68,6 +70,7 @@ export function unfollowAll(ids: string[]): number {
   const gone = new Set(ids);
   const before = follows().length;
   follows.set(follows().filter(c => !gone.has(c.id)));
+  leaveGroups(ids);
   write();
   return before - follows().length;
 }

@@ -67,6 +67,7 @@ mod mpris;
 #[cfg(any(windows, target_os = "linux"))]
 mod mpv;
 mod network;
+mod notes;
 mod playback;
 #[cfg(any(windows, target_os = "linux"))]
 mod player;
@@ -79,6 +80,7 @@ mod power;
 mod proxy;
 mod recording;
 mod relay;
+mod reminder;
 #[cfg(any(windows, target_os = "linux"))]
 mod rendering;
 mod screenshots;
@@ -167,8 +169,10 @@ pub use crate::learning_video::{
 };
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
+pub use crate::notes::{Notes, VideoNote};
 pub use crate::playback::Playback;
 pub use crate::relay::{RelayList, RelayServer, Relays};
+pub use crate::reminder::Reminder;
 pub use crate::screenshots::Screenshots;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
@@ -200,6 +204,7 @@ fn native(registry: &mut Registry) {
         .module::<Languages>()
         .module::<Network>()
         .module::<Relays>()
+        .module::<Reminder>()
         .module::<Diagnostics>()
         .module::<Downloads>()
         .module::<DownloadFormats>()
@@ -229,6 +234,7 @@ fn native(registry: &mut Registry) {
         .module::<SubtitleList>()
         .module::<Speech>()
         .module::<Summary>()
+        .module::<Notes>()
         .module::<Shortcuts>()
         .module::<Learning>()
         .module::<LearningBuy>()

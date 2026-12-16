@@ -1103,6 +1103,24 @@ impl Account {
         .await
     }
 
+    /// Puts the account's playlist [playlist] on YouTube in the order of
+    /// [videos], moving only the ones out of place; how many moved. Needs
+    /// the browser sign-in.
+    pub async fn push_playlist_order(playlist: String, videos: Vec<String>) -> Result<f64, String> {
+        if !state().via_web() {
+            return Err(message(
+                "Changing the order on YouTube needs the browser (cookies) sign-in",
+                &[],
+            ));
+        }
+        on_core(async move {
+            web::reorder_playlist(&playlist, &videos)
+                .await
+                .map(|moved| moved as f64)
+        })
+        .await
+    }
+
     /// Subscribes to [channel] on YouTube, or unsubscribes when not [on].
     pub async fn subscribe(channel: String, on: bool) -> Result<(), String> {
         on_core(async move {

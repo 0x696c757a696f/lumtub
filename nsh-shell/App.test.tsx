@@ -3,6 +3,7 @@
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
 import {expect, open, test} from 'nsh/test';
 import {
+  Church,
   Learning,
   LearningLog,
   LearningSync,
@@ -2057,4 +2058,22 @@ test('the support reminder switch is kept', async () => {
   expect(Reminder.enabled()).toBe(false);
   await app.press('role:switch[Support reminder]');
   expect(Reminder.enabled()).toBe(true);
+});
+
+test("a Catholic title translated into Chinese takes the Church's wording", () => {
+  expect(Church.rite('Santa Messa presieduta da Papa Leone XIV')).toBe('latin');
+  expect(Church.rite('Byzantine Catholic Vespers')).toBe('byzantine');
+  expect(Church.rite('Greek Orthodox Vespers')).toBe('');
+  expect(Church.name('Fr. Mike Schmitz')).toBe('latin');
+  const wording = (title: string, target: string) =>
+    Church.title('西门彼得对约翰说：上帝来了', target, title, '', '', 'v1');
+  expect(wording('Santa Messa di oggi', 'zh-CN')).toBe(
+    '西满伯多禄对若望说：天主来了',
+  );
+  expect(wording('Santa Messa di oggi', 'en')).toBe(
+    '西门彼得对约翰说：上帝来了',
+  );
+  expect(wording('How to cook pasta', 'zh-CN')).toBe(
+    '西门彼得对约翰说：上帝来了',
+  );
 });

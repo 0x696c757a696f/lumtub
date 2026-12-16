@@ -28,6 +28,7 @@ use lumtub_core::{caption_sync, http, subtitles as core_cues, vault};
 use tokio::sync::OnceCell;
 use tokio::task::JoinSet;
 
+use crate::church;
 use crate::mpv::Mpv;
 use crate::player::place_second;
 use crate::search::USER_AGENT;
@@ -680,6 +681,7 @@ async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Result
             let text = youtube_translation(url, &original)
                 .await
                 .map_err(|_| e.message)?;
+            let text = church::apply(&text, &source.target, church::playing(), "");
             save(&file, &text)?;
             return Ok(path);
         }

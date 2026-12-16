@@ -80,6 +80,10 @@ pub(crate) enum Mode {
 }
 
 impl Mode {
+    pub(crate) fn is_live(self) -> bool {
+        matches!(self, Mode::LiveViewers | Mode::LiveLatest)
+    }
+
     pub(crate) fn named(name: &str) -> Option<Mode> {
         Some(match name {
             "popular" => Mode::Popular,
@@ -391,13 +395,23 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
 /// (the core's parser walks it once with its own limits); keeps at most
 /// [MAX_ROWS] rows, each id once; counts are written for `language`.
 pub(crate) fn page(answer: &Value, language: &str) -> SearchPage {
+    page_where(answer, language, |_, _| true)
+}
+
+/// [page] keeping only the rows `keep` takes, given each result's entry
+/// (which has the description the rows leave out) and its row.
+pub(crate) fn page_where(
+    answer: &Value,
+    language: &str,
+    keep: impl Fn(&Value, &VideoSummary) -> bool,
+) -> SearchPage {
     let read = listing::page(answer);
     let mut videos: Vec<VideoSummary> = Vec::new();
     for entry in &read.entries {
         if videos.len() >= MAX_ROWS {
             break;
         }
-        let Some(video) = summary(entry, language) else {
+        let Some(video) = summary(entry, language).filter(|v| keep(entry, v)) else {
             continue;
         };
         if videos.iter().all(|v| v.id != video.id) {

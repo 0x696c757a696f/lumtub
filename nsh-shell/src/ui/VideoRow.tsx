@@ -30,7 +30,10 @@ export function VideoRow(props: {
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
 }) {
-  const translation = translatedTitle(() => titleFor(props.video));
+  const translation = translatedTitle(
+    () => titleFor(props.video),
+    () => props.video,
+  );
   const why = () => readReason(props.reason);
   const status = () => (props.video.live ? tr('Live now') : '');
   const details = () =>

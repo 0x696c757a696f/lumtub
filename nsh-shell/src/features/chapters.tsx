@@ -1,6 +1,6 @@
 import {signal, Text, View} from 'nsh';
 import {Select} from 'nsh/base';
-import {type Chapter, Translate} from 'lumtub-native';
+import {type Chapter, Church, Translate} from 'lumtub-native';
 import {clock} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {bilingualTranslation, chineseAsOne} from '../app/preferences';
@@ -60,6 +60,7 @@ async function translateChapters(
       [target],
       chineseAsOne(),
       false,
+      Church.playing(),
     );
     const lines = done ? done.split('\n') : titles;
     translated.set({

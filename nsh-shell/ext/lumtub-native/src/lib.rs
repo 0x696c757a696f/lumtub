@@ -21,6 +21,7 @@ mod cast_subtitles;
 mod channel;
 mod channel_order;
 mod chat;
+mod church;
 mod comments;
 mod components;
 mod danmaku;
@@ -30,6 +31,7 @@ mod download_choice;
 mod download_extras;
 mod downloads;
 mod extras;
+mod faith;
 mod filters;
 mod fonts;
 mod formats;
@@ -138,6 +140,7 @@ pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockList
 pub use crate::cast::{Cast, CastDevice, CastFound, CastSession};
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::chat::{Chat, ChatLine, ChatUpdate};
+pub use crate::church::Church;
 pub use crate::comments::{CommentPage, CommentRow};
 pub use crate::components::{ComponentStatus, Components};
 pub use crate::details::WatchDetails;
@@ -230,6 +233,7 @@ fn native(registry: &mut Registry) {
         .module::<Cast>()
         .module::<Translate>()
         .module::<Titles>()
+        .module::<Church>()
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()

@@ -17,6 +17,7 @@ use crate::channel::{self, ChannelPage};
 use crate::channel_order;
 use crate::comments::{self, CommentPage};
 use crate::details::{self, WatchDetails};
+use crate::faith;
 use crate::home;
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
@@ -44,6 +45,12 @@ const MAX_MIX: usize = 6;
 /// channel search answers first with only the featured video, a filtered
 /// tab can have no match on a page.
 const MAX_EMPTY_PAGES: usize = 5;
+
+/// With a faith zone's tradition, pages are read until this many videos
+/// show, so a strict filter still leaves something to scroll
+/// (`ExploreController`'s `fill`), at most [FAITH_PAGES] pages.
+const FAITH_FILL: usize = 8;
+const FAITH_PAGES: usize = 25;
 
 /// The most videos of one channel in the mixed "All".
 const MIX_PER_CHANNEL: usize = 2;
@@ -387,12 +394,17 @@ impl YouTube {
     /// the page after `continuation`, counts written for `language`.
     /// Several queries are the mixed "All": their first pages in turn, at
     /// most [MIX_PER_CHANNEL] videos of one channel, with no next page.
+    /// A faith zone's `tradition` (`catholic`, `zen`; empty for none) keeps
+    /// the videos that say it at least as much as any other, a page read
+    /// after another until [FAITH_FILL] show. Live streams, seldom titled
+    /// by their church, drop only those naming another tradition.
     pub async fn explore(
         queries: Vec<String>,
         mode: String,
         period: String,
         continuation: Option<String>,
         language: String,
+        tradition: String,
     ) -> Result<SearchPage, String> {
         let Some(mode) = search::Mode::named(&mode) else {
             return Err(message("Nothing found", &[]));
@@ -404,13 +416,41 @@ impl YouTube {
             .map(|q| q.trim().chars().take(MAX_QUERY).collect())
             .collect();
         let params = search::Filters::of(mode, search::period_code(&period)).params();
+        let tradition = faith::find(&tradition).filter(|_| queries.len() == 1);
+        let strict = tradition.is_some_and(faith::is_strict) && !mode.is_live();
         on_core(async move {
             if let [query] = queries.as_slice() {
-                let body = search::request_with(query, continuation.as_deref(), params.as_deref());
-                let answer = innertube("search", &web_headers(), &body).await?;
-                let mut page = search::filtered(search::page(&answer, &language));
-                page.videos = portrait::without_portraits(page.videos).await;
-                return Ok(page);
+                let mut continuation = continuation;
+                let mut shown: Vec<VideoSummary> = Vec::new();
+                for _ in 0..FAITH_PAGES {
+                    let body =
+                        search::request_with(query, continuation.as_deref(), params.as_deref());
+                    let answer = innertube("search", &web_headers(), &body).await?;
+                    let mut page =
+                        search::filtered(search::page_where(&answer, &language, |e, v| {
+                            tradition.is_none_or(|t| {
+                                let description = e.get("description").and_then(Value::as_str);
+                                faith::admits(
+                                    t,
+                                    &v.title,
+                                    &v.channel,
+                                    description.unwrap_or(""),
+                                    strict,
+                                )
+                            })
+                        }));
+                    page.videos = portrait::without_portraits(page.videos).await;
+                    continuation = page.continuation;
+                    page.videos.retain(|n| shown.iter().all(|v| v.id != n.id));
+                    shown.append(&mut page.videos);
+                    if tradition.is_none() || shown.len() >= FAITH_FILL || continuation.is_none() {
+                        break;
+                    }
+                }
+                return Ok(SearchPage {
+                    videos: shown,
+                    continuation,
+                });
             }
             let mut per_channel: HashMap<String, usize> = HashMap::new();
             let mut videos = search::interleave(search_all(queries, params, &language).await?);

@@ -1,6 +1,11 @@
 import {cleanup, Image, keymap, List, openUrl, Scroll, Text, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
-import type {ChannelSummary, PostSummary, VideoSummary} from 'lumtub-native';
+import {
+  Church,
+  type ChannelSummary,
+  type PostSummary,
+  type VideoSummary,
+} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {Avatar, Button, Icon, VideoRow, space, type} from '../ui';
 import {Comments} from './comments';
@@ -59,6 +64,9 @@ function PostCard(props: {
       <If when={props.post.text}>
         <Translatable
           text={props.post.text}
+          rite={() =>
+            Church.channel(props.channel.id, props.channel.name, [], [])
+          }
           render={(text, look) => (
             <Text
               class={`${look || 'text-foreground'} select-text`}

@@ -19,6 +19,7 @@ import {
 import {Select, Slider} from 'nsh/base';
 import {currentWindow} from 'nsh/desktop';
 import {
+  Church,
   Extras,
   Languages,
   Screenshots,
@@ -318,6 +319,18 @@ export function WatchPage(props: {
     () => `${id()} ${language()}`,
     async () => (id() ? YouTube.details(id(), language()) : undefined),
   );
+  // The video playing is Catholic or not, for the wording of what is
+  // translated of it (`playingRite`).
+  effect(() => {
+    const video = 'video' in props.target ? props.target.video : undefined;
+    Church.watching(
+      id(),
+      video?.title ?? '',
+      video?.channel ?? '',
+      video?.channelId ?? '',
+      details.loading() ? '' : (details()?.description ?? ''),
+    );
+  });
   // The live chat or chat replay, beside the video and as 弹幕.
   const chat = followChat(() => (details()?.chat ? id() : undefined));
   const width = signal(0);

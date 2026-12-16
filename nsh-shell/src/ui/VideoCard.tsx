@@ -77,7 +77,10 @@ export function VideoCard(props: {
    * from a menu over the picture's corner. */
   onFelt?: (tooHard: boolean) => void;
 }) {
-  const translation = translatedTitle(() => titleFor(props.video));
+  const translation = translatedTitle(
+    () => titleFor(props.video),
+    () => props.video,
+  );
   const why = () => readReason(props.reason);
   const playlist = () => isPlaylist(props.video);
   const meta = () =>

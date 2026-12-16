@@ -11,6 +11,7 @@ import {
 } from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import {
+  Church,
   YouTube,
   type ChannelSummary,
   type PostSummary,
@@ -296,6 +297,19 @@ export function ChannelView(props: {
     sort.set(s);
     keepChannelSort(id, s, LATEST);
   };
+  /** The channel's rite from the videos loaded (`channelRite`). */
+  const channelRite = (loaded: unknown[]) => {
+    const videos = loaded.filter(
+      (item): item is VideoSummary =>
+        typeof item === 'object' && item !== null && 'title' in item,
+    );
+    return Church.channel(
+      id,
+      known().name,
+      videos.map(v => v.id),
+      videos.map(v => v.title),
+    );
+  };
   const header = (shown: () => unknown[], loading: () => boolean) => (
     <View
       style={{paddingTop: space.lg, paddingBottom: space.md, gap: space.md}}
@@ -322,6 +336,7 @@ export function ChannelView(props: {
           >
             <Translatable
               text={known().name}
+              rite={() => channelRite(shown())}
               render={(text, look) => (
                 <Text
                   role="header"

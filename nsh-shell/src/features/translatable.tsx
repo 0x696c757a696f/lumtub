@@ -11,7 +11,7 @@ import {
   untracked,
   View,
 } from 'nsh';
-import {Translate} from 'lumtub-native';
+import {Church, Translate} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {
   bilingualTranslation,
@@ -46,6 +46,9 @@ export function Translatable(props: {
   /** Draws a text: the original or the translation, with [look] added to
    * its class (the translation's muted or underlined look). */
   render: (text: string, look: string) => JSX.Element;
+  /** The Church's rite the text belongs to, as `Church` gives it, when
+   * known; else the text's own words say. */
+  rite?: () => string;
 }) {
   const translation = signal<string | undefined>(undefined);
   const into = signal('');
@@ -83,6 +86,7 @@ export function Translatable(props: {
         kept,
         quiet && chineseAsOne(),
         skipSameLanguage(),
+        props.rite?.() || Church.rite(text),
       );
       if (asked !== round) return;
       loading.set(false);
@@ -257,7 +261,7 @@ export function ChatTranslation(props: {
     ].join('|');
     let job = chatMade.get(key);
     if (!job) {
-      job = Translate.translateForeign(text, target, kept, one, true).catch(
+      job = Translate.translateForeign(text, target, kept, one, true, '').catch(
         () => '',
       );
       chatMade.set(key, job);

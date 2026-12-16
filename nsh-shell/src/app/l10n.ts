@@ -6,7 +6,7 @@
 // each one's own name, come from the Rust side (`Languages`).
 import {locale, signal, Storage} from 'nsh';
 import {setLocale} from 'nsh/i18n';
-import {Languages, type LanguageName} from 'lumtub-native';
+import {Church, Languages, type LanguageName} from 'lumtub-native';
 import {keysFile, translationFiles} from './l10n-files';
 
 const STORAGE_KEY = 'language';
@@ -75,6 +75,7 @@ export async function useLanguage(choice: string, keep = true): Promise<void> {
   languageChoice.set(choice);
   language.set(tag);
   setLocale(tag);
+  Church.locale(tag, locale());
   if (keep) await Storage.setItem(STORAGE_KEY, choice);
 }
 

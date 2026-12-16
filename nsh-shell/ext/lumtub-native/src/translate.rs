@@ -11,6 +11,7 @@ use std::time::Duration;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use crate::church::{self, Rite};
 use crate::speech_service::{Kind, Recognizer};
 use crate::translate_ai::is_local_url;
 use crate::translate_ai::{AI_PRESETS, TONES, prompt_presets};
@@ -129,6 +130,9 @@ pub(crate) struct Job {
     scope: String,
     target: String,
     from: Option<String>,
+    /// The rite of the video playing, whose subtitle lines are worded as
+    /// the Church words them.
+    rite: Option<Rite>,
 }
 
 impl Job {
@@ -140,6 +144,7 @@ impl Job {
             scope: config.cache_scope(),
             target: lang::target_of(target).to_owned(),
             from: lang::source_language_of(from),
+            rite: church::playing(),
         }
     }
 
@@ -160,7 +165,15 @@ impl Job {
         texts: &[String],
         before: &[String],
     ) -> Done<Vec<String>> {
-        patiently(|| translate_lines_of(self, texts, before.to_vec())).await
+        let lines = patiently(|| translate_lines_of(self, texts, before.to_vec())).await?;
+        Ok(lines
+            .iter()
+            .enumerate()
+            .map(|(i, line)| {
+                let original = texts.get(i).map_or("", String::as_str);
+                church::apply(line, &self.target, self.rite, original)
+            })
+            .collect())
     }
 
     /// `text` through `chain`, from the cache when it was translated before.
@@ -622,13 +635,16 @@ impl Translate {
     /// `text` translated into `target` for a 翻译 button, leaving alone the
     /// lines in one of the `kept` languages (and lines without words); an
     /// empty answer when the text is in one already: the service gave it
-    /// back as it was, or `skip_same` finds it is.
+    /// back as it was, or `skip_same` finds it is. A Chinese translation
+    /// is in the Catholic Church's wording when `rite` (`latin` or
+    /// `byzantine`) is set.
     pub async fn translate_foreign(
         text: String,
         target: String,
         kept: Vec<String>,
         chinese_as_one: bool,
         skip_same: bool,
+        rite: String,
     ) -> Result<String, String> {
         on_core(async move {
             let reads = |line: &str| kept.iter().any(|k| lang::reads_as(line, k, chinese_as_one));
@@ -648,7 +664,7 @@ impl Translate {
             Ok(if flat(&translated) == flat(&text) {
                 String::new()
             } else {
-                translated
+                church::apply(&translated, &target, church::parse(&rite), &text)
             })
         })
         .await

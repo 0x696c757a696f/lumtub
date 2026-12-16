@@ -2,7 +2,7 @@
 // screen is handed to the Rust queue, which asks for it once it stays and
 // says when its translation came; only that title's views change.
 import {cleanup, effect, type Signal, signal} from 'nsh';
-import {Titles} from 'lumtub-native';
+import {Church, Titles, type VideoSummary} from 'lumtub-native';
 import {
   chineseAsOne,
   neverTranslate,
@@ -54,9 +54,13 @@ export function followTitleSettings(): void {
   });
 }
 
-/** The translation of [text] to show while it is on screen; empty while
- * there is none. Call while a view is made. */
-export function translatedTitle(text: () => string): () => string {
+/** The translation of [text] to show while it is on screen, in the Church's
+ * wording when [video] (the one it titles) is Catholic; empty while there
+ * is none. Call while a view is made. */
+export function translatedTitle(
+  text: () => string,
+  video?: () => VideoSummary,
+): () => string {
   const value = signal('');
   effect(() => {
     const title = text();
@@ -69,7 +73,22 @@ export function translatedTitle(text: () => string): () => string {
     const held = entry;
     Titles.listen(title);
     follow();
-    effect(() => value.set(held.translation()));
+    effect(() => {
+      const translation = held.translation();
+      const of = video?.();
+      value.set(
+        translation && of
+          ? Church.title(
+              translation,
+              immersiveTarget(),
+              title,
+              of.channel,
+              of.channelId,
+              of.id,
+            )
+          : translation,
+      );
+    });
     cleanup(() => {
       Titles.unlisten(title);
       if (--held.views === 0) shown.delete(title);

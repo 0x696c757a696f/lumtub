@@ -9,7 +9,12 @@ import {
   View,
 } from 'nsh';
 import {Button as BaseButton, Input} from 'nsh/base';
-import {YouTube, type CommentPage, type CommentRow} from 'lumtub-native';
+import {
+  Church,
+  YouTube,
+  type CommentPage,
+  type CommentRow,
+} from 'lumtub-native';
 import {account, postComment} from '../app/account';
 import {language, tr, trMessage} from '../app/l10n';
 import {Button, Spinner, space, type} from '../ui';
@@ -310,6 +315,7 @@ function CommentView(props: {
         </View>
         <Translatable
           text={props.comment.text}
+          rite={() => (props.post ? '' : Church.playing())}
           render={(text, look) => (
             <Text
               class={`${look || 'text-foreground'} select-text`}

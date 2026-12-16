@@ -570,6 +570,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       ? mixQueries(section())
       : [inner()?.query ?? sub()?.query ?? zone().query];
   };
+  /** The faith tradition the zone shown keeps to: the narrowest
+   * sub-category's that names one (`exploreTraditionNow`); none for the
+   * mixed All. */
+  const tradition = () =>
+    zone().mix
+      ? ''
+      : (inner()?.tradition ?? sub()?.tradition ?? zone().tradition ?? '');
   const what = () =>
     [zone(), sub(), inner()].flatMap(z => (z ? [nameOf(z)] : [])).join(' · ');
 
@@ -779,9 +786,16 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       }
     >
       <Feed
-        key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${language()}`}
+        key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${language()}:${tradition()}`}
         first={() =>
-          YouTube.explore(queries(), mode(), period(), null, language())
+          YouTube.explore(
+            queries(),
+            mode(),
+            period(),
+            null,
+            language(),
+            tradition(),
+          )
         }
         next={(page, continuation) =>
           continuation && page < MAX_PAGES
@@ -791,6 +805,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
                 period(),
                 continuation,
                 language(),
+                tradition(),
               )
             : null
         }

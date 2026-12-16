@@ -1,5 +1,6 @@
 import {Image, type JSX, List, resource, Scroll, signal, Text, View} from 'nsh';
 import {
+  Church,
   Extras,
   type Playable,
   type VideoSummary,
@@ -93,6 +94,7 @@ export function VideoDetails(props: {
     <View style={{padding: space.lg, gap: space.sm}}>
       <Translatable
         text={title()}
+        rite={() => Church.playing()}
         render={(text, look) => (
           <Text
             class={`${look || 'text-foreground'} font-display select-text`}
@@ -317,6 +319,7 @@ export function VideoDetails(props: {
           <If when={description()}>
             <Translatable
               text={description()}
+              rite={() => Church.playing()}
               render={(text, look) => (
                 <Text
                   class={`${look || 'text-foreground'} select-text`}

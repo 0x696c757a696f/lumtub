@@ -93,6 +93,91 @@ so the 82 translations in assets/l10n apply unchanged; only the file of the
 language shown is read. A message from the Rust side is its English text
 and its arguments (`trMessage`).
 
+## Cargo
+
+Every Cargo build of the shell, in CI and in local checks, runs the Cargo
+fork [huacnlee/cargo](https://github.com/huacnlee/cargo). The shell builds
+the same NSH crates in three workspaces (the `nsh` CLI in `.nsh-src`, the
+app's generated workspace in `.nsh/rust`, `ext/lumtub-native` for its
+tests) and for several targets; the fork keeps intermediate files in one
+directory, `~/.cargo/targets`, builds registry and git dependencies once
+for all of them (`~/.cargo/targets/shared-deps`, also used by `cargo
+check` and clippy), keys the workspace's own crates by their content, and
+removes what goes unused, within set sizes.
+
+**Installed as its author ships it.** `ci/cargo-fork.sh` runs the fork's
+own installer (`install.sh`, on Windows `install.ps1`) for its newest
+release, found from the repository's tags: it replaces
+`$CARGO_HOME/bin/cargo`, keeps rustup's cargo beside it as
+`cargo.rustup`, and checks the archive against the release's own
+`SHA256SUMS`. No version is pinned here, and the fork's daily self-update
+stays on (it skips itself where `CI` is set, so every CI run installs the
+newest release anyway). `rust-toolchain.toml` still decides the compiler:
+the fork asks rustup for the directory's toolchain as rustup's proxy does.
+
+**What the script sets** (in GitHub Actions through `GITHUB_ENV`;
+elsewhere it prints the exports):
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `CARGO_DEV_CRANELIFT` | `0` | LLVM on every toolchain; Cranelift only ever applied to nightly dev builds |
+| `CARGO_BUILD_GC_FREQUENCY` | `always` | `~/.cargo/targets` is collected after each build, before a cache saves it |
+| `CARGO_BUILD_GC_MAX_SIZE` | `auto` | a project's own builds: twice its largest build of the day, so one run's builds all stay |
+| `CARGO_BUILD_GC_SHARED_MAX_SIZE` | `10 GiB` | the shared dependencies, within a runner's disk and the repository's cache |
+| `CARGO_BUILD_GC_PROJECTS_MAX_SIZE` | `10 GiB` | other projects together |
+| `CARGO_INCREMENTAL` | `0`, in CI only | no edit follows a CI build; incremental caches would double what is cached |
+
+A value already set wins. Units no build used for a day go (the fork's
+`max-unused`), so a restored cache sheds what older commits built; the
+fork also frees the least recently built projects while the disk has less
+than 5% free.
+
+**Target directories.** The fork ignores `--target-dir`,
+`CARGO_TARGET_DIR`, `build.target-dir` and `build.build-dir` (with a
+warning): what a build makes (executables, `cdylib`s, `staticlib`s) is in
+the workspace's own `target`, its intermediate files in
+`~/.cargo/targets/<name>-<hash>`. So:
+
+- The `nsh` CLI is still `.nsh-src/target/release/nsh`, and the hosts and
+  runners it builds from its checkout are in `.nsh-src/target`, as before.
+- nsh builds the app's workspace with `CARGO_TARGET_DIR=<app>/target` and
+  took the binary from there; with the fork it is in `.nsh/rust/target`,
+  and a binary an earlier Cargo left in `target/` would have been taken
+  for the new one. `ci/nsh-cargo-target-dir.patch` (applied by
+  `fetch-nsh.sh`, on Windows too) has nsh ask `cargo metadata`, given the
+  same `CARGO_TARGET_DIR`, where the build goes. `nsh-shell/target` is no
+  longer written to.
+- CI caches `~/.cargo/targets` (the Rust tests' job through rust-cache,
+  the Android build) in place of the target directories.
+
+**Release builds** compile with LLVM, as before, for every target the
+jobs build (Windows msvc, Linux, Android through the NDK, iOS, macOS). The
+fork's defaults that remain: line tables only for the workspace's crates
+and no debug info for dependencies in dev builds, dependencies shared
+across workspaces, and workspace crates built with
+`-Zremap-cwd-prefix=.` (through `RUSTC_BOOTSTRAP=1`, with no
+`#![feature]` allowed), so paths in panics and debug info are relative to
+the workspace.
+
+**Local checks** run with the fork too:
+
+```sh
+cd nsh-shell
+eval "$(ci/cargo-fork.sh)"   # installs or updates the fork as ~/.cargo/bin/cargo
+export PATH="$PWD/.nsh-src/target/release:$PATH"
+nsh check
+nsh test App.test.tsx
+(cd ext/lumtub-native && cargo fmt --check && cargo clippy --locked --all-targets && cargo test --locked)
+```
+
+The app's debug test build takes about 6 GB in its project's directory
+of `~/.cargo/targets` without incremental caches (13 GB with them), and
+the shared dependencies of the CLI, the app and `ext/lumtub-native`
+another 6 GB: on a small disk,
+`export CARGO_INCREMENTAL=0` first, and delete the target directories an
+earlier Cargo filled (`nsh-shell/target`, `ext/lumtub-native/target`):
+the fork does not use them.
+
 ## Code style
 
 TypeScript and TSX follow the Google TypeScript Style Guide

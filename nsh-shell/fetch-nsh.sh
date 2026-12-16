@@ -23,6 +23,8 @@ if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$comm
   # -f: drops the patch below applied to the commit before.
   git -C "$src" checkout -q -f --detach FETCH_HEAD
 fi
+# A checkout from before may hold an older version of a patch: start clean.
+git -C "$src" checkout -q -f HEAD -- .
 # NSH writes the Android activity's manifest itself and has no setting for
 # picture in picture, which Android allows only to an activity that says
 # so (ci/nsh-picture-in-picture.patch), nor for a TV's launcher: its
@@ -33,13 +35,16 @@ fi
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
   *)
-    # A cached checkout may hold an older version of a patch: start clean.
-    git -C "$src" checkout -q -f HEAD -- .
     for patch in "$here/ci/nsh-picture-in-picture.patch" "$here/ci/nsh-tv.patch"; do
       git -C "$src" apply "$patch"
     done
     ;;
 esac
+# The app's binaries are taken from where Cargo reports it built them, not
+# from CARGO_TARGET_DIR, which the Cargo fork the shell builds with ignores
+# (ci/nsh-cargo-target-dir.patch; DESIGN.md "Cargo"). Applied everywhere:
+# --ignore-whitespace lets it match Windows' CRLF line ends.
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-cargo-target-dir.patch"
 mkdir -p "$here/fonts"
 cp "$here"/../assets/fonts/*.ttf "$here"/../assets/fonts/phosphor/*.ttf "$here"/../skins/fonts/*.ttf "$here/fonts/"
 # The Chinese face is not shipped: the system's own draws Chinese (Microsoft

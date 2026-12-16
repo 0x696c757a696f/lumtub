@@ -1,0 +1,68 @@
+diff --git a/crates/nsh-cli/src/rust_app.rs b/crates/nsh-cli/src/rust_app.rs
+index 3def997..4eaca0b 100644
+--- a/crates/nsh-cli/src/rust_app.rs
++++ b/crates/nsh-cli/src/rust_app.rs
+@@ -5681,8 +5681,9 @@ opt-level = \"s\"
+         // Windows does not let Cargo replace an executable that runs: the
+         // development host this session started, which `nsh run` builds
+         // anew while it runs. It is moved aside first ([`move_aside`]).
++        let target = built_target_dir(workspace, &self.target_dir()?);
+         let aside: Vec<(PathBuf, PathBuf)> = if cfg!(windows) {
+-            [self.target_dir()?, workspace.join("target")]
++            [target.clone(), workspace.join("target")]
+                 .into_iter()
+                 .map(place)
+                 .filter_map(|exe| move_aside(&exe).map(|old| (exe, old)))
+@@ -5716,7 +5717,7 @@ opt-level = \"s\"
+         if let Some(message) = linked_twice(workspace, triple) {
+             bail!("{message}");
+         }
+-        let path = place(self.target_dir()?);
++        let path = place(target);
+         // A cargo that keeps its own target directory (a wrapper ignoring
+         // CARGO_TARGET_DIR) built it elsewhere: Cargo says where, or it is
+         // the generated workspace's own `target` (a cargo that always uses
+@@ -6680,6 +6681,43 @@ pub(crate) fn cargo_target_directory(workspace: &Path) -> Option<PathBuf> {
+     json.get("target_directory")?.as_str().map(PathBuf::from)
+ }
+ 
++/// Where Cargo, told `CARGO_TARGET_DIR=target`, puts what it builds of the
++/// workspace at `workspace`, as `cargo metadata` reports it: `target` for
++/// Cargo, the workspace's own `target` for a Cargo that keeps its target
++/// directory whatever it is told (huacnlee/cargo). Without this, a binary
++/// an earlier Cargo left in `target` would be taken for the new build.
++/// Asked once per workspace; `target` when Cargo cannot say.
++fn built_target_dir(workspace: &Path, target: &Path) -> PathBuf {
++    static ASKED: std::sync::Mutex<Vec<(PathBuf, PathBuf, PathBuf)>> =
++        std::sync::Mutex::new(Vec::new());
++    let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
++    if let Some((_, _, built)) = asked
++        .iter()
++        .find(|(w, t, _)| w.as_path() == workspace && t.as_path() == target)
++    {
++        return built.clone();
++    }
++    let reported = Command::new(cargo())
++        .args([
++            "metadata",
++            "--format-version",
++            "1",
++            "--no-deps",
++            "--manifest-path",
++        ])
++        .arg(workspace.join("Cargo.toml"))
++        .current_dir(workspace)
++        .env("CARGO_TARGET_DIR", target)
++        .output()
++        .ok()
++        .filter(|out| out.status.success())
++        .and_then(|out| serde_json::from_slice::<serde_json::Value>(&out.stdout).ok())
++        .and_then(|json| Some(PathBuf::from(json.get("target_directory")?.as_str()?)));
++    let built = reported.unwrap_or_else(|| target.to_owned());
++    asked.push((workspace.to_owned(), target.to_owned(), built.clone()));
++    built
++}
++
+ /// The `cargo` to run: Cargo's own when it runs `nsh`, else the one on
+ /// `PATH`.
+ pub(crate) fn cargo() -> std::ffi::OsString {

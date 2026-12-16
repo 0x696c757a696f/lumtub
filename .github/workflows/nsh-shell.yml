@@ -40,12 +40,20 @@ jobs:
         with:
           persist-credentials: false
 
+      # The Cargo fork, newest release, as ~/.cargo/bin/cargo (nsh-shell/DESIGN.md
+      # "Cargo"); every cargo below, nsh's included, is this one.
+      - name: Cargo fork
+        run: nsh-shell/ci/cargo-fork.sh
+
       - name: NSH source
         run: nsh-shell/fetch-nsh.sh
 
+      # The fork builds in ~/.cargo/targets, not in the crate's target.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: nsh-shell/ext/lumtub-native -> target
+          cache-targets: false
+          cache-directories: ~/.cargo/targets
 
       # lumtub-native links NSH's GTK 4 backend on Linux (its player).
       - name: GTK 4
@@ -85,6 +93,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # The Cargo fork, newest release, as ~/.cargo/bin/cargo (nsh-shell/DESIGN.md
+      # "Cargo"); every cargo below, nsh's included, is this one.
+      - name: Cargo fork
+        run: nsh-shell/ci/cargo-fork.sh
+
       - name: NSH source
         run: nsh-shell/fetch-nsh.sh
 
@@ -95,7 +108,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: GTK 4 and a virtual screen
         run: |
@@ -113,7 +126,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -160,6 +173,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # The Cargo fork, newest release, as ~/.cargo/bin/cargo (nsh-shell/DESIGN.md
+      # "Cargo"); every cargo below, nsh's included, is this one.
+      - name: Cargo fork
+        shell: bash
+        run: nsh-shell/ci/cargo-fork.sh
+
       - name: NSH source
         shell: bash
         run: nsh-shell/fetch-nsh.sh
@@ -175,7 +194,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh.exe
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -189,7 +208,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh.exe
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Put the CLI on the path
         shell: pwsh
@@ -380,6 +399,11 @@ jobs:
             /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           df -h /
 
+      # The Cargo fork, newest release, as ~/.cargo/bin/cargo (nsh-shell/DESIGN.md
+      # "Cargo"); every cargo below, nsh's included, is this one.
+      - name: Cargo fork
+        run: nsh-shell/ci/cargo-fork.sh
+
       - name: NSH source
         run: nsh-shell/fetch-nsh.sh
 
@@ -390,7 +414,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       # GTK 4: lumtub-native is also built for this machine, where NSH reads
       # its modules' types. libclang: bindgen for QuickJS.
@@ -410,7 +434,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       # The runner image carries the SDK and its command-line tools.
       - name: Android SDK, NDK and Java
@@ -455,17 +479,18 @@ jobs:
         run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_PLATFORM#platforms;}/android.jar"
 
       # NSH's runtime and every crate below the app build for two ABIs in
-      # release: kept between runs, only what changed is built again.
+      # release: kept between runs, only what changed is built again. The
+      # fork builds them in ~/.cargo/targets (the app's crates and the
+      # dependencies every build shares), kept within the sizes
+      # ci/cargo-fork.sh sets.
       - name: Cache the Android build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            nsh-shell/target/aarch64-linux-android
-            nsh-shell/target/x86_64-linux-android
-          key: nsh-android-target-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          path: ~/.cargo/targets
+          key: nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            nsh-android-target-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
-            nsh-android-target-
+            nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
+            nsh-android-cargo-targets-
 
       - name: Package
         working-directory: nsh-shell
@@ -534,6 +559,11 @@ jobs:
           xcodebuild -version
           swift --version
 
+      # The Cargo fork, newest release, as ~/.cargo/bin/cargo (nsh-shell/DESIGN.md
+      # "Cargo"); every cargo below, nsh's included, is this one.
+      - name: Cargo fork
+        run: nsh-shell/ci/cargo-fork.sh
+
       - name: NSH source
         run: nsh-shell/fetch-nsh.sh
 
@@ -544,7 +574,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -557,7 +587,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       # Devices (arm64) and this Mac's simulator (x86_64). bindgen
       # (QuickJS's bindings) needs each SDK's headers.
@@ -652,6 +682,11 @@ jobs:
           xcodebuild -version
           swift --version
 
+      # The Cargo fork, newest release, as ~/.cargo/bin/cargo (nsh-shell/DESIGN.md
+      # "Cargo"); every cargo below, nsh's included, is this one.
+      - name: Cargo fork
+        run: nsh-shell/ci/cargo-fork.sh
+
       - name: NSH source
         run: nsh-shell/fetch-nsh.sh
 
@@ -662,7 +697,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -675,7 +710,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Rust targets
         run: |

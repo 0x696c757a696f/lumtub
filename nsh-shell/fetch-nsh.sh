@@ -33,10 +33,10 @@ fi
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
   *)
+    # A cached checkout may hold an older version of a patch: start clean.
+    git -C "$src" checkout -q -f HEAD -- .
     for patch in "$here/ci/nsh-picture-in-picture.patch" "$here/ci/nsh-tv.patch"; do
-      if ! git -C "$src" apply --reverse --check "$patch" 2> /dev/null; then
-        git -C "$src" apply "$patch"
-      fi
+      git -C "$src" apply "$patch"
     done
     ;;
 esac

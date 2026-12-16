@@ -76,8 +76,10 @@ fn read() -> (bool, bool) {
 
 #[cfg(target_os = "macos")]
 fn read() -> (bool, bool) {
-    let Ok(out) = std::process::Command::new("pmset")
+    // By its full path, as every program that comes with the system.
+    let Ok(out) = std::process::Command::new("/usr/bin/pmset")
         .args(["-g", "batt"])
+        .stdin(std::process::Stdio::null())
         .output()
     else {
         return (true, false);

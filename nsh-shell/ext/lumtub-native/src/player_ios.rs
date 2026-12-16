@@ -15,7 +15,7 @@
 //! Playing, whose `button` event asks for it), `pip` (`{on}`) when picture
 //! in picture starts or ends; commands `pip` (`{auto}`: going home while
 //! the video plays opens picture in picture) and `enterPip`. Now Playing,
-//! the audio session and picture in picture are `ios_media.rs`'s.
+//! the audio session and picture in picture are `apple_media.rs`'s.
 //!
 //! While the app is in the background without picture in picture, no
 //! picture is decoded (`vid=no`), as the Flutter app's
@@ -43,7 +43,7 @@ use objc2::{
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_ui_kit::{UIResponder, UIView};
 
-use crate::ios_media::{
+use crate::apple_media::{
     self, CFRelease, CFRetain, CMTime, CMTimebaseGetTime, Clock, MainObject, MediaControls, Pip,
     on_main,
 };
@@ -560,7 +560,7 @@ impl PlayerView {
                 .store((width / height).to_bits(), Ordering::Relaxed);
         }
         let look = parts.look.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(transaction) = ios_media::class(c"CATransaction") else {
+        let Some(transaction) = apple_media::class(c"CATransaction") else {
             return;
         };
         // SAFETY: Core Animation's documented API, on the main thread.
@@ -594,7 +594,7 @@ impl PlayerView {
             let _: () = msg_send![display, setAffineTransform: turn];
             let _: () = msg_send![display, setBounds: CGRect::new(CGPoint::ZERO, size)];
             let _: () = msg_send![display, setPosition: CGPoint::new(width / 2.0, height / 2.0)];
-            if let Some(gravity) = ios_media::constant(gravity) {
+            if let Some(gravity) = apple_media::constant(gravity) {
                 let _: () = msg_send![display, setVideoGravity: &*gravity];
             }
         }
@@ -665,19 +665,20 @@ impl Player {
             let context = context.clone();
             Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
         };
-        if !ios_media::frameworks() {
+        if !apple_media::frameworks() {
             log::warn!("player: AVFoundation, AVKit or MediaPlayer is missing");
         }
-        ios_media::audio_session();
+        apple_media::audio_session();
         let look = Arc::new(Mutex::new(Look {
             zoom: 1.0,
             fit: "contain",
             ..Look::default()
         }));
-        let display: Option<Retained<AnyObject>> = ios_media::class(c"AVSampleBufferDisplayLayer")
-            // SAFETY: AVSampleBufferDisplayLayer's documented initializer.
-            .map(|cls| unsafe { msg_send![cls, new] });
-        let subtitles: Option<Retained<AnyObject>> = ios_media::class(c"CALayer")
+        let display: Option<Retained<AnyObject>> =
+            apple_media::class(c"AVSampleBufferDisplayLayer")
+                // SAFETY: AVSampleBufferDisplayLayer's documented initializer.
+                .map(|cls| unsafe { msg_send![cls, new] });
+        let subtitles: Option<Retained<AnyObject>> = apple_media::class(c"CALayer")
             // SAFETY: CALayer's documented initializer.
             .map(|cls| unsafe { msg_send![cls, new] });
         let clock = Clock::new().map(Arc::new);
@@ -739,7 +740,7 @@ impl Player {
         view.setClipsToBounds(true);
         // SAFETY: UIView's and CALayer's documented API, on the main thread.
         unsafe {
-            if let Some(black) = ios_media::class(c"UIColor") {
+            if let Some(black) = apple_media::class(c"UIColor") {
                 let black: Retained<AnyObject> = msg_send![black, blackColor];
                 let _: () = msg_send![&*view, setBackgroundColor: &*black];
             }
@@ -821,7 +822,7 @@ fn video_options(address: usize) -> Vec<(&'static str, String)> {
 
 /// The screen's short side in pixels.
 fn screen_short_side() -> i64 {
-    let Some(screen) = ios_media::class(c"UIScreen") else {
+    let Some(screen) = apple_media::class(c"UIScreen") else {
         return 0;
     };
     // SAFETY: UIScreen's documented API, on the main thread.
@@ -834,7 +835,7 @@ fn screen_short_side() -> i64 {
 
 /// Whether the app is in the background now. Main thread.
 fn in_background() -> bool {
-    let Some(application) = ios_media::class(c"UIApplication") else {
+    let Some(application) = apple_media::class(c"UIApplication") else {
         return false;
     };
     // SAFETY: UIApplication's documented API, on the main thread;
@@ -854,12 +855,12 @@ fn observe(
     away: Arc<Away>,
     pip: Option<Arc<AtomicBool>>,
 ) -> Vec<Retained<AnyObject>> {
-    let Some(center) = ios_media::class(c"NSNotificationCenter") else {
+    let Some(center) = apple_media::class(c"NSNotificationCenter") else {
         return Vec::new();
     };
     // SAFETY: NSNotificationCenter's documented API.
     let center: Retained<AnyObject> = unsafe { msg_send![center, defaultCenter] };
-    let main: Option<Retained<AnyObject>> = ios_media::class(c"NSOperationQueue")
+    let main: Option<Retained<AnyObject>> = apple_media::class(c"NSOperationQueue")
         // SAFETY: NSOperationQueue's documented API.
         .map(|cls| unsafe { msg_send![cls, mainQueue] });
     let mut observers = Vec::new();
@@ -867,7 +868,7 @@ fn observe(
         (c"UIApplicationDidEnterBackgroundNotification", true),
         (c"UIApplicationWillEnterForegroundNotification", false),
     ] {
-        let Some(name) = ios_media::constant(name) else {
+        let Some(name) = apple_media::constant(name) else {
             continue;
         };
         let (mpv, away, pip) = (Arc::clone(&mpv), Arc::clone(&away), pip.clone());
@@ -996,7 +997,7 @@ impl NativeComponent for Player {
 impl Player {
     /// Lets the system's parts go, then the picture's, then libmpv.
     fn release(&mut self) {
-        if let Some(center) = ios_media::class(c"NSNotificationCenter") {
+        if let Some(center) = apple_media::class(c"NSNotificationCenter") {
             // SAFETY: NSNotificationCenter's documented API, with the
             // observers it gave.
             unsafe {

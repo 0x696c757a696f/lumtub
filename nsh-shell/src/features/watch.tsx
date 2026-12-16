@@ -457,7 +457,8 @@ export function WatchPage(props: {
             platform.os === 'windows' ||
             platform.os === 'linux' ||
             platform.os === 'android' ||
-            platform.os === 'ios'
+            platform.os === 'ios' ||
+            platform.os === 'macos'
           }
           else={
             <Notice

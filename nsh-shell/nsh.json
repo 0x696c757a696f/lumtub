@@ -10,7 +10,8 @@
   },
   "icon": {
     "android": "../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
-    "ios": "../ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png"
+    "ios": "../ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+    "macos": "../macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png"
   },
   "theme": "themes/mint.json",
   "appearance": "system",
@@ -42,6 +43,18 @@
       "NSLocalNetworkUsageDescription": "Lumtub looks for TVs and speakers on your network to cast videos to.",
       "UIBackgroundModes": ["audio"],
       "UIFileSharingEnabled": true
+    }
+  },
+  "macos": {
+    "infoPlist": {
+      "LSApplicationCategoryType": "public.app-category.video",
+      "NSBonjourServices": ["_googlecast._tcp", "_airplay._tcp", "_raop._tcp"],
+      "NSLocalNetworkUsageDescription": "Lumtub looks for TVs and speakers on your network to cast videos to.",
+      "NSMicrophoneUsageDescription": "Lumtub records you saying a subtitle line, only when you ask, so you can compare it with the video. The recording stays on this device.",
+      "NSSupportsAutomaticGraphicsSwitching": true
+    },
+    "entitlements": {
+      "com.apple.security.device.audio-input": true
     }
   },
   "capabilities": {

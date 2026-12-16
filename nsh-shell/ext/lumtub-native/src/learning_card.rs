@@ -1534,12 +1534,24 @@ fn say_aloud(
 }
 
 /// The player the sounds of cards and takes play on.
-#[cfg(any(windows, target_os = "linux", target_os = "android", target_os = "ios"))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+))]
 static SOUND: Mutex<Option<crate::mpv::Mpv>> = Mutex::new(None);
 
 /// Stops the sound playing.
 pub(crate) fn stop_sound() {
-    #[cfg(any(windows, target_os = "linux", target_os = "android", target_os = "ios"))]
+    #[cfg(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios",
+        target_os = "macos"
+    ))]
     if let Some(mpv) = SOUND
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -1550,7 +1562,13 @@ pub(crate) fn stop_sound() {
 }
 
 /// Plays the sound file on a player of its own.
-#[cfg(any(windows, target_os = "linux", target_os = "android", target_os = "ios"))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+))]
 pub(crate) fn play(file: &std::path::Path, volume: f64) -> String {
     use crate::mpv::Mpv;
     let mut sound = SOUND.lock().unwrap_or_else(PoisonError::into_inner);
@@ -1584,7 +1602,13 @@ pub(crate) fn play(file: &std::path::Path, volume: f64) -> String {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")))]
+#[cfg(not(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+)))]
 pub(crate) fn play(_file: &std::path::Path, _volume: f64) -> String {
     message(FAILED, &["no player here"])
 }

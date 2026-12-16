@@ -509,9 +509,21 @@ async fn read_subtitle(url: &str) -> Done<String> {
     if let Some(text) = crate::speech::read(url) {
         return Ok(String::from_utf8_lossy(&text).into_owned());
     }
-    #[cfg(any(windows, target_os = "linux", target_os = "android", target_os = "ios"))]
+    #[cfg(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios",
+        target_os = "macos"
+    ))]
     let text = crate::subtitle_files::download(url).await;
-    #[cfg(not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")))]
+    #[cfg(not(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios",
+        target_os = "macos"
+    )))]
     let text: Result<String, u16> = Err(0);
     text.map_err(|_| Failure::network())
 }

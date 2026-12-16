@@ -15,7 +15,7 @@ use lumtub_core::socks;
 /// How long a read of the system's setting is used before it is read again.
 const FRESH: Duration = Duration::from_secs(30);
 /// The most a settings program may take.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const PROGRAM_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Where one kind of traffic goes; `None` connects directly.
@@ -406,10 +406,24 @@ fn from_gnome(read: impl Fn(&str, &str) -> Option<String>) -> Option<String> {
 /// One GNOME setting's value, its quotes removed.
 #[cfg(target_os = "linux")]
 fn gsettings(schema: &str, key: &str) -> Option<String> {
+    let text = program_output("gsettings", &["get", schema, key])?;
+    let text = text.trim();
+    Some(
+        text.strip_prefix('\'')
+            .and_then(|t| t.strip_suffix('\''))
+            .unwrap_or(text)
+            .to_owned(),
+    )
+}
+
+/// What [program] printed (its first 4 KiB) when it ends well within
+/// [PROGRAM_TIMEOUT]; none when it fails, is missing or takes longer.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn program_output(program: &str, args: &[&str]) -> Option<String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
-    let mut child = Command::new("gsettings")
-        .args(["get", schema, key])
+    let mut child = Command::new(program)
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -436,16 +450,46 @@ fn gsettings(schema: &str, key: &str) -> Option<String> {
         .take(4096)
         .read_to_string(&mut text)
         .ok()?;
-    let text = text.trim();
-    Some(
-        text.strip_prefix('\'')
-            .and_then(|t| t.strip_suffix('\''))
-            .unwrap_or(text)
-            .to_owned(),
-    )
+    Some(text)
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+/// The proxy of the active network service (System Settings › Network ›
+/// Proxies), as `scutil --proxy` prints it: HTTPS, then HTTP, then SOCKS,
+/// then a PAC script, as the Flutter app's `NetworkProxy.mac` reads it.
+#[cfg(target_os = "macos")]
+fn system() -> Option<String> {
+    from_scutil(&program_output("/usr/sbin/scutil", &["--proxy"])?, pac)
+}
+
+/// The proxy in `scutil --proxy`'s [text]; [pac] answers a PAC script's.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn from_scutil(text: &str, pac: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let value = |key: &str| {
+        text.lines().find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            (name.trim() == key).then(|| value.trim().to_owned())
+        })
+    };
+    let on = |key: &str| value(key).as_deref() == Some("1");
+    for (key, scheme) in [("HTTPS", "http"), ("HTTP", "http"), ("SOCKS", "socks5")] {
+        if !on(&format!("{key}Enable")) {
+            continue;
+        }
+        let host = value(&format!("{key}Proxy")).unwrap_or_default();
+        let port: u16 = value(&format!("{key}Port"))
+            .and_then(|p| p.parse().ok())
+            .unwrap_or(0);
+        if !host.is_empty() && !host.contains(char::is_whitespace) && port > 0 {
+            return normalize(&format!("{scheme}://{host}:{port}"));
+        }
+    }
+    if on("ProxyAutoConfigEnable") {
+        return pac(&value("ProxyAutoConfigURLString").unwrap_or_default());
+    }
+    None
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn system() -> Option<String> {
     None
 }
@@ -504,6 +548,33 @@ mod tests {
         };
         assert_eq!(from_gnome(manual).as_deref(), Some("http://10.0.0.2:3128"));
         assert_eq!(from_gnome(|_: &str, _: &str| Some("none".into())), None);
+    }
+
+    #[test]
+    fn mac_proxy_comes_from_scutil_https_first() {
+        let none = |_: &str| None;
+        let both = "<dictionary> {\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7891\n  HTTPSProxy : 127.0.0.1\n}";
+        assert_eq!(
+            from_scutil(both, none).as_deref(),
+            Some("http://127.0.0.1:7891")
+        );
+        let socks = "<dictionary> {\n  HTTPEnable : 0\n  SOCKSEnable : 1\n  SOCKSPort : 1080\n  SOCKSProxy : 10.0.0.2\n}";
+        assert_eq!(
+            from_scutil(socks, none).as_deref(),
+            Some("socks5://10.0.0.2:1080")
+        );
+        assert_eq!(
+            from_scutil("<dictionary> {\n  HTTPEnable : 0\n}", none),
+            None
+        );
+        let script = "<dictionary> {\n  HTTPEnable : 0\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://127.0.0.1:7890/pac\n}";
+        let asked = std::cell::RefCell::new(String::new());
+        let found = from_scutil(script, |url: &str| {
+            *asked.borrow_mut() = url.to_owned();
+            Some("socks5://127.0.0.1:7890".to_owned())
+        });
+        assert_eq!(found.as_deref(), Some("socks5://127.0.0.1:7890"));
+        assert_eq!(asked.borrow().as_str(), "http://127.0.0.1:7890/pac");
     }
 
     #[test]

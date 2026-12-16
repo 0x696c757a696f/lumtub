@@ -1,14 +1,21 @@
 // The tray icon the window hides to (lib/windows_shell.dart `setTray`,
 // windows/runner/windows_shell.cpp): the close button and minimizing hide
 // the window there when the settings say, playback going on; a click on
-// the icon brings it back, and its menu plays, pauses, skips or exits.
-import {effect, signal} from 'nsh';
+// the icon brings it back, and its menu plays, pauses, skips or exits. On
+// the Mac it is the menu bar icon (macos/Runner/MacShell.swift
+// `setStatusItem`): there while either setting is on, a template drawn in
+// the menu bar's colour, and a click on the Dock icon brings the window
+// back too.
+import {effect, platform, signal} from 'nsh';
 import {Application, Tray, type WindowRef} from 'nsh/desktop';
 import {setBellVisible} from './account';
 import {tr} from './l10n';
 import {closeToTray, minimizeToTray} from './preferences';
 import {appIconImage} from './app-icon';
 import {actionOf} from './shortcuts';
+import macIcon from './icons/tray-mac.svg';
+
+const MAC = platform.os === 'macos';
 
 /** The window was hidden to the tray once; the icon stays while either
  * setting is on. */
@@ -34,11 +41,12 @@ export function useTray(win: WindowRef): void {
     win.show();
     win.focus();
   };
+  if (MAC) Application.on('reopen', show);
   effect(() => {
-    if (!hidden() || !(closeToTray() || minimizeToTray()))
+    if (!(hidden() || MAC) || !(closeToTray() || minimizeToTray()))
       return Tray.set(null);
     Tray.set({
-      icon: appIconImage(),
+      icon: MAC ? macIcon : appIconImage(),
       tooltip: 'Lumtub',
       onClick: show,
       menu: [

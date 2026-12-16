@@ -31,9 +31,18 @@ tokio = { version = "1", default-features = false, features = ["rt-multi-thread"
 nsh-platform-linux = { path = "../../.nsh-src/crates/nsh-platform-linux" }
 libc = "0.2"
 
-# On macOS, where NSH builds the app's crates to read their modules while
-# packaging for iOS: libmpv loaded as on Linux (mpv.rs).
+# On macOS: the player's view is AppKit's (nsh-platform-macos), libmpv's
+# avfoundation video output shows its pictures in an
+# AVSampleBufferDisplayLayer as the Flutter app's macOS build does, and Now
+# Playing and the media keys go through MediaPlayer (apple_media.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
+nsh-platform-macos = { path = "../../.nsh-src/crates/nsh-platform-macos", default-features = false }
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSDictionary", "NSValue", "NSObject", "NSArray"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "NSView", "NSResponder"] }
+block2 = "0.6.2"
+dispatch2 = "0.3.1"
 libc = "0.2"
 
 # On Android: the Java VM and the app's Context (libmpv's MediaCodec, the

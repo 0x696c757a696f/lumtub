@@ -4,7 +4,8 @@ name: NSH shell
 # on Linux a playing video drawn with gpu-next, then on Windows its TypeScript check, its headless app tests, its package,
 # and a measurement against the Flutter app's latest release on the same
 # machine (nsh-shell/ci/measure.ps1); its Android APK, started on an
-# emulator; and its iOS IPA, with a simulator build started there. Runs
+# emulator; its iOS IPA, with a simulator build started there; and its Mac
+# DMGs, started on the runner, with its headless app tests run there. Runs
 # only for the test branch.
 on:
   push:
@@ -613,3 +614,132 @@ jobs:
             ${{ runner.temp }}/start
             !${{ runner.temp }}/start/app
           if-no-files-found: ignore
+
+  # The Mac's DMGs, as build.yml's macOS job makes the Flutter app's: the
+  # app built once for Apple silicon and Intel, with libmpv from the same
+  # pinned lumtub-media-builds release and MPVKit libraries
+  # (nsh-shell/ci/macos-libmpv.sh), thinned to each CPU, signed ad hoc and
+  # packed in a DMG apiece (nsh-shell/ci/macos-package.sh); then the Apple
+  # silicon one checked to start (nsh-shell/ci/macos-start.sh), and the
+  # headless app tests run here.
+  macos:
+    name: macOS DMGs and start
+    runs-on: macos-15
+    timeout-minutes: 150
+    env:
+      APP_ID: io.github.lumtub.lumtub
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Xcode and Swift
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: NSH source
+        run: nsh-shell/fetch-nsh.sh
+
+      - name: Restore the nsh CLI
+        id: cli
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: nsh-shell/fetch-nsh.sh --cli
+
+      - name: Save the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
+
+      - name: Rust targets
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          echo "$PWD/nsh-shell/.nsh-src/target/release" >> "$GITHUB_PATH"
+
+      - name: Read the pinned downloads
+        run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
+
+      # The MPVKit libraries mpvkit.lock names, under build.yml's key.
+      - name: Cache MPVKit downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/media_kit_libs_macos_video/macos/.cache
+          key: mpvkit-${{ hashFiles('vendor/media_kit_libs_macos_video/macos/mpvkit.lock') }}
+
+      - name: libmpv for macOS
+        run: nsh-shell/ci/macos-libmpv.sh "$RUNNER_TEMP/libmpv"
+
+      - name: Type check
+        working-directory: nsh-shell
+        run: nsh check
+
+      # The version and the commit's time, as build.yml makes them.
+      - name: Package version
+        run: |
+          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
+          [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
+          echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
+          echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
+
+      # One universal build; each half names its own package for the
+      # self-updater (updater.rs): Lumtub_<version>_nsh-macos-arm64.dmg and
+      # Lumtub_<version>_nsh-macos-x64.dmg.
+      - name: Package
+        working-directory: nsh-shell
+        env:
+          LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
+          LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_PACKAGE: nsh-macos
+        run: |
+          nsh package --target macos --arch universal --id "$APP_ID" --out dist
+          lipo -info dist/Lumtub.app/Contents/MacOS/*
+          for arch in arm64 x86_64; do
+            name=$arch
+            [ "$arch" = x86_64 ] && name=x64
+            ci/macos-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" \
+              "$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-macos-$name.dmg" "$arch"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Lumtub-nsh-macos-arm64-dmg
+          path: nsh-shell/dist/Lumtub_*_nsh-macos-arm64.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Lumtub-nsh-macos-x64-dmg
+          path: nsh-shell/dist/Lumtub_*_nsh-macos-x64.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Start
+        working-directory: nsh-shell
+        run: ci/macos-start.sh dist/Lumtub_*_nsh-macos-arm64.dmg "$RUNNER_TEMP/start"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nsh-shell-macos-start
+          path: ${{ runner.temp }}/start
+          if-no-files-found: ignore
+
+      - name: App tests (headless)
+        if: ${{ !cancelled() }}
+        working-directory: nsh-shell
+        run: nsh test App.test.tsx

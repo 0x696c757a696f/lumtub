@@ -3,10 +3,6 @@
 //! (`lumtub_core`), the skins as themes, and the libmpv player as a native
 //! component. `App.tsx` imports it as `lumtub-native`.
 
-// macOS is no target of this shell: NSH builds the crate there only to read
-// its modules while packaging for iOS, without a player to use its parts.
-#![cfg_attr(target_os = "macos", allow(dead_code))]
-
 mod accent;
 mod account;
 mod account_web;
@@ -17,6 +13,8 @@ mod android_java;
 mod android_media;
 #[cfg(target_os = "android")]
 mod android_python;
+#[cfg(any(target_os = "ios", target_os = "macos"))]
+mod apple_media;
 mod audio_output;
 mod bench;
 mod block_lists;
@@ -53,8 +51,6 @@ mod google_api;
 mod google_auth;
 mod gpu;
 mod home;
-#[cfg(target_os = "ios")]
-mod ios_media;
 #[cfg(target_os = "ios")]
 mod ios_python;
 mod ip_family;
@@ -112,6 +108,8 @@ mod player_android;
 mod player_ios;
 #[cfg(target_os = "linux")]
 mod player_linux;
+#[cfg(target_os = "macos")]
+mod player_macos;
 #[cfg(windows)]
 mod player_windows;
 mod portrait;
@@ -337,8 +335,7 @@ fn native(registry: &mut Registry) {
         .module::<Bench>();
 }
 
-/// The player on Windows. macOS has no `lumtub.player` yet: the watch
-/// page says so instead of showing an empty box.
+/// The player on Windows.
 #[native_components(windows)]
 fn components(components: &nsh_platform_windows::Components) {
     player_windows::register(components);
@@ -360,4 +357,10 @@ fn components(components: &nsh_android::Components) {
 #[native_components(ios)]
 fn components(components: &nsh_platform_ios::Components) {
     player_ios::register(components);
+}
+
+/// The player on the Mac.
+#[native_components(macos)]
+fn components(components: &nsh_platform_macos::Components) {
+    player_macos::register(components);
 }

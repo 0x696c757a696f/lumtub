@@ -109,7 +109,13 @@ impl Style {
 
     /// The mpv options for it.
     #[cfg_attr(
-        not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
+        not(any(
+            windows,
+            target_os = "linux",
+            target_os = "android",
+            target_os = "ios",
+            target_os = "macos"
+        )),
         allow(dead_code)
     )]
     pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
@@ -436,7 +442,13 @@ fn kept() -> &'static RwLock<Style> {
 
 /// The style now.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
+    not(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios",
+        target_os = "macos"
+    )),
     allow(dead_code)
 )]
 pub(crate) fn style() -> Style {

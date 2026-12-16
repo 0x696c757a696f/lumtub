@@ -2,13 +2,17 @@
 //! the package for this build, its download and the three signatures the
 //! core checks, then the install once Lumtub has closed.
 //!
-//! The NSH build ships as a zip of its package folder, `Lumtub_<version>_
-//! nsh-windows-x64.zip` with its `.sig` beside it, built with
-//! `LUMTUB_PACKAGE=nsh-windows-x64`, `LUMTUB_VERSION` and `LUMTUB_BUILT`
-//! (.github/workflows/nsh-shell.yml). A build made without them is never
-//! offered an update it could install. The zip is unpacked over the
-//! folder by a script that waits for Lumtub to end, as the Flutter app's
-//! portable package is.
+//! The NSH build ships on Windows as a zip of its package folder,
+//! `Lumtub_<version>_nsh-windows-x64.zip`, and on the Mac as a disk image
+//! for each processor, `Lumtub_<version>_nsh-macos-arm64.dmg` and
+//! `-x64.dmg`, each with its `.sig` beside it, built with `LUMTUB_PACKAGE`
+//! (`nsh-windows-x64`, or `nsh-macos` for both Mac packages), `LUMTUB_VERSION`
+//! and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A build made
+//! without them is never offered an update it could install. The zip is
+//! unpacked over the folder by a script that waits for Lumtub to end, as
+//! the Flutter app's portable package is; the disk image's app takes the
+//! place of the running one's bundle, as the Flutter app's Mac build does
+//! (`replaceMacApp`), and Lumtub opens again once this one has ended.
 
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
@@ -24,12 +28,42 @@ use crate::ytdlp::app_root;
 
 const REPOSITORY: &str = "0x696c757a696f/lumtub";
 
-/// The package this build is, `nsh-windows-x64`; empty for builds made
-/// outside CI.
-pub(crate) const PACKAGE: &str = match option_env!("LUMTUB_PACKAGE") {
+/// The package CI built, `nsh-windows-x64` or `nsh-macos`; empty for
+/// builds made outside CI.
+const BUILT_PACKAGE: &str = match option_env!("LUMTUB_PACKAGE") {
     Some(package) => package,
     None => "",
 };
+
+/// The package this build is, `nsh-windows-x64`, `nsh-macos-arm64` or
+/// `nsh-macos-x64`; empty for builds made outside CI. The Mac's universal
+/// package is built once for both processors and shipped thinned to each
+/// (`nsh-shell/ci/macos-package.sh`), so each half names its own.
+pub(crate) const PACKAGE: &str = if same(BUILT_PACKAGE, "nsh-macos") {
+    if cfg!(target_arch = "aarch64") {
+        "nsh-macos-arm64"
+    } else {
+        "nsh-macos-x64"
+    }
+} else {
+    BUILT_PACKAGE
+};
+
+/// Whether [a] and [b] are the same text, in a constant.
+const fn same(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut at = 0;
+    while at < a.len() {
+        if a[at] != b[at] {
+            return false;
+        }
+        at += 1;
+    }
+    true
+}
 
 /// The running version, such as `0.2.93-1a2b3c4`; builds made outside CI
 /// have none, so no release is newer than they are.
@@ -45,9 +79,49 @@ fn user_agent() -> String {
     format!("Lumtub/{VERSION}")
 }
 
-/// Whether this build can install updates itself.
+/// Whether this build can install updates itself: on the Mac only from a
+/// bundle in a folder Lumtub may write, as the Flutter app's `macApp`.
 fn can_install() -> bool {
-    cfg!(windows) && !PACKAGE.is_empty() && BUILT.is_some_and(|b| update::unix_seconds(b).is_some())
+    let here = cfg!(windows) || (cfg!(target_os = "macos") && mac_app().is_some());
+    here && !PACKAGE.is_empty() && BUILT.is_some_and(|b| update::unix_seconds(b).is_some())
+}
+
+/// The file name ending of [package]'s update: the Mac's disk image, else
+/// the zip.
+fn package_ending(package: &str) -> &'static str {
+    if package.starts_with("nsh-macos-") {
+        ".dmg"
+    } else {
+        ".zip"
+    }
+}
+
+/// The app bundle this Mac build runs from, which an update replaces, when
+/// Lumtub may write the folder it is in; none on a disk image, elsewhere
+/// or when the folder is the system's (`AppUpdater.macApp`). Asked once.
+#[cfg(target_os = "macos")]
+fn mac_app() -> Option<PathBuf> {
+    static APP: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    APP.get_or_init(|| {
+        let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+        // `<App>.app/Contents/MacOS/<exe>`.
+        let app = exe.parent()?.parent()?.parent()?.to_path_buf();
+        if app.extension().is_none_or(|e| e != "app") || app.starts_with("/Volumes") {
+            return None;
+        }
+        let probe = app
+            .parent()?
+            .join(format!(".lumtub-write-test-{}", std::process::id()));
+        std::fs::write(&probe, b"").ok()?;
+        let _ = std::fs::remove_file(&probe);
+        Some(app)
+    })
+    .clone()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn mac_app() -> Option<PathBuf> {
+    None
 }
 
 /// A file of a release.
@@ -143,7 +217,7 @@ fn release_page(page: &str) -> String {
 fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
     let version = tag.strip_prefix('v').unwrap_or(tag);
     let base = format!("https://github.com/{REPOSITORY}/releases/download/{tag}");
-    let file = format!("Lumtub_{version}_{package}.zip");
+    let file = format!("Lumtub_{version}_{package}{}", package_ending(package));
     let mut release = json!({
         "tag_name": tag,
         "html_url": format!("https://github.com/{REPOSITORY}/releases/tag/{tag}"),
@@ -162,14 +236,36 @@ fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
 }
 
 /// The update [release] (GitHub's JSON) offers a build of [current] made
-/// at [built]: newer, with the zip for [package]. The core decides.
+/// at [built]: newer, with the zip or the disk image for [package]. The
+/// core decides, and finds the zip; the disk image of the release's version
+/// is found here.
 fn offer_of(release: &Value, current: &str, built: Option<i64>, package: &str) -> Option<Release> {
     let offer = update::offer(release, current, built, package, true)?;
     let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
+    let found = match package_ending(package) {
+        ".zip" => offer.asset,
+        ending => {
+            let suffix = format!("_{package}{ending}");
+            release
+                .get("assets")
+                .and_then(Value::as_array)
+                .and_then(|assets| {
+                    assets.iter().find(|asset| {
+                        asset
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .is_some_and(|name| {
+                                name.ends_with(&suffix)
+                                    && update::package_version(name) == Some(offer.version)
+                            })
+                    })
+                })
+        }
+    };
     Some(Release {
         version: offer.version.to_owned(),
         page: offer.page.to_owned(),
-        asset: offer.asset.and_then(|asset| {
+        asset: found.and_then(|asset| {
             Some(Asset {
                 name: text(asset, "name")?,
                 url: text(asset, "browser_download_url")?,
@@ -177,8 +273,8 @@ fn offer_of(release: &Value, current: &str, built: Option<i64>, package: &str) -
                     .and_then(|d| d.strip_prefix("sha256:").map(str::to_ascii_lowercase)),
             })
         }),
-        signature: offer
-            .signature
+        signature: found
+            .and_then(|asset| update::signature_of(release, asset))
             .and_then(|s| text(s, "browser_download_url")),
     })
 }
@@ -693,9 +789,141 @@ fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-#[cfg(not(windows))]
+/// Puts the app from the verified disk image [package] in place of the
+/// running bundle (`replaceMacApp`): the image is copied into a private
+/// folder and checked again there, its one app copied next to the bundle
+/// and swapped in by renames (the running program keeps its open files),
+/// and Lumtub opens again once this process has ended when [relaunch].
+/// Lumtub downloads the image itself, so the app carries no quarantine
+/// mark and opens without Gatekeeper's first-launch check.
+#[cfg(target_os = "macos")]
+fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    let app = mac_app().ok_or("Lumtub's folder cannot be written")?;
+    let run = |program: &str, args: &[&std::ffi::OsStr]| -> Result<(), String> {
+        let out = Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("{program}: {e}"))?;
+        if out.status.success() {
+            Ok(())
+        } else {
+            Err(format!(
+                "{program} failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))
+        }
+    };
+    let quiet = |program: &str, args: &[&std::ffi::OsStr]| {
+        let _ = Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    };
+    let temporary = |what: &str| -> Result<PathBuf, String> {
+        let dir = std::env::temp_dir().join(format!(
+            "lumtub-update-{what}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        std::fs::create_dir(&dir).map_err(|e| e.to_string())?;
+        Ok(dir)
+    };
+    let name = name_of(package);
+    let version = version_of(&name).unwrap_or_default().to_owned();
+    let held = temporary("image")?;
+    let mount = temporary("mount")?;
+    let next = PathBuf::from(format!("{}.update", app.display()));
+    let old = PathBuf::from(format!("{}.old", app.display()));
+    let result = (|| {
+        let image = held.join(&name);
+        std::fs::copy(package, &image).map_err(|e| e.to_string())?;
+        std::fs::copy(
+            format!("{}.sig", package.display()),
+            format!("{}.sig", image.display()),
+        )
+        .map_err(|e| e.to_string())?;
+        verify(&image, &name, &version, VERSION)?;
+        run(
+            "/usr/bin/hdiutil",
+            &[
+                "attach".as_ref(),
+                "-nobrowse".as_ref(),
+                "-readonly".as_ref(),
+                "-noautoopen".as_ref(),
+                "-mountpoint".as_ref(),
+                mount.as_os_str(),
+                image.as_os_str(),
+            ],
+        )?;
+        let copied = (|| {
+            let bundles: Vec<PathBuf> = std::fs::read_dir(&mount)
+                .map_err(|e| e.to_string())?
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "app"))
+                .collect();
+            let [bundle] = bundles.as_slice() else {
+                return Err(format!("The disk image holds {} apps", bundles.len()));
+            };
+            quiet("/bin/rm", &["-rf".as_ref(), next.as_os_str()]);
+            run("/usr/bin/ditto", &[bundle.as_os_str(), next.as_os_str()])
+        })();
+        quiet(
+            "/usr/bin/hdiutil",
+            &["detach".as_ref(), "-force".as_ref(), mount.as_os_str()],
+        );
+        copied?;
+        quiet(
+            "/usr/bin/xattr",
+            &[
+                "-dr".as_ref(),
+                "com.apple.quarantine".as_ref(),
+                next.as_os_str(),
+            ],
+        );
+        quiet("/bin/rm", &["-rf".as_ref(), old.as_os_str()]);
+        std::fs::rename(&app, &old).map_err(|e| e.to_string())?;
+        if let Err(error) = std::fs::rename(&next, &app) {
+            let _ = std::fs::rename(&old, &app);
+            return Err(error.to_string());
+        }
+        quiet("/bin/rm", &["-rf".as_ref(), old.as_os_str()]);
+        discard(package);
+        Ok(())
+    })();
+    let _ = std::fs::remove_dir(&mount);
+    let _ = std::fs::remove_dir_all(&held);
+    result?;
+    log::info!("Installed Lumtub {version} to {}", app.display());
+    if relaunch {
+        // A second Lumtub started now would only bring this one to the
+        // front: it opens once this process has ended.
+        Command::new("/bin/sh")
+            .args([
+                "-c",
+                r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open -n "$2""#,
+                "lumtub-relaunch",
+            ])
+            .arg(std::process::id().to_string())
+            .arg(&app)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn launch(_package: &Path, _relaunch: bool) -> Result<(), String> {
-    Err("Updates install only on Windows".to_owned())
+    Err("Updates install only on Windows and macOS".to_owned())
 }
 
 /// Installs the package once more checked, as [Updater::install] does.
@@ -719,7 +947,17 @@ async fn install_now(relaunch: bool) -> bool {
         s.install_error = message("see the logs for details", &[]);
         return false;
     }
-    match launch(&file, relaunch) {
+    // Copying and opening a disk image takes seconds: not on the core's
+    // async threads.
+    let launched = {
+        let file = file.clone();
+        http::runtime()
+            .spawn_blocking(move || launch(&file, relaunch))
+            .await
+            .map_err(|e| e.to_string())
+            .and_then(|r| r)
+    };
+    match launched {
         Ok(()) => {
             log::info!("Installing Lumtub {version} after exit");
             let mut s = state();
@@ -937,6 +1175,40 @@ mod tests {
             None
         );
         assert_eq!(offer_of(&release, "dev", None, "nsh-windows-x64"), None);
+    }
+
+    #[test]
+    fn a_mac_build_is_offered_the_disk_image_for_its_processor() {
+        let release = json!({
+            "tag_name": "v0.2.93-abc1234",
+            "html_url": "https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.93-abc1234",
+            "assets": [
+                {"name": "Lumtub_0.2.93-abc1234_macos-arm64.dmg", "browser_download_url": "https://github.com/f"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg", "browser_download_url": "https://github.com/x"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-macos-arm64.dmg", "browser_download_url": "https://github.com/a"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-macos-arm64.dmg.sig", "browser_download_url": "https://github.com/a.sig"},
+                {"name": "Lumtub_0.2.90-0000000_nsh-macos-x64.dmg", "browser_download_url": "https://github.com/o"},
+            ],
+        });
+        let offer = offer_of(&release, "0.2.92-c57bce2", None, "nsh-macos-arm64").unwrap();
+        assert_eq!(
+            offer.asset.map(|a| a.name).as_deref(),
+            Some("Lumtub_0.2.93-abc1234_nsh-macos-arm64.dmg")
+        );
+        assert_eq!(offer.signature.as_deref(), Some("https://github.com/a.sig"));
+        let intel = offer_of(&release, "0.2.92-c57bce2", None, "nsh-macos-x64").unwrap();
+        assert_eq!(
+            intel.asset.map(|a| a.name).as_deref(),
+            Some("Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg")
+        );
+        assert_eq!(intel.signature, None);
+        // Read from github.com's pages, the release lists the disk image.
+        let pages = release_of_tag("v0.2.93-abc1234", "nsh-macos-x64", None);
+        assert_eq!(
+            pages["assets"][0]["name"],
+            "Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg"
+        );
+        assert!(waiting("Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg"));
     }
 
     #[test]

@@ -6,7 +6,10 @@
 //! told the Java VM first for MediaCodec and AudioTrack; on iOS
 //! `Frameworks/Mpv.framework` in the app, the Flutter app's libmpv with
 //! the avfoundation video output, linked with FFmpeg and the rest by
-//! vendor/media_kit_libs_ios_video. Every call goes through [Mpv], which owns the
+//! vendor/media_kit_libs_ios_video; on macOS `Contents/Frameworks/Mpv.framework`
+//! in the app, the Flutter app's macOS libmpv (lumtub-media-builds' mpv with
+//! the avfoundation video output, linked with MPVKit's libraries by
+//! vendor/media_kit_libs_macos_video). Every call goes through [Mpv], which owns the
 //! handle: it is destroyed once, after the event thread that reads it has
 //! stopped (see `player.rs`).
 
@@ -24,10 +27,8 @@ use windows_sys::Win32::System::LibraryLoader::{
 pub(crate) const LIBRARY: &str = "libmpv-2.dll";
 #[cfg(target_os = "android")]
 pub(crate) const LIBRARY: &str = "libmpv.so";
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "macos"))]
 pub(crate) const LIBRARY: &str = "Mpv.framework";
-#[cfg(target_os = "macos")]
-pub(crate) const LIBRARY: &str = "libmpv.2.dylib";
 #[cfg(not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")))]
 pub(crate) const LIBRARY: &str = "libmpv.so.2";
 
@@ -212,14 +213,24 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
 /// The address of exported function [name] (NUL-terminated) of libmpv.
 #[cfg(not(windows))]
 fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
     let name = CString::new(LIBRARY).ok()?;
     // The framework in the app, by its full path: an iOS app loads code
-    // from its own bundle only.
-    #[cfg(target_os = "ios")]
+    // from its own bundle only, and a Mac app signed as one is sealed with
+    // what its Frameworks folder holds.
+    #[cfg(any(target_os = "ios", target_os = "macos"))]
     let name = {
-        let app = std::env::current_exe().ok()?;
-        let file = app.parent()?.join("Frameworks/Mpv.framework/Mpv");
+        let exe = std::env::current_exe().ok()?;
+        #[cfg(target_os = "ios")]
+        let file = exe.parent()?.join("Frameworks/Mpv.framework/Mpv");
+        // `<App>.app/Contents/MacOS/<exe>` -> `Contents/Frameworks`.
+        #[cfg(target_os = "macos")]
+        let file = exe
+            .canonicalize()
+            .ok()?
+            .parent()?
+            .parent()?
+            .join("Frameworks/Mpv.framework/Mpv");
         CString::new(file.to_string_lossy().into_owned()).ok()?
     };
     // libmpv built from mpv master (lumtub-media-builds) holds libplacebo's

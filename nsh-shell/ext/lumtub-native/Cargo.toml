@@ -18,6 +18,8 @@ flate2 = "1.1"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 log = "0.4"
 reqwest = { version = "0.13", default-features = false }
+# The Chromecast's TLS (cast_chromecast.rs); the version and provider the core's HTTPS uses.
+rustls = { version = "0.23.31", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde_json = "1.0.157"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "sync", "process", "io-util", "time", "macros"] }
 
@@ -37,6 +39,9 @@ windows = { version = "0.62", features = [
 nsh-platform-windows = { path = "../../.nsh-src/crates/nsh-platform-windows" }
 windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinSock",
   "Win32_Security_Cryptography",
   "Win32_System_Threading",
   "Win32_System_LibraryLoader",

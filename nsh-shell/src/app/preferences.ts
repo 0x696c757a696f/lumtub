@@ -501,6 +501,12 @@ export const CHAT_VIEWS = [
   { id: "all", name: "All messages" },
 ] as const;
 export const chatView = signal<string>("top");
+/** The tallest picture cast to a TV (`AppPreferences.castMaxHeight`). */
+export const CAST_HEIGHTS = [720, 1080, 1440, 2160, 4320] as const;
+export const castMaxHeight = signal<number>(1080);
+/** The format cast to each device, by its id (`castFormats`); a device
+ * left out is cast in Auto. */
+export const castFormats = signal<Record<string, string>>({});
 /** 翻译: the target language's code, "" for the interface language's. */
 export const translateLanguage = signal("");
 /** The service's settings as the Flutter app keeps them
@@ -675,6 +681,8 @@ interface Kept {
   returnDislike?: boolean;
   autoCheckUpdates?: boolean;
   chatView?: string;
+  castMaxHeight?: number;
+  castFormats?: unknown;
   danmaku?: unknown;
   speakSubtitles?: boolean;
   audioDescription?: boolean;
@@ -806,6 +814,8 @@ function keptNow(): Kept {
     returnDislike: showDislikes(),
     autoCheckUpdates: autoCheckUpdates(),
     chatView: chatView(),
+    castMaxHeight: castMaxHeight(),
+    castFormats: castFormats(),
     danmaku: { ...danmaku(), version: 4 },
     speakSubtitles: speakSubtitles(),
     audioDescription: audioDescription(),
@@ -912,6 +922,10 @@ function applyKept(kept: Kept): void {
     [translationStyle, TRANSLATION_STYLES, kept.translationStyle],
   ] as const) {
     if (ids(list).includes(value ?? "")) setting.set(value!);
+  }
+  if (CAST_HEIGHTS.includes(kept.castMaxHeight as 720)) castMaxHeight.set(kept.castMaxHeight!);
+  if (typeof kept.castFormats === "object" && kept.castFormats !== null && !Array.isArray(kept.castFormats)) {
+    castFormats.set(Object.fromEntries(Object.entries(kept.castFormats).filter((e): e is [string, string] => typeof e[1] === "string")));
   }
   if (typeof kept.showHeatmap === "boolean") showHeatmap.set(kept.showHeatmap);
   pipedServer.set(Relays.normalize(String(kept.pipedServer ?? "")) ?? "");
@@ -1278,6 +1292,21 @@ export function useChoice(setting: Signal<string>, list: readonly { id: string }
   Network.setIpVersion(ipVersion());
   applyRelays();
   Filters.setVertical(feedVertical());
+  save();
+}
+
+/** Casts at most [height] tall from now on. */
+export function useCastMaxHeight(height: number): void {
+  if (!CAST_HEIGHTS.includes(height as 720)) return;
+  castMaxHeight.set(height);
+  save();
+}
+
+/** Casts to device [id] in [format] (`ts`, `hls`, `mp4`, `mkv`; empty for
+ * Auto). */
+export function useCastFormat(id: string, format: string): void {
+  const { [id]: _, ...rest } = castFormats();
+  castFormats.set(format ? { ...rest, [id]: format } : rest);
   save();
 }
 

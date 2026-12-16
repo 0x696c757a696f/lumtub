@@ -59,6 +59,8 @@ import {
 import { type ChatFeed, followChat } from "../app/chat";
 import { flyBullets } from "../app/danmaku";
 import { ChatPanel } from "./chat";
+import { castSession, leaveCast } from "../app/cast";
+import { askCast, CastBar } from "./cast";
 import { flush, record, resumeAt } from "../app/progress";
 import { countWatching, flushWatchTime } from "../app/watch-time";
 import { warmNow } from "../app/appearance";
@@ -148,6 +150,8 @@ export function WatchPage(props: {
     maxHeight.set(height);
   };
   const id = () => ("video" in props.target ? props.target.video.id : "");
+  // Playing another video ends the cast of this one.
+  effect(() => leaveCast(id()));
   // An unfinished video opens where it stopped (Settings' "Resume from
   // last position"); where it is is remembered every few seconds.
   effect(() => {
@@ -997,6 +1001,16 @@ function Playing(props: {
               <QualityMenu playable={props.playable} value={props.maxHeight} onChange={(h) => props.onQuality(h, position())} />
             </If>
             <SpeedMenu value={speed()} onChange={setSpeed} />
+            <Button
+              label={tr("Cast")}
+              icon={castSession().active ? "airplay" : "screencast"}
+              iconOnly
+              variant="video"
+              active={castSession().active}
+              width={filling() ? 42 : 35}
+              iconSize={19}
+              onPress={() => (askCast({ id: props.id, title: props.title, live: props.live, position: position(), pause: () => player?.command("pause", { on: true }), seek }), showBars())}
+            />
             <Button label={tr("Picture in picture")} icon="browsers" iconOnly variant="video" width={filling() ? 42 : 35} iconSize={19} onPress={togglePip} />
             <Button
               label={tr("More settings")}
@@ -1067,6 +1081,7 @@ function Playing(props: {
       </View>
       <If when={!filling() && !props.mini}>
         <View style={{ flex: 1 }}>
+          <CastBar seek={seek} />
           {props.below}
           <Dark />
         </View>

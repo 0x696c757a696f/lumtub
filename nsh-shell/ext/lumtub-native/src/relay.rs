@@ -23,6 +23,7 @@ use lumtub_core::stream_pick::{self, RelayStream};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 
+use crate::cast_media::Muxed;
 use crate::stream::{Addresses, Playable, Quality};
 use crate::youtube::{message, on_core};
 
@@ -729,6 +730,38 @@ pub(crate) fn order(refused: bool, subtitles: bool) -> Vec<Kind> {
     all
 }
 
+/// The server the user named for [kind], if any.
+fn named(kind: Kind) -> Option<String> {
+    let choice = CHOICE.read().expect("lock poisoned by a panic");
+    match (kind, choice.source.as_str()) {
+        (Kind::Piped, "pipedCustom") => normalize(&choice.piped),
+        (Kind::Invidious, "invidiousCustom") => normalize(&choice.invidious),
+        _ => None,
+    }
+}
+
+/// The mp4 streams with picture and sound together that Piped, else
+/// Invidious, lists for [id], for a TV to play from one address.
+pub(crate) async fn muxed(id: &str) -> Option<Vec<Muxed>> {
+    for kind in [Kind::Piped, Kind::Invidious] {
+        match fetch(kind, id, named(kind)).await {
+            Ok(found) if !found.read.live && !found.read.muxed.is_empty() => {
+                return Some(
+                    found
+                        .read
+                        .muxed
+                        .into_iter()
+                        .map(|s| Muxed(s.0, s.1, s.2, s.3))
+                        .collect(),
+                );
+            }
+            Ok(_) => {}
+            Err(e) => log::warn!("Cast: {} could not resolve: {e}", kind.name()),
+        }
+    }
+    None
+}
+
 /// The first of [kinds] that plays [id], or none.
 pub(crate) async fn resolve(
     kinds: Vec<Kind>,
@@ -736,15 +769,7 @@ pub(crate) async fn resolve(
     settings: &Settings,
 ) -> Option<(Playable, Addresses)> {
     for kind in kinds {
-        let named = {
-            let choice = CHOICE.read().expect("lock poisoned by a panic");
-            match (kind, choice.source.as_str()) {
-                (Kind::Piped, "pipedCustom") => normalize(&choice.piped),
-                (Kind::Invidious, "invidiousCustom") => normalize(&choice.invidious),
-                _ => None,
-            }
-        };
-        match fetch(kind, id, named).await {
+        match fetch(kind, id, named(kind)).await {
             Ok(found) => {
                 if let Some(found) = playable(found, settings) {
                     return Some(found);

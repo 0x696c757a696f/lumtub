@@ -132,6 +132,23 @@ test("playback info shows the player's figures and hides again", async () => {
   expect(app.shows("text:Resolution")).toBe(false);
 });
 
+test("the cast dialog searches for devices, then says when there are none, and keeps the quality chosen", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Cast");
+  await app.press("label:Cast");
+  await app.waitFor("text:Searching for devices…");
+  expect(app.shows("text:Cast quality")).toBe(true);
+  expect(app.shows("text:1080p H.264, which nearly every TV plays")).toBe(true);
+  await app.press("label:Cast quality >> nth=0");
+  await app.press("role:option[4K (2160p)]");
+  await app.waitFor("text:Above 1080p the picture is VP9 or AV1 at up to 60 fps, which needs a newer TV or Chromecast");
+  expect(JSON.parse(app.storage().preferences ?? "{}").castMaxHeight).toBe(2160);
+  await app.waitFor("text:No devices found. Make sure the TV and this computer are on the same network, casting (DLNA or Chromecast) is turned on, and this app is allowed through the Windows firewall.", { timeout: 15_000 });
+  expect(app.shows("text:Searching for devices…")).toBe(false);
+  await app.press("label:Close");
+  expect(app.shows("text:Cast quality")).toBe(false);
+});
+
 test("picture in picture makes the window a small picture and Escape puts it back", async () => {
   const app = await open("../App.tsx", desktop);
   await app.waitFor("label:Picture in picture");

@@ -7,6 +7,12 @@ mod ai_filter;
 mod audio_output;
 mod bench;
 mod block_lists;
+mod cast;
+mod cast_chromecast;
+mod cast_dlna;
+mod cast_mdns;
+mod cast_media;
+mod cast_net;
 mod channel;
 mod channel_order;
 mod chat;
@@ -90,6 +96,7 @@ pub use crate::ai_filter::AiFilter;
 pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
+pub use crate::cast::{Cast, CastDevice, CastFound, CastSession};
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::chat::{Chat, ChatLine, ChatUpdate};
 pub use crate::comments::{CommentPage, CommentRow};
@@ -148,6 +155,7 @@ fn native(registry: &mut Registry) {
         .module::<LocalFiles>()
         .module::<Components>()
         .module::<Chat>()
+        .module::<Cast>()
         .module::<Translate>()
         .module::<Titles>()
         .module::<Formats>()

@@ -44,6 +44,7 @@ import { darkWatchPage, navigationStyle, RAIL_MIN_WIDTH, showStatusBar, startLoo
 import { glassAlpha, glassWhole, pageAt, startGlass } from "./src/app/glass";
 import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
 import { DownloadsPage } from "./src/features/downloads";
+import { CastDialogHost } from "./src/features/cast";
 import { DownloadDialogHost, DownloadItems } from "./src/features/download-dialog";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
@@ -263,6 +264,7 @@ function App() {
       <SkinDecorations above />
       <ResizeEdges />
       <DownloadDialogHost />
+      <CastDialogHost />
     </View>
   );
 }

@@ -196,8 +196,13 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
+      # The Google sign-in's client is compiled into the package, as the
+      # Flutter build does.
       - name: Package
         working-directory: nsh-shell
+        env:
+          LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
+          LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
         run: nsh package --target windows --out dist
 
       # Pictures need a real window: the platform draws them.

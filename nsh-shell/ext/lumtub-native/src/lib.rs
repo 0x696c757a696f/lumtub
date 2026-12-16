@@ -3,6 +3,8 @@
 //! (`lumtub_core`), the skins as themes, and the libmpv player as a native
 //! component. `App.tsx` imports it as `lumtub-native`.
 
+mod account;
+mod account_web;
 mod ai_filter;
 mod audio_output;
 mod bench;
@@ -29,6 +31,8 @@ mod filters;
 mod fonts;
 mod formats;
 mod glass;
+mod google_api;
+mod google_auth;
 mod gpu;
 mod home;
 mod ip_family;
@@ -88,12 +92,14 @@ mod volume_balance;
 mod wander;
 mod warm;
 mod watch_time;
+mod web_session;
 mod youtube;
 mod ytdlp;
 mod zip;
 
 use nsh_core::prelude::*;
 
+pub use crate::account::{Account, AccountState, ChatBox, RemoteList, SyncResult, WebChannel};
 pub use crate::ai_filter::AiFilter;
 pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
@@ -113,6 +119,7 @@ pub use crate::extras::{Extras, SkipSegment};
 pub use crate::filters::Filters;
 pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
+pub use crate::google_api::RemotePlaylist;
 pub use crate::gpu::GraphicsCard;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::local_files::{CacheCleared, LocalFiles};
@@ -160,6 +167,7 @@ fn native(registry: &mut Registry) {
         .module::<LocalFiles>()
         .module::<Components>()
         .module::<Chat>()
+        .module::<Account>()
         .module::<Cast>()
         .module::<Translate>()
         .module::<Titles>()

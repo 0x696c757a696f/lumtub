@@ -3,6 +3,7 @@ import { Button as BaseButton } from "nsh/base";
 import { YouTube, type ChannelSummary, type PostSummary, type VideoSummary } from "lumtub-native";
 import { channelSort, keepChannelSort } from "../app/channel-sorts";
 import { DURATIONS } from "../app/durations";
+import { setSubscribed } from "../app/account";
 import { follow, follows, isFollowing, unfollow } from "../app/follows";
 import { language, tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
@@ -29,9 +30,11 @@ export function FollowButton(props: { channel: ChannelSummary }) {
   const toggle = () => {
     if (isFollowing(props.channel.id)) {
       unfollow(props.channel.id);
+      void setSubscribed(props.channel.id, false);
       status.set(tr("Unfollowed"));
     } else {
       follow(props.channel);
+      void setSubscribed(props.channel.id, true);
       status.set(tr('Followed. New videos will appear in "Subscriptions"'));
     }
   };

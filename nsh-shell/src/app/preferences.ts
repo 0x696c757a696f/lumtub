@@ -4,7 +4,7 @@
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
 import { loadShortcuts, resetShortcut, savedShortcuts, setShortcut } from "./shortcuts";
-import { AudioOutput, type ConfCheck, Filters, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle, Translate } from "lumtub-native";
+import { Account, AudioOutput, type ConfCheck, Filters, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle, Translate } from "lumtub-native";
 
 /** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -322,6 +322,8 @@ export const pipedServer = signal("");
 export const invidiousServer = signal("");
 /** Whether Piped and Invidious step in when YouTube refuses (`relayFallback`). */
 export const relayFallback = signal(true);
+/** Whether a video YouTube asks a bot check for is asked again with the sign-in (`signInWhenBlocked`). */
+export const signInWhenBlocked = signal(true);
 
 /** The mouse over the video (`WheelGesture`, `RightClick`, `MiddleClick`). */
 export const WHEEL_GESTURES = [
@@ -629,6 +631,7 @@ interface Kept {
   pipedServer?: string;
   invidiousServer?: string;
   relayFallback?: boolean;
+  signInWhenBlocked?: boolean;
   rightClick?: string;
   middleClick?: string;
   progressLine?: string;
@@ -762,6 +765,7 @@ function keptNow(): Kept {
     pipedServer: pipedServer(),
     invidiousServer: invidiousServer(),
     relayFallback: relayFallback(),
+    signInWhenBlocked: signInWhenBlocked(),
     rightClick: rightClick(),
     middleClick: middleClick(),
     progressLine: progressLine(),
@@ -931,6 +935,8 @@ function applyKept(kept: Kept): void {
   pipedServer.set(Relays.normalize(String(kept.pipedServer ?? "")) ?? "");
   invidiousServer.set(Relays.normalize(String(kept.invidiousServer ?? "")) ?? "");
   if (typeof kept.relayFallback === "boolean") relayFallback.set(kept.relayFallback);
+  if (typeof kept.signInWhenBlocked === "boolean") signInWhenBlocked.set(kept.signInWhenBlocked);
+  Account.setSignInWhenBlocked(signInWhenBlocked());
   if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
@@ -1039,7 +1045,7 @@ const PLAYER_KEYS: (keyof Kept)[] = [
   "pipSubtitles", "miniPlayerSubtitles", "sponsorBlock", "returnDislike", "deArrowTitles", "deArrowThumbnails", "sponsorCategories", "sponsorNotice",
   "sponsorCut", "mpvConf", "proxyMode", "proxyAddress", "dnsServer", "certificateRoots", "caRestrict", "caRestrictCustom", "postQuantum", "skipSilence",
   "volumeBalance", "directRendering", "autosync", "audioFilter", "picture", "audioDelayMs", "hwdec", "scale", "deband", "interpolation", "cacheSeconds",
-  "cacheMemoryMb", "ipVersion", "cacheMode", "playbackSourceV2", "pipedServer", "invidiousServer", "relayFallback",
+  "cacheMemoryMb", "ipVersion", "cacheMode", "playbackSourceV2", "pipedServer", "invidiousServer", "relayFallback", "signInWhenBlocked",
 ];
 
 /** Puts every player setting back as it was at first (the cache folder
@@ -1329,6 +1335,12 @@ export function useRelay(kind: "piped" | "invidious", server?: string): boolean 
 export function useRelayFallback(on: boolean): void {
   relayFallback.set(on);
   applyRelays();
+  save();
+}
+
+export function useSignInWhenBlocked(on: boolean): void {
+  signInWhenBlocked.set(on);
+  Account.setSignInWhenBlocked(on);
   save();
 }
 

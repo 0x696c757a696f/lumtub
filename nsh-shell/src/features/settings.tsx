@@ -201,10 +201,13 @@ import {
   relayFallback,
   useRelay,
   useRelayFallback,
+  signInWhenBlocked,
+  useSignInWhenBlocked,
 } from "../app/preferences";
 import { Button, compact, Modal, Icon, type IconName, minCardWidth, OnOff, Picker, rowHeight, SearchField, space, Tick, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
+import { AccountSettings } from "./account-settings";
 import { LaterPage } from "./later";
 import { navigate } from "../app/nav";
 import { forgetChannels } from "../app/channel-playback";
@@ -405,9 +408,11 @@ export function SettingsPage(props: { category?: string }) {
     return (
       <Scroll style={{ flex: 1 }} contentStyle={{ paddingVertical: space.sm, paddingBottom: space.xl }}>
         <Rows entries={rows} />
-        <View style={{ padding: space.lg }}>
-          <LaterPage title={tr(category.title)} icon={category.icon} />
-        </View>
+        <If when={id !== "account"}>
+          <View style={{ padding: space.lg }}>
+            <LaterPage title={tr(category.title)} icon={category.icon} />
+          </View>
+        </If>
       </Scroll>
     );
   };
@@ -1223,6 +1228,14 @@ const proxyModes = (): { value: ProxyMode; title: string }[] => [
 /** The rows of group [id] this build has. */
 function entries(id: string): Entry[] {
   switch (id) {
+    case "account":
+      return [
+        {
+          title: tr("YouTube account"),
+          words: tr("Browser sign-in, Google sign-in, syncing subscriptions and playlists"),
+          row: () => <AccountSettings />,
+        },
+      ];
     case "play":
       return [
         {
@@ -2343,6 +2356,19 @@ function entries(id: string): Entry[] {
               subtitle={tr("When YouTube answers with a bot check, a rate limit or a refusal, play the video from a public Piped or Invidious server instead. That server learns which video you watch. When off, the error is shown instead")}
               checked={relayFallback()}
               onChange={useRelayFallback}
+            />
+          ),
+        },
+        {
+          title: tr("Ask again with my account when blocked"),
+          words: tr("bot not a bot blocked sign in cookies account"),
+          row: () => (
+            <SwitchRow
+              icon="key"
+              title={tr("Ask again with my account when blocked")}
+              subtitle={tr("When YouTube takes this network for a bot, the video you open or download is asked for once more with the browser sign-in's account, and for the next 30 minutes videos are asked for with the account right away (at most 20 times an hour). YouTube then knows the account watched it, and an account used often from a shared address may be flagged too")}
+              checked={signInWhenBlocked()}
+              onChange={useSignInWhenBlocked}
             />
           ),
         },

@@ -31,6 +31,7 @@ import { WatchStatsPage } from "./src/features/watch-stats";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFilters } from "./src/app/filters";
 import { follows, startFollows } from "./src/app/follows";
+import { startAccount } from "./src/app/account";
 import { startComponents } from "./src/app/components";
 import { startPlaylists } from "./src/app/playlists";
 import { startNotInterested } from "./src/app/not-interested";
@@ -66,6 +67,7 @@ function App() {
   followTitleSettings();
   void startHistory();
   void startFollows();
+  startAccount();
   void startPlaylists();
   void startNotInterested();
   void startSearches();

@@ -4,7 +4,9 @@ import { language, tr, trMessage } from "../app/l10n";
 import { expandDescription, showComments, showDislikes, showRelated } from "../app/preferences";
 import { Button as BaseButton, Menu } from "nsh/base";
 import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
+import { account } from "../app/account";
 import { SaveItems } from "./playlists";
+import { RatingButton, SaveToYouTube, SaveToYouTubeDialogs } from "./youtube-actions";
 import { askDownload } from "./download-dialog";
 import { recordLive } from "./downloads";
 import { FollowButton, openChannel } from "./channel";
@@ -154,21 +156,19 @@ export function VideoDetails(props: {
             <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("AI summary")}</Text>
           </BaseButton>
         </If>
-        <If when={props.details?.likes}>
-          {(likes) => (
-            <View class="bg-muted rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
-              <Text class="text-foreground" style={{ fontSize: type.body }}>{`${tr("Like")} ${likes()}`}</Text>
-            </View>
-          )}
-        </If>
-        <If when={dislikes()}>
-          {(count) => (
-            <View class="bg-muted rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
-              <Text class="text-foreground" style={{ fontSize: type.body }}>{`${tr("Dislike")} ${count()}`}</Text>
-            </View>
+        <If when={props.video}>
+          {(video) => (
+            <>
+              <RatingButton video={video()} rating="like" count={props.details?.likes} />
+              <RatingButton video={video()} rating="dislike" count={dislikes()} note={dislikes() ? tr("The dislike count is Return YouTube Dislike's estimate") : undefined} />
+              <If when={account().active}>
+                <SaveToYouTube video={video()} />
+              </If>
+            </>
           )}
         </If>
       </View>
+      <SaveToYouTubeDialogs />
       <If when={summaryOpen() ? props.video : undefined}>
         {(video) => <SummaryDialog video={video()} playable={props.playable} details={props.details} onSeek={props.onSeek} onClose={() => summaryOpen.set(false)} />}
       </If>

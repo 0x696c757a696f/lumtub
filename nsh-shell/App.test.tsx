@@ -107,6 +107,15 @@ test("settings list the app's groups and search finds a setting", async () => {
   await app.waitFor("text:No matching settings");
 });
 
+test("the account page offers both sign-ins while signed out", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Account");
+  for (const text of ["Signing in is optional", "Browser sign-in", "Google sign-in", "Sign in with a browser", "Import a cookies.txt instead", "Custom Google client"]) {
+    await app.waitFor(`text:${text}`);
+  }
+  expect(app.shows("label:Sync now")).toBe(false);
+});
+
 test("a proxy address that is not one is refused", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

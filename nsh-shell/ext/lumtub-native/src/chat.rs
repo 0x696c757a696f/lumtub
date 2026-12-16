@@ -476,6 +476,7 @@ mod tests {
             pinned: false,
             hearted: false,
             by_uploader: false,
+            reply_params: None,
         };
         let lines = timed_comments(
             &[

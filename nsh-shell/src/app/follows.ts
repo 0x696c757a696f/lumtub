@@ -58,3 +58,12 @@ export function followAll(channels: ChannelSummary[]): { added: number; already:
   }
   return { added: added.length, already: channels.length - fresh.length };
 }
+
+/** Stops following the channels [ids]; how many were followed. */
+export function unfollowAll(ids: string[]): number {
+  const gone = new Set(ids);
+  const before = follows().length;
+  follows.set(follows().filter((c) => !gone.has(c.id)));
+  write();
+  return before - follows().length;
+}

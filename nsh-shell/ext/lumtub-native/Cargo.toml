@@ -21,6 +21,7 @@ reqwest = { version = "0.13", default-features = false }
 # The Chromecast's TLS (cast_chromecast.rs); the version and provider the core's HTTPS uses.
 rustls = { version = "0.23.31", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde_json = "1.0.157"
+sha2 = "0.11"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "sync", "process", "io-util", "time", "macros"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]

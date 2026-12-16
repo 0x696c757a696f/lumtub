@@ -107,3 +107,19 @@ export function deleteList(id: string): void {
   playlists.set(playlists().filter((l) => l.id !== id));
   write();
 }
+
+/** What the ids of the copies of the YouTube account's playlists start with
+ * (`remotePlaylistPrefix`). */
+export const REMOTE = "yt:";
+
+/** Replaces the copies of the account's playlists with [lists], each a
+ * YouTube playlist's id, name and videos (`mirrorRemotePlaylists`); copies of
+ * playlists deleted on YouTube go too, unless [keepOthers]. The user's own
+ * lists are not touched. */
+export function mirrorRemote(lists: { id: string; name: string; items: VideoSummary[] }[], keepOthers = false): void {
+  const copies = lists.map((l) => ({ id: `${REMOTE}${l.id}`, name: l.name.slice(0, MAX_NAME), items: l.items.slice(0, MAX_ITEMS) }));
+  const rest = playlists().filter((l) => !l.id.startsWith(REMOTE) || keepOthers || copies.some((c) => c.id === l.id));
+  const next = rest.map((l) => copies.find((c) => c.id === l.id) ?? l);
+  playlists.set([...next, ...copies.filter((c) => !rest.some((l) => l.id === c.id))]);
+  write();
+}

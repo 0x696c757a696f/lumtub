@@ -1,0 +1,295 @@
+//! What the account does for the user with the cookie sign-in, as the
+//! website does it (lib/youtube_web_account.dart `WebAccountApi`, and
+//! lib/youtube_account_feed.dart for the account's own pages): no Google
+//! Cloud client, no daily quota. Writes are made for something the user did,
+//! so the system's prompt to open the cookies may come up.
+
+use std::collections::HashSet;
+
+use serde_json::{Value, json};
+
+use crate::channel::ChannelSummary;
+use crate::google_api::RemotePlaylist;
+use crate::search::{self, VideoSummary};
+use crate::web_session::{Answer, Unsent, post};
+use crate::youtube::message;
+
+/// What the website sends to subscribe and to unsubscribe.
+const SUBSCRIBE_PARAMS: &str = "EgIIAhgA";
+const UNSUBSCRIBE_PARAMS: &str = "CgIIAhgA";
+/// The ids of Watch Later and Liked videos.
+pub(crate) const LIKED: &str = "LL";
+/// The account's pages.
+pub(crate) const HOME: &str = "FEwhat_to_watch";
+pub(crate) const HISTORY: &str = "FEhistory";
+pub(crate) const WATCH_LATER: &str = "VLWL";
+pub(crate) const LIKED_VIDEOS: &str = "VLLL";
+const PLAYLISTS: &str = "FEplaylist_aggregation";
+/// The "You" page, which lists the playlists too: read when YouTube
+/// refuses [PLAYLISTS] (it answers 401 to some accounts).
+const LIBRARY: &str = "FElibrary";
+const CHANNELS: &str = "FEchannels";
+
+/// The most playlist entries read, as the Data API's limit.
+const MAX_ITEMS: usize = crate::google_api::MAX_PLAYLIST_ITEMS;
+
+fn signed_out() -> String {
+    message(
+        "Sign in with a browser (cookies) in Settings › YouTube account first",
+        &[],
+    )
+}
+
+/// A change made for something the user did: the answer's JSON.
+async fn send(endpoint: &str, body: Value) -> Result<Value, String> {
+    let answer = match post(endpoint, body, "en", true).await {
+        Ok(answer) => answer,
+        Err(Unsent::SignedOut | Unsent::Declined) => return Err(signed_out()),
+        Err(Unsent::Broken(why)) => return Err(why),
+    };
+    if answer.status != 200 {
+        log::info!("YouTube answered {} to {endpoint}", answer.status);
+        return Err(if (400..500).contains(&answer.status) {
+            message(
+                "YouTube does not accept this action from the current sign-in",
+                &[],
+            )
+        } else {
+            message("YouTube returned {0}", &[&answer.status.to_string()])
+        });
+    }
+    Ok(answer.json())
+}
+
+/// The first value under [key] anywhere in [node], depth first.
+fn find<'a>(node: &'a Value, key: &str) -> Option<&'a Value> {
+    match node {
+        Value::Object(map) => map
+            .get(key)
+            .or_else(|| map.values().find_map(|value| find(value, key))),
+        Value::Array(list) => list.iter().find_map(|value| find(value, key)),
+        _ => None,
+    }
+}
+
+/// The text of a `simpleText` or `runs` node.
+fn text_of(node: Option<&Value>) -> String {
+    let Some(node) = node else {
+        return String::new();
+    };
+    match node["simpleText"].as_str() {
+        Some(text) => text.to_owned(),
+        None => node["runs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|run| run["text"].as_str())
+            .collect(),
+    }
+}
+
+/// The account's name and picture in an `account/accounts_list` answer.
+pub(crate) fn read_me(answer: &Value) -> (Option<String>, Option<String>) {
+    let account =
+        find(answer, "accountItem").or_else(|| find(answer, "activeAccountHeaderRenderer"));
+    let name = account
+        .map(|a| text_of(a.get("accountName")))
+        .filter(|name| !name.is_empty());
+    let photo = account
+        .and_then(|a| a.pointer("/accountPhoto/thumbnails"))
+        .and_then(Value::as_array)
+        .and_then(|list| list.last())
+        .and_then(|picture| picture["url"].as_str())
+        .filter(|url| url.starts_with("https://"))
+        .map(|url| url.chars().take(300).collect());
+    (name, photo)
+}
+
+/// The account's name and picture; none when it cannot be read.
+pub(crate) async fn me() -> (Option<String>, Option<String>) {
+    match post("account/accounts_list", json!({}), "en", false).await {
+        Ok(Answer { status: 200, body }) => {
+            read_me(&serde_json::from_slice(&body).unwrap_or_default())
+        }
+        _ => (None, None),
+    }
+}
+
+/// The rows of the account's page [browse_id], page after page, at most
+/// [pages] pages and [limit] rows, each once; asked in English, which the
+/// core reads counts and dates in.
+pub(crate) async fn feed(
+    browse_id: &str,
+    pages: usize,
+    limit: usize,
+) -> Result<Vec<VideoSummary>, String> {
+    let mut body = json!({"browseId": browse_id});
+    let (mut seen, mut tokens) = (HashSet::new(), HashSet::new());
+    let mut found = Vec::new();
+    for _ in 0..pages {
+        let answer = match post("browse", body, "en", false).await {
+            Ok(answer) => answer,
+            Err(Unsent::SignedOut | Unsent::Declined) => return Ok(found),
+            Err(Unsent::Broken(why)) => return Err(why),
+        };
+        if answer.status != 200 {
+            return Err(message(
+                "YouTube returned {0}",
+                &[&answer.status.to_string()],
+            ));
+        }
+        let page = search::page(&answer.json(), "en");
+        found.extend(
+            page.videos
+                .into_iter()
+                .filter(|v| seen.insert(v.id.clone())),
+        );
+        found.truncate(limit);
+        match page.continuation {
+            Some(next) if found.len() < limit && tokens.insert(next.clone()) => {
+                body = json!({"continuation": next});
+            }
+            _ => break,
+        }
+    }
+    Ok(found)
+}
+
+/// The channels the account is subscribed to.
+pub(crate) async fn subscriptions() -> Result<Vec<ChannelSummary>, String> {
+    Ok(feed(CHANNELS, 50, usize::MAX)
+        .await?
+        .into_iter()
+        .filter(|row| row.kind == "channel")
+        .map(|row| ChannelSummary {
+            id: row.id,
+            name: row.title,
+            avatar: row.thumbnail,
+            subscribers: String::new(),
+        })
+        .collect())
+}
+
+/// The account's own playlists; Watch Later and Liked videos, whose ids are
+/// too short, are left out.
+pub(crate) async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
+    let rows = match feed(PLAYLISTS, 5, usize::MAX).await {
+        Ok(rows) => rows,
+        Err(e) => {
+            log::info!("{e}; reading the playlists from the You page");
+            feed(LIBRARY, 5, usize::MAX).await?
+        }
+    };
+    Ok(rows
+        .into_iter()
+        .filter(|row| row.kind == "playlist")
+        .map(|row| RemotePlaylist {
+            id: row.id,
+            title: row.title,
+            count: row.count.parse().unwrap_or(0.0),
+        })
+        .collect())
+}
+
+/// The videos of the account's playlist [id].
+pub(crate) async fn playlist_items(id: &str) -> Result<Vec<VideoSummary>, String> {
+    let rows = feed(&format!("VL{id}"), 10, MAX_ITEMS).await?;
+    Ok(rows.into_iter().filter(|row| row.kind == "video").collect())
+}
+
+/// How the account rated [video]: `like`, `dislike` or `none`.
+pub(crate) async fn rating(video: &str) -> &'static str {
+    match post("next", json!({"videoId": video}), "en", false).await {
+        Ok(answer) if answer.status == 200 => lumtub_core::innertube::next(&answer.json(), 0)
+            .facts
+            .rating
+            .unwrap_or("none"),
+        _ => "none",
+    }
+}
+
+/// The endpoint that puts [rating] on a video.
+pub(crate) fn rate_endpoint(rating: &str) -> &'static str {
+    match rating {
+        "like" => "like/like",
+        "dislike" => "like/dislike",
+        _ => "like/removelike",
+    }
+}
+
+pub(crate) async fn rate(video: &str, rating: &str) -> Result<(), String> {
+    send(rate_endpoint(rating), json!({"target": {"videoId": video}}))
+        .await
+        .map(drop)
+}
+
+pub(crate) async fn add_to_playlist(playlist: &str, video: &str) -> Result<(), String> {
+    let body = json!({"playlistId": playlist, "actions": [{"action": "ACTION_ADD_VIDEO", "addedVideoId": video}]});
+    send("browse/edit_playlist", body).await.map(drop)
+}
+
+/// Creates a private playlist; its id.
+pub(crate) async fn create_playlist(title: &str) -> Result<String, String> {
+    let answer = send(
+        "playlist/create",
+        json!({"title": title, "privacyStatus": "PRIVATE"}),
+    )
+    .await?;
+    match answer["playlistId"].as_str().filter(|id| !id.is_empty()) {
+        Some(id) => Ok(id.to_owned()),
+        None => Err(message("YouTube did not make the playlist", &[])),
+    }
+}
+
+pub(crate) async fn subscribe(channel: &str, on: bool) -> Result<(), String> {
+    let (endpoint, params) = if on {
+        ("subscription/subscribe", SUBSCRIBE_PARAMS)
+    } else {
+        ("subscription/unsubscribe", UNSUBSCRIBE_PARAMS)
+    };
+    send(endpoint, json!({"channelIds": [channel], "params": params}))
+        .await
+        .map(drop)
+}
+
+/// Writes [text] in the comment box [params] names: a video's, from its
+/// comments page, or a comment's reply box. Both endpoints take the text as
+/// `commentText`, as the website sends it; YouTube answers 400 to any other
+/// field name.
+pub(crate) async fn comment(params: &str, text: &str, reply: bool) -> Result<(), String> {
+    let (endpoint, field) = if reply {
+        ("comment/create_comment_reply", "createReplyParams")
+    } else {
+        ("comment/create_comment", "createCommentParams")
+    };
+    send(endpoint, json!({"commentText": text, field: params}))
+        .await
+        .map(drop)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_account_is_found_in_the_accounts_list() {
+        let answer = json!({"actions": [{"getMultiPageMenuAction": {"menu": {"multiPageMenuRenderer": {"sections": [{"accountSectionListRenderer": {"contents": [{"accountItemSectionRenderer": {"contents": [{"accountItem": {
+            "accountName": {"simpleText": "Ann"},
+            "accountPhoto": {"thumbnails": [{"url": "https://p/s"}, {"url": "https://p/l"}]}
+        }}]}}]}}]}}}}]});
+        assert_eq!(
+            read_me(&answer),
+            (Some("Ann".into()), Some("https://p/l".into()))
+        );
+        let header = json!({"x": {"activeAccountHeaderRenderer": {"accountName": {"runs": [{"text": "A"}, {"text": "nn"}]}, "accountPhoto": {"thumbnails": [{"url": "http://p"}]}}}});
+        assert_eq!(read_me(&header), (Some("Ann".into()), None));
+        assert_eq!(read_me(&json!({})), (None, None));
+    }
+
+    #[test]
+    fn a_rating_is_put_with_the_websites_endpoint() {
+        assert_eq!(rate_endpoint("like"), "like/like");
+        assert_eq!(rate_endpoint("dislike"), "like/dislike");
+        assert_eq!(rate_endpoint("none"), "like/removelike");
+    }
+}

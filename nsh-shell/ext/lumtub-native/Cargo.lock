@@ -2930,6 +2930,7 @@ dependencies = [
  "reqwest",
  "rustls",
  "serde_json",
+ "sha2",
  "tokio",
  "windows 0.62.2",
  "windows-sys 0.101.0",

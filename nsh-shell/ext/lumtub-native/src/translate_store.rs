@@ -14,12 +14,13 @@ use serde_json::{Map, Value};
 // ---------------------------------------------------------------------
 // Keys
 
+/// A file of the app's data folder, which the Flutter app keeps in the same place.
+pub(crate) fn data_file(name: &str) -> Option<PathBuf> {
+    Some(crate::ytdlp::app_root()?.join("data").join(name))
+}
+
 fn keys_file() -> Option<PathBuf> {
-    Some(
-        crate::ytdlp::app_root()?
-            .join("data")
-            .join("translation-keys.bin"),
-    )
+    data_file("translation-keys.bin")
 }
 
 /// The marker the sealed file starts with where the core's vault seals it.
@@ -129,20 +130,31 @@ mod protector {
 /// Windows account.
 static KEYS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
 
-fn read_keys(file: &Path) -> HashMap<String, String> {
-    let Ok(bytes) = std::fs::read(file) else {
-        return HashMap::new();
-    };
-    let Some(plain) = protector::unprotect(&bytes) else {
-        return HashMap::new();
-    };
-    match serde_json::from_slice::<Value>(&plain) {
-        Ok(Value::Object(map)) => map
-            .into_iter()
-            .filter_map(|(name, key)| Some((name, key.as_str()?.to_owned())))
-            .collect(),
-        _ => HashMap::new(),
+/// The JSON object a sealed file (`SecureJsonFile`) holds; none while the
+/// file is missing or cannot be decrypted.
+pub(crate) fn read_sealed(file: &Path) -> Option<Map<String, Value>> {
+    let plain = protector::unprotect(&std::fs::read(file).ok()?)?;
+    match serde_json::from_slice::<Value>(&plain).ok()? {
+        Value::Object(map) => Some(map),
+        _ => None,
     }
+}
+
+/// Seals [plain] into [file], readable by this user alone.
+pub(crate) fn write_sealed(file: &Path, plain: &[u8]) -> Result<(), String> {
+    let sealed = protector::protect(plain).ok_or("could not encrypt")?;
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    lumtub_core::vault::write_private(file, &sealed).map_err(|e| e.to_string())
+}
+
+fn read_keys(file: &Path) -> HashMap<String, String> {
+    read_sealed(file)
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, key)| Some((name, key.as_str()?.to_owned())))
+        .collect()
 }
 
 /// The keys as saved, for `name`s as `Translate.save_key` takes them.
@@ -176,14 +188,7 @@ pub(crate) fn save_keys(keys: HashMap<String, String>) -> Result<(), String> {
     }
     let sorted: BTreeMap<_, _> = keys.iter().collect();
     let plain = serde_json::to_vec(&sorted).map_err(|_| failed())?;
-    let sealed = protector::protect(&plain).ok_or_else(|| {
-        log::error!("Could not encrypt the translation key");
-        failed()
-    })?;
-    if let Some(dir) = file.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    lumtub_core::vault::write_private(&file, &sealed).map_err(|e| {
+    write_sealed(&file, &plain).map_err(|e| {
         log::error!("Could not save the translation key: {e}");
         failed()
     })

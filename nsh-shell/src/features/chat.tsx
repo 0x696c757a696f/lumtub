@@ -1,9 +1,10 @@
-import { effect, type JSX, List, type ListRef, signal, Text, untracked, View } from "nsh";
-import { Button as BaseButton } from "nsh/base";
-import type { ChatLine } from "lumtub-native";
+import { effect, type JSX, List, openUrl, resource, type ListRef, signal, Text, untracked, View } from "nsh";
+import { Button as BaseButton, Input } from "nsh/base";
+import { Account, type ChatLine } from "lumtub-native";
 import type { ChatFeed } from "../app/chat";
 import { clock } from "../app/clock";
-import { tr } from "../app/l10n";
+import { account } from "../app/account";
+import { tr, trMessage } from "../app/l10n";
 import { CHAT_VIEWS, chatView, useChoice } from "../app/preferences";
 import { Avatar, Button, Choice, Icon, type IconName, Spinner, space, type } from "../ui";
 import { openChannel } from "./channel";
@@ -18,7 +19,7 @@ const AVATAR = 24;
 /** The live chat or chat replay beside the video (watch_page.dart
  * `_ReplayChatPanel`): which messages show, who may write, and the
  * messages, a replay's pressed to seek there. */
-export function ChatPanel(props: { feed: ChatFeed; live: boolean; header?: JSX.Element; onSeek: (seconds: number) => void }) {
+export function ChatPanel(props: { feed: ChatFeed; video: string; live: boolean; header?: JSX.Element; onSeek: (seconds: number) => void }) {
   const f = props.feed;
   const offered = () => f.views() || f.loading() || f.messages().length === 0;
   const views = () =>
@@ -67,6 +68,7 @@ export function ChatPanel(props: { feed: ChatFeed; live: boolean; header?: JSX.E
       <View style={{ flex: 1 }}>
         {top}
         <LiveList messages={f.messages()}>{row}</LiveList>
+        <ChatInput video={props.video} />
       </View>
     </If>
   );
@@ -207,4 +209,86 @@ function onTier(argb: number): string {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0) > 0.4 ? "#000000" : "#ffffff";
+}
+
+/** The box for writing in the live chat of [props.video] as the browser
+ * sign-in; it says why when this account cannot write there
+ * (lib/ui/live_chat_input.dart `LiveChatInput`). */
+function ChatInput(props: { video: string }) {
+  const text = signal("");
+  const sending = signal(false);
+  const error = signal("");
+  // Opened again when the sign-in changes (`webSignIns`) or Retry is pressed.
+  const tries = signal(0);
+  const box = resource(
+    () => `${props.video} ${account().webSignIns} ${account().webSignedIn} ${tries()}`,
+    async () => {
+      try {
+        return await Account.chatBox(props.video);
+      } catch {
+        return { closed: "Couldn't open the chat box" };
+      }
+    },
+  );
+  const send = async (params: string) => {
+    const value = text().trim();
+    if (!value || sending()) return;
+    sending.set(true);
+    error.set("");
+    try {
+      await Account.chatSend(params, value);
+      text.set("");
+    } catch (failure) {
+      error.set(trMessage(failure instanceof Error ? failure : tr("Couldn't send. Check the network or proxy")));
+    }
+    sending.set(false);
+  };
+  return (
+    <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm }}>
+      <If when={box()} else={<Spinner label={tr("Loading…")} size={16} />}>
+        {(open) => (
+          <If
+            when={open().params}
+            else={
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                <Icon name="lockSimple" size={16} tone="muted-foreground" />
+                <Text class="text-muted-foreground" style={{ fontSize: type.caption, flex: 1 }}>{trMessage(open().closed ?? "")}</Text>
+                <Button label={tr("Retry")} icon="arrowClockwise" iconOnly variant="ghost" size="sm" onPress={() => tries.set(tries() + 1)} />
+              </View>
+            }
+          >
+            {(params) => (
+              <View style={{ gap: space.xs }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+                  <Input
+                    value={text()}
+                    placeholder={tr("Say something in the chat")}
+                    accessibilityLabel={tr("Say something in the chat")}
+                    disabled={sending()}
+                    maxLength={200}
+                    onChange={(e) => text.set(e.value)}
+                    onSubmit={() => void send(params())}
+                    class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
+                    style={{ flex: 1, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+                  />
+                  <Button
+                    label={tr("Super Chat: pay and send on YouTube in your browser")}
+                    icon="handHeart"
+                    iconOnly
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => void openUrl(`https://www.youtube.com/live_chat?is_popout=1&v=${props.video}`)}
+                  />
+                  <Button label={tr("Send")} icon="paperPlaneRight" iconOnly variant="secondary" size="sm" busy={sending()} disabled={sending()} onPress={() => void send(params())} />
+                </View>
+                <If when={error()}>
+                  <Text role="status" class="text-destructive" style={{ fontSize: type.caption }}>{error()}</Text>
+                </If>
+              </View>
+            )}
+          </If>
+        )}
+      </If>
+    </View>
+  );
 }

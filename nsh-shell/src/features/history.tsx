@@ -1,24 +1,95 @@
-import { Image, List, signal, Text, View } from "nsh";
+import { Image, List, openUrl, resource, signal, Text, View } from "nsh";
 import { AlertDialog } from "nsh/base";
-import type { VideoSummary } from "lumtub-native";
+import { Account, type VideoSummary } from "lumtub-native";
+import { account } from "../app/account";
 import { formatAgo } from "../app/ago";
 import { thumbnailFor, titleFor } from "../app/dearrow";
 import { forget, forgetAll, history, HISTORY_LIMIT } from "../app/history";
-import { tr } from "../app/l10n";
+import { tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
-import { Button, Icon, Notice, SearchField, space, Tick, type, VideoGrid } from "../ui";
+import { Button, Choice, Icon, Notice, SearchField, Spinner, space, Tick, type, VideoGrid } from "../ui";
 
 /** The width of a picture in 选择 mode, in points (16:9). */
 const PICTURE = 152;
 
 /** The search typed, there again after a video (`PageMemory`). */
 const query = signal("");
+/** Showing the account's history on YouTube instead of this computer's. */
+const youtube = signal(false);
+
+/** The two places the history is read from, when the browser sign-in can read YouTube's. */
+function Sources() {
+  return (
+    <View style={{ flexDirection: "row" }}>
+      <Choice
+        label={tr("Watch history")}
+        items={[
+          { value: "local", title: tr("This computer") },
+          { value: "youtube", title: tr("YouTube account") },
+        ]}
+        value={youtube() ? "youtube" : "local"}
+        onChange={(v) => youtube.set(v === "youtube")}
+      />
+    </View>
+  );
+}
+
+/** The account's history as YouTube keeps it, read with the browser
+ * sign-in. Read only: deleting goes through YouTube itself. */
+function YoutubeHistory(props: { onOpen: (video: VideoSummary) => void }) {
+  const videos = resource(
+    () => "history",
+    () => Account.feed("history"),
+  );
+  const header = (
+    <View style={{ paddingTop: space.lg, paddingBottom: space.lg, gap: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, flexWrap: "wrap" }}>
+        <View style={{ flex: 1, gap: 2, minWidth: 200 }}>
+          <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700" }}>
+            {tr("Watch history")}
+          </Text>
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+            {tr("Watch history in your YouTube account")}
+          </Text>
+        </View>
+        <Button label={tr("Manage on YouTube")} icon="arrowSquareOut" variant="ghost" onPress={() => void openUrl("https://www.youtube.com/feed/history")} />
+        <Button label={tr("Refresh")} icon="arrowsClockwise" variant="ghost" onPress={() => videos.refetch()} />
+      </View>
+      <Sources />
+    </View>
+  );
+  const footer = (
+    <View style={{ padding: space.lg, alignItems: "center", gap: space.sm }}>
+      <If when={videos.loading()}>
+        <Spinner label={tr("Loading…")} />
+      </If>
+      <If when={!videos.loading() && videos.error()}>
+        <Text role="alert" class="text-destructive" style={{ fontSize: type.body }}>
+          {tr("Could not load the YouTube watch history: {0}", trMessage(videos.error()))}
+        </Text>
+        <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={() => videos.refetch()} />
+      </If>
+      <If when={!videos.loading() && !videos.error() && (videos() ?? []).length === 0}>
+        <Notice icon="clockCounterClockwise" title={tr("No watch history on YouTube yet")} />
+      </If>
+    </View>
+  );
+  return <VideoGrid videos={videos() ?? []} onOpen={props.onOpen} header={header} footer={footer} />;
+}
 
 /** Watch history (lib/ui/pages/history_page.dart): the videos played on
  * this device, newest first, with a search by title or channel, each one's
  * delete button, a 选择 mode to delete several at once, the watch
  * statistics, and Clear all after a question. */
 export function HistoryPage(props: { onOpen: (video: VideoSummary) => void }) {
+  return (
+    <If when={account().webSignedIn && youtube()} else={<LocalHistory onOpen={props.onOpen} />}>
+      <YoutubeHistory onOpen={props.onOpen} />
+    </If>
+  );
+}
+
+function LocalHistory(props: { onOpen: (video: VideoSummary) => void }) {
   const selecting = signal(false);
   const selected = signal<ReadonlySet<string>>(new Set());
   const shown = () => {
@@ -88,6 +159,9 @@ export function HistoryPage(props: { onOpen: (video: VideoSummary) => void }) {
           </View>
         </If>
       </View>
+      <If when={account().webSignedIn}>
+        <Sources />
+      </If>
       <View style={{ maxWidth: 420 }}>
         <SearchField value={query()} placeholder={tr("Search history by title or channel")} onChange={(v) => query.set(v)} />
       </View>
@@ -101,6 +175,11 @@ export function HistoryPage(props: { onOpen: (video: VideoSummary) => void }) {
   return (
     <View style={{ flex: 1 }}>
       <If when={history().length === 0}>
+        <If when={account().webSignedIn}>
+          <View style={{ padding: space.lg }}>
+            <Sources />
+          </View>
+        </If>
         <Notice icon="clockCounterClockwise" title={tr("No watch history yet")} detail={tr("Played videos are saved on this device, up to {0} entries.", HISTORY_LIMIT)} />
       </If>
       <If when={history().length > 0 && !selecting()}>

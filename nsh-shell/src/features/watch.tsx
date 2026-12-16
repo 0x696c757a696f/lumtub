@@ -199,7 +199,7 @@ export function WatchPage(props: {
       onOpen={props.onOpen}
       onRetry={() => details.refetch()}
       header={header}
-      chat={details()?.chat ? (top) => <ChatPanel feed={chat} live={live()} header={top} onSeek={(s) => chat.seek.set(s)} /> : undefined}
+      chat={details()?.chat ? (top) => <ChatPanel feed={chat} video={id()} live={live()} header={top} onSeek={(s) => chat.seek.set(s)} /> : undefined}
       chatFirst={live() || theaterSide()}
       trailing={trailing}
     />

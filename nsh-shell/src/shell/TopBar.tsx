@@ -3,6 +3,7 @@ import { Input, Popover } from "nsh/base";
 import { navigate, page } from "../app/nav";
 import { Button, Icon, space, Surface, type } from "../ui";
 import { Button as BaseButton } from "nsh/base";
+import { account, syncAccount, syncing } from "../app/account";
 import { tr } from "../app/l10n";
 import { incognito } from "../app/preferences";
 import { forgetSearch, rememberSearch, searches } from "../app/searches";
@@ -31,6 +32,12 @@ export function TopBar() {
   const text = signal("");
   const focused = signal(false);
   let box: ViewRef | undefined;
+  let accountButton: ViewRef | undefined;
+  const menu = signal(false);
+  const onAccountPage = () => {
+    const now = page();
+    return now.name === "settings" && now.category === "account";
+  };
   /** The recent searches under the box: the last few with nothing typed,
    * else those starting with what is typed. */
   const recent = () => {
@@ -139,7 +146,51 @@ export function TopBar() {
           />
           <Button label={tr("Check for component updates")} icon="arrowLineDown" iconOnly variant="ghost" />
           <Button label={tr("Settings")} icon="gear" iconOnly variant={page().name === "settings" ? "secondary" : "ghost"} onPress={() => navigate({ name: "settings" })} />
-          <Button label={tr("Account")} icon="userCircle" iconOnly variant="ghost" />
+          <View ref={(node) => (accountButton = node)}>
+            <Button
+              label={account().active && account().name ? (account().name ?? tr("Account")) : tr("Account")}
+              icon="userCircle"
+              iconOnly
+              variant={onAccountPage() ? "secondary" : "ghost"}
+              onPress={() => (account().active ? menu.set(!menu()) : navigate({ name: "settings", category: "account" }))}
+            />
+          </View>
+          <Popover open={menu()} anchor={accountButton} align="end" offset={4} onOpenChange={(e) => !e.open && menu.set(false)} popupClass="bg-popover border border-border rounded-(--radius-lg) p-1" popupStyle={{ minWidth: 260 }}>
+            <View accessibilityLabel={tr("Account")}>
+              <Text class="text-popover-foreground" style={{ fontSize: type.body, fontWeight: "600", paddingHorizontal: space.sm, paddingVertical: space.sm }}>
+                {account().name || tr("YouTube account")}
+              </Text>
+              <BaseButton
+                accessibilityLabel={syncing() || account().syncing ? tr("Syncing…") : tr("Sync subscriptions and playlists")}
+                disabled={syncing() || account().syncing}
+                onPress={() => {
+                  menu.set(false);
+                  void syncAccount();
+                }}
+                class="hover:bg-accent rounded-(--radius)"
+                style={{ flexDirection: "row", alignItems: "center", gap: space.sm, height: 36, paddingHorizontal: space.sm }}
+              >
+                <Icon name="arrowsCounterClockwise" size={18} tone="foreground" />
+                <Text class="text-popover-foreground" style={{ fontSize: type.body }}>
+                  {syncing() || account().syncing ? tr("Syncing…") : tr("Sync subscriptions and playlists")}
+                </Text>
+              </BaseButton>
+              <BaseButton
+                accessibilityLabel={tr("Account settings")}
+                onPress={() => {
+                  menu.set(false);
+                  navigate({ name: "settings", category: "account" });
+                }}
+                class="hover:bg-accent rounded-(--radius)"
+                style={{ flexDirection: "row", alignItems: "center", gap: space.sm, height: 36, paddingHorizontal: space.sm }}
+              >
+                <Icon name="userGear" size={18} tone="foreground" />
+                <Text class="text-popover-foreground" style={{ fontSize: type.body }}>
+                  {tr("Account settings")}
+                </Text>
+              </BaseButton>
+            </View>
+          </Popover>
         </View>
       </Surface>
   );

@@ -38,6 +38,8 @@ pub struct CommentRow {
     pub hearted: bool,
     /// Written by the video's creator.
     pub by_uploader: bool,
+    /// What the cookie sign-in replies with; none signed out.
+    pub reply_params: Option<String>,
 }
 
 /// One page of comments.
@@ -49,6 +51,8 @@ pub struct CommentPage {
     /// How many comments the video has, as YouTube wrote it; empty when
     /// unsaid.
     pub count: String,
+    /// What the cookie sign-in writes a comment with; none signed out.
+    pub create_params: Option<String>,
 }
 
 /// [data] in standard base64 with padding.
@@ -135,25 +139,38 @@ fn rows(page: comments::Page) -> CommentPage {
             pinned: c.pinned,
             hearted: c.hearted,
             by_uploader: c.by_uploader,
+            reply_params: token(c.reply_params),
         })
         .collect();
     CommentPage {
         comments,
         continuation: token(page.continuation),
         count: cut(&page.count, MAX_SHORT),
+        create_params: token(page.create_params),
     }
 }
 
 /// The section's header page [header] read: its sort order's token
-/// (newest first when [newest], else top comments) and its count.
-pub(crate) fn sorted(header: &Value, newest: bool) -> (Option<String>, String) {
+/// (newest first when [newest], else top comments), its count and the
+/// comment box's `createParams`.
+pub(crate) fn sorted(header: &Value, newest: bool) -> (Option<String>, String, Option<String>) {
     let page = comments::page(header);
     let pick = if newest {
         page.newest_token.or(page.top_token)
     } else {
         page.top_token
     };
-    (token(pick), cut(&page.count, MAX_SHORT))
+    (
+        token(pick),
+        cut(&page.count, MAX_SHORT),
+        token(page.create_params),
+    )
+}
+
+/// [page] with the comment box [create] of the header, when the page has none.
+pub(crate) fn with_box(mut page: CommentPage, create: Option<String>) -> CommentPage {
+    page.create_params = page.create_params.or(create);
+    page
 }
 
 /// The comments in YouTube's answer [answer]; [count] stands in for a page
@@ -193,7 +210,7 @@ mod tests {
         assert!(page.comments.is_empty());
         assert_eq!(page.continuation, None);
         assert_eq!(page.count, "12");
-        assert_eq!(sorted(&json!({}), true), (None, String::new()));
+        assert_eq!(sorted(&json!({}), true), (None, String::new(), None));
     }
 
     #[test]

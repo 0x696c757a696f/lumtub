@@ -20,7 +20,7 @@ use crate::details::{self, WatchDetails};
 use crate::home;
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
-use crate::{portrait, proxy, relay, ytdlp};
+use crate::{portrait, proxy, relay};
 
 /// Aborts the core's task when the call that waits for it goes away (a
 /// newer search replaced it, or its page closed), so nothing keeps running
@@ -199,6 +199,18 @@ pub(crate) async fn innertube(
         .await
         .ok_or_else(|| "YouTube's answer was cut off or too large.".to_owned())?;
     serde_json::from_slice(&bytes).map_err(|_| "YouTube's answer could not be read.".to_owned())
+}
+
+/// [body] posted to [name] for comments: with the cookie sign-in when there
+/// is one, which brings the comment box and the reply boxes, else signed out.
+async fn comments_answer(name: &str, body: &Value, language: &str) -> Result<Value, String> {
+    if crate::web_session::status().signed_in
+        && let Ok(answer) = crate::web_session::post(name, body.clone(), language, false).await
+        && answer.status == 200
+    {
+        return Ok(answer.json());
+    }
+    innertube(name, &web_headers(), body).await
 }
 
 pub(crate) fn web_headers() -> Vec<(String, String)> {
@@ -775,18 +787,14 @@ impl YouTube {
         let language = short_tag(language);
         on_core(async move {
             let section = comments::request(&comments::section_token(&id), &language);
-            let header = innertube("next", &web_headers(), &section).await?;
-            let (token, count) = comments::sorted(&header, newest);
+            let header = comments_answer("next", &section, &language).await?;
+            let (token, count, create) = comments::sorted(&header, newest);
             let Some(token) = token else {
                 return Ok(comments::read(&header, &count));
             };
-            let page = innertube(
-                "next",
-                &web_headers(),
-                &comments::request(&token, &language),
-            )
-            .await?;
-            Ok(comments::read(&page, &count))
+            let page =
+                comments_answer("next", &comments::request(&token, &language), &language).await?;
+            Ok(comments::with_box(comments::read(&page, &count), create))
         })
         .await
     }
@@ -830,23 +838,16 @@ impl YouTube {
                         &[],
                     )
                 })?;
-            let header = innertube(
-                "browse",
-                &web_headers(),
-                &comments::request(&section, &language),
-            )
-            .await?;
-            let (token, count) = comments::sorted(&header, newest);
+            let header =
+                comments_answer("browse", &comments::request(&section, &language), &language)
+                    .await?;
+            let (token, count, create) = comments::sorted(&header, newest);
             let Some(token) = token else {
                 return Ok(comments::read(&header, &count));
             };
-            let page = innertube(
-                "browse",
-                &web_headers(),
-                &comments::request(&token, &language),
-            )
-            .await?;
-            Ok(comments::read(&page, &count))
+            let page =
+                comments_answer("browse", &comments::request(&token, &language), &language).await?;
+            Ok(comments::with_box(comments::read(&page, &count), create))
         })
         .await
     }
@@ -863,10 +864,10 @@ impl YouTube {
         }
         let language = short_tag(language);
         on_core(async move {
-            let page = innertube(
+            let page = comments_answer(
                 if post { "browse" } else { "next" },
-                &web_headers(),
                 &comments::request(&token, &language),
+                &language,
             )
             .await?;
             Ok(comments::read(&page, ""))
@@ -951,7 +952,7 @@ pub(crate) async fn from_youtube(
         Err(e) => log::info!("quick start of {id} failed: {e}"),
     }
     log::info!("quick start of {id} left to yt-dlp");
-    let info = ytdlp::info(id, settings, proxy).await?;
+    let info = crate::account::info(id, settings, proxy).await?;
     stream::pick(&info, settings)
         .ok_or_else(|| message("This video has no format this player can play.", &[]))
 }

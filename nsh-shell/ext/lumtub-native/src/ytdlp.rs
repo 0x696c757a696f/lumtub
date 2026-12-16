@@ -146,11 +146,16 @@ fn arguments(
     deno: Option<&Path>,
     cache: &Path,
     live: bool,
+    cookies: Option<&Path>,
 ) -> Vec<String> {
     let mut args = vec![
         "--cache-dir".to_owned(),
         cache.to_string_lossy().into_owned(),
     ];
+    if let Some(cookies) = cookies {
+        args.push("--cookies".to_owned());
+        args.push(cookies.to_string_lossy().into_owned());
+    }
     if let Some(deno) = deno {
         args.push("--js-runtimes".to_owned());
         args.push(format!("deno:{}", deno.display()));
@@ -253,7 +258,18 @@ pub(crate) async fn info(
     settings: &Settings,
     proxy: Option<&str>,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, false).await
+    asked(id, settings, proxy, false, None).await
+}
+
+/// Video `id` as yt-dlp's JSON answer, asked with the signed-in cookies in
+/// the file `cookies`.
+pub(crate) async fn info_with_cookies(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+    cookies: &Path,
+) -> Result<Value, String> {
+    asked(id, settings, proxy, false, Some(cookies)).await
 }
 
 /// Live `id` as yt-dlp's JSON answer, with its separate picture and sound
@@ -263,7 +279,7 @@ pub(crate) async fn live_info(
     settings: &Settings,
     proxy: Option<&str>,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, true).await
+    asked(id, settings, proxy, true, None).await
 }
 
 async fn asked(
@@ -271,6 +287,7 @@ async fn asked(
     settings: &Settings,
     proxy: Option<&str>,
     live: bool,
+    cookies: Option<&Path>,
 ) -> Result<Value, String> {
     let tools = tools()?;
     let mut command = tools.command(proxy);
@@ -280,6 +297,7 @@ async fn asked(
         tools.deno.as_deref(),
         &tools.cache,
         live,
+        cookies,
     ));
     let (status, answer, errors) = output(command, TIMEOUT).await?;
     if !status.success() {
@@ -393,6 +411,7 @@ mod tests {
             Some(Path::new("/d/deno")),
             Path::new("/c"),
             false,
+            None,
         );
         assert!(!args.contains(&"--extractor-args".to_owned()));
         assert_eq!(

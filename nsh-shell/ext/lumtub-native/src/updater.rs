@@ -1,4 +1,4 @@
-//! Lumtub's own updates (lib/app_updater.dart): the latest GitHub release,
+//! Lumtub's own updates (lib/app_updater.dart): the newest NSH prerelease,
 //! the package for this build, its download and the three signatures the
 //! core checks, then the install once Lumtub has closed.
 //!
@@ -27,6 +27,11 @@ use crate::youtube::message;
 use crate::ytdlp::app_root;
 
 const REPOSITORY: &str = "0x696c757a696f/lumtub";
+
+/// How NSH test builds' tags end, `v<version>-nsh`: they ship as
+/// prereleases (nsh-shell.yml), which the Flutter app's updater, reading
+/// `releases/latest`, never sees.
+const TAG_END: &str = "-nsh";
 
 /// The package CI built, `nsh-windows-x64` or `nsh-macos`; empty for
 /// builds made outside CI.
@@ -216,10 +221,11 @@ fn release_page(page: &str) -> String {
 /// [package] and its `.sig` file by the names releases give them.
 fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
     let version = tag.strip_prefix('v').unwrap_or(tag);
+    let version = version.strip_suffix(TAG_END).unwrap_or(version);
     let base = format!("https://github.com/{REPOSITORY}/releases/download/{tag}");
     let file = format!("Lumtub_{version}_{package}{}", package_ending(package));
     let mut release = json!({
-        "tag_name": tag,
+        "tag_name": format!("v{version}"),
         "html_url": format!("https://github.com/{REPOSITORY}/releases/tag/{tag}"),
         "assets": [],
     });
@@ -334,47 +340,62 @@ fn waiting(name: &str) -> bool {
     })
 }
 
-/// The latest release as the API would describe it, from github.com's
-/// pages: its tag from where `releases/latest` points, its time from the
-/// releases feed, and the package for this build by name.
+/// The newest NSH prerelease as the API would describe it, from
+/// github.com's pages: its tag and time from the releases feed, and the
+/// package for this build by name.
 async fn release_from_pages() -> Result<Value, String> {
-    let latest = http::client()
-        .get(format!("https://github.com/{REPOSITORY}/releases/latest"))
+    let atom = http::client()
+        .get(format!("https://github.com/{REPOSITORY}/releases.atom"))
         .header("User-Agent", user_agent())
         .timeout(Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| e.to_string())?;
-    let prefix = format!("/{REPOSITORY}/releases/tag/").to_lowercase();
-    let url = latest.url();
-    let path = url.path().to_owned();
-    let tag = (url.host_str() == Some("github.com") && path.to_lowercase().starts_with(&prefix))
-        .then(|| path[prefix.len()..].to_owned())
-        .filter(|tag| safe_tag(tag).is_ok())
-        .ok_or("No latest release redirect")?;
-    let published = async {
-        let atom = http::client()
-            .get(format!("https://github.com/{REPOSITORY}/releases.atom"))
-            .header("User-Agent", user_agent())
-            .timeout(Duration::from_secs(15))
-            .send()
-            .await
-            .ok()?;
-        let atom = atom
-            .status()
-            .is_success()
-            .then_some(atom)?
-            .text()
-            .await
-            .ok()?;
-        feed::release_updated(&atom, &tag)
+    if !atom.status().is_success() {
+        return Err(format!("HTTP {}", atom.status().as_u16()));
     }
-    .await;
-    Ok(release_of_tag(&tag, PACKAGE, published.as_deref()))
+    let atom = atom.text().await.map_err(|e| e.to_string())?;
+    let Some(tag) = newest_tag_in(&atom) else {
+        return Ok(json!({}));
+    };
+    let published = feed::release_updated(&atom, tag);
+    Ok(release_of_tag(tag, PACKAGE, published.as_deref()))
 }
 
-/// The latest release from the API; when it limits this address, from
-/// github.com's pages (a package found that way is still checked against
+/// The newest NSH tag a github.com releases feed links to.
+fn newest_tag_in(atom: &str) -> Option<&str> {
+    let marker = format!("/{REPOSITORY}/releases/tag/");
+    atom.match_indices(&marker).find_map(|(at, _)| {
+        let rest = &atom[at + marker.len()..];
+        let tag = &rest[..rest.find('"')?];
+        (tag.ends_with(TAG_END) && safe_tag(tag).is_ok()).then_some(tag)
+    })
+}
+
+/// The newest NSH prerelease in GitHub's list of releases (newest first),
+/// its tag named by the version it carries; an empty release when there
+/// is none.
+fn newest_of(releases: &Value) -> Value {
+    let found = releases.as_array().and_then(|all| {
+        all.iter().find(|r| {
+            r.get("draft").and_then(Value::as_bool) != Some(true)
+                && r.get("tag_name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|t| t.ends_with(TAG_END))
+        })
+    });
+    let Some(found) = found else {
+        return json!({});
+    };
+    let mut release = found.clone();
+    if let Some(tag) = found.get("tag_name").and_then(Value::as_str) {
+        release["tag_name"] = json!(tag.strip_suffix(TAG_END).unwrap_or(tag));
+    }
+    release
+}
+
+/// The newest NSH prerelease from the API; when it limits this address,
+/// from github.com's pages (a package found that way is still checked against
 /// its signatures).
 async fn latest_release() -> Result<Value, String> {
     let (etag, kept) = {
@@ -383,7 +404,7 @@ async fn latest_release() -> Result<Value, String> {
     };
     let mut request = http::client()
         .get(format!(
-            "https://api.github.com/repos/{REPOSITORY}/releases/latest"
+            "https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
         ))
         .header("Accept", "application/vnd.github+json")
         .header("User-Agent", user_agent())
@@ -399,7 +420,7 @@ async fn latest_release() -> Result<Value, String> {
         return Ok(kept);
     }
     if status == 403 || status == 429 {
-        log::info!("GitHub API answered {status}; reading the latest release from github.com");
+        log::info!("GitHub API answered {status}; reading the releases from github.com");
         return release_from_pages().await.map_err(|e| {
             log::debug!("Could not read the release from github.com: {e}");
             message(
@@ -422,10 +443,11 @@ async fn latest_release() -> Result<Value, String> {
     let bytes = http::read_capped(response)
         .await
         .ok_or("The release was cut off")?;
-    let release: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    if !release.is_object() {
+    let releases: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    if !releases.is_array() {
         return Err("Invalid GitHub release response".into());
     }
+    let release = newest_of(&releases);
     let mut s = state();
     s.latest = Some(release.clone());
     s.etag = etag;
@@ -1059,7 +1081,7 @@ impl Updater {
         clean_up();
     }
 
-    /// Asks GitHub for the latest release and, with [download], fetches
+    /// Asks GitHub for the newest NSH prerelease and, with [download], fetches
     /// its package.
     pub async fn check(download: bool) {
         let _ = http::runtime().spawn(check_now(download)).await;
@@ -1209,6 +1231,48 @@ mod tests {
             "Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg"
         );
         assert!(waiting("Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg"));
+    }
+
+    #[test]
+    fn only_nsh_prereleases_are_offered() {
+        let releases = json!([
+            {"tag_name": "v0.2.95-1111111", "assets": []},
+            {"tag_name": "v0.2.94-2222222-nsh", "draft": true, "assets": []},
+            {"tag_name": "v0.2.93-abc1234-nsh", "prerelease": true, "assets": [
+                {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64.zip",
+                 "browser_download_url": "https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.93-abc1234-nsh/Lumtub_0.2.93-abc1234_nsh-windows-x64.zip"},
+            ]},
+        ]);
+        let release = newest_of(&releases);
+        assert_eq!(release["tag_name"], "v0.2.93-abc1234");
+        let offer = offer_of(
+            &release,
+            "0.2.92-c57bce2",
+            Some(BUILT_AT),
+            "nsh-windows-x64",
+        )
+        .expect("the NSH prerelease is offered");
+        assert_eq!(offer.version, "0.2.93-abc1234");
+        assert!(
+            offer_of(
+                &newest_of(&json!([releases[0].clone()])),
+                "0.2.92-c57bce2",
+                Some(BUILT_AT),
+                "nsh-windows-x64"
+            )
+            .is_none()
+        );
+
+        let atom = r#"<feed><entry><link rel="alternate" href="https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.95-1111111"/></entry>
+<entry><link rel="alternate" href="https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.93-abc1234-nsh"/></entry></feed>"#;
+        let tag = newest_tag_in(atom).expect("the feed links an NSH tag");
+        assert_eq!(tag, "v0.2.93-abc1234-nsh");
+        let pages = release_of_tag(tag, "nsh-windows-x64", None);
+        assert_eq!(pages["tag_name"], "v0.2.93-abc1234");
+        assert_eq!(
+            pages["assets"][0]["browser_download_url"],
+            "https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.93-abc1234-nsh/Lumtub_0.2.93-abc1234_nsh-windows-x64.zip"
+        );
     }
 
     #[test]

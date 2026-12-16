@@ -15,7 +15,8 @@ on:
         default: all
   push:
     branches: [main]
-    tags: ['v*']
+    # NSH test builds (nsh-shell.yml) are not releases of this app.
+    tags: ['v*', '!v*-nsh']
     # Pictures, text and the website alone need no new build (tags are
     # built whatever they change).
     paths-ignore: ['**.md', 'docs/**', 'website/**']

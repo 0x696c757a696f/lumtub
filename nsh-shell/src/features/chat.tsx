@@ -1,6 +1,7 @@
 import {
   cleanup,
   effect,
+  type InputRef,
   type JSX,
   List,
   openUrl,
@@ -28,6 +29,7 @@ import {
   Avatar,
   Button,
   Choice,
+  EmojiButton,
   EmojiText,
   Icon,
   type IconName,
@@ -405,23 +407,25 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
           </If>
         </View>
         <If when={l().text}>
-          <ChatTranslation
-            id={l().id}
-            text={l().text}
-            render={(text, look) => (
-              <Text
-                class={`${look || 'text-foreground'} select-text`}
-                style={{fontSize: type.body}}
-              >
-                <If
-                  when={text === l().text && l().parts.length > 0}
-                  else={text}
+          <View onLongPress={() => asked.set(!asked())}>
+            <ChatTranslation
+              id={l().id}
+              text={l().text}
+              render={(text, look) => (
+                <Text
+                  class={`${look || 'text-foreground'} select-text`}
+                  style={{fontSize: type.body}}
                 >
-                  <EmojiText parts={l().parts} />
-                </If>
-              </Text>
-            )}
-          />
+                  <If
+                    when={text === l().text && l().parts.length > 0}
+                    else={text}
+                  >
+                    <EmojiText parts={l().parts} />
+                  </If>
+                </Text>
+              )}
+            />
+          </View>
         </If>
       </View>
       <If when={l().text.trim()}>
@@ -539,10 +543,16 @@ function ChatInput(props: {video: string}) {
       try {
         return await Account.chatBox(props.video);
       } catch {
-        return {closed: "Couldn't open the chat box"};
+        return {params: null, closed: "Couldn't open the chat box", emojis: []};
       }
     },
   );
+  let field: InputRef | undefined;
+  const put = (picked: string) => {
+    if (field) field.insertText(picked);
+    else text.set(text() + picked);
+    field?.focus();
+  };
   const send = async (params: string) => {
     const value = text().trim();
     if (!value || sending()) return;
@@ -604,6 +614,7 @@ function ChatInput(props: {video: string}) {
                   }}
                 >
                   <TextInput
+                    ref={r => (field = r)}
                     value={text()}
                     placeholder={tr('Say something in the chat')}
                     accessibilityLabel={tr('Say something in the chat')}
@@ -613,6 +624,7 @@ function ChatInput(props: {video: string}) {
                     onSubmit={() => void send(params())}
                     style={{flex: 1}}
                   />
+                  <EmojiButton onPick={put} channel={open().emojis} />
                   <Button
                     label={tr(
                       'Super Chat: pay and send on YouTube in your browser',

@@ -1,5 +1,6 @@
 import {
   Image,
+  type InputRef,
   type JSX,
   List,
   openUrl,
@@ -16,7 +17,15 @@ import {
 } from 'lumtub-native';
 import {account, postComment} from '../app/account';
 import {language, tr, trMessage} from '../app/l10n';
-import {Button, Pressable, space, Spinner, TextInput, type} from '../ui';
+import {
+  Button,
+  EmojiButton,
+  Pressable,
+  space,
+  Spinner,
+  TextInput,
+  type,
+} from '../ui';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
 /** The avatar's size beside a comment, in points. */
@@ -445,9 +454,16 @@ function Composer(props: {
     failedText.set(posted ? null : value);
     if (posted) text.set('');
   };
+  let field: InputRef | undefined;
+  const put = (picked: string) => {
+    if (field) field.insertText(picked);
+    else text.set(text() + picked);
+    field?.focus();
+  };
   return (
     <View style={{gap: space.xs, paddingBottom: space.sm}}>
       <TextInput
+        ref={r => (field = r)}
         value={text()}
         placeholder={props.hint}
         accessibilityLabel={props.hint}
@@ -495,6 +511,9 @@ function Composer(props: {
           )}
         </If>
         <View style={{flex: 1}} />
+        <If when={!sending()}>
+          <EmojiButton onPick={put} />
+        </If>
         <If when={props.onCancel}>
           <Button
             label={tr('Cancel')}

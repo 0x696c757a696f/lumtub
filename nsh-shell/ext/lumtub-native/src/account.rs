@@ -134,7 +134,23 @@ pub struct ChatBox {
     pub params: Option<String>,
     /// Why it is closed, as a message.
     pub closed: Option<String>,
+    /// The channel's own emoji in this chat.
+    pub emojis: Vec<ChatEmoji>,
 }
+
+/// A channel emoji of a live chat (`ChannelEmoji`): typed as [shortcut]
+/// (`:_wave:`), sent as its id; [locked] ones are for the channel's
+/// members.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct ChatEmoji {
+    pub shortcut: String,
+    pub url: String,
+    pub locked: bool,
+}
+
+/// The emoji ids of the chat box opened last, by shortcut, that a message
+/// sent through it may hold.
+static CHAT_EMOJIS: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 
 /// One of the account's YouTube notifications (`YoutubeNotice`).
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
@@ -1434,6 +1450,7 @@ impl Account {
         let closed = |text: &str| ChatBox {
             params: None,
             closed: Some(message(text, &[])),
+            emojis: Vec::new(),
         };
         if !state().via_web() {
             return closed("Sign in with your browser (cookies) to write in the chat");
@@ -1464,15 +1481,33 @@ impl Account {
             };
             let composer = live_chat::composer(&chat.json());
             Ok(match composer.params {
-                Some(params) => ChatBox {
-                    params: Some(params),
-                    closed: None,
-                },
+                Some(params) => {
+                    *CHAT_EMOJIS.lock().expect("lock poisoned by a panic") = composer
+                        .emojis
+                        .iter()
+                        .filter(|e| !e.locked)
+                        .map(|e| (e.shortcut.clone(), e.id.clone()))
+                        .collect();
+                    ChatBox {
+                        params: Some(params),
+                        closed: None,
+                        emojis: composer
+                            .emojis
+                            .into_iter()
+                            .map(|e| ChatEmoji {
+                                shortcut: e.shortcut,
+                                url: e.url,
+                                locked: e.locked,
+                            })
+                            .collect(),
+                    }
+                }
                 None => composer.restricted.map_or_else(
                     || closed("This account can't write in this live chat"),
                     |why| ChatBox {
                         params: None,
                         closed: Some(why),
+                        emojis: Vec::new(),
                     },
                 ),
             })
@@ -1484,9 +1519,19 @@ impl Account {
     /// Sends [text] through a chat box's [params]; rejects with a sentence
     /// when YouTube does not take it.
     pub async fn chat_send(params: String, text: String) -> Result<(), String> {
-        let request =
-            json!({"params": params, "text": text, "clientMessageId": client_message_id()})
-                .to_string();
+        let emojis: Map<String, Value> = CHAT_EMOJIS
+            .lock()
+            .expect("lock poisoned by a panic")
+            .iter()
+            .map(|(shortcut, id)| (shortcut.clone(), Value::String(id.clone())))
+            .collect();
+        let request = json!({
+            "params": params,
+            "text": text,
+            "clientMessageId": client_message_id(),
+            "emojis": emojis,
+        })
+        .to_string();
         // SAFETY: the pointer and length are those of `request`.
         let body = session::taken(unsafe {
             live_chat::lumtub_live_chat_send_body(request.as_ptr(), request.len())

@@ -57,11 +57,23 @@ class CollectedProcess {
             'Output longer than ${stdoutLimit >> 20} Mi characters; stopped');
       }
       return ProcessResult(process.pid, code, text, await _err);
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
       process.kill();
-      rethrow;
+      // What it wrote before it was stopped says what it was waiting for;
+      // its stderr closes once it is gone.
+      final err = await _err.timeout(const Duration(seconds: 2), onTimeout: () => '');
+      throw ProcessTimeout(e.duration ?? timeout, err);
     }
   }
+}
+
+/// A process stopped for taking longer than [duration], with the [stderr]
+/// it wrote until then.
+class ProcessTimeout extends TimeoutException {
+  ProcessTimeout(Duration duration, this.stderr)
+      : super('No answer in ${duration.inSeconds} s', duration);
+
+  final String stderr;
 }
 
 /// The most of a process's stdout read, in characters: far above any

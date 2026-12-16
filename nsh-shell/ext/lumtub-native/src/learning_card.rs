@@ -586,13 +586,52 @@ pub struct WordCard {
 pub struct WordCards;
 
 /// What a tap on a word of `sentence` opened.
-fn chosen(s: &mut State, sentence: &str, index: usize) -> Option<(Vec<Token>, usize)> {
-    let tokens = words_of(s, sentence)?;
-    (tokens.get(index)?.is_word).then_some((tokens, index))
+fn chosen(s: &mut State, sentence: &str, first: usize, last: usize) -> Option<(Vec<Token>, usize)> {
+    let mut tokens = words_of(s, sentence)?;
+    if !tokens.get(first)?.is_word {
+        return None;
+    }
+    if last > first && last < tokens.len() {
+        // Words chosen together are looked up as one phrase: their text
+        // with what stands between them, spaces collapsed.
+        let parts = &tokens[first..=last];
+        let text = parts.iter().map(|t| t.text.as_str()).collect::<String>();
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let lookup = parts
+            .iter()
+            .any(|t| t.lookup.is_some())
+            .then(|| text.to_lowercase());
+        let language = parts[0].language().to_owned();
+        tokens.splice(first..=last, [Token::word(&text, None, lookup, &language)]);
+    }
+    Some((tokens, first))
 }
 
 #[module]
 impl WordCards {
+    /// The language of the dictionary a sample of subtitle lines needs while
+    /// it is not ready (`packFor`); none when it is, or for no language of
+    /// the pack.
+    pub fn missing(text: String) -> Option<String> {
+        let mut s = state();
+        let language = if looks_japanese(&text) {
+            "ja".to_owned()
+        } else if looks_chinese(&text) {
+            "zh".to_owned()
+        } else if looks_korean(&text) {
+            "ko".to_owned()
+        } else if looks_cyrillic(&text) {
+            "ru".to_owned()
+        } else if looks_latin(&text) {
+            s.latin
+                .guess(&text, &["en", "es", "fr", "de", "it", "pt"])?
+        } else {
+            return None;
+        };
+        let at = pack_at(&language)?;
+        (s.packs[at].state != PackState::Ready).then_some(language)
+    }
+
     /// `text` as the pieces a tap looks up, each marked by what the
     /// learner knows of it; none while its dictionary is not ready.
     pub fn line(text: String) -> Option<Vec<WordView>> {
@@ -649,18 +688,20 @@ impl WordCards {
         Some(views)
     }
 
-    /// Opens the word at `index` of the pieces `line` gave for `sentence`:
-    /// counts the lookup (the free ones run out without the pack), notes
-    /// it for the learner model and makes the card. `translation` is the
+    /// Opens the words `first` to `last` (the same for one word) of the
+    /// pieces `line` gave for `sentence`, as a phrase when several: counts
+    /// the lookup (the free ones run out without the pack), notes it for
+    /// the learner model and makes the card. `translation` is the
     /// line's other subtitle; `around` the lines on either side.
     pub fn open(
         sentence: String,
-        index: f64,
+        first: f64,
+        last: f64,
         translation: String,
         around: Vec<String>,
     ) -> WordCard {
         let mut s = state();
-        let Some((tokens, at)) = chosen(&mut s, &sentence, index as usize) else {
+        let Some((tokens, at)) = chosen(&mut s, &sentence, first as usize, last as usize) else {
             return WordCard {
                 blocked: "dictionary".into(),
                 ..WordCard::default()
@@ -716,10 +757,10 @@ impl WordCards {
         card
     }
 
-    /// Marks the word at `index` of `sentence`'s pieces as known, or not.
-    pub fn mark(sentence: String, index: f64, known: bool) {
+    /// Marks the words `first` to `last` of `sentence`'s pieces as known, or not.
+    pub fn mark(sentence: String, first: f64, last: f64, known: bool) {
         let mut s = state();
-        let Some((tokens, at)) = chosen(&mut s, &sentence, index as usize) else {
+        let Some((tokens, at)) = chosen(&mut s, &sentence, first as usize, last as usize) else {
             return;
         };
         let key = known_key(&tokens[at]);
@@ -1492,11 +1533,26 @@ fn say_aloud(
     play(&file, volume)
 }
 
+/// The player the sounds of cards and takes play on.
+#[cfg(any(windows, target_os = "linux"))]
+static SOUND: Mutex<Option<crate::mpv::Mpv>> = Mutex::new(None);
+
+/// Stops the sound playing.
+pub(crate) fn stop_sound() {
+    #[cfg(any(windows, target_os = "linux"))]
+    if let Some(mpv) = SOUND
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+    {
+        mpv.command(&["stop"]);
+    }
+}
+
 /// Plays the sound file on a player of its own.
 #[cfg(any(windows, target_os = "linux"))]
-fn play(file: &std::path::Path, volume: f64) -> String {
+pub(crate) fn play(file: &std::path::Path, volume: f64) -> String {
     use crate::mpv::Mpv;
-    static SOUND: Mutex<Option<Mpv>> = Mutex::new(None);
     let mut sound = SOUND.lock().unwrap_or_else(PoisonError::into_inner);
     if sound.is_none() {
         let Some(mpv) = Mpv::new() else {
@@ -1529,7 +1585,7 @@ fn play(file: &std::path::Path, volume: f64) -> String {
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-fn play(_file: &std::path::Path, _volume: f64) -> String {
+pub(crate) fn play(_file: &std::path::Path, _volume: f64) -> String {
     message(FAILED, &["no player here"])
 }
 

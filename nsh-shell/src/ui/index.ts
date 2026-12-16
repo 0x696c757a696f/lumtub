@@ -36,3 +36,5 @@ export { RubyLine, type RubyLineProps } from "./RubyLine";
 export { WordCard, type WordCardProps } from "./WordCard";
 export { TextField } from "./TextField";
 export { Assurance, Feature, PitchDemo, PriceTag, TrialBar } from "./PitchParts";
+export { LearnBox, LearnChoices, LearnOption, LearnSection, LearnTabs, LearnTap, StepCard } from "./LearnParts";
+export { ShadowNote, ShadowVerdict, ShadowWave } from "./ShadowParts";

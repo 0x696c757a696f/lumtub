@@ -3,7 +3,7 @@ import { Learning, LearningLog, type LevelVideo, LevelPicks, LevelTest, LevelVid
 import { formatAgo } from "../app/ago";
 import { language as interfaceLanguage, tr, trMessage } from "../app/l10n";
 import { learningState, refreshLearning } from "../app/learning";
-import { intervalLabel, keep, kept, levelIn, levelName, refreshReview, reviewToday, studyLanguage, watchMoment } from "../app/learning-study";
+import { intervalLabel, keep, kept, levelIn, levelName, refreshReview, resumeStudy, reviewToday, studyLanguage, watchMoment } from "../app/learning-study";
 import { askLearning, showLocked } from "../app/learning-buy";
 import { bandName, blockOf, explainedIn, findVideos, type Kind, readingLine, refreshPicks } from "../app/level-videos";
 import { say } from "../app/say";
@@ -73,7 +73,7 @@ function ContinueCard(props: { onOpen: (video: VideoSummary) => void }) {
               label={tr("Continue studying")}
               icon="playCircle"
               variant="primary"
-              onPress={() => props.onOpen({ id: study().video, kind: "video", title: study().title, channel: "", channelId: "", live: false, members: false, length: "", count: "", thumbnail: `https://i.ytimg.com/vi/${study().video}/mqdefault.jpg` })}
+              onPress={() => (resumeStudy.set(study().video), props.onOpen({ id: study().video, kind: "video", title: study().title, channel: "", channelId: "", live: false, members: false, length: "", count: "", thumbnail: `https://i.ytimg.com/vi/${study().video}/mqdefault.jpg` }))}
             />
           </View>
         </Panel>

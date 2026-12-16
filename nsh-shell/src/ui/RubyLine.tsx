@@ -1,7 +1,7 @@
 // A subtitle line as words, each with its reading above it
 // (lib/ui/learning/ruby_line.dart `ChineseRubyLine`); a press on a word
-// opens its card.
-import { Text, View } from "nsh";
+// opens its card, and a drag across several opens them as one phrase.
+import { signal, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { WordView } from "lumtub-native";
 import { WORD_COLORS } from "./GlassCard";
@@ -16,9 +16,11 @@ export interface RubyLineProps {
   font: string;
   /** A plate behind the line, instead of a shadow behind its letters. */
   background: boolean;
-  /** The word whose card is open; -1 for none. */
-  chosen: number;
+  /** The words (first to last) whose card is open. */
+  chosen?: { first: number; last: number };
   onWord: (index: number) => void;
+  /** The pointer was dragged from the word [first] to [last]. */
+  onPhrase: (first: number, last: number) => void;
   /** The pointer came onto the line or left it. */
   onHover: (over: boolean) => void;
 }
@@ -38,6 +40,16 @@ const SHADOW = "0 1px 5px rgba(0, 0, 0, 0.78), 0 0 10px rgba(0, 0, 0, 0.35)";
 
 /** A line of words with their readings, wrapping and centred. */
 export function RubyLine(props: RubyLineProps) {
+  const drag = signal<{ from: number; to: number } | undefined>(undefined);
+  const picked = (i: number) => {
+    const range = drag() ? { first: Math.min(drag()!.from, drag()!.to), last: Math.max(drag()!.from, drag()!.to) } : props.chosen;
+    return range !== undefined && i >= range.first && i <= range.last;
+  };
+  const release = () => {
+    const d = drag();
+    drag.set(undefined);
+    if (d && d.from !== d.to) props.onPhrase(Math.min(d.from, d.to), Math.max(d.from, d.to));
+  };
   const ruby = () => Math.max(9, props.size * 0.5);
   const base = () => ({
     fontSize: props.size,
@@ -49,7 +61,7 @@ export function RubyLine(props: RubyLineProps) {
   return (
     <View
       onMouseEnter={() => props.onHover(true)}
-      onMouseLeave={() => props.onHover(false)}
+      onMouseLeave={() => (drag.set(undefined), props.onHover(false))}
       style={{
         flexDirection: "row",
         flexWrap: "wrap",
@@ -73,15 +85,18 @@ export function RubyLine(props: RubyLineProps) {
             <BaseButton
               accessibilityLabel={word().text}
               onPress={() => props.onWord(i())}
+              onPressDown={() => drag.set({ from: i(), to: i() })}
+              onMouseEnter={() => drag() && drag.set({ from: drag()!.from, to: i() })}
+              onMouseUp={release}
               class="hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-ring"
               style={{
                 alignItems: "center",
                 borderRadius: Math.max(3, props.size * 0.18),
                 paddingHorizontal: Math.max(1, props.size * 0.04),
                 opacity: word().hidden ? 0 : 1,
-                borderWidth: props.chosen === i() ? 1.5 : 0,
+                borderWidth: picked(i()) ? 1.5 : 0,
                 borderColor: "rgba(125, 211, 252, 0.9)",
-                backgroundColor: props.chosen === i() ? "rgba(56, 189, 248, 0.36)" : word().learning ? "rgba(94, 224, 160, 0.14)" : "transparent",
+                backgroundColor: picked(i()) ? "rgba(56, 189, 248, 0.36)" : word().learning ? "rgba(94, 224, 160, 0.14)" : "transparent",
                 borderBottomWidth: word().learning ? 1.5 : undefined,
                 borderBottomColor: word().learning ? "rgba(94, 224, 160, 0.62)" : undefined,
               }}

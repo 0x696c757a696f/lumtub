@@ -124,9 +124,13 @@ impl Difficulty {
 struct Counted {
     json: Value,
     learning: Vec<String>,
+    /// The spelling of each word counted, by its key.
+    texts: HashMap<String, String>,
+    /// The language most said.
+    language: String,
 }
 
-fn count(s: &mut State, lines: &[String]) -> Option<Counted> {
+fn count(s: &mut State, lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Option<Counted> {
     let sentence_end = |t: &str| t.contains(['.', '!', '?', '…', '。', '！', '？']);
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut tokens: HashMap<String, Token> = HashMap::new();
@@ -216,12 +220,19 @@ fn count(s: &mut State, lines: &[String]) -> Option<Counted> {
         })
         .map(|(i, _)| i)
         .collect();
-    let json = core(
-        lumtub_core::review::lumtub_word_coverage,
-        &json!({"lines": rows, "known": known, "half": half, "chance": chance_of, "most": 12,
-            "learning": learning, "keyLines": KEY_LINES, "spaced": !unspaced, "noise": noise}),
-    );
-    (!json.is_null()).then_some(Counted { json, learning })
+    let mut ask = json!({"lines": rows, "known": known, "half": half, "chance": chance_of, "most": 12,
+        "learning": learning, "keyLines": KEY_LINES, "spaced": !unspaced, "noise": noise});
+    if let Some(spans) = spans.filter(|s| s.len() == lines.len()) {
+        ask["spans"] = json!(spans);
+    }
+    let json = core(lumtub_core::review::lumtub_word_coverage, &ask);
+    let texts = tokens.into_iter().map(|(k, t)| (k, t.text)).collect();
+    (!json.is_null()).then_some(Counted {
+        json,
+        learning,
+        texts,
+        language,
+    })
 }
 
 /// What a video's subtitles hold for this learner.
@@ -234,6 +245,52 @@ pub struct VideoWordsView {
     pub learning_words: f64,
     /// 0 easy, 1 just right, 2 challenging, 3 difficult, 4 too hard.
     pub level: f64,
+}
+
+/// A new word of a video, said [count] times.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct OftenWord {
+    pub text: String,
+    pub count: f64,
+    /// Being learnt already.
+    pub learning: bool,
+}
+
+/// What a video's subtitles hold for the learner, in detail
+/// (`VideoWords`): how hard it is with its speech counted in, the new words
+/// said most, and the lines worth studying closely.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct VideoDetail {
+    pub known: f64,
+    pub words: f64,
+    pub new_words: f64,
+    pub learning_words: f64,
+    /// 0 easy, 1 just right, 2 challenging, 3 difficult, 4 too hard; fast
+    /// speech and heaps of new words count against it.
+    pub level: f64,
+    /// The language most said, as a tag.
+    pub language: String,
+    pub often: Vec<OftenWord>,
+    /// Lines with just one new word.
+    pub one_new: f64,
+    /// The lines (places in the list) worth studying closely.
+    pub key_lines: Vec<f64>,
+    /// New words a minute of speech; -1 without the lines' times.
+    pub per_minute: f64,
+    /// Speech well above the usual pace.
+    pub fast: bool,
+    /// Where the hardest minute starts, in seconds; -1 for none.
+    pub hardest: f64,
+}
+
+/// Ordinary speech in words per second: written without spaces, a
+/// language's words are shorter and come faster.
+fn usual_rate(language: &str) -> f64 {
+    if matches!(language, "zh" | "ja" | "th" | "lo" | "km" | "my") {
+        3.2
+    } else {
+        2.6
+    }
 }
 
 /// How many videos the word `key` was heard in.
@@ -280,7 +337,7 @@ impl VideoWords {
             if !s.unlocked() {
                 return None;
             }
-            count(&mut s, &lines)?
+            count(&mut s, &lines, None)?
         };
         let known = counted.json["known"].as_f64().unwrap_or(0.0);
         let words = counted.json["words"].as_i64().unwrap_or(0);
@@ -318,6 +375,93 @@ impl VideoWords {
             new_words: counted.json["unknownWords"].as_f64().unwrap_or(0.0),
             learning_words: counted.json["learningWords"].as_f64().unwrap_or(0.0),
             level: band(known),
+        })
+    }
+
+    /// What `lines` (a video's subtitle lines, at `starts` to `ends` seconds)
+    /// hold for the learner in detail; none without a dictionary for their
+    /// language or the pack's features.
+    pub async fn detail(
+        lines: Vec<String>,
+        starts: Vec<f64>,
+        ends: Vec<f64>,
+    ) -> Option<VideoDetail> {
+        lumtub_core::http::runtime()
+            .spawn_blocking(move || Self::detail_now(lines, starts, ends))
+            .await
+            .ok()?
+    }
+
+    fn detail_now(lines: Vec<String>, starts: Vec<f64>, ends: Vec<f64>) -> Option<VideoDetail> {
+        let spans = starts
+            .iter()
+            .zip(&ends)
+            .map(|(a, b)| [(a * 1000.0).round() as i64, (b * 1000.0).round() as i64])
+            .collect();
+        let counted = {
+            let mut s = state();
+            if !s.unlocked() {
+                return None;
+            }
+            count(&mut s, &lines, Some(spans))?
+        };
+        let j = &counted.json;
+        let language = counted.language.clone();
+        let number = |v: &Value, key: &str| v[key].as_f64().unwrap_or(0.0);
+        let pace = &j["pace"];
+        let rate = number(pace, "rate");
+        let usual = usual_rate(&language);
+        let crowded = number(pace, "crowded");
+        let over = rate / usual - 1.15;
+        let speed = if over <= 0.0 {
+            0.0
+        } else {
+            (over * 0.1).clamp(0.0, 0.03)
+        };
+        let heaps = if crowded <= 0.1 {
+            0.0
+        } else {
+            ((crowded - 0.1) * 0.1).clamp(0.0, 0.02)
+        };
+        let known = number(j, "known");
+        let has_pace = pace.is_object() && rate > 0.0;
+        Some(VideoDetail {
+            known,
+            words: number(j, "words"),
+            new_words: number(j, "unknownWords"),
+            learning_words: number(j, "learningWords"),
+            level: band(known - if has_pace { speed + heaps } else { 0.0 }),
+            language,
+            often: j["often"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|pair| {
+                    let key = pair[0].as_str()?;
+                    Some(OftenWord {
+                        text: counted.texts.get(key)?.clone(),
+                        count: pair[1].as_f64()?,
+                        learning: counted.learning.iter().any(|k| k == key),
+                    })
+                })
+                .collect(),
+            one_new: j["oneNew"].as_array().map_or(0.0, |a| a.len() as f64),
+            key_lines: j["keyLines"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_f64)
+                .filter(|i| *i >= 0.0 && (*i as usize) < lines.len())
+                .collect(),
+            per_minute: if has_pace {
+                number(pace, "newPerMinute")
+            } else {
+                -1.0
+            },
+            fast: has_pace && rate > usual * 1.15,
+            hardest: pace["hardest"]["at"]
+                .as_f64()
+                .map_or(-1.0, |ms| ms / 1000.0),
         })
     }
 

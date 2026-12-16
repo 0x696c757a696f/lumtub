@@ -65,6 +65,10 @@ export function intervalLabel(ms: number): string {
   return tr("{0} y", (days / 365).toFixed(1));
 }
 
+/** The video whose study the Continue card asked to go on with: the watch
+ * page of that video takes it up once its lines are read. */
+export const resumeStudy = signal<string | null>(null);
+
 /** Opens [video] at the moment a word was heard, at [atMs] (`watchVocabularyMoment`). */
 export function watchMoment(video: string, title: string, atMs: number): void {
   playFrom(video, Math.max(0, atMs / 1000));

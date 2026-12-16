@@ -19,13 +19,17 @@
 //! `screenshot` (`{path}`, a .png Screenshots.path named), `subSeek`
 //! (`{skip}`: -1 the line before, 1 the next, 0 the line shown again),
 //! `lineLoop` (loops the line shown, or ends a loop), `stats` (the
-//! statistics once, as a `stats` event), `subtitlesShown` (`{on, main?}`: `main` false hides only the
-//! first subtitle, as the app draws that line itself).
+//! statistics once, as a `stats` event), `subtitlesShown` (`{on, main?, second?}`: `main` false hides only the
+//! first subtitle, `second` false only the second, as the app draws that line itself),
+//! `progressEvery` (`{ms}`, 20 to 250: the least time between `progress` events),
+//! `lineSound` (`{start, end}` seconds: the sound of that line is cut out of the
+//! video's cache for 跟读, as a `lineSound` event `{start, ok}`).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second), `tracks` (`{audio: [{id, title,
 //! language, selected}]}`) when the track list changes, `subText`
-//! (`{text}`) when the subtitle shown changes, `loop` (`{a, b}` seconds,
+//! (`{text}`) when the subtitle shown changes, `secondText` (the same for the
+//! second subtitle), `loop` (`{a, b}` seconds,
 //! null when unset) when the A-B loop changes, `aspect` (`{aspect}`, width
 //! over height) when the picture's shape is known or changes.
 //!
@@ -54,8 +58,10 @@ use crate::subtitle_files;
 /// How long stopping the player waits for its event thread.
 const STOP_WAIT: Duration = Duration::from_secs(3);
 
-/// The shortest time between two `progress` events.
-const PROGRESS_EVERY: Duration = Duration::from_millis(250);
+/// The shortest time between two `progress` events, in ms: a quarter of a
+/// second, a twentieth while a study stops playback at the end of lines
+/// (`progressEvery`).
+static PROGRESS_EVERY: AtomicU64 = AtomicU64::new(250);
 
 /// How often the media controls' timeline moves.
 const TIMELINE_EVERY: Duration = Duration::from_secs(1);
@@ -79,6 +85,7 @@ const TRACKS: u64 = 11;
 const LOOP_A: u64 = 12;
 const LOOP_B: u64 = 13;
 const ASPECT: u64 = 14;
+const SECOND_TEXT: u64 = 15;
 
 /// The most of mpv's track list read, in bytes.
 const MAX_TRACK_LIST: usize = 256 * 1024;
@@ -268,6 +275,7 @@ pub(crate) fn start(
     mpv.observe(SPEED, "speed", mpv::FORMAT_DOUBLE);
     mpv.observe(SILENCE, crate::silence::PROPERTY, mpv::FORMAT_NONE);
     mpv.observe(SUB_TEXT, "sub-text", mpv::FORMAT_NONE);
+    mpv.observe(SECOND_TEXT, "secondary-sub-text", mpv::FORMAT_NONE);
     mpv.observe(TRACKS, "track-list", mpv::FORMAT_NONE);
     mpv.observe(LOOP_A, "ab-loop-a", mpv::FORMAT_NONE);
     mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
@@ -563,9 +571,14 @@ impl Running {
                 // tracks chosen stay as they are.
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(true);
                 let main = args.get("main").and_then(JsonValue::as_bool).unwrap_or(on);
+                let second = args
+                    .get("second")
+                    .and_then(JsonValue::as_bool)
+                    .unwrap_or(on);
                 let shown = |on: bool| if on { "yes" } else { "no" };
                 self.mpv.set_property("sub-visibility", shown(main));
-                self.mpv.set_property("secondary-sub-visibility", shown(on));
+                self.mpv
+                    .set_property("secondary-sub-visibility", shown(second));
             }
             "mute" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
@@ -640,6 +653,15 @@ impl Running {
                 };
                 self.mpv.set_property("ab-loop-a", &a);
                 self.mpv.set_property("ab-loop-b", &b);
+            }
+            "progressEvery" => {
+                let ms = number("ms").map_or(250.0, |m| m.clamp(20.0, 250.0));
+                PROGRESS_EVERY.store(ms as u64, Ordering::Relaxed);
+            }
+            "lineSound" => {
+                if let (Some(start), Some(end)) = (number("start"), number("end")) {
+                    crate::learning_shadow::cut(&self.mpv, &self.emit, start, end);
+                }
             }
             "stats" => crate::stats::read(&self.mpv, &self.emit, &self.stats_reading),
             "subSeek" => {
@@ -951,6 +973,13 @@ fn events(
                         emit("subText", json!({"text": text}));
                         continue;
                     }
+                    SECOND_TEXT => {
+                        let text = mpv
+                            .string("secondary-sub-text", MAX_SUB_TEXT)
+                            .unwrap_or_default();
+                        emit("secondText", json!({"text": text}));
+                        continue;
+                    }
                     TRACKS => {
                         emit("tracks", json!({"audio": audio_tracks(mpv)}));
                         continue;
@@ -984,9 +1013,9 @@ fn events(
                 controls.state(state);
             }
         }
-        let due = seen
-            .last_progress
-            .is_none_or(|at| at.elapsed() >= PROGRESS_EVERY);
+        let due = seen.last_progress.is_none_or(|at| {
+            at.elapsed() >= Duration::from_millis(PROGRESS_EVERY.load(Ordering::Relaxed))
+        });
         let timeline_due = seen
             .last_timeline
             .is_none_or(|at| at.elapsed() >= TIMELINE_EVERY);

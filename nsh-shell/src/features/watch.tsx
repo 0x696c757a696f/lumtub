@@ -54,6 +54,7 @@ import {
   useAdjustment,
   danmaku,
   speakSubtitles,
+  blurSecondary,
   learningMode,
   pauseEachLine,
   useDanmaku,
@@ -63,11 +64,14 @@ import { flyBullets } from "../app/danmaku";
 import { ChatPanel } from "./chat";
 import { castSession, leaveCast } from "../app/cast";
 import { askCast, CastBar } from "./cast";
-import { difficultyRevision } from "../app/learning-study";
+import { difficultyRevision, resumeStudy } from "../app/learning-study";
 import { flush, record, resumeAt, takeMoment } from "../app/progress";
 import { countWatching, flushWatchTime } from "../app/watch-time";
 import { learningState, sleepLearning } from "../app/learning";
 import { LearningLine } from "./learning-line";
+import { DRAWER_WIDTH, LearningDrawer } from "./learning-drawer";
+import { LineControls, StudyBar } from "./study-bar";
+import { createStudy } from "./study";
 import { warmNow } from "../app/appearance";
 import { channelChoice, channelKey, rememberChannel } from "../app/channel-playback";
 import { lightsOff } from "../app/lights";
@@ -103,8 +107,10 @@ const Player = nativeComponent<
     loop: { a: number | null; b: number | null };
     stats: PlayerFigures;
     aspect: { aspect: number };
+    secondText: { text: string };
+    lineSound: { start: number; ok: boolean };
   }
->("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText", "loop", "stats", "aspect"] });
+>("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText", "loop", "stats", "aspect", "secondText", "lineSound"] });
 
 /** How long a screenshot is waited for before it counts as failed, and how
  * often its file is looked for, in milliseconds. */
@@ -679,11 +685,69 @@ function Playing(props: {
     const scale = Math.round((subtitleLook().scale + by) * 10) / 10;
     if (scale >= 0.5 && scale <= 3) useSubtitleLook({ scale });
   };
+  // 学习: studying the video, the drawer beside it and the second subtitle.
+  const study = createStudy({
+    id: () => props.id,
+    title: () => props.title,
+    live: () => Boolean(props.live) || props.mini || !learningMode(),
+    source: () => props.playable.source,
+    first: subtitle,
+    second: secondShown,
+    chapters: () => props.chapters.map((c) => c.start),
+    position,
+    playing,
+    speed,
+    volume,
+    seek,
+    command: (name, args) => player?.command(name, args),
+    slow: (rate) => (speed.set(rate), player?.command("speed", { value: rate })),
+  });
+  // The Continue card's study goes on once the lines are read and playing.
+  effect(() => {
+    if (resumeStudy() !== props.id || study.lines().length === 0 || state() !== "playing") return;
+    untracked(() => (resumeStudy.set(null), study.start({ resume: true })));
+  });
+  const drawerOpen = signal(false);
+  /** The word the drawer asks the card of. */
+  const asked = signal<{ sentence: string; serial: number } | undefined>(undefined);
+  const secondText = signal("");
+  /** The lines on either side of the one playing, for explaining it. */
+  const around = () => {
+    const at = study.lineAt(0)?.index ?? -1;
+    return at < 0 ? [] : [study.lines()[at - 1]?.text, study.lines()[at + 1]?.text].filter((t): t is string => Boolean(t));
+  };
+  let asking = 0;
+  const openDrawer = (on: boolean) => {
+    drawerOpen.set(on);
+    if (on) (panelOpen.set(false), listOpen.set(false), danmakuOpen.set(false));
+  };
+  const revealed = signal(false);
+  const hiding = () => study.view()?.hidden ?? false;
+  const blurring = () => blurSecondary() && secondShown() >= 0 && learningMode() && !props.mini && !pip();
+  /** The buttons for learning a line show once the subtitles pause after each line. */
+  const learningControls = () => learningMode() && pauseEachLine() && subtitle() >= 0 && !props.mini && !pip();
+  /** Loops [line], or the line now, or ends the loop already set (`lineLoop`). */
+  function loopLine(line = study.lineAt(0)) {
+    if (subtitle() < 0 && secondShown() < 0) return;
+    const off = panel().loopB !== null;
+    if (!line) player?.command("lineLoop", {});
+    else if (off) {
+      change({ loopA: null, loopB: null });
+      player?.command("abLoop", {});
+    } else {
+      change({ loopA: line.start, loopB: line.end });
+      player?.command("abLoop", { a: line.start, b: line.end });
+      seek(line.seek);
+    }
+    say(off ? tr("Line loop off") : tr("Loop this line"));
+  }
   /** Line by line through the subtitles, as Language Reactor's A and D;
    * 0 replays the line shown. */
   function stepLine(skip: number) {
     if (subtitle() < 0 && secondShown() < 0) return;
-    player?.command("subSeek", { skip });
+    const line = study.lineAt(skip);
+    if (line) seek(line.seek);
+    else player?.command("subSeek", { skip });
     showBars();
     say(skip < 0 ? tr("Previous line") : skip > 0 ? tr("Next line") : tr("Replay this line"));
   }
@@ -725,12 +789,7 @@ function Playing(props: {
       lineBack: key(() => stepLine(-1)),
       lineNext: key(() => stepLine(1)),
       lineReplay: key(() => stepLine(0)),
-      lineLoop: key(() => {
-        if (subtitle() < 0 && secondShown() < 0) return;
-        const off = panel().loopB !== null;
-        player?.command("lineLoop", {});
-        say(off ? tr("Line loop off") : tr("Loop this line"));
-      }),
+      lineLoop: key(() => loopLine()),
       stats: key(toggleStats),
       chapterBack: key(() => stepChapter(false)),
       chapterNext: key(() => stepChapter(true)),
@@ -756,10 +815,11 @@ function Playing(props: {
   // 学习模式: with a dictionary, the app draws the first subtitle line
   // itself (its words can be pressed) and mpv keeps only the second.
   const learningLine = () => learningMode() && learningState().anyDictionary && !pip() && !props.mini;
+  // The study hides the subtitles for its blind steps; 模糊翻译 has the app draw the second.
   effect(() => {
-    const on = subtitlesShown();
-    const main = on && !learningLine();
-    untracked(() => player?.command("subtitlesShown", { on, main }));
+    const on = subtitlesShown() && !hiding();
+    const [main, second] = [on && !learningLine(), on && !blurring()];
+    untracked(() => player?.command("subtitlesShown", { on, main, second }));
   });
   effect(() => {
     if (!learningMode()) sleepLearning();
@@ -801,9 +861,9 @@ function Playing(props: {
         <Player
           ref={(node) => {
             player = node;
-            const on = untracked(subtitlesShown);
-            const main = on && !untracked(learningLine);
-            if (!on || !main) node.command("subtitlesShown", { on, main });
+            const on = untracked(subtitlesShown) && !untracked(hiding);
+            const [main, second] = [on && !untracked(learningLine), on && !untracked(blurring)];
+            if (!on || !main || !second) node.command("subtitlesShown", { on, main, second });
           }}
           onAspect={(e) => aspect.set(e.aspect)}
           source={props.playable.source}
@@ -881,6 +941,8 @@ function Playing(props: {
             // Settings' "Read subtitles aloud".
             if (speakSubtitles() && e.text) announce(e.text);
           }}
+          onSecondText={(e) => secondText.set(e.text)}
+          onLineSound={study.cut}
           onStats={(e) => figures.set(e)}
           onLoop={(e) => {
             if (e.a !== null && e.b !== null) change({ loopA: e.a, loopB: e.b });
@@ -894,6 +956,7 @@ function Playing(props: {
             if (e.duration > 0 && state() === "playing") props.onProgress(e.position, e.duration);
             time.set(e.time);
             total.set(e.length);
+            study.tick(e.position);
           }}
           style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
         />
@@ -904,9 +967,16 @@ function Playing(props: {
             onPress={() => (toggle(), showBars())}
           />
         </If>
-        <If when={learningLine()}>
+        <If when={learningLine() || blurring()}>
           <LearningLine
-            text={panel().subtitleText}
+            text={hiding() ? "" : panel().subtitleText}
+            second={hiding() ? "" : secondText()}
+            blur={blurring()}
+            words={learningLine() && !hiding()}
+            revealed={revealed()}
+            onRevealed={(on) => revealed.set(on)}
+            ask={asked()}
+            around={around}
             id={props.id}
             title={props.title}
             width={box().width}
@@ -1045,6 +1115,20 @@ function Playing(props: {
                   onPress={() => (danmakuOpen.set(!danmakuOpen()), panelOpen.set(false), listOpen.set(false), showBars())}
                 />
               </If>
+            <If when={learningControls()}>
+              <LineControls
+                study={study}
+                width={filling() ? 42 : 35}
+                iconSize={20}
+                looping={panel().loopB !== null}
+                second={secondShown() >= 0}
+                blur={blurSecondary()}
+                revealed={revealed()}
+                onStep={stepLine}
+                onLoop={() => loopLine()}
+                onReveal={() => revealed.set(!revealed())}
+              />
+            </If>
             <If when={props.playable.subtitles.length > 0}>
               <SubtitleMenu subtitles={props.playable.subtitles} value={subtitle()} onChange={setSubtitle} />
             </If>
@@ -1111,6 +1195,37 @@ function Playing(props: {
             />
           </View>
         </View>
+        </If>
+        <If when={learningMode() && !props.mini && !pip() && !props.live}>
+          <StudyBar study={study} position={position()} width={box().width} />
+        </If>
+        <If when={learningMode() && !props.mini && !pip() && !drawerOpen()}>
+          <View style={{ position: "absolute", right: 0, top: 0, bottom: 0, justifyContent: "center", opacity: shown() ? 1 : 0, pointerEvents: shown() ? "box-none" : "none" }}>
+            <Button label={tr("Learning")} icon="graduationCap" variant="learn" onPress={() => (openDrawer(true), showBars())} />
+          </View>
+        </If>
+        <If when={drawerOpen() && learningMode() && !props.mini && !pip()}>
+          <View style={{ position: "absolute", right: space.md, top: space.md, pointerEvents: "box-none" }}>
+            <LearningDrawer
+              study={study}
+              id={props.id}
+              live={Boolean(props.live)}
+              position={position()}
+              playing={playing()}
+              looping={panel().loopB !== null}
+              loopA={panel().loopA}
+              loopB={panel().loopB}
+              second={secondShown() >= 0}
+              maxHeight={Math.max(240, pictureHeight() - space.md * 2)}
+              onSeek={seek}
+              onLoopLine={loopLine}
+              onMarkLoop={markLoop}
+              onClearLoop={() => (change({ loopA: null, loopB: null }), player?.command("abLoop", {}))}
+              onOpenList={() => (openDrawer(false), listOpen.set(true))}
+              onWord={(sentence) => asked.set({ sentence, serial: (asking += 1) })}
+              onClose={() => openDrawer(false)}
+            />
+          </View>
         </If>
         <If when={panel().stats && !props.mini && !pip()}>
           <PlayerStats figures={figures()} top={filling() ? 64 : 52} />

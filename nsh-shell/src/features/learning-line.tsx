@@ -3,12 +3,13 @@
 // (lib/ui/pages/watch_page.dart `subtitleViewFor`, lib/ui/learning/word_card.dart
 // `showWordCard`). Playback waits while the pointer rests on the line
 // (悬停暂停) and while a card is open.
-import { cleanup, effect, signal, untracked, View } from "nsh";
+import { cleanup, effect, signal, Text, untracked, View } from "nsh";
+import { Button as BaseButton } from "nsh/base";
 import { Learning, type WordCard as Card, WordCards, type WordView } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { learningState, refreshLearning } from "../app/learning";
 import { say } from "../app/say";
-import { subtitleLook } from "../app/preferences";
+import { secondScale, subtitleLook } from "../app/preferences";
 import { type Explanation, explanationOf, RubyLine, WordCard } from "../ui";
 
 /** How long playback waits after the pointer leaves the line, in ms. */
@@ -27,6 +28,18 @@ const BARS = 92;
 export interface LearningLineProps {
   /** The subtitle line playing now. */
   text: string;
+  /** The second subtitle now, blurred until pointed at or pressed when [blur]. */
+  second: string;
+  blur: boolean;
+  /** The translation was pressed to show plainly, until another line comes. */
+  revealed: boolean;
+  onRevealed: (on: boolean) => void;
+  /** The line is drawn with its words to press (a dictionary is ready). */
+  words: boolean;
+  /** A word the drawer asks the card of. */
+  ask?: { sentence: string; serial: number };
+  /** The lines on either side, for explaining. */
+  around: () => string[];
   /** The video, for what a saved word remembers. */
   id: string;
   title: string;
@@ -42,12 +55,19 @@ export interface LearningLineProps {
   onToggle: () => void;
 }
 
+/** The second subtitle's line: what it says up to a blank line. */
+const cleaned = (text: string) => text.split(/\n\s*\n/)[0].trim();
+
 /** A line as one gap-free piece, for a language with no dictionary yet. */
 const plain = (text: string): WordView[] => [{ text, reading: null, isWord: false, language: "", hard: false, known: false, learning: false, unknown: false, hidden: false }];
 
 export function LearningLine(props: LearningLineProps) {
   const revision = signal(0);
-  const chosen = signal(-1);
+  const chosen = signal<{ first: number; last: number } | undefined>(undefined);
+  /** The sentence the card is of: the line, or one the drawer named. */
+  const sentence = signal("");
+  /** The line the translation was pressed to show on. */
+  let pressedOn = "";
   const card = signal<Card | undefined>(undefined);
   const explanation = signal<Explanation | "busy" | undefined>(undefined);
   const problem = signal("");
@@ -93,42 +113,68 @@ export function LearningLine(props: LearningLineProps) {
   };
 
   const close = () => {
-    chosen.set(-1);
+    chosen.set(undefined);
     card.set(undefined);
     explanation.set(undefined);
     problem.set("");
     release();
     if (Learning.closeTrialCard()) say(tr("The free trial is over"));
   };
-  // A new line leaves the card of the old one.
+  // A new line leaves the card of the old one, unless the drawer asked for it.
   effect(() => {
     props.text;
-    untracked(() => card() && close());
+    untracked(() => card() && sentence() === props.text && close());
   });
+  // A new translation hides the one pressed to show (模糊翻译).
+  effect(() => {
+    const clean = cleaned(props.second);
+    untracked(() => {
+      if (!props.revealed) pressedOn = "";
+      else if (clean && clean !== pressedOn) {
+        if (pressedOn) props.onRevealed(false);
+        else pressedOn = clean;
+      }
+    });
+  });
+  const reveal = () => {
+    pressedOn = cleaned(props.second);
+    props.onRevealed(!props.revealed);
+  };
 
-  const open = (index: number) => {
-    const opened = WordCards.open(props.text, index, "", []);
+  /** Opens the card of the words [first] to [last] of [text]'s pieces. */
+  const open = (text: string, first: number, last = first) => {
+    const opened = WordCards.open(text, first, last, cleaned(props.second), props.around());
     if (opened.blocked === "trial") {
       say(tr("Today's {0} free word lookups are used up", TRIAL_PER_DAY));
       return;
     }
     if (opened.blocked) return;
     hold();
-    chosen.set(index);
+    sentence.set(text);
+    chosen.set({ first, last });
     explanation.set(undefined);
     problem.set("");
     card.set(opened);
   };
+  effect(() => {
+    const asked = props.ask;
+    if (!asked) return;
+    untracked(() => {
+      const index = (WordCards.line(asked.sentence) ?? []).findIndex((w) => w.isWord);
+      if (index >= 0) open(asked.sentence, index);
+    });
+  });
   const known = () => {
     const c = card();
-    if (!c) return;
-    WordCards.mark(props.text, chosen(), !c.marked);
+    const range = chosen();
+    if (!c || !range) return;
+    WordCards.mark(sentence(), range.first, range.last, !c.marked);
     card.set({ ...c, marked: !c.marked });
     sync();
   };
   const add = () => {
     const c = card();
-    if (!c || !WordCards.add(c.language, c.head, c.draftReading, c.draftMeaning, props.text, "", props.id, props.title, Math.round(props.position * 1000))) return;
+    if (!c || !WordCards.add(c.language, c.head, c.draftReading, c.draftMeaning, sentence(), cleaned(props.second), props.id, props.title, Math.round(props.position * 1000))) return;
     card.set({ ...c, kept: true });
     sync();
   };
@@ -140,7 +186,7 @@ export function LearningLine(props: LearningLineProps) {
     explanation.set("busy");
     problem.set("");
     try {
-      explanation.set(explanationOf(await WordCards.explain(props.text, language(), props.title, [], [], fresh)));
+      explanation.set(explanationOf(await WordCards.explain(sentence(), language(), props.title, [], props.around(), fresh)));
     } catch (error) {
       explanation.set(undefined);
       problem.set(trMessage(String(error)));
@@ -168,12 +214,22 @@ export function LearningLine(props: LearningLineProps) {
             onKnown={known}
             onAdd={add}
             onSay={() => void speak(c().speak, c().language)}
-            onHearLine={() => void speak(props.text, c().language)}
+            onHearLine={() => void speak(sentence(), c().language)}
             onExplain={(fresh) => void explain(fresh)}
           />
         )}
       </If>
-      <If when={props.text}>
+      <If when={props.blur && cleaned(props.second)}>
+        <BaseButton
+          accessibilityLabel={tr("Show the translation")}
+          onPress={reveal}
+          class={props.revealed ? "" : "blur-xs hover:blur-none focus-visible:blur-none"}
+          style={{ alignItems: "center" }}
+        >
+          <Text style={{ fontSize: size() * secondScale(), color: "#ffffff", textAlign: "center", textShadow: "0 1px 5px rgba(0, 0, 0, 0.78)" }}>{cleaned(props.second)}</Text>
+        </BaseButton>
+      </If>
+      <If when={props.words && props.text}>
         <RubyLine
           words={words()}
           size={size()}
@@ -181,8 +237,9 @@ export function LearningLine(props: LearningLineProps) {
           bold={look().bold}
           font={look().font}
           background={look().background}
-          chosen={chosen()}
-          onWord={open}
+          chosen={sentence() === props.text ? chosen() : undefined}
+          onWord={(i) => open(props.text, i)}
+          onPhrase={(first, last) => open(props.text, first, last)}
           onHover={hover}
         />
       </If>

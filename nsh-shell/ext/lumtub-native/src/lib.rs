@@ -52,7 +52,9 @@ mod learning_level_videos;
 mod learning_license;
 mod learning_picks;
 mod learning_review;
+mod learning_shadow;
 mod learning_store;
+mod learning_study;
 mod learning_sync;
 mod learning_test;
 mod learning_text;
@@ -154,9 +156,13 @@ pub use crate::learning_picks::LevelPicks;
 pub use crate::learning_review::{
     BookCard, BookOverview, DeckRow, ReviewToday, Reviews, SourceRow,
 };
+pub use crate::learning_shadow::{Exported, Shadow, ShadowShape};
+pub use crate::learning_study::{LineSpan, Study, StudyIdle, StudyMove, StudyView};
 pub use crate::learning_sync::{LearningSync, SyncView};
 pub use crate::learning_test::{LevelTest, TestView};
-pub use crate::learning_video::{LearningLog, LogEntry, StudyResume, VideoWords, VideoWordsView};
+pub use crate::learning_video::{
+    LearningLog, LogEntry, OftenWord, StudyResume, VideoDetail, VideoWords, VideoWordsView,
+};
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
@@ -233,6 +239,8 @@ fn native(registry: &mut Registry) {
         .module::<LevelTest>()
         .module::<VideoWords>()
         .module::<LearningLog>()
+        .module::<Shadow>()
+        .module::<Study>()
         .module::<WordCards>()
         .module::<Bench>();
 }

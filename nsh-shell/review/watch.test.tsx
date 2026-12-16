@@ -145,7 +145,7 @@ test("the cast dialog searches for devices, then says when there are none, and k
   expect(JSON.parse(app.storage().preferences ?? "{}").castMaxHeight).toBe(2160);
   await app.waitFor("text:No devices found. Make sure the TV and this computer are on the same network, casting (DLNA or Chromecast) is turned on, and this app is allowed through the Windows firewall.", { timeout: 15_000 });
   expect(app.shows("text:Searching for devices…")).toBe(false);
-  await app.press("label:Close");
+  await app.press("role:dialog >> label:Close >> nth=0");
   expect(app.shows("text:Cast quality")).toBe(false);
 });
 
@@ -210,4 +210,33 @@ test("a subtitle line is left to the player until a learning dictionary is ready
   await app.waitFor("label:Play (Space)");
   await app.nativeEvent("label:Test video >> nth=0", "subText", { text: "你好世界" });
   expect(app.shows("text:你好世界")).toBe(false);
+});
+
+test("the learning drawer opens from the picture's edge, shows its tabs and closes", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Play (Space)");
+  await app.press("id:picture >> label:Learning");
+  await app.waitFor("role:tab[Four steps]");
+  // The four steps are laid out, with the way to start.
+  expect(app.shows("text:Start studying")).toBe(true);
+  expect(app.shows("text:Listen blind")).toBe(true);
+  await app.press("role:tab[Subtitles]");
+  expect(app.shows("text:Turn on a subtitle first")).toBe(true);
+  expect(app.shows("text:Pause after each line")).toBe(true);
+  await app.press("role:tab[Words in this video]");
+  expect(app.shows("text:How much you understand")).toBe(true);
+  await app.press("role:dialog >> label:Close >> nth=0");
+  expect(app.shows("role:tab[Four steps]")).toBe(false);
+});
+
+test("the line buttons wait for a subtitle, and a line stepped with no list leaves the player alone", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Play (Space)");
+  await app.nativeEvent("label:Test video >> nth=0", "subText", { text: "你好世界" });
+  await app.nativeEvent("label:Test video >> nth=0", "secondText", { text: "Hello world" });
+  for (const label of ["Previous line", "Replay this line", "Next line", "Record yourself saying this line"]) {
+    expect(app.shows(`label:${label}`)).toBe(false);
+  }
+  await app.keyboard.press("d");
+  expect(app.shows("label:Play (Space)")).toBe(true);
 });

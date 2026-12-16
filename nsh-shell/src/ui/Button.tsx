@@ -8,8 +8,10 @@ import { control, moving, slopFor, space, type } from "./tokens";
 
 /** How a button looks: `primary` for the one main action of a view,
  * `secondary` for the others, `ghost` inside toolbars and rows, `video`
- * over a playing video (white, named by a tooltip). */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "video";
+ * over a playing video (white, named by a tooltip). On the learning pack's
+ * dark glass: `learn` the one main action (green), `soft` the others
+ * (a faint wash) and `stop` what ends a recording (red). */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "video" | "learn" | "soft" | "stop";
 
 /** How large a button is. */
 export type ButtonSize = "sm" | "md";
@@ -44,6 +46,9 @@ const surface: Record<ButtonVariant, string> = {
   secondary: "bg-secondary border border-border hover:bg-accent active:bg-accent/80",
   ghost: "bg-transparent hover:bg-accent active:bg-accent/80",
   video: "bg-transparent hover:bg-white/15 active:bg-white/25",
+  learn: "bg-[#5ee0a0] hover:bg-[#7aeab4] active:bg-[#4fc88c]",
+  soft: "bg-white/10 hover:bg-white/20 active:bg-white/25",
+  stop: "bg-[#ff4d4f] hover:bg-[#ff6b6d] active:bg-[#e64446]",
 };
 
 const ink: Record<ButtonVariant, { text: string; icon: IconTone }> = {
@@ -51,6 +56,9 @@ const ink: Record<ButtonVariant, { text: string; icon: IconTone }> = {
   secondary: { text: "text-secondary-foreground", icon: "foreground" },
   ghost: { text: "text-foreground", icon: "foreground" },
   video: { text: "text-white", icon: "on-video" },
+  learn: { text: "text-[#06281b]", icon: "foreground" },
+  soft: { text: "text-white", icon: "on-video" },
+  stop: { text: "text-white", icon: "on-video" },
 };
 
 /** The words' colour on each skin surface a button is drawn as. */

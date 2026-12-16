@@ -348,3 +348,48 @@ test('the line buttons wait for a subtitle, and a line stepped with no list leav
   await app.keyboard.press('d');
   expect(app.shows('label:Play (Space)')).toBe(true);
 });
+
+const phone = {
+  platform: 'android',
+  width: 360,
+  height: 740,
+  safeArea: {top: 24, bottom: 16},
+} as const;
+
+test('on a phone the video lies across the top, a finger drives it and back leaves a mini player', async () => {
+  const app = await open('../App.tsx', phone);
+  await app.waitFor('id:touch-surface');
+  expect(app.shows('label:Search YouTube')).toBe(false);
+  expect(app.shows('role:tab[Home]')).toBe(false);
+  const picture = app.layout('id:picture');
+  expect(picture?.y).toBeGreaterThanOrEqual(24);
+  expect(picture?.width).toBe(360);
+  // A double tap pauses or plays, as the Flutter app's does.
+  const tap = {type: 'down', target: 'id:touch-surface'} as const;
+  await app.touch([{id: 1, actions: [tap, {type: 'up'}]}]);
+  await app.touch([{id: 1, actions: [tap, {type: 'up'}]}]);
+  await app.waitUntil(() =>
+    app.texts().some(t => t === 'Pause' || t === 'Play'),
+  );
+  // A sideways swipe seeks, naming where to.
+  await app.wait(400);
+  await app.touch([
+    {
+      id: 1,
+      actions: [
+        {...tap, position: {x: 60, y: 100}},
+        {type: 'move', position: {x: 160, y: 100}},
+        {type: 'move', position: {x: 260, y: 100}},
+        {type: 'up'},
+      ],
+    },
+  ]);
+  await app.waitUntil(() => app.texts().some(t => / \/ /.test(t)));
+  await app.back();
+  await app.waitFor('role:tab[Home]');
+  const bar = app.layout('label:Close the mini player and stop playback');
+  expect(bar).not.toBeNull();
+  expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual(740);
+  await app.press('label:Close the mini player and stop playback');
+  expect(app.shows('id:touch-surface')).toBe(false);
+});

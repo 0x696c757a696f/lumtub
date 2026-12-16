@@ -52,7 +52,9 @@ pub(crate) const DECODERS: &[&str] = &[
     "videotoolbox",
     "videotoolbox-copy",
 ];
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(target_os = "android")]
+pub(crate) const DECODERS: &[&str] = &["no", "auto-safe", "auto", "mediacodec", "mediacodec-copy"];
+#[cfg(not(any(windows, target_os = "macos", target_os = "android")))]
 pub(crate) const DECODERS: &[&str] = &[
     "no",
     "auto-safe",

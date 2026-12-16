@@ -130,6 +130,13 @@ export const DECODERS: {id: string; name: string}[] = (() => {
     {id: 'auto-copy', name: 'Best hardware decoder with copy-back'},
   ];
   const os = platform.os;
+  if (os === 'android') {
+    return [
+      ...common.slice(0, 3),
+      {id: 'mediacodec', name: 'MediaCodec (zero-copy)'},
+      {id: 'mediacodec-copy', name: 'MediaCodec (copy-back)'},
+    ];
+  }
   if (os === 'windows') {
     return [
       ...common,
@@ -437,6 +444,13 @@ export const MIDDLE_CLICKS = [
   {id: 'fillWindow', name: 'Fill the window'},
   {id: 'pip', name: 'Picture in picture'},
 ] as const;
+/** What an up or down swipe on a phone's player does outside fullscreen
+ * (lib/small_player_swipe.dart `SmallPlayerSwipe`). */
+export const SMALL_PLAYER_SWIPES = [
+  {id: 'adjust', name: 'Left half brightness, right half volume'},
+  {id: 'screen', name: 'Up for fullscreen, down to leave the video'},
+  {id: 'off', name: 'Off'},
+] as const;
 /** When the thin progress line shows while the controls are hidden. */
 export const PROGRESS_LINES = [
   {id: 'always', name: 'Always'},
@@ -446,6 +460,7 @@ export const PROGRESS_LINES = [
 export const wheelGesture = signal<string>('off');
 export const rightClick = signal<string>('fillWindow');
 export const middleClick = signal<string>('off');
+export const smallPlayerSwipe = signal<string>('adjust');
 export const progressLine = signal<string>('always');
 /** The "Most replayed" curve above the progress bar. */
 export const showHeatmap = signal(true);
@@ -820,6 +835,7 @@ interface Kept {
   bellCount?: boolean;
   rightClick?: string;
   middleClick?: string;
+  smallPlayerSwipe?: string;
   progressLine?: string;
   showHeatmap?: boolean;
   defaultVolume?: number;
@@ -972,6 +988,7 @@ function keptNow(): Kept {
     syncHistoryToYoutube: syncHistoryToYoutube(),
     bellCount: bellCount(),
     rightClick: rightClick(),
+    smallPlayerSwipe: smallPlayerSwipe(),
     middleClick: middleClick(),
     progressLine: progressLine(),
     showHeatmap: showHeatmap(),
@@ -1191,6 +1208,7 @@ function applyKept(kept: Kept): void {
     [wheelGesture, WHEEL_GESTURES, kept.wheelGesture],
     [rightClick, RIGHT_CLICKS, kept.rightClick],
     [middleClick, MIDDLE_CLICKS, kept.middleClick],
+    [smallPlayerSwipe, SMALL_PLAYER_SWIPES, kept.smallPlayerSwipe],
     [progressLine, PROGRESS_LINES, kept.progressLine],
     [ipVersion, IP_VERSIONS, kept.ipVersion],
     [cacheMode, CACHE_MODES, kept.cacheMode],

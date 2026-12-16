@@ -4,6 +4,7 @@ import {language as interfaceLanguage, tr} from '../app/l10n';
 import {refreshLearning} from '../app/learning';
 import {levelIn} from '../app/learning-study';
 import {back} from '../app/nav';
+import {atLeast} from '../app/form';
 import {
   Button,
   inkOf,
@@ -307,7 +308,9 @@ export function LevelTestPage(props: {language?: string}) {
                     gap: space.xxl,
                   }}
                 >
-                  <View style={{flex: 11, minWidth: 300, gap: space.sm}}>
+                  <View
+                    style={{flex: 11, minWidth: atLeast(300), gap: space.sm}}
+                  >
                     <Text
                       class="text-primary"
                       style={{fontSize: type.body, fontWeight: '600'}}
@@ -379,7 +382,9 @@ export function LevelTestPage(props: {language?: string}) {
                       <Button label={tr('Test again')} onPress={start} />
                     </View>
                   </View>
-                  <View style={{flex: 9, minWidth: 260, gap: space.sm}}>
+                  <View
+                    style={{flex: 9, minWidth: atLeast(260), gap: space.sm}}
+                  >
                     <Text
                       role="header"
                       class="text-foreground"

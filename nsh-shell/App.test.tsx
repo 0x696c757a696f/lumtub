@@ -1,7 +1,8 @@
 // `nsh test`: the app headless against the real crate, as a Windows
 // desktop window. No network: search and playback need YouTube and are
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
-import {expect, open, test} from 'nsh/test';
+import {expect, open, test, type App} from 'nsh/test';
+import type {AccessibilityNode} from 'nsh/test';
 import {
   Church,
   Learning,
@@ -2193,4 +2194,130 @@ test("a Catholic title translated into Chinese takes the Church's wording", () =
   expect(wording('How to cook pasta', 'zh-CN')).toBe(
     '西门彼得对约翰说：上帝来了',
   );
+});
+
+const phone = {
+  platform: 'android',
+  width: 360,
+  height: 740,
+  safeArea: {top: 24, bottom: 16},
+} as const;
+
+/** What sticks out past either side of a [width]-wide window: the named
+ * controls and the texts shown. */
+async function overflowing(app: App, width: number): Promise<string[]> {
+  const out: string[] = [];
+  const check = (what: string, selector: string) => {
+    const at = app.layout(selector);
+    if (
+      at &&
+      !at.clipped &&
+      !at.hidden &&
+      (at.x < -0.5 || at.x + at.width > width + 0.5)
+    )
+      out.push(`${what} ${at.x}+${at.width}`);
+  };
+  const seen = new Map<string, number>();
+  const walk = (node: AccessibilityNode) => {
+    const name = node.label ?? node.name;
+    if (node.role && name && !/[\]"]/.test(name)) {
+      const selector = `role:${node.role}[${name}]`;
+      const nth = seen.get(selector) ?? 0;
+      seen.set(selector, nth + 1);
+      check(selector, `${selector} >> nth=${nth}`);
+    }
+    node.children.forEach(walk);
+  };
+  const root = app.accessibility();
+  if (root) walk(root);
+  let n = 0;
+  for (const text of new Set(app.texts())) {
+    // Short turns: a long sweep would outrun the test's script budget.
+    if (++n % 40 === 0) await app.wait(1);
+    if (!text.trim() || /[\]"]/.test(text) || /^[/~]/.test(text)) continue;
+    const count = app.count(`text:${text}`);
+    for (let nth = 0; nth < count; nth++)
+      check(`text:${text}`, `text:${text} >> nth=${nth}`);
+  }
+  return out;
+}
+
+test('a phone has no window bars or status bar and keeps clear of the system bars', async () => {
+  const app = await open('./App.tsx', phone);
+  expect(app.shows('role:button[Minimize]')).toBe(false);
+  expect(app.texts()).not.toContain('Ready');
+  expect(app.shows('text:Ctrl+K')).toBe(false);
+  expect(app.layout('label:Search YouTube')?.y).toBeGreaterThanOrEqual(24);
+  const home = app.layout('role:tab[Home]');
+  expect(home).toBeTruthy();
+  expect((home?.y ?? 0) + (home?.height ?? 0)).toBeLessThanOrEqual(740 - 16);
+});
+
+test("Android's back goes back through the pages, then home", async () => {
+  const app = await open('./App.tsx', phone);
+  await app.press('role:tab[Explore]');
+  await app.press('role:tab[Library]');
+  expect(app.accessibility('role:tab[Library]')?.selected).toBe(true);
+  await app.back();
+  await app.waitUntil(
+    () => app.accessibility('role:tab[Explore]')?.selected === true,
+  );
+  await app.back();
+  await app.waitUntil(
+    () => app.accessibility('role:tab[Home]')?.selected === true,
+  );
+});
+
+test("on a phone back closes the settings' group first", async () => {
+  const app = await open('./App.tsx', phone);
+  await app.press('label:Settings');
+  await app.press('role:tab[Controls & shortcuts]');
+  await app.waitFor('text:Touch gestures on the video');
+  expect(app.shows('text:Mouse and touch on the video')).toBe(false);
+  // The choice keeps to the row, beside its name.
+  const swipe = app.layout('text:Swipe up or down outside fullscreen');
+  expect(swipe?.width).toBeGreaterThan(80);
+  expect(
+    app.layout('role:combobox[Swipe up or down outside fullscreen]')?.x,
+  ).toBeLessThanOrEqual(360 - 150);
+  await app.back();
+  await app.waitFor('role:tab[Playback settings]');
+  expect(app.shows('text:Touch gestures on the video')).toBe(false);
+});
+
+test('nothing sticks out of a 360-point phone', async () => {
+  forgetLevels();
+  WordCards.add(
+    'en',
+    `overview${Date.now()}`,
+    '',
+    'a short account',
+    'An overview of the day.',
+    '',
+    '',
+    '',
+    0,
+  );
+  const app = await open('./App.tsx', phone);
+  const sweep = async (page: string) => {
+    await app.wait(300);
+    expect({page, out: await overflowing(app, 360)}).toEqual({page, out: []});
+  };
+  await sweep('home');
+  await app.press('role:tab[Explore]');
+  await sweep('explore');
+  await app.press('role:tab[Library]');
+  await sweep('library');
+  await app.press('role:tab[Learning]');
+  await app.waitFor('text:Skip for now');
+  await sweep('learning');
+  await app.press('label:Skip for now');
+  await app.press('label:Vocabulary book');
+  await app.waitFor('text:Word states');
+  await sweep('vocabulary');
+  // The exports fold into one menu beside Send to Anki.
+  expect(app.shows('role:button[CSV]')).toBe(false);
+  expect(app.shows('role:combobox[Export]')).toBe(true);
+  await app.press('label:Settings');
+  await sweep('settings');
 });

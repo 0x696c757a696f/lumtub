@@ -1,5 +1,6 @@
-import {Text, View} from 'nsh';
+import {Text, View, windowSize} from 'nsh';
 import {Select} from 'nsh/base';
+import {PHONE_BELOW} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {control, space, type} from './tokens';
@@ -39,7 +40,10 @@ export function Picker(props: {
           class="bg-card border border-input rounded-(--radius) hover:bg-accent disabled:opacity-50"
           style={{
             height: control.sm,
-            minWidth: 180,
+            // A phone's row keeps room for the setting's name.
+            ...(windowSize().width < PHONE_BELOW
+              ? {width: 150}
+              : {minWidth: 180}),
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.xs,

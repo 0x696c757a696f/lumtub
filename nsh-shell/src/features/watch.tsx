@@ -87,6 +87,7 @@ import {
   wheelGesture,
   rightClick,
   middleClick,
+  smallPlayerSwipe,
   progressLine,
   showHeatmap,
   useAdjustment,
@@ -118,6 +119,8 @@ import {
   rememberChannel,
 } from '../app/channel-playback';
 import {lightsOff} from '../app/lights';
+import {isPhone, touchFirst, watchesLikePhone} from '../app/form';
+import {type TouchPlayer, TouchSurface} from './player-touch';
 import {bindShortcuts} from '../app/shortcuts';
 import {clock} from '../app/clock';
 import {barChapters} from '../app/summary';
@@ -171,7 +174,7 @@ type PlayerState =
 
 /** libmpv as a layer of the window (`ext/lumtub-native/src/player.rs`):
  * what is drawn after it, the controls here, lies over the picture.
- * Windows and Linux for now. */
+ * Windows, Linux and Android for now. */
 const Player = nativeComponent<
   {source: number | null; title: string; channel: string; thumbnail: string},
   {
@@ -236,6 +239,15 @@ const MINI_PLACE = {
   bottom: 12,
   width: 320,
   height: 180,
+} as const;
+/** A phone's mini player: a bar across the bottom (`MiniPlayer.barHeight`). */
+export const MINI_BAR = 64;
+const MINI_BAR_PLACE = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  bottom: 0,
+  height: MINI_BAR,
 } as const;
 
 /** The watch page: the picture with its controls over it, the details
@@ -401,19 +413,27 @@ export function WatchPage(props: {
     <View
       class={
         props.mini
-          ? 'border border-border rounded-(--radius-lg) shadow-lg'
+          ? isPhone()
+            ? 'bg-card border-t border-border shadow-lg'
+            : 'border border-border rounded-(--radius-lg) shadow-lg'
           : undefined
       }
       style={
         props.mini
-          ? {...MINI_PLACE, overflow: 'hidden', backgroundColor: '#000000'}
+          ? isPhone()
+            ? {...MINI_BAR_PLACE, overflow: 'hidden'}
+            : {...MINI_PLACE, overflow: 'hidden', backgroundColor: '#000000'}
           : {flex: 1, flexDirection: 'row'}
       }
       onLayout={e => !props.mini && width.set(e.bounds.size.width)}
     >
       <View style={{flex: 1}}>
         <If
-          when={platform.os === 'windows' || platform.os === 'linux'}
+          when={
+            platform.os === 'windows' ||
+            platform.os === 'linux' ||
+            platform.os === 'android'
+          }
           else={
             <Notice
               icon="warningCircle"
@@ -1151,6 +1171,35 @@ function Playing(props: {
   );
 
   const pip = () => playerLayout() === 'pip' && !props.mini;
+  /** A phone's mini player: a bar across the bottom of the window. */
+  const bar = () => props.mini && isPhone();
+  /** A phone's panels rise from the bottom up to the player, which stays
+   * in view (`showPanel`). */
+  const sheet = () => watchesLikePhone() && !filling() && !props.mini;
+  const touchPlayer: TouchPlayer = {
+    position,
+    length,
+    playing,
+    volume,
+    brightness: () => picture()[0],
+    speed,
+    fit: () => panel().fit,
+    swipe: () =>
+      isPhone() && playerLayout() !== 'fill' ? smallPlayerSwipe() : 'adjust',
+    toggleBars: () => (shown() ? shown.set(false) : showBars()),
+    toggle: () => {
+      const now = !playing();
+      toggle();
+      return now;
+    },
+    seek,
+    setVolume: value => setVolume(Math.min(volumeMax(), value)),
+    setBrightness: value => useAdjustment({index: 0, value}),
+    holdSpeed: rate => player?.command('speed', {value: rate}),
+    setFit: fit => panelActions.setFit(fit),
+    fullScreen,
+    leave: () => back(),
+  };
   const filling = () => playerLayout() === 'fill' || pip();
   usePipWindow(win, pip, aspect, () => panel().pinned);
   /** Picture in picture (`setPip`): out of full screen first. */
@@ -1216,7 +1265,11 @@ function Playing(props: {
       ? box().height
       : Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72));
   const pictureStyle = () =>
-    filling() || props.mini ? {flex: 1} : {height: pictureHeight()};
+    bar()
+      ? {width: ((MINI_BAR - 2) * 16) / 9, height: MINI_BAR - 2, marginTop: 2}
+      : filling() || props.mini
+        ? {flex: 1}
+        : {height: pictureHeight()};
   // A fit that depends on the box's shape follows it.
   effect(() => {
     box();
@@ -1224,9 +1277,51 @@ function Playing(props: {
     if (untracked(panel).fit.startsWith('fit')) untracked(applyFit);
   });
 
+  /** The side panels: over the player's right side, or on a phone
+   * from the bottom up to the player. */
+  const panels = () => (
+    <>
+      <If when={listOpen() && !props.mini && !pip()}>
+        <SubtitleListPanel
+          of={{
+            id: props.id,
+            source: props.playable.source,
+            first: subtitle(),
+            second: secondShown(),
+          }}
+          position={position()}
+          onSeek={s => seek(s)}
+          onClose={() => listOpen.set(false)}
+          offer={
+            props.playable.subtitles.length === 0 && props.id
+              ? {
+                  playable: props.playable,
+                  onDone: index => subtitlesOn() && setSubtitle(index),
+                }
+              : undefined
+          }
+        />
+      </If>
+      <If when={danmakuOpen() && !props.mini && !pip()}>
+        <DanmakuPanel onClose={() => danmakuOpen.set(false)} />
+      </If>
+      <If when={panelOpen() && !props.mini && !pip()}>
+        <MorePanel
+          state={panel()}
+          actions={panelActions}
+          onReloadWith={panelActions.reload}
+        />
+      </If>
+    </>
+  );
+
   return (
     <View
-      style={{flex: 1}}
+      style={
+        bar()
+          ? {flex: 1, flexDirection: 'row', alignItems: 'center'}
+          : {flex: 1}
+      }
       onLayout={e =>
         box.set({width: e.bounds.size.width, height: e.bounds.size.height})
       }
@@ -1393,12 +1488,15 @@ function Playing(props: {
           }}
           style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
         />
-        <If when={!pip()}>
+        <If when={!pip() && !(touchFirst && !props.mini)}>
           <View
             accessible={false}
             style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
-            onPress={() => (toggle(), showBars())}
+            onPress={() => (bar() ? props.onExpand() : (toggle(), showBars()))}
           />
+        </If>
+        <If when={touchFirst && !props.mini && !pip()}>
+          <TouchSurface player={touchPlayer} />
         </If>
         <If when={learningLine() || blurring()}>
           <LearningLine
@@ -1530,7 +1628,7 @@ function Playing(props: {
         <If
           when={!props.mini && !pip()}
           else={
-            <If when={props.mini}>
+            <If when={props.mini && !bar()}>
               <MiniControls
                 shown={shown()}
                 playing={playing()}
@@ -1910,38 +2008,33 @@ function Playing(props: {
         <If when={panel().stats && !props.mini && !pip()}>
           <PlayerStats figures={figures()} top={filling() ? 64 : 52} />
         </If>
-        <If when={listOpen() && !props.mini && !pip()}>
-          <SubtitleListPanel
-            of={{
-              id: props.id,
-              source: props.playable.source,
-              first: subtitle(),
-              second: secondShown(),
-            }}
-            position={position()}
-            onSeek={s => seek(s)}
-            onClose={() => listOpen.set(false)}
-            offer={
-              props.playable.subtitles.length === 0 && props.id
-                ? {
-                    playable: props.playable,
-                    onDone: index => subtitlesOn() && setSubtitle(index),
-                  }
-                : undefined
-            }
-          />
-        </If>
-        <If when={danmakuOpen() && !props.mini && !pip()}>
-          <DanmakuPanel onClose={() => danmakuOpen.set(false)} />
-        </If>
-        <If when={panelOpen() && !props.mini && !pip()}>
-          <MorePanel
-            state={panel()}
-            actions={panelActions}
-            onReloadWith={panelActions.reload}
-          />
-        </If>
+        <If when={!sheet()}>{panels()}</If>
       </View>
+      <If when={bar()}>
+        <MiniBar
+          playing={playing()}
+          title={props.title}
+          channel={props.channel}
+          progress={length() > 0 ? position() / length() : 0}
+          onToggle={toggle}
+          onExpand={props.onExpand}
+          onClose={props.onClose}
+        />
+      </If>
+      <If when={sheet() && (listOpen() || danmakuOpen() || panelOpen())}>
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: pictureHeight(),
+            bottom: 0,
+            zIndex: 1,
+          }}
+        >
+          {panels()}
+        </View>
+      </If>
       <If when={!filling() && !props.mini}>
         <View style={{flex: 1}}>
           <CastBar seek={seek} />
@@ -2034,6 +2127,77 @@ function MiniControls(props: {
         />
       </View>
     </View>
+  );
+}
+
+/** A phone's mini player (lib/ui/mini_player.dart `_bar`): beside the
+ * picture the title and channel, which open the watch page again, then
+ * play or pause and close; how far it played as a line along the top. */
+function MiniBar(props: {
+  playing: boolean;
+  title: string;
+  channel: string;
+  /** How far it played, 0 to 1. */
+  progress: number;
+  onToggle: () => void;
+  onExpand: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      <View
+        accessible={false}
+        class="bg-primary"
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          height: 2,
+          width: `${Math.min(1, Math.max(0, props.progress)) * 100}%`,
+        }}
+      />
+      <View
+        role="button"
+        accessibilityLabel={props.title}
+        accessibilityHint={tr('Back to the watch page')}
+        style={{flex: 1, paddingLeft: space.md, justifyContent: 'center'}}
+        onPress={props.onExpand}
+      >
+        <Text
+          class="text-foreground"
+          style={{fontSize: 14, fontWeight: '500', numberOfLines: 1}}
+        >
+          {props.title}
+        </Text>
+        <If when={props.channel}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption, numberOfLines: 1}}
+          >
+            {props.channel}
+          </Text>
+        </If>
+      </View>
+      <Button
+        label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
+        icon={props.playing ? 'pauseFill' : 'playFill'}
+        iconOnly
+        variant="ghost"
+        width={48}
+        iconSize={28}
+        onPress={props.onToggle}
+      />
+      <Button
+        label={tr('Close the mini player and stop playback')}
+        icon="x"
+        iconOnly
+        variant="ghost"
+        width={48}
+        iconSize={24}
+        onPress={props.onClose}
+      />
+      <View style={{width: space.xs}} />
+    </>
   );
 }
 

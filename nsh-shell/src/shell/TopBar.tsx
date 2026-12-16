@@ -6,6 +6,7 @@ import {Button as BaseButton} from 'nsh/base';
 import {account, syncAccount, syncing} from '../app/account';
 import {tr} from '../app/l10n';
 import {incognito} from '../app/preferences';
+import {touchFirst} from '../app/form';
 import {forgetSearch, rememberSearch, searches} from '../app/searches';
 import {bindShortcuts} from '../app/shortcuts';
 import {BellButton} from '../features/notifications';
@@ -15,7 +16,7 @@ export const TOP_BAR_HEIGHT = 64;
 /** From this width the logo shows the app's name (`_AppShell` `wide`). */
 const WIDE = 720;
 
-let field: {focus(): void} | undefined;
+let field: {focus(): void; blur(): void} | undefined;
 
 /** Puts the keyboard in the search box (File › Search or open a link…). */
 export function focusSearch(): void {
@@ -56,6 +57,10 @@ export function TopBar() {
     incognito: () => incognito.set(!incognito()),
   });
 
+  /** A phone's search hands the field the whole bar, so its recent
+   * searches are as wide as the screen; the arrow puts the bar back. */
+  const searching = () => touchFirst && focused() && width() < 600;
+
   function submit(value: string) {
     const query = value.trim();
     if (!query) return;
@@ -78,38 +83,49 @@ export function TopBar() {
         gap: width() >= WIDE ? space.lg : space.sm,
       }}
     >
-      <BaseButton
-        accessibilityLabel={tr('Home')}
-        onPress={() => navigate({name: 'home'})}
-        class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          padding: 4,
-        }}
-      >
-        <View
-          class="bg-primary"
+      <If when={searching()}>
+        <Button
+          label={tr('Back')}
+          icon="arrowLeft"
+          iconOnly
+          variant="ghost"
+          onPress={() => (field?.blur(), focused.set(false))}
+        />
+      </If>
+      <If when={!searching()}>
+        <BaseButton
+          accessibilityLabel={tr('Home')}
+          onPress={() => navigate({name: 'home'})}
+          class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           style={{
-            width: 30,
-            height: 30,
-            borderRadius: 8,
+            flexDirection: 'row',
             alignItems: 'center',
-            justifyContent: 'center',
+            gap: space.sm,
+            padding: 4,
           }}
         >
-          <Icon name="playFill" size={22} tone="primary-foreground" />
-        </View>
-        <If when={width() >= WIDE}>
-          <Text
-            class="text-foreground font-display"
-            style={{fontSize: 22, fontWeight: '700', letterSpacing: -0.3}}
+          <View
+            class="bg-primary"
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            Lumtub
-          </Text>
-        </If>
-      </BaseButton>
+            <Icon name="playFill" size={22} tone="primary-foreground" />
+          </View>
+          <If when={width() >= WIDE}>
+            <Text
+              class="text-foreground font-display"
+              style={{fontSize: 22, fontWeight: '700', letterSpacing: -0.3}}
+            >
+              Lumtub
+            </Text>
+          </If>
+        </BaseButton>
+      </If>
       <View style={{flex: 1, alignItems: 'center'}}>
         <View
           ref={node => (box = node)}
@@ -131,7 +147,11 @@ export function TopBar() {
           <Input
             ref={node => (field = node)}
             value={text()}
-            placeholder={tr('Search YouTube, or paste a video link')}
+            placeholder={
+              touchFirst && width() < 600
+                ? tr('Search')
+                : tr('Search YouTube, or paste a video link')
+            }
             accessibilityLabel={tr('Search YouTube')}
             returnKeyType="search"
             maxLength={500}
@@ -140,9 +160,11 @@ export function TopBar() {
             class="text-foreground placeholder:text-muted-foreground bg-transparent"
             style={{flex: 1, fontSize: 15, borderWidth: 0}}
           />
-          <Text class="text-muted-foreground" style={{fontSize: 11}}>
-            Ctrl+K
-          </Text>
+          <If when={!touchFirst}>
+            <Text class="text-muted-foreground" style={{fontSize: 11}}>
+              Ctrl+K
+            </Text>
+          </If>
           <Popover
             open={focused() && recent().length > 0}
             anchor={box}
@@ -151,11 +173,15 @@ export function TopBar() {
             closeOnPressOutside={false}
             onOpenChange={e => !e.open && focused.set(false)}
             popupClass="bg-popover border border-border rounded-(--radius-lg) p-1"
-            popupStyle={{minWidth: 320}}
+            popupStyle={{
+              minWidth: Math.max(0, Math.min(320, width() - 2 * space.lg)),
+            }}
           >
             <View
               accessibilityLabel={tr('Recent searches')}
-              style={{minWidth: 320}}
+              style={{
+                minWidth: Math.max(0, Math.min(320, width() - 2 * space.lg)),
+              }}
             >
               <Each of={recent()}>
                 {q => (
@@ -206,7 +232,14 @@ export function TopBar() {
           </Popover>
         </View>
       </View>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: 2}}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 2,
+          display: searching() ? 'none' : 'flex',
+        }}
+      >
         <Button
           label={
             incognito()
@@ -220,12 +253,14 @@ export function TopBar() {
           variant={incognito() ? 'secondary' : 'ghost'}
           onPress={() => incognito.set(!incognito())}
         />
-        <Button
-          label={tr('Check for component updates')}
-          icon="arrowLineDown"
-          iconOnly
-          variant="ghost"
-        />
+        <If when={!touchFirst}>
+          <Button
+            label={tr('Check for component updates')}
+            icon="arrowLineDown"
+            iconOnly
+            variant="ghost"
+          />
+        </If>
         <BellButton />
         <Button
           label={tr('Settings')}

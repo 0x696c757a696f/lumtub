@@ -75,13 +75,13 @@ mod mpv;
 mod network;
 mod notes;
 mod packs;
+mod phone;
 mod playback;
 mod playback_test;
-// Android has no view for the picture yet: its sounds (跟读, word cards,
-// the audio check) use libmpv and the player's options without one.
 #[cfg(any(windows, target_os = "linux", target_os = "android"))]
-#[cfg_attr(target_os = "android", allow(dead_code))]
 mod player;
+#[cfg(target_os = "android")]
+mod player_android;
 #[cfg(target_os = "linux")]
 mod player_linux;
 #[cfg(windows)]
@@ -190,6 +190,7 @@ pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
 pub use crate::packs::{PackInfo, PackList, Packs};
+pub use crate::phone::Phone;
 pub use crate::playback::Playback;
 pub use crate::playback_test::PlaybackSample;
 pub use crate::relay::{RelayList, RelayServer, Relays};
@@ -268,6 +269,7 @@ fn native(registry: &mut Registry) {
         .module::<Summary>()
         .module::<Notes>()
         .module::<Shortcuts>()
+        .module::<Phone>()
         .module::<Learning>()
         .module::<LearningBuy>()
         .module::<LearningExport>()
@@ -285,8 +287,8 @@ fn native(registry: &mut Registry) {
         .module::<Bench>();
 }
 
-/// The player on Windows. macOS and Android have no `lumtub.player` yet:
-/// the watch page says so instead of showing an empty box.
+/// The player on Windows. macOS has no `lumtub.player` yet: the watch
+/// page says so instead of showing an empty box.
 #[native_components(windows)]
 fn components(components: &nsh_platform_windows::Components) {
     player_windows::register(components);
@@ -296,4 +298,10 @@ fn components(components: &nsh_platform_windows::Components) {
 #[native_components(linux)]
 fn components(components: &nsh_platform_linux::Components) {
     player_linux::register(components);
+}
+
+/// The player on Android.
+#[native_components(android)]
+fn components(components: &nsh_android::Components) {
+    player_android::register(components);
 }

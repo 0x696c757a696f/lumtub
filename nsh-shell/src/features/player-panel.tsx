@@ -1,6 +1,7 @@
 import {cleanup, type JSX, keymap, Scroll, signal, Text, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import {tr} from '../app/l10n';
+import {watchesLikePhone} from '../app/form';
 import {
   AUDIO_QUALITIES,
   audioQuality,
@@ -389,13 +390,17 @@ export function PlayerPanel(props: {
   cleanup(keymap.bind({escape: props.onClose}));
   return (
     <View
-      class="bg-popover border-l border-border"
+      class={
+        watchesLikePhone()
+          ? 'bg-popover border-t border-border'
+          : 'bg-popover border-l border-border'
+      }
       style={{
         position: 'absolute',
         top: 0,
         right: 0,
         bottom: 0,
-        width: props.width ?? PANEL_WIDTH,
+        width: watchesLikePhone() ? '100%' : (props.width ?? PANEL_WIDTH),
         maxWidth: '100%',
       }}
       onPress={() => undefined}

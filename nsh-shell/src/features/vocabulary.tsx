@@ -1,4 +1,4 @@
-import {Image, List, signal, Text, View} from 'nsh';
+import {Image, List, signal, Text, View, windowSize} from 'nsh';
 import {
   type BookCard,
   type BookOverview,
@@ -17,9 +17,11 @@ import {
   watchMoment,
 } from '../app/learning-study';
 import {navigate} from '../app/nav';
+import {atLeast, PHONE_BELOW} from '../app/form';
 import {
   Button,
   Chips,
+  Choice,
   Icon,
   inkOf,
   Meter,
@@ -664,44 +666,64 @@ function Exports(props: {empty: boolean}) {
   };
   const saved = (made: string | number) =>
     `${tr('Saved. In Anki, choose File › Import and pick this file.')}\n${made}`;
+  const send = () =>
+    void run(
+      () => LearningExport.ankiSend([]),
+      true,
+      n =>
+        n === 0
+          ? tr('Nothing new: these words are in the Lumtub deck already')
+          : tr('{0} words added to the Lumtub deck in Anki', n),
+    );
+  const anki = () => void run(() => LearningExport.ankiFile(), true, saved);
+  const csv = () =>
+    void run(
+      () => LearningExport.csv(),
+      false,
+      path => `${tr('Vocabulary exported')}\n${path}`,
+    );
+  // A phone keeps the title: the exports fold into one menu.
+  const narrow = () => windowSize().width < PHONE_BELOW;
   return (
     <View style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}>
       <Button
         label={tr('Send to Anki')}
         icon={locked() ? 'lock' : 'paperPlaneRight'}
+        iconOnly={narrow()}
         variant="ghost"
         busy={working()}
-        onPress={() =>
-          void run(
-            () => LearningExport.ankiSend([]),
-            true,
-            n =>
-              n === 0
-                ? tr('Nothing new: these words are in the Lumtub deck already')
-                : tr('{0} words added to the Lumtub deck in Anki', n),
-          )
+        onPress={send}
+      />
+      <If
+        when={!narrow()}
+        else={
+          <Choice
+            label={tr('Export')}
+            icon="downloadSimple"
+            items={[
+              {value: 'anki', title: 'Anki'},
+              {value: 'csv', title: 'CSV'},
+            ]}
+            value=""
+            onChange={value => (value === 'anki' ? anki() : csv())}
+          />
         }
-      />
-      <Button
-        label="Anki"
-        icon={locked() ? 'lock' : 'downloadSimple'}
-        variant="ghost"
-        disabled={working()}
-        onPress={() => void run(() => LearningExport.ankiFile(), true, saved)}
-      />
-      <Button
-        label="CSV"
-        icon="downloadSimple"
-        variant="ghost"
-        disabled={working()}
-        onPress={() =>
-          void run(
-            () => LearningExport.csv(),
-            false,
-            path => `${tr('Vocabulary exported')}\n${path}`,
-          )
-        }
-      />
+      >
+        <Button
+          label="Anki"
+          icon={locked() ? 'lock' : 'downloadSimple'}
+          variant="ghost"
+          disabled={working()}
+          onPress={anki}
+        />
+        <Button
+          label="CSV"
+          icon="downloadSimple"
+          variant="ghost"
+          disabled={working()}
+          onPress={csv}
+        />
+      </If>
     </View>
   );
 }
@@ -739,10 +761,10 @@ export function VocabularyPage() {
   const header = () => (
     <View style={{gap: space.lg, paddingBottom: space.lg}}>
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.lg}}>
-        <View style={{flex: 3, minWidth: 320}}>
+        <View style={{flex: 3, minWidth: atLeast(320)}}>
           <TodayCard />
         </View>
-        <View style={{flex: 2, minWidth: 280}}>
+        <View style={{flex: 2, minWidth: atLeast(280)}}>
           <StatesCard
             overview={overview()}
             onLanguage={l => (language.set(l), video.set(undefined))}
@@ -750,10 +772,10 @@ export function VocabularyPage() {
         </View>
       </View>
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.lg}}>
-        <View style={{flex: 3, minWidth: 320}}>
+        <View style={{flex: 3, minWidth: atLeast(320)}}>
           <ActivityCard overview={overview()} />
         </View>
-        <View style={{flex: 2, minWidth: 280}}>
+        <View style={{flex: 2, minWidth: atLeast(280)}}>
           <SourcesCard
             overview={overview()}
             onVideo={v => (video.set(v), language.set(undefined))}

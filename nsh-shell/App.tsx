@@ -15,10 +15,12 @@ import {
 } from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {MenuSeparator} from 'nsh/base';
+import {BackHandler} from 'nsh/mobile';
 import {
   AiFilter,
   Bench,
   Formats,
+  Phone,
   Scrobble,
   Subtitles,
   type VideoSummary,
@@ -37,6 +39,7 @@ import {
   subtitlesByService,
 } from './src/app/preferences';
 import {lightsOff} from './src/app/lights';
+import {isPhone, touchFirst, watchesLikePhone} from './src/app/form';
 import {language, startLanguage, tr} from './src/app/l10n';
 import {
   back,
@@ -50,7 +53,7 @@ import {GalleryPage} from './src/features/gallery';
 import {HomePage} from './src/features/home';
 import {SearchResults} from './src/features/search';
 import {NotificationsDialog} from './src/features/notifications';
-import {WatchPage, type WatchTarget} from './src/features/watch';
+import {MINI_BAR, WatchPage, type WatchTarget} from './src/features/watch';
 import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
 import {StatusBar} from './src/shell/StatusBar';
 import {TopBar} from './src/shell/TopBar';
@@ -225,6 +228,28 @@ function App() {
    * frame around it. */
   const filling = () =>
     is('watch') && (playerLayout() === 'fill' || playerLayout() === 'pip');
+  /** A phone's watch page starts with the player, as phone apps do: no
+   * top bar, rail or bottom bar; back is the system's. */
+  const watchingOnPhone = () => is('watch') && watchesLikePhone();
+  /** A phone's mini player is a bar across the bottom, above which the
+   * page ends. */
+  const miniBar = () => playing() !== undefined && !is('watch') && isPhone();
+  // Android's back: past the dialogs (NSH closes the top one), out of
+  // the video filling the screen, then through the pages; on the first
+  // page the app goes to the background, as Home does, so a video goes
+  // on playing (lib/ui/app_shell.dart `PopScope`).
+  BackHandler.on('press', () => {
+    if (filling()) {
+      playerLayout.set('normal');
+      return true;
+    }
+    if (back()) return true;
+    if (!is('home')) {
+      page.set({name: 'home'});
+      return true;
+    }
+    return Phone.toBackground();
+  });
   effect(() => forcedDark.set(is('watch') && darkWatchPage()));
   const pageMotion = usePageMotion();
   const windowWidth = signal(RAIL_MIN_WIDTH);
@@ -279,14 +304,30 @@ function App() {
   return (
     <View
       style={{flex: 1}}
-      {...menuBarKeys}
+      {...(touchFirst ? {} : menuBarKeys)}
       onLayout={e => windowWidth.set(e.bounds.size.width)}
     >
-      <Surface part="window" class="bg-background" style={{flex: 1}}>
+      <Surface
+        part="window"
+        class="bg-background"
+        style={{
+          flex: 1,
+          // Below the status bar and the camera's cutout; the sides and
+          // the bottom too beside the rail (the bottom bar keeps clear of
+          // the gesture bar itself).
+          ...(filling()
+            ? {}
+            : railed()
+              ? {padding: 'env(safe-area-inset-top)'}
+              : {paddingTop: 'env(safe-area-inset-top)'}),
+        }}
+      >
         <SkinDecorations above={false} />
-        <If when={!filling()}>
+        <If when={!filling() && !watchingOnPhone()}>
           <View>
-            <WindowBars />
+            <If when={!touchFirst}>
+              <WindowBars />
+            </If>
             <TopBar />
             <If when={is('watch')}>
               <Dark />
@@ -298,6 +339,7 @@ function App() {
             when={
               railed() &&
               !filling() &&
+              !watchingOnPhone() &&
               !(
                 is('watch') &&
                 (playerLayout() === 'theater' || watchHidesRail())
@@ -311,7 +353,14 @@ function App() {
               </If>
             </View>
           </If>
-          <View style={{flex: 1, backgroundColor: veiled(), ...pageMotion}}>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: veiled(),
+              paddingBottom: miniBar() ? MINI_BAR : 0,
+              ...pageMotion,
+            }}
+          >
             <If when={!railed()}>
               <LibraryTabs />
             </If>
@@ -384,15 +433,15 @@ function App() {
             </If>
           </View>
         </View>
-        <If when={!railed() && !filling()}>
-          <View>
+        <If when={!railed() && !filling() && !watchingOnPhone()}>
+          <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
             <BottomBar />
             <If when={is('watch')}>
               <Dark />
             </If>
           </View>
         </If>
-        <If when={!filling() && showStatusBar()}>
+        <If when={!filling() && showStatusBar() && !touchFirst}>
           <View>
             <StatusBar text={said() || tr('Ready')} action={saidAction()} />
             <If when={is('watch')}>

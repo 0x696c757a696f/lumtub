@@ -16,6 +16,7 @@ import {clock} from '../app/clock';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
 import {tr, trMessage} from '../app/l10n';
+import {watchesLikePhone} from '../app/form';
 import {
   SUBTITLE_LIST_MODES,
   type SubtitleListMode,
@@ -252,13 +253,17 @@ export function SubtitleListPanel(props: {
 
   return (
     <View
-      class="bg-popover border-l border-border"
+      class={
+        watchesLikePhone()
+          ? 'bg-popover border-t border-border'
+          : 'bg-popover border-l border-border'
+      }
       style={{
         position: 'absolute',
         top: 0,
         right: 0,
         bottom: 0,
-        width: WIDTH,
+        width: watchesLikePhone() ? '100%' : WIDTH,
         maxWidth: '100%',
       }}
       onPress={() => undefined}

@@ -4,7 +4,7 @@
 // (`setTheme`) recolours every view in place. Where each value comes from:
 // DESIGN.md.
 
-import {reduceMotion, signal} from 'nsh';
+import {platform, reduceMotion, signal} from 'nsh';
 
 /** Spacing steps, in points (the Flutter app's 4-point grid). */
 export const space = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32} as const;
@@ -31,8 +31,10 @@ export function rowHeight(): number {
 }
 
 /** The smallest press target, in points; a smaller control widens its
- * target with `hitSlop` and keeps its drawn size. */
-export const pressTarget = 40;
+ * target with `hitSlop` and keeps its drawn size. A finger's is 48, as
+ * Material's `kMinInteractiveDimension` the Flutter app has on phones. */
+export const pressTarget =
+  platform.os === 'android' || platform.os === 'ios' ? 48 : 40;
 
 /** Durations, in milliseconds (the Flutter app's `Motion` tokens). */
 export const motion = {fast: 120, normal: 200, slow: 320} as const;

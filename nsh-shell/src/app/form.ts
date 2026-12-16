@@ -1,0 +1,33 @@
+// The device's form, as the Flutter app's layout rules read it
+// (lib/ui/common.dart `touchFirst`, `isPhone`, `watchesLikePhone`).
+
+import {platform, windowSize} from 'nsh';
+
+/** Phones and tablets: no window bars, keyboard shortcuts to mention or
+ * hover; a finger's gestures on the video. */
+export const touchFirst = platform.os === 'android' || platform.os === 'ios';
+
+/** The short side under which a touch screen is a phone's, in points. */
+export const PHONE_BELOW = 600;
+
+/** A phone held either way: a touch screen whose short side is under a
+ * tablet's. */
+export function isPhone(): boolean {
+  const size = windowSize();
+  return touchFirst && Math.min(size.width, size.height) < PHONE_BELOW;
+}
+
+/** A watch page laid out as a phone's: the player across the top, the
+ * details under it, panels from the bottom; on a phone, and on a tablet
+ * held upright. */
+export function watchesLikePhone(): boolean {
+  const size = windowSize();
+  return isPhone() || (touchFirst && size.height > size.width);
+}
+
+/** A wrapping row item's least width: [points], or the whole row in a
+ * window under a tablet's, where the items stack (Flutter's `Wrap` children
+ * sized by `LayoutBuilder`). */
+export function atLeast(points: number): number | '100%' {
+  return windowSize().width < PHONE_BELOW ? '100%' : points;
+}

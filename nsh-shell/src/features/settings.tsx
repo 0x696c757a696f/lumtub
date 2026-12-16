@@ -18,9 +18,11 @@ import {
   untracked,
   View,
   type ViewRef,
+  windowSize,
 } from 'nsh';
 import {AlertDialog, Button as BaseButton, Input} from 'nsh/base';
 import {Application} from 'nsh/desktop';
+import {BackHandler} from 'nsh/mobile';
 import {
   AudioOutput,
   type AudioDevice,
@@ -156,6 +158,8 @@ import {
   ipVersion,
   MIDDLE_CLICKS,
   middleClick,
+  SMALL_PLAYER_SWIPES,
+  smallPlayerSwipe,
   PROGRESS_LINES,
   progressLine,
   RIGHT_CLICKS,
@@ -336,6 +340,7 @@ import {PlaybackTestRow} from './playback-test';
 import {ScrobbleSettings} from './scrobble-settings';
 import {LaterPage} from './later';
 import {navigate} from '../app/nav';
+import {PHONE_BELOW, touchFirst} from '../app/form';
 import {say} from '../app/say';
 import {forgetChannels} from '../app/channel-playback';
 import {forgetBrandings} from '../app/dearrow';
@@ -627,6 +632,12 @@ export function SettingsPage(props: {category?: string}) {
     chosen.set(id);
     if (!wide()) opened.set(id);
   };
+  // Android's back closes a group opened in a narrow window first.
+  BackHandler.on('press', () => {
+    if (wide() || opened() === null) return false;
+    opened.set(null);
+    return true;
+  });
   // The menu bar opens a group (About, Storage, Controls & shortcuts).
   effect(() => {
     const category = props.category;
@@ -1232,6 +1243,7 @@ function RelayServers(props: {
               class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
               style={{
                 width: 280,
+                flexShrink: 1,
                 height: 32,
                 paddingHorizontal: space.sm,
                 fontSize: type.body,
@@ -1947,6 +1959,30 @@ function mouseHelp(): [string, string][] {
   ];
 }
 
+/** What a finger does on the video on a phone or tablet
+ * (`playerGestureHelp`). */
+function gestureHelp(): [string, string][] {
+  const swipe = SMALL_PLAYER_SWIPES.find(s => s.id === smallPlayerSwipe());
+  return [
+    [tr('Tap the video'), tr('Show or hide the controls')],
+    [tr('Double tap the video'), tr('Play or pause')],
+    [tr('Hold on the video'), tr('Hold for 2x speed')],
+    [
+      tr('Swipe left or right'),
+      tr('Seek; across the whole picture is up to 3 minutes'),
+    ],
+    [
+      tr('Swipe up or down in fullscreen'),
+      tr('Left half brightness, right half volume'),
+    ],
+    [tr('Swipe up or down outside fullscreen'), tr(swipe?.name ?? '')],
+    [
+      tr('Pinch with two fingers'),
+      tr('Spread: fill the screen; pinch: show the whole picture'),
+    ],
+  ];
+}
+
 /** Every player key and what it does (`playerShortcutHelp`). */
 function keyHelp(): [string, string][] {
   return shortcutNames()
@@ -1968,9 +2004,12 @@ export function SettingRow(props: {
   onPress?: () => void;
   children?: JSX.Element;
 }) {
+  // A phone's row puts what does not fit beside the name under it.
+  const narrow = () => windowSize().width < PHONE_BELOW;
   const style = () =>
     ({
       flexDirection: 'row',
+      flexWrap: narrow() ? 'wrap' : 'nowrap',
       alignItems: 'center',
       gap: space.lg,
       paddingHorizontal: space.lg,
@@ -1981,7 +2020,7 @@ export function SettingRow(props: {
   const body = () => (
     <>
       {props.leading ?? <Icon name={props.icon} size={24} tone="foreground" />}
-      <View style={{flex: 1, gap: 2}}>
+      <View style={{flex: 1, gap: 2, minWidth: narrow() ? 120 : undefined}}>
         <Text
           class="text-foreground"
           style={{fontSize: type.body, fontWeight: '500'}}
@@ -3530,22 +3569,69 @@ function entries(id: string): Entry[] {
             />
           ),
         },
-        {
-          title: tr('Mouse and touch on the video'),
-          words: '手势 鼠标 mouse click double click wheel touch gesture',
-          row: () => (
-            <SettingRow
-              icon="handTap"
-              title={tr('Mouse and touch on the video')}
-              subtitle={tr(
-                'What clicks, the scroll wheel and a touch screen do on the video',
-              )}
-              onPress={() =>
-                void showHelp(tr('Mouse and touch on the video'), mouseHelp())
-              }
-            />
-          ),
-        },
+        // A phone or tablet: its finger's gestures, and what an up or
+        // down swipe does outside fullscreen.
+        ...(touchFirst
+          ? [
+              {
+                title: tr('Touch gestures on the video'),
+                words: '手势 gesture swipe pinch hold double tap',
+                row: () => (
+                  <SettingRow
+                    icon="handTap"
+                    title={tr('Touch gestures on the video')}
+                    subtitle={tr(
+                      'What each tap, swipe and pinch does, in and outside fullscreen',
+                    )}
+                    onPress={() =>
+                      void showHelp(
+                        tr('Touch gestures on the video'),
+                        gestureHelp(),
+                      )
+                    }
+                  />
+                ),
+              },
+              {
+                title: tr('Swipe up or down outside fullscreen'),
+                words: '手势 竖滑 gesture swipe brightness volume fullscreen',
+                row: () => (
+                  <ChoiceRow
+                    icon="arrowsDownUp"
+                    title={tr('Swipe up or down outside fullscreen')}
+                    list={SMALL_PLAYER_SWIPES}
+                    setting={smallPlayerSwipe}
+                    subtitle={name =>
+                      tr(
+                        'Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume',
+                        name,
+                      )
+                    }
+                  />
+                ),
+              },
+            ]
+          : [
+              {
+                title: tr('Mouse and touch on the video'),
+                words: '手势 鼠标 mouse click double click wheel touch gesture',
+                row: () => (
+                  <SettingRow
+                    icon="handTap"
+                    title={tr('Mouse and touch on the video')}
+                    subtitle={tr(
+                      'What clicks, the scroll wheel and a touch screen do on the video',
+                    )}
+                    onPress={() =>
+                      void showHelp(
+                        tr('Mouse and touch on the video'),
+                        mouseHelp(),
+                      )
+                    }
+                  />
+                ),
+              },
+            ]),
         {
           title: tr('Right click on the video'),
           words: `${tr('mouse back')} ${tr('Fill the window')}`,

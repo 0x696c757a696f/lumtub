@@ -22,6 +22,7 @@ export function Chips<T>(props: {
         flexWrap: 'wrap',
         gap: space.sm,
         alignItems: 'center',
+        maxWidth: '100%',
       }}
     >
       <Each of={props.items}>

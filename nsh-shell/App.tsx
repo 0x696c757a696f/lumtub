@@ -50,6 +50,7 @@ import { BlockItem } from "./src/features/filters";
 import { Dark, glassThinning, SkinDecorations, Surface } from "./src/ui";
 import { bindShortcuts, recordingKey } from "./src/app/shortcuts";
 import { videoMenu } from "./src/ui";
+import { followTitleSettings } from "./src/app/titles";
 
 function App() {
   const win = currentWindow();
@@ -60,6 +61,7 @@ function App() {
   void startPreferences();
   effect(() => void Formats.setDub(dubLanguage(language())));
   effect(() => Formats.setDescribed(audioDescription()));
+  followTitleSettings();
   void startHistory();
   void startFollows();
   void startPlaylists();

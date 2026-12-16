@@ -8,6 +8,8 @@ import { WatchedBar } from "./WatchedBar";
 import { tr } from "../app/l10n";
 import { audience, readReason, ReasonTag, WatchedLine } from "./VideoCard";
 import { thumbnailFor, titleFor } from "../app/dearrow";
+import { translatedTitle } from "../app/titles";
+import { spokenTitle, TitleText } from "./TitleText";
 
 /** The width of a row's picture, in points (16:9). */
 const PICTURE = 168;
@@ -28,6 +30,7 @@ export function VideoRow(props: {
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
 }) {
+  const translation = translatedTitle(() => titleFor(props.video));
   const why = () => readReason(props.reason);
   const status = () => (props.video.live ? tr("Live now") : "");
   const details = () =>
@@ -36,7 +39,7 @@ export function VideoRow(props: {
     <WithVideoMenu video={props.video}>
       <View class="group" style={{ flexDirection: "row", alignItems: "center" }}>
         <BaseButton
-          accessibilityLabel={[titleFor(props.video), why()?.text ?? "", props.video.channel, props.video.length, details(), props.watched ? tr("Watched {0}", props.watched) : ""]
+          accessibilityLabel={[spokenTitle(titleFor(props.video), translation()), why()?.text ?? "", props.video.channel, props.video.length, details(), props.watched ? tr("Watched {0}", props.watched) : ""]
             .filter((part) => part)
             .join(", ")}
           onPress={() => props.onOpen(props.video)}
@@ -55,9 +58,7 @@ export function VideoRow(props: {
             </View>
           </If>
           <View style={{ flex: 1, gap: space.xs, paddingTop: 2 }}>
-            <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: props.text ? 1 : 2 }}>
-              {titleFor(props.video)}
-            </Text>
+            <TitleText text={titleFor(props.video)} translation={translation()} lines={props.text ? 1 : 2} look={{ fontSize: type.title, fontWeight: "600" }} />
             <If when={!props.text && props.video.channel}>
               <Text class="text-muted-foreground" style={{ fontSize: type.body, numberOfLines: 1 }}>
                 {props.video.channel}

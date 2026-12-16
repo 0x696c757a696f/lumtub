@@ -300,6 +300,28 @@ async fn translate_lines(
     Ok(out)
 }
 
+/// A list title in `target`, through Google's free endpoint then
+/// Microsoft's while Google is chosen (never MyMemory, whose small daily
+/// allowance is kept for what is asked by hand), else the chosen service.
+pub(crate) async fn translate_title(text: &str, target: &str) -> Done<String> {
+    let config = config_now();
+    let keys = keys_now(&config);
+    let chain = if config.service == Service::Google {
+        vec![Engine::Google, microsoft_free()]
+    } else {
+        chains(&config, &keys).text
+    };
+    let scope = config.cache_scope();
+    let target = lang::target_of(target);
+    if let Some(hit) = store::cached(&scope, target, text) {
+        return Ok(hit);
+    }
+    let from = lang::sure_language_of(text);
+    let result = run(&chain, text, target, from.as_deref(), &scope).await?;
+    store::keep(&scope, target, text, &result);
+    Ok(result)
+}
+
 /// A language text can be translated into.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct TranslationLanguageRow {

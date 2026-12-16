@@ -9,6 +9,8 @@ import { WithVideoMenu } from "./VideoMenu";
 import { WatchedBar } from "./WatchedBar";
 import { tr, trMessage } from "../app/l10n";
 import { thumbnailFor, titleFor } from "../app/dearrow";
+import { translatedTitle } from "../app/titles";
+import { spokenTitle, TitleText } from "./TitleText";
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
 const LIVE_RED = "#cc0000";
@@ -68,6 +70,7 @@ export function VideoCard(props: {
    * (`WatchedLine`), in the watch history. */
   watched?: string;
 }) {
+  const translation = translatedTitle(() => titleFor(props.video));
   const why = () => readReason(props.reason);
   const playlist = () => isPlaylist(props.video);
   const meta = () =>
@@ -86,7 +89,7 @@ export function VideoCard(props: {
     <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
     <Surface part="card" hover class="group rounded-(--radius-lg)" style={{ width: props.width, padding: pad() }}>
     <BaseButton
-      accessibilityLabel={[titleFor(props.video), why()?.text ?? "", playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video), props.watched ? tr("Watched {0}", props.watched) : ""].filter((part) => part).join(", ")}
+      accessibilityLabel={[spokenTitle(titleFor(props.video), translation()), why()?.text ?? "", playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video), props.watched ? tr("Watched {0}", props.watched) : ""].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
       class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
       style={{ width: inner(), gap: space.sm, paddingBottom: pad() > 0 ? 0 : space.sm }}
@@ -124,9 +127,7 @@ export function VideoCard(props: {
         </If>
       </View>
       <View style={{ paddingHorizontal: 2, gap: space.xs }}>
-        <Text class="text-foreground" style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", numberOfLines: 2 }}>
-          {titleFor(props.video)}
-        </Text>
+        <TitleText text={titleFor(props.video)} translation={translation()} lines={2} look={{ fontSize: 14, lineHeight: 19, fontWeight: "500" }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           <If when={why()}>{(reason) => <ReasonTag label={reason().label} />}</If>
           <Text class="text-muted-foreground" style={{ flexShrink: 1, fontSize: 12, numberOfLines: 1 }}>

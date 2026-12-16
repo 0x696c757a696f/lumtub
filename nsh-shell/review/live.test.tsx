@@ -215,3 +215,15 @@ test("a video's title and comments translate on a press and by immersive transla
   await app.press("label:Immersive translation");
   await app.waitUntil(() => app.count("label:Hide translation") > 1, LONG);
 }, 120_000);
+
+test("titles in lists are translated once they stay on screen", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("label:Translation target language");
+  await app.press("role:option[Japanese]");
+  await app.type("label:Search YouTube", "gregorian chant");
+  await app.submit("label:Search YouTube");
+  await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)), LONG);
+  await app.waitUntil(() => app.texts().some((t) => /[぀-ヿ]/.test(t)), LONG);
+}, 90_000);

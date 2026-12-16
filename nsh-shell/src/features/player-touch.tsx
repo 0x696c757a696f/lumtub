@@ -2,7 +2,7 @@ import {cleanup, PanResponder, signal, Text, View} from 'nsh';
 import {Phone} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {clock} from '../app/clock';
-import {space, type} from '../ui';
+import {space, tint, type} from '../ui';
 
 /** How far, in points, a finger moves before it swipes rather than taps
  * (Flutter's `kTouchSlop`). */
@@ -220,10 +220,10 @@ export function TouchSurface(props: {player: TouchPlayer}) {
               borderRadius: 8,
               paddingHorizontal: space.md,
               paddingVertical: space.sm,
-              backgroundColor: 'rgba(0, 0, 0, 0.6)',
+              backgroundColor: tint('video', 0.6),
             }}
           >
-            <Text style={{color: '#ffffff', fontSize: type.body}}>
+            <Text style={{color: tint('on-video'), fontSize: type.body}}>
               {feedback()}
             </Text>
           </View>

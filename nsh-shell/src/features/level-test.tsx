@@ -7,13 +7,14 @@ import {back} from '../app/nav';
 import {atLeast} from '../app/form';
 import {
   Button,
+  display,
   inkOf,
   Meter,
   Notice,
   PageBar,
   Panel,
-  Spinner,
   space,
+  Spinner,
   type,
 } from '../ui';
 import {englishName, packName} from './learning-settings';
@@ -261,7 +262,7 @@ export function LevelTestPage(props: {language?: string}) {
                     <Text
                       class="text-foreground"
                       style={{
-                        fontSize: 48,
+                        fontSize: display.xl,
                         fontWeight: '700',
                         textAlign: 'center',
                       }}
@@ -320,7 +321,7 @@ export function LevelTestPage(props: {language?: string}) {
                     <Text
                       role="header"
                       class="text-foreground"
-                      style={{fontSize: 32, fontWeight: '700'}}
+                      style={{fontSize: display.lg, fontWeight: '700'}}
                     >
                       {headline()}
                     </Text>

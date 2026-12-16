@@ -1,6 +1,7 @@
-import {colorScheme, type JSX, Text, View} from 'nsh';
+import {type JSX, Text, View} from 'nsh';
 import {Surface} from './Surface';
 import {space, type} from './tokens';
+import {type ColorRole, tint} from './colors';
 
 /** A card of the learning pages (`LearningSurface`): a skin card holding
  * [children], with a [title] and what goes [trailing] it above. */
@@ -53,19 +54,20 @@ export type Ink =
   | 'tooHard'
   | 'hardest';
 
-const INKS: Record<Ink, [string, string]> = {
-  learning: ['#0b7a54', '#5ee0a0'],
-  hard: ['#9a5b00', '#ffc23d'],
-  forgot: ['#c62828', '#ff7a7a'],
-  good: ['#1f63b8', '#7cc4ff'],
-  easy: ['#0b7a54', '#5ee0a0'],
-  tooHard: ['#c62828', '#ff7a7a'],
-  hardest: ['#b34700', '#ff9f5a'],
+const INKS: Record<Ink, ColorRole> = {
+  learning: 'ink-learning',
+  hard: 'ink-hard',
+  forgot: 'ink-forgot',
+  good: 'ink-good',
+  easy: 'ink-learning',
+  tooHard: 'ink-forgot',
+  hardest: 'ink-hardest',
 };
 
-/** The colour of [ink] under the light or dark appearance. */
+/** The colour of [ink] under the skin's light or dark side (a fixed role
+ * of the theme, darker on a light side). */
 export function inkOf(ink: Ink): string {
-  return INKS[ink][colorScheme() === 'dark' ? 1 : 0];
+  return tint(INKS[ink]);
 }
 
 /** A thin bar filled to [value] (0 to 1) in [color], the primary colour

@@ -8,18 +8,20 @@ import {Scroll, signal, Text, token, View} from 'nsh';
 import {tr} from '../app/l10n';
 import {tvStop, TV} from '../app/tv';
 import {
+  display,
   Icon,
   type IconName,
   Modal,
   moving,
   space,
   Tap,
+  tint,
   type,
   VideoSeekBar,
 } from '../ui';
 
 /** The shade under the bars, as over the desktop's. */
-const SHADE = 'rgba(0, 0, 0, 0.75)';
+const SHADE = () => tint('video', 0.75);
 
 /** A round button of the bar. Focus fills it white and names it
  * underneath, as the remote has no pointer to show a tooltip. */
@@ -48,7 +50,9 @@ function TvButton(props: {
           borderRadius: TV.focusMin / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: stop.focused() ? '#ffffff' : 'rgba(255,255,255,0.2)',
+          backgroundColor: stop.focused()
+            ? tint('on-video')
+            : tint('on-video', 0.2),
           transform: [{scale: stop.focused() ? TV.focusScale : 1}],
         }}
       >
@@ -56,13 +60,13 @@ function TvButton(props: {
           name={props.icon}
           size={26}
           fill
-          color={stop.focused() ? '#000000' : '#ffffff'}
+          color={stop.focused() ? tint('video') : tint('on-video')}
         />
       </View>
       <Text
         style={{
           marginTop: space.xs,
-          color: '#ffffff',
+          color: tint('on-video'),
           fontSize: type.caption,
           opacity: stop.focused() ? 1 : 0,
           numberOfLines: 1,
@@ -124,7 +128,7 @@ export function TvBars(props: {
           right: 0,
           top: 0,
           opacity: props.shown ? 1 : 0,
-          backgroundImage: `linear-gradient(to top, transparent, ${SHADE})`,
+          backgroundImage: `linear-gradient(to top, transparent, ${SHADE()})`,
           paddingHorizontal: TV.safeX,
           paddingTop: TV.safeY,
           paddingBottom: space.xl,
@@ -133,8 +137,8 @@ export function TvBars(props: {
       >
         <Text
           style={{
-            color: '#ffffff',
-            fontSize: 24,
+            color: tint('on-video'),
+            fontSize: display.sm,
             fontWeight: '600',
             numberOfLines: 2,
           }}
@@ -145,7 +149,7 @@ export function TvBars(props: {
           <Text
             style={{
               marginTop: space.xs,
-              color: 'rgba(255,255,255,0.7)',
+              color: tint('on-video', 0.7),
               fontSize: type.title,
               numberOfLines: 1,
             }}
@@ -162,7 +166,7 @@ export function TvBars(props: {
           right: 0,
           bottom: 0,
           opacity: props.shown ? 1 : 0,
-          backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE})`,
+          backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE()})`,
           paddingHorizontal: TV.safeX,
           paddingBottom: TV.safeY,
           paddingTop: space.xl,
@@ -180,7 +184,7 @@ export function TvBars(props: {
         <Text
           class="font-mono"
           style={{
-            color: '#ffffff',
+            color: tint('on-video'),
             fontSize: type.body,
             fontVariant: ['tabular-nums'],
           }}

@@ -12,7 +12,6 @@ import {
   untracked,
   View,
 } from 'nsh';
-import {Button as BaseButton, Input} from 'nsh/base';
 import {Account, type ChatLine} from 'lumtub-native';
 import type {ChatFeed, Pinned} from '../app/chat';
 import {clock} from '../app/clock';
@@ -33,8 +32,10 @@ import {
   Icon,
   type IconName,
   Modal,
-  Spinner,
+  Pressable,
   space,
+  Spinner,
+  TextInput,
   type,
 } from '../ui';
 import {openChannel} from './channel';
@@ -311,11 +312,11 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
       props.onSeek(l().offsetMs! / 1000);
   };
   return (
-    <BaseButton
+    <Pressable
+      look="row"
       accessibilityLabel={`${name()}: ${l().text || l().amount}`}
       onPress={seek}
       disabled={!props.onSeek || l().offsetMs == null}
-      class="group rounded-(--radius) hover:bg-accent"
       style={{
         flexDirection: 'row',
         gap: space.sm,
@@ -334,17 +335,17 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
       <If
         when={l().kind === 'system' || l().kind === 'mode'}
         else={
-          <BaseButton
+          <Pressable
+            look="round"
             accessibilityLabel={name()}
             disabled={!author()}
             onPress={() => author() && openChannel(author()!)}
-            class="rounded-full"
           >
             <Avatar
               channel={{name: name().replace(/^@/, ''), avatar: l().avatar}}
               size={AVATAR}
             />
-          </BaseButton>
+          </Pressable>
         }
       >
         <Icon
@@ -438,7 +439,7 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
           />
         </View>
       </If>
-    </BaseButton>
+    </Pressable>
   );
 }
 
@@ -463,7 +464,8 @@ function SuperChatStrip(props: {pinned: Pinned[]}) {
         <View style={{flexDirection: 'row', gap: 6}}>
           <Each of={items()}>
             {item => (
-              <BaseButton
+              <Pressable
+                look="plain"
                 accessibilityLabel={`${item().line.author}: ${item().line.amount}`}
                 onPress={() => open.set(item().line)}
                 style={{
@@ -493,7 +495,7 @@ function SuperChatStrip(props: {pinned: Pinned[]}) {
                 >
                   {item().line.amount}
                 </Text>
-              </BaseButton>
+              </Pressable>
             )}
           </Each>
         </View>
@@ -601,7 +603,7 @@ function ChatInput(props: {video: string}) {
                     gap: space.xs,
                   }}
                 >
-                  <Input
+                  <TextInput
                     value={text()}
                     placeholder={tr('Say something in the chat')}
                     accessibilityLabel={tr('Say something in the chat')}
@@ -609,13 +611,7 @@ function ChatInput(props: {video: string}) {
                     maxLength={200}
                     onChange={e => text.set(e.value)}
                     onSubmit={() => void send(params())}
-                    class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-                    style={{
-                      flex: 1,
-                      height: 32,
-                      paddingHorizontal: space.sm,
-                      fontSize: type.body,
-                    }}
+                    style={{flex: 1}}
                   />
                   <Button
                     label={tr(

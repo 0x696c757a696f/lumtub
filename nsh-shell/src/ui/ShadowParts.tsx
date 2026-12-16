@@ -3,7 +3,7 @@
 import {Text, View} from 'nsh';
 import type {ShadowShape} from 'lumtub-native';
 import {tr} from '../app/l10n';
-import {CARD_INK, CARD_QUIET, StateChip, WORD_COLORS} from './GlassCard';
+import {cardInk, cardQuiet, StateChip, WORD_COLORS} from './GlassCard';
 import {Icon} from './Icon';
 import {Meter} from './Panel';
 import {space, type} from './tokens';
@@ -123,7 +123,7 @@ export function ShadowNote(props: {
       >
         <Icon name="check" size={14} color={accent()} />
       </If>
-      <Text style={{flex: 1, color: CARD_INK, fontSize: type.caption}}>
+      <Text style={{flex: 1, color: cardInk(), fontSize: type.caption}}>
         {text()}
       </Text>
       <If when={props.fit >= 0}>
@@ -139,11 +139,11 @@ export function ShadowNote(props: {
 export function ShadowVerdict(props: {shape: ShadowShape}) {
   const verdict = () =>
     props.shape.incomplete || props.shape.score < 0
-      ? {label: tr('Can’t judge'), color: CARD_QUIET}
+      ? {label: tr('Can’t judge'), color: cardQuiet()}
       : props.shape.score >= 80
         ? {label: tr('Very close'), color: WORD_COLORS.learning}
         : props.shape.score >= 55
           ? {label: tr('Close'), color: WORD_COLORS.hard}
-          : {label: tr('Keep practising'), color: CARD_QUIET};
+          : {label: tr('Keep practising'), color: cardQuiet()};
   return <StateChip label={verdict().label} color={verdict().color} />;
 }

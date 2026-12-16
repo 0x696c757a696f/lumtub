@@ -390,7 +390,7 @@ mod tests {
         );
         assert!(ed25519_holds(&key, &[0x72], &signature));
         assert!(!ed25519_holds(&key, &[0x73], &signature));
-        let mut bent = signature.clone();
+        let mut bent = signature;
         bent[63] ^= 1;
         assert!(!ed25519_holds(&key, &[0x72], &bent));
     }

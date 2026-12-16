@@ -15,7 +15,6 @@ import {
 } from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {
-  Button as BaseButton,
   Menu,
   MenuItem,
   MenuSeparator,
@@ -25,6 +24,8 @@ import {
 import {
   Application,
   currentWindow,
+  Menu as ApplicationMenu,
+  type MenuItem as DesktopMenuItem,
   type ResizeEdge,
   titleBar,
 } from 'nsh/desktop';
@@ -49,7 +50,7 @@ import {incognito} from '../app/preferences';
 import {say} from '../app/say';
 import {actionOf, keysOf} from '../app/shortcuts';
 import {openChannel} from '../features/channel';
-import {Icon, space, Surface, type} from '../ui';
+import {Icon, Pressable, space, Surface, type} from '../ui';
 import {RAIL_ENTRIES} from './Rail';
 import {focusSearch} from './TopBar';
 import {WindowButtons} from './WindowButtons';
@@ -272,6 +273,73 @@ function menus(appMenu: boolean): SkinMenu[] {
   ];
 }
 
+/** The application menu macOS shows in its menu bar: the menu bar's own
+ * menus, with the app menu's standard items (Hide, Quit) and the Edit and
+ * Window menus every Mac app has, whose roles act on the focused field and
+ * window. Entries this version cannot do yet stay disabled. */
+function applicationMenu(): DesktopMenuItem[] {
+  const entry = (item: Item): DesktopMenuItem =>
+    item === 'divider'
+      ? {type: 'separator'}
+      : {
+          label: tr(item.label).replace('&', ''),
+          onSelect: item.run,
+          disabled: !item.run,
+          checked: item.checked,
+          shortcut: item.key,
+        };
+  const separator = {type: 'separator'} as const;
+  const [app, file, ...rest] = menus(true);
+  const help = rest.pop();
+  const submenu = (menu: SkinMenu | undefined): DesktopMenuItem[] =>
+    menu
+      ? [
+          {
+            label: tr(menu.label).replace('&', ''),
+            submenu: menu.items.map(entry),
+          },
+        ]
+      : [];
+  return [
+    {
+      label: app.label,
+      submenu: [
+        ...app.items.slice(0, -1).map(entry),
+        {role: 'hide'},
+        {role: 'hideOthers'},
+        {role: 'showAll'},
+        separator,
+        {role: 'quit'},
+      ],
+    },
+    ...submenu(file),
+    {
+      label: tr('Edit'),
+      submenu: [
+        {role: 'undo'},
+        {role: 'redo'},
+        separator,
+        {role: 'cut'},
+        {role: 'copy'},
+        {role: 'paste'},
+        {role: 'selectAll'},
+      ],
+    },
+    ...rest.flatMap(submenu),
+    {
+      label: tr('Window'),
+      submenu: [
+        {role: 'minimize'},
+        {role: 'zoom'},
+        {role: 'toggleFullScreen'},
+        separator,
+        {role: 'close'},
+      ],
+    },
+    ...submenu(help),
+  ];
+}
+
 /** [label] without its `&`, the letter after it underlined where the skin
  * underlines access keys (`underlineKeys`). */
 function Keyed(props: {label: string; class: string; bold?: boolean}) {
@@ -286,7 +354,7 @@ function Keyed(props: {label: string; class: string; bold?: boolean}) {
     <Text
       class={props.class}
       style={{
-        fontSize: 13,
+        fontSize: type.menu,
         fontWeight: props.bold ? '700' : '400',
         numberOfLines: 1,
       }}
@@ -317,7 +385,11 @@ function Clock() {
   return (
     <Text
       class="text-menubar-foreground"
-      style={{fontSize: 13, fontVariant: ['tabular-nums'], marginRight: 10}}
+      style={{
+        fontSize: type.menu,
+        fontVariant: ['tabular-nums'],
+        marginRight: 10,
+      }}
     >
       {now()}
     </Text>
@@ -367,7 +439,7 @@ function MenuRow() {
           {menu => (
             <Menu
               offset={0}
-              popupClass={`bg-menu border border-menu-border min-w-[180px] ${round() ? 'rounded-b-(--menu-radius) p-1' : 'p-0.5'}`}
+              popupClass={`bg-menu border border-menu-border min-w-45 ${round() ? 'rounded-b-(--menu-radius) p-1' : 'p-0.5'}`}
               onOpenChange={e => open.set(e.open ? menu().label : '')}
               trigger={
                 <View
@@ -415,11 +487,11 @@ function MenuEntry(props: {item: Item}): JSX.Element {
   return (
     <If
       when={props.item !== 'divider' ? props.item : null}
-      else={<MenuSeparator class="bg-menu-foreground/30 h-px my-[3px] mx-1" />}
+      else={<MenuSeparator class="bg-menu-foreground/30 h-px my-0.75 mx-1" />}
     >
       {entry => (
         <MenuItem
-          class={`group h-[30px] px-2 flex-row items-center gap-2 hover:bg-menubar-highlight focus:bg-menubar-highlight disabled:hover:bg-transparent ${round() ? 'rounded-[4px]' : ''}`}
+          class={`group h-7.5 px-2 flex-row items-center gap-2 hover:bg-menubar-highlight focus:bg-menubar-highlight disabled:hover:bg-transparent ${round() ? 'rounded-sm' : ''}`}
           disabled={!entry().run}
           checked={entry().checked}
           onSelect={() => {
@@ -465,6 +537,11 @@ function MenuEntry(props: {item: Item}): JSX.Element {
  * menus in the title bar's place, "Hide the menu bar" leaves a button
  * there that shows it for a moment. */
 export function WindowBars() {
+  // macOS's own menu bar carries the app's commands too (the NSH design
+  // guide's application menu); it follows the language and what plays.
+  if (platform.os === 'macos') {
+    effect(() => ApplicationMenu.setApplicationMenu(applicationMenu()));
+  }
   const win = currentWindow();
   const ownTitle = () => token('titlebar-height') > 0 && !systemTitleBar();
   const menuBar = () => ownTitle() && token('menubar-height') > 0;
@@ -496,11 +573,11 @@ export function WindowBars() {
       : 'text-titlebar-inactive-foreground';
   const showMenus = () => (
     <If when={menuBar() && hideMenuBar()}>
-      <BaseButton
+      <Pressable
+        look="bar"
         accessibilityLabel={tr('Show the menu bar')}
         tooltip={tr('Show the menu bar')}
         onPress={() => peek.set(!peek())}
-        class="rounded-(--radius) hover:bg-menubar-highlight"
         style={{
           width: Math.max(token('window-button-width'), 24),
           height: Math.max(token('window-button-height'), 24),
@@ -509,7 +586,7 @@ export function WindowBars() {
         }}
       >
         <Icon name="listFill" size={16} tone="titlebar-foreground" />
-      </BaseButton>
+      </Pressable>
     </If>
   );
   const title = () => (
@@ -529,7 +606,7 @@ export function WindowBars() {
       >
         <Text
           class={ink()}
-          style={{fontSize: 13, fontWeight: '700', numberOfLines: 1}}
+          style={{fontSize: type.menu, fontWeight: '700', numberOfLines: 1}}
         >
           Lumtub
         </Text>

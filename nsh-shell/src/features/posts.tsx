@@ -1,5 +1,4 @@
 import {cleanup, Image, keymap, List, openUrl, Scroll, Text, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {
   Church,
   type ChannelSummary,
@@ -7,7 +6,7 @@ import {
   type VideoSummary,
 } from 'lumtub-native';
 import {tr} from '../app/l10n';
-import {Avatar, Button, Icon, VideoRow, space, type} from '../ui';
+import {Avatar, Button, Icon, Pressable, space, type, VideoRow} from '../ui';
 import {Comments} from './comments';
 import type {ListOf} from './feed';
 import {ImmersiveSwitch, Translatable} from './translatable';
@@ -194,7 +193,8 @@ export function PostComments(props: {post: PostSummary; onClose: () => void}) {
           paddingBottom: space.xs,
         }}
       >
-        <BaseButton
+        <Pressable
+          look="plain"
           accessibilityLabel={tr('Post comments')}
           style={{flex: 1}}
           onPress={() => undefined}
@@ -206,7 +206,7 @@ export function PostComments(props: {post: PostSummary; onClose: () => void}) {
           >
             {tr('Post comments')}
           </Text>
-        </BaseButton>
+        </Pressable>
         <Button
           label={tr('Close (Esc)')}
           icon="x"

@@ -10,6 +10,7 @@ import {audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {spokenTitle, TitleText} from './TitleText';
+import {tint} from './colors';
 
 /** The width of a row's picture, in points (16:9). */
 const PICTURE = 168;
@@ -80,14 +81,14 @@ export function VideoRow(props: {
               />
               <If when={!props.video.live && props.video.length}>
                 <Text
-                  class="text-white rounded-sm"
+                  class="text-on-video rounded-sm"
                   style={{
                     position: 'absolute',
                     right: 4,
                     bottom: 4,
                     paddingHorizontal: 4,
-                    fontSize: 11,
-                    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                    fontSize: type.small,
+                    backgroundColor: tint('video', 0.75),
                   }}
                 >
                   {props.video.length}

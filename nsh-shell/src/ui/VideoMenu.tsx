@@ -10,7 +10,7 @@ export const videoMenu = signal<((video: VideoSummary) => JSX.Element) | null>(
 
 /** The menu's popup, as the app's other menus. */
 export const MENU_POPUP =
-  'bg-popover border border-border rounded-(--radius-lg) p-1 min-w-[220px] max-h-[520px]';
+  'bg-popover border border-border rounded-(--radius-lg) p-1 min-w-55 max-h-130';
 export const MENU_ITEM =
   'text-popover-foreground rounded-(--radius) px-2 h-8 flex-row items-center gap-2 hover:bg-accent focus:bg-accent';
 

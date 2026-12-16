@@ -1,0 +1,58 @@
+import {split} from 'nsh';
+import {Button as BaseButton, type ButtonProps} from 'nsh/base';
+import {moving} from './tokens';
+
+/** How a block of content that can be pressed looks; each has the
+ * keyboard's focus ring. `row` a row of a list or menu-like panel (a wash
+ * on hover, the selected colour when chosen), `band` a row from edge to
+ * edge (a settings section), `tile` a larger rounded block (the logo, a
+ * statistic), `card` and `thumbnail` a card whose picture answers the
+ * hover itself (`group-hover:`), `pill` a rounded chip on a muted fill,
+ * `round` a circle (an avatar), `bar` an item of the window's menu bar,
+ * `video` a control over a playing video, `blurred` content kept blurred
+ * until hovered, focused or pressed (a hidden translation), `plain` no
+ * fill of its own. */
+export type PressableLook =
+  | 'row'
+  | 'band'
+  | 'tile'
+  | 'card'
+  | 'thumbnail'
+  | 'pill'
+  | 'round'
+  | 'bar'
+  | 'video'
+  | 'blurred'
+  | 'plain';
+
+const RING = 'focus-visible:ring-2 focus-visible:ring-ring';
+
+const LOOK: Record<PressableLook, string> = {
+  row: 'rounded-(--radius) hover:bg-accent selected:bg-selected',
+  band: 'hover:bg-accent selected:bg-accent',
+  tile: 'rounded-(--radius-lg) hover:bg-accent',
+  card: 'group rounded-(--radius-lg)',
+  thumbnail: 'group rounded-(--radius-thumbnail)',
+  pill: 'bg-muted hover:bg-accent rounded-full',
+  round: 'rounded-full',
+  bar: 'rounded-(--radius) hover:bg-menubar-highlight',
+  video: 'rounded-(--radius) hover:bg-on-video/15',
+  blurred: 'rounded-(--radius) blur-xs hover:blur-none focus-visible:blur-none',
+  plain: 'rounded-(--radius)',
+};
+
+/** A block of content that can be pressed: the platform's button (focus,
+ * keys, screen readers) in one of the app's looks. The caller's `style`
+ * places it and lays out its children; its colours, radius and states
+ * come from [look]. */
+export function Pressable(
+  props: Omit<ButtonProps, 'class' | 'classList'> & {look?: PressableLook},
+) {
+  const [own, rest] = split(props, ['look']);
+  return (
+    <BaseButton
+      {...rest}
+      class={`${LOOK[own.look ?? 'row']} ${RING} ${moving('transition-colors')}`}
+    />
+  );
+}

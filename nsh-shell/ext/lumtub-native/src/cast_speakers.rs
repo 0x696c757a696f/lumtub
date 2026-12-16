@@ -378,7 +378,7 @@ mod tests {
     fn speakers_play_together_under_one_name() {
         let kitchen = speaker("Kitchen", "AA:01", AIRPLAY_2);
         let den = speaker("Den", "AA:02", AIRPLAY_2);
-        let group = Speakers::group(vec![kitchen.clone(), den.clone()]).unwrap();
+        let group = Speakers::group(vec![kitchen.clone(), den]).unwrap();
         assert_eq!(group.id, "airplay-speakers:airplay:AA:01,airplay:AA:02");
         assert_eq!(group.name, "Kitchen, Den");
         assert!(group.audio_only);

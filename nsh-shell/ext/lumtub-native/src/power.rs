@@ -61,6 +61,8 @@ fn read() -> (bool, bool) {
 #[cfg(windows)]
 fn read() -> (bool, bool) {
     use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    // SAFETY: SYSTEM_POWER_STATUS is a plain C struct of integers, for
+    // which all zeroes is a valid value.
     let mut status: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
     // SAFETY: `status` is a plain struct the call fills in.
     if unsafe { GetSystemPowerStatus(&mut status) } == 0 {

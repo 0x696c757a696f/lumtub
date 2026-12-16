@@ -4,12 +4,11 @@
 // OK on a recent search searches it.
 
 import {signal, Text, token, View, type ViewRef} from 'nsh';
-import {Input} from 'nsh/base';
 import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {rememberSearch, searches} from '../app/searches';
 import {focusPage, tvLayer, tvStop, TV} from '../app/tv';
-import {Icon, type IconName, space, type} from '../ui';
+import {Icon, type IconName, space, TextInput, type} from '../ui';
 
 const KEYS = 'abcdefghijklmnopqrstuvwxyz1234567890';
 const COLUMNS = 9;
@@ -186,7 +185,8 @@ export function TvSearch() {
           gap: KEY_GAP,
         }}
       >
-        <Input
+        <TextInput
+          look="tv"
           ref={node => (field = node)}
           value={text()}
           placeholder={tr('Search YouTube')}
@@ -195,13 +195,7 @@ export function TvSearch() {
           returnKeyType="search"
           onChange={e => text.set(e.value)}
           onSubmit={() => search()}
-          class="bg-secondary rounded-(--radius-lg) text-foreground placeholder:text-muted-foreground"
-          style={{
-            height: TV.focusMin,
-            marginBottom: space.md,
-            paddingHorizontal: space.lg,
-            fontSize: type.heading,
-          }}
+          style={{marginBottom: space.md}}
         />
         {rows.map((row, r) => (
           <View style={{flexDirection: 'row', gap: KEY_GAP}}>

@@ -9,7 +9,6 @@ import {
   token,
   View,
 } from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {type SkinName, Skins} from 'lumtub-native';
 import {
   ACCENT_STYLES,
@@ -40,12 +39,14 @@ import {
   type IconName,
   moving,
   Picker,
+  Pressable,
   SKIN_GLASS_MIN,
   skinBackdrop,
   skinGlass,
   skinRevision,
   space,
   Swatch,
+  tint,
   type,
 } from '../ui';
 import {ColorSelect, shown} from './accent';
@@ -204,7 +205,8 @@ function SkinCard(props: {skin: SkinName}) {
   const halves = () =>
     props.skin.sides === 'both' ? [false, true] : [props.skin.sides === 'dark'];
   return (
-    <BaseButton
+    <Pressable
+      look="card"
       role="button"
       selected={selected()}
       accessibilityLabel={props.skin.name}
@@ -212,7 +214,6 @@ function SkinCard(props: {skin: SkinName}) {
       onPress={() => useSkin(props.skin.id)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      class="focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
       style={{width: CARD_WIDTH, alignItems: 'center', gap: 2}}
     >
       <View
@@ -225,7 +226,9 @@ function SkinCard(props: {skin: SkinName}) {
           borderWidth: selected() ? 2.5 : hovered() ? 1.5 : 1,
           overflow: 'hidden',
           transform: [{scale: hovered() ? 1.03 : 1}],
-          boxShadow: hovered() ? '0 4px 12px rgba(0,0,0,0.18)' : undefined,
+          boxShadow: hovered()
+            ? `0 4px 12px ${tint('shadow', 0.18)}`
+            : undefined,
         }}
       >
         <Each of={halves()}>
@@ -272,7 +275,7 @@ function SkinCard(props: {skin: SkinName}) {
       </View>
       <Text
         class="text-muted-foreground"
-        style={{fontSize: 11, fontWeight: '600'}}
+        style={{fontSize: type.small, fontWeight: '600'}}
       >
         {props.skin.sides === 'both'
           ? tr('Light and dark')
@@ -283,12 +286,12 @@ function SkinCard(props: {skin: SkinName}) {
       <If when={props.skin.description}>
         <Text
           class="text-muted-foreground"
-          style={{fontSize: 11, textAlign: 'center', numberOfLines: 2}}
+          style={{fontSize: type.small, textAlign: 'center', numberOfLines: 2}}
         >
           {props.skin.description}
         </Text>
       </If>
-    </BaseButton>
+    </Pressable>
   );
 }
 

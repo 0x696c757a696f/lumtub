@@ -1,5 +1,5 @@
 import {Text} from 'nsh';
-import {Button, space, Surface} from '../ui';
+import {Button, space, Surface, type} from '../ui';
 import type {SaidAction} from '../app/say';
 
 /** The line along the window's bottom, as the Flutter app's: what the app
@@ -18,7 +18,7 @@ export function StatusBar(props: {text: string; action?: SaidAction | null}) {
     >
       <Text
         class="text-muted-foreground"
-        style={{fontSize: 12, numberOfLines: 1}}
+        style={{fontSize: type.caption, numberOfLines: 1}}
       >
         {props.text}
       </Text>

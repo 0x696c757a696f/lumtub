@@ -8,7 +8,6 @@ import {
   Text,
   View,
 } from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {
   Languages,
   Wander,
@@ -25,8 +24,9 @@ import {
   type IconName,
   moving,
   Picker,
-  Spinner,
+  Pressable,
   space,
+  Spinner,
   type,
 } from '../ui';
 
@@ -195,10 +195,10 @@ function Postcard(props: {
           </Text>
         </View>
       </If>
-      <BaseButton
+      <Pressable
+        look="thumbnail"
         accessibilityLabel={`${tr('Play')}: ${props.pick.title}`}
         onPress={play}
-        class="group rounded-(--radius-thumbnail) focus-visible:ring-2 focus-visible:ring-ring"
       >
         <View
           class="bg-muted rounded-(--radius-thumbnail)"
@@ -215,7 +215,7 @@ function Postcard(props: {
             style={{width: '100%', height: '100%', objectFit: 'cover'}}
           />
         </View>
-      </BaseButton>
+      </Pressable>
       <If when={props.pick.channel}>
         <Text
           class="text-muted-foreground"
@@ -238,7 +238,7 @@ function Postcard(props: {
       </If>
       <If when={props.pick.note}>
         <View
-          class="bg-card border-l-[3px] border-primary rounded-(--radius)"
+          class="bg-card border-s-3 border-primary rounded-(--radius)"
           style={{padding: space.md}}
         >
           <Text
@@ -606,12 +606,12 @@ export function WanderView(props: {
             {item => {
               const selected = () => way() === item().way;
               return (
-                <BaseButton
+                <Pressable
+                  look="row"
                   role="tab"
                   selected={selected()}
                   accessibilityLabel={tr(item().label)}
                   onPress={() => pickWay(item().way)}
-                  class={`rounded-(--radius) focus-visible:ring-2 focus-visible:ring-ring ${selected() ? 'bg-selected' : 'hover:bg-accent'}`}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -637,7 +637,7 @@ export function WanderView(props: {
                   >
                     {tr(item().label)}
                   </Text>
-                </BaseButton>
+                </Pressable>
               );
             }}
           </Each>

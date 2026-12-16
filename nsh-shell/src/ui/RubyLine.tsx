@@ -5,6 +5,7 @@ import {signal, Text, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import type {WordView} from 'lumtub-native';
 import {WORD_COLORS} from './GlassCard';
+import {tint} from './colors';
 
 export interface RubyLineProps {
   words: WordView[];
@@ -38,7 +39,8 @@ function pieces(text: string): {text: string}[] {
 }
 
 /** The shadow that keeps letters readable over any picture. */
-const SHADOW = '0 1px 5px rgba(0, 0, 0, 0.78), 0 0 10px rgba(0, 0, 0, 0.35)';
+const SHADOW = () =>
+  `0 1px 5px ${tint('shadow', 0.78)}, 0 0 10px ${tint('shadow', 0.35)}`;
 
 /** A line of words with their readings, wrapping and centred. */
 export function RubyLine(props: RubyLineProps) {
@@ -64,7 +66,7 @@ export function RubyLine(props: RubyLineProps) {
     fontWeight: props.bold ? ('700' as const) : ('400' as const),
     fontFamily: props.font || undefined,
     color: props.color,
-    textShadow: props.background ? 'none' : SHADOW,
+    textShadow: props.background ? 'none' : SHADOW(),
   });
   return (
     <View
@@ -81,9 +83,7 @@ export function RubyLine(props: RubyLineProps) {
           : 0,
         paddingVertical: props.background ? Math.max(2, props.size * 0.14) : 0,
         borderRadius: Math.max(8, props.size * 0.24),
-        backgroundColor: props.background
-          ? 'rgba(0, 0, 0, 0.62)'
-          : 'transparent',
+        backgroundColor: props.background ? tint('video', 0.62) : 'transparent',
       }}
     >
       <Each of={props.words}>
@@ -104,22 +104,22 @@ export function RubyLine(props: RubyLineProps) {
                 drag() && drag.set({from: drag()!.from, to: i()})
               }
               onMouseUp={release}
-              class="hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-ring"
+              class="hover:bg-on-video/15 focus-visible:ring-2 focus-visible:ring-ring"
               style={{
                 alignItems: 'center',
                 borderRadius: Math.max(3, props.size * 0.18),
                 paddingHorizontal: Math.max(1, props.size * 0.04),
                 opacity: word().hidden ? 0 : 1,
                 borderWidth: picked(i()) ? 1.5 : 0,
-                borderColor: 'rgba(125, 211, 252, 0.9)',
+                borderColor: tint('reading', 0.9),
                 backgroundColor: picked(i())
-                  ? 'rgba(56, 189, 248, 0.36)'
+                  ? tint('reading-fill', 0.36)
                   : word().learning
-                    ? 'rgba(94, 224, 160, 0.14)'
+                    ? tint('learn', 0.14)
                     : 'transparent',
                 borderBottomWidth: word().learning ? 1.5 : undefined,
                 borderBottomColor: word().learning
-                  ? 'rgba(94, 224, 160, 0.62)'
+                  ? tint('learn', 0.62)
                   : undefined,
               }}
             >

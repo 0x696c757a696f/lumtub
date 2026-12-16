@@ -25,7 +25,7 @@ export function ValueSlider(props: {
       onChange={e => props.onChange?.(one(e.value))}
       onChangeEnd={e => props.onChangeEnd(one(e.value))}
       style={{flex: 1, height: 24}}
-      trackClass="h-5 justify-center px-[7px] disabled:opacity-50"
+      trackClass="h-5 justify-center px-1.75 disabled:opacity-50"
       indicatorClass="h-1.5 rounded-full bg-input/40"
       rangeClass="rounded-full bg-primary"
       thumbClass="w-3.5 h-3.5 rounded-full bg-primary border-2 border-card hover:brightness-105 focus-visible:outline-3 focus-visible:outline-ring/50"

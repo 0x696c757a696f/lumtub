@@ -661,10 +661,7 @@ struct Player {
 impl Player {
     fn new(context: ComponentContext) -> Player {
         let mtm = MainThreadMarker::new().expect("native components are made on the main thread");
-        let emit: Emit = {
-            let context = context.clone();
-            Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
-        };
+        let emit: Emit = Arc::new(move |name: &str, data: JsonValue| context.emit(name, data));
         if !apple_media::frameworks() {
             log::warn!("player: AVFoundation, AVKit or MediaPlayer is missing");
         }

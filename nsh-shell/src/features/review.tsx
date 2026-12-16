@@ -1,5 +1,4 @@
-import {cleanup, keymap, signal, Text, View} from 'nsh';
-import {Scroll} from 'nsh';
+import {cleanup, keymap, Scroll, signal, Text, View} from 'nsh';
 import {type BookCard, Reviews} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {buyLearningPack} from '../app/learning-buy';
@@ -11,7 +10,17 @@ import {
   watchMoment,
 } from '../app/learning-study';
 import {back} from '../app/nav';
-import {Button, Icon, inkOf, Meter, PageBar, Panel, space, type} from '../ui';
+import {
+  Button,
+  display,
+  Icon,
+  inkOf,
+  Meter,
+  PageBar,
+  Panel,
+  space,
+  type,
+} from '../ui';
 import type {Ink} from '../ui';
 import {Price} from './learning-buy';
 
@@ -45,7 +54,7 @@ function WordFace(props: {card: BookCard; shown: boolean}) {
         <If when={!card().line}>
           <Text
             class="text-foreground"
-            style={{fontSize: 28, fontWeight: '700'}}
+            style={{fontSize: display.md, fontWeight: '700'}}
           >
             {card().word}
           </Text>
@@ -175,7 +184,10 @@ function Done(props: {done: number}) {
   const words = Reviews.book().length > 0;
   const stat = (value: number, label: string) => (
     <View style={{alignItems: 'center', gap: 2}}>
-      <Text class="text-primary" style={{fontSize: 28, fontWeight: '800'}}>
+      <Text
+        class="text-primary"
+        style={{fontSize: display.md, fontWeight: '800'}}
+      >
         {String(value)}
       </Text>
       <Text

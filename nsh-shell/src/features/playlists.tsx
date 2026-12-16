@@ -1,5 +1,4 @@
 import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
-import {Button as BaseButton, Input, MenuItem, MenuSeparator} from 'nsh/base';
 import {YouTube, type VideoSummary} from 'lumtub-native';
 import {
   account,
@@ -47,12 +46,16 @@ import {
   confirm,
   Icon,
   type IconName,
-  MENU_ITEM,
+  MenuItem,
+  MenuSeparator,
   minCardWidth,
   Notice,
+  Pressable,
   Prompt,
   SortMenu,
   space,
+  TextInput,
+  tint,
   type,
   VideoGrid,
 } from '../ui';
@@ -120,7 +123,6 @@ export function SaveItems(props: {video: VideoSummary}) {
       <Each of={playlists()} key={(l: Playlist) => l.id}>
         {list => (
           <MenuItem
-            class={MENU_ITEM}
             checked={contains(list().id, props.video.id)}
             closeOnSelect={false}
             onSelect={() => save(list(), props.video)}
@@ -131,8 +133,8 @@ export function SaveItems(props: {video: VideoSummary}) {
           </MenuItem>
         )}
       </Each>
-      <MenuSeparator class="bg-border h-px my-1" />
-      <MenuItem class={MENU_ITEM} onSelect={() => naming.set(props.video)}>
+      <MenuSeparator />
+      <MenuItem onSelect={() => naming.set(props.video)}>
         <Icon name="listPlus" size={16} />
         <Text style={{fontSize: type.body}}>{tr('New playlist')}</Text>
       </MenuItem>
@@ -199,20 +201,14 @@ export function PlaylistsPage() {
           onArrange={() => arranging.set(true)}
         />
       </If>
-      <Input
+      <TextInput
         value={naming()}
         placeholder={tr('Playlist name')}
         accessibilityLabel={tr('New playlist')}
         maxLength={MAX_NAME}
         onChange={e => naming.set(e.value)}
         onSubmit={make}
-        class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-        style={{
-          width: 220,
-          height: 32,
-          paddingHorizontal: space.sm,
-          fontSize: type.body,
-        }}
+        style={{width: 220}}
       />
       <Button
         label={tr('New')}
@@ -278,10 +274,10 @@ export function PlaylistsPage() {
 function PlaylistCard(props: {list: Playlist; width: number}) {
   const first = () => props.list.items[0];
   return (
-    <BaseButton
+    <Pressable
+      look="card"
       accessibilityLabel={`${listName(props.list)}, ${tr('{0} videos', props.list.items.length)}`}
       onPress={() => navigate({name: 'playlist', id: props.list.id})}
-      class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
       style={{width: props.width, gap: space.sm, paddingBottom: space.sm}}
     >
       <View
@@ -317,11 +313,17 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 4,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+            backgroundColor: tint('video', 0.75),
           }}
         >
           <Icon name={listIcon(props.list)} size={14} tone="on-video" />
-          <Text style={{color: '#ffffff', fontSize: 12, fontWeight: '600'}}>
+          <Text
+            style={{
+              color: tint('on-video'),
+              fontSize: type.caption,
+              fontWeight: '600',
+            }}
+          >
             {String(props.list.items.length)}
           </Text>
         </View>
@@ -329,15 +331,15 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
       <View style={{paddingHorizontal: 2, gap: space.xs}}>
         <Text
           class="text-foreground"
-          style={{fontSize: 14, fontWeight: '500', numberOfLines: 1}}
+          style={{fontSize: type.body, fontWeight: '500', numberOfLines: 1}}
         >
           {listName(props.list)}
         </Text>
-        <Text class="text-muted-foreground" style={{fontSize: 12}}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
           {tr('{0} videos', props.list.items.length)}
         </Text>
       </View>
-    </BaseButton>
+    </Pressable>
   );
 }
 

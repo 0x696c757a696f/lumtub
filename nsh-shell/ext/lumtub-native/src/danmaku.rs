@@ -324,7 +324,9 @@ impl Bullets {
                     added.remove(&old);
                 }
             }
-            taken.iter().for_each(|(at, _)| timing.see(*at, wall));
+            for (at, _) in &taken {
+                timing.see(*at, wall);
+            }
             let mut batch: Vec<_> = taken
                 .into_iter()
                 .map(|(at, message)| danmaku::Message {
@@ -529,7 +531,9 @@ mod tests {
             Some((wall - 3000.0) * 1000.0),
             Some((wall - 1000.0) * 1000.0),
         ];
-        sent.iter().for_each(|s| timing.see(*s, wall));
+        for s in sent {
+            timing.see(s, wall);
+        }
         let first = timing.start(sent[0], 0.0, wall);
         let second = timing.start(sent[1], 0.0, wall);
         assert!((second - first - 2000.0).abs() < 1e-6);

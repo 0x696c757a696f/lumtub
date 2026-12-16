@@ -8,7 +8,6 @@ import {
   Text,
   View,
 } from 'nsh';
-import {Button as BaseButton, Input} from 'nsh/base';
 import {
   Church,
   YouTube,
@@ -17,7 +16,7 @@ import {
 } from 'lumtub-native';
 import {account, postComment} from '../app/account';
 import {language, tr, trMessage} from '../app/l10n';
-import {Button, Spinner, space, type} from '../ui';
+import {Button, Pressable, space, Spinner, TextInput, type} from '../ui';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
 /** The avatar's size beside a comment, in points. */
@@ -355,14 +354,14 @@ function CommentView(props: {
         </If>
         <If when={!props.reply && props.comment.repliesToken}>
           <View style={{flexDirection: 'row'}}>
-            <BaseButton
+            <Pressable
+              look="row"
               accessibilityLabel={
                 open()
                   ? tr('Hide replies')
                   : tr('{0} replies', props.comment.replies)
               }
               onPress={toggle}
-              class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               style={{paddingHorizontal: space.sm, paddingVertical: space.xs}}
             >
               <Text
@@ -373,7 +372,7 @@ function CommentView(props: {
                   ? tr('Hide replies')
                   : tr('{0} replies', props.comment.replies)}
               </Text>
-            </BaseButton>
+            </Pressable>
           </View>
         </If>
         <If when={open()}>
@@ -448,7 +447,7 @@ function Composer(props: {
   };
   return (
     <View style={{gap: space.xs, paddingBottom: space.sm}}>
-      <Input
+      <TextInput
         value={text()}
         placeholder={props.hint}
         accessibilityLabel={props.hint}
@@ -457,8 +456,6 @@ function Composer(props: {
         maxLength={10000}
         onChange={e => text.set(e.value)}
         onSubmit={() => void send()}
-        class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-        style={{height: 32, paddingHorizontal: space.sm, fontSize: type.body}}
       />
       <If
         when={

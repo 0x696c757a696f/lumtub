@@ -4,6 +4,7 @@
 import {View} from 'nsh';
 import {lightsOff} from '../app/lights';
 import {lightsOffDim} from '../app/preferences';
+import {tint} from './colors';
 
 /** Fills its parent, which must be laid out relative to it. */
 export function Dark() {
@@ -19,7 +20,7 @@ export function Dark() {
           top: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: `rgba(0, 0, 0, ${lightsOffDim() / 100})`,
+          backgroundColor: tint('scrim', lightsOffDim() / 100),
         }}
         onPress={() => lightsOff.set(false)}
       />

@@ -14,7 +14,6 @@ import {
   View,
 } from 'nsh';
 import {currentWindow} from 'nsh/desktop';
-import {MenuSeparator} from 'nsh/base';
 import {BackHandler} from 'nsh/mobile';
 import {
   AiFilter,
@@ -109,9 +108,15 @@ import {
 } from './src/features/download-dialog';
 import {ExplorePage} from './src/features/explore';
 import {BlockItem} from './src/features/filters';
-import {Dark, glassThinning, SkinDecorations, Surface} from './src/ui';
+import {
+  Dark,
+  glassThinning,
+  MenuSeparator,
+  SkinDecorations,
+  Surface,
+  videoMenu,
+} from './src/ui';
 import {bindShortcuts, recordingKey} from './src/app/shortcuts';
-import {videoMenu} from './src/ui';
 import {followTitleSettings} from './src/app/titles';
 import {
   focusMenu,
@@ -184,9 +189,9 @@ function App() {
   videoMenu.set((video: VideoSummary) => (
     <>
       <SaveItems video={video} />
-      <MenuSeparator class="bg-border h-px my-1" />
+      <MenuSeparator />
       <DownloadItems video={video} />
-      <MenuSeparator class="bg-border h-px my-1" />
+      <MenuSeparator />
       <BlockItem video={video} />
     </>
   ));

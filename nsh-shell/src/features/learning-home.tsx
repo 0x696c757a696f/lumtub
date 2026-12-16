@@ -38,8 +38,9 @@ import {say} from '../app/say';
 import {navigate} from '../app/nav';
 import {
   Button,
-  Choice,
   Chips,
+  Choice,
+  display,
   Icon,
   type IconName,
   inkOf,
@@ -525,7 +526,10 @@ function ReviewCard() {
       <View
         style={{flexDirection: 'row', alignItems: 'flex-end', gap: space.sm}}
       >
-        <Text class="text-foreground" style={{fontSize: 32, fontWeight: '700'}}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: display.lg, fontWeight: '700'}}
+        >
           {String(due())}
         </Text>
         <Text
@@ -881,7 +885,7 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
               <Text
                 role="header"
                 class="text-foreground font-display"
-                style={{fontSize: 24, fontWeight: '700'}}
+                style={{fontSize: display.sm, fontWeight: '700'}}
               >
                 {tr('Learning')}
               </Text>

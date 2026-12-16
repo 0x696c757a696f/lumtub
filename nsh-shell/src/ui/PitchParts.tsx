@@ -2,11 +2,12 @@
 // learning_pitch.dart): a feature with its icon, the price, the trial's
 // bar and the still of a tapped word.
 import {Text, View} from 'nsh';
-import {CARD_INK, CARD_QUIET, GlassCard, WORD_COLORS} from './GlassCard';
+import {cardInk, cardQuiet, GlassCard, WORD_COLORS} from './GlassCard';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {Meter} from './Panel';
 import {space, type} from './tokens';
+import {tint} from './colors';
 
 /** A feature of the pack: its icon in a tinted tile, its title and a line. */
 export function Feature(props: {
@@ -141,8 +142,7 @@ export function PitchDemo(props: {
         justifyContent: 'flex-end',
         paddingBottom: space.lg,
         gap: space.xs,
-        backgroundImage:
-          'linear-gradient(135deg, #1b2a3a, #0e1620 55%, #241a14)',
+        backgroundImage: `linear-gradient(135deg, ${tint('poster-start')}, ${tint('poster-middle')} 55%, ${tint('poster-end')})`,
       }}
     >
       <View
@@ -155,8 +155,8 @@ export function PitchDemo(props: {
           gap: space.xs,
         }}
       >
-        <Icon name="playCircle" size={16} color="rgba(255, 255, 255, 0.72)" />
-        <Text style={{color: 'rgba(255, 255, 255, 0.72)', fontSize: 12}}>
+        <Icon name="playCircle" size={16} color={tint('on-video', 0.72)} />
+        <Text style={{color: tint('on-video', 0.72), fontSize: type.caption}}>
           {props.source}
         </Text>
       </View>
@@ -169,19 +169,21 @@ export function PitchDemo(props: {
               gap: space.sm,
             }}
           >
-            <Text style={{color: CARD_INK, fontSize: 20, fontWeight: '700'}}>
+            <Text
+              style={{
+                color: cardInk(),
+                fontSize: type.heading,
+                fontWeight: '700',
+              }}
+            >
               {props.word}
             </Text>
-            <Text style={{flex: 1, color: CARD_QUIET, numberOfLines: 1}}>
+            <Text style={{flex: 1, color: cardQuiet(), numberOfLines: 1}}>
               {props.phonetic}
             </Text>
-            <Icon
-              name="speakerHigh"
-              size={16}
-              color="rgba(255, 255, 255, 0.75)"
-            />
+            <Icon name="speakerHigh" size={16} color={tint('on-video', 0.75)} />
           </View>
-          <Text style={{color: 'rgba(255, 255, 255, 0.92)', fontSize: 14}}>
+          <Text style={{color: tint('on-video', 0.92), fontSize: type.body}}>
             {props.meaning}
           </Text>
           <View
@@ -193,14 +195,14 @@ export function PitchDemo(props: {
               paddingHorizontal: 10,
               paddingVertical: space.xs,
               borderRadius: 999,
-              backgroundColor: `${WORD_COLORS.learning}2e`,
+              backgroundColor: tint('learn', 0x2e / 255),
             }}
           >
             <Icon name="plus" size={14} color={WORD_COLORS.learning} />
             <Text
               style={{
                 color: WORD_COLORS.learning,
-                fontSize: 12,
+                fontSize: type.caption,
                 fontWeight: '600',
                 numberOfLines: 1,
               }}
@@ -215,10 +217,16 @@ export function PitchDemo(props: {
           paddingHorizontal: space.md,
           paddingVertical: 6,
           borderRadius: 8,
-          backgroundColor: 'rgba(0, 0, 0, 0.58)',
+          backgroundColor: tint('video', 0.58),
         }}
       >
-        <Text style={{color: '#ffffff', fontSize: 17, fontWeight: '600'}}>
+        <Text
+          style={{
+            color: tint('on-video'),
+            fontSize: type.large,
+            fontWeight: '600',
+          }}
+        >
           {props.before}
           <Text
             style={{

@@ -11,7 +11,6 @@ import {
   Text,
   View,
 } from 'nsh';
-import {Input} from 'nsh/base';
 import {Account, type WebChannel} from 'lumtub-native';
 import {
   account,
@@ -27,12 +26,20 @@ import {
 } from '../app/account';
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
-import {Avatar, Button, Icon, Modal, Spinner, space, Tick, type} from '../ui';
+import {
+  Avatar,
+  Button,
+  Icon,
+  Modal,
+  space,
+  Spinner,
+  TextInput,
+  Tick,
+  type,
+} from '../ui';
 import {SettingRow, SwitchRow} from './settings';
 
 const MAX_FILE = 4 << 20;
-const FIELD =
-  'bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring';
 const ENABLE_API_URL =
   'https://console.cloud.google.com/apis/library/youtube.googleapis.com';
 const API_NOT_ENABLED =
@@ -724,13 +731,11 @@ function ClientSettings() {
   const secret = signal(account().customSecret);
   const valid = () => id().trim().length > 0 && secret().trim().length > 0;
   const field = (label: string, value: Signal<string>, hint?: string) => (
-    <Input
+    <TextInput
       value={value()}
       placeholder={hint}
       accessibilityLabel={label}
       onChange={e => value.set(e.value)}
-      class={FIELD}
-      style={{height: 32, paddingHorizontal: space.sm, fontSize: type.body}}
     />
   );
   return (

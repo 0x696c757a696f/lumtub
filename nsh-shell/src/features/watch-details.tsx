@@ -13,8 +13,16 @@ import {
   showDislikes,
   showRelated,
 } from '../app/preferences';
-import {Button as BaseButton, Menu} from 'nsh/base';
-import {Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow} from '../ui';
+import {
+  Button,
+  ChipMenu,
+  Icon,
+  Pressable,
+  space,
+  Spinner,
+  type,
+  VideoRow,
+} from '../ui';
 import {account} from '../app/account';
 import {SaveItems} from './playlists';
 import {
@@ -134,10 +142,10 @@ export function VideoDetails(props: {
                 flexShrink: 1,
               }}
             >
-              <BaseButton
+              <Pressable
+                look="plain"
                 accessibilityLabel={channel().name}
                 onPress={() => openChannel(channel())}
-                class="rounded-(--radius) focus-visible:ring-2 focus-visible:ring-ring"
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -181,7 +189,7 @@ export function VideoDetails(props: {
                     </Text>
                   </If>
                 </View>
-              </BaseButton>
+              </Pressable>
               <FollowButton channel={channel()} />
             </View>
           )}
@@ -189,41 +197,18 @@ export function VideoDetails(props: {
         <View style={{flex: 1}} />
         <If when={props.video}>
           {video => (
-            <Menu
-              accessibilityLabel={tr('Save')}
-              placement="bottom"
-              align="end"
-              offset={6}
-              popupClass={MENU_POPUP}
-              trigger={
-                <View
-                  class="bg-muted hover:bg-accent rounded-full"
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.xs,
-                    paddingHorizontal: space.md,
-                    height: 32,
-                  }}
-                >
-                  <Icon name="bookmarkSimple" size={16} />
-                  <Text class="text-foreground" style={{fontSize: type.body}}>
-                    {tr('Save')}
-                  </Text>
-                </View>
-              }
-            >
+            <ChipMenu label={tr('Save')} icon="bookmarkSimple">
               <SaveItems video={video()} />
-            </Menu>
+            </ChipMenu>
           )}
         </If>
         <If when={props.video}>
           {video => (
-            <BaseButton
+            <Pressable
+              look="pill"
               accessibilityLabel={
                 video().live ? tr('Record the live stream') : tr('Downloads')
               }
-              class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -242,13 +227,13 @@ export function VideoDetails(props: {
               <Text class="text-foreground" style={{fontSize: type.body}}>
                 {video().live ? tr('Record the live stream') : tr('Download')}
               </Text>
-            </BaseButton>
+            </Pressable>
           )}
         </If>
         <If when={props.video && !props.video.live}>
-          <BaseButton
+          <Pressable
+            look="pill"
             accessibilityLabel={tr('AI summary')}
-            class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -262,7 +247,7 @@ export function VideoDetails(props: {
             <Text class="text-foreground" style={{fontSize: type.body}}>
               {tr('AI summary')}
             </Text>
-          </BaseButton>
+          </Pressable>
         </If>
         <If when={props.video}>
           {video => (
@@ -443,12 +428,12 @@ export function WatchPanel(props: {
       >
         <Each of={tabs()} key={(t: Tab) => t.id}>
           {entry => (
-            <BaseButton
+            <Pressable
+              look="row"
               role="tab"
               accessibilityLabel={entry().label}
               selected={shown() === entry().id}
               onPress={() => tab.set(entry().id)}
-              class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               style={{paddingHorizontal: space.md, paddingVertical: space.sm}}
             >
               <Text
@@ -464,7 +449,7 @@ export function WatchPanel(props: {
               >
                 {entry().label}
               </Text>
-            </BaseButton>
+            </Pressable>
           )}
         </Each>
         <View style={{flex: 1}} />

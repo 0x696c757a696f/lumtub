@@ -1,5 +1,4 @@
 import {cleanup, type JSX, keymap, Scroll, signal, Text, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {tr} from '../app/l10n';
 import {watchesLikePhone} from '../app/form';
 import {
@@ -23,11 +22,12 @@ import {
 } from '../app/preferences';
 import {
   Button,
-  Choice,
   Chips,
+  Choice,
   Icon,
   type IconName,
   OnOff,
+  Pressable,
   space,
   type,
   ValueSlider,
@@ -503,10 +503,10 @@ function Link(props: {
   onPress: () => void;
 }) {
   return (
-    <BaseButton
+    <Pressable
+      look="row"
       accessibilityLabel={props.label}
       onPress={props.onPress}
-      class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -526,7 +526,7 @@ function Link(props: {
           </Text>
         </If>
       </View>
-    </BaseButton>
+    </Pressable>
   );
 }
 

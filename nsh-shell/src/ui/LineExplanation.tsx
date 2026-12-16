@@ -2,8 +2,9 @@
 // (lib/ui/learning/line_explanation.dart).
 import {type JSX, Text, View} from 'nsh';
 import {tr} from '../app/l10n';
-import {CARD_INK, CARD_QUIET} from './GlassCard';
+import {cardInk, cardQuiet} from './GlassCard';
 import {space, type} from './tokens';
+import {tint} from './colors';
 
 /** What `WordCards.explain` answers, read from its JSON. */
 export interface Explanation {
@@ -44,7 +45,7 @@ function Part(props: {title: string; children: JSX.Element}) {
   return (
     <View style={{gap: space.xs}}>
       <Text
-        style={{color: CARD_QUIET, fontSize: type.caption, fontWeight: '600'}}
+        style={{color: cardQuiet(), fontSize: type.caption, fontWeight: '600'}}
       >
         {props.title}
       </Text>
@@ -54,12 +55,12 @@ function Part(props: {title: string; children: JSX.Element}) {
 }
 
 const body = {
-  color: CARD_INK,
+  color: cardInk(),
   fontSize: type.body,
   userSelect: 'text',
 } as const;
 const quiet = {
-  color: CARD_QUIET,
+  color: cardQuiet(),
   fontSize: type.caption,
   userSelect: 'text',
 } as const;
@@ -126,14 +127,14 @@ export function LineExplanation(props: {explanation: Explanation}) {
                   <Text style={body}>
                     <Text
                       style={{
-                        color: '#ff7a7a',
+                        color: tint('word-wrong'),
                         textDecorationLine: 'line-through',
                       }}
                     >
                       {m().wrong}
                     </Text>
                     {m().wrong && m().right ? '  ' : ''}
-                    <Text style={{color: '#5ee0a0'}}>{m().right}</Text>
+                    <Text style={{color: tint('learn')}}>{m().right}</Text>
                   </Text>
                 </If>
                 <If when={m().note}>

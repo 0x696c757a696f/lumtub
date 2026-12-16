@@ -1,11 +1,10 @@
 import {Scroll, signal, Text, View} from 'nsh';
-import {AlertDialog, Button as BaseButton} from 'nsh/base';
 import {type WatchStats, WatchTime} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {back, navigate} from '../app/nav';
 import {recordHistory} from '../app/preferences';
 import {flushWatchTime} from '../app/watch-time';
-import {Button, space, type} from '../ui';
+import {AlertDialog, Button, Pressable, space, type} from '../ui';
 
 /** The days the statistics look back over. */
 const SPAN = 30;
@@ -36,7 +35,10 @@ function Tile(props: {label: string; value: string}) {
       <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
         {props.label}
       </Text>
-      <Text class="text-foreground" style={{fontSize: 18, fontWeight: '600'}}>
+      <Text
+        class="text-foreground"
+        style={{fontSize: type.large, fontWeight: '600'}}
+      >
         {props.value}
       </Text>
     </View>
@@ -177,7 +179,8 @@ export function WatchStatsPage() {
         </If>
         <Each of={stats().top}>
           {channel => (
-            <BaseButton
+            <Pressable
+              look="tile"
               accessibilityLabel={`${channel().name || tr('Unknown channel')}, ${watchDuration(channel().seconds)}`}
               disabled={channel().key.startsWith('name:')}
               onPress={() =>
@@ -191,7 +194,6 @@ export function WatchStatsPage() {
                   },
                 })
               }
-              class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               style={{padding: space.xs, gap: space.xs}}
             >
               <View style={{flexDirection: 'row'}}>
@@ -220,7 +222,7 @@ export function WatchStatsPage() {
                   }}
                 />
               </View>
-            </BaseButton>
+            </Pressable>
           )}
         </Each>
       </Scroll>

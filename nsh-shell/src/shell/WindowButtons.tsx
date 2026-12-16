@@ -1,7 +1,7 @@
 import {Image, signal, token, View} from 'nsh';
 import {currentWindow, type WindowControl} from 'nsh/desktop';
 import {tr} from '../app/l10n';
-import {skinSurface} from '../ui';
+import {skinSurface, tint} from '../ui';
 
 /** The signs the window buttons carry (lib/ui/skin_chrome.dart `_Glyph`). */
 type Glyph = 'minimize' | 'maximize' | 'restore' | 'close';
@@ -98,15 +98,18 @@ function WindowButton(props: {
   const plain = () => !look.has();
   const wash = () => {
     if (!plain() || !(hovered() || pressed())) return 'transparent';
-    if (close) return '#e81123';
+    if (close) return tint('window-close');
     return `${token('window-button-icon').slice(0, 7)}${pressed() ? '33' : '1a'}`;
   };
   const sign = () => {
-    const ink =
-      close && plain() && hovered() ? '#ffffff' : token('window-button-icon');
+    const role =
+      close && plain() && hovered()
+        ? 'window-close-foreground'
+        : 'window-button-icon';
+    const ink = tint(role);
     if (glyphs() === 1)
       return hovered() || pressed() || groupHovered()
-        ? glyphSvg(props.glyph(), `${ink}bf`, w(), h(), 'small')
+        ? glyphSvg(props.glyph(), tint(role, 0.75), w(), h(), 'small')
         : '';
     return glyphSvg(
       props.glyph(),

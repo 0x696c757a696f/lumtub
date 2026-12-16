@@ -14,7 +14,7 @@ export function OnOff(props: {
       disabled={props.disabled}
       accessibilityLabel={props.label}
       onChange={e => props.onChange(e.checked)}
-      trackClass={`w-10 h-6 rounded-full bg-input checked:bg-primary justify-center px-[2px] ${moving('transition-colors')}`}
+      trackClass={`w-10 h-6 rounded-full bg-input checked:bg-primary justify-center px-0.5 ${moving('transition-colors')}`}
       thumbClass={`w-5 h-5 rounded-full bg-background checked:translate-x-4 ${moving('transition-transform')}`}
     />
   );

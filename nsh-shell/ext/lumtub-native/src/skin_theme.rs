@@ -810,6 +810,70 @@ fn warmed(mut tokens: Map<String, Value>, warmth: f64) -> Map<String, Value> {
     tokens
 }
 
+/// The roles that keep their colour under every skin, as the Flutter app's
+/// do: the player's overlays (white on the video's black, YouTube's live
+/// red), the learning pack's dark glass card and the meanings drawn on it
+/// (lib/ui/learning/learning_style.dart), the difficulty badges, Windows'
+/// own close button, the learning pack's still of a video, and the
+/// learning pages' meanings, darker on a light side. Pages name them
+/// through classes and `token`, never as literals.
+const FIXED_ROLES: [(&str, &str); 30] = [
+    ("video", "#000000"),
+    ("on-video", "#ffffff"),
+    ("scrim", "#000000"),
+    ("shadow", "#000000"),
+    ("live", "#cc0000"),
+    ("glass", "#16161a"),
+    ("on-glass", "#f4f4f5"),
+    ("learn", "#5ee0a0"),
+    ("learn-hover", "#7aeab4"),
+    ("learn-active", "#4fc88c"),
+    ("learn-foreground", "#06281b"),
+    ("learnt", "#7cc4ff"),
+    ("word-hard", "#ffc23d"),
+    ("word-harder", "#ff9f5a"),
+    ("word-wrong", "#ff7a7a"),
+    ("word-unknown", "#9fb3c8"),
+    ("word-known", "#cbd5e1"),
+    ("reading", "#7dd3fc"),
+    ("reading-fill", "#38bdf8"),
+    ("stop", "#ff4d4f"),
+    ("stop-hover", "#ff6b6d"),
+    ("stop-active", "#e64446"),
+    ("difficulty-easy", "#2e7d32"),
+    ("difficulty-right", "#1565c0"),
+    ("difficulty-challenging", "#b26a00"),
+    ("difficulty-difficult", "#e65100"),
+    ("difficulty-hard", "#b71c1c"),
+    ("poster-start", "#1b2a3a"),
+    ("poster-middle", "#0e1620"),
+    ("poster-end", "#241a14"),
+];
+
+/// Fixed roles whose colour differs by side: the light side's, then the
+/// dark side's (`LearningStyle`'s colours on a learning page).
+const FIXED_PAIRS: [(&str, &str, &str); 8] = [
+    ("ink-learning", "#0b7a54", "#5ee0a0"),
+    ("ink-hard", "#9a5b00", "#ffc23d"),
+    ("ink-forgot", "#c62828", "#ff7a7a"),
+    ("ink-good", "#1f63b8", "#7cc4ff"),
+    ("ink-hardest", "#b34700", "#ff9f5a"),
+    ("window-close", "#e81123", "#e81123"),
+    ("window-close-foreground", "#ffffff", "#ffffff"),
+    ("difficulty-foreground", "#ffffff", "#ffffff"),
+];
+
+/// Adds [FIXED_ROLES] and [FIXED_PAIRS] to the tokens of one side, after
+/// the night light (`warmed`), which leaves them as they are.
+fn fixed_roles(tokens: &mut Map<String, Value>, dark: bool) {
+    for (role, value) in FIXED_ROLES {
+        tokens.insert(role.into(), json!(value));
+    }
+    for (role, light, on_dark) in FIXED_PAIRS {
+        tokens.insert(role.into(), json!(if dark { on_dark } else { light }));
+    }
+}
+
 /// What a skin says about type (skin.jsonc `text`).
 fn skin_fonts(skin: &Value) -> fonts::SkinFonts {
     let name = |key: &str| {
@@ -856,6 +920,10 @@ pub(crate) fn theme(
         }
         tokens(&side, mode == "dark")
             .map(|t| warmed(t, warmth))
+            .map(|mut t| {
+                fixed_roles(&mut t, mode == "dark");
+                t
+            })
             .ok_or_else(|| "the skin has no page, text or accent colour".to_owned())
     };
     let mut type_faces = Map::new();
@@ -1068,6 +1136,10 @@ mod tests {
             "chip-foreground",
             "chip-selected-foreground",
         ];
+        let fixed = FIXED_ROLES
+            .iter()
+            .map(|(role, _)| *role)
+            .chain(FIXED_PAIRS.iter().map(|(role, _, _)| *role));
         for entry in std::fs::read_dir(repository().join("skins")).expect("skins folder") {
             let file = entry.expect("entry").path().join("skin.jsonc");
             let Ok(source) = std::fs::read_to_string(&file) else {
@@ -1083,9 +1155,9 @@ mod tests {
             )
             .expect("converts");
             for mode in ["light", "dark"] {
-                for role in ROLES {
+                for role in ROLES.iter().copied().chain(fixed.clone()) {
                     assert!(
-                        made["cssVars"][mode].get(*role).is_some(),
+                        made["cssVars"][mode].get(role).is_some(),
                         "{} {mode}: no {role}",
                         file.display()
                     );

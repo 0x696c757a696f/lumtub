@@ -1,5 +1,4 @@
 import {Image, List, openUrl, resource, signal, Text, View} from 'nsh';
-import {AlertDialog} from 'nsh/base';
 import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
 import {formatAgo} from '../app/ago';
@@ -8,12 +7,13 @@ import {forget, forgetAll, history, HISTORY_LIMIT} from '../app/history';
 import {tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
+  AlertDialog,
   Button,
   Choice,
   Notice,
   SearchField,
-  Spinner,
   space,
+  Spinner,
   Tick,
   type,
   VideoGrid,

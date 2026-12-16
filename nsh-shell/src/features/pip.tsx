@@ -2,7 +2,7 @@ import {type Bounds, cleanup, effect, Text, untracked, View} from 'nsh';
 import {displays, type WindowPlacement, type WindowRef} from 'nsh/desktop';
 import {tr} from '../app/l10n';
 import {longSeekSeconds} from '../app/preferences';
-import {Button, moving, space, VideoSeekBar} from '../ui';
+import {Button, moving, space, tint, type, VideoSeekBar} from '../ui';
 
 /** The picture's short side in picture in picture, and how far from the
  * screen's edges it first opens, in points (lib/app_window.dart). */
@@ -15,7 +15,7 @@ const WINDOW_MIN_SIZE = {width: 640, height: 420};
 /** The bottom-right corner that resizes it (`PipView`'s 18 points). */
 const RESIZE_CORNER = 18;
 /** The buttons' backing, 70 % black. */
-const BACKING = 'rgba(0, 0, 0, 0.7)';
+const BACKING = () => tint('video', 0.7);
 
 /** Where picture in picture was last left, so it opens there next time. */
 let lastPip: Bounds | undefined;
@@ -134,7 +134,7 @@ export function PipControls(props: {
   const scale = () => Math.min(2, Math.max(0.6, props.shortSide / PIP_SIDE));
   const seek = () => longSeekSeconds();
   const round = (size: number) => ({
-    backgroundColor: BACKING,
+    backgroundColor: BACKING(),
     borderRadius: size,
   });
   return (
@@ -158,12 +158,16 @@ export function PipControls(props: {
             flexDirection: 'row',
             alignItems: 'center',
             paddingLeft: space.sm,
-            backgroundImage:
-              'linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent)',
+            backgroundImage: `linear-gradient(to bottom, ${tint('video', 0.6)}, transparent)`,
           }}
         >
           <Text
-            style={{flex: 1, color: '#ffffff', fontSize: 12, numberOfLines: 1}}
+            style={{
+              flex: 1,
+              color: tint('on-video'),
+              fontSize: type.caption,
+              numberOfLines: 1,
+            }}
           >
             {props.title}
           </Text>
@@ -226,7 +230,7 @@ export function PipControls(props: {
         </View>
         <View
           style={{
-            backgroundColor: BACKING,
+            backgroundColor: BACKING(),
             paddingLeft: 4,
             paddingRight: RESIZE_CORNER - 2,
             paddingBottom: 2,

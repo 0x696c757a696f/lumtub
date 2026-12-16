@@ -15,11 +15,8 @@ export type IconTone =
   | 'chip-selected-foreground'
   | 'selected-foreground'
   | 'menu-foreground'
-  | 'on-video';
-
-/** Over a video the controls are white, whatever the skin, as the Flutter
- * app's are (lib/ui/player_controls_widgets.dart). */
-const ON_VIDEO = '#ffffff';
+  | 'on-video'
+  | 'learn-foreground';
 
 export interface IconProps {
   name: IconName;
@@ -54,11 +51,7 @@ export function Icon(props: IconProps) {
         height: size(),
         textAlign: 'center',
         pointerEvents: 'none',
-        color:
-          props.color ??
-          (props.tone === 'on-video'
-            ? ON_VIDEO
-            : token(props.tone ?? 'foreground')),
+        color: props.color ?? token(props.tone ?? 'foreground'),
       }}
     >
       {String.fromCodePoint(code())}

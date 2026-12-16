@@ -1,6 +1,6 @@
 import {Text, View} from 'nsh';
 import {tr} from '../app/l10n';
-import {space} from '../ui';
+import {space, tint, type} from '../ui';
 
 /** The player's `stats` event (ext/lumtub-native/src/stats.rs): mpv's
  * figures, each null while it has none. */
@@ -153,7 +153,7 @@ export function PlayerStats(props: {
         top: props.top,
         padding: space.sm,
         borderRadius: 8,
-        backgroundColor: 'rgba(0,0,0,0.68)',
+        backgroundColor: tint('video', 0.68),
         pointerEvents: 'none',
       }}
     >
@@ -162,8 +162,8 @@ export function PlayerStats(props: {
           <Text
             style={{
               width: 64,
-              color: 'rgba(255,255,255,0.7)',
-              fontSize: 12,
+              color: tint('on-video', 0.7),
+              fontSize: type.caption,
               lineHeight: 17,
             }}
           >
@@ -171,8 +171,8 @@ export function PlayerStats(props: {
           </Text>
           <Text
             style={{
-              color: '#ffffff',
-              fontSize: 12,
+              color: tint('on-video'),
+              fontSize: type.caption,
               lineHeight: 17,
               fontVariant: ['tabular-nums'],
             }}

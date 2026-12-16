@@ -455,7 +455,7 @@ mod tests {
         let info = json!({"formats": [first]});
         let picked = super::sound(&info).unwrap();
         assert_eq!(picked.expires(), Some(1_900_000_001));
-        let mut fresh = info.clone();
+        let mut fresh = info;
         fresh["formats"][0]["url"] = json!("https://a.example/140?expire=1900009999");
         let renewed = picked.renewed_from(&fresh).unwrap();
         assert_eq!(renewed.audio, "https://a.example/140?expire=1900009999");
@@ -478,7 +478,7 @@ mod tests {
     fn renewing_finds_the_same_formats_in_a_newer_extraction() {
         let info = json!({"formats": [video("137", "avc1.640028", "mp4", 1080, 30, 4000), sound("140", 128, "medium")]});
         let first = split(&info, 1080).unwrap();
-        let mut fresh = info.clone();
+        let mut fresh = info;
         fresh["formats"][0]["url"] = json!("https://v.example/new?expire=1900009999");
         let renewed = first.renewed_from(&fresh).unwrap();
         assert_eq!(renewed.video, "https://v.example/new?expire=1900009999");

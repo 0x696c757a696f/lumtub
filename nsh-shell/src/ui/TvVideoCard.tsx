@@ -1,7 +1,7 @@
 import {Image, signal, Text, token, View} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {skinSurface} from './Surface';
-import {moving, space} from './tokens';
+import {moving, space, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
 import {WatchedBar} from './WatchedBar';
 import {tr} from '../app/l10n';
@@ -10,6 +10,7 @@ import {translatedTitle} from '../app/titles';
 import {tvStop, TV} from '../app/tv';
 import {readReason} from './VideoCard';
 import {spokenTitle, TitleText} from './TitleText';
+import {tint} from './colors';
 
 /** The video whose card has the remote's focus, for the details above the
  * home page's rows (`tvFocusedVideo`). */
@@ -142,15 +143,15 @@ export function TvVideoCard(props: {
                 paddingHorizontal: 4,
                 paddingVertical: 1,
                 backgroundColor: props.video.live
-                  ? '#cc0000'
-                  : 'rgba(0, 0, 0, 0.8)',
+                  ? tint('live')
+                  : tint('video', 0.8),
               }}
             >
               <Text
                 class="font-mono"
                 style={{
-                  color: '#ffffff',
-                  fontSize: 12,
+                  color: tint('on-video'),
+                  fontSize: type.caption,
                   fontWeight: '600',
                   fontVariant: ['tabular-nums'],
                 }}
@@ -166,14 +167,14 @@ export function TvVideoCard(props: {
             translation={translation()}
             lines={2}
             look={{
-              fontSize: 14,
+              fontSize: type.body,
               lineHeight: 20,
               fontWeight: stop.focused() ? '600' : '500',
             }}
           />
           <Text
             class="text-muted-foreground"
-            style={{fontSize: 12, lineHeight: 16, numberOfLines: 1}}
+            style={{fontSize: type.caption, lineHeight: 16, numberOfLines: 1}}
           >
             {props.video.channel || tr('YouTube')}
           </Text>

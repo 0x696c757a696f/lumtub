@@ -17,14 +17,13 @@ import {
   type VideoSummary,
   type WatchDetails,
 } from 'lumtub-native';
-import {Button as BaseButton} from 'nsh/base';
 import {chaptersByAi, overviewText, summarize} from '../app/summary';
 import {clock} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
 import {recognizeSpeech, speechJob} from '../app/speech';
-import {Button, Icon, Modal, Spinner, space, type} from '../ui';
+import {Button, Icon, Modal, Pressable, space, Spinner, type} from '../ui';
 import {speechStage} from './speech-offer';
 import {VideoNotesList} from './video-notes';
 
@@ -40,10 +39,10 @@ function Moment(props: {
   children: JSX.Element;
 }) {
   return (
-    <BaseButton
+    <Pressable
+      look="row"
       accessibilityLabel={clock(props.at)}
       onPress={() => props.onSeek(props.at)}
-      class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       style={{flexDirection: 'row', gap: space.sm, paddingVertical: space.xs}}
     >
       <Text
@@ -53,7 +52,7 @@ function Moment(props: {
         {clock(props.at)}
       </Text>
       <View style={{flex: 1}}>{props.children}</View>
-    </BaseButton>
+    </Pressable>
   );
 }
 

@@ -32,6 +32,7 @@ export {
 export {
   compact,
   control,
+  display,
   duration,
   motion,
   motionChoice,
@@ -68,8 +69,8 @@ export {confirm} from './confirm';
 export {Prompt} from './Prompt';
 export {SideRail} from './SideRail';
 export {
-  CARD_INK,
-  CARD_QUIET,
+  cardInk,
+  cardQuiet,
   GlassCard,
   StateChip,
   WORD_COLORS,
@@ -93,3 +94,10 @@ export {
   StepCard,
 } from './LearnParts';
 export {ShadowNote, ShadowVerdict, ShadowWave} from './ShadowParts';
+export {type ColorRole, tint} from './colors';
+export {TextInput, type TextInputLook} from './TextInput';
+export {Pressable, type PressableLook} from './Pressable';
+export {VideoSelect, VideoSlider} from './VideoSelect';
+export {ChipMenu, MenuItem, MenuSeparator, Popover} from './Menu';
+export {AlertDialog} from 'nsh/base';
+export {ProgressBar} from './ProgressBar';

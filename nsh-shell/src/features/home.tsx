@@ -31,6 +31,7 @@ import {forget as forgetProgress, resumeAt, watched} from '../app/progress';
 import {
   Button,
   ButtonRow,
+  display,
   Notice,
   space,
   type,
@@ -256,7 +257,7 @@ function TvHero(props: {first: VideoSummary}) {
         </Text>
         <Text
           class="text-foreground font-display"
-          style={{fontSize: 24, fontWeight: '600', numberOfLines: 2}}
+          style={{fontSize: display.sm, fontWeight: '600', numberOfLines: 2}}
         >
           {titleFor(video())}
         </Text>

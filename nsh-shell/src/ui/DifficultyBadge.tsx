@@ -4,14 +4,16 @@ import {tr} from '../app/l10n';
 import {learningState} from '../app/learning';
 import {difficultyRevision} from '../app/learning-study';
 import {learningMode} from '../app/preferences';
+import {type ColorRole, tint} from './colors';
+import {type} from './tokens';
 
 /** The label and colour of each difficulty, 0 easy to 4 too hard. */
-const LEVELS: [string, string][] = [
-  ['Easy', '#2E7D32'],
-  ['Just right', '#1565C0'],
-  ['Challenging', '#B26A00'],
-  ['Difficult', '#E65100'],
-  ['Too hard', '#B71C1C'],
+const LEVELS: [string, ColorRole][] = [
+  ['Easy', 'difficulty-easy'],
+  ['Just right', 'difficulty-right'],
+  ['Challenging', 'difficulty-challenging'],
+  ['Difficult', 'difficulty-difficult'],
+  ['Too hard', 'difficulty-hard'],
 ];
 
 /** How hard video [id] is for the learner, from the last time its
@@ -38,10 +40,16 @@ export function DifficultyBadge(props: {id: string}) {
               borderRadius: 4,
               paddingHorizontal: 4,
               paddingVertical: 1,
-              backgroundColor: color,
+              backgroundColor: tint(color),
             }}
           >
-            <Text style={{color: '#ffffff', fontSize: 12, fontWeight: '600'}}>
+            <Text
+              style={{
+                color: tint('difficulty-foreground'),
+                fontSize: type.caption,
+                fontWeight: '600',
+              }}
+            >
               {tr(label)}
             </Text>
           </View>

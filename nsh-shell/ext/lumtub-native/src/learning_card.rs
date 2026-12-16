@@ -1361,7 +1361,7 @@ fn wiktionary_card(
         }
         let (note, lines, aside) = meaning_lines(meanings, &p.chinese, &p.english, "");
         card.phrases.push(CardEntry {
-            title: p.word.clone(),
+            title: p.word,
             note,
             lines,
             aside,

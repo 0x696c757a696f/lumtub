@@ -5,11 +5,10 @@ import {
   LearningExport,
   Reviews,
 } from 'lumtub-native';
-import {language as interfaceLanguage, tr} from '../app/l10n';
+import {language as interfaceLanguage, tr, trMessage} from '../app/l10n';
 import {showLocked} from '../app/learning-buy';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
-import {trMessage} from '../app/l10n';
 import {
   clockOffset,
   refreshReview,
@@ -22,6 +21,7 @@ import {
   Button,
   Chips,
   Choice,
+  display,
   Icon,
   inkOf,
   Meter,
@@ -101,7 +101,10 @@ function TodayCard() {
       <View
         style={{flexDirection: 'row', alignItems: 'flex-end', gap: space.sm}}
       >
-        <Text class="text-foreground" style={{fontSize: 28, fontWeight: '700'}}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: display.md, fontWeight: '700'}}
+        >
           {left() === 0 ? tr('All done for today') : tr('{0} left', left())}
         </Text>
         <If when={left() > 0}>

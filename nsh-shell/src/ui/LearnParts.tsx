@@ -3,16 +3,17 @@
 // (lib/ui/learning_drawer.dart, lib/ui/study_bar.dart).
 import {type JSX, Text, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
-import {CARD_INK, CARD_QUIET, WORD_COLORS} from './GlassCard';
+import {cardInk, cardQuiet, WORD_COLORS} from './GlassCard';
 import {Icon} from './Icon';
 import {Button} from './Button';
 import {OnOff} from './OnOff';
 import {Meter} from './Panel';
 import {moving, space, type} from './tokens';
+import {tint} from './colors';
 
 /** The green of what is learnt, and the wash it is drawn on. */
-const GREEN = WORD_COLORS.learning;
-const EDGE = 'rgba(255, 255, 255, 0.14)';
+const GREEN = () => WORD_COLORS.learning;
+const EDGE = () => tint('on-video', 0.14);
 
 /** Equal tabs with an underline in green under the chosen one. */
 export function LearnTabs(props: {
@@ -26,7 +27,7 @@ export function LearnTabs(props: {
       style={{
         flexDirection: 'row',
         borderBottomWidth: 1,
-        borderBottomColor: EDGE,
+        borderBottomColor: EDGE(),
         paddingHorizontal: space.md,
       }}
     >
@@ -37,7 +38,7 @@ export function LearnTabs(props: {
             accessibilityLabel={item().label}
             accessibilityState={{selected: props.value === item().value}}
             onPress={() => props.onChange(item().value)}
-            class={`hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring ${moving('transition-colors')}`}
+            class={`hover:bg-on-video/10 focus-visible:ring-2 focus-visible:ring-ring ${moving('transition-colors')}`}
             style={{
               flex: 1,
               minHeight: 40,
@@ -46,12 +47,12 @@ export function LearnTabs(props: {
               paddingHorizontal: space.xs,
               borderBottomWidth: 2.5,
               borderBottomColor:
-                props.value === item().value ? GREEN : 'transparent',
+                props.value === item().value ? GREEN() : 'transparent',
             }}
           >
             <Text
               style={{
-                color: props.value === item().value ? CARD_INK : CARD_QUIET,
+                color: props.value === item().value ? cardInk() : cardQuiet(),
                 fontSize: type.body,
                 fontWeight: props.value === item().value ? '700' : '500',
                 numberOfLines: 1,
@@ -73,7 +74,11 @@ export function LearnSection(props: {title?: string; children?: JSX.Element}) {
       <If when={props.title}>
         <Text
           role="header"
-          style={{color: CARD_QUIET, fontSize: type.caption, fontWeight: '600'}}
+          style={{
+            color: cardQuiet(),
+            fontSize: type.caption,
+            fontWeight: '600',
+          }}
         >
           {props.title}
         </Text>
@@ -92,10 +97,10 @@ export function LearnBox(props: {glow?: boolean; children?: JSX.Element}) {
         padding: space.md,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: props.glow ? GREEN : EDGE,
+        borderColor: props.glow ? GREEN() : EDGE(),
         backgroundColor: props.glow
-          ? 'rgba(94, 224, 160, 0.08)'
-          : 'rgba(255, 255, 255, 0.05)',
+          ? tint('learn', 0.08)
+          : tint('on-video', 0.05),
       }}
     >
       {props.children}
@@ -114,17 +119,17 @@ export function LearnTap(props: {
     <BaseButton
       accessibilityLabel={props.label}
       onPress={props.onPress}
-      class={`${props.glow ? '' : 'hover:bg-white/10'} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring`}
+      class={`${props.glow ? '' : 'hover:bg-on-video/10'} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring`}
       style={{
         alignItems: 'stretch',
         gap: space.xs,
         padding: space.md,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: props.glow ? GREEN : EDGE,
+        borderColor: props.glow ? GREEN() : EDGE(),
         backgroundColor: props.glow
-          ? 'rgba(94, 224, 160, 0.08)'
-          : 'rgba(255, 255, 255, 0.05)',
+          ? tint('learn', 0.08)
+          : tint('on-video', 0.05),
       }}
     >
       {props.children}
@@ -161,10 +166,8 @@ export function StepCard(props: StepProps) {
         padding: props.compact ? space.xs : space.md,
         borderRadius: 12,
         borderWidth: now() ? 1.5 : 1,
-        borderColor: now() ? GREEN : done() ? 'rgba(94, 224, 160, 0.35)' : EDGE,
-        backgroundColor: now()
-          ? 'rgba(94, 224, 160, 0.08)'
-          : 'rgba(255, 255, 255, 0.05)',
+        borderColor: now() ? GREEN() : done() ? tint('learn', 0.35) : EDGE(),
+        backgroundColor: now() ? tint('learn', 0.08) : tint('on-video', 0.05),
       }}
     >
       <View
@@ -175,17 +178,21 @@ export function StepCard(props: StepProps) {
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: props.state === 'later' ? 1 : 0,
-          borderColor: EDGE,
+          borderColor: EDGE(),
           backgroundColor: now()
-            ? GREEN
+            ? GREEN()
             : done()
-              ? 'rgba(94, 224, 160, 0.14)'
+              ? tint('learn', 0.14)
               : 'transparent',
         }}
       >
         <Text
           style={{
-            color: now() ? '#06281b' : done() ? GREEN : CARD_QUIET,
+            color: now()
+              ? tint('learn-foreground')
+              : done()
+                ? GREEN()
+                : cardQuiet(),
             fontSize: type.body,
             fontWeight: '700',
           }}
@@ -194,11 +201,13 @@ export function StepCard(props: StepProps) {
         </Text>
       </View>
       <View style={{flex: 1, gap: 2}}>
-        <Text style={{color: CARD_INK, fontSize: type.body, fontWeight: '700'}}>
+        <Text
+          style={{color: cardInk(), fontSize: type.body, fontWeight: '700'}}
+        >
           {props.title}
         </Text>
         <If when={!props.compact}>
-          <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+          <Text style={{color: cardQuiet(), fontSize: type.caption}}>
             {props.detail}
           </Text>
         </If>
@@ -208,7 +217,7 @@ export function StepCard(props: StepProps) {
         <View style={{width: 76, gap: space.xs, alignItems: 'flex-end'}}>
           <Text
             style={{
-              color: now() ? CARD_INK : CARD_QUIET,
+              color: now() ? cardInk() : cardQuiet(),
               fontSize: type.caption,
               fontVariant: ['tabular-nums'],
             }}
@@ -216,7 +225,7 @@ export function StepCard(props: StepProps) {
             {props.count!.text}
           </Text>
           <View style={{alignSelf: 'stretch'}}>
-            <Meter value={props.count!.value} color={GREEN} height={4} />
+            <Meter value={props.count!.value} color={GREEN()} height={4} />
           </View>
         </View>
       </If>
@@ -228,10 +237,10 @@ export function StepCard(props: StepProps) {
             borderRadius: 11,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: GREEN,
+            backgroundColor: GREEN(),
           }}
         >
-          <Icon name="check" size={14} color="#06281b" />
+          <Icon name="check" size={14} color={tint('learn-foreground')} />
         </View>
       </If>
     </View>
@@ -278,7 +287,7 @@ export function LearnOption(props: {
         minHeight: 36,
       }}
     >
-      <Text style={{flex: 1, color: CARD_INK, fontSize: type.body}}>
+      <Text style={{flex: 1, color: cardInk(), fontSize: type.body}}>
         {props.label}
       </Text>
       <OnOff

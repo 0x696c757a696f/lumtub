@@ -2,6 +2,16 @@
 //! `"dependencies"`): YouTube search and stream resolving on the Rust core
 //! (`lumtub_core`), the skins as themes, and the libmpv player as a native
 //! component. `App.tsx` imports it as `lumtub-native`.
+//!
+//! The code follows Google's Rust style guide, with the lints the core has
+//! (docs/RUST-STYLE.md).
+
+#![warn(
+    clippy::undocumented_unsafe_blocks,
+    clippy::unwrap_used,
+    clippy::needless_for_each,
+    clippy::redundant_clone
+)]
 
 mod accent;
 mod account;

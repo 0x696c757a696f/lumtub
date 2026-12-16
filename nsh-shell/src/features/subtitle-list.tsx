@@ -10,7 +10,6 @@ import {
   Text,
   View,
 } from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {type Playable, type SubtitleLine, SubtitleList} from 'lumtub-native';
 import {clock} from '../app/clock';
 import {navigate} from '../app/nav';
@@ -23,7 +22,16 @@ import {
   subtitleListMode,
   useSubtitleListMode,
 } from '../app/preferences';
-import {Button, Choice, Notice, SearchField, Spinner, space, type} from '../ui';
+import {
+  Button,
+  Choice,
+  Notice,
+  Pressable,
+  SearchField,
+  space,
+  Spinner,
+  type,
+} from '../ui';
 import {SpeechOffer} from './speech-offer';
 
 /** The list's width beside the picture (`showSubtitleList`). */
@@ -396,7 +404,7 @@ function Line(props: {
     <View
       class={
         props.playing
-          ? 'bg-selected border-l-[3px] border-primary rounded-(--radius)'
+          ? 'bg-selected rounded-(--radius)'
           : 'rounded-(--radius) hover:bg-accent'
       }
       style={{
@@ -408,7 +416,8 @@ function Line(props: {
         gap: space.xs,
       }}
     >
-      <BaseButton
+      <Pressable
+        look="plain"
         accessibilityLabel={`${clock(props.line.start)}, ${props.line.text}`}
         style={{flex: 1, flexDirection: 'row', gap: space.xs}}
         onPress={props.onPress}
@@ -442,7 +451,7 @@ function Line(props: {
             />
           </If>
         </View>
-      </BaseButton>
+      </Pressable>
       <Button
         label={tr('Copy')}
         icon="copy"

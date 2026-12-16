@@ -27,7 +27,7 @@ export function Tick(props: {
         paddingHorizontal: space.sm,
         flexShrink: 1,
       }}
-      indicatorClass="w-[18px] h-[18px] rounded-sm border-2 border-muted-foreground checked:bg-primary checked:border-primary items-center justify-center"
+      indicatorClass="w-4.5 h-4.5 rounded-sm border-2 border-muted-foreground checked:bg-primary checked:border-primary items-center justify-center"
       indicator={
         <If when={props.checked}>
           <Icon name="check" size={14} tone="primary-foreground" />

@@ -20,7 +20,6 @@ import {
   type ViewRef,
   windowSize,
 } from 'nsh';
-import {AlertDialog, Button as BaseButton, Input} from 'nsh/base';
 import {Application} from 'nsh/desktop';
 import {BackHandler} from 'nsh/mobile';
 import {
@@ -310,19 +309,22 @@ import {
   useSignInWhenBlocked,
 } from '../app/preferences';
 import {
+  AlertDialog,
   Button,
   compact,
-  Modal,
   Icon,
   type IconName,
   minCardWidth,
+  Modal,
   OnOff,
   Picker,
+  Pressable,
   Prompt,
   rowHeight,
   SearchField,
   space,
   Swatch,
+  TextInput,
   Tick,
   type,
   VIDEO_LAYOUTS,
@@ -770,12 +772,12 @@ function CategoryTile(props: {
   onPress: () => void;
 }) {
   return (
-    <BaseButton
+    <Pressable
+      look="band"
       role="tab"
       selected={props.selected}
       accessibilityLabel={props.title}
       onPress={props.onPress}
-      class={`focus-visible:ring-2 focus-visible:ring-ring ${props.selected ? 'bg-accent' : 'hover:bg-accent'}`}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -799,7 +801,7 @@ function CategoryTile(props: {
           </Text>
         </If>
       </View>
-    </BaseButton>
+    </Pressable>
   );
 }
 
@@ -1231,7 +1233,7 @@ function RelayServers(props: {
               paddingHorizontal: space.lg,
             }}
           >
-            <Input
+            <TextInput
               value={typed()}
               placeholder={
                 piped
@@ -1241,14 +1243,7 @@ function RelayServers(props: {
               accessibilityLabel={tr('Enter address manually…')}
               onChange={e => typed.set(e.value)}
               onSubmit={() => useRelay(props.kind, typed()) && typed.set('')}
-              class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-              style={{
-                width: 280,
-                flexShrink: 1,
-                height: 32,
-                paddingHorizontal: space.sm,
-                fontSize: type.body,
-              }}
+              style={{width: 280, flexShrink: 1}}
             />
             <Button
               label={tr('Save')}
@@ -2043,15 +2038,15 @@ export function SettingRow(props: {
   return (
     <If when={props.onPress} else={<View style={style()}>{body()}</View>}>
       {onPress => (
-        <BaseButton
+        <Pressable
+          look="band"
           accessibilityLabel={props.title}
           disabled={props.disabled}
           onPress={onPress()}
-          class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           style={style()}
         >
           {body()}
-        </BaseButton>
+        </Pressable>
       )}
     </If>
   );
@@ -5934,20 +5929,14 @@ function SpeedSettings() {
         <View
           style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
         >
-          <Input
+          <TextInput
             value={typed()}
             placeholder={tr('Between 0.1 and 5')}
             accessibilityLabel={tr('Custom speed')}
             maxLength={8}
             onChange={e => (typed.set(e.value), refused.set(false))}
             onSubmit={add}
-            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{
-              width: 160,
-              height: 32,
-              paddingHorizontal: space.sm,
-              fontSize: type.body,
-            }}
+            style={{width: 160}}
           />
           <Button label={tr('Add speed')} onPress={add} />
           <If when={refused()}>
@@ -6058,20 +6047,14 @@ function ProxyRow() {
             paddingBottom: space.sm,
           }}
         >
-          <Input
+          <TextInput
             value={typed()}
             placeholder={tr('e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891')}
             accessibilityLabel={tr('Proxy address')}
             maxLength={300}
             onChange={e => typed.set(e.value)}
             onSubmit={save}
-            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{
-              flex: 1,
-              height: 32,
-              paddingHorizontal: space.sm,
-              fontSize: type.body,
-            }}
+            style={{flex: 1}}
           />
           <Button label={tr('Save')} onPress={save} />
         </View>
@@ -6174,21 +6157,15 @@ function NormalizationRow() {
             paddingBottom: space.sm,
           }}
         >
-          <Input
+          <TextInput
+            code
             value={typed()}
             placeholder={tr('e.g. loudnorm=I=-14:LRA=7:TP=-2')}
             accessibilityLabel={tr('Custom audio filter')}
             maxLength={4000}
             onChange={e => typed.set(e.value)}
             onSubmit={save}
-            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{
-              flex: 1,
-              height: 32,
-              paddingHorizontal: space.sm,
-              fontSize: type.body,
-              fontFamily: 'monospace',
-            }}
+            style={{flex: 1}}
           />
           <Button label={tr('Save')} onPress={save} />
         </View>
@@ -6352,20 +6329,15 @@ function MpvConfRow() {
             paddingBottom: space.sm,
           }}
         >
-          <Input
+          <TextInput
+            code
             value={typed()}
             multiline
             placeholder="demuxer-readahead-secs=20"
             accessibilityLabel={tr('Custom mpv options')}
             maxLength={200000}
             onChange={e => typed.set(e.value)}
-            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{
-              height: 160,
-              padding: space.sm,
-              fontSize: type.body,
-              fontFamily: 'monospace',
-            }}
+            style={{height: 160, padding: space.sm}}
           />
         </View>
       </If>
@@ -6454,20 +6426,14 @@ function RestrictRow() {
             paddingBottom: space.sm,
           }}
         >
-          <Input
+          <TextInput
             value={typed()}
             placeholder={tr('Country codes, such as CN HK RU')}
             accessibilityLabel={tr('My own list')}
             maxLength={2000}
             onChange={e => typed.set(e.value)}
             onSubmit={save}
-            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-            style={{
-              flex: 1,
-              height: 32,
-              paddingHorizontal: space.sm,
-              fontSize: type.body,
-            }}
+            style={{flex: 1}}
           />
           <Button label={tr('Save')} onPress={save} />
         </View>

@@ -106,7 +106,7 @@ function Row(props: {entry: Entry; open: boolean}) {
             >
               <Text
                 class="text-primary-foreground"
-                style={{fontSize: 11, fontWeight: '700'}}
+                style={{fontSize: type.small, fontWeight: '700'}}
               >
                 {badge().trim()}
               </Text>

@@ -1,5 +1,4 @@
 import {effect, Image, List, signal, Text, View} from 'nsh';
-import {AlertDialog, Progress} from 'nsh/base';
 import {
   Downloads,
   type DownloadItem,
@@ -10,7 +9,7 @@ import {tr} from '../app/l10n';
 import {say} from '../app/say';
 import {clock} from '../app/clock';
 import {formatBytes} from '../app/local-data';
-import {Button, Notice, space, type} from '../ui';
+import {AlertDialog, Button, Notice, ProgressBar, space, type} from '../ui';
 
 /** How often the list is read while the page is open, in milliseconds. */
 const REFRESH = 1000;
@@ -229,12 +228,10 @@ function DownloadRow(props: {
           {status(props.item)}
         </Text>
         <If when={active()}>
-          <Progress
+          <ProgressBar
             value={fraction()}
             indeterminate={props.item.status === 'queued' || !props.item.total}
-            accessibilityLabel={props.item.title}
-            trackClass="bg-muted rounded-full h-1"
-            indicatorClass="bg-primary rounded-full h-1"
+            label={props.item.title}
           />
         </If>
       </View>

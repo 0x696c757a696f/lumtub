@@ -1,5 +1,4 @@
 import {type JSX, List, signal, Text, View} from 'nsh';
-import {Button as BaseButton, Input} from 'nsh/base';
 import {Translate} from 'lumtub-native';
 import {language, tr} from '../app/l10n';
 import {
@@ -34,10 +33,12 @@ import {
   type IconName,
   Modal,
   Picker,
+  Pressable,
   space,
+  TextInput,
   Tick,
-  TranslationView,
   translationText,
+  TranslationView,
   type,
 } from '../ui';
 import {type Entry, SettingRow, SwitchRow} from './settings';
@@ -671,9 +672,6 @@ function Note(props: {text: string}) {
   );
 }
 
-const FIELD =
-  'bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring';
-
 /** A text of the settings, typed in a dialog (`TextEditDialog`); one-line
  * values lose their spaces, as the Flutter app's do. */
 function TextRow(props: {
@@ -715,7 +713,8 @@ function TextRow(props: {
           </>
         }
       >
-        <Input
+        <TextInput
+          mono={props.multiline}
           value={typed()}
           placeholder={props.hint}
           accessibilityLabel={props.title}
@@ -723,12 +722,7 @@ function TextRow(props: {
           autoFocus
           onChange={e => typed.set(e.value)}
           onSubmit={() => !props.multiline && save()}
-          class={`${FIELD} ${props.multiline ? 'font-mono' : ''}`}
-          style={{
-            height: props.multiline ? 200 : 32,
-            paddingHorizontal: space.sm,
-            fontSize: type.body,
-          }}
+          style={props.multiline ? {height: 200} : undefined}
         />
       </Modal>
     </>
@@ -816,7 +810,7 @@ function KeyRow(props: {
         <View
           style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
         >
-          <Input
+          <TextInput
             value={typed()}
             placeholder={props.hint ?? tr('Paste the key')}
             accessibilityLabel={title()}
@@ -825,13 +819,7 @@ function KeyRow(props: {
             autoFocus
             onChange={e => typed.set(e.value)}
             onSubmit={() => save(typed())}
-            class={FIELD}
-            style={{
-              flex: 1,
-              height: 32,
-              paddingHorizontal: space.sm,
-              fontSize: type.body,
-            }}
+            style={{flex: 1}}
           />
           <If when={!props.plain}>
             <Button
@@ -958,7 +946,8 @@ function ModelRow() {
         <View style={{maxHeight: 360}}>
           <Each of={[...(models() ?? []), '\u0000type']} key={(m: string) => m}>
             {m => (
-              <BaseButton
+              <Pressable
+                look="row"
                 accessibilityLabel={
                   m() === '\u0000type' ? `${tr('Model name')}…` : m()
                 }
@@ -968,7 +957,6 @@ function ModelRow() {
                   if (m() === '\u0000type') typing.set(true);
                   else useTranslationConfig({aiModel: m()});
                 }}
-                class="rounded-(--radius) hover:bg-accent aria-selected:bg-selected"
                 style={{paddingHorizontal: space.sm, paddingVertical: space.xs}}
               >
                 <Text
@@ -977,7 +965,7 @@ function ModelRow() {
                 >
                   {m() === '\u0000type' ? `${tr('Model name')}…` : m()}
                 </Text>
-              </BaseButton>
+              </Pressable>
             )}
           </Each>
         </View>
@@ -1008,15 +996,13 @@ function ModelTyping(props: {onDone: () => void}) {
         </>
       }
     >
-      <Input
+      <TextInput
         value={typed()}
         placeholder={aiPreset().model || tr('Model name')}
         accessibilityLabel={tr('Model')}
         autoFocus
         onChange={e => typed.set(e.value)}
         onSubmit={save}
-        class={FIELD}
-        style={{height: 32, paddingHorizontal: space.sm, fontSize: type.body}}
       />
     </Modal>
   );

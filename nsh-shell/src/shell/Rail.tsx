@@ -1,7 +1,15 @@
 import {Text, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {navigate, page, sectionOf, type Section} from '../app/nav';
-import {Chips, Icon, type IconName, moving, space, Surface} from '../ui';
+import {
+  Chips,
+  Icon,
+  type IconName,
+  moving,
+  Pressable,
+  space,
+  Surface,
+  type,
+} from '../ui';
 import {tr} from '../app/l10n';
 import {railIconsOnly} from '../app/looks';
 import {learningMode} from '../app/preferences';
@@ -66,13 +74,13 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
     });
   };
   return (
-    <BaseButton
+    <Pressable
+      look="card"
       role="tab"
       accessibilityLabel={tr(props.entry.label)}
       tooltip={named() ? undefined : tr(props.entry.label)}
       selected={selected()}
       onPress={go}
-      class="group focus-visible:ring-2 focus-visible:ring-ring rounded-(--radius-lg)"
       style={{
         width: props.bottom ? undefined : railIconsOnly() ? 64 : 86,
         flex: props.bottom ? 1 : undefined,
@@ -101,7 +109,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
         <Text
           class={selected() ? 'text-foreground' : 'text-muted-foreground'}
           style={{
-            fontSize: 12,
+            fontSize: type.caption,
             fontWeight: selected() ? '600' : '400',
             numberOfLines: 1,
           }}
@@ -109,7 +117,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
           {tr(props.entry.label)}
         </Text>
       </If>
-    </BaseButton>
+    </Pressable>
   );
 }
 

@@ -1,5 +1,4 @@
 import {signal, Text, View} from 'nsh';
-import {Input, MenuItem} from 'nsh/base';
 import type {VideoSummary} from 'lumtub-native';
 import {
   addKeyword,
@@ -16,7 +15,7 @@ import {
 } from '../app/filters';
 import {tr} from '../app/l10n';
 import {say} from '../app/say';
-import {Button, Icon, MENU_ITEM, Prompt, space, type} from '../ui';
+import {Button, Icon, MenuItem, Prompt, space, TextInput, type} from '../ui';
 
 /** The video menu's "Block this channel", or "Unblock this channel" for
  * one blocked already (lib/ui/video_card.dart `showVideoMenu`). */
@@ -25,7 +24,6 @@ export function BlockItem(props: {video: VideoSummary}) {
   return (
     <If when={props.video.channelId}>
       <MenuItem
-        class={MENU_ITEM}
         onSelect={() =>
           blocked()
             ? unblock(props.video.channelId)
@@ -157,20 +155,14 @@ export function KeywordEditor() {
           paddingBottom: space.sm,
         }}
       >
-        <Input
+        <TextInput
           value={typed()}
           placeholder={tr('Enter keywords (case-insensitive)')}
           accessibilityLabel={tr('Keywords')}
           maxLength={MAX_KEYWORD}
           onChange={e => typed.set(e.value)}
           onSubmit={add}
-          class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
-          style={{
-            flex: 1,
-            height: 32,
-            paddingHorizontal: space.sm,
-            fontSize: type.body,
-          }}
+          style={{flex: 1}}
         />
         <Button label={tr('Add')} onPress={add} />
       </View>

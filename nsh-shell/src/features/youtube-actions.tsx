@@ -2,7 +2,6 @@
 // (lib/ui/pages/watch_page.dart `_RatingButtons`) and Save to a YouTube
 // playlist (lib/ui/video_card.dart `showSaveToYoutube`).
 import {effect, signal, Text} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import type {RemotePlaylist, VideoSummary} from 'lumtub-native';
 import {
   account,
@@ -15,7 +14,16 @@ import {
 } from '../app/account';
 import {tr} from '../app/l10n';
 import {say} from '../app/say';
-import {Button, Icon, Modal, Prompt, Spinner, space, type} from '../ui';
+import {
+  Button,
+  Icon,
+  Modal,
+  Pressable,
+  Prompt,
+  space,
+  Spinner,
+  type,
+} from '../ui';
 import {SettingRow} from './settings';
 
 /** Like or Dislike, with the count the page knows ([count] as text); signed out they say what is needed. */
@@ -45,11 +53,11 @@ export function RatingButton(props: {
       .join('\n');
   effect(() => void loadRating(props.video.id));
   return (
-    <BaseButton
+    <Pressable
+      look="pill"
       accessibilityLabel={tip()}
       tooltip={tip()}
       disabled={off()}
-      class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -75,7 +83,7 @@ export function RatingButton(props: {
       >
         {props.count ? props.count : label()}
       </Text>
-    </BaseButton>
+    </Pressable>
   );
 }
 

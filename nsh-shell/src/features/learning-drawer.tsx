@@ -27,8 +27,8 @@ import {
 } from '../app/preferences';
 import {
   Button,
-  CARD_INK,
-  CARD_QUIET,
+  cardInk,
+  cardQuiet,
   GlassCard,
   Icon,
   LearnBox,
@@ -43,6 +43,7 @@ import {
   space,
   StateChip,
   StepCard,
+  tint,
   type,
   WORD_COLORS,
 } from '../ui';
@@ -70,10 +71,10 @@ const KEY_LINES = 12;
 /** The colours of what a video's level says, as `LearningStyle.difficulty`. */
 const LEVELS = [
   WORD_COLORS.learning,
-  '#7cc4ff',
+  tint('learnt'),
   WORD_COLORS.hard,
-  '#ff9f5a',
-  '#ff7a7a',
+  tint('word-harder'),
+  tint('word-wrong'),
 ];
 const LEVEL_NAMES = () => [
   tr('Easy for you'),
@@ -160,7 +161,7 @@ export function LearningDrawer(props: LearningDrawerProps) {
         <Text
           role="header"
           style={{
-            color: CARD_INK,
+            color: cardInk(),
             fontSize: type.title,
             fontWeight: '600',
             flex: 1,
@@ -206,7 +207,7 @@ export function LearningDrawer(props: LearningDrawerProps) {
           <If when={nothing()}>
             <Text
               style={{
-                color: CARD_QUIET,
+                color: cardQuiet(),
                 fontSize: type.caption,
                 textAlign: 'center',
                 paddingVertical: space.xl,
@@ -239,7 +240,7 @@ function Legend() {
           borderStyle: dotted ? 'dotted' : 'solid',
         }}
       />
-      <Text style={{color: CARD_QUIET, fontSize: type.caption}}>{label}</Text>
+      <Text style={{color: cardQuiet(), fontSize: type.caption}}>{label}</Text>
     </View>
   );
   return (
@@ -251,7 +252,7 @@ function Legend() {
         paddingRight: space.xs,
         paddingVertical: space.xs,
         borderTopWidth: 1,
-        borderTopColor: 'rgba(255, 255, 255, 0.14)',
+        borderTopColor: tint('on-video', 0.14),
       }}
     >
       <View
@@ -287,11 +288,11 @@ function Locked(props: {text: string; buy?: boolean}) {
       <View
         style={{flexDirection: 'row', alignItems: 'flex-start', gap: space.sm}}
       >
-        <Icon name="lock" size={16} color={CARD_QUIET} />
+        <Icon name="lock" size={16} color={cardQuiet()} />
         <Text
           style={{
             flex: 1,
-            color: props.buy ? CARD_INK : CARD_QUIET,
+            color: props.buy ? cardInk() : cardQuiet(),
             fontSize: type.body,
             fontWeight: props.buy ? '600' : '400',
           }}
@@ -443,11 +444,11 @@ function StudySection(props: LearningDrawerProps) {
         <View style={{flex: 1}}>
           <Text
             role="header"
-            style={{color: CARD_INK, fontSize: type.title, fontWeight: '700'}}
+            style={{color: cardInk(), fontSize: type.title, fontWeight: '700'}}
           >
             {tr('Study this video')}
           </Text>
-          <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+          <Text style={{color: cardQuiet(), fontSize: type.caption}}>
             {tr('Learn it through, step by step')}
           </Text>
         </View>
@@ -480,7 +481,7 @@ function StudySection(props: LearningDrawerProps) {
       </Each>
       <View style={{gap: space.xs, marginTop: space.sm}}>
         <View style={{flexDirection: 'row', gap: space.sm}}>
-          <Text style={{flex: 1, color: CARD_QUIET, fontSize: type.caption}}>
+          <Text style={{flex: 1, color: cardQuiet(), fontSize: type.caption}}>
             {run()
               ? tr(
                   'Study · part {0} of {1} · {2}–{3}',
@@ -493,7 +494,7 @@ function StudySection(props: LearningDrawerProps) {
           </Text>
           <Text
             style={{
-              color: CARD_INK,
+              color: cardInk(),
               fontSize: type.caption,
               fontWeight: '600',
               fontVariant: ['tabular-nums'],
@@ -546,7 +547,7 @@ function StudySection(props: LearningDrawerProps) {
         </View>
         <If when={resume()}>
           {r => (
-            <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+            <Text style={{color: cardQuiet(), fontSize: type.caption}}>
               {tr(
                 'Study stopped at {0}, step {1} of 4: {2}',
                 studyClock(r().unitStart),
@@ -606,11 +607,11 @@ function LineSection(props: LearningDrawerProps) {
         <View
           style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
         >
-          <Icon name="waveform" size={16} color={CARD_QUIET} />
+          <Icon name="waveform" size={16} color={cardQuiet()} />
           <Text
             style={{
               flex: 1,
-              color: CARD_INK,
+              color: cardInk(),
               fontSize: type.body,
               fontWeight: '600',
             }}
@@ -624,7 +625,7 @@ function LineSection(props: LearningDrawerProps) {
         <If
           when={shape() || recording()}
           else={
-            <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+            <Text style={{color: cardQuiet(), fontSize: type.caption}}>
               {loading()
                 ? tr('Loading…')
                 : tr('Pause on a line to see its sound')}
@@ -634,7 +635,7 @@ function LineSection(props: LearningDrawerProps) {
           <If when={text()}>
             <Text
               style={{
-                color: CARD_QUIET,
+                color: cardQuiet(),
                 fontSize: type.caption,
                 numberOfLines: 2,
               }}
@@ -648,17 +649,17 @@ function LineSection(props: LearningDrawerProps) {
                 <ShadowWave
                   peaks={s().original}
                   pitch={s().originalPitch}
-                  color="rgba(244, 244, 245, 0.35)"
-                  line="rgba(244, 244, 245, 0.85)"
+                  color={tint('on-glass', 0.35)}
+                  line={tint('on-glass', 0.85)}
                 />
                 <If when={s().take.length > 0}>
-                  <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+                  <Text style={{color: cardQuiet(), fontSize: type.caption}}>
                     {tr('Your take')}
                   </Text>
                   <ShadowWave
                     peaks={s().take}
                     pitch={s().takePitch}
-                    color="rgba(94, 224, 160, 0.35)"
+                    color={tint('learn', 0.35)}
                     line={WORD_COLORS.learning}
                   />
                   <If
@@ -788,7 +789,7 @@ function StudyPreview(props: Inner) {
                   <Text
                     style={{
                       flex: 1,
-                      color: CARD_INK,
+                      color: cardInk(),
                       fontSize: type.body,
                       fontWeight: '600',
                     }}
@@ -825,7 +826,7 @@ function StudyPreview(props: Inner) {
               >
                 <Text
                   style={{
-                    color: CARD_INK,
+                    color: cardInk(),
                     fontSize: type.body,
                     numberOfLines: 2,
                   }}
@@ -900,7 +901,7 @@ function WordsTab(props: Inner) {
                 <View style={{flexDirection: 'row', gap: space.sm}}>
                   <Text
                     style={{
-                      color: CARD_INK,
+                      color: cardInk(),
                       fontSize: type.body,
                       fontWeight: '600',
                     }}
@@ -910,14 +911,14 @@ function WordsTab(props: Inner) {
                   <Text
                     style={{
                       flex: 1,
-                      color: CARD_QUIET,
+                      color: cardQuiet(),
                       fontSize: type.caption,
                       numberOfLines: 1,
                     }}
                   >
                     {c().meaning}
                   </Text>
-                  <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+                  <Text style={{color: cardQuiet(), fontSize: type.caption}}>
                     {studyClock(c().atMs / 1000)}
                   </Text>
                 </View>
@@ -958,16 +959,16 @@ function Understanding(props: {
     {
       label: tr('Learnt'),
       count: Math.max(0, d().words - d().newWords - d().learningWords),
-      color: '#7cc4ff',
+      color: tint('learnt'),
     },
   ];
   return (
     <LearnBox>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
         <Text
-          style={{color: CARD_INK, fontSize: type.title, fontWeight: '700'}}
+          style={{color: cardInk(), fontSize: type.title, fontWeight: '700'}}
         >{`${percent()}%`}</Text>
-        <Text style={{flex: 1, color: CARD_QUIET, fontSize: type.caption}}>
+        <Text style={{flex: 1, color: cardQuiet(), fontSize: type.caption}}>
           {tr('of what is said you know')}
         </Text>
         <StateChip label={LEVEL_NAMES()[d().level]} color={LEVELS[d().level]} />
@@ -1003,7 +1004,7 @@ function Understanding(props: {
           )}
         </Each>
       </View>
-      <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+      <Text style={{color: cardQuiet(), fontSize: type.caption}}>
         {tr(
           '{0} different words, {1} new to you · {2} lines with just one new word',
           d().words,
@@ -1012,7 +1013,7 @@ function Understanding(props: {
         )}
       </Text>
       <If when={d().perMinute >= 0}>
-        <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
           {tr('{0} new words a minute', Math.round(d().perMinute))}
         </Text>
       </If>
@@ -1032,7 +1033,7 @@ function Understanding(props: {
       />
       <If when={d().often.some(w => !w.learning)}>
         <Text
-          style={{color: CARD_INK, fontSize: type.caption, fontWeight: '600'}}
+          style={{color: cardInk(), fontSize: type.caption, fontWeight: '600'}}
         >
           {tr('Learn these first: the new words said most')}
         </Text>
@@ -1066,7 +1067,7 @@ function Dictionary(props: {language: string}) {
   return (
     <LearnSection title={tr('Dictionary')}>
       <LearnBox>
-        <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
           {tr(
             'These subtitles are in {0}. Download its dictionary to tap any word for its meaning, offline.',
             name(),
@@ -1192,7 +1193,7 @@ function KeyLine(props: {
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
         <Text
           style={{
-            color: CARD_QUIET,
+            color: cardQuiet(),
             fontSize: type.caption,
             fontVariant: ['tabular-nums'],
           }}
@@ -1210,7 +1211,7 @@ function KeyLine(props: {
                       ? WORD_COLORS.learning
                       : w().hard
                         ? WORD_COLORS.hard
-                        : CARD_INK,
+                        : cardInk(),
                   fontSize: type.body,
                 }}
               >

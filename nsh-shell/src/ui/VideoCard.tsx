@@ -6,16 +6,17 @@ import {Choice} from './Choice';
 import {Icon} from './Icon';
 import {DifficultyBadge} from './DifficultyBadge';
 import {Surface} from './Surface';
-import {moving, space} from './tokens';
+import {moving, space, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
 import {WatchedBar} from './WatchedBar';
 import {tr, trMessage} from '../app/l10n';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {spokenTitle, TitleText} from './TitleText';
+import {tint} from './colors';
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
-const LIVE_RED = '#cc0000';
+const LIVE_RED = () => tint('live');
 
 /** Views, or people watching a live stream, in the language shown; a
  * playlist's videos. */
@@ -162,12 +163,14 @@ export function VideoCard(props: {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 2,
-                  backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                  backgroundColor: tint('video', 0.65),
                 }}
               >
                 <Icon name="playlist" size={28} tone="on-video" />
                 <If when={props.video.count}>
-                  <Text style={{color: '#ffffff', fontSize: 12}}>
+                  <Text
+                    style={{color: tint('on-video'), fontSize: type.caption}}
+                  >
                     {audience(props.video)}
                   </Text>
                 </If>
@@ -186,15 +189,15 @@ export function VideoCard(props: {
                   paddingHorizontal: 4,
                   paddingVertical: 1,
                   backgroundColor: props.video.live
-                    ? LIVE_RED
-                    : 'rgba(0, 0, 0, 0.8)',
+                    ? LIVE_RED()
+                    : tint('video', 0.8),
                 }}
               >
                 <Text
                   class="font-mono"
                   style={{
-                    color: '#ffffff',
-                    fontSize: 12,
+                    color: tint('on-video'),
+                    fontSize: type.caption,
                     fontWeight: '600',
                     fontVariant: ['tabular-nums'],
                   }}
@@ -209,7 +212,7 @@ export function VideoCard(props: {
               text={titleFor(props.video)}
               translation={translation()}
               lines={2}
-              look={{fontSize: 14, lineHeight: 19, fontWeight: '500'}}
+              look={{fontSize: type.body, lineHeight: 19, fontWeight: '500'}}
             />
             <View
               style={{
@@ -223,7 +226,11 @@ export function VideoCard(props: {
               </If>
               <Text
                 class="text-muted-foreground"
-                style={{flexShrink: 1, fontSize: 12, numberOfLines: 1}}
+                style={{
+                  flexShrink: 1,
+                  fontSize: type.caption,
+                  numberOfLines: 1,
+                }}
               >
                 {meta()}
               </Text>
@@ -242,7 +249,7 @@ export function VideoCard(props: {
                 top: 6,
                 right: 6,
                 borderRadius: 6,
-                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                backgroundColor: tint('video', 0.6),
               }}
             >
               <Button
@@ -288,7 +295,7 @@ export function ReasonTag(props: {label: string}) {
       style={{
         maxWidth: 120,
         paddingHorizontal: 5,
-        fontSize: 11,
+        fontSize: type.small,
         fontWeight: '500',
         numberOfLines: 1,
       }}
@@ -305,7 +312,7 @@ export function WatchedLine(props: {when: string}) {
       <Icon name="clockCounterClockwise" size={12} tone="muted-foreground" />
       <Text
         class="text-muted-foreground"
-        style={{flex: 1, fontSize: 12, numberOfLines: 1}}
+        style={{flex: 1, fontSize: type.caption, numberOfLines: 1}}
       >
         {tr('Watched {0}', props.when)}
       </Text>

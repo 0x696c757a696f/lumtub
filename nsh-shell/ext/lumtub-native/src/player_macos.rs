@@ -790,10 +790,7 @@ struct Player {
 impl Player {
     fn new(context: ComponentContext) -> Player {
         let mtm = MainThreadMarker::new().expect("native components are made on the main thread");
-        let emit: Emit = {
-            let context = context.clone();
-            Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
-        };
+        let emit: Emit = Arc::new(move |name: &str, data: JsonValue| context.emit(name, data));
         if !apple_media::frameworks() {
             log::warn!("player: AVFoundation or MediaPlayer is missing");
         }
@@ -831,9 +828,10 @@ impl Player {
             (display, subtitles, warm, clock)
         else {
             log::warn!("player: no layer for the picture");
-            // SAFETY: NSObject's documented initializer, as a stand-in.
-            let stand_in =
-                || -> Retained<AnyObject> { unsafe { msg_send![NSObject::class(), new] } };
+            let stand_in = || -> Retained<AnyObject> {
+                // SAFETY: NSObject's documented initializer, as a stand-in.
+                unsafe { msg_send![NSObject::class(), new] }
+            };
             let view = PlayerView::new(
                 mtm,
                 ViewParts {
@@ -889,7 +887,7 @@ impl Player {
             }
         }
         *sink.parts.lock().unwrap_or_else(|e| e.into_inner()) = Some(SinkParts {
-            layer: DisplayLayer(display.clone()),
+            layer: DisplayLayer(display),
             clock: Arc::clone(&clock),
             view: MainObject(view.clone().into()),
             look: Arc::clone(&look),

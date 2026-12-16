@@ -22,7 +22,7 @@ export function Modal(props: {
       onOpenChange={e => {
         if (!e.open) props.onClose();
       }}
-      backdropClass="bg-black/40"
+      backdropClass="bg-scrim/40"
       class="bg-popover border border-border rounded-(--radius-lg)"
       style={{
         marginHorizontal: 'auto',

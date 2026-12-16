@@ -1,8 +1,15 @@
 import {signal, Text, View, type ViewRef} from 'nsh';
-import {Input, Popover} from 'nsh/base';
 import {navigate, page} from '../app/nav';
-import {Button, Icon, space, Surface, type} from '../ui';
-import {Button as BaseButton} from 'nsh/base';
+import {
+  Button,
+  Icon,
+  Popover,
+  Pressable,
+  space,
+  Surface,
+  TextInput,
+  type,
+} from '../ui';
 import {account, syncAccount, syncing} from '../app/account';
 import {tr} from '../app/l10n';
 import {incognito} from '../app/preferences';
@@ -93,10 +100,10 @@ export function TopBar() {
         />
       </If>
       <If when={!searching()}>
-        <BaseButton
+        <Pressable
+          look="tile"
           accessibilityLabel={tr('Home')}
           onPress={() => navigate({name: 'home'})}
-          class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -119,12 +126,16 @@ export function TopBar() {
           <If when={width() >= WIDE}>
             <Text
               class="text-foreground font-display"
-              style={{fontSize: 22, fontWeight: '700', letterSpacing: -0.3}}
+              style={{
+                fontSize: type.logo,
+                fontWeight: '700',
+                letterSpacing: -0.3,
+              }}
             >
               Lumtub
             </Text>
           </If>
-        </BaseButton>
+        </Pressable>
       </If>
       <View style={{flex: 1, alignItems: 'center'}}>
         <View
@@ -144,7 +155,8 @@ export function TopBar() {
           }}
         >
           <Icon name="magnifyingGlass" size={20} tone="muted-foreground" />
-          <Input
+          <TextInput
+            look="bare"
             ref={node => (field = node)}
             value={text()}
             placeholder={
@@ -157,11 +169,10 @@ export function TopBar() {
             maxLength={500}
             onChange={e => text.set(e.value)}
             onSubmit={e => submit(e.text)}
-            class="text-foreground placeholder:text-muted-foreground bg-transparent"
-            style={{flex: 1, fontSize: 15, borderWidth: 0}}
+            style={{flex: 1}}
           />
           <If when={!touchFirst}>
-            <Text class="text-muted-foreground" style={{fontSize: 11}}>
+            <Text class="text-muted-foreground" style={{fontSize: type.small}}>
               Ctrl+K
             </Text>
           </If>
@@ -172,7 +183,6 @@ export function TopBar() {
             offset={4}
             closeOnPressOutside={false}
             onOpenChange={e => !e.open && focused.set(false)}
-            popupClass="bg-popover border border-border rounded-(--radius-lg) p-1"
             popupStyle={{
               minWidth: Math.max(0, Math.min(320, width() - 2 * space.lg)),
             }}
@@ -194,7 +204,8 @@ export function TopBar() {
                       paddingLeft: space.sm,
                     }}
                   >
-                    <BaseButton
+                    <Pressable
+                      look="plain"
                       accessibilityLabel={q()}
                       onPress={() => submit(q())}
                       style={{
@@ -216,7 +227,7 @@ export function TopBar() {
                       >
                         {q()}
                       </Text>
-                    </BaseButton>
+                    </Pressable>
                     <Button
                       label={tr('Delete this entry')}
                       icon="x"
@@ -292,7 +303,6 @@ export function TopBar() {
           align="end"
           offset={4}
           onOpenChange={e => !e.open && menu.set(false)}
-          popupClass="bg-popover border border-border rounded-(--radius-lg) p-1"
           popupStyle={{minWidth: 260}}
         >
           <View accessibilityLabel={tr('Account')}>
@@ -307,7 +317,8 @@ export function TopBar() {
             >
               {account().name || tr('YouTube account')}
             </Text>
-            <BaseButton
+            <Pressable
+              look="row"
               accessibilityLabel={
                 syncing() || account().syncing
                   ? tr('Syncing…')
@@ -318,7 +329,6 @@ export function TopBar() {
                 menu.set(false);
                 void syncAccount();
               }}
-              class="hover:bg-accent rounded-(--radius)"
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -336,14 +346,14 @@ export function TopBar() {
                   ? tr('Syncing…')
                   : tr('Sync subscriptions and playlists')}
               </Text>
-            </BaseButton>
-            <BaseButton
+            </Pressable>
+            <Pressable
+              look="row"
               accessibilityLabel={tr('Account settings')}
               onPress={() => {
                 menu.set(false);
                 navigate({name: 'settings', category: 'account'});
               }}
-              class="hover:bg-accent rounded-(--radius)"
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -359,7 +369,7 @@ export function TopBar() {
               >
                 {tr('Account settings')}
               </Text>
-            </BaseButton>
+            </Pressable>
           </View>
         </Popover>
       </View>

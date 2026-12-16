@@ -1,12 +1,11 @@
-import {signal, Text, View} from 'nsh';
-import {Select} from 'nsh/base';
+import {signal, Text} from 'nsh';
 import {type Chapter, Church, Translate} from 'lumtub-native';
 import {clock} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {bilingualTranslation, chineseAsOne} from '../app/preferences';
 import {say} from '../app/say';
 import {translateTarget} from '../app/translation';
-import {space} from '../ui';
+import {Icon, space, type, VideoSelect} from '../ui';
 
 /** Back from further than this into a chapter goes to its start, as
  * YouTube does (lib/ui/player_shortcuts.dart `chapter`). */
@@ -114,35 +113,27 @@ export function ChapterMenu(props: {
         ]),
   ];
   return (
-    <Select
-      accessibilityLabel={tr('Chapters')}
-      tooltip={tr('Chapters')}
+    <VideoSelect
+      label={tr('Chapters')}
       items={items()}
       value={String(index())}
-      onChange={e => {
-        if (e.value === '-1') void translateChapters(props.id, props.chapters);
-        else if (e.value) props.onSeek(props.chapters[Number(e.value)].start);
+      onChange={value => {
+        if (value === '-1') void translateChapters(props.id, props.chapters);
+        else if (value) props.onSeek(props.chapters[Number(value)].start);
       }}
-      offset={6}
-      placement="top"
-      popupClass="bg-popover border border-border rounded-(--radius-lg)"
-      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
-      trigger={
-        <View
-          class="rounded-(--radius) hover:bg-white/15"
-          style={{
-            height: 34,
-            flexShrink: 1,
-            minWidth: 0,
-            paddingHorizontal: space.sm,
-            justifyContent: 'center',
-          }}
-        >
-          <Text
-            style={{color: '#ffffff', fontSize: 12, numberOfLines: 1}}
-          >{`·  ${translation(index()) || (props.chapters[index()]?.title ?? '')}  ›`}</Text>
-        </View>
-      }
-    />
+      style={{
+        height: 34,
+        flexShrink: 1,
+        minWidth: 0,
+        flexDirection: 'row',
+        gap: space.xs,
+      }}
+    >
+      <Text
+        class="text-on-video"
+        style={{flexShrink: 1, fontSize: type.caption, numberOfLines: 1}}
+      >{`·  ${translation(index()) || (props.chapters[index()]?.title ?? '')}`}</Text>
+      <Icon name="caretRight" size={12} tone="on-video" />
+    </VideoSelect>
   );
 }

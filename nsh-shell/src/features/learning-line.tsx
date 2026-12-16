@@ -4,7 +4,6 @@
 // `showWordCard`). Playback waits while the pointer rests on the line
 // (悬停暂停) and while a card is open.
 import {cleanup, effect, signal, Text, untracked, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {
   Learning,
   type WordCard as Card,
@@ -15,7 +14,14 @@ import {language, tr, trMessage} from '../app/l10n';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
 import {secondScale, subtitleLook} from '../app/preferences';
-import {type Explanation, explanationOf, RubyLine, WordCard} from '../ui';
+import {
+  type Explanation,
+  explanationOf,
+  Pressable,
+  RubyLine,
+  tint,
+  WordCard,
+} from '../ui';
 
 /** How long playback waits after the pointer leaves the line, in ms. */
 const RESUME_AFTER = 350;
@@ -286,27 +292,23 @@ export function LearningLine(props: LearningLineProps) {
         )}
       </If>
       <If when={props.blur && cleaned(props.second)}>
-        <BaseButton
+        <Pressable
+          look={props.revealed ? 'plain' : 'blurred'}
           accessibilityLabel={tr('Show the translation')}
           onPress={reveal}
-          class={
-            props.revealed
-              ? ''
-              : 'blur-xs hover:blur-none focus-visible:blur-none'
-          }
           style={{alignItems: 'center'}}
         >
           <Text
             style={{
               fontSize: size() * secondScale(),
-              color: '#ffffff',
+              color: tint('on-video'),
               textAlign: 'center',
-              textShadow: '0 1px 5px rgba(0, 0, 0, 0.78)',
+              textShadow: `0 1px 5px ${tint('shadow', 0.78)}`,
             }}
           >
             {cleaned(props.second)}
           </Text>
-        </BaseButton>
+        </Pressable>
       </If>
       <If when={props.words && props.text}>
         <RubyLine

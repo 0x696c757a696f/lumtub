@@ -1,13 +1,12 @@
 // The person's notes on the playing video, under its AI summary
 // (lib/ui/video_notes.dart `VideoNotesList`, `showNoteEditor`).
 import {Clipboard, resource, signal, Text, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {Notes, type VideoNote} from 'lumtub-native';
 import {clock} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {playingAt} from '../app/nav';
 import {say} from '../app/say';
-import {Button, Choice, Modal, space, TextField, type} from '../ui';
+import {Button, Choice, Modal, Pressable, space, TextField, type} from '../ui';
 
 /** [notes] on the video [title] as Markdown, for copying (`notesText`). */
 function notesText(title: string, notes: VideoNote[]): string {
@@ -156,10 +155,10 @@ export function VideoNotesList(props: {
         {note => (
           <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
             <View style={{flex: 1, gap: space.xs}}>
-              <BaseButton
+              <Pressable
+                look="row"
                 accessibilityLabel={clock(note().at / 1000)}
                 onPress={() => props.onSeek(note().at / 1000)}
-                class="border-l-[3px] border-border rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 style={{
                   flexDirection: 'row',
                   gap: space.sm,
@@ -178,7 +177,7 @@ export function VideoNotesList(props: {
                 >
                   {note().quote}
                 </Text>
-              </BaseButton>
+              </Pressable>
               <If when={note().body}>
                 <Text
                   class="text-foreground select-text"

@@ -30,6 +30,7 @@ import {
   Assurance,
   Button,
   Chips,
+  display,
   Feature,
   type IconName,
   Modal,
@@ -121,7 +122,7 @@ function PitchIntro() {
       <Text
         role="header"
         class="text-foreground font-display"
-        style={{fontSize: 28, fontWeight: '800', lineHeight: 34}}
+        style={{fontSize: display.md, fontWeight: '800', lineHeight: 34}}
       >
         {tr('Learn languages from the videos you love')}
       </Text>
@@ -341,7 +342,11 @@ function Stat(props: {value: string; label: string}) {
     <View style={{gap: 2}}>
       <Text
         class="text-primary"
-        style={{fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums']}}
+        style={{
+          fontSize: display.sm,
+          fontWeight: '700',
+          fontVariant: ['tabular-nums'],
+        }}
       >
         {props.value}
       </Text>

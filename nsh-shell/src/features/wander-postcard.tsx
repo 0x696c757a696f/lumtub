@@ -2,7 +2,7 @@ import {Clipboard, Image, signal, Text, View} from 'nsh';
 import {Wander, type VideoSummary, type WanderCard} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {playFrom} from '../app/progress';
-import {Button, Icon, Modal, space, TextField, type} from '../ui';
+import {Button, Icon, Modal, space, TextField, tint, type} from '../ui';
 
 /** The width of the postcard's picture, in points. */
 const PICTURE_WIDTH = 440;
@@ -156,14 +156,14 @@ function Postcard(props: {
                     position: 'absolute',
                     right: space.sm,
                     bottom: space.sm,
-                    backgroundColor: '#000000cc',
+                    backgroundColor: tint('video', 0.8),
                     paddingHorizontal: space.sm,
                     paddingVertical: space.xs,
                   }}
                 >
                   <Text
                     style={{
-                      color: '#ffffff',
+                      color: tint('on-video'),
                       fontSize: type.caption,
                       fontVariant: ['tabular-nums'],
                     }}

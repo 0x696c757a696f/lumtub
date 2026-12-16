@@ -1,5 +1,6 @@
 import {View} from 'nsh';
 import {watched} from '../app/progress';
+import {tint} from './colors';
 
 /** How much of video [id] was watched, as a bar along its picture's bottom
  * (lib/ui/video_card.dart `WatchProgressBar`); nothing under 2 %. */
@@ -15,7 +16,7 @@ export function WatchedBar(props: {id: string}) {
           right: 0,
           bottom: 0,
           height: 3,
-          backgroundColor: 'rgba(0, 0, 0, 0.45)',
+          backgroundColor: tint('video', 0.45),
         }}
       >
         <View

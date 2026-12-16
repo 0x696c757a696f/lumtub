@@ -1,5 +1,4 @@
 import {type ScrollRef, Scroll, signal, Text, View} from 'nsh';
-import {Button as BaseButton, Input} from 'nsh/base';
 import {YouTube, type VideoSummary} from 'lumtub-native';
 import {
   SECTION_LABELS,
@@ -31,8 +30,10 @@ import {
   Icon,
   Modal,
   Notice,
+  Pressable,
   SideRail,
   space,
+  TextInput,
   type,
 } from '../ui';
 import {Feed} from './feed';
@@ -106,9 +107,10 @@ function RailItem(props: {
   onRemove?: () => void;
 }) {
   return (
-    <BaseButton
+    <Pressable
+      look="row"
       accessibilityLabel={props.label}
-      accessibilityState={{selected: props.selected}}
+      selected={props.selected}
       tooltip={
         props.zone.custom
           ? tr('{0} (right-click or long-press to delete)', props.zone.label)
@@ -116,7 +118,6 @@ function RailItem(props: {
       }
       onPress={props.onPress}
       onContextMenu={props.onRemove}
-      class={`${props.selected ? 'bg-primary/10' : ''} hover:bg-accent rounded-(--radius)`}
       style={{
         height: 42,
         flexDirection: 'row',
@@ -124,10 +125,6 @@ function RailItem(props: {
         gap: space.sm,
       }}
     >
-      <View
-        class="bg-primary"
-        style={{width: 3, height: props.selected ? 20 : 0, borderRadius: 2}}
-      />
       <Icon
         name={props.zone.icon}
         size={18}
@@ -157,7 +154,7 @@ function RailItem(props: {
       >
         {props.label}
       </Text>
-    </BaseButton>
+    </Pressable>
   );
 }
 
@@ -171,7 +168,8 @@ function TileItem(props: {
   onRemove?: () => void;
 }) {
   return (
-    <BaseButton
+    <Pressable
+      look="row"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
       tooltip={
@@ -181,7 +179,6 @@ function TileItem(props: {
       }
       onPress={props.onPress}
       onContextMenu={props.onRemove}
-      class="hover:bg-accent rounded-(--radius)"
       style={{
         width: TILE_WIDTH,
         height: 84,
@@ -228,7 +225,7 @@ function TileItem(props: {
           <Icon name="caretDown" size={12} tone="muted-foreground" />
         </If>
       </View>
-    </BaseButton>
+    </Pressable>
   );
 }
 
@@ -376,8 +373,6 @@ function AddZone(props: {
     addZone({label, query: words().trim() || label, section: into()});
     props.onClose(`custom:${label}`);
   };
-  const field =
-    'bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring';
   return (
     <Modal
       open
@@ -399,7 +394,7 @@ function AddZone(props: {
         </>
       }
     >
-      <Input
+      <TextInput
         value={name()}
         accessibilityLabel={tr('Name')}
         placeholder={tr('e.g. Catholic music')}
@@ -407,17 +402,13 @@ function AddZone(props: {
         autoFocus
         onChange={e => name.set(e.value)}
         onSubmit={add}
-        class={field}
-        style={{height: 36, paddingHorizontal: space.sm, fontSize: type.body}}
       />
-      <Input
+      <TextInput
         value={words()}
         accessibilityLabel={tr('Search terms (optional)')}
         placeholder={tr('Leave empty to search by name, e.g. Gregorian chant')}
         onChange={e => words.set(e.value)}
         onSubmit={add}
-        class={field}
-        style={{height: 36, paddingHorizontal: space.sm, fontSize: type.body}}
       />
       <Chips
         items={tabs}

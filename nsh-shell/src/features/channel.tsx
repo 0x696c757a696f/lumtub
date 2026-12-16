@@ -9,7 +9,6 @@ import {
   untracked,
   View,
 } from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {
   Church,
   YouTube,
@@ -36,15 +35,16 @@ import {say} from '../app/say';
 import {
   Avatar,
   Button,
-  Choice,
   Chips,
+  Choice,
   Icon,
   Modal,
   Notice,
+  Pressable,
   SearchField,
   SideRail,
-  Spinner,
   space,
+  Spinner,
   type,
   VideoGrid,
 } from '../ui';
@@ -602,7 +602,8 @@ export function ChannelRow(props: {result: VideoSummary}) {
         marginBottom: space.sm,
       }}
     >
-      <BaseButton
+      <Pressable
+        look="plain"
         accessibilityLabel={[props.result.title, meta()]
           .filter(part => part)
           .join(', ')}
@@ -631,7 +632,7 @@ export function ChannelRow(props: {result: VideoSummary}) {
             </Text>
           </If>
         </View>
-      </BaseButton>
+      </Pressable>
       <FollowButton channel={channel()} />
     </View>
   );
@@ -648,12 +649,12 @@ function StripItem(props: {
   onPress: () => void;
 }) {
   return (
-    <BaseButton
+    <Pressable
+      look="row"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
       tooltip={props.label}
       onPress={props.onPress}
-      class="hover:bg-accent rounded-(--radius)"
       style={{
         width: props.width,
         paddingVertical: space.xs,
@@ -662,18 +663,18 @@ function StripItem(props: {
       }}
     >
       <View
-        class={`rounded-full border-2 ${props.selected ? 'border-primary' : props.live ? 'border-[#cc0000]' : 'border-transparent'}`}
+        class={`rounded-full border-2 ${props.selected ? 'border-primary' : props.live ? 'border-live' : 'border-transparent'}`}
         style={{padding: 2}}
       >
         {props.picture}
       </View>
       <If when={props.live}>
         <Text
-          class="bg-[#cc0000] text-white rounded-sm"
+          class="bg-live text-on-video rounded-sm"
           style={{
             marginTop: -10,
             paddingHorizontal: 4,
-            fontSize: 11,
+            fontSize: type.small,
             fontWeight: '700',
           }}
         >
@@ -692,7 +693,7 @@ function StripItem(props: {
       >
         {props.label}
       </Text>
-    </BaseButton>
+    </Pressable>
   );
 }
 
@@ -826,13 +827,13 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
                   gap: space.sm,
                 }}
               >
-                <BaseButton
+                <Pressable
+                  look="row"
                   accessibilityLabel={c().name || c().id}
                   onPress={() => {
                     props.onClose();
                     narrowed.set(c());
                   }}
-                  class="hover:bg-accent rounded-(--radius)"
                   style={{
                     flex: 1,
                     flexDirection: 'row',
@@ -848,7 +849,7 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
                   >
                     {c().name || c().id}
                   </Text>
-                </BaseButton>
+                </Pressable>
                 <Button
                   label={`${tr('Open channel')}: ${c().name || c().id}`}
                   icon="arrowSquareOut"

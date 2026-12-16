@@ -2,10 +2,10 @@
 // GitHub (lib/ui/app_shell.dart `_askForSupport`, lib/ui/pages/support_page.dart
 // `askForSupport`, `askForStar`); the timing is kept by `Reminder`.
 import {cleanup, effect, openUrl} from 'nsh';
-import {AlertDialog} from 'nsh/base';
 import {Reminder} from 'lumtub-native';
 import {tr} from './l10n';
 import {playing} from './nav';
+import {AlertDialog} from '../ui';
 
 const SPONSORS = 'https://github.com/sponsors/0x696c757a696f';
 const REPOSITORY = 'https://github.com/0x696c757a696f/lumtub';

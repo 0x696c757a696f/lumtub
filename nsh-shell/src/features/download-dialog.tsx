@@ -29,16 +29,15 @@ import {
   subtitlesOn,
 } from '../app/preferences';
 import {say} from '../app/say';
-import {MenuItem} from 'nsh/base';
 import {
   Button,
   Chips,
   Choice,
   Icon,
-  MENU_ITEM,
+  MenuItem,
   Modal,
-  Spinner,
   space,
+  Spinner,
   type,
 } from '../ui';
 import {SwitchRow} from './settings';
@@ -83,7 +82,6 @@ export function askDownload(video: VideoSummary): void {
 export function DownloadItems(props: {video: VideoSummary}) {
   return (
     <MenuItem
-      class={MENU_ITEM}
       onSelect={() =>
         props.video.live ? recordLive(props.video) : askDownload(props.video)
       }

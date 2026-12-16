@@ -54,20 +54,20 @@ const surface: Record<ButtonVariant, string> = {
   secondary:
     'bg-secondary border border-border hover:bg-accent active:bg-accent/80',
   ghost: 'bg-transparent hover:bg-accent active:bg-accent/80',
-  video: 'bg-transparent hover:bg-white/15 active:bg-white/25',
-  learn: 'bg-[#5ee0a0] hover:bg-[#7aeab4] active:bg-[#4fc88c]',
-  soft: 'bg-white/10 hover:bg-white/20 active:bg-white/25',
-  stop: 'bg-[#ff4d4f] hover:bg-[#ff6b6d] active:bg-[#e64446]',
+  video: 'bg-transparent hover:bg-on-video/15 active:bg-on-video/25',
+  learn: 'bg-learn hover:bg-learn-hover active:bg-learn-active',
+  soft: 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25',
+  stop: 'bg-stop hover:bg-stop-hover active:bg-stop-active',
 };
 
 const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   primary: {text: 'text-primary-foreground', icon: 'primary-foreground'},
   secondary: {text: 'text-secondary-foreground', icon: 'foreground'},
   ghost: {text: 'text-foreground', icon: 'foreground'},
-  video: {text: 'text-white', icon: 'on-video'},
-  learn: {text: 'text-[#06281b]', icon: 'foreground'},
-  soft: {text: 'text-white', icon: 'on-video'},
-  stop: {text: 'text-white', icon: 'on-video'},
+  video: {text: 'text-on-video', icon: 'on-video'},
+  learn: {text: 'text-learn-foreground', icon: 'learn-foreground'},
+  soft: {text: 'text-on-video', icon: 'on-video'},
+  stop: {text: 'text-on-video', icon: 'on-video'},
 };
 
 /** The words' colour on each skin surface a button is drawn as. */

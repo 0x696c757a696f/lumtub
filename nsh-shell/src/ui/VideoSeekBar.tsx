@@ -53,7 +53,7 @@ export function VideoSeekBar(props: {
         }}
       >
         <View
-          class="bg-white/45"
+          class="bg-on-video/45"
           style={{width: `${share(props.buffered) * 100}%`, height: '100%'}}
         />
       </View>
@@ -68,10 +68,10 @@ export function VideoSeekBar(props: {
           props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)
         }
         style={{height: 20}}
-        trackClass="h-5 justify-center px-[7px]"
-        indicatorClass={`h-1 rounded-full bg-white/25 group-hover:h-1.5 ${moving('transition-all')}`}
+        trackClass="h-5 justify-center px-1.75"
+        indicatorClass={`h-1 rounded-full bg-on-video/25 group-hover:h-1.5 ${moving('transition-all')}`}
         rangeClass="rounded-full bg-primary"
-        thumbClass={`w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-white ${moving('transition-transform')}`}
+        thumbClass={`w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-on-video ${moving('transition-transform')}`}
       />
       <View
         accessible={false}
@@ -88,7 +88,7 @@ export function VideoSeekBar(props: {
           .filter(m => m > 0 && m < props.length)
           .map(m => (
             <View
-              class="bg-black/80"
+              class="bg-video/80"
               style={{
                 position: 'absolute',
                 left: `${share(m) * 100}%`,

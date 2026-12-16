@@ -1,20 +1,21 @@
 // The study over the video (lib/ui/study_bar.dart): which part and step
 // it is at, what the step asks and the buttons to answer it.
 import {type JSX, Text, View} from 'nsh';
-import {Select} from 'nsh/base';
 import {Shadow, Study} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {
   Button,
-  CARD_INK,
+  cardInk,
+  cardQuiet,
+  GlassCard,
   Icon,
   type IconName,
-  CARD_QUIET,
-  GlassCard,
   LearnChoices,
   space,
   StepCard,
+  tint,
   type,
+  VideoSelect,
   WORD_COLORS,
 } from '../ui';
 import {studyClock, type LearningStudy} from './study';
@@ -66,7 +67,7 @@ export function StudyBar(props: StudyBarProps) {
                   role="header"
                   style={{
                     flex: 1,
-                    color: CARD_INK,
+                    color: cardInk(),
                     fontSize: type.body,
                     fontWeight: '700',
                   }}
@@ -146,7 +147,7 @@ function Row(props: {children?: JSX.Element}) {
 
 function Hint(props: {text: string}) {
   return (
-    <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+    <Text style={{color: cardQuiet(), fontSize: type.caption}}>
       {props.text}
     </Text>
   );
@@ -286,12 +287,12 @@ function Shadowing(props: StudyBarProps) {
     <If
       when={run().shadowLines > 0 && run().chunks > 0}
       else={
-        <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
           {tr('No line to shadow.')}
         </Text>
       }
     >
-      <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+      <Text style={{color: cardQuiet(), fontSize: type.caption}}>
         {run().fromHard
           ? tr(
               'Say the hard lines after the video, slower, from the end: first the last words, then a little more each time.',
@@ -304,16 +305,16 @@ function Shadowing(props: StudyBarProps) {
         style={{
           padding: space.sm,
           borderRadius: 8,
-          backgroundColor: 'rgba(255, 255, 255, 0.06)',
+          backgroundColor: tint('on-video', 0.06),
         }}
       >
-        <Text style={{color: CARD_INK, fontSize: type.title}}>
+        <Text style={{color: cardInk(), fontSize: type.title}}>
           <If when={run().chunkBefore}>
-            <Text style={{color: CARD_QUIET}}>{`${run().chunkBefore} `}</Text>
+            <Text style={{color: cardQuiet()}}>{`${run().chunkBefore} `}</Text>
           </If>
           <Text style={{fontWeight: '700'}}>{run().chunkText}</Text>
         </Text>
-        <Text style={{color: CARD_QUIET, fontSize: type.caption}}>
+        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
           {tr(
             'Line {0} of {1} · part {2} of {3}',
             run().shadowAt + 1,
@@ -445,34 +446,15 @@ export function LineControls(props: LineControlsProps) {
           () => void study.compare(),
           study.stage() === 'original' || study.stage() === 'mine',
         )}
-        <Select
-          accessibilityLabel={tr('Save the recording')}
-          tooltip={tr('Save the recording')}
+        <VideoSelect
+          label={tr('Save the recording')}
           items={saves()}
           value=""
-          onChange={e => e.value && void study.save(Number(e.value))}
-          offset={6}
-          placement="top"
-          popupClass="bg-popover border border-border rounded-(--radius-lg)"
-          itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent"
-          trigger={
-            <View
-              class="rounded-(--radius) hover:bg-white/15"
-              style={{
-                width: props.width,
-                height: 36,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon
-                name="downloadSimple"
-                size={props.iconSize}
-                color="#ffffff"
-              />
-            </View>
-          }
-        />
+          onChange={value => value && void study.save(Number(value))}
+          style={{width: props.width, paddingHorizontal: 0}}
+        >
+          <Icon name="downloadSimple" size={props.iconSize} tone="on-video" />
+        </VideoSelect>
       </If>
       <If when={props.second && props.blur}>
         {button(

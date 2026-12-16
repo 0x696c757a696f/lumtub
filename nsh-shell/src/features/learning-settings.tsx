@@ -1,5 +1,4 @@
 import {type JSX, Scroll, signal, Text, View} from 'nsh';
-import {AlertDialog, Input} from 'nsh/base';
 import {KnownImport, Learning, type PackRow} from 'lumtub-native';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
@@ -7,7 +6,17 @@ import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
 import {learningMode, pauseEachLine, useSwitch} from '../app/preferences';
 import {say} from '../app/say';
-import {Button, Icon, Modal, Picker, space, Spinner, type} from '../ui';
+import {
+  AlertDialog,
+  Button,
+  Icon,
+  Modal,
+  Picker,
+  space,
+  Spinner,
+  TextInput,
+  type,
+} from '../ui';
 import {pickWordList} from './known-import';
 import {type Entry, SettingRow, SwitchRow} from './settings';
 
@@ -39,9 +48,6 @@ const ENGLISH_LEVELS: [string, string][] = [
   ['TOEFL / IELTS', 'C1'],
   ['GRE', 'C2'],
 ];
-
-const FIELD =
-  'bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring';
 
 export const packName = (code: string) => tr(PACK_NAMES[code]?.[0] ?? code);
 
@@ -249,7 +255,8 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
         </>
       }
     >
-      <Input
+      <TextInput
+        mono
         value={typed()}
         placeholder="LT…"
         accessibilityLabel={tr('License')}
@@ -257,8 +264,7 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
         autoFocus
         autoCorrect={false}
         onChange={e => typed.set(e.value)}
-        class={`${FIELD} font-mono`}
-        style={{height: 96, paddingHorizontal: space.sm, fontSize: type.body}}
+        style={{height: 96}}
       />
       <If when={problem()}>
         <Text

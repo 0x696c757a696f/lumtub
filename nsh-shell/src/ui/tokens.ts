@@ -9,8 +9,24 @@ import {platform, reduceMotion, signal} from 'nsh';
 /** Spacing steps, in points (the Flutter app's 4-point grid). */
 export const space = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32} as const;
 
-/** Text sizes, in points (the Flutter app's `TextTheme` on desktop). */
-export const type = {caption: 12, body: 14, title: 16, heading: 20} as const;
+/** Text sizes, in points (the Flutter app's `TextTheme` on desktop):
+ * `small` for badges and key hints, `menu` for the menu bar's items (as
+ * Windows draws its menus), `large` for a stat's figure, `logo` for the
+ * top bar's name. */
+export const type = {
+  small: 11,
+  caption: 12,
+  menu: 13,
+  body: 14,
+  title: 16,
+  large: 18,
+  heading: 20,
+  logo: 22,
+} as const;
+
+/** Display sizes for big numbers and scores (a level, a price, a count),
+ * in points. */
+export const display = {sm: 24, md: 28, lg: 32, xl: 48} as const;
 
 /** 紧凑模式 (`compact`): tighter controls and rows, so more fits. */
 export const compact = signal(false);

@@ -17,7 +17,6 @@ import {
   View,
   type WheelEvent,
 } from 'nsh';
-import {Select, Slider} from 'nsh/base';
 import {currentWindow} from 'nsh/desktop';
 import {
   Church,
@@ -137,12 +136,16 @@ import {
   Button,
   Dark,
   Icon,
-  Notice,
   moving,
-  Spinner,
+  Notice,
+  Pressable,
   space,
+  Spinner,
+  tint,
   type,
   VideoSeekBar,
+  VideoSelect,
+  VideoSlider,
 } from '../ui';
 import {
   SIDE_PANEL,
@@ -254,7 +257,7 @@ const RECORD_EVERY = 5000;
 /** How long after its lines are read a video's difficulty is worked out, in ms. */
 const READ_AFTER = 4000;
 /** The controls' gradient, transparent to 75 % black. */
-const SHADE = 'rgba(0, 0, 0, 0.75)';
+const SHADE = () => tint('video', 0.75);
 /** Where the mini player sits over the page: 320 wide, 16:9, in the
  * bottom right corner (`MiniPlayer.width`, `margin`). */
 const MINI_PLACE = {
@@ -446,7 +449,11 @@ export function WatchPage(props: {
         props.mini
           ? isPhone()
             ? {...MINI_BAR_PLACE, overflow: 'hidden'}
-            : {...MINI_PLACE, overflow: 'hidden', backgroundColor: '#000000'}
+            : {
+                ...MINI_PLACE,
+                overflow: 'hidden',
+                backgroundColor: tint('video'),
+              }
           : {flex: 1, flexDirection: 'row'}
       }
       onLayout={e => !props.mini && width.set(e.bounds.size.width)}
@@ -1418,7 +1425,7 @@ function Playing(props: {
         testID="picture"
         style={{
           ...pictureStyle(),
-          backgroundColor: '#000000',
+          backgroundColor: tint('video'),
           cursor: shown() ? 'auto' : 'none',
         }}
         onMouseMove={showBars}
@@ -1643,11 +1650,11 @@ function Playing(props: {
               borderRadius: 6,
               paddingHorizontal: space.sm,
               paddingVertical: space.xs,
-              backgroundColor: SHADE,
+              backgroundColor: SHADE(),
               pointerEvents: 'none',
             }}
           >
-            <Text style={{color: '#ffffff', fontSize: type.body}}>
+            <Text style={{color: tint('on-video'), fontSize: type.body}}>
               {skipped()}
             </Text>
           </View>
@@ -1667,7 +1674,7 @@ function Playing(props: {
             <Text
               role="alert"
               style={{
-                color: '#ffffff',
+                color: tint('on-video'),
                 fontSize: type.body,
                 textAlign: 'center',
                 maxWidth: 480,
@@ -1696,7 +1703,7 @@ function Playing(props: {
               right: 0,
               bottom: 0,
               height: 2,
-              backgroundColor: 'rgba(255,255,255,0.25)',
+              backgroundColor: tint('on-video', 0.25),
               pointerEvents: 'none',
             }}
           >
@@ -1807,7 +1814,7 @@ function Playing(props: {
                   top: 0,
                   opacity: shown() ? 1 : 0,
                   transform: [{translateY: shown() ? 0 : -24}],
-                  backgroundImage: `linear-gradient(to top, transparent, ${SHADE})`,
+                  backgroundImage: `linear-gradient(to top, transparent, ${SHADE()})`,
                   paddingHorizontal: space.lg,
                   paddingTop: space.md,
                   paddingBottom: space.xl,
@@ -1816,7 +1823,7 @@ function Playing(props: {
               >
                 <Text
                   style={{
-                    color: '#ffffff',
+                    color: tint('on-video'),
                     fontSize: type.title,
                     fontWeight: '600',
                     numberOfLines: 1,
@@ -1834,7 +1841,7 @@ function Playing(props: {
                   bottom: 0,
                   opacity: shown() ? 1 : 0,
                   transform: [{translateY: shown() ? 0 : 24}],
-                  backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE})`,
+                  backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE()})`,
                   paddingTop: space.lg,
                   paddingBottom: filling() ? 12 : 8,
                   paddingHorizontal: filling() ? 16 : 8,
@@ -1896,8 +1903,8 @@ function Playing(props: {
                   />
                   <Text
                     style={{
-                      color: '#ffffff',
-                      fontSize: 13,
+                      color: tint('on-video'),
+                      fontSize: type.menu,
                       fontVariant: ['tabular-nums'],
                       marginLeft: space.sm,
                     }}
@@ -2232,7 +2239,7 @@ function MiniControls(props: {
         right: 0,
         bottom: 0,
         opacity: props.shown ? 1 : 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.35)',
+        backgroundColor: tint('video', 0.35),
         pointerEvents: props.shown ? 'auto' : 'none',
       }}
     >
@@ -2255,7 +2262,7 @@ function MiniControls(props: {
         />
         <Text
           style={{
-            color: '#ffffff',
+            color: tint('on-video'),
             fontSize: type.caption,
             fontWeight: '600',
             flex: 1,
@@ -2322,8 +2329,8 @@ function MiniBar(props: {
           width: `${Math.min(1, Math.max(0, props.progress)) * 100}%`,
         }}
       />
-      <View
-        role="button"
+      <Pressable
+        look="plain"
         accessibilityLabel={props.title}
         accessibilityHint={tr('Back to the watch page')}
         style={{flex: 1, paddingLeft: space.md, justifyContent: 'center'}}
@@ -2331,7 +2338,7 @@ function MiniBar(props: {
       >
         <Text
           class="text-foreground"
-          style={{fontSize: 14, fontWeight: '500', numberOfLines: 1}}
+          style={{fontSize: type.body, fontWeight: '500', numberOfLines: 1}}
         >
           {props.title}
         </Text>
@@ -2343,7 +2350,7 @@ function MiniBar(props: {
             {props.channel}
           </Text>
         </If>
-      </View>
+      </Pressable>
       <Button
         label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
         icon={props.playing ? 'pauseFill' : 'playFill'}
@@ -2375,38 +2382,13 @@ function VolumeSlider(props: {
 }) {
   return (
     <View style={{width: 84, height: 20, justifyContent: 'center'}}>
-      <SliderOnVideo
+      <VideoSlider
         label={tr('Player volume')}
         value={props.value}
         max={volumeMax()}
         onChange={props.onChange}
       />
     </View>
-  );
-}
-
-function SliderOnVideo(props: {
-  label: string;
-  value: number;
-  max?: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <Slider
-      accessibilityLabel={props.label}
-      value={props.value}
-      min={0}
-      max={props.max ?? 100}
-      step={1}
-      onChange={e =>
-        props.onChange(Array.isArray(e.value) ? e.value[0] : e.value)
-      }
-      style={{height: 20}}
-      trackClass="h-5 justify-center px-[6px]"
-      indicatorClass="h-1 rounded-full bg-white/30"
-      rangeClass="rounded-full bg-white"
-      thumbClass="w-3 h-3 rounded-full bg-white focus-visible:outline-2 focus-visible:outline-white"
-    />
   );
 }
 
@@ -2429,37 +2411,20 @@ function QualityMenu(props: {
       ?.label ??
     (props.playable.height > 0 ? `${props.playable.height}P` : tr('Auto'));
   return (
-    <Select
-      accessibilityLabel={tr('Quality')}
-      tooltip={tr('Quality')}
+    <VideoSelect
+      label={tr('Quality')}
       items={items()}
       value={String(props.value)}
-      onChange={e =>
-        e.value !== undefined &&
-        e.value !== null &&
-        props.onChange(Number(e.value))
-      }
-      offset={6}
-      placement="top"
-      popupClass="bg-popover border border-border rounded-(--radius-lg)"
-      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
-      trigger={
-        <View
-          class="rounded-(--radius) hover:bg-white/15"
-          style={{
-            height: 36,
-            minWidth: 56,
-            paddingHorizontal: space.sm,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{color: '#ffffff', fontSize: 14, fontWeight: '600'}}>
-            {shown()}
-          </Text>
-        </View>
-      }
-    />
+      onChange={value => props.onChange(Number(value))}
+      style={{minWidth: 56}}
+    >
+      <Text
+        class="text-on-video"
+        style={{fontSize: type.body, fontWeight: '600'}}
+      >
+        {shown()}
+      </Text>
+    </VideoSelect>
   );
 }
 
@@ -2496,9 +2461,8 @@ function SubtitleMenu(props: {
 }) {
   const label = subtitleNames(() => props.subtitles);
   return (
-    <Select
-      accessibilityLabel={tr('Subtitles')}
-      tooltip={tr('Subtitles')}
+    <VideoSelect
+      label={tr('Subtitles')}
       items={[
         {value: '-1', title: tr('Subtitles off')},
         ...props.subtitles.map((s, i) => ({
@@ -2507,34 +2471,17 @@ function SubtitleMenu(props: {
         })),
       ]}
       value={String(props.value)}
-      onChange={e =>
-        e.value !== undefined &&
-        e.value !== null &&
-        props.onChange(Number(e.value))
-      }
-      offset={6}
-      placement="top"
-      popupClass="bg-popover border border-border rounded-(--radius-lg) max-h-[520px]"
-      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
-      trigger={
-        <View
-          class="rounded-(--radius) hover:bg-white/15"
-          style={{
-            height: 36,
-            width: 40,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon
-            name={props.value >= 0 ? 'closedCaptioning' : 'subtitlesSlash'}
-            fill={props.value >= 0}
-            size={22}
-            tone="on-video"
-          />
-        </View>
-      }
-    />
+      onChange={value => props.onChange(Number(value))}
+      tall
+      style={{width: 40, paddingHorizontal: 0}}
+    >
+      <Icon
+        name={props.value >= 0 ? 'closedCaptioning' : 'subtitlesSlash'}
+        fill={props.value >= 0}
+        size={22}
+        tone="on-video"
+      />
+    </VideoSelect>
   );
 }
 
@@ -2542,35 +2489,22 @@ function SubtitleMenu(props: {
 function SpeedMenu(props: {value: number; onChange: (value: number) => void}) {
   const label = (speed: number) => `${Number(speed.toFixed(2))}X`;
   return (
-    <Select
-      accessibilityLabel={tr('Speed')}
-      tooltip={tr('Speed')}
+    <VideoSelect
+      label={tr('Speed')}
       items={(speeds().includes(props.value)
         ? speeds()
         : [...speeds(), props.value].sort((a, b) => a - b)
       ).map(s => ({value: String(s), title: label(s)}))}
       value={String(props.value)}
-      onChange={e => e.value && props.onChange(Number(e.value))}
-      offset={6}
-      placement="top"
-      popupClass="bg-popover border border-border rounded-(--radius-lg)"
-      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
-      trigger={
-        <View
-          class="rounded-(--radius) hover:bg-white/15"
-          style={{
-            height: 36,
-            minWidth: 44,
-            paddingHorizontal: space.sm,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{color: '#ffffff', fontSize: 14, fontWeight: '600'}}>
-            {label(props.value)}
-          </Text>
-        </View>
-      }
-    />
+      onChange={value => value && props.onChange(Number(value))}
+      style={{minWidth: 44}}
+    >
+      <Text
+        class="text-on-video"
+        style={{fontSize: type.body, fontWeight: '600'}}
+      >
+        {label(props.value)}
+      </Text>
+    </VideoSelect>
   );
 }

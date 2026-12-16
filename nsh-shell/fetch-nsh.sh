@@ -25,11 +25,18 @@ if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$comm
 fi
 # NSH writes the Android activity's manifest itself and has no setting for
 # picture in picture, which Android allows only to an activity that says
-# so (ci/nsh-picture-in-picture.patch). Applied once.
+# so (ci/nsh-picture-in-picture.patch). Applied once, where Android and
+# iOS apps are packaged; Windows checkouts turn line ends into CRLF, which
+# the patch does not match.
 patch="$here/ci/nsh-picture-in-picture.patch"
-if ! git -C "$src" apply --reverse --check "$patch" 2> /dev/null; then
-  git -C "$src" apply "$patch"
-fi
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) ;;
+  *)
+    if ! git -C "$src" apply --reverse --check "$patch" 2> /dev/null; then
+      git -C "$src" apply "$patch"
+    fi
+    ;;
+esac
 mkdir -p "$here/fonts"
 cp "$here"/../assets/fonts/*.ttf "$here"/../assets/fonts/phosphor/*.ttf "$here"/../skins/fonts/*.ttf "$here/fonts/"
 # The Chinese face is not shipped: the system's own draws Chinese (Microsoft

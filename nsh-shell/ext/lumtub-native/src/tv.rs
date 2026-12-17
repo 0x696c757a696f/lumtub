@@ -96,14 +96,14 @@ fn next_index(from: &TvBox, boxes: &[TvBox], direction: &str) -> Option<usize> {
 }
 
 #[cfg(not(target_os = "android"))]
-fn is_tv() -> bool {
+pub(crate) fn is_tv() -> bool {
     false
 }
 
 /// `PackageManager.hasSystemFeature`: `android.software.leanback`, or no
 /// `android.hardware.touchscreen`.
 #[cfg(target_os = "android")]
-fn is_tv() -> bool {
+pub(crate) fn is_tv() -> bool {
     use nsh_android::jni::objects::{JObject, JValue};
     let context = ndk_context::android_context().context();
     if context.is_null() {

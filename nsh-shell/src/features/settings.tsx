@@ -48,6 +48,8 @@ import {
   type Rejected,
   Skins,
   WarmLight,
+  Upscale,
+  X11Mode,
 } from 'lumtub-native';
 import {
   EYE_CARE,
@@ -338,7 +340,12 @@ import {
   VIDEO_LAYOUTS,
   videoLayout,
 } from '../ui';
-import {AddBlocked, BlockedChannelList, KeywordEditor} from './filters';
+import {
+  AddBlocked,
+  BlockedChannelList,
+  KeywordEditor,
+  UnrecommendedList,
+} from './filters';
 import {
   colorLabel,
   SubtitleColorDialog,
@@ -949,6 +956,45 @@ function GraphicsCardRow() {
         onChange={v => void pick(v)}
       />
     </SettingRow>
+  );
+}
+
+/** The 画质增强 tiers this device offers (`UpscaleShaders.offered`). */
+function offeredUpscalings() {
+  const offered = Upscale.offered();
+  return UPSCALINGS.filter(u => offered.includes(u.id));
+}
+
+/** X11 compatibility mode (`_X11ModeSwitch`): the window through XWayland,
+ * from the next start, with a restart offered. */
+function X11ModeRow() {
+  const on = signal(X11Mode.enabled());
+  const change = async (next: boolean) => {
+    if (!X11Mode.set(next)) return;
+    on.set(next);
+    const answer = await AlertDialog.show({
+      title: tr('Takes effect after a restart'),
+      description: tr(
+        'Lumtub uses the new display mode after it restarts. Restart now?',
+      ),
+      actions: [
+        {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
+        {id: 'restart', label: tr('Restart now')},
+      ],
+      closeOnEscape: true,
+    });
+    if (answer.action === 'restart') Application.restart();
+  };
+  return (
+    <SwitchRow
+      icon="layout"
+      title={tr('X11 compatibility mode')}
+      subtitle={tr(
+        'Draws the window through XWayland so pinning and picture in picture stay on top; may look slightly blurry with display scaling',
+      )}
+      checked={on()}
+      onChange={next => void change(next)}
+    />
   );
 }
 
@@ -3089,37 +3135,44 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
-        {
-          title: tr('Picture enhancement'),
-          words: tr('upscaling super resolution shaders Anime4K FSRCNNX RAVU'),
-          row: () => {
-            const now = () =>
-              UPSCALINGS.find(u => u.id === upscaling()) ?? UPSCALINGS[0];
-            return (
-              <SettingRow
-                icon="sparkle"
-                title={tr('Picture enhancement')}
-                subtitle={tr(
-                  '{0}: {1}. Only when the picture is drawn larger than it is; left out with Low resource use first, and on battery with Smart auto',
-                  tr(now().name),
-                  tr(now().detail),
-                )}
-              >
-                <Picker
-                  label={tr('Picture enhancement')}
-                  searchLabel={tr('Search')}
-                  icon="sparkle"
-                  items={UPSCALINGS.map(u => ({
-                    value: u.id,
-                    title: tr(u.name),
-                  }))}
-                  value={upscaling()}
-                  onChange={useUpscaling}
-                />
-              </SettingRow>
-            );
-          },
-        },
+        ...(offeredUpscalings().length > 1
+          ? [
+              {
+                title: tr('Picture enhancement'),
+                words: tr(
+                  'upscaling super resolution shaders Anime4K FSRCNNX RAVU',
+                ),
+                row: () => {
+                  const offered = offeredUpscalings();
+                  const now = () =>
+                    offered.find(u => u.id === upscaling()) ?? offered[0];
+                  return (
+                    <SettingRow
+                      icon="sparkle"
+                      title={tr('Picture enhancement')}
+                      subtitle={tr(
+                        '{0}: {1}. Only when the picture is drawn larger than it is; left out with Low resource use first, and on battery with Smart auto',
+                        tr(now().name),
+                        tr(now().detail),
+                      )}
+                    >
+                      <Picker
+                        label={tr('Picture enhancement')}
+                        searchLabel={tr('Search')}
+                        icon="sparkle"
+                        items={offered.map(u => ({
+                          value: u.id,
+                          title: tr(u.name),
+                        }))}
+                        value={now().id}
+                        onChange={useUpscaling}
+                      />
+                    </SettingRow>
+                  );
+                },
+              },
+            ]
+          : []),
         {
           title: tr('Debanding'),
           words: 'deband',
@@ -3953,6 +4006,11 @@ function entries(id: string): Entry[] {
               <If when={blockedChannels().length > 0}>
                 <BlockedChannelList />
               </If>
+              <SettingRow
+                icon="thumbsDown"
+                title={tr('Channels not recommended')}
+              />
+              <UnrecommendedList />
             </View>
           ),
         },
@@ -4280,7 +4338,10 @@ function entries(id: string): Entry[] {
                 '{0}\nSettings, watch history, favorites and downloaded components are stored here and kept when you uninstall.',
                 LocalFiles.dataRoot(),
               )}
-              onPress={() => void LocalFiles.revealData()}
+              // Android and iOS have no file manager to hand the folder to.
+              onPress={
+                touchFirst ? undefined : () => void LocalFiles.revealData()
+              }
             />
           ),
         },
@@ -5606,6 +5667,15 @@ function entries(id: string): Entry[] {
                     onChange={on => useSwitch(minimizeToTray, on)}
                   />
                 ),
+              },
+            ]
+          : []),
+        ...(X11Mode.offered()
+          ? [
+              {
+                title: tr('X11 compatibility mode'),
+                words: tr('Wayland on top picture in picture'),
+                row: () => <X11ModeRow />,
               },
             ]
           : []),

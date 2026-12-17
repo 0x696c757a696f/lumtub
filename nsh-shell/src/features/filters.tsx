@@ -8,8 +8,11 @@ import {
   blockedKeywords,
   blockTyped,
   isBlocked,
+  isUnrecommended,
   MAX_KEYWORD,
   removeKeyword,
+  setRecommend,
+  unrecommendedChannels,
   unblock,
   unblockName,
 } from '../app/filters';
@@ -17,12 +20,31 @@ import {tr} from '../app/l10n';
 import {say} from '../app/say';
 import {Button, Icon, MenuItem, Prompt, space, TextInput, type} from '../ui';
 
+/** "Don't recommend this channel", or "Recommend this channel again"
+ * (`showVideoMenu`); also in the channel menus. */
+export function RecommendItem(props: {id: string; name: string}) {
+  const unrecommended = () => isUnrecommended(props.id);
+  return (
+    <MenuItem
+      onSelect={() => setRecommend(props.id, props.name, unrecommended())}
+    >
+      <Icon name={unrecommended() ? 'thumbsUp' : 'thumbsDown'} size={16} />
+      <Text style={{fontSize: type.body}}>
+        {unrecommended()
+          ? tr('Recommend this channel again')
+          : tr("Don't recommend this channel")}
+      </Text>
+    </MenuItem>
+  );
+}
+
 /** The video menu's "Block this channel", or "Unblock this channel" for
  * one blocked already (lib/ui/video_card.dart `showVideoMenu`). */
 export function BlockItem(props: {video: VideoSummary}) {
   const blocked = () => isBlocked(props.video.channelId);
   return (
     <If when={props.video.channelId}>
+      <RecommendItem id={props.video.channelId} name={props.video.channel} />
       <MenuItem
         onSelect={() =>
           blocked()
@@ -41,9 +63,10 @@ export function BlockItem(props: {video: VideoSummary}) {
 
 /** One kept entry with a Remove button, under its setting. */
 function Kept(props: {
-  icon: 'userMinus' | 'funnel';
+  icon: 'userMinus' | 'funnel' | 'thumbsDown';
   title: string;
   detail?: string;
+  removeLabel?: string;
   onRemove: () => void;
 }) {
   return (
@@ -75,7 +98,7 @@ function Kept(props: {
         </If>
       </View>
       <Button
-        label={tr('Remove')}
+        label={props.removeLabel ?? tr('Remove')}
         variant="ghost"
         size="sm"
         onPress={props.onRemove}
@@ -133,6 +156,42 @@ export function BlockedChannelList() {
         />
       )}
     </Each>
+  );
+}
+
+/** The channels not recommended, each with Recommend again
+ * (`openBlockedChannels`). */
+export function UnrecommendedList() {
+  return (
+    <>
+      <Text
+        class="text-muted-foreground"
+        style={{
+          fontSize: type.caption,
+          paddingLeft: 64,
+          paddingRight: space.lg,
+        }}
+      >
+        {unrecommendedChannels().length === 0
+          ? tr(
+              "None yet. Choose “Don't recommend this channel” on a video card, channel page or the watch page.",
+            )
+          : tr(
+              'Channels not recommended stay out of the home feed, Explore and related videos, but still show in searches and follows.',
+            )}
+      </Text>
+      <Each of={unrecommendedChannels()} key={(c: BlockedChannel) => c.id}>
+        {channel => (
+          <Kept
+            icon="thumbsDown"
+            title={channel().name || channel().id}
+            detail={channel().id}
+            removeLabel={tr('Recommend again')}
+            onRemove={() => setRecommend(channel().id, channel().name, true)}
+          />
+        )}
+      </Each>
+    </>
   );
 }
 

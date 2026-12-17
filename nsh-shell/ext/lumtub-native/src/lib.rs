@@ -185,6 +185,7 @@ mod warm;
 mod watch_time;
 mod web_session;
 mod windows_video;
+mod x11_mode;
 mod youtube;
 mod ytdlp;
 mod zip;
@@ -275,6 +276,7 @@ pub use crate::translate::{
 pub use crate::tuning::PlayerTuning;
 pub use crate::tv::{Tv, TvBox};
 pub use crate::updater::{UpdateStatus, Updater};
+pub use crate::upscale::Upscale;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::wander_pages::{
     WanderAdded, WanderBuiltIn, WanderCard, WanderCollections, WanderGroup, WanderPool,
@@ -282,6 +284,7 @@ pub use crate::wander_pages::{
 };
 pub use crate::warm::WarmLight;
 pub use crate::watch_time::{ChannelWatched, DayWatched, WatchStats, WatchTime};
+pub use crate::x11_mode::X11Mode;
 pub use crate::youtube::YouTube;
 
 /// What the nshm exports to TSX, imported from `lumtub-native`.
@@ -335,6 +338,8 @@ fn native(registry: &mut Registry) {
         .module::<Shortcuts>()
         .module::<Phone>()
         .module::<Tv>()
+        .module::<Upscale>()
+        .module::<X11Mode>()
         .module::<Learning>()
         .module::<LearningBuy>()
         .module::<LearningExport>()

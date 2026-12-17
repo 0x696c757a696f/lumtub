@@ -11,14 +11,12 @@ import {
   View,
 } from 'nsh';
 import {
-  type ChannelSummary,
   Church,
   Extras,
   type Playable,
   type VideoSummary,
   type WatchDetails,
 } from 'lumtub-native';
-import {Menu} from 'nsh/base';
 import {language, tr, trMessage} from '../app/l10n';
 import {
   expandDescription,
@@ -44,9 +42,7 @@ import {
 } from '../ui';
 import {account} from '../app/account';
 import {playingAt, timestampLink} from '../app/nav';
-import {block, isBlocked, unblock} from '../app/filters';
 import {playOrderNames} from './player-panel';
-import {MENU_POPUP} from '../ui/VideoMenu';
 import {save, SaveItems} from './playlists';
 import {contains, FAVORITES, playlist, WATCH_LATER} from '../app/playlists';
 import {watchesLikePhone} from '../app/form';
@@ -59,7 +55,7 @@ import {
 } from './youtube-actions';
 import {askDownload} from './download-dialog';
 import {recordLive} from './downloads';
-import {FollowButton, openChannel} from './channel';
+import {ChannelMenu, FollowButton, openChannel} from './channel';
 import {Comments} from './comments';
 import {titleFor} from '../app/dearrow';
 import {SummaryDialog} from './summary-dialog';
@@ -96,59 +92,6 @@ function startOf(seconds: number): string {
   const date = new Date(seconds * 1000);
   const two = (n: number) => String(n).padStart(2, '0');
   return `${tr('{1}/{2}/{0}', date.getFullYear(), date.getMonth() + 1, date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
-}
-
-/** The menu beside Follow (`ChannelMenuButton`): block the channel, or join
- * it as a member on YouTube. */
-function ChannelMenu(props: {channel: ChannelSummary}) {
-  const blocked = () => isBlocked(props.channel.id);
-  return (
-    <Menu
-      accessibilityLabel={tr('More')}
-      placement="bottom"
-      align="end"
-      offset={6}
-      popupClass={MENU_POPUP}
-      trigger={
-        <View
-          class="hover:bg-accent rounded-full"
-          style={{
-            width: 32,
-            height: 32,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="dotsThreeVertical" size={18} />
-        </View>
-      }
-    >
-      <MenuItem
-        onSelect={() =>
-          blocked()
-            ? unblock(props.channel.id)
-            : block(props.channel.id, props.channel.name)
-        }
-      >
-        <Icon name={blocked() ? 'user' : 'prohibit'} size={16} />
-        <Text style={{fontSize: type.body}}>
-          {blocked() ? tr('Unblock this channel') : tr('Block this channel')}
-        </Text>
-      </MenuItem>
-      <MenuItem
-        onSelect={() =>
-          void openUrl(
-            `https://www.youtube.com/channel/${props.channel.id}/join`,
-          )
-        }
-      >
-        <Icon name="medal" size={16} />
-        <Text style={{fontSize: type.body}}>
-          {tr('Join as a member on YouTube in your browser')}
-        </Text>
-      </MenuItem>
-    </Menu>
-  );
 }
 
 /** The channel's avatar, name and subscribers, which open its page, with

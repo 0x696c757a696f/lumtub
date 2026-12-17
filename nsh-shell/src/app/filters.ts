@@ -3,6 +3,8 @@
 // shortest length. The rules are applied on the Rust side (Filters.set), to
 // each list read after a change.
 import {type Signal, signal, Storage} from 'nsh';
+import {tr} from './l10n';
+import {say} from './say';
 import {BlockLists, type BlockListVersion, Filters} from 'lumtub-native';
 
 /** The most channels blocked and keywords kept. */
@@ -20,6 +22,9 @@ export interface BlockedChannel {
 }
 
 export const blockedChannels = signal<BlockedChannel[]>([]);
+/** Channels whose videos are not recommended (`unrecommendedChannels`): out
+ * of Home, Explore and related videos, not of searches or follows. */
+export const unrecommendedChannels = signal<BlockedChannel[]>([]);
 export const blockedKeywords = signal<string[]>([]);
 export const hideShorts = signal(false);
 /** Videos shorter than this many minutes are hidden; 0 for none. */
@@ -57,6 +62,7 @@ export const blockChoices = signal(0);
 
 interface Kept {
   blockedChannels?: unknown;
+  unrecommendedChannels?: unknown;
   blockedKeywords?: unknown;
   hideShorts?: unknown;
   minDurationMinutes?: unknown;
@@ -81,6 +87,7 @@ function apply(write = true): void {
     named.map(c => c.id),
     named.map(c => c.name),
     channels.filter(c => !c.id).map(c => c.name),
+    unrecommendedChannels().map(c => c.id),
     blockedKeywords(),
     hideShorts(),
     hideMembers(),
@@ -100,6 +107,7 @@ function apply(write = true): void {
   if (!write) return;
   const kept: Kept = {
     blockedChannels: channels,
+    unrecommendedChannels: unrecommendedChannels(),
     blockedKeywords: blockedKeywords(),
     hideShorts: hideShorts(),
     minDurationMinutes: minLength(),
@@ -127,15 +135,20 @@ export async function startFilters(): Promise<void> {
   } catch {
     kept = {};
   }
-  if (Array.isArray(kept.blockedChannels)) {
-    blockedChannels.set(
-      kept.blockedChannels
-        .filter(
-          (c): c is BlockedChannel =>
-            typeof c?.id === 'string' && typeof c.name === 'string',
-        )
-        .slice(0, MAX_ITEMS),
-    );
+  for (const [setting, value] of [
+    [blockedChannels, kept.blockedChannels],
+    [unrecommendedChannels, kept.unrecommendedChannels],
+  ] as const) {
+    if (Array.isArray(value)) {
+      setting.set(
+        value
+          .filter(
+            (c): c is BlockedChannel =>
+              typeof c?.id === 'string' && typeof c.name === 'string',
+          )
+          .slice(0, MAX_ITEMS),
+      );
+    }
   }
   if (Array.isArray(kept.blockedKeywords)) {
     blockedKeywords.set(
@@ -208,6 +221,32 @@ export function block(id: string, name: string): boolean {
 export function unblock(id: string): void {
   blockedChannels.set(blockedChannels().filter(c => c.id !== id));
   apply();
+}
+
+export function isUnrecommended(id: string): boolean {
+  return id !== '' && unrecommendedChannels().some(c => c.id === id);
+}
+
+/** Stops or resumes recommending the channel [id] called [name]
+ * (`setRecommendChannel`), and says so. */
+export function setRecommend(id: string, name: string, recommend: boolean) {
+  if (!id) return;
+  const rest = unrecommendedChannels().filter(c => c.id !== id);
+  unrecommendedChannels.set(
+    recommend
+      ? rest
+      : [...rest, {id, name: name.slice(0, MAX_KEYWORD)}].slice(0, MAX_ITEMS),
+  );
+  apply();
+  const shown = name || id;
+  say(
+    recommend
+      ? tr('{0} can be recommended again', shown)
+      : tr(
+          "{0} won't be recommended any more; search and follows are unaffected",
+          shown,
+        ),
+  );
 }
 
 /** Stops blocking the name typed in [name]. */

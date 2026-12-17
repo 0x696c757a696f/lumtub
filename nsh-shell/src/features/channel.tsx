@@ -24,6 +24,7 @@ import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {syncFollowToYoutube} from '../app/preferences';
+import {Menu} from 'nsh/base';
 import {
   feedError,
   feedLoading,
@@ -31,6 +32,7 @@ import {
   openFeed,
   refreshFeed,
 } from '../app/feed';
+import {block, isBlocked, unblock} from '../app/filters';
 import {say} from '../app/say';
 import {
   Avatar,
@@ -38,6 +40,7 @@ import {
   Chips,
   Choice,
   Icon,
+  MenuItem,
   Modal,
   Notice,
   Pressable,
@@ -48,6 +51,8 @@ import {
   type,
   VideoGrid,
 } from '../ui';
+import {MENU_POPUP} from '../ui/VideoMenu';
+import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
 import {Feed, PagedList} from './feed';
@@ -62,6 +67,60 @@ const COMMENTS_PANEL = 440;
 
 /** The size of a channel's picture in its page's header, in points. */
 const AVATAR = 72;
+
+/** The menu beside Follow (`ChannelMenuButton`): stop recommending or block
+ * the channel, or join it as a member on YouTube. */
+export function ChannelMenu(props: {channel: ChannelSummary}) {
+  const blocked = () => isBlocked(props.channel.id);
+  return (
+    <Menu
+      accessibilityLabel={tr('More')}
+      placement="bottom"
+      align="end"
+      offset={6}
+      popupClass={MENU_POPUP}
+      trigger={
+        <View
+          class="hover:bg-accent rounded-full"
+          style={{
+            width: 32,
+            height: 32,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="dotsThreeVertical" size={18} />
+        </View>
+      }
+    >
+      <RecommendItem id={props.channel.id} name={props.channel.name} />
+      <MenuItem
+        onSelect={() =>
+          blocked()
+            ? unblock(props.channel.id)
+            : block(props.channel.id, props.channel.name)
+        }
+      >
+        <Icon name={blocked() ? 'user' : 'prohibit'} size={16} />
+        <Text style={{fontSize: type.body}}>
+          {blocked() ? tr('Unblock this channel') : tr('Block this channel')}
+        </Text>
+      </MenuItem>
+      <MenuItem
+        onSelect={() =>
+          void openUrl(
+            `https://www.youtube.com/channel/${props.channel.id}/join`,
+          )
+        }
+      >
+        <Icon name="medal" size={16} />
+        <Text style={{fontSize: type.body}}>
+          {tr('Join as a member on YouTube in your browser')}
+        </Text>
+      </MenuItem>
+    </Menu>
+  );
+}
 
 /** Follow or Following for [channel], kept on this device. */
 export function FollowButton(props: {
@@ -386,6 +445,7 @@ export function ChannelView(props: {
             void openUrl(`https://www.youtube.com/channel/${props.channel.id}`)
           }
         />
+        <ChannelMenu channel={known()} />
       </View>
       <View
         style={{flexDirection: 'row', alignItems: 'flex-start', gap: space.md}}

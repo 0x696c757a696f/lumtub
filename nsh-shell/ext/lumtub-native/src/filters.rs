@@ -26,6 +26,9 @@ struct Rules {
     /// Names blocked as typed, matched whatever the channel's id, in lower
     /// case (`isBlockedName`).
     typed_names: HashSet<String>,
+    /// Channels not to recommend (`isUnrecommended`): out of lists that
+    /// recommend, not out of searches or the Subscriptions feed.
+    unrecommended: HashSet<String>,
     /// Lower case.
     keywords: Vec<String>,
     hide_shorts: bool,
@@ -43,7 +46,9 @@ fn rules() -> &'static RwLock<Rules> {
 
 /// Whether [video] may be listed under the rules now.
 pub(crate) fn keep(video: &VideoSummary) -> bool {
-    allowed(&rules().read().expect("lock poisoned by a panic"), video)
+    let rules = rules().read().expect("lock poisoned by a panic");
+    allowed(&rules, video)
+        && !rules.unrecommended.contains(&video.channel_id)
         && !crate::block_lists::blocks(video)
         && !crate::ai_filter::hides(video)
 }
@@ -143,13 +148,15 @@ impl Filters {
     /// [channel_ids] and, for results without an id, [channel_names];
     /// [keywords] in titles; Shorts with [hide_shorts]; members-only videos
     /// with [hide_members]; videos shorter than [min_minutes]; the
-    /// Subscriptions feed too with [followed_too]. False,
+    /// Subscriptions feed too with [followed_too]; channels in
+    /// [unrecommended] stay out of recommendations. False,
     /// and nothing changed, for a length not offered.
     #[allow(clippy::too_many_arguments)]
     pub fn set(
         channel_ids: Vec<String>,
         channel_names: Vec<String>,
         typed_names: Vec<String>,
+        unrecommended: Vec<String>,
         keywords: Vec<String>,
         hide_shorts: bool,
         hide_members: bool,
@@ -163,6 +170,7 @@ impl Filters {
             channel_ids: texts(channel_ids).collect(),
             channel_names: texts(channel_names).collect(),
             typed_names: texts(typed_names).map(|n| n.to_lowercase()).collect(),
+            unrecommended: texts(unrecommended).collect(),
             keywords: texts(keywords).map(|k| k.to_lowercase()).collect(),
             hide_shorts,
             hide_members,
@@ -289,12 +297,14 @@ mod tests {
             vec![],
             vec![],
             vec![],
+            vec![],
             false,
             false,
             500.0,
             true
         ));
         assert!(!Filters::set(
+            vec![],
             vec![],
             vec![],
             vec![],

@@ -4,10 +4,37 @@
 //! 1080p video on a 1080p screen costs nothing extra. libmpv reads shaders
 //! from files: the chosen one is written to the data folder first.
 
+use nsh_core::prelude::*;
 use std::path::PathBuf;
 
 /// The tiers (`Upscaling`), off first.
 pub(crate) const TIERS: [&str; 4] = ["off", "light", "strong", "anime"];
+
+/// The tiers this device offers (`UpscaleShaders.offered`). iOS draws the
+/// picture with AVFoundation, where mpv's shaders do not run; a TV box's GPU
+/// has no room for them; a phone or tablet gets the light one only.
+fn offered() -> &'static [&'static str] {
+    if cfg!(target_os = "ios") || crate::tv::is_tv() {
+        &TIERS[..1]
+    } else if cfg!(target_os = "android") {
+        &TIERS[..2]
+    } else {
+        &TIERS
+    }
+}
+
+/// The 画质增强 choices.
+#[module]
+pub struct Upscale;
+
+#[module]
+impl Upscale {
+    /// The tiers this device offers, off first; Settings shows the row only
+    /// when there is more than one.
+    pub fn offered() -> Vec<String> {
+        offered().iter().map(|t| (*t).to_owned()).collect()
+    }
+}
 
 /// Each tier's shader files, in the order mpv runs them.
 fn files(tier: &str) -> &'static [(&'static str, &'static [u8])] {
@@ -32,6 +59,9 @@ fn files(tier: &str) -> &'static [(&'static str, &'static [u8])] {
 /// gives mpv's `glsl-shaders` for them: the files joined with the system's
 /// list separator; empty for off or when they could not be written.
 pub(crate) fn option(tier: &str) -> String {
+    if !offered().contains(&tier) {
+        return String::new();
+    }
     let Some(folder) = crate::ytdlp::app_root().map(|root| root.join("data").join("upscale"))
     else {
         return String::new();
@@ -66,6 +96,12 @@ fn written(path: &PathBuf, bytes: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn off_is_always_offered_first() {
+        assert_eq!(offered()[0], "off");
+        assert!(offered().iter().all(|t| TIERS.contains(t)));
+    }
 
     #[test]
     fn every_tier_but_off_has_a_shader_mpv_can_name() {

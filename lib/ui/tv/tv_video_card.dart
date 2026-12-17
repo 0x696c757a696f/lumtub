@@ -279,3 +279,7 @@ class _TvVideoCardState extends State<TvVideoCard> {
     );
   }
 }
+
+/// The video whose card holds the remote's focus, for the details shown
+/// above the rows. Set by the cards, read by the home page's header.
+final tvFocusedVideo = ValueNotifier<VideoItem?>(null);

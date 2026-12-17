@@ -7,6 +7,7 @@ pub static DE: Text = Text {
     skip: "Zum Inhalt springen",
     menu: "Menü",
     nav: [
+        "Sprachen lernen",
         "Funktionen",
         "Download",
         "Datenschutz",
@@ -14,6 +15,7 @@ pub static DE: Text = Text {
         "Unterstützen",
     ],
     nav_download: "Download",
+    hero_learn: "Lernpaket 12 € · 30 Nachschlagen gratis",
     hero_title: ["YouTube schauen", "auf deine Art"],
     hero_body: "Genug von Werbung, undurchsichtigen Empfehlungen und ruckelnder Wiedergabe im Browser? Lumtub ist ein kostenloser, quelloffener nativer Client. Zum Schauen brauchst du kein Konto, und wer Sprachen lernt, bekommt auf Wunsch das Lernpaket dazu.",
     proof: [

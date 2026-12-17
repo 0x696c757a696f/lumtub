@@ -190,15 +190,6 @@ unsafe impl Encode for Timebase {
     const ENCODING: Encoding = Encoding::Pointer(&Encoding::Struct("OpaqueCMTimebase", &[]));
 }
 
-/// A `CGColorRef`, as messages take it.
-#[repr(transparent)]
-struct ColorRef(*mut c_void);
-
-// SAFETY: a pointer to CoreGraphics' opaque `struct CGColor`.
-unsafe impl Encode for ColorRef {
-    const ENCODING: Encoding = Encoding::Pointer(&Encoding::Struct("CGColor", &[]));
-}
-
 /// CoreGraphics' `CGAffineTransform`.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -259,12 +250,6 @@ unsafe extern "C" {
     static kCVImageBufferTransferFunction_ITU_R_709_2: *const c_void;
 }
 
-#[link(name = "CoreGraphics", kind = "framework")]
-unsafe extern "C" {
-    fn CGColorCreateSRGB(red: f64, green: f64, blue: f64, alpha: f64) -> *mut c_void;
-    fn CGColorRelease(color: *mut c_void);
-}
-
 #[link(name = "IOKit", kind = "framework")]
 unsafe extern "C" {
     fn IOPMAssertionCreateWithName(
@@ -282,8 +267,7 @@ const PROPAGATE: u32 = 1;
 const LAYER_FAILED: isize = 2;
 /// `kIOPMAssertionLevelOn`.
 const ASSERTION_ON: u32 = 255;
-/// White: no warm light.
-const NO_WARMTH: u32 = 0x00ff_ffff;
+const apple_media::NO_WARMTH: u32 = 0x00ff_ffff;
 
 /// Names the colours of a picture whose decoder named none
 /// (VideoSink.swift `tagColours`): BT.709 from 1280 wide or more than 576
@@ -588,21 +572,6 @@ fn gravity(fit: &str) -> &'static std::ffi::CStr {
     }
 }
 
-/// Sets [layer]'s background to the sRGB colour [rgb] (0xRRGGBB).
-fn set_background(layer: &AnyObject, rgb: u32) {
-    let channel = |shift: u32| f64::from((rgb >> shift) & 0xff) / 255.0;
-    // SAFETY: CoreGraphics makes a colour the layer retains; this reference
-    // is released once it is set.
-    unsafe {
-        let color = CGColorCreateSRGB(channel(16), channel(8), channel(0), 1.0);
-        if color.is_null() {
-            return;
-        }
-        let _: () = msg_send![layer, setBackgroundColor: ColorRef(color)];
-        CGColorRelease(color);
-    }
-}
-
 impl PlayerView {
     fn new(mtm: MainThreadMarker, parts: ViewParts) -> Retained<PlayerView> {
         let this = PlayerView::alloc(mtm).set_ivars(parts);
@@ -665,9 +634,9 @@ impl PlayerView {
             }
             let warm = &parts.warm;
             let _: () = msg_send![warm, setFrame: full];
-            let _: () = msg_send![warm, setHidden: Bool::new(look.warm & NO_WARMTH == NO_WARMTH)];
+            let _: () = msg_send![warm, setHidden: Bool::new(look.warm & apple_media::NO_WARMTH == apple_media::NO_WARMTH)];
         }
-        set_background(&parts.warm, look.warm);
+        apple_media::set_background(&parts.warm, look.warm);
         self.place_subtitles(look.overlay.as_ref(), width, height);
         // SAFETY: as above.
         let _: () = unsafe { msg_send![transaction, commit] };
@@ -797,7 +766,7 @@ impl Player {
         let look = Arc::new(Mutex::new(Look {
             zoom: 1.0,
             fit: "contain",
-            warm: warm_now(),
+            warm: apple_media::warm_now(),
             ..Look::default()
         }));
         let display: Option<Retained<AnyObject>> =
@@ -862,7 +831,7 @@ impl Player {
             let _: () = msg_send![&warm, setCompositingFilter: &*multiply];
             let _: () = msg_send![&warm, setHidden: Bool::YES];
         }
-        set_background(&display, 0);
+        apple_media::set_background(&display, 0);
         let view = PlayerView::new(
             mtm,
             ViewParts {
@@ -879,7 +848,7 @@ impl Player {
         unsafe {
             let layer: Option<Retained<AnyObject>> = msg_send![&*view, layer];
             if let Some(layer) = layer {
-                set_background(&layer, 0);
+                apple_media::set_background(&layer, 0);
                 let _: () = msg_send![&layer, setMasksToBounds: Bool::YES];
                 let _: () = msg_send![&layer, addSublayer: &*display];
                 let _: () = msg_send![&layer, addSublayer: &*subtitles];
@@ -930,17 +899,6 @@ impl Player {
     fn relayout(&self) {
         self.view.setNeedsLayout(true);
     }
-}
-
-/// The warm light's colour now (0xRRGGBB): white when it is off.
-fn warm_now() -> u32 {
-    let warmth = crate::warm::warmth();
-    if warmth <= 0.001 {
-        return NO_WARMTH;
-    }
-    let lamp = crate::warm::tint(warmth);
-    let channel = |value: f64| (value.clamp(0.0, 1.0) * 255.0).round() as u32;
-    channel(lamp.r) << 16 | channel(lamp.g) << 8 | channel(lamp.b)
 }
 
 /// The options media_kit sets on macOS for its video layer
@@ -1050,7 +1008,7 @@ impl NativeComponent for Player {
                 }
                 if name == "tune" {
                     // The warm light may have changed with the settings.
-                    self.look.lock().unwrap_or_else(|e| e.into_inner()).warm = warm_now();
+                    self.look.lock().unwrap_or_else(|e| e.into_inner()).warm = apple_media::warm_now();
                     self.relayout();
                 }
                 if let Some(running) = &self.running {

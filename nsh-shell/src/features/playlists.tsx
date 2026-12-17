@@ -82,7 +82,7 @@ const naming = signal<VideoSummary | null>(null);
 
 /** Flips [video] in [list] and says what happened, as the video menu's
  * Favorite, Watch later and playlist choices do. */
-function save(list: Playlist, video: VideoSummary): void {
+export function save(list: Playlist, video: VideoSummary): void {
   const added = !contains(list.id, video.id);
   toggle(list.id, video);
   if (list.id === FAVORITES)

@@ -882,3 +882,45 @@ mod pip {
         });
     }
 }
+
+/// A `CGColorRef`, as messages take it.
+#[repr(transparent)]
+pub(crate) struct ColorRef(*mut c_void);
+
+// SAFETY: a pointer to CoreGraphics' opaque `struct CGColor`.
+unsafe impl Encode for ColorRef {
+    const ENCODING: Encoding = Encoding::Pointer(&Encoding::Struct("CGColor", &[]));
+}
+
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGColorCreateSRGB(red: f64, green: f64, blue: f64, alpha: f64) -> *mut c_void;
+    fn CGColorRelease(color: *mut c_void);
+}
+
+/// White: no warm light.
+/// Sets [layer]'s background to the sRGB colour [rgb] (0xRRGGBB).
+pub(crate) fn set_background(layer: &AnyObject, rgb: u32) {
+    let channel = |shift: u32| f64::from((rgb >> shift) & 0xff) / 255.0;
+    // SAFETY: CoreGraphics makes a colour the layer retains; this reference
+    // is released once it is set.
+    unsafe {
+        let color = CGColorCreateSRGB(channel(16), channel(8), channel(0), 1.0);
+        if color.is_null() {
+            return;
+        }
+        let _: () = msg_send![layer, setBackgroundColor: ColorRef(color)];
+        CGColorRelease(color);
+    }
+}
+
+/// The warm light's colour now (0xRRGGBB): white when it is off.
+pub(crate) fn warm_now() -> u32 {
+    let warmth = crate::warm::warmth();
+    if warmth <= 0.001 {
+        return NO_WARMTH;
+    }
+    let lamp = crate::warm::tint(warmth);
+    let channel = |value: f64| (value.clamp(0.0, 1.0) * 255.0).round() as u32;
+    channel(lamp.r) << 16 | channel(lamp.g) << 8 | channel(lamp.b)
+}

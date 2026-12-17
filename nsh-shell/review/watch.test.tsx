@@ -394,6 +394,20 @@ test('on a phone the video lies across the top, a finger drives it and back leav
   expect(app.shows('id:touch-surface')).toBe(false);
 });
 
+test('on an iPhone the details put the channel row above the title', async () => {
+  const app = await open('../App.tsx', {
+    platform: 'ios',
+    width: 390,
+    height: 844,
+  });
+  await app.waitFor('id:touch-surface');
+  const channel = app.layout('text:YouTube');
+  const title = app.layout('label:Expand');
+  expect(channel).not.toBeNull();
+  expect(title).not.toBeNull();
+  expect(channel!.y + channel!.height).toBeLessThanOrEqual(title!.y);
+});
+
 test("a TV's player fills the screen with one row of large round buttons, choices open as sheets and Back closes it", async () => {
   const app = await open('../App.tsx', {
     platform: 'android',

@@ -22,6 +22,7 @@ import {
   Prompt,
   space,
   Spinner,
+  StackedAction,
   type,
 } from '../ui';
 import {SettingRow} from './settings';
@@ -32,6 +33,8 @@ export function RatingButton(props: {
   rating: 'like' | 'dislike';
   count?: string | null;
   note?: string;
+  /** An icon over its count, as a phone's row of actions has it. */
+  stacked?: boolean;
 }) {
   const label = () => (props.rating === 'like' ? tr('Like') : tr('Dislike'));
   const signedIn = () => account().active;
@@ -52,7 +55,21 @@ export function RatingButton(props: {
       .filter(line => line)
       .join('\n');
   effect(() => void loadRating(props.video.id));
-  return (
+  const press = () =>
+    signedIn()
+      ? void rate(props.video, props.rating)
+      : say(tr('Sign in to YouTube to {0}', label()));
+  return props.stacked ? (
+    <StackedAction
+      icon={props.rating === 'like' ? 'thumbsUp' : 'thumbsDown'}
+      label={props.count ? props.count : label()}
+      tooltip={tip()}
+      selected={selected()}
+      fill
+      disabled={off()}
+      onPress={press}
+    />
+  ) : (
     <Pressable
       look="pill"
       accessibilityLabel={tip()}
@@ -66,11 +83,7 @@ export function RatingButton(props: {
         height: 32,
         opacity: off() ? 0.5 : 1,
       }}
-      onPress={() =>
-        signedIn()
-          ? void rate(props.video, props.rating)
-          : say(tr('Sign in to YouTube to {0}', label()))
-      }
+      onPress={press}
     >
       <Icon
         name={props.rating === 'like' ? 'thumbsUp' : 'thumbsDown'}

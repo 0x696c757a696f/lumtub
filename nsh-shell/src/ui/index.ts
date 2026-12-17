@@ -61,6 +61,7 @@ export {Choice} from './Choice';
 export {Chips} from './Chips';
 export {inkOf, type Ink, Meter, Panel} from './Panel';
 export {Tap} from './Tap';
+export {StackedAction} from './StackedAction';
 export {PageBar} from './PageBar';
 export {Dark} from './Dark';
 export {Arrange} from './Arrange';

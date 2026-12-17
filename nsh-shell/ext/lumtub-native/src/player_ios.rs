@@ -41,6 +41,7 @@ use objc2::{
     msg_send,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_foundation::NSString;
 use objc2_ui_kit::{UIResponder, UIView};
 
 use crate::apple_media::{
@@ -148,6 +149,8 @@ struct Look {
     mirror: bool,
     /// `contain`, `fill` or `cover`.
     fit: &'static str,
+    /// The warm light's colour (0xRRGGBB); white for none.
+    warm: u32,
 }
 
 /// What the video output's callbacks reach while the player lives.
@@ -509,6 +512,8 @@ unsafe extern "C" fn vo_clear(ctx: *mut c_void, remove: bool) {
 struct ViewParts {
     display: Retained<AnyObject>,
     subtitles: Retained<AnyObject>,
+    /// Multiplied into the picture and the subtitles: the warm light.
+    warm: Retained<AnyObject>,
     look: Arc<Mutex<Look>>,
     host: &'static VoHost,
 }
@@ -597,7 +602,13 @@ impl PlayerView {
             if let Some(gravity) = apple_media::constant(gravity) {
                 let _: () = msg_send![display, setVideoGravity: &*gravity];
             }
+            let warm = &parts.warm;
+            let full = CGRect::new(CGPoint::ZERO, CGSize::new(width, height));
+            let _: () = msg_send![warm, setFrame: full];
+            let off = look.warm & apple_media::NO_WARMTH == apple_media::NO_WARMTH;
+            let _: () = msg_send![warm, setHidden: Bool::new(off)];
         }
+        apple_media::set_background(&parts.warm, look.warm);
         self.place_subtitles(look.overlay.as_ref(), width, height);
         // SAFETY: as above.
         let _: () = unsafe { msg_send![transaction, commit] };
@@ -669,15 +680,19 @@ impl Player {
         let look = Arc::new(Mutex::new(Look {
             zoom: 1.0,
             fit: "contain",
+            warm: apple_media::warm_now(),
             ..Look::default()
         }));
         let display: Option<Retained<AnyObject>> =
             apple_media::class(c"AVSampleBufferDisplayLayer")
                 // SAFETY: AVSampleBufferDisplayLayer's documented initializer.
                 .map(|cls| unsafe { msg_send![cls, new] });
-        let subtitles: Option<Retained<AnyObject>> = apple_media::class(c"CALayer")
+        let layer = || -> Option<Retained<AnyObject>> {
+            let cls = apple_media::class(c"CALayer")?;
             // SAFETY: CALayer's documented initializer.
-            .map(|cls| unsafe { msg_send![cls, new] });
+            Some(unsafe { msg_send![cls, new] })
+        };
+        let (subtitles, warm) = (layer(), layer());
         let clock = Clock::new().map(Arc::new);
         // The struct mpv takes as `wid` and its context, for good.
         let sink: &'static Sink = Box::leak(Box::new(Sink {
@@ -692,7 +707,9 @@ impl Player {
             max_height: screen_short_side(),
             canvas_aspect: AtomicU64::new(0),
         }));
-        let (Some(display), Some(subtitles), Some(clock)) = (display, subtitles, clock) else {
+        let (Some(display), Some(subtitles), Some(warm), Some(clock)) =
+            (display, subtitles, warm, clock)
+        else {
             crate::app_warn!("player: no layer for the picture");
             let view = PlayerView::new(
                 mtm,
@@ -701,6 +718,8 @@ impl Player {
                     display: unsafe { msg_send![NSObject::class(), new] },
                     // SAFETY: as above.
                     subtitles: unsafe { msg_send![NSObject::class(), new] },
+                    // SAFETY: as above.
+                    warm: unsafe { msg_send![NSObject::class(), new] },
                     look: Arc::clone(&look),
                     host,
                 },
@@ -719,16 +738,21 @@ impl Player {
             };
         };
         // SAFETY: the layers' documented setters; the timebase is the
-        // clock's, which the layer retains.
+        // clock's, which the layer retains. Multiply: black stays black and
+        // white takes the warm light's colour (PlayerSurface's `warm`).
         unsafe {
             let _: () = msg_send![&display, setControlTimebase: Timebase(clock.timebase())];
             let _: () = msg_send![&subtitles, setHidden: Bool::YES];
+            let multiply = NSString::from_str("multiplyBlendMode");
+            let _: () = msg_send![&warm, setCompositingFilter: &*multiply];
+            let _: () = msg_send![&warm, setHidden: Bool::YES];
         }
         let view = PlayerView::new(
             mtm,
             ViewParts {
                 display: display.clone(),
                 subtitles: subtitles.clone(),
+                warm: warm.clone(),
                 look: Arc::clone(&look),
                 host,
             },
@@ -744,6 +768,7 @@ impl Player {
             let layer: Retained<AnyObject> = msg_send![&*view, layer];
             let _: () = msg_send![&layer, addSublayer: &*display];
             let _: () = msg_send![&layer, addSublayer: &*subtitles];
+            let _: () = msg_send![&layer, addSublayer: &*warm];
         }
         *sink.parts.lock().unwrap_or_else(|e| e.into_inner()) = Some(SinkParts {
             layer: DisplayLayer(display.clone()),
@@ -982,6 +1007,12 @@ impl NativeComponent for Player {
                 if name == "audioOnly" {
                     let on = args.get("on").and_then(JsonValue::as_bool) == Some(true);
                     self.away.audio_only.store(on, Ordering::SeqCst);
+                }
+                if name == "tune" {
+                    // The warm light may have changed with the settings.
+                    self.look.lock().unwrap_or_else(|e| e.into_inner()).warm =
+                        apple_media::warm_now();
+                    self.view.setNeedsLayout();
                 }
                 if let Some(running) = &self.running {
                     running.command(name, args);

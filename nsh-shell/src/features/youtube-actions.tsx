@@ -104,6 +104,14 @@ const choosing = signal<VideoSummary | null>(null);
 const naming = signal<VideoSummary | null>(null);
 const lists = signal<RemotePlaylist[] | undefined>(undefined);
 
+/** Opens the list of the account's YouTube playlists for [video]
+ * ([SaveToYouTubeDialogs] shows it). */
+export function openSaveToYouTube(video: VideoSummary): void {
+  choosing.set(video);
+  lists.set(undefined);
+  void remotePlaylists().then(found => lists.set(found));
+}
+
 /** The button that opens the list of the account's YouTube playlists for [video]. */
 export function SaveToYouTube(props: {video: VideoSummary}) {
   return (
@@ -112,11 +120,7 @@ export function SaveToYouTube(props: {video: VideoSummary}) {
       icon="filmReel"
       iconOnly
       variant="ghost"
-      onPress={() => {
-        choosing.set(props.video);
-        lists.set(undefined);
-        void remotePlaylists().then(found => lists.set(found));
-      }}
+      onPress={() => openSaveToYouTube(props.video)}
     />
   );
 }

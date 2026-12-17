@@ -45,6 +45,9 @@ pub struct VideoSummary {
     pub views: Option<f64>,
     /// Live now.
     pub live: bool,
+    /// Seconds since 1970 a live stream or premiere that has not started is
+    /// scheduled to; none otherwise.
+    pub starts: Option<f64>,
     /// Only the channel's members can watch it.
     pub members: bool,
     /// The length as a clock ("4:05"); empty for a live stream or when not
@@ -324,6 +327,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
             let followers = entry.get("channel_follower_count").and_then(Value::as_f64);
             return Some(VideoSummary {
                 members: false,
+                starts: None,
                 id: id.to_owned(),
                 kind: "channel".to_owned(),
                 title: text("title"),
@@ -342,6 +346,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         Some("YoutubeTab") if is_playlist_id(id) => {
             return Some(VideoSummary {
                 members: false,
+                starts: None,
                 id: id.to_owned(),
                 kind: "playlist".to_owned(),
                 title: text("title"),
@@ -372,6 +377,9 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         .filter(|_| !live);
     Some(VideoSummary {
         members: entry.get("availability").and_then(Value::as_str) == Some("subscriber_only"),
+        starts: (entry.get("live_status").and_then(Value::as_str) == Some("is_upcoming"))
+            .then(|| entry.get("release_timestamp").and_then(Value::as_f64))
+            .flatten(),
         id: id.to_owned(),
         kind: "video".to_owned(),
         title: text("title"),

@@ -174,6 +174,7 @@ fn summary(id: String, kind: &str, said: Option<&Value>) -> VideoSummary {
         views: None,
         live: false,
         members: false,
+        starts: None,
         length: String::new(),
         count: String::new(),
         thumbnail,

@@ -4,7 +4,10 @@ import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {Pressable} from './Pressable';
 import {space, type} from './tokens';
-import {MENU_POPUP} from './VideoMenu';
+
+/** The sheet at the bottom of the screen the menu is in. */
+const SHEET =
+  'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]';
 
 /** An icon over a short label, as a phone's row of actions has them
  * (lib/ui/pages/watch_page.dart `_StackedAction`). With [fill] the icon
@@ -48,10 +51,9 @@ export function StackedAction(props: {
   return props.children ? (
     <Menu
       accessibilityLabel={props.label}
-      placement="top"
-      align="end"
-      offset={6}
-      popupClass={MENU_POPUP}
+      presentation="sheet"
+      popupClass={SHEET}
+      backdropClass="bg-scrim/40"
       trigger={face}
     >
       {props.children}

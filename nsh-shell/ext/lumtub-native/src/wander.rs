@@ -130,6 +130,7 @@ pub(crate) fn summary(entry: &Value) -> VideoSummary {
     };
     VideoSummary {
         members: false,
+        starts: None,
         id: text("video_id"),
         kind: "video".to_owned(),
         title: text("title"),

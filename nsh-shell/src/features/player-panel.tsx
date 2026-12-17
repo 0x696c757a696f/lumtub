@@ -111,7 +111,7 @@ export interface PanelActions {
   close: () => void;
 }
 
-const playOrderNames = (): Record<PlayOrder, string> => ({
+export const playOrderNames = (): Record<PlayOrder, string> => ({
   pause: tr('Pause when finished'),
   singleCycle: tr('Loop one'),
   autoPlayRelated: tr('Autoplay next'),

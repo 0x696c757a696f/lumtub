@@ -11,15 +11,20 @@ import {
   View,
 } from 'nsh';
 import {
+  type ChannelSummary,
   Church,
   Extras,
   type Playable,
   type VideoSummary,
   type WatchDetails,
 } from 'lumtub-native';
+import {Menu} from 'nsh/base';
 import {language, tr, trMessage} from '../app/l10n';
 import {
   expandDescription,
+  PLAY_ORDERS,
+  playOrder,
+  usePlayOrder,
   showComments,
   showDislikes,
   showRelated,
@@ -38,11 +43,16 @@ import {
   VideoRow,
 } from '../ui';
 import {account} from '../app/account';
+import {playingAt, timestampLink} from '../app/nav';
+import {block, isBlocked, unblock} from '../app/filters';
+import {playOrderNames} from './player-panel';
+import {MENU_POPUP} from '../ui/VideoMenu';
 import {save, SaveItems} from './playlists';
 import {contains, FAVORITES, playlist, WATCH_LATER} from '../app/playlists';
 import {watchesLikePhone} from '../app/form';
 import {say} from '../app/say';
 import {
+  openSaveToYouTube,
   RatingButton,
   SaveToYouTube,
   SaveToYouTubeDialogs,
@@ -78,6 +88,66 @@ function day(seconds: number): string {
     date.getUTCFullYear(),
     date.getUTCMonth() + 1,
     date.getUTCDate(),
+  );
+}
+
+/** [seconds] since 1970 as a local day and time (`formatScheduledStart`). */
+function startOf(seconds: number): string {
+  const date = new Date(seconds * 1000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${tr('{1}/{2}/{0}', date.getFullYear(), date.getMonth() + 1, date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** The menu beside Follow (`ChannelMenuButton`): block the channel, or join
+ * it as a member on YouTube. */
+function ChannelMenu(props: {channel: ChannelSummary}) {
+  const blocked = () => isBlocked(props.channel.id);
+  return (
+    <Menu
+      accessibilityLabel={tr('More')}
+      placement="bottom"
+      align="end"
+      offset={6}
+      popupClass={MENU_POPUP}
+      trigger={
+        <View
+          class="hover:bg-accent rounded-full"
+          style={{
+            width: 32,
+            height: 32,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="dotsThreeVertical" size={18} />
+        </View>
+      }
+    >
+      <MenuItem
+        onSelect={() =>
+          blocked()
+            ? unblock(props.channel.id)
+            : block(props.channel.id, props.channel.name)
+        }
+      >
+        <Icon name={blocked() ? 'user' : 'prohibit'} size={16} />
+        <Text style={{fontSize: type.body}}>
+          {blocked() ? tr('Unblock this channel') : tr('Block this channel')}
+        </Text>
+      </MenuItem>
+      <MenuItem
+        onSelect={() =>
+          void openUrl(
+            `https://www.youtube.com/channel/${props.channel.id}/join`,
+          )
+        }
+      >
+        <Icon name="medal" size={16} />
+        <Text style={{fontSize: type.body}}>
+          {tr('Join as a member on YouTube in your browser')}
+        </Text>
+      </MenuItem>
+    </Menu>
   );
 }
 
@@ -159,6 +229,7 @@ function ChannelRow(props: {channel: string; details?: WatchDetails}) {
             </View>
           </Pressable>
           <FollowButton channel={channel()} />
+          <ChannelMenu channel={channel()} />
         </View>
       )}
     </If>
@@ -381,6 +452,9 @@ function PhoneDetails(props: DetailsProps) {
   const meta = () => {
     const views = props.details?.views;
     return [
+      props.video?.starts != null
+        ? tr('Starts {0}', startOf(props.video.starts))
+        : '',
       props.video?.live && props.video.count
         ? tr('{0} watching', props.video.count)
         : views && views !== '0'
@@ -491,22 +565,54 @@ function PhoneDetails(props: DetailsProps) {
                     </Text>
                   </MenuItem>
                 </If>
-                <MenuItem
-                  onSelect={() =>
-                    void Clipboard.writeText(watchUrl(video().id)).then(() =>
-                      say(tr('Link copied')),
-                    )
-                  }
-                >
+                <If when={account().active}>
+                  <MenuItem onSelect={() => openSaveToYouTube(video())}>
+                    <Icon name="filmReel" size={16} />
+                    <Text style={{fontSize: type.body}}>
+                      {tr('Save to YouTube playlist')}
+                    </Text>
+                  </MenuItem>
+                </If>
+                <MenuItem onSelect={() => copy(watchUrl(video().id))}>
                   <Icon name="link" size={16} />
                   <Text style={{fontSize: type.body}}>{tr('Copy link')}</Text>
                 </MenuItem>
+                <If when={!video().live && playingAt() >= 1}>
+                  <MenuItem
+                    onSelect={() =>
+                      copy(
+                        timestampLink(video().id, playingAt(), false) ??
+                          watchUrl(video().id),
+                      )
+                    }
+                  >
+                    <Icon name="timer" size={16} />
+                    <Text style={{fontSize: type.body}}>
+                      {tr('Copy link at current time')}
+                    </Text>
+                  </MenuItem>
+                </If>
                 <MenuItem onSelect={() => void openUrl(watchUrl(video().id))}>
                   <Icon name="arrowSquareOut" size={16} />
                   <Text style={{fontSize: type.body}}>
                     {tr('Open in browser')}
                   </Text>
                 </MenuItem>
+                <MenuSeparator />
+                <Each of={PLAY_ORDERS}>
+                  {order => (
+                    <MenuItem onSelect={() => usePlayOrder(order())}>
+                      <View style={{width: 16}}>
+                        <If when={order() === playOrder()}>
+                          <Icon name="check" size={16} />
+                        </If>
+                      </View>
+                      <Text style={{fontSize: type.body}}>
+                        {playOrderNames()[order()]}
+                      </Text>
+                    </MenuItem>
+                  )}
+                </Each>
               </StackedAction>
             </View>
           </Scroll>
@@ -525,6 +631,11 @@ function PhoneDetails(props: DetailsProps) {
       </If>
     </View>
   );
+}
+
+/** Copies [text], saying so. */
+function copy(text: string): void {
+  void Clipboard.writeText(text).then(() => say(tr('Link copied')));
 }
 
 /** Flips [video] in the list [id], saying what happened. */

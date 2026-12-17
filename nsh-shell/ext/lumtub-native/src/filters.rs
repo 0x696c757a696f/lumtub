@@ -187,6 +187,7 @@ mod tests {
     fn video(title: &str, channel: &str, channel_id: &str, seconds: Option<f64>) -> VideoSummary {
         VideoSummary {
             members: false,
+            starts: None,
             id: "dQw4w9WgXcQ".into(),
             kind: "video".into(),
             title: title.into(),
@@ -257,6 +258,7 @@ mod tests {
         assert!(allowed(&rules, &video("Unknown length", "c", "UC1", None)));
         let members = VideoSummary {
             members: true,
+            starts: None,
             ..video("Talk", "c", "UC1", Some(900.0))
         };
         assert!(allowed(&rules, &members));

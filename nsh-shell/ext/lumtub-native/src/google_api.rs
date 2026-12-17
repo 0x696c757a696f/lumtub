@@ -170,6 +170,7 @@ pub(crate) fn read_playlist_item(item: &Value) -> Option<VideoSummary> {
     let owner = snippet.get("videoOwnerChannelId")?.as_str()?;
     Some(VideoSummary {
         members: false,
+        starts: None,
         id: id.to_owned(),
         kind: "video".to_owned(),
         title: text(snippet, "title"),

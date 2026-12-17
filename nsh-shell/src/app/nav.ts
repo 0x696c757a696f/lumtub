@@ -13,6 +13,18 @@ export const playing = signal<WatchTarget | undefined>(undefined);
 /** Where the playing video is, in seconds. */
 export const playingAt = signal(0);
 
+/** A youtu.be link that starts at [seconds] (lib/timestamp_link.dart);
+ * none for a live stream or at the very start. */
+export function timestampLink(
+  id: string,
+  seconds: number,
+  live: boolean,
+): string | undefined {
+  const whole = Math.floor(seconds);
+  if (live || whole <= 0 || !/^[A-Za-z0-9_-]{11}$/.test(id)) return undefined;
+  return `https://youtu.be/${id}?t=${whole}`;
+}
+
 /** The rail's pages, in the Flutter app's order. */
 export type Section =
   | 'home'

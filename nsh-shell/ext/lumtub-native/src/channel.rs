@@ -268,6 +268,7 @@ fn post(post: posts::Post) -> PostSummary {
             let seconds = v.duration.map(f64::from);
             VideoSummary {
                 members: false,
+                starts: None,
                 thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", v.id),
                 id: v.id,
                 kind: "video".to_owned(),
@@ -406,6 +407,7 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
             let views = video.views.map(|v| v as f64);
             let summary = VideoSummary {
                 members: false,
+                starts: None,
                 id: video.id.clone(),
                 kind: "video".to_owned(),
                 title: cut(&video.title),

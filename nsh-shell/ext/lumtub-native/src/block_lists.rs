@@ -374,6 +374,7 @@ mod tests {
     fn video(channel: &str, id: &str) -> VideoSummary {
         VideoSummary {
             members: false,
+            starts: None,
             id: "dQw4w9WgXcQ".into(),
             kind: "video".into(),
             title: String::new(),

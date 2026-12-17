@@ -76,6 +76,17 @@ impl LocalFiles {
         !root.is_empty() && crate::downloads::reveal(None, &root)
     }
 
+    /// The cache folder: thumbnails, temporary files, yt-dlp's and mpv's.
+    pub fn cache_root() -> String {
+        cache_root().map_or_else(String::new, |p| p.display().to_string())
+    }
+
+    /// Shows the cache folder in the file manager.
+    pub fn reveal_cache() -> bool {
+        let root = Self::cache_root();
+        !root.is_empty() && crate::downloads::reveal(None, &root)
+    }
+
     /// Writes [text], a settings backup, into the download folder as
     /// `Lumtub_backup_YYYYMMDD.json`; its path.
     pub async fn save_backup(text: String) -> Result<String, String> {

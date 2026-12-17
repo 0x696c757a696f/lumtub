@@ -4,7 +4,12 @@ import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
-import {learningMode, pauseEachLine, useSwitch} from '../app/preferences';
+import {
+  blurSecondary,
+  learningMode,
+  pauseEachLine,
+  useSwitch,
+} from '../app/preferences';
 import {say} from '../app/say';
 import {
   AlertDialog,
@@ -810,6 +815,19 @@ export function learningEntries(): Entry[] {
         />
       ),
       '逐句暂停 line pause',
+    ),
+    entry(
+      tr('Blur the translation'),
+      () => (
+        <SwitchRow
+          icon="eyeSlash"
+          title={tr('Blur the translation')}
+          subtitle={tr('Hover over the second subtitle or tap it to see it.')}
+          checked={blurSecondary()}
+          onChange={on => useSwitch(blurSecondary, on)}
+        />
+      ),
+      '模糊译文 blur translation',
     ),
     entry(
       tr('Data sources and licenses'),

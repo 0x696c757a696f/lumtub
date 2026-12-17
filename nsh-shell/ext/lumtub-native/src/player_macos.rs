@@ -267,7 +267,6 @@ const PROPAGATE: u32 = 1;
 const LAYER_FAILED: isize = 2;
 /// `kIOPMAssertionLevelOn`.
 const ASSERTION_ON: u32 = 255;
-const apple_media::NO_WARMTH: u32 = 0x00ff_ffff;
 
 /// Names the colours of a picture whose decoder named none
 /// (VideoSink.swift `tagColours`): BT.709 from 1280 wide or more than 576
@@ -1008,7 +1007,8 @@ impl NativeComponent for Player {
                 }
                 if name == "tune" {
                     // The warm light may have changed with the settings.
-                    self.look.lock().unwrap_or_else(|e| e.into_inner()).warm = apple_media::warm_now();
+                    self.look.lock().unwrap_or_else(|e| e.into_inner()).warm =
+                        apple_media::warm_now();
                     self.relayout();
                 }
                 if let Some(running) = &self.running {

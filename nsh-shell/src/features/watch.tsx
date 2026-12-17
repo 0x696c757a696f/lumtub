@@ -99,6 +99,7 @@ import {
   pauseEachLine,
   useDanmaku,
   incognito,
+  matchFrameRate,
 } from '../app/preferences';
 import {type ChatFeed, followChat} from '../app/chat';
 import {flyBullets} from '../app/danmaku';
@@ -208,7 +209,7 @@ const Player = nativeComponent<
     subText: {text: string};
     loop: {a: number | null; b: number | null};
     stats: PlayerFigures;
-    aspect: {aspect: number};
+    aspect: {aspect: number; fps: number};
     secondText: {text: string};
     lineSound: {start: number; ok: boolean};
     button: {button: string};
@@ -653,6 +654,8 @@ function Playing(props: {
   const overBar = signal(false);
   /** The picture's width over its height, once mpv knows it. */
   const aspect = signal(Number.NaN);
+  /** The video's frames a second, 0 while unknown. */
+  const fps = signal(0);
   // Settings' subtitle style reaches the playing video at once.
   effect(() => {
     subtitleLook();
@@ -1082,6 +1085,14 @@ function Playing(props: {
     untracked(() => player?.command('pip', {auto, aspect: ratio}));
   });
 
+  // Android: the screen switches to a refresh rate the video's frame rate
+  // divides while it plays (Flutter's `_fitFrameRate`).
+  effect(() => {
+    if (!ANDROID) return;
+    const want = matchFrameRate() && playing() ? fps() : 0;
+    untracked(() => player?.command('frameRate', {fps: want}));
+  });
+
   /** [action], unless Settings turned the keyboard controls off. */
   const key = (action: () => void) => () => {
     if (keyboardControls()) action();
@@ -1464,7 +1475,10 @@ function Playing(props: {
             if (!on || !main || !second)
               node.command('subtitlesShown', {on, main, second});
           }}
-          onAspect={e => aspect.set(e.aspect)}
+          onAspect={e => {
+            aspect.set(e.aspect);
+            fps.set(e.fps);
+          }}
           onPip={e => {
             if (e.on) playerLayout.set('pip');
             else if (playerLayout() === 'pip') playerLayout.set('normal');

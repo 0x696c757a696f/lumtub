@@ -899,6 +899,7 @@ unsafe extern "C" {
 }
 
 /// White: no warm light.
+pub(crate) const NO_WARMTH: u32 = 0x00ff_ffff;
 /// Sets [layer]'s background to the sRGB colour [rgb] (0xRRGGBB).
 pub(crate) fn set_background(layer: &AnyObject, rgb: u32) {
     let channel = |shift: u32| f64::from((rgb >> shift) & 0xff) / 255.0;

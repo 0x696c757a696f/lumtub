@@ -28,7 +28,8 @@
     "permissions": [
       "FOREGROUND_SERVICE",
       "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-      "POST_NOTIFICATIONS"
+      "POST_NOTIFICATIONS",
+      "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
     ],
     "application": [
       "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />"

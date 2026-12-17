@@ -82,7 +82,7 @@ public final class Pip {
     }
 
     /** The activity {@code context} is, or wraps. */
-    private static Activity activityOf(Context context) {
+    static Activity activityOf(Context context) {
         while (context != null) {
             if (context instanceof Activity) return (Activity) context;
             if (!(context instanceof ContextWrapper)) return null;

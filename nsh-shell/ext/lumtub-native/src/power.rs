@@ -4,6 +4,8 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use nsh_core::prelude::*;
+
 /// How long an answer stands before the system is asked again.
 const FRESH: Duration = Duration::from_secs(30);
 
@@ -27,6 +29,106 @@ pub(crate) fn saving() -> bool {
 pub(crate) fn has_battery() -> bool {
     static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *HAS.get_or_init(|| read().0)
+}
+
+/// The device's power settings.
+#[module]
+pub struct Power;
+
+#[module]
+impl Power {
+    /// Android: opens the system's list of apps with battery limits, where
+    /// Lumtub can be let run without them so background playback is not cut
+    /// off. False where there is no such list.
+    pub fn ask_unrestricted() -> bool {
+        ask_unrestricted()
+    }
+}
+
+#[cfg(target_os = "android")]
+fn ask_unrestricted() -> bool {
+    use nsh_android::jni::JNIEnv;
+    use nsh_android::jni::objects::{JObject, JValue};
+    // Intent.FLAG_ACTIVITY_NEW_TASK: the Context is not an activity.
+    const NEW_TASK: i32 = 0x1000_0000;
+    /// Starts [action] (with the app's package as data when [ask]).
+    fn open(
+        env: &mut JNIEnv<'_>,
+        context: &JObject<'_>,
+        action: &str,
+        ask: bool,
+    ) -> nsh_android::jni::errors::Result<()> {
+        let action = env.new_string(action)?;
+        let intent = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;)V",
+            &[JValue::Object(&action)],
+        )?;
+        if ask {
+            let name = env
+                .call_method(context, "getPackageName", "()Ljava/lang/String;", &[])?
+                .l()?;
+            let name: String = env.get_string(&name.into())?.into();
+            let uri = env.new_string(format!("package:{name}"))?;
+            let uri = env
+                .call_static_method(
+                    "android/net/Uri",
+                    "parse",
+                    "(Ljava/lang/String;)Landroid/net/Uri;",
+                    &[JValue::Object(&uri)],
+                )?
+                .l()?;
+            env.call_method(
+                &intent,
+                "setData",
+                "(Landroid/net/Uri;)Landroid/content/Intent;",
+                &[JValue::Object(&uri)],
+            )?;
+        }
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(NEW_TASK)],
+        )?;
+        env.call_method(
+            context,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&intent)],
+        )?;
+        Ok(())
+    }
+    // Asked for this app first, then the list (`askBatteryUnrestricted`).
+    let ways = [
+        (
+            "android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+            true,
+        ),
+        (
+            "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS",
+            false,
+        ),
+    ];
+    nsh_android::with_env(|env| {
+        let context = crate::android_java::app_context()
+            .ok_or(nsh_android::jni::errors::Error::NullPtr("context"))?;
+        for (action, ask) in ways {
+            if open(env, &context, action, ask).is_ok() {
+                return Ok(());
+            }
+            // Not on this phone: the next way.
+            let _ = env.exception_clear();
+        }
+        Err(nsh_android::jni::errors::Error::NullPtr("battery settings"))
+    })
+    .inspect_err(|err| crate::app_warn!("battery settings could not be opened: {err}"))
+    .is_ok()
+}
+
+#[cfg(not(target_os = "android"))]
+fn ask_unrestricted() -> bool {
+    false
 }
 
 /// A system battery's (not a mouse's) supply `type`, `status` and `scope`

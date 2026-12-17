@@ -37,6 +37,7 @@ import {
   Network,
   type NetworkCheck,
   Playback,
+  Power,
   type RelayList,
   type WindowsVideo,
   Relays,
@@ -245,6 +246,8 @@ import {
   pauseOnMinimize,
   audioOnlyInBackground,
   pipOnLeave,
+  matchFrameRate,
+  mixWithOthers,
   rememberChannelPlayback,
   watchLaterAutoRemove,
   miniPlayer,
@@ -350,6 +353,7 @@ import {decoding, inspect} from '../app/decoding';
 import {navigate, playing} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
 import {PHONE_BELOW, touchFirst} from '../app/form';
+import {tv} from '../app/tv';
 import {say} from '../app/say';
 import {forgetChannels} from '../app/channel-playback';
 import {forgetBrandings} from '../app/dearrow';
@@ -2858,6 +2862,20 @@ function entries(id: string): Entry[] {
               },
             ]),
         {
+          title: tr('Show related videos on the video page'),
+          row: () => (
+            <SwitchRow
+              icon="filmReel"
+              title={tr('Show related videos on the video page')}
+              subtitle={tr(
+                'Found by title search; when off, autoplay plays only the queue',
+              )}
+              checked={showRelated()}
+              onChange={on => useSwitch(showRelated, on)}
+            />
+          ),
+        },
+        {
           title: tr('Expand video description by default'),
           row: () => (
             <SwitchRow
@@ -2966,6 +2984,25 @@ function entries(id: string): Entry[] {
             />
           ),
         },
+        ...(platform.os === 'ios'
+          ? [
+              {
+                title: tr('Mix with other apps'),
+                words: tr('mix audio other apps music'),
+                row: () => (
+                  <SwitchRow
+                    icon="equalizer"
+                    title={tr('Mix with other apps')}
+                    subtitle={tr(
+                      "Other apps' sound keeps playing with the video. iOS then leaves Lumtub off the Lock Screen and the Dynamic Island",
+                    )}
+                    checked={mixWithOthers()}
+                    onChange={on => useTuning({mixWithOthers: on})}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           title: tr('Default audio quality'),
           words: tr('audio bitrate data saver'),
@@ -4188,6 +4225,18 @@ function entries(id: string): Entry[] {
           row: () => <ComponentsRow />,
         },
         {
+          title: tr('Cache location'),
+          words: tr('Cache folder'),
+          row: () => (
+            <SettingRow
+              icon="folder"
+              title={tr('Cache location')}
+              subtitle={LocalFiles.cacheRoot()}
+              onPress={() => void LocalFiles.revealCache()}
+            />
+          ),
+        },
+        {
           title: tr('Clear cache'),
           words: tr('Cache usage'),
           row: () => <ClearCacheRow />,
@@ -4663,6 +4712,43 @@ function entries(id: string): Entry[] {
           words: tr('GPU current decoding mode VP9 AV1 video extensions'),
           row: () => <DecodingStatus />,
         },
+        ...(platform.os === 'android'
+          ? [
+              {
+                title: tr('Match the frame rate'),
+                words: tr('refresh rate fps TV'),
+                row: () => (
+                  <SwitchRow
+                    icon="monitorPlay"
+                    title={tr('Match the frame rate')}
+                    subtitle={tr(
+                      'While a video plays, the screen switches to a refresh rate that fits it, so motion is even; TVs may go dark for a moment',
+                    )}
+                    checked={matchFrameRate()}
+                    onChange={on => useSwitch(matchFrameRate, on)}
+                  />
+                ),
+              },
+              ...(tv()
+                ? []
+                : [
+                    {
+                      title: tr('Keep playing in the background'),
+                      words: 'battery',
+                      row: () => (
+                        <SettingRow
+                          icon="lightning"
+                          title={tr('Keep playing in the background')}
+                          subtitle={tr(
+                            'Some phones close apps playing in the background to save battery. Let Lumtub run without battery limits so playback is not cut off.',
+                          )}
+                          onPress={() => void Power.askUnrestricted()}
+                        />
+                      ),
+                    },
+                  ]),
+            ]
+          : []),
         {
           title: tr('Playback test'),
           words: tr('benchmark performance CPU hardware decoding diagnostics'),

@@ -331,6 +331,25 @@ pub(crate) fn enter_pip(env: &mut JNIEnv<'_>, view: &JObject<'_>, aspect: f64) -
     clear(env, done).unwrap_or(false)
 }
 
+/// Fits the screen to a video of [fps] frames a second (0: its own mode
+/// again), from the activity [view] is in (`fitFrameRate`). UI thread.
+pub(crate) fn fit_frame_rate(env: &mut JNIEnv<'_>, view: &JObject<'_>, fps: f64) {
+    if !is_view(env, view) {
+        return;
+    }
+    let done = (|| {
+        let rate = class(env, "io.github.lumtub.nsh.FrameRate")?;
+        env.call_static_method(
+            &rate,
+            "fit",
+            "(Landroid/view/View;D)V",
+            &[JValue::Object(view), JValue::Double(fps)],
+        )?;
+        Ok::<_, nsh_android::jni::errors::Error>(())
+    })();
+    clear(env, done);
+}
+
 /// Whether [object] is a view: the player's stands in with the Context
 /// when no surface could be made.
 fn is_view(env: &mut JNIEnv<'_>, object: &JObject<'_>) -> bool {

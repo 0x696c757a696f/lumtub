@@ -1045,7 +1045,8 @@ fn events(
                     }
                     ASPECT => {
                         if let Some(aspect) = number.filter(|a| *a > 0.0) {
-                            emit("aspect", json!({"aspect": aspect}));
+                            let fps = mpv.double("container-fps").unwrap_or(0.0);
+                            emit("aspect", json!({"aspect": aspect, "fps": fps}));
                         }
                         continue;
                     }

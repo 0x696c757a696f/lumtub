@@ -253,6 +253,7 @@ pub use crate::packs::{PackInfo, PackList, Packs};
 pub use crate::phone::Phone;
 pub use crate::playback::Playback;
 pub use crate::playback_test::PlaybackSample;
+pub use crate::power::Power;
 pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::reminder::Reminder;
 pub use crate::screenshots::Screenshots;
@@ -303,6 +304,7 @@ fn native(registry: &mut Registry) {
         .module::<BlockLists>()
         .module::<AiFilter>()
         .module::<LocalFiles>()
+        .module::<Power>()
         .module::<Components>()
         .module::<Packs>()
         .module::<Updater>()

@@ -649,6 +649,11 @@ export const audioOnlyInBackground = signal(false);
  * keeps it in the system's picture in picture; otherwise its sound plays
  * on in the background. */
 export const pipOnLeave = signal(false);
+/** Android: the screen switches to a refresh rate that fits the video. */
+export const matchFrameRate = signal(true);
+/** iOS: other apps' sound plays on with the video, and Lumtub stays off the
+ * Lock Screen. */
+export const mixWithOthers = signal(false);
 /** Each channel plays at the speed and volume last chosen on it. */
 export const rememberChannelPlayback = signal(false);
 /** Opening Subscriptions reads the feed again once the interval passed. */
@@ -869,6 +874,8 @@ interface Kept {
   pauseOnMinimize?: boolean;
   audioOnlyInBackground?: boolean;
   pipOnLeave?: boolean;
+  matchFrameRate?: boolean;
+  mixWithOthers?: boolean;
   rememberChannelPlayback?: boolean;
   watchLaterAutoRemove?: boolean;
   deArrowTitles?: boolean;
@@ -1025,6 +1032,8 @@ function keptNow(): Kept {
     pauseOnMinimize: pauseOnMinimize(),
     audioOnlyInBackground: audioOnlyInBackground(),
     pipOnLeave: pipOnLeave(),
+    matchFrameRate: matchFrameRate(),
+    mixWithOthers: mixWithOthers(),
     rememberChannelPlayback: rememberChannelPlayback(),
     watchLaterAutoRemove: watchLaterAutoRemove(),
     deArrowTitles: deArrowTitles(),
@@ -1339,6 +1348,10 @@ function applyKept(kept: Kept): void {
   if (typeof kept.audioOnlyInBackground === 'boolean')
     audioOnlyInBackground.set(kept.audioOnlyInBackground);
   if (typeof kept.pipOnLeave === 'boolean') pipOnLeave.set(kept.pipOnLeave);
+  if (typeof kept.matchFrameRate === 'boolean')
+    matchFrameRate.set(kept.matchFrameRate);
+  if (typeof kept.mixWithOthers === 'boolean')
+    mixWithOthers.set(kept.mixWithOthers);
   if (typeof kept.rememberChannelPlayback === 'boolean')
     rememberChannelPlayback.set(kept.rememberChannelPlayback);
   if (typeof kept.watchLaterAutoRemove === 'boolean')
@@ -1572,6 +1585,7 @@ const PLAYER_KEYS: (keyof Kept)[] = [
   'caRestrictCustom',
   'postQuantum',
   'skipSilence',
+  'mixWithOthers',
   'volumeBalance',
   'directRendering',
   'autosync',
@@ -1613,17 +1627,19 @@ function applyTuning(): void {
       customAudioFilter(),
       autosync(),
       directRendering(),
+      mixWithOthers(),
     ),
   );
 }
 
-/** Uses the custom mpv.conf lines, audio filter, autosync and direct
- * rendering from the next video on. */
+/** Uses the custom mpv.conf lines, audio filter, autosync, direct
+ * rendering and mixing with other apps from the next video on. */
 export function useTuning(change: {
   mpvConf?: string;
   customAudioFilter?: string;
   autosync?: number;
   directRendering?: DirectRendering;
+  mixWithOthers?: boolean;
 }): void {
   if (
     change.customAudioFilter !== undefined &&
@@ -1640,6 +1656,8 @@ export function useTuning(change: {
     autosync.set(change.autosync);
   if (change.directRendering !== undefined)
     directRendering.set(change.directRendering);
+  if (change.mixWithOthers !== undefined)
+    mixWithOthers.set(change.mixWithOthers);
   applyTuning();
   save();
 }

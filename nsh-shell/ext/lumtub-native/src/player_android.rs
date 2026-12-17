@@ -277,6 +277,10 @@ impl NativeComponent for Player {
                     android_media::aspect_of(args),
                 );
             }
+            "frameRate" => {
+                let fps = args.get("fps").and_then(JsonValue::as_f64).unwrap_or(0.0);
+                android_media::fit_frame_rate(env, self.view.as_obj(), fps);
+            }
             "enterPip" => {
                 if !android_media::enter_pip(
                     env,
@@ -297,6 +301,7 @@ impl NativeComponent for Player {
     fn destroy(&mut self, env: &mut JNIEnv<'_>) {
         // Going home with no video plays on without picture in picture.
         android_media::set_pip(env, self.view.as_obj(), false, 0.0);
+        android_media::fit_frame_rate(env, self.view.as_obj(), 0.0);
         if let Some(callback) = &self.callback {
             let removed = env
                 .call_method(

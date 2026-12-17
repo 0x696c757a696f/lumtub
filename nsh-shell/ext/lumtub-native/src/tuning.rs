@@ -231,6 +231,8 @@ pub(crate) struct Tuning {
     audio_filter: String,
     autosync: u32,
     direct: &'static str,
+    /// iOS: other apps' sound plays on with the video.
+    mix_with_others: bool,
     custom: Vec<(String, String)>,
 }
 
@@ -242,6 +244,7 @@ impl Default for Tuning {
             audio_filter: String::new(),
             autosync: 0,
             direct: DIRECT[0],
+            mix_with_others: false,
             custom: Vec::new(),
         }
     }
@@ -296,6 +299,12 @@ impl Tuning {
         }
         out.push(("autosync".into(), self.autosync.to_string()));
         out.push(("vd-lavc-dr".into(), self.direct.into()));
+        // mpv's iOS audio output mixes with other apps unless exclusive,
+        // and iOS lists only apps that do not mix in Now Playing.
+        if cfg!(target_os = "ios") {
+            let exclusive = if self.mix_with_others { "no" } else { "yes" };
+            out.push(("audio-exclusive".into(), exclusive.into()));
+        }
         out.extend(self.custom.iter().cloned());
         out
     }
@@ -350,11 +359,17 @@ impl PlayerTuning {
     }
 
     /// Uses the custom [audio_filter] (empty for none), [autosync], direct
-    /// rendering [direct] (`auto`, `yes`, `no`) and the mpv.conf lines
-    /// [conf] from the next video on; says how many lines were taken and
+    /// rendering [direct] (`auto`, `yes`, `no`), [mix_with_others] (iOS) and
+    /// the mpv.conf lines [conf] from the next video on; says how many lines were taken and
     /// which were not. A filter or choice that cannot be used is left as
     /// it was.
-    pub fn set(conf: String, audio_filter: String, autosync: f64, direct: String) -> ConfCheck {
+    pub fn set(
+        conf: String,
+        audio_filter: String,
+        autosync: f64,
+        direct: String,
+        mix_with_others: bool,
+    ) -> ConfCheck {
         let text = if conf.len() > CONF_MAX { "" } else { &conf };
         let (custom, rejected) = parse(text);
         let mut kept = kept().write().expect("lock poisoned by a panic");
@@ -367,6 +382,7 @@ impl PlayerTuning {
         if let Some(d) = DIRECT.into_iter().find(|d| *d == direct) {
             kept.direct = d;
         }
+        kept.mix_with_others = mix_with_others;
         let options = u32::try_from(custom.len()).unwrap_or(u32::MAX);
         kept.custom = custom;
         ConfCheck { options, rejected }

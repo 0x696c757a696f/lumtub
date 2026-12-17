@@ -21,7 +21,7 @@ const AFDIAN_PACK: &str = "https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7
 const KOFI_PACK: &str = "https://ko-fi.com/0x696c757a696f/link/ACTUAL25";
 const KOFI: &str = "https://ko-fi.com/0x696c757a696f";
 const WEBLATE: &str = "https://hosted.weblate.org/engage/lumtub/";
-const SECTIONS: [&str; 5] = ["features", "download", "privacy", "faq", "support"];
+const SECTIONS: [&str; 6] = ["learn", "features", "download", "privacy", "faq", "support"];
 
 const ZH_SHOTS: [&str; 2] = ["app/watch.jpg", "app/home.jpg"];
 
@@ -229,8 +229,8 @@ fn App() -> impl IntoView {
             </div>
             <main id="main">
                 <Hero t=t ctx=ctx lang=l/>
-                <Highlights t=t lang=l skin=skin/>
                 <Learning t=t lang=l/>
+                <Highlights t=t lang=l skin=skin/>
                 <Tagline lang=l/>
                 <Steps t=t/>
                 <Features t=t/>
@@ -299,6 +299,7 @@ fn Hero(t: &'static Text, ctx: Ctx, lang: Lang) -> impl IntoView {
                 <p class="lead body-lead">{t.hero_body}</p>
                 <div class="cta">
                     {primary_button(t, ctx, true)}
+                    <a class="btn" href="#learn">{t.hero_learn}</a>
                 </div>
                 <p class="cta-sub caption-2">
                     {version}

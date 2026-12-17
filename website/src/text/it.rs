@@ -6,8 +6,11 @@ pub static IT: Text = Text {
     hero_alt: "Lumtub che riproduce un video, con i prossimi video accanto",
     skip: "Vai al contenuto",
     menu: "Menu",
-    nav: ["Funzioni", "Scarica", "Privacy", "FAQ", "Supporto"],
+    nav: [
+        "Lingue", "Funzioni", "Scarica", "Privacy", "FAQ", "Supporto",
+    ],
     nav_download: "Scarica",
+    hero_learn: "Pacchetto di studio 12 € · 30 ricerche gratis",
     hero_title: ["Guarda YouTube", "a modo tuo"],
     hero_body: "Stanco di pubblicità, consigli misteriosi e riproduzione lenta nel browser? Lumtub è un client nativo, gratuito e open source. Per guardare non serve alcun account, e chi impara le lingue può aggiungere il Pacchetto di studio facoltativo.",
     proof: [

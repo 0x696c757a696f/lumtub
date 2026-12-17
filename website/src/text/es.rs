@@ -171,7 +171,7 @@ pub static ES: Text = Text {
         buy_card: "Comprar con tarjeta o PayPal · 12 €",
         guide: "Instalación y reembolsos",
         trial: "Pruébalo primero: tus primeras 30 búsquedas tienen todo activado, sin cuenta. Después, sin el paquete, 3 al día.",
-        price: "Precio de lanzamiento ¥69 hasta el 3 de enero de 2027, luego ¥89. Un solo pago, sin suscripción, con tarjeta o PayPal en Ko-fi (12 €, luego 16 €) o con Alipay o WeChat Pay en 爱发电.",
+        price: "Precio de lanzamiento 12 € hasta el 3 de enero de 2027, luego 16 €. Un solo pago, sin suscripción, con tarjeta o PayPal en Ko-fi, o en China con Alipay o WeChat Pay en 爱发电 (¥69, luego ¥89).",
         fine: "Windows, macOS y Linux. Una licencia para hasta 5 de tus dispositivos; la app la comprueba en línea más o menos cada 30 días.",
         free_title: "Gratis para todos",
         free: [
@@ -352,7 +352,7 @@ pub static ES: Text = Text {
         ),
         (
             "¿Cuánto cuesta el paquete y hay reembolso?",
-            "Precio de lanzamiento ¥69 hasta el 3 de enero de 2027, luego ¥89. Pagas una vez en 爱发电, sin suscripción, y una licencia sirve para hasta 5 de tus dispositivos. Es un producto digital, así que no se reembolsa por cambio de opinión una vez activado. Si un problema del software impide que funcione y no se puede arreglar, te devolvemos el dinero.",
+            "Precio de lanzamiento 12 € hasta el 3 de enero de 2027, luego 16 €. Pagas una vez con tarjeta o PayPal en Ko-fi (o ¥69, luego ¥89, en 爱发电 en China), sin suscripción, y una licencia sirve para hasta 5 de tus dispositivos. Es un producto digital, así que no se reembolsa por cambio de opinión una vez activado. Si un problema del software impide que funcione y no se puede arreglar, te devolvemos el dinero.",
         ),
         (
             "Alguien está vendiendo Lumtub. ¿Es real?",

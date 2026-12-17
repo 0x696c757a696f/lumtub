@@ -384,7 +384,7 @@ pub static EN: Text = Text {
         buy_card: "Buy with card or PayPal · €12",
         guide: "Install guide and refunds",
         trial: "Try it first: your first 30 word lookups have everything switched on, no account needed. After that, without the pack, 3 lookups a day.",
-        price: "Early bird ¥69 until 3 January 2027, then ¥89. Paid once, no subscription: by card or PayPal on Ko-fi (€12, then €16), or with Alipay or WeChat Pay on 爱发电.",
+        price: "Early bird €12 until 3 January 2027, then €16. Paid once, no subscription: by card or PayPal on Ko-fi, or in China with Alipay or WeChat Pay on 爱发电 (¥69, then ¥89).",
         fine: "Windows, macOS and Linux. One license for up to 5 of your devices; the app checks it online about once every 30 days.",
         free_title: "Free for everyone",
         free: [
@@ -565,7 +565,7 @@ pub static EN: Text = Text {
         ),
         (
             "How much is the Learning Pack, and can I get a refund?",
-            "Early bird ¥69 until 3 January 2027, then ¥89. You pay once on 爱发电, with no subscription, and one license covers up to 5 of your devices. It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back.",
+            "Early bird €12 until 3 January 2027, then €16. You pay once by card or PayPal on Ko-fi (or ¥69, then ¥89, on 爱发电 in China), with no subscription, and one license covers up to 5 of your devices. It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back.",
         ),
         (
             "Someone is selling Lumtub. Is that real?",

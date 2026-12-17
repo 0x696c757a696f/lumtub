@@ -87,11 +87,17 @@ fn kept() -> &'static RwLock<Chosen> {
 pub(crate) static TESTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// What the GPU decodes in hardware, asked once in the background (the
-/// driver's answer stands while the app runs); none until it answers.
+/// driver's answer stands while the app runs); none until it answers, and
+/// none with `LUMTUB_NSH_NO_HARDWARE` set (the app tests, which expect a
+/// machine without video decoding, as the Windows and Linux runners are).
 fn decoders() -> Option<&'static Decoders> {
     static PROBED: OnceLock<Option<Decoders>> = OnceLock::new();
     static ASKED: std::sync::Once = std::sync::Once::new();
     ASKED.call_once(|| {
+        if std::env::var_os("LUMTUB_NSH_NO_HARDWARE").is_some() {
+            let _ = PROBED.set(None);
+            return;
+        }
         std::thread::spawn(|| {
             let found = lumtub_core::hw_decode::probe().filter(|d| !d.adapter.is_empty());
             if let Some(d) = &found {

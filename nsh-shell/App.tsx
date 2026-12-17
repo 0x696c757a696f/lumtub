@@ -137,9 +137,10 @@ import {
 } from './src/features/tv-search';
 
 function App() {
-  // The line the Android and iOS builds' start checks
-  // (ci/android-start.sh, ci/ios-start.sh) wait for in the system log.
-  if (platform.os === 'android' || platform.os === 'ios') {
+  // The line the Android, iOS and Mac builds' start checks
+  // (ci/android-start.sh, ci/ios-start.sh, ci/macos-start.sh) wait for in
+  // the system log.
+  if (['android', 'ios', 'macos'].includes(platform.os)) {
     console.info('Lumtub started');
   }
   const win = currentWindow();

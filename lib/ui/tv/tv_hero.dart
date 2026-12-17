@@ -7,6 +7,7 @@ import '../motion.dart';
 import '../theme.dart';
 import '../video_card.dart';
 import 'tv_layout.dart';
+import 'tv_video_card.dart' show tvFocusedVideo;
 
 /// What the focused card is about, above the rows: its picture large at the
 /// right, faded into the page, and its whole title, channel, views, age and

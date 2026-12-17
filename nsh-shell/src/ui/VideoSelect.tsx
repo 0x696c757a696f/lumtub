@@ -1,23 +1,17 @@
 import {type JSX, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
 import {space} from './tokens';
-
-/** The popup of a menu over the video, as the app's other menus. */
-const POPUP = 'bg-popover border border-border rounded-(--radius-lg)';
-const ITEM =
-  'text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground';
+import {SELECT_LOOK} from './VideoMenu';
 
 /** A choice among [items] from the player's bar (quality, subtitles,
  * speed, chapters): its trigger is [children], a white label or icon on
- * the video, and its list opens above it. [tall] keeps a long list (the
- * subtitles) to a scrolling height; the caller's [style] sizes the
+ * the video, and its list opens above it; the caller's [style] sizes the
  * trigger. */
 export function VideoSelect(props: {
   label: string;
   items: SelectItem[];
   value: string;
   onChange: (value: string) => void;
-  tall?: boolean;
   style?: ViewStyle;
   children: JSX.Element;
 }) {
@@ -32,8 +26,7 @@ export function VideoSelect(props: {
       }
       offset={6}
       placement="top"
-      popupClass={props.tall ? `${POPUP} max-h-130` : POPUP}
-      itemClass={ITEM}
+      {...SELECT_LOOK}
       trigger={
         <View
           class="rounded-(--radius) hover:bg-on-video/15"

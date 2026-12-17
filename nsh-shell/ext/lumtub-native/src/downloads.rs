@@ -306,7 +306,7 @@ fn save(state: &State) {
     let written = std::fs::write(&part, Value::Object(data).to_string())
         .and_then(|()| std::fs::rename(&part, &file));
     if let Err(e) = written {
-        log::warn!("downloads: the list could not be saved: {e}");
+        crate::app_warn!("downloads: the list could not be saved: {e}");
     }
 }
 
@@ -418,7 +418,7 @@ fn sidecar(task: &Task, file: &str) {
     let path = std::path::Path::new(file).with_extension("info.json");
     let info = json!({"id": task.id(), "title": task.item("title"), "channel": task.item("channel"), "webpage_url": task.item("url"), "was_live": true});
     if let Err(e) = std::fs::write(&path, info.to_string()) {
-        log::warn!(
+        crate::app_warn!(
             "downloads: the offline info of {} could not be saved: {e}",
             task.id()
         );

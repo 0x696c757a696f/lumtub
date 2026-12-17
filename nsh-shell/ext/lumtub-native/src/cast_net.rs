@@ -153,7 +153,7 @@ pub(crate) fn search(
                     .map(|()| s)
             });
             socket
-                .inspect_err(|e| log::warn!("cast discovery cannot use {address}: {e}"))
+                .inspect_err(|e| crate::app_warn!("cast discovery cannot use {address}: {e}"))
                 .ok()
         })
         .collect();

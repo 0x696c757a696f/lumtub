@@ -332,7 +332,7 @@ pub(crate) async fn revoke(token: &str) {
         .send()
         .await;
     if sent.is_err() {
-        log::warn!("Could not revoke the sign-in token");
+        crate::app_warn!("Could not revoke the sign-in token");
     }
 }
 

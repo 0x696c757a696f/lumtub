@@ -23,6 +23,7 @@ mod android_java;
 mod android_media;
 #[cfg(target_os = "android")]
 mod android_python;
+mod app_log;
 #[cfg(any(target_os = "ios", target_os = "macos"))]
 mod apple_media;
 mod audio_output;
@@ -200,6 +201,7 @@ use ios_python as phone_python;
 pub use crate::accent::Accent;
 pub use crate::account::{Account, AccountState, ChatBox, RemoteList, SyncResult, WebChannel};
 pub use crate::ai_filter::AiFilter;
+pub use crate::app_log::Logs;
 pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
@@ -293,6 +295,7 @@ fn native(registry: &mut Registry) {
         .module::<Relays>()
         .module::<Reminder>()
         .module::<Diagnostics>()
+        .module::<Logs>()
         .module::<Downloads>()
         .module::<DownloadFormats>()
         .module::<Playback>()

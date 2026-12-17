@@ -496,7 +496,7 @@ impl Device for Chromecast {
             None => Ok(()),
         });
         if let Err(e) = stopped {
-            log::warn!("Chromecast stop failed: {e}");
+            crate::app_warn!("Chromecast stop failed: {e}");
         }
         self.close();
     }

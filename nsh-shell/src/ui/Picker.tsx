@@ -4,6 +4,7 @@ import {PHONE_BELOW} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {control, space, type} from './tokens';
+import {SELECT_LOOK} from './VideoMenu';
 
 export interface PickerItem {
   value: string;
@@ -33,8 +34,7 @@ export function Picker(props: {
       searchPlaceholder={props.searchLabel}
       onChange={e => e.value && props.onChange(e.value)}
       offset={4}
-      popupClass="bg-popover border border-border rounded-(--radius-lg)"
-      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
+      {...SELECT_LOOK}
       trigger={
         <View
           class="bg-card border border-input rounded-(--radius) hover:bg-accent disabled:opacity-50"

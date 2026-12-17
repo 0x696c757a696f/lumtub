@@ -134,7 +134,7 @@ fn is_tv() -> bool {
         Ok(has("android.software.leanback")? || !has("android.hardware.touchscreen")?)
     });
     found.unwrap_or_else(|err| {
-        log::warn!("could not ask whether this is a TV: {err}");
+        crate::app_warn!("could not ask whether this is a TV: {err}");
         false
     })
 }

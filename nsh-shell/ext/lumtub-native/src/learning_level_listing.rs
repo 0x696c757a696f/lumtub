@@ -191,7 +191,7 @@ impl Listing {
             }
             if ran_out {
                 self.at += 1;
-                log::info!("Level videos: ran out, searching the next words");
+                crate::app_info!("Level videos: ran out, searching the next words");
             }
         }
         match (&self.error, self.yielded) {

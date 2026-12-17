@@ -4,7 +4,7 @@ import {VideoCard} from './VideoCard';
 import {TvVideoCard} from './TvVideoCard';
 import {tv, TV} from '../app/tv';
 import {VideoRow} from './VideoRow';
-import {space, type} from './tokens';
+import {compact, space, type} from './tokens';
 
 /** The narrowest card, in points (the Flutter app's `cardWidth`), and the
  * gap between cards: its grid (lib/ui/video_card.dart `VideoGrid`). */
@@ -19,7 +19,22 @@ export const VIDEO_LAYOUTS = [
 ] as const;
 export type VideoLayout = (typeof VIDEO_LAYOUTS)[number]['id'];
 export const videoLayout = signal<VideoLayout>('grid');
-const GAP = 16;
+/** The gap between cards and between rows; tighter in compact mode
+ * (`gridGap`, `_gridRowGap`). */
+const gap = () => (compact() ? space.sm : space.lg);
+const rowGap = () => (compact() ? space.md : space.lg);
+
+/** How many cards fit in [width]: in compact mode the narrowest card is
+ * 0.8 of the chosen width, at most 136 on a phone (`VideoGrid` layout). */
+function columnsIn(width: number): number {
+  const base = minCardWidth();
+  const narrowest = !compact()
+    ? base
+    : width < 600
+      ? Math.min(base * 0.8, 136)
+      : base * 0.8;
+  return Math.max(1, Math.floor((width + gap()) / (narrowest + gap())));
+}
 
 /** Cards in rows as wide as the page allows; rows load as they scroll in,
  * and [onEnd] asks for more near the end. */
@@ -37,9 +52,8 @@ export function VideoGrid(props: {
   footer?: JSX.Element;
 }) {
   const width = signal(0);
-  const columns = () =>
-    Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
-  const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
+  const columns = () => columnsIn(width());
+  const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
   const rows = () => {
     const out: VideoSummary[][] = [];
     for (let i = 0; i < props.videos.length; i += columns())
@@ -91,8 +105,8 @@ export function VideoGrid(props: {
               <View
                 style={{
                   flexDirection: 'row',
-                  gap: GAP,
-                  paddingBottom: space.lg,
+                  gap: gap(),
+                  paddingBottom: rowGap(),
                 }}
               >
                 <Each of={row()} key={(v: VideoSummary) => v.id}>
@@ -243,9 +257,8 @@ function DesktopShelf(props: {
   action?: JSX.Element;
 }) {
   const width = signal(0);
-  const columns = () =>
-    Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
-  const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
+  const columns = () => columnsIn(width());
+  const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
   return (
     <View
       style={{paddingTop: space.lg, gap: space.md}}
@@ -271,7 +284,7 @@ function DesktopShelf(props: {
         </View>
         {props.action}
       </View>
-      <View style={{flexDirection: 'row', gap: GAP, paddingBottom: space.sm}}>
+      <View style={{flexDirection: 'row', gap: gap(), paddingBottom: space.sm}}>
         <Each
           of={props.videos.slice(0, columns())}
           key={(v: VideoSummary) => v.id}

@@ -200,7 +200,7 @@ fn answered(generation: u64, text: &str, result: Result<String, String>) {
                 s.failed
                     .insert(text.to_owned(), Instant::now() + RETRY_AFTER);
             }
-            log::debug!("Title translation failed: {error}");
+            crate::app_debug!("Title translation failed: {error}");
         }
     }
     s.schedule();

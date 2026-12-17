@@ -49,7 +49,7 @@ pub(crate) async fn python() -> Result<Arc<Python>, String> {
     let python = tokio::task::spawn_blocking(prepare)
         .await
         .map_err(|_| failed())?
-        .inspect_err(|err| log::warn!("Python for yt-dlp could not be prepared: {err}"))
+        .inspect_err(|err| crate::app_warn!("Python for yt-dlp could not be prepared: {err}"))
         .map_err(|_| failed())?;
     let python = Arc::new(python);
     *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&python));
@@ -132,7 +132,7 @@ fn install_plugin(folder: &Path) -> Option<PathBuf> {
                 std::fs::rename(&partial, &file)
             });
         if let Err(err) = written {
-            log::warn!("Could not set up the yt-dlp challenge plugin: {err}");
+            crate::app_warn!("Could not set up the yt-dlp challenge plugin: {err}");
             return None;
         }
     }
@@ -187,11 +187,11 @@ pub(crate) async fn ytdlp(python: &Python, components: &Path) -> Option<PathBuf>
             .and_then(|()| std::fs::copy(bundled, partial.join("yt-dlp")))
             .and_then(|_| std::fs::rename(&partial, &dest))
             .map_err(|e| e.to_string())?;
-        log::info!("yt-dlp {tag} runs with Python");
+        crate::app_info!("yt-dlp {tag} runs with Python");
         Ok::<_, String>(dest.join("yt-dlp"))
     };
     installed
         .await
-        .inspect_err(|err| log::warn!("The bundled yt-dlp does not run: {err}"))
+        .inspect_err(|err| crate::app_warn!("The bundled yt-dlp does not run: {err}"))
         .ok()
 }

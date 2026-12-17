@@ -134,7 +134,7 @@ impl Data {
             "PropertiesChanged",
             Some(&body),
         ) {
-            log::debug!("media controls: {err}");
+            crate::app_debug!("media controls: {err}");
         }
     }
 }
@@ -178,7 +178,7 @@ impl MediaControls {
             BusNameOwnerFlags::NONE,
             on_bus,
             |_, _| {},
-            |_, name| log::debug!("media controls: no bus name {name}"),
+            |_, name| crate::app_debug!("media controls: no bus name {name}"),
         );
         MediaControls {
             data,
@@ -192,7 +192,7 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>) {
     let node = match gio::DBusNodeInfo::for_xml(INTROSPECTION) {
         Ok(node) => node,
         Err(err) => {
-            log::warn!("media controls: {err}");
+            crate::app_warn!("media controls: {err}");
             return;
         }
     };
@@ -205,7 +205,7 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>) {
             .build();
         ids.extend(
             registered
-                .inspect_err(|e| log::warn!("media controls: {e}"))
+                .inspect_err(|e| crate::app_warn!("media controls: {e}"))
                 .ok(),
         );
     }
@@ -226,7 +226,7 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>) {
             .build();
         ids.extend(
             registered
-                .inspect_err(|e| log::warn!("media controls: {e}"))
+                .inspect_err(|e| crate::app_warn!("media controls: {e}"))
                 .ok(),
         );
     }

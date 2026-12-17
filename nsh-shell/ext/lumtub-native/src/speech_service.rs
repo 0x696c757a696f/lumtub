@@ -484,7 +484,7 @@ impl Recognizer {
         if read.get("segments").is_some_and(Value::is_array) {
             Ok(read)
         } else {
-            log::warn!(
+            crate::app_warn!(
                 "speech recognition: an answer of {} was not read: {}",
                 self.kind.name(),
                 read.get("error").unwrap_or(&Value::Null)
@@ -521,7 +521,7 @@ impl Recognizer {
                 )
                 .await?;
             if is_status(&status, &["error"]) {
-                log::warn!(
+                crate::app_warn!(
                     "speech recognition: Soniox could not transcribe: {} {}",
                     text_of(status.get("error_type")),
                     text_of(status.get("error_message"))
@@ -573,7 +573,7 @@ impl Recognizer {
                 .await?;
             if is_status(&status, &["error"]) {
                 let said = text_of(status.get("error"));
-                log::warn!("speech recognition: AssemblyAI could not transcribe: {said}");
+                crate::app_warn!("speech recognition: AssemblyAI could not transcribe: {said}");
                 return Err(failed(if said.is_empty() { "error" } else { &said }));
             }
             let mut sentences = ask(self.plain(
@@ -673,7 +673,7 @@ impl Recognizer {
             Err(e) => Err(e),
         };
         if let Err(e) = removed {
-            log::debug!("speech recognition: could not remove {path} from the service: {e}");
+            crate::app_debug!("speech recognition: could not remove {path} from the service: {e}");
         }
     }
 }
@@ -726,7 +726,7 @@ async fn send(request: &Req) -> Done<Reply> {
             &[],
         )),
         _ => {
-            log::warn!(
+            crate::app_warn!(
                 "speech recognition: {} {} answered {status}: {}",
                 request.method,
                 request.url.path(),

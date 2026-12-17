@@ -142,7 +142,7 @@ fn background() -> bool {
         Ok(())
     });
     if let Err(err) = &started {
-        log::warn!("the app could not go to the background: {err}");
+        crate::app_warn!("the app could not go to the background: {err}");
     }
     started.is_ok()
 }

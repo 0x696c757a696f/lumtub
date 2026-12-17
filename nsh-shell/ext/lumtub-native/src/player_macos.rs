@@ -792,7 +792,7 @@ impl Player {
         let mtm = MainThreadMarker::new().expect("native components are made on the main thread");
         let emit: Emit = Arc::new(move |name: &str, data: JsonValue| context.emit(name, data));
         if !apple_media::frameworks() {
-            log::warn!("player: AVFoundation or MediaPlayer is missing");
+            crate::app_warn!("player: AVFoundation or MediaPlayer is missing");
         }
         let look = Arc::new(Mutex::new(Look {
             zoom: 1.0,
@@ -827,7 +827,7 @@ impl Player {
         let (Some(display), Some(subtitles), Some(warm), Some(clock)) =
             (display, subtitles, warm, clock)
         else {
-            log::warn!("player: no layer for the picture");
+            crate::app_warn!("player: no layer for the picture");
             let stand_in = || -> Retained<AnyObject> {
                 // SAFETY: NSObject's documented initializer, as a stand-in.
                 unsafe { msg_send![NSObject::class(), new] }

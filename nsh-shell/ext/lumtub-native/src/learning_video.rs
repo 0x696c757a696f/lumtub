@@ -114,7 +114,7 @@ impl Difficulty {
         let text = json!({"version": 1, "videos": videos, "seen": seen}).to_string();
         let path = file("video-difficulty.json");
         if let Err(e) = write_atomic(&path, &text) {
-            log::error!("Could not save the video difficulties: {e}");
+            crate::app_error!("Could not save the video difficulties: {e}");
         }
     }
 }
@@ -579,7 +579,7 @@ impl LearningLog {
             })
             .collect();
         if let Err(e) = write_atomic(&file("learning-log.json"), &Value::Array(json).to_string()) {
-            log::warn!("Could not save the learning log: {e}");
+            crate::app_warn!("Could not save the learning log: {e}");
         }
         state().changed();
     }

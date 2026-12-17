@@ -273,14 +273,14 @@ async fn update(force: bool) -> Result<(), String> {
     let taken = lists_update::take(&json, &signature, &folder)?;
     if taken.newer {
         *WAITING.write().expect("lock poisoned by a panic") = Some(taken.version);
-        log::info!(
+        crate::app_info!(
             "block lists version {} downloaded ({} lists, {} records); used from the next start",
             taken.version,
             taken.lists,
             taken.records
         );
     } else {
-        log::info!("block lists are up to date");
+        crate::app_info!("block lists are up to date");
     }
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     std::fs::write(checked, b"").map_err(|e| e.to_string())
@@ -359,7 +359,7 @@ impl BlockLists {
     pub async fn update(force: bool) -> Result<BlockListVersion, String> {
         on_core(async move {
             if let Err(e) = update(force).await {
-                log::warn!("could not update the block lists: {e}");
+                crate::app_warn!("could not update the block lists: {e}");
             }
             Ok(Self::version())
         })

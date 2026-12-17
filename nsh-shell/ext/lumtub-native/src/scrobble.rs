@@ -188,7 +188,7 @@ fn save_account(now: &State) {
         saved.insert("listenBrainzPaused".into(), json!(true));
     }
     if let Err(e) = write_sealed(&file, Value::Object(saved).to_string().as_bytes()) {
-        log::warn!("Could not save the ListenBrainz token: {e}");
+        crate::app_warn!("Could not save the ListenBrainz token: {e}");
     }
 }
 
@@ -207,7 +207,7 @@ fn save_queue(now: &State) {
             .and_then(|()| std::fs::rename(&temporary, &file))
     };
     if let Err(e) = written {
-        log::warn!("Could not save the listens waiting for ListenBrainz: {e}");
+        crate::app_warn!("Could not save the listens waiting for ListenBrainz: {e}");
     }
 }
 
@@ -296,15 +296,15 @@ async fn send(kind: &str, listens: &[Value]) -> Sent {
         Ok(_) => Sent::Yes,
         Err(Refused::Token) => {
             state().refused = true;
-            log::warn!("ListenBrainz did not take the {kind} listen: the token was refused");
+            crate::app_warn!("ListenBrainz did not take the {kind} listen: the token was refused");
             Sent::Later
         }
         Err(Refused::Later(message)) => {
-            log::warn!("ListenBrainz did not take the {kind} listen: {message}");
+            crate::app_warn!("ListenBrainz did not take the {kind} listen: {message}");
             Sent::Later
         }
         Err(Refused::Listen(message)) => {
-            log::warn!("ListenBrainz did not take the {kind} listen: {message}");
+            crate::app_warn!("ListenBrainz did not take the {kind} listen: {message}");
             Sent::No
         }
     }
@@ -330,7 +330,7 @@ async fn send_waiting() {
             Sent::Later => break,
             // Refused for what is in it, not for the network: sending it
             // again would be refused again, and hold back the rest.
-            Sent::No => log::warn!("Dropped {} listens ListenBrainz refused", batch.len()),
+            Sent::No => crate::app_warn!("Dropped {} listens ListenBrainz refused", batch.len()),
             Sent::Yes => {}
         }
         // Disconnecting while the batch was out empties the queue.
@@ -510,7 +510,7 @@ impl Scrobble {
             });
         }
         if let Some(listen) = scrobble {
-            log::info!("Scrobbling a song to ListenBrainz");
+            crate::app_info!("Scrobbling a song to ListenBrainz");
             http::runtime().spawn(async move {
                 match send("single", std::slice::from_ref(&listen)).await {
                     Sent::Later => {

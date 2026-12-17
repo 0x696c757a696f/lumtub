@@ -980,7 +980,7 @@ pub(crate) async fn found(
                     .into_iter()
                     .filter(|k| !first.contains(k))
                     .collect();
-                log::warn!("YouTube would not play {id}; trying Piped and Invidious");
+                crate::app_warn!("YouTube would not play {id}; trying Piped and Invidious");
                 relay::resolve(rest, &id, &settings).await.ok_or(e)?
             }
         };
@@ -1016,9 +1016,9 @@ pub(crate) async fn from_youtube(
                 return Ok(found);
             }
         }
-        Err(e) => log::info!("quick start of {id} failed: {e}"),
+        Err(e) => crate::app_info!("quick start of {id} failed: {e}"),
     }
-    log::info!("quick start of {id} left to yt-dlp");
+    crate::app_info!("quick start of {id} left to yt-dlp");
     let info = crate::account::info(id, settings, proxy).await?;
     stream::pick(&info, settings)
         .ok_or_else(|| message("This video has no format this player can play.", &[]))

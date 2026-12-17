@@ -770,7 +770,7 @@ impl WordCards {
         }
         if s.known.mark(&key, known) {
             if let Err(e) = s.known.save() {
-                log::error!("Could not save the known words: {e}");
+                crate::app_error!("Could not save the known words: {e}");
             }
             s.changed();
         }
@@ -813,7 +813,7 @@ impl WordCards {
         word.insert("added".into(), crate::learning_store::iso_now().into());
         s.book.add(word);
         if let Err(e) = s.book.save() {
-            log::error!("Could not save the vocabulary book: {e}");
+            crate::app_error!("Could not save the vocabulary book: {e}");
         }
         s.changed();
         true
@@ -891,7 +891,7 @@ pub(crate) fn save_learner(s: &State) {
     let (file, text) = (s.learner.file.clone(), s.learner.save_text());
     std::thread::spawn(move || {
         if let Err(e) = write_atomic(&file, &text) {
-            log::error!("Could not save the learner model: {e}");
+            crate::app_error!("Could not save the learner model: {e}");
         }
     });
 }

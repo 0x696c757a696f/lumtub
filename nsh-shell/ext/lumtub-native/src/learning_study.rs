@@ -189,7 +189,7 @@ impl Store {
         *self.videos() = rows.into_iter().collect();
         let text = Value::Object(self.doc.clone()).to_string();
         if let Err(e) = write_atomic(&self.path, &text) {
-            log::warn!("Could not save where the study stopped: {e}");
+            crate::app_warn!("Could not save where the study stopped: {e}");
         }
     }
 }

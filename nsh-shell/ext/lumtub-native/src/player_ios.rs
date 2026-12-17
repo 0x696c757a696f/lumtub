@@ -663,7 +663,7 @@ impl Player {
         let mtm = MainThreadMarker::new().expect("native components are made on the main thread");
         let emit: Emit = Arc::new(move |name: &str, data: JsonValue| context.emit(name, data));
         if !apple_media::frameworks() {
-            log::warn!("player: AVFoundation, AVKit or MediaPlayer is missing");
+            crate::app_warn!("player: AVFoundation, AVKit or MediaPlayer is missing");
         }
         apple_media::audio_session();
         let look = Arc::new(Mutex::new(Look {
@@ -693,7 +693,7 @@ impl Player {
             canvas_aspect: AtomicU64::new(0),
         }));
         let (Some(display), Some(subtitles), Some(clock)) = (display, subtitles, clock) else {
-            log::warn!("player: no layer for the picture");
+            crate::app_warn!("player: no layer for the picture");
             let view = PlayerView::new(
                 mtm,
                 ViewParts {
@@ -949,7 +949,7 @@ impl NativeComponent for Player {
             "enterPip" => {
                 let started = self.pip.as_ref().is_some_and(Pip::start);
                 if !started {
-                    log::info!("player: picture in picture cannot start now");
+                    crate::app_info!("player: picture in picture cannot start now");
                 }
             }
             "picture" => {

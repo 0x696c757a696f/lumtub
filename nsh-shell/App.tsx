@@ -4,6 +4,7 @@
 
 import './src/fonts';
 import {
+  appInfo,
   effect,
   keymap,
   mount,
@@ -19,6 +20,7 @@ import {
   AiFilter,
   Bench,
   Formats,
+  Logs,
   Phone,
   Scrobble,
   Subtitles,
@@ -33,6 +35,7 @@ import {
   aiFilter,
   audioDescription,
   dubLanguage,
+  logLevel,
   miniPlayer,
   startPreferences,
   subtitlesByService,
@@ -67,6 +70,8 @@ import {LearningDialogHost} from './src/features/learning-buy';
 import {ReviewPage} from './src/features/review';
 import {VocabularyPage} from './src/features/vocabulary';
 import {WatchStatsPage} from './src/features/watch-stats';
+import {LogsPage} from './src/features/logs';
+import {SupportPage} from './src/features/support';
 import {ChannelView, SubscriptionsPage} from './src/features/channel';
 import {startFilters} from './src/app/filters';
 import {follows, startFollows} from './src/app/follows';
@@ -143,6 +148,10 @@ function App() {
   if (['android', 'ios', 'macos'].includes(platform.os)) {
     console.info('Lumtub started');
   }
+  Logs.write(
+    'info',
+    `Lumtub ${appInfo().version ?? ''} started on ${platform.os}`,
+  );
   const win = currentWindow();
   if (win) useTray(win);
   const bench = Bench.video();
@@ -157,6 +166,7 @@ function App() {
   void tvKnown.then(
     () => tv() && setTimeout(() => !tvFocused() && void focusPage(), 600),
   );
+  effect(() => Logs.setLevel(logLevel()));
   effect(() => void Formats.setDub(dubLanguage(language())));
   effect(() => Formats.setDescribed(audioDescription()));
   effect(() => Subtitles.setByService(subtitlesByService()));
@@ -454,6 +464,12 @@ function App() {
             </If>
             <If when={is('watchStats')}>
               <WatchStatsPage />
+            </If>
+            <If when={is('logs')}>
+              <LogsPage />
+            </If>
+            <If when={is('support')}>
+              <SupportPage />
             </If>
             <If when={is('explore')}>
               <ExplorePage onOpen={open} />

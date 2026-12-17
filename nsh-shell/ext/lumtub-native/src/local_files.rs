@@ -137,7 +137,7 @@ impl LocalFiles {
                     let _ = std::fs::remove_file(root.join(name));
                 }
             }
-            log::info!("cleared {freed} bytes of cache, {skipped} files in use left");
+            crate::app_info!("cleared {freed} bytes of cache, {skipped} files in use left");
             Ok(CacheCleared {
                 freed: freed as f64,
                 skipped: skipped as f64,

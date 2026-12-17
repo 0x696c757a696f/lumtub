@@ -212,7 +212,7 @@ impl Reviews {
         s.schedule
             .grade(&key, grade as u8, now, Some(seconds), &today);
         if let Err(e) = s.schedule.save() {
-            log::error!("Could not save the review schedule: {e}");
+            crate::app_error!("Could not save the review schedule: {e}");
         }
         s.changed();
     }

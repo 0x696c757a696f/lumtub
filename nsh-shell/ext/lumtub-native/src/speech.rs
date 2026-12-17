@@ -219,7 +219,7 @@ async fn fetch(id: &str, folder: &Path) -> Result<Vec<(PathBuf, f64)>, String> {
             .map(|p| (PathBuf::from(p.path), p.start))
             .collect()),
         Err(e) => {
-            log::warn!("speech recognition: the audio was not cut: {e}");
+            crate::app_warn!("speech recognition: the audio was not cut: {e}");
             Err(message("Could not split the audio", &[]))
         }
     }
@@ -389,7 +389,7 @@ async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitl
             .first()
             .and_then(|(_, answer)| language_tag(answer.get("language")))
             .unwrap_or_else(|| "und".to_owned());
-        log::info!("speech recognition: {id} in {} part(s)", heard.len());
+        crate::app_info!("speech recognition: {id} in {} part(s)", heard.len());
         if let Some(db) = crate::summary::database()
             && let Err(e) = store_texts::put_transcript(
                 &db,
@@ -401,7 +401,7 @@ async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitl
                 KEPT_IN_DB,
             )
         {
-            log::warn!("speech recognition: could not keep subtitles in lumtub.db: {e:?}");
+            crate::app_warn!("speech recognition: could not keep subtitles in lumtub.db: {e:?}");
         }
         let path = file_for(&id, &language, &vtt)
             .ok_or_else(|| message("Speech recognition failed: {0}", &["no place to save"]))?;
@@ -444,7 +444,7 @@ impl Speech {
         let db = crate::summary::database()?;
         let origins = ORIGINS.map(str::to_owned);
         let found = store_texts::transcripts(&db, &id, &origins)
-            .map_err(|e| log::warn!("speech recognition: could not read lumtub.db: {e:?}"))
+            .map_err(|e| crate::app_warn!("speech recognition: could not read lumtub.db: {e:?}"))
             .ok()?
             .into_iter()
             .find(|t| plain_tag(&t.lang))?;

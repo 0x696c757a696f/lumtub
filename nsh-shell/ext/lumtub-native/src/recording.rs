@@ -169,7 +169,7 @@ pub(crate) async fn run(
                 return Err(why.to_owned());
             }
         };
-        log::info!("recording {id}");
+        crate::app_info!("recording {id}");
         let mut last = (0.0, Instant::now());
         let mut renewing: Option<tokio::task::JoinHandle<Result<Addresses, String>>> = None;
         while !stop.load(Ordering::SeqCst) {
@@ -185,7 +185,7 @@ pub(crate) async fn run(
                 .into_iter()
                 .flatten()
             {
-                log::info!("recording {id}: {}", line.as_str().unwrap_or_default());
+                crate::app_info!("recording {id}: {}", line.as_str().unwrap_or_default());
             }
             if state.get("running").and_then(Value::as_bool) != Some(true) {
                 ended = state
@@ -197,7 +197,7 @@ pub(crate) async fn run(
             if let Some(task) = renewing.take_if(|t| t.is_finished()) {
                 match task.await {
                     Ok(Ok((video, audio, _))) => recording.renew(&video, &audio),
-                    Ok(Err(e)) => log::warn!("recording {id}: no new address: {e}"),
+                    Ok(Err(e)) => crate::app_warn!("recording {id}: no new address: {e}"),
                     Err(_) => {}
                 }
             }
@@ -225,7 +225,7 @@ pub(crate) async fn run(
         return Err(ended.unwrap_or_else(|| message("The downloaded file was not found", &[])));
     }
     if let Some(why) = ended {
-        log::warn!("recording {id} stopped: {why}");
+        crate::app_warn!("recording {id} stopped: {why}");
     }
     let [video, audio] = files;
     let stem = stem.to_owned();

@@ -531,7 +531,7 @@ pub(crate) fn changed() {
         if let Some(path) = file()
             && let Err(e) = write_atomic(&path, &text)
         {
-            log::error!("Could not save the level videos: {e}");
+            crate::app_error!("Could not save the level videos: {e}");
         }
     });
 }
@@ -852,7 +852,7 @@ pub(crate) fn save_features(id: &str, features: &Features) {
         std::fs::write(&path, bytes)
     });
     if let Err(e) = result {
-        log::debug!("Level videos: could not keep the words of {id}: {e}");
+        crate::app_debug!("Level videos: could not keep the words of {id}: {e}");
     }
 }
 

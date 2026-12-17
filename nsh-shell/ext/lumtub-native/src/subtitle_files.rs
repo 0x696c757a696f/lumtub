@@ -157,7 +157,7 @@ pub(crate) fn add(
         let path = path_for(&player, generation, &url)
             .await
             .unwrap_or_else(|e| {
-                log::warn!("subtitles: translating a track failed: {e}");
+                crate::app_warn!("subtitles: translating a track failed: {e}");
                 url.clone()
             });
         show(&player, &path);
@@ -303,7 +303,7 @@ async fn get(url: &str) -> Result<String, u16> {
         (None, Some(heard)) => {
             let by = caption_sync::offset(&text, &heard);
             if by != 0 {
-                log::info!("subtitles moved by {by} ms to match the speech");
+                crate::app_info!("subtitles moved by {by} ms to match the speech");
             }
             let mut moves = MOVES.lock().expect("lock poisoned by a panic");
             if moves.len() >= MOST_MOVES {
@@ -677,7 +677,9 @@ async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Result
         // The service still refuses after its pauses: YouTube's own
         // translation, fragment by fragment, rather than none.
         Err(e) if e.busy => {
-            log::warn!("subtitles: the translation service is busy; using YouTube's translation");
+            crate::app_warn!(
+                "subtitles: the translation service is busy; using YouTube's translation"
+            );
             let text = youtube_translation(url, &original)
                 .await
                 .map_err(|_| e.message)?;
@@ -720,11 +722,11 @@ async fn follow(
             continue;
         }
         if let Err(e) = plan.run(&job, &pieces).await {
-            log::debug!("subtitles: translating on failed: {e}");
+            crate::app_debug!("subtitles: translating on failed: {e}");
             break;
         }
         if let Err(e) = save(&file, &plan.file()) {
-            log::debug!("subtitles: writing the translation failed: {e}");
+            crate::app_debug!("subtitles: writing the translation failed: {e}");
             break;
         }
         let shown = reload(&player, generation, &file.to_string_lossy());

@@ -225,12 +225,12 @@ impl Player {
             area.connect_realize(move |area| {
                 area.make_current();
                 if let Some(error) = area.error() {
-                    log::warn!("player: no GL context: {error}");
+                    crate::app_warn!("player: no GL context: {error}");
                     return;
                 }
                 let made = Gl::new(&mpv, area);
                 if made.is_none() {
-                    log::warn!("player: libmpv could not draw with this GL context");
+                    crate::app_warn!("player: libmpv could not draw with this GL context");
                 }
                 let drawn = made.is_some();
                 *cell.borrow_mut() = made;
@@ -348,7 +348,7 @@ impl Drop for Player {
         if let Some(running) = self.running.take() {
             match Rc::try_unwrap(running) {
                 Ok(running) => running.stop(),
-                Err(_) => log::warn!("player: still in use; libmpv left running"),
+                Err(_) => crate::app_warn!("player: still in use; libmpv left running"),
             }
         }
     }

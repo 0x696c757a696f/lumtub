@@ -569,7 +569,7 @@ async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>, styled: 
         if let std::collections::hash_map::Entry::Vacant(slot) = loaded.entry(index) {
             let body = download_choice::fetched(&tracks[index].url).await;
             if body.is_none() {
-                log::warn!(
+                crate::app_warn!(
                     "downloads: subtitle {} of {id} not downloaded",
                     pick.language
                 );
@@ -628,7 +628,7 @@ async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>, styled: 
     };
     let write = |path: &str, text: &str| {
         std::fs::write(path, text)
-            .map_err(|e| log::warn!("downloads: subtitle file of {id} not written: {e}"))
+            .map_err(|e| crate::app_warn!("downloads: subtitle file of {id} not written: {e}"))
             .is_ok()
     };
     // Styled as the subtitle settings show subtitles, for the file only.
@@ -802,7 +802,7 @@ fn write_sidecar(media: &str, segments: &[(f64, f64, String)], cut: &[(i64, i64)
         .collect();
     out.insert("lumtub".into(), json!({"sponsorblock": kept}));
     if let Err(e) = std::fs::write(&path, Value::Object(out).to_string()) {
-        log::warn!("downloads: the offline info of {media} could not be saved: {e}");
+        crate::app_warn!("downloads: the offline info of {media} could not be saved: {e}");
     }
 }
 
@@ -843,7 +843,7 @@ pub(crate) async fn finish(
                         std::fs::write(&file, bytes).ok().map(|()| file)
                     }
                     Err(e) => {
-                        log::warn!(
+                        crate::app_warn!(
                             "downloads: no cover for {id} inside the file: {}",
                             crate::youtube::plain(&e)
                         );

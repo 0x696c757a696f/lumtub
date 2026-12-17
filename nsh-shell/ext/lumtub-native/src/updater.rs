@@ -420,9 +420,9 @@ async fn latest_release() -> Result<Value, String> {
         return Ok(kept);
     }
     if status == 403 || status == 429 {
-        log::info!("GitHub API answered {status}; reading the releases from github.com");
+        crate::app_info!("GitHub API answered {status}; reading the releases from github.com");
         return release_from_pages().await.map_err(|e| {
-            log::debug!("Could not read the release from github.com: {e}");
+            crate::app_debug!("Could not read the release from github.com: {e}");
             message(
                 "GitHub is limiting update checks from this network for now (HTTP {0}); try again later or use another proxy",
                 &[&status.to_string()],
@@ -484,7 +484,7 @@ async fn adopt(offer: &Release) {
         return;
     }
     if let Err(error) = verified(file.clone(), asset.name.clone(), offer.version.clone()).await {
-        log::warn!(
+        crate::app_warn!(
             "The Lumtub {} package kept from before failed its check: {error}",
             offer.version
         );
@@ -499,7 +499,7 @@ async fn adopt(offer: &Release) {
     if let Some(old) = old.filter(|o| o != &file) {
         discard(&old);
     }
-    log::info!(
+    crate::app_info!(
         "Lumtub {} was downloaded before; it installs when Lumtub closes",
         offer.version
     );
@@ -555,7 +555,7 @@ fn clean_up() {
             .lines()
             .rfind(|l| !l.trim().is_empty())
             .unwrap_or_default();
-        log::info!("Last Lumtub update: {}", last.trim());
+        crate::app_info!("Last Lumtub update: {}", last.trim());
     }
     for entry in entries.flatten() {
         if entry.file_type().is_ok_and(|t| t.is_file())
@@ -600,8 +600,8 @@ async fn check_now(download: bool) {
             prune();
         }
         match &offer {
-            Some(offer) => log::info!("Lumtub update available: {}", offer.version),
-            None => log::info!("Lumtub is up to date ({VERSION})"),
+            Some(offer) => crate::app_info!("Lumtub update available: {}", offer.version),
+            None => crate::app_info!("Lumtub is up to date ({VERSION})"),
         }
         Ok::<(), String>(())
     }
@@ -609,7 +609,7 @@ async fn check_now(download: bool) {
     {
         let mut s = state();
         if let Err(error) = result {
-            log::warn!("Could not check Lumtub updates: {error}");
+            crate::app_warn!("Could not check Lumtub updates: {error}");
             s.error = error;
         }
         s.checking = false;
@@ -674,7 +674,7 @@ async fn download_now() {
         return;
     };
     if !safe_name(&asset.name) {
-        log::warn!(
+        crate::app_warn!(
             "Lumtub {} has a package name that is not allowed: {}",
             release.version,
             asset.name
@@ -740,14 +740,14 @@ async fn download_now() {
         match result {
             Ok(file) => {
                 s.ready_version = Some(release.version.clone());
-                log::info!(
+                crate::app_info!(
                     "Lumtub {} downloaded; it installs when Lumtub closes",
                     release.version
                 );
                 s.ready.replace(file.clone()).filter(|o| o != &file)
             }
             Err(error) => {
-                log::warn!("Could not download the Lumtub update: {error}");
+                crate::app_warn!("Could not download the Lumtub update: {error}");
                 s.error = error;
                 None
             }
@@ -922,7 +922,7 @@ fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
     let _ = std::fs::remove_dir(&mount);
     let _ = std::fs::remove_dir_all(&held);
     result?;
-    log::info!("Installed Lumtub {version} to {}", app.display());
+    crate::app_info!("Installed Lumtub {version} to {}", app.display());
     if relaunch {
         // A second Lumtub started now would only bring this one to the
         // front: it opens once this process has ended.
@@ -960,7 +960,9 @@ async fn install_now(relaunch: bool) -> bool {
     // Checked again against the `.sig` saved at download, in case the file
     // changed on disk since.
     if let Err(error) = verified(file.clone(), name_of(&file), version.clone()).await {
-        log::warn!("The downloaded Lumtub update failed its check before installing: {error}");
+        crate::app_warn!(
+            "The downloaded Lumtub update failed its check before installing: {error}"
+        );
         discard(&file);
         let mut s = state();
         s.rejected = Some(version);
@@ -981,7 +983,7 @@ async fn install_now(relaunch: bool) -> bool {
     };
     match launched {
         Ok(()) => {
-            log::info!("Installing Lumtub {version} after exit");
+            crate::app_info!("Installing Lumtub {version} after exit");
             let mut s = state();
             s.install_error.clear();
             s.ready = None;
@@ -989,7 +991,7 @@ async fn install_now(relaunch: bool) -> bool {
             true
         }
         Err(error) => {
-            log::warn!("Could not start the Lumtub update: {error}");
+            crate::app_warn!("Could not start the Lumtub update: {error}");
             state().install_error = error;
             false
         }

@@ -199,7 +199,7 @@ impl Player {
             Ok((view, Some(callback)))
         });
         let (view, callback) = made.unwrap_or_else(|err| {
-            log::warn!("player: no surface for the picture: {err}");
+            crate::app_warn!("player: no surface for the picture: {err}");
             (context.android_context().clone(), None)
         });
         let heard = context.with_env(|env| {
@@ -219,7 +219,7 @@ impl Player {
             ))
         });
         let (controls, pip) = heard.unwrap_or_else(|err| {
-            log::warn!("player: no media controls: {err}");
+            crate::app_warn!("player: no media controls: {err}");
             (None, None)
         });
         Player {
@@ -283,7 +283,7 @@ impl NativeComponent for Player {
                     self.view.as_obj(),
                     android_media::aspect_of(args),
                 ) {
-                    log::info!("player: picture in picture was refused");
+                    crate::app_info!("player: picture in picture was refused");
                 }
             }
             _ => {

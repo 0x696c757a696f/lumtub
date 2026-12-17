@@ -258,7 +258,7 @@ fn google_refused() {
         }
         cooldown
     });
-    log::warn!(
+    crate::app_warn!(
         "Google Translate refused a request (429); pausing {} s",
         cooldown.as_secs()
     );

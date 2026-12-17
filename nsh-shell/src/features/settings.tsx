@@ -85,6 +85,7 @@ import {
 import {forgetAll, history} from '../app/history';
 import {forgetAllProgress} from '../app/progress';
 import {exportBackup, importBackup} from '../app/backup';
+import {REPOSITORY} from './support';
 import {
   checkComponents,
   componentsSaid,
@@ -308,6 +309,9 @@ import {
   syncHistoryToYoutube,
   bellCount,
   useSignInWhenBlocked,
+  LOG_LEVELS,
+  type LogLevel,
+  logLevel,
 } from '../app/preferences';
 import {
   AlertDialog,
@@ -342,7 +346,6 @@ import {updateBell} from '../app/account';
 import {AccountSettings} from './account-settings';
 import {PlaybackTestRow} from './playback-test';
 import {ScrobbleSettings} from './scrobble-settings';
-import {LaterPage} from './later';
 import {decoding, inspect} from '../app/decoding';
 import {navigate, playing} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
@@ -524,6 +527,40 @@ const CATEGORIES: {
   },
 ];
 
+/** What a bug report needs (`AppController.diagnostics`): the version, the
+ * system, the graphics card, the components and the playback settings. */
+function diagnostics(): string {
+  const formats = Formats.status();
+  const tools = componentStatus();
+  return [
+    `Lumtub ${appInfo().version ?? ''}`,
+    `${platform.os} ${platform.version ?? ''}`.trim(),
+    `GPU ${formats.adapter ?? 'Unknown'}`,
+    `yt-dlp ${tools.ytDlp ?? 'Not installed'}`,
+    `Deno ${tools.deno ?? 'Not installed'}`,
+    tr(
+      'Hardware decoding setting {0} · current {1} · {2}',
+      hwdec(),
+      formats.order[0] ?? '',
+      formats.decoder,
+    ),
+    tr(
+      'Quality cap {0} · Strategy {1} · Disabled codecs {2} · Audio {3}',
+      defaultQuality() === 0 ? tr('Auto') : `${defaultQuality()}p`,
+      strategy(),
+      formats.disabled.length === 0 ? tr('None') : formats.disabled.join(', '),
+      audioQuality(),
+    ),
+    tr(
+      'Cache {0} · {1} s · {2} MB',
+      cacheMode(),
+      cacheSeconds(),
+      cacheMemoryMb(),
+    ),
+    tr('Data folder {0}', LocalFiles.dataRoot()),
+  ].join('\n');
+}
+
 /** At least this wide, the groups and the chosen group's settings sit
  * side by side (`SettingsPage.wideWidth`). */
 const WIDE = 720;
@@ -693,18 +730,12 @@ export function SettingsPage(props: {category?: string}) {
 
   const group = (id: string) => {
     const rows = entries(id);
-    const category = CATEGORIES.find(c => c.id === id) ?? CATEGORIES[0];
     return (
       <Scroll
         style={{flex: 1}}
         contentStyle={{paddingVertical: space.sm, paddingBottom: space.xl}}
       >
         <Rows entries={rows} />
-        <If when={id !== 'account'}>
-          <View style={{padding: space.lg}}>
-            <LaterPage title={tr(category.title)} icon={category.icon} />
-          </View>
-        </If>
       </Scroll>
     );
   };
@@ -4245,6 +4276,30 @@ function entries(id: string): Entry[] {
           row: () => <UpdateCheckRow />,
         },
         {
+          title: tr('Support development'),
+          words: tr('sponsor donate support'),
+          row: () => (
+            <SettingRow
+              icon="heart"
+              title={tr('Support development')}
+              subtitle={tr('Sponsor Lumtub on GitHub Sponsors or with crypto')}
+              onPress={() => navigate({name: 'support'})}
+            />
+          ),
+        },
+        {
+          title: tr('Star it on GitHub'),
+          words: 'GitHub star',
+          row: () => (
+            <SettingRow
+              icon="star"
+              title={tr('Star it on GitHub')}
+              subtitle={tr('Helps more people find Lumtub')}
+              onPress={() => void openUrl(REPOSITORY)}
+            />
+          ),
+        },
+        {
           title: tr('Support reminder'),
           words: tr('sponsor donate support reminder'),
           row: () => {
@@ -4264,6 +4319,109 @@ function entries(id: string): Entry[] {
               />
             );
           },
+        },
+        {
+          title: tr('Source code'),
+          words: 'GitHub source',
+          row: () => (
+            <SettingRow
+              icon="code"
+              title={tr('Source code')}
+              subtitle={REPOSITORY.replace('https://', '')}
+              onPress={() => void openUrl(REPOSITORY)}
+            />
+          ),
+        },
+        {
+          title: tr('Feedback'),
+          words: 'issue bug',
+          row: () => (
+            <SettingRow
+              icon="chatCenteredText"
+              title={tr('Feedback')}
+              subtitle={tr(
+                'File an issue on GitHub with the diagnostics and error log attached',
+              )}
+              onPress={() => void openUrl(`${REPOSITORY}/issues/new/choose`)}
+            />
+          ),
+        },
+        {
+          title: tr('Error log'),
+          words: tr('Log'),
+          row: () => (
+            <SettingRow
+              icon="bug"
+              title={tr('Error log')}
+              subtitle={tr(
+                'Stored only on this device. Sign-in credentials and stream URLs are never saved',
+              )}
+              onPress={() => navigate({name: 'logs'})}
+            />
+          ),
+        },
+        {
+          title: tr('Log level'),
+          words: tr('log level debug verbose'),
+          row: () => {
+            const levels: [LogLevel, string][] = [
+              ['off', tr('Off: nothing is recorded')],
+              ['error', tr('Errors: only problems Lumtub could not get past')],
+              ['warn', tr('Warnings: also problems Lumtub worked around')],
+              ['info', tr('Info: also what Lumtub did (default)')],
+              ['debug', tr('Debug: also every step and timing')],
+            ];
+            return (
+              <SettingRow
+                icon="slidersHorizontal"
+                title={tr('Log level')}
+                subtitle={tr(
+                  'Now: {0}. Set it to Debug for a while to track a problem down; it records more detail',
+                  levels.find(([l]) => l === logLevel())?.[1] ?? '',
+                )}
+              >
+                <Picker
+                  label={tr('Log level')}
+                  searchLabel={tr('Search')}
+                  icon="slidersHorizontal"
+                  items={levels.map(([value, title]) => ({value, title}))}
+                  value={logLevel()}
+                  onChange={v => {
+                    const level = LOG_LEVELS.find(l => l === v);
+                    if (level) logLevel.set(level);
+                  }}
+                />
+              </SettingRow>
+            );
+          },
+        },
+        {
+          title: tr('Copy diagnostics'),
+          words: tr('feedback issues'),
+          row: () => (
+            <SettingRow
+              icon="copy"
+              title={tr('Copy diagnostics')}
+              subtitle={tr(
+                'Version, system, graphics card, components and playback settings',
+              )}
+              onPress={() => void Clipboard.writeText(diagnostics())}
+            />
+          ),
+        },
+        {
+          title: tr('Open source licenses'),
+          words: 'mpv media_kit yt-dlp license',
+          row: () => (
+            <SettingRow
+              icon="gavel"
+              title={tr('Open source licenses')}
+              subtitle={tr(
+                'AGPLv3; playback is built on mpv, media_kit and yt-dlp',
+              )}
+              onPress={() => void openUrl(`${REPOSITORY}/blob/main/NOTICE`)}
+            />
+          ),
         },
       ];
     case 'quality':

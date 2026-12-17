@@ -98,7 +98,7 @@ fn android_files() -> Option<PathBuf> {
         }
         Ok(_) => None,
         Err(err) => {
-            log::warn!("the app's files folder is unknown: {err}");
+            crate::app_warn!("the app's files folder is unknown: {err}");
             None
         }
     }

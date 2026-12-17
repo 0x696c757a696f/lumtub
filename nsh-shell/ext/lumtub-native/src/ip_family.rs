@@ -59,7 +59,7 @@ pub(crate) fn force_ipv4(proxied: bool) -> bool {
         std::thread::spawn(|| {
             let found = ipv6_works();
             if let Some(works) = found {
-                log::info!(
+                crate::app_info!(
                     "Network: IPv6 {}",
                     if works {
                         "reaches YouTube"

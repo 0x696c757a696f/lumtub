@@ -184,7 +184,7 @@ fn save(kind: Kind) {
         let _ = std::fs::create_dir_all(dir);
     }
     if let Err(e) = std::fs::write(&file, data.to_string()) {
-        log::warn!("could not save the {} server list: {e}", kind.name());
+        crate::app_warn!("could not save the {} server list: {e}", kind.name());
     }
 }
 
@@ -357,7 +357,7 @@ async fn ask(kind: Kind, server: &str, id: &str) -> Result<Found, String> {
     }
     for host in hosts {
         if !is_youtube_host(&host) && !resolves_public(host.clone()).await {
-            log::warn!("dropped streams on {host}, which points into the local network");
+            crate::app_warn!("dropped streams on {host}, which points into the local network");
             for list in [&mut read.video, &mut read.audio, &mut read.muxed] {
                 list.retain(|s| host_of(&s.0).as_deref() != Some(host.as_str()));
             }
@@ -480,7 +480,7 @@ async fn update_catalog(kind: Kind) {
                     }
                 }
             }
-            None => log::warn!("could not read the {} server list {list}", kind.name()),
+            None => crate::app_warn!("could not read the {} server list {list}", kind.name()),
         }
     }
     if !found.is_empty() {
@@ -549,7 +549,7 @@ fn publish(kind: Kind) -> Vec<String> {
         }
         (ranked, changed)
     });
-    log::info!(
+    crate::app_info!(
         "{} servers by speed: {}",
         kind.name(),
         ranked
@@ -631,7 +631,7 @@ async fn fetch(kind: Kind, id: &str, named: Option<String>) -> Result<Found, Str
                 return Ok(found);
             }
             Err(e) => {
-                log::warn!(
+                crate::app_warn!(
                     "{} server {server} could not resolve {id}: {e}",
                     kind.name()
                 );
@@ -683,7 +683,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             label: format!("{h}P"),
         })
         .collect();
-    log::info!("playing from {}", found.server);
+    crate::app_info!("playing from {}", found.server);
     Some((
         Playable {
             source: 0.0,
@@ -758,7 +758,7 @@ pub(crate) async fn muxed(id: &str) -> Option<Vec<Muxed>> {
                 );
             }
             Ok(_) => {}
-            Err(e) => log::warn!("Cast: {} could not resolve: {e}", kind.name()),
+            Err(e) => crate::app_warn!("Cast: {} could not resolve: {e}", kind.name()),
         }
     }
     None
@@ -777,7 +777,7 @@ pub(crate) async fn resolve(
                     return Some(found);
                 }
             }
-            Err(e) => log::warn!("{e}; not using {}", kind.name()),
+            Err(e) => crate::app_warn!("{e}; not using {}", kind.name()),
         }
     }
     None

@@ -197,7 +197,7 @@ pub(crate) async fn without_portraits(videos: Vec<VideoSummary>) -> Vec<VideoSum
     save();
     let dropped = verdicts.iter().filter(|v| **v).count();
     if dropped > 0 {
-        log::info!(
+        crate::app_info!(
             "portrait thumbnails: left out {dropped} of {} videos",
             videos.len()
         );

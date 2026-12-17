@@ -231,7 +231,10 @@ export const CACHE_TIMES = [10, 30, 60, 120, 300, 600];
  * itself. */
 export const SUBTITLE_FONTS: {id: string; name?: string}[] = (() => {
   const os = platform.os;
-  if (os === 'windows') {
+  // iOS has no font list of the Mac's or the PC's: libmpv's default.
+  if (os === 'ios') return [{id: '', name: 'Default'}];
+  // Android takes the Windows list, as the Flutter app does.
+  if (os === 'windows' || os === 'android') {
     return [
       {id: '', name: 'Default'},
       {id: 'Microsoft YaHei', name: 'Microsoft YaHei'},
@@ -555,6 +558,11 @@ export const SPONSOR_CATEGORIES = [
 ] as const;
 const SPONSOR_IDS: readonly string[] = SPONSOR_CATEGORIES.map(c => c.id);
 /** SponsorBlock skips the parts its users marked; off by default. */
+/** How much goes into Lumtub's log (`LogLevel`): `off`, `error`, `warn`,
+ * `info` (the default) or `debug`. */
+export const LOG_LEVELS = ['off', 'error', 'warn', 'info', 'debug'] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+export const logLevel = signal<LogLevel>('info');
 /** The close button and minimizing hide the window to the tray. */
 export const closeToTray = signal(false);
 export const minimizeToTray = signal(false);
@@ -893,6 +901,7 @@ interface Kept {
   focusHideComments?: boolean;
   closeToTray?: boolean;
   minimizeToTray?: boolean;
+  logLevel?: string;
   sponsorBlock?: boolean;
   sponsorNotice?: boolean;
   sponsorCut?: boolean;
@@ -1048,6 +1057,7 @@ function keptNow(): Kept {
     focusHideComments: !showComments(),
     closeToTray: closeToTray(),
     minimizeToTray: minimizeToTray(),
+    logLevel: logLevel(),
     sponsorBlock: sponsorBlock(),
     sponsorNotice: sponsorNotice(),
     sponsorCut: sponsorCut(),
@@ -1381,6 +1391,8 @@ function applyKept(kept: Kept): void {
   if (typeof kept.focusHideComments === 'boolean')
     showComments.set(!kept.focusHideComments);
   if (typeof kept.closeToTray === 'boolean') closeToTray.set(kept.closeToTray);
+  const level = LOG_LEVELS.find(l => l === kept.logLevel);
+  if (level) logLevel.set(level);
   if (typeof kept.minimizeToTray === 'boolean')
     minimizeToTray.set(kept.minimizeToTray);
   if (typeof kept.sponsorBlock === 'boolean')

@@ -187,7 +187,7 @@ async fn refresh_now() {
         let json = fetch(CATALOG, CATALOG_MOST).await?;
         let signature = fetch(&format!("{CATALOG}.sig"), SIGNATURE_MOST).await?;
         let taken = catalog::take(&json, &signature, &root)?;
-        log::info!(
+        crate::app_info!(
             "Pack catalog {} with {} pack(s){}",
             taken.version,
             taken.packs,
@@ -199,7 +199,7 @@ async fn refresh_now() {
     load();
     let mut s = state();
     if let Err(error) = result {
-        log::warn!("Could not refresh the pack catalog: {error}");
+        crate::app_warn!("Could not refresh the pack catalog: {error}");
         s.error = error;
     }
     s.refreshing = false;
@@ -329,7 +329,7 @@ async fn install_now(id: String) -> Result<(), String> {
                 let _ = std::fs::remove_dir_all(path);
             }
         }
-        log::info!("Installed pack {} {}", pack.id, pack.version);
+        crate::app_info!("Installed pack {} {}", pack.id, pack.version);
         Ok::<(), String>(())
     }
     .await;
@@ -337,7 +337,7 @@ async fn install_now(id: String) -> Result<(), String> {
     let mut s = state();
     s.progress = None;
     if let Err(error) = &result {
-        log::warn!("Could not install pack {}: {error}", pack.id);
+        crate::app_warn!("Could not install pack {}: {error}", pack.id);
         s.error.clone_from(error);
     }
     result
@@ -352,7 +352,7 @@ async fn remove_now(id: String) -> Result<(), String> {
         return Err("Invalid pack".into());
     }
     let _ = std::fs::remove_dir_all(folder);
-    log::info!("Removed pack {id}");
+    crate::app_info!("Removed pack {id}");
     load();
     Ok(())
 }

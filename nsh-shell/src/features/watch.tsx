@@ -2486,7 +2486,6 @@ function SubtitleMenu(props: {
       ]}
       value={String(props.value)}
       onChange={value => props.onChange(Number(value))}
-      tall
       style={{width: 40, paddingHorizontal: 0}}
     >
       <Icon

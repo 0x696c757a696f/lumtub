@@ -236,7 +236,7 @@ fn changed() {
         if let Some(path) = file()
             && let Err(e) = write_atomic(&path, &text)
         {
-            log::warn!("Could not save video languages: {e}");
+            crate::app_warn!("Could not save video languages: {e}");
         }
     });
 }
@@ -284,7 +284,7 @@ fn answered(cache: &mut Cache, with_video: bool) {
     if cache.recent.len() == 20 && cache.recent.iter().filter(|v| !**v).count() >= 10 {
         cache.recent.clear();
         cache.resting = Some(Instant::now() + REST);
-        log::warn!(
+        crate::app_warn!(
             "Video languages: YouTube left the video out of half of the last 20 answers; asking none for {} minutes",
             REST.as_secs() / 60
         );

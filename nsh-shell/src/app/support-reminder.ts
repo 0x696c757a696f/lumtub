@@ -4,10 +4,9 @@
 import {cleanup, effect, openUrl} from 'nsh';
 import {Reminder} from 'lumtub-native';
 import {tr} from './l10n';
-import {playing} from './nav';
+import {navigate, playing} from './nav';
 import {AlertDialog} from '../ui';
 
-const SPONSORS = 'https://github.com/sponsors/0x696c757a696f';
 const REPOSITORY = 'https://github.com/0x696c757a696f/lumtub';
 /** How often it is looked at whether to ask. */
 const CHECK_EVERY = 3 * 60_000;
@@ -54,7 +53,7 @@ export async function askForSupport(): Promise<void> {
     closeOnEscape: true,
   });
   if (answer.action === 'off') Reminder.setEnabled(false);
-  if (answer.action === 'support') void openUrl(SPONSORS);
+  if (answer.action === 'support') navigate({name: 'support'});
 }
 
 /** Counts today as a day of use and looks every few minutes whether to ask. */

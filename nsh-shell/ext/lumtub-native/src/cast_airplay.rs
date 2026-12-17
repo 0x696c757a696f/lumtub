@@ -270,7 +270,7 @@ impl Device for AirPlay {
         if let Some(session) = session
             && let Err(e) = ask(&json!({"op": "stop", "session": session}))
         {
-            log::info!("Error while ending the cast: {e}");
+            crate::app_info!("Error while ending the cast: {e}");
         }
     }
 

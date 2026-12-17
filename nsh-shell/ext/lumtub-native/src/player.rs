@@ -285,15 +285,15 @@ pub(crate) fn start(
         );
     for (name, value) in options {
         if !mpv.option(name, value) {
-            log::warn!("player: mpv refused option {name}");
+            crate::app_warn!("player: mpv refused option {name}");
         }
     }
     if !mpv.initialize() {
-        log::warn!("player: mpv did not initialise");
+        crate::app_warn!("player: mpv did not initialise");
         mpv.destroy();
         return None;
     }
-    log::info!(
+    crate::app_info!(
         "player: {}",
         mpv.string("mpv-version", 200).unwrap_or_default()
     );
@@ -449,7 +449,7 @@ impl Running {
         if on {
             silence.enable(self.mpv.double("speed").unwrap_or(1.0));
             if !self.mpv.command(&["af", "add", crate::silence::FILTER]) {
-                log::warn!("player: mpv refused the silence filter");
+                crate::app_warn!("player: mpv refused the silence filter");
                 silence.disable();
             }
         }
@@ -484,7 +484,7 @@ impl Running {
             "add",
             &crate::volume_balance::filter(strength, loudness, live, false),
         ]) {
-            log::warn!("player: mpv refused the volume balance filter");
+            crate::app_warn!("player: mpv refused the volume balance filter");
         }
     }
 
@@ -521,7 +521,7 @@ impl Running {
                 (&subtitle_files::MAIN, ask),
                 |_| {},
             ),
-            None => log::debug!("player: no subtitle {index} for this video"),
+            None => crate::app_debug!("player: no subtitle {index} for this video"),
         }
     }
 
@@ -542,7 +542,7 @@ impl Running {
         }
         let url = stream::addresses(source as u64).and_then(|a| a.subtitle(index as usize));
         let Some(url) = url else {
-            log::debug!("player: no subtitle {index} for this video");
+            crate::app_debug!("player: no subtitle {index} for this video");
             return;
         };
         // Added without taking the first subtitle's place, then shown as
@@ -801,7 +801,7 @@ impl Running {
             }
             "danmaku" => self.bullets.set(args),
             "danmakuAdd" => self.bullets.add(args),
-            _ => log::debug!("player: unknown command {name}"),
+            _ => crate::app_debug!("player: unknown command {name}"),
         }
     }
 
@@ -813,7 +813,7 @@ impl Running {
         self.bullets.join();
         self.mpv.wakeup();
         if self.finished.recv_timeout(STOP_WAIT).is_err() {
-            log::warn!("player: the event thread did not stop in time");
+            crate::app_warn!("player: the event thread did not stop in time");
             return;
         }
         let _ = self.thread.join();
@@ -821,7 +821,7 @@ impl Running {
         self.media.lock().expect("lock poisoned by a panic").take();
         match Arc::try_unwrap(self.mpv) {
             Ok(mpv) => mpv.destroy(),
-            Err(_) => log::warn!("player: libmpv still in use; left running"),
+            Err(_) => crate::app_warn!("player: libmpv still in use; left running"),
         }
     }
 }
@@ -906,10 +906,12 @@ impl Lightening {
         self.allowed = false;
         for (name, value) in crate::rendering::FAST {
             if !mpv.set_property(name, value) {
-                log::debug!("player: mpv refused {name}");
+                crate::app_debug!("player: mpv refused {name}");
             }
         }
-        log::info!("player: frames take {draw:.1} ms to draw; scaling switched to the fast kind");
+        crate::app_info!(
+            "player: frames take {draw:.1} ms to draw; scaling switched to the fast kind"
+        );
     }
 }
 

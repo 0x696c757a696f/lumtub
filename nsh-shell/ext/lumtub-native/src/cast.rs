@@ -365,13 +365,13 @@ impl Joined {
         match server()?.0.register(ask) {
             Ok((path, begins)) => {
                 if split.is_sound() {
-                    log::info!(
+                    crate::app_info!(
                         "Casting the sound alone (format {}) joined by lumtub_core from {} s",
                         split.audio_format,
                         begins as u64
                     );
                 } else {
-                    log::info!(
+                    crate::app_info!(
                         "Casting {}p{} {} joined by lumtub_core from {} s as {}{}",
                         split.height,
                         split.fps,
@@ -395,7 +395,9 @@ impl Joined {
                             offset,
                             self.words.language.clone(),
                         )
-                        .inspect_err(|e| log::warn!("Cast: could not serve the subtitles: {e}"))
+                        .inspect_err(|e| {
+                            crate::app_warn!("Cast: could not serve the subtitles: {e}")
+                        })
                         .ok()
                     })
                     .flatten();
@@ -426,7 +428,9 @@ impl Joined {
             }
             // An address YouTube refuses at once is asked for anew, once.
             Err(e) if !again && (e.contains("answered 403") || e.contains("answered 410")) => {
-                log::warn!("Cast: YouTube refused the stream addresses ({e}); resolving again");
+                crate::app_warn!(
+                    "Cast: YouTube refused the stream addresses ({e}); resolving again"
+                );
                 self.renew();
                 if self.current() == split {
                     return Err(e);
@@ -446,12 +450,12 @@ impl Joined {
             self.ytdlp_proxy.as_deref(),
         ));
         let Ok(fresh) = fresh else {
-            log::warn!("Cast: could not renew the stream addresses");
+            crate::app_warn!("Cast: could not renew the stream addresses");
             return;
         };
         let current = self.current();
         let Some(next) = current.renewed_from(&fresh) else {
-            log::warn!("Cast: the new extraction lacks the formats of the streams");
+            crate::app_warn!("Cast: the new extraction lacks the formats of the streams");
             return;
         };
         let Some(server) = SERVER.get() else {
@@ -463,7 +467,7 @@ impl Joined {
             server.renew(&current.video, &next.video)
         };
         let taken = picture + server.renew(&current.audio, &next.audio);
-        log::info!("Cast: renewed the stream addresses ({taken} streams)");
+        crate::app_info!("Cast: renewed the stream addresses ({taken} streams)");
         *self.split.lock().expect("lock poisoned by a panic") = next;
     }
 
@@ -598,7 +602,7 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
     let info = match ytdlp::info(&id, &settings, route.ytdlp.as_deref()).await {
         Ok(info) => Some(info),
         Err(e) => {
-            log::warn!("Cast: yt-dlp could not resolve: {e}");
+            crate::app_warn!("Cast: yt-dlp could not resolve: {e}");
             None
         }
     };
@@ -695,7 +699,9 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
         .await;
         match joined {
             Ok(media) => return Ok(media),
-            Err(e) => log::warn!("Cast: could not join the {height}p picture with its sound: {e}"),
+            Err(e) => {
+                crate::app_warn!("Cast: could not join the {height}p picture with its sound: {e}")
+            }
         }
     }
     if source.is_none() {
@@ -704,7 +710,7 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
             .and_then(|streams| cast_media::relay_source(streams, &settings.disabled));
     }
     let source = source.ok_or_else(no_stream)?;
-    log::info!(
+    crate::app_info!(
         "Casting the {}p file with picture and sound together",
         source.height
     );
@@ -714,7 +720,7 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
         blocking(move || {
             address_facing(&found)
                 .and_then(|host| cast_subtitles::serve(&words.cues, &host, 0, words.language))
-                .inspect_err(|e| log::warn!("Cast: could not serve the subtitles: {e}"))
+                .inspect_err(|e| crate::app_warn!("Cast: could not serve the subtitles: {e}"))
                 .ok()
         })
         .await
@@ -866,10 +872,10 @@ fn watch(serial: u64, joined: &Joined, video: &str) {
         };
         for line in server.take_log() {
             asked |= line.contains(" asked ");
-            log::info!("{line}");
+            crate::app_info!("{line}");
         }
         if !asked && tick == 4 {
-            log::warn!("Cast: the device has not asked for the stream in 20 s");
+            crate::app_warn!("Cast: the device has not asked for the stream in 20 s");
             session().notice = Some(message(
                 "The TV has not asked Lumtub for the video yet. If it does not start, a firewall on this computer may be blocking Lumtub; allow it on this network.",
                 &[],
@@ -1089,7 +1095,7 @@ impl Cast {
             cast_subtitles::shown(source, subtitle, second).await
         };
         if !cues.is_empty() {
-            log::info!("Cast: with {} subtitle lines", cues.len());
+            crate::app_info!("Cast: with {} subtitle lines", cues.len());
         }
         let language = Some(language).filter(|l| !l.is_empty());
         let words = Words { cues, language };
@@ -1218,7 +1224,7 @@ impl Cast {
             };
             let speaker = Some(speaker.as_str()).filter(|s| !s.is_empty());
             if let Err(e) = speakers.set_volume(level, speaker) {
-                log::warn!("Cast action failed: {e}");
+                crate::app_warn!("Cast action failed: {e}");
             }
         })
         .await;
@@ -1256,7 +1262,7 @@ impl Cast {
                     }
                 }
                 Err(e) => {
-                    log::warn!("Cast action failed: {e}");
+                    crate::app_warn!("Cast action failed: {e}");
                     now.error = Some(e);
                 }
             }
@@ -1304,7 +1310,7 @@ impl Cast {
                 (Ok(None), Some(active)) => active.status.position = position,
                 (Ok(_), None) => {}
                 (Err(e), _) => {
-                    log::warn!("Cast action failed: {e}");
+                    crate::app_warn!("Cast action failed: {e}");
                     now.error = Some(e);
                 }
             }
@@ -1321,7 +1327,7 @@ impl Cast {
                 .as_ref()
                 .map(|a| (a.name.clone(), a.status.position))?;
             end(true);
-            log::info!("Stopped casting to {name}");
+            crate::app_info!("Stopped casting to {name}");
             Some(at)
         })
         .await

@@ -50,7 +50,7 @@ async fn send(endpoint: &str, body: Value) -> Result<Value, String> {
         Err(Unsent::Broken(why)) => return Err(why),
     };
     if answer.status != 200 {
-        log::info!("YouTube answered {} to {endpoint}", answer.status);
+        crate::app_info!("YouTube answered {} to {endpoint}", answer.status);
         return Err(if (400..500).contains(&answer.status) {
             message(
                 "YouTube does not accept this action from the current sign-in",
@@ -182,7 +182,7 @@ pub(crate) async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
     let rows = match feed(PLAYLISTS, PLAYLIST_PAGES, usize::MAX).await {
         Ok(rows) => rows,
         Err(e) => {
-            log::info!("{e}; reading the playlists from the You page");
+            crate::app_info!("{e}; reading the playlists from the You page");
             feed(LIBRARY, PLAYLIST_PAGES, usize::MAX).await?
         }
     };

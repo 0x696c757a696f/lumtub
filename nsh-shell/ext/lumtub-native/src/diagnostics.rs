@@ -426,7 +426,7 @@ async fn run() -> Vec<NetworkCheck> {
         ),
         Err(e) => check("Thumbnails", false, ms, &app_route, plain_error(&e)),
     });
-    log::info!(
+    crate::app_info!(
         "network check: {} of {} passed",
         checks.iter().filter(|c| c.ok || c.skipped).count(),
         checks.len()

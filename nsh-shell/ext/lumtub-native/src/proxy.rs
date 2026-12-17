@@ -91,7 +91,7 @@ pub(crate) async fn route() -> Route {
         // dropped and the next route reads the new choice.
         if state.choice == choice && (state.address != address || state.read.is_none()) {
             configure_http(address.as_deref(), choice == Choice::System);
-            log::info!(
+            crate::app_info!(
                 "proxy: {}",
                 address.as_deref().map_or("none".into(), redacted)
             );
@@ -136,7 +136,7 @@ fn bridged(state: &mut State, address: &str) -> Option<String> {
         match socks::Bridge::start(proxy) {
             Ok(bridge) => state.bridge = Some((address.to_owned(), bridge)),
             Err(e) => {
-                log::warn!("proxy: the SOCKS bridge did not start: {e}");
+                crate::app_warn!("proxy: the SOCKS bridge did not start: {e}");
                 return Some("http://127.0.0.1:1".into());
             }
         }
@@ -349,7 +349,7 @@ fn pac(url: &str) -> Option<String> {
         return None;
     }
     let script = lumtub_core::pac::fetch(url)
-        .inspect_err(|e| log::warn!("proxy: the PAC script could not be read: {e}"))
+        .inspect_err(|e| crate::app_warn!("proxy: the PAC script could not be read: {e}"))
         .ok()?;
     normalize(&lumtub_core::pac::proxy_in(&script)?)
 }

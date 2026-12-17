@@ -217,7 +217,7 @@ fn sink(service: &str, control: &Url) -> Option<String> {
     let body = soap_envelope(service, "GetProtocolInfo", &[]);
     let action = format!("{service}#GetProtocolInfo");
     let reply = cast_net::http("POST", control, Some((&action, &body)), PROTOCOLS)
-        .inspect_err(|e| log::warn!("Could not read what {control} plays: {e}"))
+        .inspect_err(|e| crate::app_warn!("Could not read what {control} plays: {e}"))
         .ok()?;
     if reply.status >= 400 {
         return None;
@@ -375,7 +375,7 @@ impl Renderer {
             std::thread::sleep(Duration::from_millis(700));
             if let Some(State::Playing | State::Paused) = self.status().map(|s| s.state) {
                 if let Err(e) = self.seek(position) {
-                    log::warn!("DLNA seek failed: {e}");
+                    crate::app_warn!("DLNA seek failed: {e}");
                 }
                 return;
             }
@@ -418,7 +418,7 @@ impl Device for Dlna {
 
     fn stop(&self) {
         if let Err(e) = self.0.soap("Stop", &[]) {
-            log::warn!("DLNA stop failed: {e}");
+            crate::app_warn!("DLNA stop failed: {e}");
         }
     }
 
@@ -464,7 +464,7 @@ fn describe(location: &Url, closed: &AtomicBool, emit: &Emit, seen: &Mutex<HashS
         Ok(reply) if reply.status == 200 => reply,
         Ok(_) => return,
         Err(e) => {
-            log::warn!("Could not read the DLNA device description: {e}");
+            crate::app_warn!("Could not read the DLNA device description: {e}");
             return;
         }
     };

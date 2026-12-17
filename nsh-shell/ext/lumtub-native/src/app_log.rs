@@ -1,0 +1,231 @@
+//! Lumtub's own log (lib/app_log.dart): `logs/lumtub.log` in the app's data
+//! folder on every system, phones included, where NSH's runner keeps only
+//! warnings in its own file and phones keep none. One line per record,
+//! `<UTC time> <LEVEL> <message>`, with tokens and signed stream addresses
+//! taken out (`lumtub_core::redact`); past [MAX_BYTES] it becomes
+//! `lumtub.old.log`. The `app_*!` macros write here and to NSH's logger.
+
+use std::fmt;
+use std::fs::OpenOptions;
+use std::io::Write as _;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use log::Level;
+use nsh_core::prelude::*;
+
+use crate::ytdlp::app_root;
+
+const MAX_BYTES: u64 = 1024 * 1024;
+const NAMES: [&str; 2] = ["lumtub.old.log", "lumtub.log"];
+
+/// The least important level written: 0 off, 1 errors, 2 warnings, 3 info
+/// (the default), 4 debug.
+static LEVEL: AtomicU8 = AtomicU8::new(3);
+static WRITING: Mutex<()> = Mutex::new(());
+
+fn folder() -> Option<PathBuf> {
+    Some(app_root()?.join("logs"))
+}
+
+fn tag(level: Level) -> &'static str {
+    match level {
+        Level::Error => "ERROR",
+        Level::Warn => "WARN ",
+        Level::Info => "INFO ",
+        Level::Debug | Level::Trace => "DEBUG",
+    }
+}
+
+/// [seconds] since 1970 as `YYYY-MM-DDTHH:MM:SS.mmmZ`.
+fn utc(seconds: u64, millis: u32) -> String {
+    let days = (seconds / 86_400) as i64;
+    let rest = seconds % 86_400;
+    // Days to a civil date (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{millis:03}Z",
+        rest / 3600,
+        rest / 60 % 60,
+        rest % 60
+    )
+}
+
+/// Whether a line at [level] is written to Lumtub's log.
+fn kept(level: Level) -> bool {
+    level as u8 <= LEVEL.load(Ordering::Relaxed)
+}
+
+/// [message] at [level] to NSH's logger (as from [target], the calling
+/// module) and Lumtub's log, made once.
+pub fn record(target: &str, level: Level, message: fmt::Arguments<'_>) {
+    let to_nsh = log::log_enabled!(target: target, level);
+    if !to_nsh && !kept(level) {
+        return;
+    }
+    let text = message.to_string();
+    if to_nsh {
+        log::log!(target: target, level, "{text}");
+    }
+    write(level, format_args!("{text}"));
+}
+
+/// Appends a line at [level], when the chosen level keeps it.
+pub fn write(level: Level, message: fmt::Arguments<'_>) {
+    if !kept(level) {
+        return;
+    }
+    let Some(folder) = folder() else {
+        return;
+    };
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let line = format!(
+        "{} {} {}\n",
+        utc(now.as_secs(), now.subsec_millis()),
+        tag(level),
+        lumtub_core::redact::redact(&message.to_string())
+    );
+    let _held = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let _ = std::fs::create_dir_all(&folder);
+    let file = folder.join(NAMES[1]);
+    if std::fs::metadata(&file).is_ok_and(|m| m.len() > MAX_BYTES) {
+        let _ = std::fs::rename(&file, folder.join(NAMES[0]));
+    }
+    if let Ok(mut out) = OpenOptions::new().create(true).append(true).open(&file) {
+        let _ = out.write_all(line.as_bytes());
+    }
+}
+
+/// Writes panics to the log too, then lets the hook before them run.
+pub(crate) fn keep_panics() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let before = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            write(Level::Error, format_args!("panic: {info}"));
+            before(info);
+        }));
+    });
+}
+
+/// An error, to NSH's logger and Lumtub's log.
+#[macro_export]
+macro_rules! app_error {
+    ($($arg:tt)+) => {
+        $crate::app_log::record(module_path!(), log::Level::Error, format_args!($($arg)+))
+    };
+}
+
+/// A warning, to NSH's logger and Lumtub's log.
+#[macro_export]
+macro_rules! app_warn {
+    ($($arg:tt)+) => {
+        $crate::app_log::record(module_path!(), log::Level::Warn, format_args!($($arg)+))
+    };
+}
+
+/// What Lumtub did, to NSH's logger and Lumtub's log.
+#[macro_export]
+macro_rules! app_info {
+    ($($arg:tt)+) => {
+        $crate::app_log::record(module_path!(), log::Level::Info, format_args!($($arg)+))
+    };
+}
+
+/// Details, to NSH's logger and Lumtub's log.
+#[macro_export]
+macro_rules! app_debug {
+    ($($arg:tt)+) => {
+        $crate::app_log::record(module_path!(), log::Level::Debug, format_args!($($arg)+))
+    };
+}
+
+/// The app log file in the data folder, shared by Rust and TSX.
+#[module]
+pub struct Logs;
+
+#[module]
+impl Logs {
+    /// Sets the level kept (`off`, `error`, `warn`, `info`, `debug`).
+    pub fn set_level(level: String) {
+        let value = match level.as_str() {
+            "off" => 0,
+            "error" => 1,
+            "warn" => 2,
+            "debug" => 4,
+            _ => 3,
+        };
+        LEVEL.store(value, Ordering::Relaxed);
+        keep_panics();
+    }
+
+    /// A line from the app's TypeScript (`console` has its own place).
+    pub fn write(level: String, text: String) {
+        let level = match level.as_str() {
+            "error" => Level::Error,
+            "warn" => Level::Warn,
+            "debug" => Level::Debug,
+            _ => Level::Info,
+        };
+        write(level, format_args!("{text}"));
+    }
+
+    /// The previous log and this one, oldest first.
+    pub async fn read() -> String {
+        let Some(folder) = folder() else {
+            return String::new();
+        };
+        lumtub_core::http::runtime()
+            .spawn_blocking(move || {
+                NAMES
+                    .iter()
+                    .filter_map(|name| std::fs::read_to_string(folder.join(name)).ok())
+                    .collect()
+            })
+            .await
+            .unwrap_or_default()
+    }
+
+    /// Empties both logs.
+    pub fn clear() {
+        let Some(folder) = folder() else {
+            return;
+        };
+        let _held = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+        for name in NAMES {
+            let _ = std::fs::write(folder.join(name), b"");
+        }
+    }
+
+    /// Opens the logs' folder in the system's file manager (desktops).
+    pub fn reveal() -> bool {
+        folder().is_some_and(|f| {
+            let _ = std::fs::create_dir_all(&f);
+            crate::downloads::reveal(None, &f.to_string_lossy())
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times_are_written_as_utc_dates() {
+        assert_eq!(utc(0, 0), "1970-01-01T00:00:00.000Z");
+        assert_eq!(utc(1_797_469_200, 42), "2026-12-17T01:00:00.042Z");
+        assert_eq!(utc(951_782_400, 0), "2000-02-29T00:00:00.000Z");
+    }
+}

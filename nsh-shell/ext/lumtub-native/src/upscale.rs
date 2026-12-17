@@ -40,7 +40,7 @@ pub(crate) fn option(tier: &str) -> String {
     for (name, bytes) in files(tier) {
         let path = folder.join(name);
         if !written(&path, bytes) {
-            log::warn!(
+            crate::app_warn!(
                 "Could not set up the upscaling shaders at {}",
                 folder.display()
             );

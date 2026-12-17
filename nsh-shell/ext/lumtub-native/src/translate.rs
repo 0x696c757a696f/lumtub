@@ -116,7 +116,7 @@ async fn run(
         match engine.translate(text, target, from, scope).await {
             Ok(done) => return Ok(done),
             Err(e) => {
-                log::debug!("a translation service passed on: {}", e.message);
+                crate::app_debug!("a translation service passed on: {}", e.message);
                 last = Some(e);
             }
         }
@@ -271,7 +271,7 @@ where
     for pause in BUSY_PAUSES {
         match ask().await {
             Err(e) if e.busy => {
-                log::debug!("Translation service busy; asking again soon");
+                crate::app_debug!("Translation service busy; asking again soon");
                 tokio::time::sleep(pause).await;
             }
             done => return done,

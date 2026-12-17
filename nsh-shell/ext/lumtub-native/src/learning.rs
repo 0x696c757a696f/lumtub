@@ -507,7 +507,7 @@ impl State {
         }
         self.extra = doc.clone();
         if let Err(e) = write_atomic(&self.settings_file(), &Value::Object(doc).to_string()) {
-            log::error!("Could not save the learning settings: {e}");
+            crate::app_error!("Could not save the learning settings: {e}");
         }
     }
 
@@ -752,7 +752,7 @@ fn load(at: usize) {
             open_levels(at);
         }
         Err(error) => {
-            log::error!("Could not read the {language} dictionary: {error}");
+            crate::app_error!("Could not read the {language} dictionary: {error}");
             // An update that does not open: back to the version before it.
             let previous = PathBuf::from(format!("{}.prev", file.display()));
             if previous.exists() {
@@ -809,11 +809,11 @@ fn open_segmenter(at: usize) {
             s.changed();
             return;
         }
-        log::warn!("Could not open the {language} segmenter: {answer}");
+        crate::app_warn!("Could not open the {language} segmenter: {answer}");
     }
     http::runtime().spawn(async move {
         if let Err(e) = download_segmenter(at, &name).await {
-            log::warn!("Could not download the {language} segmenter: {e}");
+            crate::app_warn!("Could not download the {language} segmenter: {e}");
         }
     });
 }
@@ -859,7 +859,7 @@ fn open_levels(at: usize) {
         if !file.exists()
             && let Err(e) = download_levels(language, &file).await
         {
-            log::warn!("Could not download the {language} word levels: {e}");
+            crate::app_warn!("Could not download the {language} word levels: {e}");
             return;
         }
         let read = (|| {
@@ -1084,7 +1084,7 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
             Ok(())
         }
         Err(error) => {
-            log::error!("Could not download the {language} dictionary: {error}");
+            crate::app_error!("Could not download the {language} dictionary: {error}");
             let _ = std::fs::remove_file(&part);
             let mut s = state();
             if !quiet {
@@ -1104,7 +1104,7 @@ async fn update_all() {
     let sums = match signed_sums().await {
         Ok(sums) => sums,
         Err(e) => {
-            log::warn!("Could not check for dictionary updates: {e}");
+            crate::app_warn!("Could not check for dictionary updates: {e}");
             return;
         }
     };
@@ -1122,7 +1122,7 @@ async fn update_all() {
         if state().packs[at].state == PackState::Downloading {
             continue;
         }
-        log::info!("A newer {} dictionary is out; updating it", language);
+        crate::app_info!("A newer {} dictionary is out; updating it", language);
         let _ = download_pack(at, true).await;
     }
 }
@@ -1245,12 +1245,12 @@ pub(crate) async fn check_in() {
         Activation::Revoked => {
             s.blocked = true;
             s.stop_reason = "revoked".into();
-            log::warn!("The learning pack code was revoked");
+            crate::app_warn!("The learning pack code was revoked");
         }
         Activation::Devices => {
             s.blocked = true;
             s.stop_reason = "devices".into();
-            log::warn!("This device is no longer among the learning pack code's devices");
+            crate::app_warn!("This device is no longer among the learning pack code's devices");
         }
         Activation::Offline => return,
     }

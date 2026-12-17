@@ -553,7 +553,7 @@ async fn make(
                 &[],
             ));
         }
-        log::info!("summary: {id} from its description");
+        crate::app_info!("summary: {id} from its description");
         return summarize_description(ai, language, (title, description), chapters, note).await;
     };
     let text = read_subtitle(&url).await?;
@@ -571,7 +571,7 @@ async fn make(
         Err(e) if budget > SHORT_BUDGET && !e.busy => {
             // Refused as too long for this model after all: in parts, as
             // before.
-            log::info!("summary: the whole transcript of {id} was refused ({e}); in parts");
+            crate::app_info!("summary: the whole transcript of {id} was refused ({e}); in parts");
             let parts = transcript_of(&text, SHORT_BUDGET, MOST_PARTS_SHORT);
             summarize_transcript(ai, language, both, (&text, &parts)).await
         }
@@ -597,7 +597,7 @@ pub(crate) fn forget(id: &str) {
     if let Some(path) = database()
         && let Err(e) = store_texts::forget_summaries(&path, id)
     {
-        log::debug!("summary: could not forget a summary: {e:?}");
+        crate::app_debug!("summary: could not forget a summary: {e:?}");
     }
 }
 
@@ -691,7 +691,7 @@ impl Summary {
                 && let Err(e) =
                     store_texts::put_summary(path, &id, &language, &maker(&ai), &body, KEPT_IN_DB)
             {
-                log::warn!("summary: could not keep a summary in lumtub.db: {e:?}");
+                crate::app_warn!("summary: could not keep a summary in lumtub.db: {e:?}");
             }
             remember(&id, &body);
             Ok(body)

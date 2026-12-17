@@ -352,7 +352,7 @@ fn save_credentials() {
         return;
     };
     if let Err(e) = write_sealed(&file, json.to_string().as_bytes()) {
-        log::error!("Could not save the Google sign-in: {e}");
+        crate::app_error!("Could not save the Google sign-in: {e}");
         state().error = Some(message("Couldn't save sign-in credentials: {0}", &[&e]));
     }
 }
@@ -384,7 +384,7 @@ async fn access_token() -> Result<String, String> {
         }
         Err(refused) => {
             if refused.revoked && state().google.refresh.as_deref() == Some(&refresh) {
-                log::warn!("Google sign-in expired or was revoked");
+                crate::app_warn!("Google sign-in expired or was revoked");
                 forget_google(Some(message(
                     "Google sign-in has expired. Please sign in again",
                     &[],
@@ -528,7 +528,7 @@ impl Blocked {
     /// YouTube took this network for a bot.
     fn note_blocked(&mut self, now: Instant) {
         if !self.recently_blocked(now) {
-            log::info!(
+            crate::app_info!(
                 "YouTube takes this network for a bot; signed-in requests go first when allowed"
             );
         }
@@ -538,7 +538,7 @@ impl Blocked {
     /// A request without the account got through: this network is not refused any more.
     fn note_answered(&mut self) {
         if self.at.take().is_some() {
-            log::info!("YouTube answers this network again without the account");
+            crate::app_info!("YouTube answers this network again without the account");
         }
     }
 
@@ -553,7 +553,7 @@ impl Blocked {
         self.uses
             .retain(|at| now.duration_since(*at) <= Duration::from_secs(3600));
         if self.uses.len() >= BLOCKED_PER_HOUR {
-            log::warn!("Signed-in requests past the bot check are used up for this hour");
+            crate::app_warn!("Signed-in requests past the bot check are used up for this hour");
             return false;
         }
         self.uses.push(now);
@@ -584,7 +584,7 @@ async fn signed_info(
         COOKIE_FILES.fetch_add(1, Ordering::Relaxed)
     ));
     if !session::write_cookies(&file).await {
-        log::warn!("The cookie sign-in could not be opened for {id}");
+        crate::app_warn!("The cookie sign-in could not be opened for {id}");
         return None;
     }
     let answer = crate::ytdlp::info_with_cookies(id, settings, proxy, &file).await;
@@ -627,7 +627,7 @@ pub(crate) async fn info(
         _ => false,
     };
     if asks {
-        log::info!("{id} is refused, asking again signed in");
+        crate::app_info!("{id} is refused, asking again signed in");
         if let Some(Ok(answer)) = signed_info(id, settings, proxy).await {
             return Ok(answer);
         }
@@ -657,7 +657,7 @@ where
         COOKIE_FILES.fetch_add(1, Ordering::Relaxed)
     ));
     if !session::write_cookies(&file).await {
-        log::warn!("The cookie sign-in could not be opened for {id}");
+        crate::app_warn!("The cookie sign-in could not be opened for {id}");
         return attempt(None).await;
     }
     let result = attempt(Some(file.clone())).await;
@@ -685,13 +685,15 @@ where
         blocked.recently_blocked(now) && blocked.take(now)
     };
     let mut result = if first {
-        log::info!("Download {id} starts signed in: this network was taken for a bot a moment ago");
+        crate::app_info!(
+            "Download {id} starts signed in: this network was taken for a bot a moment ago"
+        );
         signed = true;
         tried = true;
         let result = with_cookies(id, &attempt).await;
         match &result {
             Err(e) if !e.is_empty() && !refused(e) => {
-                log::info!("Download {id} failed signed in; trying without the account");
+                crate::app_info!("Download {id} failed signed in; trying without the account");
                 signed = false;
                 attempt(None).await
             }
@@ -704,7 +706,7 @@ where
         Err(e) if !signed && !e.is_empty() && refused(e) => {
             blocks().note_blocked(Instant::now());
             if !tried && usable() && blocks().take(Instant::now()) {
-                log::info!("Download {id} was taken for a bot; trying again signed in");
+                crate::app_info!("Download {id} was taken for a bot; trying again signed in");
                 result = with_cookies(id, &attempt).await;
             }
         }
@@ -764,7 +766,7 @@ fn bell_failure(answer: &Bell) -> String {
             &[],
         )
     } else {
-        log::warn!(
+        crate::app_warn!(
             "Could not read the YouTube notifications: {}",
             answer.status
         );
@@ -851,7 +853,7 @@ fn web_step(event: Event) {
         }
         Event::Closed => {}
         Event::Failed(why) => {
-            log::warn!("Cookie sign-in failed: {why}");
+            crate::app_warn!("Cookie sign-in failed: {why}");
             s.web_error = Some(web_failure(&why));
         }
     }
@@ -975,7 +977,7 @@ impl Account {
                 if let Event::Failed(why) = event
                     && why != "not signed in"
                 {
-                    log::warn!("Could not seal the sign-in again: {why}");
+                    crate::app_warn!("Could not seal the sign-in again: {why}");
                     state().web_error = Some(web_failure(&why));
                 }
             })
@@ -1031,7 +1033,7 @@ impl Account {
             s.web_name = None;
             s.web_avatar = None;
         }
-        log::info!(
+        crate::app_info!(
             "Browser sign-in now acts as {}",
             if page_id.is_some() {
                 "a brand channel"
@@ -1100,7 +1102,7 @@ impl Account {
             let mut s = state();
             s.google.signing_in = false;
             if let Err(why) = signed {
-                log::error!("Google sign-in failed");
+                crate::app_error!("Google sign-in failed");
                 s.google.refresh = None;
                 s.google.tokens = None;
                 s.error = Some(why);
@@ -1178,7 +1180,7 @@ impl Account {
         match result {
             Ok(done) => Ok(done),
             Err(why) => {
-                log::error!("YouTube sync failed");
+                crate::app_error!("YouTube sync failed");
                 s.error = Some(why);
                 Ok(SyncResult::default())
             }
@@ -1543,7 +1545,7 @@ impl Account {
             match session::post("live_chat/send_message", body, "en", true).await {
                 Ok(answer) if answer.status == 200 => Ok(()),
                 Ok(answer) => {
-                    log::warn!("YouTube answered {} to a live chat message", answer.status);
+                    crate::app_warn!("YouTube answered {} to a live chat message", answer.status);
                     Err(message(
                         "YouTube didn't accept the message ({0})",
                         &[&answer.status.to_string()],
@@ -1655,7 +1657,7 @@ async fn sync_account(now: String) -> Result<SyncResult, String> {
     let remote = match actor.playlists().await {
         Ok(list) => Some(list),
         Err(e) => {
-            log::warn!("YouTube sync: could not read the playlists: {}", plain(&e));
+            crate::app_warn!("YouTube sync: could not read the playlists: {}", plain(&e));
             None
         }
     };
@@ -1687,7 +1689,7 @@ async fn sync_account(now: String) -> Result<SyncResult, String> {
     if matches!(actor, Actor::Google(_)) {
         save_credentials();
     }
-    log::info!(
+    crate::app_info!(
         "YouTube sync done: {} subscriptions, {} playlists",
         channels.len(),
         playlists.len()

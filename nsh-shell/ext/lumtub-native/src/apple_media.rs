@@ -232,7 +232,7 @@ pub(crate) fn audio_session() {
             msg_send![&session, setCategory: &*category, mode: &*mode, options: 0usize, error: &mut error]
         };
         if !ok.as_bool() {
-            log::warn!("media controls: the audio session could not be set");
+            crate::app_warn!("media controls: the audio session could not be set");
         }
     });
 }
@@ -756,7 +756,7 @@ mod pip {
 
             #[unsafe(method(pictureInPictureController:failedToStartPictureInPictureWithError:))]
             fn failed(&self, _controller: &AnyObject, _error: Option<&AnyObject>) {
-                log::info!("player: picture in picture did not start");
+                crate::app_info!("player: picture in picture did not start");
                 self.ivars().active.store(false, Ordering::SeqCst);
                 (self.ivars().emit)("pip", json!({"on": false}));
             }

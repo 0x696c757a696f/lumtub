@@ -85,7 +85,7 @@ fn write_json(name: &str, data: Value) {
         let _ = std::fs::create_dir_all(dir);
     }
     if let Err(e) = std::fs::write(file, data.to_string()) {
-        log::warn!("could not save {name}: {e}");
+        crate::app_warn!("could not save {name}: {e}");
     }
 }
 
@@ -161,7 +161,7 @@ async fn ask(id: &str) -> Option<bool> {
     let whole = ask_innertube("next", &web_headers(), &body).await.ok()?;
     let ai = innertube::ai_label(&whole)?;
     MASK_WORKS.store(false, Ordering::Relaxed);
-    log::warn!("the /next field mask left out the AI label; asking for whole answers");
+    crate::app_warn!("the /next field mask left out the AI label; asking for whole answers");
     Some(ai)
 }
 
@@ -209,7 +209,7 @@ async fn refresh_lists() {
             http::read_capped(response).await
         };
         let Ok(Some(body)) = tokio::time::timeout(Duration::from_secs(30), got).await else {
-            log::warn!("could not download the AI channel list {name}");
+            crate::app_warn!("could not download the AI channel list {name}");
             continue;
         };
         let text = String::from_utf8_lossy(&body);
@@ -218,10 +218,10 @@ async fn refresh_lists() {
             Err(_) => innertube::listed_channel_ids(&text),
         };
         if channels.is_empty() {
-            log::warn!("the AI channel list {name} is empty");
+            crate::app_warn!("the AI channel list {name} is empty");
             continue;
         }
-        log::debug!("AI channel list {name}: {} channels", channels.len());
+        crate::app_debug!("AI channel list {name}: {} channels", channels.len());
         listed.insert(name.to_owned(), channels.into());
         changed = true;
     }
@@ -283,7 +283,7 @@ impl AiFilter {
                 };
                 if let Ok((id, Some(ai))) = joined {
                     if ai {
-                        log::debug!("YouTube labels {id} as made with AI; hidden");
+                        crate::app_debug!("YouTube labels {id} as made with AI; hidden");
                     }
                     remember(id, ai);
                     learned = true;

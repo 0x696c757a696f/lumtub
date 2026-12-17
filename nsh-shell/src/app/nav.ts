@@ -33,6 +33,8 @@ export type Page =
   | {name: 'youtubePlaylist'; playlist: VideoSummary}
   | {name: 'skins'}
   | {name: 'watchStats'}
+  | {name: 'logs'}
+  | {name: 'support'}
   | {name: 'gallery'}
   | {name: 'vocabulary'}
   | {name: 'review'; video?: string}

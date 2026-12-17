@@ -188,7 +188,7 @@ async fn subtitles(
     let text = match tokio::time::timeout(FETCH_TIMEOUT, download(&track.url)).await {
         Ok(Ok(text)) if (text.len() as u64) <= SUBTITLE_LIMIT => text,
         other => {
-            log::debug!("Level videos: no subtitles of {id}: {:?}", other.err());
+            crate::app_debug!("Level videos: no subtitles of {id}: {:?}", other.err());
             return None;
         }
     };
@@ -248,7 +248,7 @@ async fn read(id: String, channel: String, language: String) -> Option<Reading> 
     )
     .await;
     let Ok(subtitles) = subtitles else {
-        log::info!(
+        crate::app_info!(
             "Level videos: the subtitles of {id} took over {} s; left out",
             READ_TIMEOUT.as_secs()
         );
@@ -330,7 +330,7 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
         counts,
     };
     let target = languages::index_of(spoken);
-    log::info!(
+    crate::app_info!(
         "Level videos ({kind}) in {spoken}: searching {} (hl {}, gl {})",
         queries
             .iter()
@@ -502,7 +502,7 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
             }
         }
         if check.asked > 0.0 {
-            log::info!(
+            crate::app_info!(
                 "Level videos {language}: measured {} of {} in {:.1} s, {fetched} fetched, {} without subtitles in {language}, {} not answered, {} skipped for their channel{}{}",
                 check.measured,
                 check.asked,

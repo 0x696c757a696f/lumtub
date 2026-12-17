@@ -155,7 +155,7 @@ impl Controls for MediaControls {
             display.Update()
         };
         if let Err(err) = update() {
-            log::debug!("media controls: {err}");
+            crate::app_debug!("media controls: {err}");
         }
     }
 
@@ -183,7 +183,7 @@ impl Controls for MediaControls {
             self.controls.UpdateTimelineProperties(&timeline)
         };
         if let Err(err) = update() {
-            log::debug!("media controls: {err}");
+            crate::app_debug!("media controls: {err}");
         }
     }
 }

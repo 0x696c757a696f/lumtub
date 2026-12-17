@@ -13,7 +13,8 @@ import {
   View,
   type ViewStyle,
 } from 'nsh';
-import type {VideoSummary} from 'lumtub-native';
+import {Skins, type VideoSummary} from 'lumtub-native';
+import {checkComponents} from '../app/components';
 import {
   Menu,
   MenuItem,
@@ -50,7 +51,7 @@ import {incognito} from '../app/preferences';
 import {say} from '../app/say';
 import {actionOf, keysOf} from '../app/shortcuts';
 import {openChannel} from '../features/channel';
-import {Icon, Pressable, space, Surface, type} from '../ui';
+import {compact, Icon, Pressable, space, Surface, type} from '../ui';
 import {RAIL_ENTRIES} from './Rail';
 import {focusSearch} from './TopBar';
 import {WindowButtons} from './WindowButtons';
@@ -216,7 +217,11 @@ function menus(appMenu: boolean): SkinMenu[] {
         'divider',
         {label: '&Back', run: () => back(), keys: 'back'},
         'divider',
-        {label: '&Compact mode'},
+        {
+          label: '&Compact mode',
+          run: () => compact.set(!compact()),
+          checked: compact(),
+        },
         {
           label: '&Status bar',
           run: () => showStatusBar.set(!showStatusBar()),
@@ -235,14 +240,17 @@ function menus(appMenu: boolean): SkinMenu[] {
     {
       label: 'Tools',
       items: [
-        {label: 'Check for component updates'},
+        {
+          label: 'Check for component updates',
+          run: () => void checkComponents(true),
+        },
         {
           label: 'Clear cache',
           run: go({name: 'settings', category: 'storage'}),
         },
-        {label: 'Error log'},
+        {label: 'Error log', run: go({name: 'logs'})},
         'divider',
-        {label: '&Skins folder'},
+        {label: '&Skins folder', run: () => Skins.reveal(null)},
       ],
     },
     {

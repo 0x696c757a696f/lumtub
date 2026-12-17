@@ -181,7 +181,7 @@ pub(crate) fn save_keys(keys: HashMap<String, String>) -> Result<(), String> {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => {
-                log::error!("Could not save the translation key: {e}");
+                crate::app_error!("Could not save the translation key: {e}");
                 Err(failed())
             }
         };
@@ -189,7 +189,7 @@ pub(crate) fn save_keys(keys: HashMap<String, String>) -> Result<(), String> {
     let sorted: BTreeMap<_, _> = keys.iter().collect();
     let plain = serde_json::to_vec(&sorted).map_err(|_| failed())?;
     write_sealed(&file, &plain).map_err(|e| {
-        log::error!("Could not save the translation key: {e}");
+        crate::app_error!("Could not save the translation key: {e}");
         failed()
     })
 }

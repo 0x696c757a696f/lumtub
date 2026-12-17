@@ -145,7 +145,7 @@ fn save_config(link: &Link) {
         }
     }
     if let Err(e) = write_atomic(&config_file(), &Value::Object(json).to_string()) {
-        log::warn!("Could not save the learning sync settings: {e}");
+        crate::app_warn!("Could not save the learning sync settings: {e}");
     }
 }
 
@@ -300,7 +300,7 @@ async fn sync_once() -> (Option<Duration>, String) {
     .await;
     match done {
         Err(f) => {
-            log::warn!("Learning sync failed: {} {}", f.code, f.message);
+            crate::app_warn!("Learning sync failed: {} {}", f.code, f.message);
             (
                 if f.code == "busy" { Some(RETRY) } else { None },
                 explain(f.code),
@@ -311,7 +311,7 @@ async fn sync_once() -> (Option<Duration>, String) {
                 link().tidied = now_ms();
             }
             absorb(&done.stores, &taken);
-            log::info!(
+            crate::app_info!(
                 "Learning sync: {} sent, {} fetched, {} removed",
                 done.sent,
                 done.fetched,

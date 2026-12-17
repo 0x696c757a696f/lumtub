@@ -68,7 +68,7 @@ pub(crate) async fn shown(source: f64, first: f64, second: f64) -> Vec<Cue> {
             .await
             .map(|cues| cues.to_vec())
             .unwrap_or_else(|e| {
-                log::warn!("Cast: could not read subtitle {index}: {e}");
+                crate::app_warn!("Cast: could not read subtitle {index}: {e}");
                 Vec::new()
             })
     }

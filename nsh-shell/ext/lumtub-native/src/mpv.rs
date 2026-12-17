@@ -201,7 +201,7 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
         )
     };
     if module.is_null() {
-        log::warn!("player: {LIBRARY} is not beside the app");
+        crate::app_warn!("player: {LIBRARY} is not beside the app");
         return None;
     }
     Some(move |name: &[u8]| {
@@ -262,7 +262,7 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
                 .to_string_lossy()
                 .into_owned()
         };
-        log::warn!("player: {LIBRARY} could not be loaded: {why}");
+        crate::app_warn!("player: {LIBRARY} could not be loaded: {why}");
         return None;
     }
     #[cfg(target_os = "android")]
@@ -284,13 +284,13 @@ fn java_vm(module: *mut c_void) {
     // SAFETY: a NUL-terminated name in a library that stays loaded.
     let address = unsafe { libc::dlsym(module, c"av_jni_set_java_vm".as_ptr()) };
     if address.is_null() {
-        log::warn!("player: {LIBRARY} has no av_jni_set_java_vm");
+        crate::app_warn!("player: {LIBRARY} has no av_jni_set_java_vm");
         return;
     }
     // NSH sets the context before an app's or an extension's code runs.
     let vm = ndk_context::android_context().vm();
     if vm.is_null() {
-        log::warn!("player: no Java VM for {LIBRARY}");
+        crate::app_warn!("player: no Java VM for {LIBRARY}");
         return;
     }
     // SAFETY: FFmpeg's `int av_jni_set_java_vm(void *vm, void *log_ctx)`,
@@ -298,7 +298,7 @@ fn java_vm(module: *mut c_void) {
     let set: SetJavaVm = unsafe { std::mem::transmute::<*mut c_void, SetJavaVm>(address) };
     // SAFETY: as above; a null log context is allowed.
     if unsafe { set(vm, std::ptr::null_mut()) } < 0 {
-        log::warn!("player: {LIBRARY} refused the Java VM");
+        crate::app_warn!("player: {LIBRARY} refused the Java VM");
     }
 }
 

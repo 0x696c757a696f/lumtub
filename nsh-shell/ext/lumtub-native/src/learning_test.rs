@@ -305,7 +305,7 @@ impl LevelTest {
             .spawn(async move { fetch_bank(&name, &file).await })
             .await;
         if let Ok(Err(e)) | Err(e) = fetched.map_err(|e| e.to_string()) {
-            log::warn!("Could not fetch the {language} level test: {e}");
+            crate::app_warn!("Could not fetch the {language} level test: {e}");
         }
         let Some(items) = read_bank(&path) else {
             return false;

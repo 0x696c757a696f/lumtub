@@ -86,7 +86,7 @@ impl MediaControls {
             Ok(())
         });
         if let Err(err) = &buttons {
-            log::warn!("media controls: the buttons cannot be heard: {err}");
+            crate::app_warn!("media controls: the buttons cannot be heard: {err}");
         }
         MediaControls {
             now: Arc::new(Mutex::new(Now {
@@ -144,7 +144,7 @@ fn update(now: &Now) {
         Ok(())
     });
     if let Err(err) = done {
-        log::debug!("media controls: {err}");
+        crate::app_debug!("media controls: {err}");
     }
 }
 
@@ -168,7 +168,7 @@ fn artwork(bytes: Option<&[u8]>) {
         Ok(())
     });
     if let Err(err) = done {
-        log::debug!("media controls: {err}");
+        crate::app_debug!("media controls: {err}");
     }
 }
 
@@ -245,7 +245,7 @@ impl Controls for MediaControls {
             let asked = nsh_android::permissions::request(&[NOTIFICATIONS]);
             lumtub_core::http::runtime().spawn(async move {
                 if let Err(err) = asked.await {
-                    log::debug!("media controls: notifications not asked: {err}");
+                    crate::app_debug!("media controls: notifications not asked: {err}");
                 }
             });
         }
@@ -285,7 +285,7 @@ pub(crate) fn pip_receiver(env: &mut JNIEnv<'_>, emit: Emit) -> Option<Receiver>
         emit("pip", json!({"on": on}));
         Ok(())
     });
-    made.inspect_err(|err| log::warn!("picture in picture cannot be heard: {err}"))
+    made.inspect_err(|err| crate::app_warn!("picture in picture cannot be heard: {err}"))
         .ok()
 }
 
@@ -347,7 +347,7 @@ fn clear<T>(env: &mut JNIEnv<'_>, done: nsh_android::jni::errors::Result<T>) -> 
                 let _ = env.exception_describe();
                 let _ = env.exception_clear();
             }
-            log::warn!("picture in picture: {err}");
+            crate::app_warn!("picture in picture: {err}");
             None
         }
     }

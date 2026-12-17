@@ -218,7 +218,7 @@ async fn release(repository: &str, sums: &str, tag: Option<&str>) -> Result<Rele
         return release_page(repository, sums, tag.to_owned()).await;
     }
     let latest = get(&format!("https://github.com/{repository}/releases/latest")).await?;
-    log::debug!(
+    crate::app_debug!(
         "GitHub API HTTP {status}; release read from {}",
         latest.url()
     );
@@ -339,7 +339,7 @@ async fn install_zip_app(components: &Path) -> Result<(), String> {
         {
             return Ok(());
         }
-        log::info!(
+        crate::app_info!(
             "yt-dlp {} is not checked with this solver yet; {limit} instead",
             release.tag
         );
@@ -351,7 +351,7 @@ async fn install_zip_app(components: &Path) -> Result<(), String> {
     if dest.join(FAILED_MARKER).exists() || dest.join("yt-dlp").exists() {
         return Ok(());
     }
-    log::info!("downloading yt-dlp {tag}");
+    crate::app_info!("downloading yt-dlp {tag}");
     let sha256 = signed_sha256(&tag, "yt-dlp").await?;
     let (_, url, _) = release.asset("yt-dlp")?;
     let partial = PathBuf::from(format!("{}.partial", dest.display()));
@@ -445,7 +445,7 @@ async fn install_unpacked(components: &Path) -> Result<(), String> {
             return Ok(());
         }
     }
-    log::info!("downloading yt-dlp {tag}");
+    crate::app_info!("downloading yt-dlp {tag}");
     let asset = ytdlp_asset();
     let sha256 = signed_sha256(&tag, asset).await?;
     let (_, url, _) = release.asset(asset)?;
@@ -507,7 +507,7 @@ async fn install_deno(components: &Path) -> Result<(), String> {
     if dest.join(exe("deno")).exists() {
         return Ok(());
     }
-    log::info!("downloading Deno {tag}");
+    crate::app_info!("downloading Deno {tag}");
     let (_, url, digest) = release.asset(package)?;
     let digest = digest
         .clone()
@@ -644,7 +644,7 @@ impl Components {
                     &[],
                 ))
             } else {
-                log::warn!("component updates failed: {}", errors.join(" / "));
+                crate::app_warn!("component updates failed: {}", errors.join(" / "));
                 let _ = std::fs::write(&stamp, format!("{now} failed"));
                 Ok(message(
                     "Some components failed to update; current versions are unaffected: {0}",

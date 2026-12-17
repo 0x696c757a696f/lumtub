@@ -178,7 +178,7 @@ impl Player {
         if let Some(visuals) = &self.visuals {
             // SAFETY: plain calls on live visuals, on their thread.
             if let Err(err) = unsafe { visuals.inner.SetContent(&swap) } {
-                log::warn!("player: the picture could not be shown: {err}");
+                crate::app_warn!("player: the picture could not be shown: {err}");
             }
         }
         self.swap = Some(swap);
@@ -267,7 +267,7 @@ impl NativeComponent for Player {
         let visuals = match made {
             Ok(visuals) => visuals,
             Err(err) => {
-                log::warn!("player: no visual for the picture: {err}");
+                crate::app_warn!("player: no visual for the picture: {err}");
                 return None;
             }
         };

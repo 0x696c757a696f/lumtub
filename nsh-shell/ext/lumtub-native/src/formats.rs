@@ -101,7 +101,7 @@ fn decoders() -> Option<&'static Decoders> {
         std::thread::spawn(|| {
             let found = lumtub_core::hw_decode::probe().filter(|d| !d.adapter.is_empty());
             if let Some(d) = &found {
-                log::info!(
+                crate::app_info!(
                     "Hardware decoding on {}: H.264 {}p, VP9 {}p, AV1 {}p",
                     d.adapter,
                     d.h264,

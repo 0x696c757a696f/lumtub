@@ -33,11 +33,6 @@ rm -rf "$app/SubtitleFonts"
 mkdir "$app/SubtitleFonts"
 cp "$root/ios/packaging/subtitle-fonts"/*.[ot]tf "$app/SubtitleFonts/"
 
-# What python_runner.py and the challenge plugin call in the executable.
-for symbol in _lumtub_py_emit _lumtub_py_exit _lumtub_js_run _lumtub_js_solve _lumtub_string_free; do
-  nm -gU "$app/$executable" | grep -q " T $symbol\$" || { echo "$executable does not export $symbol" >&2; exit 1; }
-done
-
 # Python's modules are frameworks too (python.sh): each is signed before
 # the app, whose signature seals them.
 for binary in "$app/Frameworks/"*.framework; do

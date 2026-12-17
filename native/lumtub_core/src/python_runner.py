@@ -29,10 +29,24 @@ import threading  # noqa: E402
 import zipfile  # noqa: E402
 
 _core = ctypes.CDLL(SETTINGS["LUMTUB_CORE"])
-_core.lumtub_py_emit.argtypes = (ctypes.c_int64, ctypes.c_int32, ctypes.c_char_p, ctypes.c_size_t)
-_core.lumtub_py_emit.restype = None
-_core.lumtub_py_exit.argtypes = (ctypes.c_int64, ctypes.c_int32)
-_core.lumtub_py_exit.restype = None
+# Addresses the app gives for the core's functions (an executable, whose
+# symbols the linker may keep to itself); otherwise found by name.
+_ADDRESSES = json.loads(SETTINGS.get("LUMTUB_CORE_ADDRESSES") or "{}")
+
+
+def _function(name, restype, *argtypes):
+    if name in _ADDRESSES:
+        return ctypes.CFUNCTYPE(restype, *argtypes)(_ADDRESSES[name])
+    function = getattr(_core, name)
+    function.argtypes = argtypes
+    function.restype = restype
+    return function
+
+
+_emit = _function(
+    "lumtub_py_emit", None, ctypes.c_int64, ctypes.c_int32, ctypes.c_char_p, ctypes.c_size_t
+)
+_exit = _function("lumtub_py_exit", None, ctypes.c_int64, ctypes.c_int32)
 
 _STDOUT = 1
 _STDERR = 2
@@ -51,7 +65,7 @@ class _Run:
 
     def emit(self, fd, data):
         if data and not self.done:
-            _core.lumtub_py_emit(self.port, fd, data, len(data))
+            _emit(self.port, fd, data, len(data))
 
     def finish(self, code):
         with _lock:
@@ -59,7 +73,7 @@ class _Run:
                 return
             self.done = True
             _runs.pop(self.port, None)
-        _core.lumtub_py_exit(self.port, code)
+        _exit(self.port, code)
 
 
 def _current():

@@ -31,25 +31,27 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::youtube::message;
 
-/// The core's functions `python_runner.py` and the plugin look up in the
-/// executable by name. Nothing in Rust calls them, so without this the
-/// linker would strip them from the app.
-struct CalledFromPython {
-    _emit: unsafe extern "C" fn(i64, i32, *const u8, usize),
-    _exit: extern "C" fn(i64, i32),
-    _run: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char,
-    _solve: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char,
-    _free: unsafe extern "C" fn(*mut std::ffi::c_char),
+/// The core's functions `python_runner.py` and the plugin call, by their
+/// addresses (`LUMTUB_CORE_ADDRESSES`): the executable they are linked
+/// into keeps its symbols to itself.
+fn core_addresses() -> String {
+    let emit: unsafe extern "C" fn(i64, i32, *const u8, usize) =
+        lumtub_core::python::lumtub_py_emit;
+    let exit: extern "C" fn(i64, i32) = lumtub_core::python::lumtub_py_exit;
+    let run: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char =
+        lumtub_core::js::lumtub_js_run;
+    let solve: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char =
+        lumtub_core::js::lumtub_js_solve;
+    let free: unsafe extern "C" fn(*mut std::ffi::c_char) = lumtub_core::taste::lumtub_string_free;
+    serde_json::json!({
+        "lumtub_py_emit": emit as usize,
+        "lumtub_py_exit": exit as usize,
+        "lumtub_js_run": run as usize,
+        "lumtub_js_solve": solve as usize,
+        "lumtub_string_free": free as usize,
+    })
+    .to_string()
 }
-
-#[used]
-static CALLED_FROM_PYTHON: CalledFromPython = CalledFromPython {
-    _emit: lumtub_core::python::lumtub_py_emit,
-    _exit: lumtub_core::python::lumtub_py_exit,
-    _run: lumtub_core::js::lumtub_js_run,
-    _solve: lumtub_core::js::lumtub_js_solve,
-    _free: lumtub_core::taste::lumtub_string_free,
-};
 
 /// The plugin, written where the runner loads it from (`LUMTUB_JSC`).
 const PLUGIN: &str = include_str!("../../../../python/lumtub_jsc.py");
@@ -105,9 +107,10 @@ fn prepare() -> Result<Python, String> {
     std::fs::create_dir_all(&temporary).map_err(|e| e.to_string())?;
     let text = |path: &Path| path.to_string_lossy().into_owned();
     // The runner and the plugin call back into the app's executable, where
-    // the core is linked (Cargo.toml keeps those functions exported).
+    // the core is linked, at the addresses given.
     let mut environment = HashMap::from([
         ("LUMTUB_CORE".to_owned(), text(&executable)),
+        ("LUMTUB_CORE_ADDRESSES".to_owned(), core_addresses()),
         ("LUMTUB_EXECUTABLE".to_owned(), text(&executable)),
         ("SSL_CERT_FILE".to_owned(), text(&home.join("cacert.pem"))),
     ]);

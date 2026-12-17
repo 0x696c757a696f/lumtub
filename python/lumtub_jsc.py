@@ -23,6 +23,7 @@ import json
 import os
 import sys
 import threading
+import types
 
 from yt_dlp.extractor.youtube.jsc._builtin.ejs import EJSBaseJCP
 from yt_dlp.extractor.youtube.jsc.provider import (
@@ -55,17 +56,29 @@ def _library():
             path = _setting('LUMTUB_CORE')
             if not path:
                 return None
-            core = ctypes.CDLL(path)
-            core.lumtub_js_run.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
-            core.lumtub_js_run.restype = ctypes.c_void_p
-            try:
-                core.lumtub_js_solve.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
-                core.lumtub_js_solve.restype = ctypes.c_void_p
-            except AttributeError:
-                # A core from before version 51.
-                pass
-            core.lumtub_string_free.argtypes = [ctypes.c_void_p]
-            core.lumtub_string_free.restype = None
+            library = ctypes.CDLL(path)
+            # Addresses the app gives (an executable, whose symbols the
+            # linker may keep to itself); otherwise found by name.
+            addresses = json.loads(_setting('LUMTUB_CORE_ADDRESSES') or '{}')
+
+            def function(name, restype, *argtypes):
+                if name in addresses:
+                    return ctypes.CFUNCTYPE(restype, *argtypes)(addresses[name])
+                found = getattr(library, name)
+                found.argtypes = list(argtypes)
+                found.restype = restype
+                return found
+
+            core = types.SimpleNamespace()
+            core.lumtub_js_run = function(
+                'lumtub_js_run', ctypes.c_void_p, ctypes.c_char_p, ctypes.c_size_t
+            )
+            # A core from before version 51 has no lumtub_js_solve.
+            with contextlib.suppress(AttributeError):
+                core.lumtub_js_solve = function(
+                    'lumtub_js_solve', ctypes.c_void_p, ctypes.c_char_p, ctypes.c_size_t
+                )
+            core.lumtub_string_free = function('lumtub_string_free', None, ctypes.c_void_p)
             _core = core
         return _core
 

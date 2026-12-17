@@ -71,18 +71,9 @@ dispatch2 = "0.3.1"
 libc = "0.2"
 
 # The app's Frameworks folder on the search path (Python's modules load
-# Python.framework through it), and what the yt-dlp run in Python calls
-# back (python_runner.py and lumtub_jsc.py load the app's executable for
-# them), kept in its exports.
+# Python.framework through it).
 [package.metadata.nsh.ios]
-linkerArgs = [
-  "-Wl,-rpath,@executable_path/Frameworks",
-  "-Wl,-u,_lumtub_py_emit",
-  "-Wl,-u,_lumtub_py_exit",
-  "-Wl,-u,_lumtub_js_run",
-  "-Wl,-u,_lumtub_js_solve",
-  "-Wl,-u,_lumtub_string_free",
-]
+linkerArgs = ["-Wl,-rpath,@executable_path/Frameworks"]
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [

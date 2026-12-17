@@ -352,7 +352,7 @@ import {ScrobbleSettings} from './scrobble-settings';
 import {decoding, inspect} from '../app/decoding';
 import {navigate, playing} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
-import {PHONE_BELOW, touchFirst} from '../app/form';
+import {isTablet, PHONE_BELOW, touchFirst, windowFrame} from '../app/form';
 import {tv} from '../app/tv';
 import {say} from '../app/say';
 import {forgetChannels} from '../app/channel-playback';
@@ -583,6 +583,12 @@ export interface Entry {
  * this build applies have rows; the rest of a group's are still to come. */
 /** 窗口透明 (the Skins page's "Window transparency"): the switch, then
  * while on, how clear, where, and whether to blur. */
+/** Whether the window can show what is behind it: a desktop's, or an
+ * Android phone's wallpaper, not a TV's (Flutter's `WindowGlass.possible`). */
+function glassPossible(): boolean {
+  return windowFrame || (platform.os === 'android' && !tv());
+}
+
 export function GlassRows() {
   const note = () =>
     !glassOn()
@@ -2821,7 +2827,7 @@ function entries(id: string): Entry[] {
         // Phones and tablets play only the sound in the background anyway,
         // unless the video goes on in picture in picture (Flutter's
         // settings_sections.dart).
-        ...(touchFirst
+        ...(touchFirst && !tv()
           ? [
               {
                 title: tr('Picture in picture when leaving the app'),
@@ -2839,7 +2845,9 @@ function entries(id: string): Entry[] {
                 ),
               },
             ]
-          : [
+          : []),
+        ...(!touchFirst
+          ? [
               {
                 title: tr('Audio only when minimized'),
                 words: tr('Background playback'),
@@ -2860,7 +2868,8 @@ function entries(id: string): Entry[] {
                   />
                 ),
               },
-            ]),
+            ]
+          : []),
         {
           title: tr('Show related videos on the video page'),
           row: () => (
@@ -3802,67 +3811,70 @@ function entries(id: string): Entry[] {
         },
         // A phone or tablet: its finger's gestures, and what an up or
         // down swipe does outside fullscreen.
-        ...(touchFirst
-          ? [
-              {
-                title: tr('Touch gestures on the video'),
-                words: '手势 gesture swipe pinch hold double tap',
-                row: () => (
-                  <SettingRow
-                    icon="handTap"
-                    title={tr('Touch gestures on the video')}
-                    subtitle={tr(
-                      'What each tap, swipe and pinch does, in and outside fullscreen',
-                    )}
-                    onPress={() =>
-                      void showHelp(
-                        tr('Touch gestures on the video'),
-                        gestureHelp(),
-                      )
-                    }
-                  />
-                ),
-              },
-              {
-                title: tr('Swipe up or down outside fullscreen'),
-                words: '手势 竖滑 gesture swipe brightness volume fullscreen',
-                row: () => (
-                  <ChoiceRow
-                    icon="arrowsDownUp"
-                    title={tr('Swipe up or down outside fullscreen')}
-                    list={SMALL_PLAYER_SWIPES}
-                    setting={smallPlayerSwipe}
-                    subtitle={name =>
-                      tr(
-                        'Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume',
-                        name,
-                      )
-                    }
-                  />
-                ),
-              },
-            ]
-          : [
-              {
-                title: tr('Mouse and touch on the video'),
-                words: '手势 鼠标 mouse click double click wheel touch gesture',
-                row: () => (
-                  <SettingRow
-                    icon="handTap"
-                    title={tr('Mouse and touch on the video')}
-                    subtitle={tr(
-                      'What clicks, the scroll wheel and a touch screen do on the video',
-                    )}
-                    onPress={() =>
-                      void showHelp(
-                        tr('Mouse and touch on the video'),
-                        mouseHelp(),
-                      )
-                    }
-                  />
-                ),
-              },
-            ]),
+        ...(tv()
+          ? []
+          : touchFirst
+            ? [
+                {
+                  title: tr('Touch gestures on the video'),
+                  words: '手势 gesture swipe pinch hold double tap',
+                  row: () => (
+                    <SettingRow
+                      icon="handTap"
+                      title={tr('Touch gestures on the video')}
+                      subtitle={tr(
+                        'What each tap, swipe and pinch does, in and outside fullscreen',
+                      )}
+                      onPress={() =>
+                        void showHelp(
+                          tr('Touch gestures on the video'),
+                          gestureHelp(),
+                        )
+                      }
+                    />
+                  ),
+                },
+                {
+                  title: tr('Swipe up or down outside fullscreen'),
+                  words: '手势 竖滑 gesture swipe brightness volume fullscreen',
+                  row: () => (
+                    <ChoiceRow
+                      icon="arrowsDownUp"
+                      title={tr('Swipe up or down outside fullscreen')}
+                      list={SMALL_PLAYER_SWIPES}
+                      setting={smallPlayerSwipe}
+                      subtitle={name =>
+                        tr(
+                          'Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume',
+                          name,
+                        )
+                      }
+                    />
+                  ),
+                },
+              ]
+            : [
+                {
+                  title: tr('Mouse and touch on the video'),
+                  words:
+                    '手势 鼠标 mouse click double click wheel touch gesture',
+                  row: () => (
+                    <SettingRow
+                      icon="handTap"
+                      title={tr('Mouse and touch on the video')}
+                      subtitle={tr(
+                        'What clicks, the scroll wheel and a touch screen do on the video',
+                      )}
+                      onPress={() =>
+                        void showHelp(
+                          tr('Mouse and touch on the video'),
+                          mouseHelp(),
+                        )
+                      }
+                    />
+                  ),
+                },
+              ]),
         {
           title: tr('Right click on the video'),
           words: `${tr('mouse back')} ${tr('Fill the window')}`,
@@ -5131,23 +5143,31 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
-        {
-          title: tr('Window transparency'),
-          words: tr(
-            'transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through',
-          ),
-          row: () => (
-            <SwitchRow
-              icon="browsers"
-              title={tr('See the desktop through the window')}
-              subtitle={tr(
-                'Glass like Windows 7 under any skin; how clear, where and blur are on the Skins page',
-              )}
-              checked={glassOn()}
-              onChange={on => useGlass({on})}
-            />
-          ),
-        },
+        ...(glassPossible()
+          ? [
+              {
+                title: tr('Window transparency'),
+                words: tr(
+                  'transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through',
+                ),
+                row: () => (
+                  <SwitchRow
+                    icon="browsers"
+                    title={
+                      platform.os === 'android'
+                        ? tr('See the wallpaper through the app')
+                        : tr('See the desktop through the window')
+                    }
+                    subtitle={tr(
+                      'Glass like Windows 7 under any skin; how clear, where and blur are on the Skins page',
+                    )}
+                    checked={glassOn()}
+                    onChange={on => useGlass({on})}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           title: tr('Warm light'),
           words: tr(
@@ -5209,22 +5229,26 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
-        {
-          title: tr('Use the system title bar'),
-          words: tr('window frame title bar menu bar'),
-          row: () => (
-            <SwitchRow
-              icon="browsers"
-              title={tr('Use the system title bar')}
-              subtitle={tr(
-                'Keep the usual window frame instead of the title bar and menu bar a skin draws',
-              )}
-              checked={systemTitleBar()}
-              onChange={on => useWindowBar('system', on)}
-            />
-          ),
-        },
-        ...(systemTitleBar() || token('menubar-height') === 0
+        ...(windowFrame
+          ? [
+              {
+                title: tr('Use the system title bar'),
+                words: tr('window frame title bar menu bar'),
+                row: () => (
+                  <SwitchRow
+                    icon="browsers"
+                    title={tr('Use the system title bar')}
+                    subtitle={tr(
+                      'Keep the usual window frame instead of the title bar and menu bar a skin draws',
+                    )}
+                    checked={systemTitleBar()}
+                    onChange={on => useWindowBar('system', on)}
+                  />
+                ),
+              },
+            ]
+          : []),
+        ...(!windowFrame || systemTitleBar() || token('menubar-height') === 0
           ? []
           : [
               {
@@ -5260,20 +5284,24 @@ function entries(id: string): Entry[] {
                 ),
               },
             ]),
-        {
-          title: tr('Show bottom status bar'),
-          row: () => (
-            <SwitchRow
-              icon="lineSegment"
-              title={tr('Show bottom status bar')}
-              subtitle={tr(
-                'libmpv version and status at the bottom of the window',
-              )}
-              checked={showStatusBar()}
-              onChange={on => useWindowBar('status', on)}
-            />
-          ),
-        },
+        ...(!touchFirst
+          ? [
+              {
+                title: tr('Show bottom status bar'),
+                row: () => (
+                  <SwitchRow
+                    icon="lineSegment"
+                    title={tr('Show bottom status bar')}
+                    subtitle={tr(
+                      'libmpv version and status at the bottom of the window',
+                    )}
+                    checked={showStatusBar()}
+                    onChange={on => useWindowBar('status', on)}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           title: tr('Low resource mode'),
           words: tr('battery performance low end memory smooth'),
@@ -5336,35 +5364,42 @@ function entries(id: string): Entry[] {
             />
           ),
         },
-        {
-          title: tr('App icon'),
-          words: tr('logo launcher dock taskbar tray icon'),
-          row: () => (
-            <SettingRow
-              icon="image"
-              leading={
-                <Image
-                  src={appIconImage()}
-                  style={{width: 24, height: 24, borderRadius: 5}}
-                />
-              }
-              title={tr('App icon')}
-              subtitle={tr(
-                'Current: {0}',
-                tr(APP_ICONS.find(i => i.id === appIcon())!.name),
-              )}
-            >
-              <Picker
-                label={tr('App icon')}
-                searchLabel={tr('Search')}
-                icon="image"
-                items={APP_ICONS.map(i => ({value: i.id, title: tr(i.name)}))}
-                value={appIcon()}
-                onChange={useAppIcon}
-              />
-            </SettingRow>
-          ),
-        },
+        ...(platform.os !== 'ios'
+          ? [
+              {
+                title: tr('App icon'),
+                words: tr('logo launcher dock taskbar tray icon'),
+                row: () => (
+                  <SettingRow
+                    icon="image"
+                    leading={
+                      <Image
+                        src={appIconImage()}
+                        style={{width: 24, height: 24, borderRadius: 5}}
+                      />
+                    }
+                    title={tr('App icon')}
+                    subtitle={tr(
+                      'Current: {0}',
+                      tr(APP_ICONS.find(i => i.id === appIcon())!.name),
+                    )}
+                  >
+                    <Picker
+                      label={tr('App icon')}
+                      searchLabel={tr('Search')}
+                      icon="image"
+                      items={APP_ICONS.map(i => ({
+                        value: i.id,
+                        title: tr(i.name),
+                      }))}
+                      value={appIcon()}
+                      onChange={useAppIcon}
+                    />
+                  </SettingRow>
+                ),
+              },
+            ]
+          : []),
         {
           title: tr('Page transitions'),
           row: () => (
@@ -5448,36 +5483,44 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
-        {
-          title: tr('Hide the side rail while watching'),
-          words: tr('sidebar bottom bar'),
-          row: () => (
-            <SwitchRow
-              icon="sidebar"
-              title={tr('Hide the side rail while watching')}
-              subtitle={tr(
-                'The video gets its room, as on YouTube; theater mode always hides it',
-              )}
-              checked={watchHidesRail()}
-              onChange={useWatchHidesRail}
-            />
-          ),
-        },
-        {
-          title: tr('Side rail icons only'),
-          words: tr('sidebar bottom bar'),
-          row: () => (
-            <SwitchRow
-              icon="sidebar"
-              title={tr('Side rail icons only')}
-              subtitle={tr(
-                'Hides the page names so the rail is narrower; pointing at an icon shows its name',
-              )}
-              checked={railIconsOnly()}
-              onChange={useRailIconsOnly}
-            />
-          ),
-        },
+        ...(!touchFirst || isTablet()
+          ? [
+              {
+                title: tr('Hide the side rail while watching'),
+                words: tr('sidebar bottom bar'),
+                row: () => (
+                  <SwitchRow
+                    icon="sidebar"
+                    title={tr('Hide the side rail while watching')}
+                    subtitle={tr(
+                      'The video gets its room, as on YouTube; theater mode always hides it',
+                    )}
+                    checked={watchHidesRail()}
+                    onChange={useWatchHidesRail}
+                  />
+                ),
+              },
+            ]
+          : []),
+        ...(!touchFirst || isTablet() || tv()
+          ? [
+              {
+                title: tr('Side rail icons only'),
+                words: tr('sidebar bottom bar'),
+                row: () => (
+                  <SwitchRow
+                    icon="sidebar"
+                    title={tr('Side rail icons only')}
+                    subtitle={tr(
+                      'Hides the page names so the rail is narrower; pointing at an icon shows its name',
+                    )}
+                    checked={railIconsOnly()}
+                    onChange={useRailIconsOnly}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           title: tr('Default start page'),
           row: () => (
@@ -5528,36 +5571,44 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
-        {
-          title: tr('Minimize to tray on close'),
-          words: tr('tray background playback'),
-          row: () => (
-            <SwitchRow
-              icon="layout"
-              title={tr('Minimize to tray on close')}
-              subtitle={tr(
-                'The close button hides the window to the tray icon and playback continues; exit from the tray menu',
-              )}
-              checked={closeToTray()}
-              onChange={on => useSwitch(closeToTray, on)}
-            />
-          ),
-        },
-        {
-          title: tr('Minimize to tray'),
-          words: tr('tray background playback'),
-          row: () => (
-            <SwitchRow
-              icon="minus"
-              title={tr('Minimize to tray')}
-              subtitle={tr(
-                'Minimizing hides the window to the tray icon and takes it off the taskbar; click the icon to bring it back',
-              )}
-              checked={minimizeToTray()}
-              onChange={on => useSwitch(minimizeToTray, on)}
-            />
-          ),
-        },
+        ...(windowFrame
+          ? [
+              {
+                title: tr('Minimize to tray on close'),
+                words: tr('tray background playback'),
+                row: () => (
+                  <SwitchRow
+                    icon="layout"
+                    title={tr('Minimize to tray on close')}
+                    subtitle={tr(
+                      'The close button hides the window to the tray icon and playback continues; exit from the tray menu',
+                    )}
+                    checked={closeToTray()}
+                    onChange={on => useSwitch(closeToTray, on)}
+                  />
+                ),
+              },
+            ]
+          : []),
+        ...(windowFrame
+          ? [
+              {
+                title: tr('Minimize to tray'),
+                words: tr('tray background playback'),
+                row: () => (
+                  <SwitchRow
+                    icon="minus"
+                    title={tr('Minimize to tray')}
+                    subtitle={tr(
+                      'Minimizing hides the window to the tray icon and takes it off the taskbar; click the icon to bring it back',
+                    )}
+                    checked={minimizeToTray()}
+                    onChange={on => useSwitch(minimizeToTray, on)}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           title: tr('Use dark theme on the video page'),
           row: () => (

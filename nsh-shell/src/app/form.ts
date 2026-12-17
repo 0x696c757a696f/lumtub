@@ -8,6 +8,10 @@ import {tv} from './tv';
  * hover; a finger's gestures on the video. */
 export const touchFirst = platform.os === 'android' || platform.os === 'ios';
 
+/** Windows, Linux and macOS: a window with a frame, a title bar and a tray
+ * (Flutter's `WindowFrame.supported`). */
+export const windowFrame = !touchFirst;
+
 /** The short side under which a touch screen is a phone's, in points. */
 export const PHONE_BELOW = 600;
 
@@ -31,4 +35,10 @@ export function watchesLikePhone(): boolean {
  * sized by `LayoutBuilder`). */
 export function atLeast(points: number): number | '100%' {
   return windowSize().width < PHONE_BELOW ? '100%' : points;
+}
+
+/** A screen whose short side is a tablet's or more (`Device.tablet`). */
+export function isTablet(): boolean {
+  const size = windowSize();
+  return Math.min(size.width, size.height) >= PHONE_BELOW;
 }

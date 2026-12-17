@@ -281,7 +281,7 @@ Everything is open source under the AGPL, so none of this has to be taken on tru
 
 **What is the Learning Pack, and what does it cost?** An optional add-on for learning languages from videos: word lookup in the subtitles, readings above the line, a vocabulary book with the original audio, review and Anki export. Your first 30 lookups have everything switched on; after that, 3 lookups a day stay free. Early bird €12 until 3 January 2027, then €16, paid once by card or PayPal on Ko-fi (or ¥69, then ¥89, on 爱发电), up to 5 devices.
 
-**Is the Learning Pack open source? What am I paying for?** All of Lumtub's code, the Learning Pack's included, is in this repository under the AGPL. The dictionaries come from open projects under their own licences. What you buy is a license code that turns the pack on in the builds published here, and the money pays for Lumtub's development. The AGPL lets you build and change Lumtub yourself, the license check included, and nobody will stop you. If the pack is useful to you, please buy it anyway.
+**Is the Learning Pack open source? What am I paying for?** All of Lumtub's code, the Learning Pack's included, is in this repository under the AGPL. The dictionaries come from open projects under their own licences. What you buy is a license code that turns the pack on in the builds published here, and the money pays for Lumtub's development.
 
 **Can I get a refund for the Learning Pack?** It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back. Ask with a message on Ko-fi or 爱发电, wherever you bought it. Details: [lumtub.app/learn](https://lumtub.app/learn/).
 

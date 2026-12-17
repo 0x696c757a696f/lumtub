@@ -177,7 +177,7 @@ pub static DE: Text = Text {
         buy_card: "Mit Karte oder PayPal kaufen · 12 €",
         guide: "Installation und Erstattung",
         trial: "Erst ausprobieren: Bei deinen ersten 30 Wortsuchen ist alles freigeschaltet, ohne Konto. Danach ohne Paket 3 pro Tag.",
-        price: "Frühbucherpreis 69 ¥ bis 3. Januar 2027, danach 89 ¥. Einmal bezahlt, kein Abo, mit Karte oder PayPal über Ko-fi (12 €, danach 16 €) oder mit Alipay oder WeChat Pay über 爱发电.",
+        price: "Frühbucherpreis 12 € bis 3. Januar 2027, danach 16 €. Einmal bezahlt, kein Abo, mit Karte oder PayPal über Ko-fi oder in China mit Alipay oder WeChat Pay über 爱发电 (69 ¥, danach 89 ¥).",
         fine: "Windows, macOS und Linux. Eine Lizenz für bis zu 5 deiner Geräte; die App prüft sie etwa alle 30 Tage online.",
         free_title: "Kostenlos für alle",
         free: [
@@ -362,7 +362,7 @@ pub static DE: Text = Text {
         ),
         (
             "Was kostet das Lernpaket, und gibt es eine Erstattung?",
-            "Frühbucherpreis 69 ¥ bis 3. Januar 2027, danach 89 ¥. Du zahlst einmal über 爱发电, ohne Abo, und eine Lizenz gilt für bis zu 5 deiner Geräte. Es ist ein digitales Produkt, daher gibt es nach der Aktivierung keine Erstattung, nur weil du es dir anders überlegt hast. Wenn ein Softwarefehler die Nutzung verhindert und sich nicht beheben lässt, bekommst du dein Geld zurück.",
+            "Frühbucherpreis 12 € bis 3. Januar 2027, danach 16 €. Du zahlst einmal mit Karte oder PayPal über Ko-fi (oder 69 ¥, danach 89 ¥, über 爱发电 in China), ohne Abo, und eine Lizenz gilt für bis zu 5 deiner Geräte. Es ist ein digitales Produkt, daher gibt es nach der Aktivierung keine Erstattung, nur weil du es dir anders überlegt hast. Wenn ein Softwarefehler die Nutzung verhindert und sich nicht beheben lässt, bekommst du dein Geld zurück.",
         ),
         (
             "Jemand verkauft Lumtub. Ist das echt?",

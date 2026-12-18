@@ -19,6 +19,19 @@ use zeroize::Zeroize;
 
 use crate::web_account::Jar;
 
+/// What every Chromium window of the sign-in is opened with. Google binds
+/// a session that Chrome on Windows signs in to the profile's own key
+/// (Device Bound Session Credentials) and keeps it alive only while that
+/// profile refreshes it; the profile is deleted once the cookies are read,
+/// so such a session ends within hours. Without the binding the session
+/// lasts as it did before.
+const CHROMIUM_FLAGS: [&str; 4] = [
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-sync",
+    "--disable-features=EnableBoundSessionCredentials,DeviceBoundSessions",
+];
+
 /// The largest DevTools message read; cookie lists are far smaller.
 const MESSAGE_LIMIT: u64 = 64 << 20;
 
@@ -586,14 +599,9 @@ fn read_profile(exe: &Path, profile: &Path, current: impl Fn() -> bool) -> Resul
     } else {
         command
             .arg(format!("--user-data-dir={}", profile.display()))
-            .args([
-                "--headless=new",
-                "--remote-debugging-port=0",
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--disable-sync",
-                "about:blank",
-            ]);
+            .args(["--headless=new", "--remote-debugging-port=0"])
+            .args(CHROMIUM_FLAGS)
+            .arg("about:blank");
     }
     let mut browser = command
         .stdout(Stdio::null())
@@ -749,12 +757,8 @@ pub fn sign_in(
     } else {
         command
             .arg(format!("--user-data-dir={}", profile.display()))
-            .args([
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--disable-sync",
-                "--new-window",
-            ])
+            .args(CHROMIUM_FLAGS)
+            .arg("--new-window")
             .arg(url);
     }
     let started = command.spawn();

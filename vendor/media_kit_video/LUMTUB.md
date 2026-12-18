@@ -86,6 +86,10 @@ The changes, marked "Lumtub" in the code:
   (`engine_closing_`): when the plugin is destroyed with the engine at exit,
   video outputs no longer unregister their textures; the engine's texture
   registrar was already gone and the call crashed in flutter_windows.dll.
+  The plugin also removes its method handler only while the engine's
+  messenger still has an engine (`FlutterDesktopMessengerIsAvailable`
+  under its lock): the engine lets go of the messenger before it destroys
+  the plugins, and the removal read the engine that was gone.
 - `lib/src/utils/query_decoders.dart`: uses the libmpv already opened
   instead of calling `NativeLibrary.ensureInitialized()` again, which
   searched the default library names and, in the Linux AppImage, opened the

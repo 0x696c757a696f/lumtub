@@ -368,6 +368,18 @@ void main() {
         containsAllInOrder(['--extractor-args', 'youtube:formats=incomplete']));
   });
 
+  test('a live run reports its steps, and its errors read without them', () {
+    final resolver = StreamResolver('yt-dlp', infoDirectory: Directory('x'));
+    expect(resolver.arguments('dQw4w9WgXcQ', 'ytdl', live: true), contains('--verbose'));
+    expect(resolver.arguments('dQw4w9WgXcQ', 'ytdl'), isNot(contains('--verbose')));
+    expect(
+        StreamResolver.withoutSteps('[debug] Command-line config: [x]\n'
+            '[youtube] abc: Downloading m3u8 information\n'
+            'WARNING: slow\n'
+            'ERROR: [youtube] abc: gone'),
+        'WARNING: slow\nERROR: [youtube] abc: gone');
+  });
+
   test('leaves out the TV clients unless a run without them failed', () {
     final resolver = StreamResolver('yt-dlp', infoDirectory: Directory('x'));
     expect(resolver.avoidingTv, isTrue);

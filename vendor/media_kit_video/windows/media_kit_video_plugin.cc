@@ -76,16 +76,19 @@ std::optional<bool> Flag(const EncodableMap& map, const char* name) {
 MediaKitVideoPlugin* MediaKitVideoPlugin::instance_ = nullptr;
 
 void MediaKitVideoPlugin::RegisterWithRegistrar(
-    flutter::PluginRegistrarWindows* registrar) {
-  auto plugin = std::make_unique<MediaKitVideoPlugin>(registrar);
+    flutter::PluginRegistrarWindows* registrar,
+    FlutterDesktopMessengerRef messenger) {
+  auto plugin = std::make_unique<MediaKitVideoPlugin>(registrar, messenger);
   registrar->AddPlugin(std::move(plugin));
 }
 
 MediaKitVideoPlugin::MediaKitVideoPlugin(
-    flutter::PluginRegistrarWindows* registrar)
+    flutter::PluginRegistrarWindows* registrar,
+    FlutterDesktopMessengerRef messenger)
     : registrar_(registrar),
       video_output_manager_(std::make_unique<VideoOutputManager>(registrar)) {
   instance_ = this;
+  messenger_ = messenger ? FlutterDesktopMessengerAddRef(messenger) : nullptr;
   // Lumtub: video is drawn on the adapter Flutter renders on.
   if (auto adapter = registrar->GetView()->GetGraphicsAdapter()) {
     DXGI_ADAPTER_DESC description{};
@@ -108,7 +111,18 @@ MediaKitVideoPlugin::MediaKitVideoPlugin(
 }
 
 MediaKitVideoPlugin::~MediaKitVideoPlugin() {
-  channel_->SetMethodCallHandler(nullptr);
+  // Lumtub: when the engine shuts down it lets go of the messenger before it
+  // destroys the plugins, and removing the handler then read the engine that
+  // was gone (flutter_windows.dll, FlutterDesktopMessengerSetCallback).
+  if (messenger_) {
+    FlutterDesktopMessengerLock(messenger_);
+    if (FlutterDesktopMessengerIsAvailable(messenger_)) {
+      channel_->SetMethodCallHandler(nullptr);
+    }
+    FlutterDesktopMessengerUnlock(messenger_);
+    FlutterDesktopMessengerRelease(messenger_);
+    messenger_ = nullptr;
+  }
   // Lumtub: the engine is going away; its texture registrar can no longer be asked
   // to unregister anything (doing so crashed in flutter_windows.dll).
   VideoOutput::engine_closing_ = true;

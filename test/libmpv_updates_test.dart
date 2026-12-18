@@ -125,6 +125,24 @@ void main() {
       expect(exists('pending.txt'), isFalse);
     });
 
+    test('a start that ran a minute does not count against the download', () async {
+      // The runner counts starts that have not played a video yet; three
+      // in a row set the DLL aside, as the 0.2.88 log showed for a DLL that
+      // worked. One that ran fine sets the count back to 0.
+      File('${dir.path}/pending.txt').writeAsStringSync('$dll\n2\n');
+      final state = LibmpvState(dir, loadedPath: dll, bundled: base);
+      await state.ranFine();
+      expect(read('pending.txt'), '$dll\n0\n');
+      // A video starting stays marked, so a crash then still counts.
+      await state.markPlaying();
+      await state.ranFine();
+      expect(read('pending.txt'), '$dll\nplaying\n');
+      // Another DLL's count is left alone.
+      File('${dir.path}/pending.txt').writeAsStringSync('${dir.path}/other/libmpv-2.dll\n2\n');
+      await state.ranFine();
+      expect(read('pending.txt'), '${dir.path}/other/libmpv-2.dll\n2\n');
+    });
+
     test('nothing is written when the bundled DLL is in use', () async {
       final state = LibmpvState(dir, bundled: base);
       await state.markPlaying();

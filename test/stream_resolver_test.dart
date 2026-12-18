@@ -9,6 +9,7 @@ import 'package:lumtub/player_settings.dart';
 import 'package:lumtub/po_token.dart';
 import 'package:lumtub/stream_resolver.dart';
 import 'package:lumtub/video_codec.dart';
+import 'package:lumtub/youtube_cooldowns.dart';
 
 Map<String, dynamic> _info({int? expire}) {
   final exp = expire ?? DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch ~/ 1000;
@@ -222,6 +223,32 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(resolver.prefetchAllowed('ddddddddddd'), isTrue);
     expect(resolver.prefetchAllowed('aaaaaaaaaaa'), isFalse);
+  });
+
+  test('the prefetch pause after a bot check outlasts a restart', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
+    addTearDown(() => dir.delete(recursive: true));
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\n'
+        'echo "ERROR: [youtube] bbbbbbbbbbb: Sign in to confirm you\'re not a bot" >&2; exit 1\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final saved = File('${dir.path}/youtube-cooldowns.json');
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..cooldowns = await YoutubeCooldowns.open(saved);
+    await expectLater(resolver.resolve('bbbbbbbbbbb', 'ytdl'), throwsA(anything));
+    await Future<void>.delayed(Duration.zero);
+    expect(resolver.prefetchAllowed('ccccccccccc'), isFalse);
+    // Written in the background; the next start reads it.
+    for (var i = 0; i < 100 && !saved.existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final restarted = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..cooldowns = await YoutubeCooldowns.open(saved);
+    expect(restarted.prefetchAllowed('ccccccccccc'), isFalse,
+        reason: 'a restart (or a crash) does not ask YouTube again at once');
+    final forgetful = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'));
+    expect(forgetful.prefetchAllowed('ccccccccccc'), isTrue);
   });
 
   test('a standby yt-dlp started ahead reads the next video from stdin', () async {

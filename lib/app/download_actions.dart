@@ -12,6 +12,7 @@ extension DownloadActions on AppController {
         proxy: () => proxy.ytDlpValue(this.settings.proxyMode),
         client: _http,
       )
+        ..streams.cooldowns = YoutubePlayerProbe.cooldowns
         ..streams.members = (() => webSignIn)
         ..streams.bothFamilies = (() => _bothFamilies)
         ..streams.signInWhenBlocked = (() => this.settings.signInWhenBlocked)

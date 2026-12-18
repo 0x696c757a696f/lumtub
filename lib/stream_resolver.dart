@@ -23,6 +23,7 @@ import 'stream_config.dart';
 import 'video_codec.dart';
 import 'video_facts_lookup.dart';
 import 'volume_balance.dart';
+import 'youtube_cooldowns.dart';
 import 'youtube_player_probe.dart';
 
 /// What yt-dlp found for one video: every format, the ones picked for
@@ -313,7 +314,8 @@ class StreamResolver {
   late final blockedSignIn = BlockedSignIn(
       cookies: () => members?.call(),
       enabled: () => signInWhenBlocked?.call() ?? false,
-      directory: () => infoDirectory);
+      directory: () => infoDirectory,
+      cooldowns: () => cooldowns);
 
   /// Told when a video plays only because it was asked signed in, once
   /// each time this network is refused.
@@ -343,9 +345,24 @@ class StreamResolver {
   /// The entries of [_results] resolved with `live`.
   final _lives = <String>{};
 
+  /// Where the pauses after YouTube's refusals are kept across starts;
+  /// null keeps them for this run only.
+  YoutubeCooldowns? cooldowns;
+
   /// Until when yt-dlp is asked with its TV clients after a run without
-  /// them gave nothing (see [avoidingTv]).
-  DateTime? _tvNeededUntil;
+  /// them gave nothing (see [avoidingTv]); kept across starts.
+  DateTime? get _tvNeededUntil =>
+      cooldowns == null ? _tvNeededHere : cooldowns!.until(_tvNeededName);
+  set _tvNeededUntil(DateTime? end) {
+    if (cooldowns case final kept?) {
+      kept.set(_tvNeededName, end);
+    } else {
+      _tvNeededHere = end;
+    }
+  }
+
+  DateTime? _tvNeededHere;
+  static const _tvNeededName = 'tvClients';
 
   /// How long the TV clients are asked again after a run without them
   /// failed.
@@ -705,8 +722,19 @@ class StreamResolver {
   /// When each video last failed to resolve, while [failureMemory] lasts.
   final _failedAt = <String, DateTime>{};
 
-  /// Until when prefetching is paused, after YouTube refused this address.
-  DateTime? _refusedUntil;
+  /// Until when prefetching is paused, after YouTube refused this address;
+  /// kept across starts.
+  DateTime? get _refusedUntil => cooldowns == null ? _refusedHere : cooldowns!.until(_refusedName);
+  set _refusedUntil(DateTime? end) {
+    if (cooldowns case final kept?) {
+      kept.set(_refusedName, end);
+    } else {
+      _refusedHere = end;
+    }
+  }
+
+  DateTime? _refusedHere;
+  static const _refusedName = 'prefetch';
 
   /// Whether a background extraction of [videoId] is worth starting now.
   /// Opening a video always resolves it; only guesses wait.

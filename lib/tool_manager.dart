@@ -858,9 +858,12 @@ class ToolManager {
     }
   }
 
-  /// Renames [from] to [to], trying again for a few seconds: on Windows a
-  /// virus scanner, or the program just started from the folder as it
-  /// exits, can hold a file in it for a moment, and the rename is denied.
+  /// Renames [from] to [to], trying again for up to about half a minute:
+  /// on Windows a virus scanner, or the program just started from the
+  /// folder as it exits, can hold a file in it for a while, and the rename
+  /// is denied. A first install of yt-dlp (a folder of a few hundred
+  /// files) was still held after the 8 s this waited before, and the
+  /// first start failed with "Access is denied" (errno 5).
   @visibleForTesting
   static Future<void> moveFolder(Directory from, Directory to,
       {List<Duration> waits = const [
@@ -869,6 +872,8 @@ class ToolManager {
         Duration(seconds: 1),
         Duration(seconds: 2),
         Duration(seconds: 4),
+        Duration(seconds: 8),
+        Duration(seconds: 15),
       ]}) async {
     for (var attempt = 0;; attempt++) {
       try {

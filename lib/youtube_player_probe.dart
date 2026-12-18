@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'app_log.dart';
 import 'native_core.dart';
+import 'youtube_cooldowns.dart';
 import 'youtube_web.dart';
 
 /// Asks YouTube's `/player` (or `/next`) for a few fields of one video,
@@ -120,7 +121,22 @@ class YoutubePlayerProbe {
   /// Lookups for lists in a row YouTube took for a bot's, and until when
   /// none is asked after too many.
   static int _refusedInRow = 0;
-  static DateTime _restUntil = DateTime(0);
+
+  /// Where the rest is kept across starts; null keeps it for this run only.
+  static YoutubeCooldowns? cooldowns;
+
+  static DateTime get _restUntil =>
+      (cooldowns == null ? _restHere : cooldowns!.until(_restName)) ?? DateTime(0);
+  static set _restUntil(DateTime end) {
+    if (cooldowns case final kept?) {
+      kept.set(_restName, end);
+    } else {
+      _restHere = end;
+    }
+  }
+
+  static DateTime? _restHere;
+  static const _restName = 'listLookups';
 
   /// Lookups for lists go at most one per [lookupSpacing], and none while a
   /// video starts or for [afterPlayback] after.
@@ -196,7 +212,8 @@ class YoutubePlayerProbe {
     _playedAt = DateTime(0);
     _nextLookup = DateTime(0);
     _refusedInRow = 0;
-    _restUntil = DateTime(0);
+    cooldowns = null;
+    _restHere = null;
     _playVisitor = null;
   }
 

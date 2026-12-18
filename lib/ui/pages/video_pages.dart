@@ -34,7 +34,15 @@ class HomeFeedPage extends StatelessWidget {
       return _FocusHome(controller: controller, onFocusSearch: onFocusSearch);
     }
     final feed = prefs.homeShowRecommended ? controller.homeFeed : null;
-    final showFeed = feed != null && (feed.items.isNotEmpty || feed.loading || feed.error != null);
+    // Once gathered, the feed keeps its place even when it found nothing:
+    // that is said there, not taken for an empty watch history.
+    final showFeed = feed != null &&
+        (feed.items.isNotEmpty ||
+            feed.loading ||
+            feed.gathering ||
+            feed.error != null ||
+            feed.loadedAt != null);
+    final feedWaits = feed != null && (feed.loading || (feed.gathering && feed.items.isEmpty));
     final youtubeOnly =
         prefs.feedSource == FeedSource.youtube && (controller.accountFeed?.available ?? false);
     // With the feed below, the history only needs a short row.
@@ -109,7 +117,7 @@ class HomeFeedPage extends StatelessWidget {
           SliverToBoxAdapter(
               child: PageHeader(
             tr('For you'),
-            subtitle: feed.loading && feed.items.isEmpty
+            subtitle: feedWaits && feed.items.isEmpty
                 ? tr('Picking from your watch history…')
                 : touchFirst
                     ? null
@@ -145,7 +153,7 @@ class HomeFeedPage extends StatelessWidget {
                     reasons: feed.reasons,
                   )),
           ],
-          if (feed.loading || feed.loadingMore) ...[
+          if (feedWaits || feed.loadingMore) ...[
             if (feed.items.isNotEmpty)
               const SliverToBoxAdapter(child: SizedBox(height: AppStyle.cardSpacing)),
             SliverSkeletonGrid(rows: feed.items.isEmpty ? 2 : 1),
@@ -155,9 +163,19 @@ class HomeFeedPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppStyle.pagePadding),
               child: ErrorBanner(tr("Couldn't load recommendations: {0}", [error]),
                   onRetry: () => controller.refreshHomeFeed(force: true)),
+            ))
+          else if (feed.items.isEmpty)
+            SliverToBoxAdapter(
+                child: StatusView(
+              icon: AppIcons.playCircle,
+              title: tr('No new videos yet'),
+              action: TextButton.icon(
+                  onPressed: () => controller.refreshHomeFeed(force: true),
+                  icon: Icon(AppIcons.arrowsClockwise),
+                  label: Text(tr('Pick again'))),
             )),
         ],
-        if (recent.isEmpty && !showFeed)
+        if (recent.isEmpty && !showFeed && controller.history.isEmpty)
           SliverFillRemaining(
               hasScrollBody: false,
               child: StatusView(

@@ -2,13 +2,15 @@ import 'dart:io';
 
 import 'app_log.dart';
 import 'stream_resolver.dart' show MembersCookies;
+import 'youtube_cooldowns.dart';
 
 /// The opt-in way past YouTube's "confirm you're not a bot" check: asking
 /// with the browser sign-in's cookies (设置 › 网络, off by default). Shared
 /// by playback and downloads, so both count against one hourly limit and
 /// both know when this network was last refused.
 class BlockedSignIn {
-  BlockedSignIn({required this.cookies, required this.enabled, required this.directory});
+  BlockedSignIn(
+      {required this.cookies, required this.enabled, required this.directory, this.cooldowns});
 
   /// The cookie sign-in, when there is one.
   final MembersCookies? Function() cookies;
@@ -20,6 +22,10 @@ class BlockedSignIn {
   /// left are wiped with the resolver's (`StreamResolver.deleteStaleInfo`).
   final Directory Function() directory;
 
+  /// Where the time since the last refusal is kept across starts, if
+  /// anywhere: a restart within [remember] still asks signed in first.
+  final YoutubeCooldowns? Function()? cooldowns;
+
   /// At most this many requests an hour go out signed in this way, so an
   /// account is not used for every video of a long session.
   static const perHour = 20;
@@ -29,7 +35,24 @@ class BlockedSignIn {
   /// seconds and keeps the address flagged longer.
   static const remember = Duration(minutes: 30);
 
-  DateTime? _blockedAt;
+  /// When this network was last refused, kept as the end of [remember].
+  DateTime? get _blockedAt {
+    final kept = cooldowns?.call();
+    final end = kept == null ? _blockedUntil : kept.until(_name);
+    return end?.subtract(remember);
+  }
+
+  set _blockedAt(DateTime? at) {
+    final end = at?.add(remember);
+    if (cooldowns?.call() case final kept?) {
+      kept.set(_name, end);
+    } else {
+      _blockedUntil = end;
+    }
+  }
+
+  DateTime? _blockedUntil;
+  static const _name = 'signedInFirst';
   bool _told = false;
 
   /// Whether the user is yet to be told that the account got a video

@@ -168,6 +168,24 @@ class LibmpvState {
     await _file('pending.txt').writeAsString('$path\nplaying\n');
   }
 
+  /// Called once Lumtub has run a minute with the loaded DLL: this start
+  /// does not count against it (windows/runner/libmpv_loader.cpp sets a
+  /// DLL aside after starts in a row that ended sooner). Before, every
+  /// start without a video counted, and a DLL that worked was set aside
+  /// after three such starts, without a word in the log.
+  Future<void> ranFine() async {
+    final path = loadedPath;
+    if (path == null || _confirmed) return;
+    final file = _file('pending.txt');
+    if (!await file.exists()) return;
+    final lines = (await file.readAsString()).split('\n').map((line) => line.trim()).toList();
+    // While a video starts, the state is "playing", which stays.
+    if (lines.length < 2 || lines[0].toLowerCase() != path.toLowerCase()) return;
+    if (int.tryParse(lines[1]) case final count? when count > 0) {
+      await writeFileAtomic(file, '$path\n0\n');
+    }
+  }
+
   /// Called once a video has played with the loaded DLL.
   Future<void> confirm() async {
     final path = loadedPath;

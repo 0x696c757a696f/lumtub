@@ -56,6 +56,41 @@ void main() {
     expect(ownCalls, 0, reason: 'no suggestions are gathered for the next pages');
   });
 
+  test('a page the filters hide entirely is followed by the next one', () async {
+    final feed = HomeFeed(NotInterested(null));
+    addTearDown(feed.dispose);
+    final hidden = {for (var i = 0; i < 2 * HomeFeed.pageSize; i++) _video('yt', i).id};
+    await feed.refresh(
+        HomeFeedSources(
+            history: const [],
+            related: (_) async => const [],
+            channelUploads: (_) async => const [],
+            search: (_) async => const [],
+            youtubeHome: () async =>
+                [for (var i = 0; i < 3 * HomeFeed.pageSize; i++) _video('yt', i)],
+            source: FeedSource.youtube),
+        filter: (items) => items.where((item) => !hidden.contains(item.id)).toList());
+    expect(feed.items, isNotEmpty);
+    expect(feed.items.first.id, _video('yt', 2 * HomeFeed.pageSize).id);
+  });
+
+  test('a refresh that finds nothing keeps the videos shown', () async {
+    final feed = HomeFeed(NotInterested(null));
+    addTearDown(feed.dispose);
+    await feed.refresh(sources(FeedSource.youtube));
+    final shown = feed.items.map((item) => item.id).toList();
+    expect(shown, isNotEmpty);
+    await feed.refresh(HomeFeedSources(
+        history: const [],
+        related: (_) async => const [],
+        channelUploads: (_) async => const [],
+        search: (_) async => const [],
+        youtubeHome: () async => const [],
+        source: FeedSource.youtube));
+    expect(feed.items.map((item) => item.id), shown);
+    expect(feed.error, isNull);
+  });
+
   test('YouTube only leaves out the videos marked not interested', () async {
     final notInterested = NotInterested(null)..videos.add(_video('yt', 0).id);
     final feed = HomeFeed(notInterested);

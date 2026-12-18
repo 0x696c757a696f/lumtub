@@ -268,6 +268,10 @@ class HomeFeed extends ChangeNotifier {
     final generation = ++_generation;
     _sources = sources;
     _filter = filter;
+    // A refresh that finds nothing new leaves these on the page.
+    final before = items;
+    final beforeReasons = reasons;
+    _hidden = 0;
     loading = true;
     error = null;
     _notify();
@@ -389,6 +393,18 @@ class HomeFeed extends ChangeNotifier {
       }
       error =
           '${tr('None of the recommendation sources responded')}: ${friendlyError(firstFailure!)}';
+    }
+    if (items.isEmpty && error == null) {
+      final found = [for (final lane in FeedLane.values) _candidates[lane]?.length ?? 0];
+      final ranked = [for (final lane in FeedLane.values) _queues[lane]?.length ?? 0];
+      logWarn('The home feed came out empty: found ${found.join('/')} by lane, '
+          'ranked ${ranked.join('/')}, $_hidden hidden by the filters, '
+          '$failures of ${jobs.length} sources failed, ${sources.history.length} watched'
+          '${before.isEmpty ? '' : '; the ${before.length} videos shown before stay'}');
+      if (before.isNotEmpty) {
+        items = before;
+        reasons = beforeReasons;
+      }
     }
     _retrying = false;
     _notify();
@@ -659,16 +675,34 @@ class HomeFeed extends ChangeNotifier {
     }
   }
 
-  /// Whether a page came: an empty one leaves [items] as they were.
+  /// Videos the filters left out of the pages of the last refresh.
+  int _hidden = 0;
+
+  /// Whether a page came: an empty one leaves [items] as they were. A page
+  /// the filters hide entirely is followed by the next one, so hidden
+  /// videos never leave the feed empty while more are ranked.
   bool _appendPage() {
-    final page = mixLanes(_queues, pageSize, taken: _taken, placed: _placed);
-    if (page.isEmpty) return false;
-    final videos = page.map((r) => r.item).toList();
-    final shown = _filter?.call(videos) ?? videos;
-    items = [...items, ...shown];
-    reasons = {...reasons, for (final r in page) r.item.id: r.reason};
+    for (var tries = 0; tries < _pagesTried; tries++) {
+      final page = mixLanes(_queues, pageSize, taken: _taken, placed: _placed);
+      if (page.isEmpty) return tries > 0;
+      final videos = page.map((r) => r.item).toList();
+      final shown = _filter?.call(videos) ?? videos;
+      _hidden += videos.length - shown.length;
+      if (shown.isEmpty) continue;
+      final kept = {for (final item in shown) item.id};
+      items = [...items, ...shown];
+      reasons = {
+        ...reasons,
+        for (final r in page)
+          if (kept.contains(r.item.id)) r.item.id: r.reason
+      };
+      return true;
+    }
     return true;
   }
+
+  /// The most pages [_appendPage] reads past those hidden entirely.
+  static const _pagesTried = 8;
 
   /// Videos shown whose neighbours [_expand] has not asked for yet.
   Iterable<VideoItem> get _seeds => items.reversed.where((item) => !_expanded.contains(item.id));

@@ -268,6 +268,20 @@ fn video(renderer: &Value) -> Option<Value> {
             .as_str()
             .and_then(handle_from_url)
     });
+    // A video made by several channels names them all ("A and 3 more")
+    // with a link to the list of them; the first is the uploader.
+    let collaborator = if channel_id.is_none() {
+        browse_ids(renderer.get("shortBylineText"))
+            .chain(browse_ids(renderer.get("ownerText")))
+            .find_map(|e| e.get("showDialogCommand"))
+            .and_then(first_collaborator)
+    } else {
+        None
+    };
+    let (channel_id, channel, handle) = match collaborator {
+        Some(c) => (Some(c.id), Some(c.name), c.handle),
+        None => (channel_id.map(str::to_owned), channel, handle),
+    };
     Some(entry(vec![
         ("_type", "url".into()),
         ("ie_key", "Youtube".into()),
@@ -382,6 +396,84 @@ fn playlist(
     ])
 }
 
+/// The browse endpoint that the text [text] opens when it opens a channel.
+fn channel_link(text: &Value) -> Option<&Value> {
+    let command = at(text, &["commandRuns"])?
+        .as_array()?
+        .first()
+        .and_then(|r| at(r, &["onTap", "innertubeCommand", "browseEndpoint"]))?;
+    command
+        .get("browseId")
+        .and_then(Value::as_str)
+        .is_some_and(is_channel_id)
+        .then_some(command)
+}
+
+/// The first channel a video made by several channels credits.
+struct Collaborator {
+    name: String,
+    id: String,
+    handle: Option<String>,
+}
+
+/// The first channel in the list that [dialog], the `showDialogCommand` of
+/// a video made by several channels, opens. The channel's address is on
+/// the row or, in older answers, on its name; its handle may be only in
+/// the row's subtitle ("@handle • 2.88万位订阅者").
+fn first_collaborator(dialog: &Value) -> Option<Collaborator> {
+    at(
+        dialog,
+        &[
+            "panelLoadingStrategy",
+            "inlineContent",
+            "dialogViewModel",
+            "customContent",
+            "listViewModel",
+            "listItems",
+        ],
+    )?
+    .as_array()?
+    .iter()
+    .filter_map(|item| item.get("listItemViewModel"))
+    .find_map(|row| {
+        let title = row.get("title")?;
+        let name = title.get("content")?.as_str()?.trim();
+        let command = channel_link(title).or_else(|| {
+            at(
+                row,
+                &[
+                    "rendererContext",
+                    "commandContext",
+                    "onTap",
+                    "innertubeCommand",
+                    "browseEndpoint",
+                ],
+            )
+        })?;
+        let id = command
+            .get("browseId")?
+            .as_str()
+            .filter(|id| is_channel_id(id))?;
+        let handle = command
+            .get("canonicalBaseUrl")
+            .and_then(Value::as_str)
+            .and_then(handle_from_url)
+            .or_else(|| {
+                let subtitle = at(row, &["subtitle", "content"])?.as_str()?;
+                let word = subtitle
+                    .split_whitespace()
+                    .next()?
+                    .trim_matches(|c: char| !(c.is_alphanumeric() || "@._-".contains(c)));
+                handle_from_url(&format!("/{word}"))
+            });
+        (!name.is_empty()).then(|| Collaborator {
+            name: name.to_owned(),
+            id: id.to_owned(),
+            handle,
+        })
+    })
+}
+
 /// yt-dlp's `_extract_lockup_view_model`: videos, playlists and podcasts.
 fn lockup(model: &Value) -> Option<Value> {
     let id = model.get("contentId")?.as_str()?;
@@ -401,7 +493,7 @@ fn lockup(model: &Value) -> Option<Value> {
         .and_then(Value::as_str)
         .map(str::to_owned);
     // The part of a row that links to a channel names it.
-    let channel_part = rows
+    let linked = rows
         .iter()
         .filter_map(|r| r.get("metadataParts")?.as_array())
         .flatten()
@@ -414,31 +506,45 @@ fn lockup(model: &Value) -> Option<Value> {
                 Some("Playlist" | "Podcast")
             )
         })
-        .find(|p| {
-            at(p, &["text", "commandRuns"])
-                .and_then(Value::as_array)
-                .and_then(|r| r.first())
-                .and_then(|r| {
-                    at(
-                        r,
-                        &["onTap", "innertubeCommand", "browseEndpoint", "browseId"],
-                    )
-                })
-                .and_then(Value::as_str)
-                .is_some_and(is_channel_id)
-        });
-    let channel = channel_part
-        .and_then(|p| at(p, &["text", "content"])?.as_str())
-        .map(str::to_owned);
-    let command = channel_part
-        .and_then(|p| at(p, &["text", "commandRuns"])?.as_array()?.first())
-        .and_then(|r| at(r, &["onTap", "innertubeCommand", "browseEndpoint"]));
+        .filter_map(|p| p.get("text"))
+        .find(|text| channel_link(text).is_some());
+    // A video made by several channels names them all in one part that
+    // opens a list of them instead of a channel; the first in that list is
+    // the uploader, as in yt-dlp.
+    let collaborator = if linked.is_none() {
+        metadata
+            .and_then(|m| {
+                at(
+                    m,
+                    &[
+                        "image",
+                        "avatarStackViewModel",
+                        "rendererContext",
+                        "commandContext",
+                        "onTap",
+                        "innertubeCommand",
+                        "showDialogCommand",
+                    ],
+                )
+            })
+            .and_then(first_collaborator)
+    } else {
+        None
+    };
+    let command = linked.and_then(channel_link);
+    let channel = linked
+        .and_then(|t| t.get("content")?.as_str())
+        .map(str::to_owned)
+        .or_else(|| collaborator.as_ref().map(|c| c.name.clone()));
     let channel_id = command
         .and_then(|c| c.get("browseId")?.as_str())
-        .filter(|id| is_channel_id(id));
+        .filter(|id| is_channel_id(id))
+        .map(str::to_owned)
+        .or_else(|| collaborator.as_ref().map(|c| c.id.clone()));
     let handle = command
         .and_then(|c| c.get("canonicalBaseUrl")?.as_str())
-        .and_then(handle_from_url);
+        .and_then(handle_from_url)
+        .or_else(|| collaborator.and_then(|c| c.handle));
     match kind {
         "LOCKUP_CONTENT_TYPE_VIDEO" => {}
         // An album, single or EP is a playlist of its songs (OLAK5uy…).
@@ -1783,5 +1889,55 @@ mod tests {
         let read = lockup(&model).unwrap();
         assert!(read["channel"].is_null());
         assert_eq!(read["playlist_count"], 6);
+    }
+
+    #[test]
+    fn a_video_by_several_channels_names_the_first() {
+        let name = |name: &str, id: &str| {
+            json!({"listItemViewModel": {"title": {"content": name, "commandRuns": [
+                {"onTap": {"innertubeCommand": {"browseEndpoint": {"browseId": id, "canonicalBaseUrl": "/@first"}}}}]}}})
+        };
+        let model = json!({"contentId": "collab00001", "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+        "metadata": {"lockupMetadataViewModel": {"title": {"content": "Together"},
+            "image": {"avatarStackViewModel": {"rendererContext": {"commandContext": {"onTap": {"innertubeCommand": {
+                "showDialogCommand": {"panelLoadingStrategy": {"inlineContent": {"dialogViewModel": {"customContent": {
+                    "listViewModel": {"listItems": [
+                        name("First", "UCBJycsmduvYEL83R_U4JriQ"),
+                        name("Second", "UCXuqSBlHAE6Xw-yeJA0Tunw")
+                    ]}}}}}}}}}}}},
+            "metadata": {"contentMetadataViewModel": {"metadataRows": [
+                {"metadataParts": [{"text": {"content": "First 和 Second", "commandRuns": [
+                    {"onTap": {"innertubeCommand": {"showDialogCommand": {}}}}]}}]},
+                {"metadataParts": [{"text": {"content": "240万次观看"}}, {"text": {"content": "1个月前"}}]}
+            ]}}}}});
+        let read = lockup(&model).unwrap();
+        assert_eq!(read["channel"], "First");
+        assert_eq!(read["channel_id"], "UCBJycsmduvYEL83R_U4JriQ");
+        assert_eq!(read["uploader_id"], "@first");
+    }
+
+    #[test]
+    fn a_search_result_by_several_channels_names_the_first() {
+        // As YouTube answered a search on 2026-12-18 (hl zh-CN): the
+        // channel's address is on the row, its handle only in the subtitle.
+        let row = |name: &str, handle: &str, id: &str| {
+            json!({"listItemViewModel": {"title": {"content": name},
+                "subtitle": {"content": format!("\u{200e}\u{2068}{handle}\u{2069} • \u{2068}2.88万位订阅者\u{2069}")},
+                "rendererContext": {"commandContext": {"onTap": {"innertubeCommand": {
+                    "browseEndpoint": {"browseId": id}}}}}}})
+        };
+        let byline = json!({"runs": [{"text": "MuMu in China以及另外 3 位联合创作者",
+        "navigationEndpoint": {"showDialogCommand": {"panelLoadingStrategy": {"inlineContent": {
+            "dialogViewModel": {"header": {"dialogHeaderViewModel": {"headline": {"content": "联合创作者"}}},
+            "customContent": {"listViewModel": {"listItems": [
+                row("MuMu in China", "@ChinaAtNight", "UCKDAyRIpLfb_XzvNMobpfrw"),
+                row("MuMu and BingBing", "@MuMua-BingBing", "UCeImxGuqQATmTCdr_NwACJA")
+            ]}}}}}}}}]});
+        let renderer = json!({"videoId": "KWGhxyu5osA", "title": {"runs": [{"text": "T"}]},
+            "lengthText": {"simpleText": "25:31"}, "ownerText": byline, "shortBylineText": byline});
+        let read = video(&renderer).unwrap();
+        assert_eq!(read["channel"], "MuMu in China");
+        assert_eq!(read["channel_id"], "UCKDAyRIpLfb_XzvNMobpfrw");
+        assert_eq!(read["uploader_id"], "@ChinaAtNight");
     }
 }

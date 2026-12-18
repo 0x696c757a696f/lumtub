@@ -543,6 +543,8 @@ class StreamResolver {
       '--socket-timeout',
       '10',
       if (live) ...[
+        // Its steps go to stderr, so a live stream that stalls tells where.
+        '--verbose',
         '--extractor-args',
         'youtube:formats=incomplete${liveClients == null ? '' : ';player_client=$liveClients'}'
       ]
@@ -1138,6 +1140,17 @@ class StreamResolver {
     }
   }
 
+  /// yt-dlp's stderr without the steps a live run reports ([verbose]), so
+  /// errors read as from any other run.
+  @visibleForTesting
+  static String withoutSteps(Object? stderr) => const LineSplitter()
+      .convert('${stderr ?? ''}')
+      .where((line) => !line.startsWith('['))
+      .join('\n');
+
+  /// Lines of a verbose run that may name the proxy and its password.
+  static final _private = RegExp(r'Command-line config|proxy', caseSensitive: false);
+
   static String _lastLine(ProcessResult result) =>
       const LineSplitter().convert(result.stderr.toString().trim()).lastOrNull ??
       'exit ${result.exitCode}';
@@ -1163,7 +1176,7 @@ class StreamResolver {
           return result;
         }
       }
-      return await runWithTimeout(
+      final result = await runWithTimeout(
         ytDlpPath,
         arguments(videoId, format,
             formatSort: formatSort, cookies: cookies, live: live, token: token),
@@ -1177,8 +1190,13 @@ class StreamResolver {
           _lowered[background] = process.pid;
         },
       );
+      if (!live) return result;
+      return ProcessResult(result.pid, result.exitCode, result.stdout, withoutSteps(result.stderr));
     } on ProcessTimeout catch (e) {
-      final lines = const LineSplitter().convert(e.stderr.trim());
+      final lines = const LineSplitter()
+          .convert(e.stderr.trim())
+          .where((line) => !_private.hasMatch(line))
+          .toList();
       final last = lines.skip(lines.length > 8 ? lines.length - 8 : 0).join('\n');
       logWarn('yt-dlp gave no answer for $videoId${live ? ' (live)' : ''} in '
           '${ytDlpTimeout.inSeconds} s and was stopped; its last lines:\n'
@@ -1187,8 +1205,8 @@ class StreamResolver {
       // (resolve_order.rs takes a timeout for a network error), and when
       // that fails too, the error says what yt-dlp was waiting for.
       if (background != null) rethrow;
-      return ProcessResult(0, -1, '',
-          '${e.stderr}\nERROR: yt-dlp timed out: no answer in ${ytDlpTimeout.inSeconds} s');
+      return ProcessResult(
+          0, -1, '', '$last\nERROR: yt-dlp timed out: no answer in ${ytDlpTimeout.inSeconds} s');
     } finally {
       _working.remove(videoId);
       _lowered.remove(videoId);

@@ -92,11 +92,10 @@ void Show(HWND window, View& view) {
 // device and its immediate context, which is not safe to use from two
 // threads at once. Flutter 3.50's ANGLE no longer keeps the IO thread's GL
 // calls (uploading decoded images) out of the raster thread's present
-// (flutter/flutter#196618), and Skia's resources were corrupted: the app
-// crashed in flutter_windows.dll (GrGpuResource::release) when the pointer
-// moved while the home page loaded its pictures (lumtub#443). With
-// multithread protection every call on the device's context, and DXGI's
-// present on it, takes the device's lock. Done once per device.
+// (flutter/flutter#196618). With multithread protection every call on the
+// device's context, and DXGI's present on it, takes the device's lock. Done
+// once per device. It did not end the crashes of lumtub#443, whose shared
+// state is Skia's: image_uploads.cpp keeps the IO thread off the GPU.
 void ProtectDevice(IUnknown* device) {
   if (!device) return;
   ComPtr<ID3D10Multithread> d3d10;

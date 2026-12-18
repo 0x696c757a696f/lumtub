@@ -251,6 +251,12 @@ class VideoRepository {
 
   static const pageSize = 20;
 
+  /// [text] with the words of any search address in it left out, for the
+  /// log, which never holds search terms (REQUIREMENTS.md section 19).
+  /// Linear in the length of [text].
+  static String withoutSearchWords(String text) => text.replaceAll(_searchWords, r'search_query=…');
+  static final _searchWords = RegExp(r'search_query=[^&\s"\x27:]*');
+
   /// YouTube's results page for [query], which lists channels as well as
   /// videos; `sp` is YouTube's own filter parameter.
   static String searchUrl(String query, {SearchFilter filter = SearchFilter.all, String? sp}) {
@@ -595,15 +601,16 @@ class VideoRepository {
         if (lines == 0 && exitCode == 0) {
           // An empty list says nothing on the page; the warnings may say why.
           final err = stderr.toString().trim();
-          logInfo(
-              'yt-dlp listed nothing for ${arguments.isEmpty ? '?' : arguments.last}${err.isEmpty ? '' : ': ${err.length > 500 ? err.substring(err.length - 500) : err}'}');
+          logInfo(withoutSearchWords(
+              'yt-dlp listed nothing for ${arguments.isEmpty ? '?' : arguments.last}${err.isEmpty ? '' : ': ${err.length > 500 ? err.substring(err.length - 500) : err}'}'));
         }
         if (exitCode != 0) {
           final err = stderr.toString().trim();
           // A channel without that tab (no videos, no Shorts) has nothing to
           // list; it is not a failure.
           if (missingTab(err)) return;
-          throw StateError(err.isEmpty ? 'yt-dlp exited with code $exitCode' : err);
+          throw StateError(
+              err.isEmpty ? 'yt-dlp exited with code $exitCode' : withoutSearchWords(err));
         }
         return;
       } finally {

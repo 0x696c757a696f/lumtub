@@ -11,6 +11,7 @@
 #include "data_root.h"
 #include "flutter_composition.h"
 #include "flutter_window.h"
+#include "image_uploads.h"
 #include "libmpv_loader.h"
 #include "utils.h"
 #include "window_placement.h"
@@ -245,6 +246,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   // Before the engine starts and plugins load.
   LoadPreferredLibmpv();
+
+  // Before the engine makes its IO thread's GL context.
+  KeepImageUploadsOnRaster();
 
   flutter::DartProject project(L"data");
 

@@ -124,7 +124,7 @@ Future<void> main() async {
   unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) async {
     final drawn = FrameStats.sinceStart.elapsedMilliseconds;
     final built = step.elapsedMilliseconds;
-    final shaders = Platform.isWindows ? '; ${await _shadersKept()}' : '';
+    final shaders = Platform.isWindows ? '; ${await _shadersKept()}; ${_pictureUploads()}' : '';
     logInfo('First frame shown $drawn ms after start '
         '(${steps.join(', ')}, then $built ms to build and draw it)$shaders');
     // Which translations settings offers, worked out once per build while
@@ -146,6 +146,17 @@ Future<String> _shadersKept() async {
   } on FileSystemException {
     return 'shader cache not readable';
   }
+}
+
+/// Where the engine uploads decoded pictures to the GPU, as the Windows
+/// runner set it up (windows/runner/image_uploads.cpp): on the raster
+/// thread, or on the IO thread, whose race with the raster thread crashed
+/// Skia (lumtub#443).
+String _pictureUploads() {
+  final uploads = Platform.environment['LUMTUB_IMAGE_UPLOADS'];
+  if (uploads == 'raster') return 'pictures upload on the raster thread';
+  final why = uploads?.replaceFirst('io ', '') ?? '(not set by the runner)';
+  return 'pictures upload on the IO thread $why';
 }
 
 class LumtubApp extends StatefulWidget {

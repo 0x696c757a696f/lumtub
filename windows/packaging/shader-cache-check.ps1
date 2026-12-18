@@ -1,6 +1,8 @@
 # The shader cache check (windows/shader_cache): starts Lumtub twice with
 # an empty data folder. The first start compiles its shaders and keeps
 # them; the second must find nearly all of them kept and compile few new.
+# Each start must also upload pictures on the raster thread
+# (windows/runner/image_uploads.cpp).
 #
 #   shader-cache-check.ps1 <lumtub.exe> <output folder>
 param([string]$Exe, [string]$Out)
@@ -28,6 +30,11 @@ function Start-Once([int]$Round) {
   $kept = @(Get-ChildItem -LiteralPath $shaders -Filter '*.bin' -File -ErrorAction SilentlyContinue).Count
   $frame = Select-String -LiteralPath $log -Pattern 'First frame shown' -ErrorAction SilentlyContinue | Select-Object -Last 1
   Write-Host "Round ${Round}: $kept shaders kept; $($frame.Line)"
+  # windows/runner/image_uploads.cpp must find the engine's callback; when
+  # Flutter changes its code, the IO thread's uploads (lumtub#443) are back.
+  if ($frame -and $frame.Line -notmatch 'pictures upload on the raster thread') {
+    throw "Pictures still upload on the engine's IO thread: $($frame.Line)"
+  }
   return $kept
 }
 

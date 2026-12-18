@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lumtub/youtube_cooldowns.dart';
 import 'package:lumtub/youtube_player_probe.dart';
 
 const _page = '<script>ytcfg.set({"VISITOR_DATA":"CgtTaGFyZWQxMjM"})</script>';
@@ -93,5 +95,31 @@ void main() {
         reason: 'nothing more is asked while resting');
     await YoutubePlayerProbe.post(client, _headers(), _body(), playing: true);
     expect(posts, greaterThan(YoutubePlayerProbe.refusalsBeforeRest), reason: 'a start still asks');
+  });
+
+  test('the rest of lookups for lists goes on after a restart', () async {
+    final dir = await Directory.systemTemp.createTemp('lumtub_rest');
+    addTearDown(() => dir.delete(recursive: true));
+    final saved = File('${dir.path}/youtube-cooldowns.json');
+    YoutubePlayerProbe.cooldowns = await YoutubeCooldowns.open(saved);
+    var posts = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'GET') return http.Response(_page, 200);
+      posts++;
+      return http.Response.bytes(utf8.encode(_refusal), 200);
+    });
+    for (var i = 0; i < YoutubePlayerProbe.refusalsBeforeRest; i++) {
+      await YoutubePlayerProbe.post(client, _headers(), _body());
+    }
+    for (var i = 0; i < 100 && !saved.existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    // A new process: nothing in memory, the file read again.
+    YoutubePlayerProbe.resetTraffic();
+    YoutubePlayerProbe.cooldowns = await YoutubeCooldowns.open(saved);
+    final asked = posts;
+    final resting = await YoutubePlayerProbe.post(client, _headers(), _body());
+    expect(resting.statusCode, 429);
+    expect(posts, asked, reason: 'the restart does not ask again while resting');
   });
 }

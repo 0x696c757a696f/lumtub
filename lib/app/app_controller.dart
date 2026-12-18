@@ -160,6 +160,7 @@ import '../window_glass.dart';
 import '../windows_video_info.dart';
 import '../youtube_account_feed.dart';
 import '../youtube_comments.dart';
+import '../youtube_cooldowns.dart';
 import '../youtube_listing.dart' show MissingChannelSort;
 import '../youtube_notifications.dart';
 import '../youtube_player_probe.dart';
@@ -353,6 +354,14 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// [channelTabs] of channels opened lately, by channel id, so a channel
   /// opened again shows only its tabs at once.
   final _tabsByChannel = <String, Set<ChannelTab>>{};
+
+  /// The home feed's searches of the last [_homeSearchLife], by query,
+  /// empty ones too: the feed gathers again when the account's feed
+  /// arrives and on refresh, and each search costs YouTube a request and
+  /// often yt-dlp a run. At most [_homeSearchesKept] are kept.
+  final _homeSearches = <String, (DateTime, List<VideoItem>)>{};
+  static const _homeSearchLife = Duration(minutes: 30);
+  static const _homeSearchesKept = 16;
   ChannelSort channelSort = ChannelSort.latest;
 
   /// The length of video the open channel tab shows.

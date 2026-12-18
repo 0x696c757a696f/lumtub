@@ -76,18 +76,19 @@ std::optional<bool> Flag(const EncodableMap& map, const char* name) {
 MediaKitVideoPlugin* MediaKitVideoPlugin::instance_ = nullptr;
 
 void MediaKitVideoPlugin::RegisterWithRegistrar(
-    flutter::PluginRegistrarWindows* registrar) {
-  auto plugin = std::make_unique<MediaKitVideoPlugin>(registrar);
+    flutter::PluginRegistrarWindows* registrar,
+    FlutterDesktopMessengerRef messenger) {
+  auto plugin = std::make_unique<MediaKitVideoPlugin>(registrar, messenger);
   registrar->AddPlugin(std::move(plugin));
 }
 
 MediaKitVideoPlugin::MediaKitVideoPlugin(
-    flutter::PluginRegistrarWindows* registrar)
+    flutter::PluginRegistrarWindows* registrar,
+    FlutterDesktopMessengerRef messenger)
     : registrar_(registrar),
       video_output_manager_(std::make_unique<VideoOutputManager>(registrar)) {
   instance_ = this;
-  messenger_ = FlutterDesktopMessengerAddRef(
-      FlutterDesktopPluginRegistrarGetMessenger(registrar->registrar()));
+  messenger_ = messenger ? FlutterDesktopMessengerAddRef(messenger) : nullptr;
   // Lumtub: video is drawn on the adapter Flutter renders on.
   if (auto adapter = registrar->GetView()->GetGraphicsAdapter()) {
     DXGI_ADAPTER_DESC description{};

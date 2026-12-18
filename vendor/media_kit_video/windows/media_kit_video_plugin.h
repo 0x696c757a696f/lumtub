@@ -21,9 +21,11 @@ namespace media_kit_video {
 
 class MediaKitVideoPlugin : public flutter::Plugin {
  public:
-  static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar);
+  static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar,
+                                    FlutterDesktopMessengerRef messenger);
 
-  MediaKitVideoPlugin(flutter::PluginRegistrarWindows* registrar);
+  MediaKitVideoPlugin(flutter::PluginRegistrarWindows* registrar,
+                      FlutterDesktopMessengerRef messenger);
 
   virtual ~MediaKitVideoPlugin();
 

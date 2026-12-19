@@ -60,12 +60,12 @@ task downloadDependencies(type: Exec) {
         // (usually the same mpv commit as Linux; this one is newer for the
         // MediaCodec colour patch). .github/scripts/upstream.py moves
         // these lines to a newer release.
-        def libmpvRelease = "libmpv-20261211-e217f7671"
+        def libmpvRelease = "libmpv-20261216-af46702b0"
         def libmpvSha256 = [
-            "arm64-v8a": "b39074a41643af2511d74d35f4a525806084ba31200b022900f8d25612f1b403",
-            "armeabi-v7a": "3cc3b6fae35fafc69b79ad4769e087aeb7e4253ecb488b255adceaa3f9576931",
-            "x86_64": "cf9b6abf321c2fd0580d1927cf10cd1a04a2bfbddbe0cfccd9ecae222c52f3a1",
-            "x86": "17790bfb934fe4fc47179c4e2bb9607c6dcc8d3b054c2d7bc543a2cd72ba09ae",
+            "arm64-v8a": "31d523aa60b01f9e982d05d2b1f843a9bb7c64e4de1a4c8290d199258205926d",
+            "armeabi-v7a": "6aa80ea29066d6fac283a40671e96d8a142dd432a94c85845f48f5aeb7a6c12f",
+            "x86_64": "40be2bbb1851c5fca362325438e1cb68ddf41a539d1eef0d37ff5a7cccc3704e",
+            "x86": "744ad6629b50728691e5efe210d7808eca9a680fc2ab9a758d8a839e97060661",
         ]
         def filesToDownload = libmpvSha256.collect { abi, sha256 ->
             def name = "libmpv-android-${abi}-${libmpvRelease}.jar"

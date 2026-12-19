@@ -135,7 +135,9 @@ void _paintPattern(Canvas canvas, Rect rect, PatternPaint p, {Shader? fade}) {
     case 'noise':
       // Fine grain, as of sand or paper: one small tile drawn once and
       // repeated, so a card costs a single rectangle.
-      canvas.drawRect(cover, Paint()..shader = noiseShader(p.color, spacing: step, size: size));
+      if (noiseShader(p.color, spacing: step, size: size) case final grain?) {
+        canvas.drawRect(cover, Paint()..shader = grain);
+      }
     case 'checker':
       final path = Path();
       var row = 0;
@@ -180,7 +182,8 @@ const _tileScale = 2.0;
 
 /// One repeating tile of [p] with marks [step] apart, a whole number of
 /// periods wide and high ([extent] logical pixels); null for patterns that
-/// do not repeat (stitch, grain) or are drawn their own way (noise).
+/// do not repeat (stitch, grain) or are drawn their own way (noise), and
+/// while the tile is still being made ([_make]).
 ({ui.Image image, double extent})? _patternTile(PatternPaint p, double step) {
   final period = switch (p.type) {
     'lines' || 'scanlines' || 'grid' || 'dots' => step,
@@ -191,6 +194,10 @@ const _tileScale = 2.0;
   final key = (p.type, p.color, step, p.size);
   final cached = _used(_patternTiles, key);
   if (cached != null) return cached;
+  if (_making.containsKey(key)) {
+    _tilesMissing++;
+    return null;
+  }
   // At least 32 pixels across, so the tile is not repeated too often,
   // and at most 256; a spacing wider than that has few marks to draw.
   const most = 256.0;
@@ -239,18 +246,63 @@ const _tileScale = 2.0;
       }
       canvas.drawPath(path, paint);
   }
-  final picture = recorder.endRecording();
-  skinTilesDrawn++;
-  final image = picture.toImageSync(pixels, pixels);
-  picture.dispose();
-  final bytes = pixels * pixels * 4;
-  while (_patternTiles.isNotEmpty && _patternTileBytes + bytes > _patternTileBudget) {
-    final oldest = _patternTiles.remove(_patternTiles.keys.first)!;
-    _patternTileBytes -= oldest.image.width * oldest.image.height * 4;
-  }
-  _patternTileBytes += bytes;
-  return _patternTiles[key] = (image: image, extent: extent);
+  _make(key, recorder.endRecording(), pixels, (image) {
+    final bytes = pixels * pixels * 4;
+    while (_patternTiles.isNotEmpty && _patternTileBytes + bytes > _patternTileBudget) {
+      final oldest = _patternTiles.remove(_patternTiles.keys.first)!;
+      _patternTileBytes -= oldest.image.width * oldest.image.height * 4;
+    }
+    _patternTileBytes += bytes;
+    _patternTiles[key] = (image: image, extent: extent);
+  });
+  return null;
 }
+
+/// Tiles being made, by their cache key.
+final _making = <Object, Future<void>>{};
+
+/// How many times a tile was asked for before it was made, so whoever
+/// records what it drew ([SurfacePainter], [ScenePainter]) can tell the
+/// recording lacks one and must not be kept.
+int _tilesMissing = 0;
+int get skinTilesMissing => _tilesMissing;
+
+/// Counted up each time a tile has been made, so what was drawn without it
+/// is drawn again.
+final skinTilesMade = ValueNotifier<int>(0);
+
+/// Makes [picture] into a [pixels] square image off the UI thread and hands
+/// it to [keep]. An image made with [ui.Picture.toImageSync] is only made
+/// when it is first drawn, and an [ImageShader] holding one made it on the
+/// UI thread (comparing two shaders asks each for its image) while the
+/// raster thread used the same graphics cache: on Windows that freed
+/// textures under the raster thread and ended the app (flutter/flutter#195888).
+void _make(Object key, ui.Picture picture, int pixels, void Function(ui.Image) keep) {
+  _tilesMissing++;
+  if (_making.containsKey(key)) {
+    picture.dispose();
+    return;
+  }
+  skinTilesDrawn++;
+  _making[key] = _image(key, picture, pixels, keep);
+}
+
+Future<void> _image(
+    Object key, ui.Picture picture, int pixels, void Function(ui.Image) keep) async {
+  try {
+    keep(await picture.toImage(pixels, pixels));
+    skinTilesMade.value++;
+  } on Object catch (error) {
+    debugPrint('A skin tile could not be made: $error');
+  } finally {
+    picture.dispose();
+    _making.removeWhere((k, _) => k == key);
+  }
+}
+
+/// Waits for the tiles being made, for tests.
+@visibleForTesting
+Future<void> skinTilesSettled() => Future.wait(_making.values.toList());
 
 /// Grain tiles drawn so far, the latest used last; like [_patternTiles],
 /// room for every skin on the Skins page (256 KiB each).
@@ -260,11 +312,16 @@ const _noiseTileCount = 96;
 /// A repeating tile of grains of [color], about [spacing] apart and [size]
 /// across, each a little lighter or stronger than the next. Drawn at twice
 /// the size and scaled down, so grains stay crisp on high-density screens.
-ImageShader noiseShader(Color color, {required double spacing, required double size}) {
+/// Null while the tile is being made ([_make]).
+ImageShader? noiseShader(Color color, {required double spacing, required double size}) {
   if (!spacing.isFinite || spacing < 1) spacing = 1;
   final key = (color, spacing, size);
   final cached = _used(_noiseTiles, key);
   if (cached != null) return cached;
+  if (_making.containsKey(key)) {
+    _tilesMissing++;
+    return null;
+  }
   const tile = 128.0;
   const scale = 2.0;
   final recorder = ui.PictureRecorder();
@@ -285,15 +342,13 @@ ImageShader noiseShader(Color color, {required double spacing, required double s
           ..strokeWidth = size
           ..strokeCap = StrokeCap.round);
   }
-  final picture = recorder.endRecording();
-  skinTilesDrawn++;
-  final image = picture.toImageSync((tile * scale).round(), (tile * scale).round());
-  picture.dispose();
-  final shader = ImageShader(image, TileMode.repeated, TileMode.repeated,
-      (Matrix4.identity()..scaleByDouble(1 / scale, 1 / scale, 1, 1)).storage,
-      filterQuality: FilterQuality.medium);
-  if (_noiseTiles.length >= _noiseTileCount) _noiseTiles.remove(_noiseTiles.keys.first);
-  return _noiseTiles[key] = shader;
+  _make(key, recorder.endRecording(), (tile * scale).round(), (image) {
+    if (_noiseTiles.length >= _noiseTileCount) _noiseTiles.remove(_noiseTiles.keys.first);
+    _noiseTiles[key] = ImageShader(image, TileMode.repeated, TileMode.repeated,
+        (Matrix4.identity()..scaleByDouble(1 / scale, 1 / scale, 1, 1)).storage,
+        filterQuality: FilterQuality.medium);
+  });
+  return null;
 }
 
 /// Lets go of every kept pattern and grain tile and recorded surface, after
@@ -364,7 +419,7 @@ class SurfaceDecoration extends Decoration {
   bool hitTest(Size size, Offset position, {TextDirection? textDirection}) => true;
 
   @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) => SurfacePainter(this);
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => SurfacePainter(this, onChanged);
 
   @override
   bool operator ==(Object other) =>
@@ -381,8 +436,11 @@ class SurfaceDecoration extends Decoration {
 
 /// Paints a [SurfaceDecoration], from a recording kept for its look and size.
 class SurfacePainter extends BoxPainter {
-  SurfacePainter(this.decoration);
+  SurfacePainter(this.decoration, [super.onChanged]);
   final SurfaceDecoration decoration;
+
+  /// Listening for a tile the last recording lacked, to paint again.
+  bool _waiting = false;
 
   /// Surfaces drawn so far, by look and size, most recent last. A page
   /// shows many boxes alike (a grid of cards, a row of buttons): each is
@@ -413,20 +471,49 @@ class SurfacePainter extends BoxPainter {
     var picture = _drawn.remove(key);
     if (picture == null) {
       recordings++;
+      final missing = _tilesMissing;
       final recorder = ui.PictureRecorder();
       _paint(Canvas(recorder), Offset.zero & size);
       picture = recorder.endRecording();
-      final bytes = picture.approximateBytesUsed;
-      while (_drawn.isNotEmpty && _drawnBytes + bytes > _keptBytes) {
-        _drawnBytes -= _drawn.remove(_drawn.keys.first)!.approximateBytesUsed;
+      if (_tilesMissing != missing) {
+        // Drawn without a tile still being made: not kept, and drawn
+        // again once the tile is there.
+        if (!_waiting && onChanged != null) {
+          _waiting = true;
+          skinTilesMade.addListener(_tileMade);
+        }
+      } else {
+        final bytes = picture.approximateBytesUsed;
+        while (_drawn.isNotEmpty && _drawnBytes + bytes > _keptBytes) {
+          _drawnBytes -= _drawn.remove(_drawn.keys.first)!.approximateBytesUsed;
+        }
+        _drawnBytes += bytes;
+        _drawn[key] = picture;
       }
-      _drawnBytes += bytes;
+    } else {
+      _drawn[key] = picture;
     }
-    _drawn[key] = picture;
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
     canvas.drawPicture(picture);
     canvas.restore();
+  }
+
+  void _tileMade() {
+    _stopWaiting();
+    onChanged?.call();
+  }
+
+  void _stopWaiting() {
+    if (!_waiting) return;
+    _waiting = false;
+    skinTilesMade.removeListener(_tileMade);
+  }
+
+  @override
+  void dispose() {
+    _stopWaiting();
+    super.dispose();
   }
 
   void _paint(Canvas canvas, Rect rect) {
@@ -682,7 +769,7 @@ class BoxDecodedKey {
 }
 
 class _LayerPainter extends CustomPainter {
-  _LayerPainter(this.layer);
+  _LayerPainter(this.layer) : super(repaint: skinTilesMade);
   final SkinPaint layer;
 
   @override
@@ -802,7 +889,10 @@ class SkinBox extends StatelessWidget {
 class SkinDecorationPainter extends CustomPainter {
   // A scene stretched while the window was resized is drawn again at its
   // exact size once the resize rests.
-  SkinDecorationPainter(this.decorations) : super(repaint: ScenePainter.settled);
+  // Patterns and grain drawn before their tiles were made are drawn again
+  // with them.
+  SkinDecorationPainter(this.decorations)
+      : super(repaint: Listenable.merge([ScenePainter.settled, skinTilesMade]));
   final List<SkinDecoration> decorations;
 
   /// How many times ornaments have been painted, for tests.

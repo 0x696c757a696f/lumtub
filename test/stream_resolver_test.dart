@@ -240,9 +240,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(resolver.prefetchAllowed('ccccccccccc'), isFalse);
     // Written in the background; the next start reads it.
-    for (var i = 0; i < 100 && !saved.existsSync(); i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    await resolver.cooldowns!.saved;
     final restarted = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
       ..cooldowns = await YoutubeCooldowns.open(saved);
     expect(restarted.prefetchAllowed('ccccccccccc'), isFalse,

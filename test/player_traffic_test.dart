@@ -111,9 +111,7 @@ void main() {
     for (var i = 0; i < YoutubePlayerProbe.refusalsBeforeRest; i++) {
       await YoutubePlayerProbe.post(client, _headers(), _body());
     }
-    for (var i = 0; i < 100 && !saved.existsSync(); i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    await YoutubePlayerProbe.cooldowns!.saved;
     // A new process: nothing in memory, the file read again.
     YoutubePlayerProbe.resetTraffic();
     YoutubePlayerProbe.cooldowns = await YoutubeCooldowns.open(saved);

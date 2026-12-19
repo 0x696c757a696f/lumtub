@@ -13,14 +13,6 @@ void main() {
   });
   tearDown(() => dir.delete(recursive: true));
 
-  Future<void> written() async {
-    for (var i = 0; i < 100 && !file.existsSync(); i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-    // The write after the first may still be on its way.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  }
-
   test('a pause is read back after a restart, and an ended one is not', () async {
     final now = DateTime.now();
     final first = await YoutubeCooldowns.open(file);
@@ -28,7 +20,7 @@ void main() {
       ..set('prefetch', now.add(const Duration(minutes: 10)))
       ..set('listLookups', now.add(const Duration(minutes: 5)))
       ..set('listLookups', null);
-    await written();
+    await first.saved;
     final again = await YoutubeCooldowns.open(file);
     expect(again.until('prefetch'), isNotNull);
     expect(again.until('listLookups'), isNull);

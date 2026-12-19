@@ -83,7 +83,13 @@ class YoutubeCooldowns {
     final text = jsonEncode({
       for (final MapEntry(:key, :value) in _until.entries) key: value.toUtc().toIso8601String(),
     });
-    unawaited(writeFileAtomic(file, text).then((_) {},
+    // One write at a time, in order: two at once could leave the older.
+    _saved = _saved.then((_) => writeFileAtomic(file, text).then((_) {},
         onError: (Object e) => logWarn('Could not save the pauses after YouTube refusals: $e')));
   }
+
+  Future<void> _saved = Future.value();
+
+  /// Done once every pause set so far is on disk.
+  Future<void> get saved => _saved;
 }

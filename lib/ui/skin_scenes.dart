@@ -6,7 +6,7 @@ import 'dart:ui' show PointMode;
 import 'package:material_ui/material_ui.dart';
 
 import 'scene_props.dart';
-import 'skin_paint.dart' show noiseShader;
+import 'skin_paint.dart' show noiseShader, skinTilesMissing;
 
 /// Landscapes painted behind a skin: a meadow under the sky, the open sky,
 /// the sea seen from under water, and northern lights over mountains. Each
@@ -110,9 +110,11 @@ class ScenePainter extends CustomPainter {
   void _draw(Canvas canvas, Size size, ui.Picture? picture, (int, int) at,
       {required bool stepped}) {
     final width = at.$1, height = at.$2;
+    var keep = true;
     if (picture == null) {
       final recorded = Size(width.toDouble(), height.toDouble());
       recordings++;
+      final missing = skinTilesMissing;
       final recorder = ui.PictureRecorder();
       final c = Canvas(recorder);
       final random = math.Random(seed);
@@ -133,11 +135,14 @@ class ScenePainter extends CustomPainter {
           _dunes(c, recorded, random, night);
       }
       picture = recorder.endRecording();
+      // Drawn without its grain, still being made: recorded again once
+      // the grain is there ([skinTilesMade] repaints it).
+      keep = skinTilesMissing == missing;
       // A window is one size at a time; keep a few for resizing back,
       // dropping the one used longest ago.
-      if (_cache.length > 6) _cache.remove(_cache.keys.first)?.dispose();
+      if (keep && _cache.length > 6) _cache.remove(_cache.keys.first)?.dispose();
     }
-    _cache[(scene, night, seed, width, height, stepped)] = picture;
+    if (keep) _cache[(scene, night, seed, width, height, stepped)] = picture;
     canvas.save();
     canvas.scale(size.width / width, size.height / height);
     canvas.drawPicture(picture);
@@ -1670,8 +1675,8 @@ void _dunes(Canvas canvas, Size size, math.Random random, bool night) {
     }
   }
   // Grain over everything, as sand and old film.
-  canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = noiseShader(night ? _DunesNight.grain : _DunesDay.grain, spacing: 3, size: 1));
+  if (noiseShader(night ? _DunesNight.grain : _DunesDay.grain, spacing: 3, size: 1)
+      case final grain?) {
+    canvas.drawRect(rect, Paint()..shader = grain);
+  }
 }

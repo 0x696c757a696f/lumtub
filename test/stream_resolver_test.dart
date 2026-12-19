@@ -668,6 +668,26 @@ void main() {
     expect(count.readAsLinesSync(), hasLength(2));
   });
 
+  test('a computer asks a live stream as android_vr first, then the default clients', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
+    addTearDown(() => dir.delete(recursive: true));
+    final calls = File('${dir.path}/calls');
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\necho "\$*" >> ${calls.path}\n'
+        'case "\$*" in *android_vr*) echo "ERROR: [youtube] x: no formats" >&2; exit 1;; esac\n'
+        'cat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..liveClients = null;
+    final video = await resolver.resolve('dQw4w9WgXcQ', 'ytdl', live: true);
+    expect(video.info['title'], 'Never Gonna Give You Up');
+    final asked = calls.readAsLinesSync();
+    expect(asked, hasLength(2));
+    expect(asked.first, contains('player_client=android_vr'));
+    expect(asked.last, isNot(contains('player_client')));
+  });
+
   test('asks once more after a yt-dlp that gives no answer, keeping what it said', () async {
     if (Platform.isWindows) return;
     final dir = await Directory.systemTemp.createTemp('lumtub_resolve');

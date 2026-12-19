@@ -270,6 +270,13 @@ class StreamResolver {
   /// that needs no JavaScript (visionos) lists no live formats at all.
   String? liveClients = Platform.isAndroid || Platform.isIOS ? 'default,android_vr' : null;
 
+  /// The client a computer asks a live stream as first: android_vr gives
+  /// the HLS address without any JavaScript, where yt-dlp's default
+  /// clients wait for Deno to solve the player's challenge (several
+  /// seconds, and past [ytDlpTimeout] at times). Its failure asks the
+  /// default clients.
+  static const liveFirstClient = 'android_vr';
+
   /// yt-dlp's `--proxy` value at the time of each call.
   final String? Function()? proxy;
 
@@ -528,7 +535,11 @@ class StreamResolver {
   /// [live] also lists a live stream's separate picture and sound above
   /// 1080p, which have no manifest (see `LiveSplit`).
   List<String> arguments(String videoId, String format,
-      {String? formatSort, String? cookies, bool live = false, PoToken? token}) {
+      {String? formatSort,
+      String? cookies,
+      bool live = false,
+      bool liveFirst = false,
+      PoToken? token}) {
     final proxy = this.proxy?.call();
     return [
       if (proxy != null) ...['--proxy', proxy],
@@ -546,7 +557,10 @@ class StreamResolver {
         // Its steps go to stderr, so a live stream that stalls tells where.
         '--verbose',
         '--extractor-args',
-        'youtube:formats=incomplete${liveClients == null ? '' : ';player_client=$liveClients'}'
+        'youtube:formats=incomplete${switch (liveFirst ? liveFirstClient : liveClients) {
+          final clients? => ';player_client=$clients',
+          null => '',
+        }}'
       ]
       // A signed-in run keeps yt-dlp's own clients for signed-in users,
       // and asks the Samsung TV client too: on an address YouTube takes
@@ -943,6 +957,9 @@ class StreamResolver {
       return way ?? (lane == 'first' && tried.isEmpty ? 'plain' : null);
     }
 
+    // A computer asks a live stream as android_vr first (see liveFirstClient).
+    var liveFirst = live && liveClients == null;
+    var defaultsOwed = false;
     Future<ProcessResult> run({bool signed = false, _Race? race}) => signed
         ? _signedIn(cookies!, videoId, format,
             formatSort: formatSort, live: live, started: race?.add)
@@ -950,6 +967,7 @@ class StreamResolver {
             formatSort: formatSort,
             background: background ? videoId : null,
             live: live,
+            liveFirst: liveFirst,
             token: tokenFirst,
             started: race?.add);
 
@@ -987,7 +1005,18 @@ class StreamResolver {
           last = await run();
       }
       if (!_failed(last)) break;
+      if (liveFirst) {
+        // The next try asks yt-dlp's own clients.
+        logWarn('Live $videoId as $liveFirstClient failed (${_lastLine(last)}); '
+            "asking yt-dlp's default clients");
+        liveFirst = false;
+        defaultsOwed = true;
+      } else {
+        defaultsOwed = false;
+      }
     }
+    // A failure no retry follows still gets the default clients once.
+    if (defaultsOwed && _failed(last!)) last = await run(signed: signed);
     var result = last!;
 
     // The ways without the account, one after another; each answer and
@@ -1167,6 +1196,7 @@ class StreamResolver {
       String? background,
       String? cookies,
       bool live = false,
+      bool liveFirst = false,
       PoToken? token,
       void Function(Process process)? started}) async {
     final plain = background == null && cookies == null && !live && token == null;
@@ -1179,7 +1209,11 @@ class StreamResolver {
       final result = await runWithTimeout(
         ytDlpPath,
         arguments(videoId, format,
-            formatSort: formatSort, cookies: cookies, live: live, token: token),
+            formatSort: formatSort,
+            cookies: cookies,
+            live: live,
+            liveFirst: liveFirst,
+            token: token),
         timeout: ytDlpTimeout,
         environment: _environment,
         onStart: (process) {

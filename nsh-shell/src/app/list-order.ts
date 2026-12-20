@@ -88,3 +88,31 @@ export function orderGroups<T extends Named>(
       return groups;
   }
 }
+
+/** [channels] (kept newest followed first) in [order] (`orderChannels`):
+ * [rank] places a channel by its newest video in the feed, [watched] counts
+ * its videos in the history, and channels streaming now ([live]) come first
+ * by newest video. */
+export function orderChannels<T extends {id: string; name: string}>(
+  channels: T[],
+  order: string,
+  rank: Map<string, number>,
+  watched: Map<string, number>,
+  live: Set<string>,
+): T[] {
+  switch (order) {
+    case 'name':
+      return sortedBy(channels, c => c.name || c.id);
+    case 'watched':
+      return sortedBy(channels, c => -(watched.get(c.id) ?? 0));
+    case 'recent':
+      return sortedBy(channels, c => {
+        const at = rank.get(c.id);
+        return live.has(c.id)
+          ? (at ?? channels.length) - channels.length - 1
+          : (at ?? null);
+      });
+    default:
+      return channels;
+  }
+}

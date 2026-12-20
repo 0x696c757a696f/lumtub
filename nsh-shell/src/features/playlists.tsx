@@ -1,10 +1,15 @@
 import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
-import {YouTube, type VideoSummary} from 'lumtub-native';
+import {Account, YouTube, type VideoSummary} from 'lumtub-native';
 import {
   account,
   canReorder,
+  ensureYoutubePlaylists,
+  isAccountPlaylist,
+  loadYoutubePlaylists,
   pushPlaylistOrder,
   uploadPlaylist,
+  youtubePlaylists,
+  youtubePlaylistsLoading,
 } from '../app/account';
 import {orderPlaylists, orderVideos} from '../app/list-order';
 import {language, tr} from '../app/l10n';
@@ -54,6 +59,7 @@ import {
   Pressable,
   Prompt,
   SortMenu,
+  Spinner,
   space,
   TextInput,
   tint,
@@ -230,16 +236,21 @@ export function PlaylistsPage() {
         keyExtractor={row => row.map(l => l.id).join()}
         header={header}
         footer={
-          <If when={playlists().length <= 2}>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.body, paddingTop: space.md}}
-            >
-              {tr(
-                'Right-click any video to add it to favorites or a playlist.',
-              )}
-            </Text>
-          </If>
+          <>
+            <If when={playlists().length <= 2}>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.body, paddingTop: space.md}}
+              >
+                {tr(
+                  'Right-click any video to add it to favorites or a playlist.',
+                )}
+              </Text>
+            </If>
+            <If when={account().webSignedIn}>
+              <YouTubeAccountLists width={cardWidth()} />
+            </If>
+          </>
         }
         style={{flex: 1}}
         contentClass="px-6 pb-6"
@@ -272,13 +283,123 @@ export function PlaylistsPage() {
   );
 }
 
+interface AccountList {
+  id: string;
+  title: string;
+  count: number;
+  icon: IconName;
+}
+
+/** The account's own playlists on YouTube: Watch later, Liked videos and
+ * the saved ones (lib/ui/pages/library_pages.dart `_youtubePlaylists`). */
+function YouTubeAccountLists(props: {width: number}) {
+  ensureYoutubePlaylists();
+  const lists = (): AccountList[] => [
+    {id: 'WL', title: tr('Watch later'), count: 0, icon: 'clock' as const},
+    {
+      id: 'LL',
+      title: tr('Liked videos'),
+      count: 0,
+      icon: 'thumbsUp' as const,
+    },
+    ...youtubePlaylists().map(l => ({...l, icon: 'monitorPlay' as const})),
+  ];
+  return (
+    <View style={{gap: space.md, paddingTop: space.lg}}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
+        <View style={{flex: 1, gap: 2}}>
+          <Text
+            role="header"
+            class="text-foreground font-display"
+            style={{fontSize: type.title, fontWeight: '700'}}
+          >
+            {tr('YouTube account')}
+          </Text>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {tr('Playlists saved on YouTube')}
+          </Text>
+        </View>
+        <If
+          when={!youtubePlaylistsLoading()}
+          else={<Spinner label={tr('Loading…')} />}
+        >
+          <Button
+            label={tr('Refresh')}
+            icon="arrowsClockwise"
+            variant="ghost"
+            onPress={() => void loadYoutubePlaylists()}
+          />
+        </If>
+      </View>
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: GAP}}>
+        <Each of={lists()} key={(l: AccountList) => l.id}>
+          {list => (
+            <ListCard
+              name={list().title}
+              count={list().count}
+              icon={list().icon}
+              width={props.width}
+              onOpen={() =>
+                navigate({
+                  name: 'youtubePlaylist',
+                  playlist: remoteSummary(
+                    list().id,
+                    list().title,
+                    list().count,
+                  ),
+                })
+              }
+            />
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+/** The row that opens the account's playlist [id]. */
+function remoteSummary(id: string, title: string, count: number): VideoSummary {
+  return {
+    id,
+    kind: 'playlist',
+    title,
+    channel: '',
+    channelId: '',
+    live: false,
+    members: false,
+    length: '',
+    count: count ? String(count) : '',
+    thumbnail: '',
+  };
+}
+
 function PlaylistCard(props: {list: Playlist; width: number}) {
-  const first = () => props.list.items[0];
+  return (
+    <ListCard
+      name={listName(props.list)}
+      count={props.list.items.length}
+      icon={listIcon(props.list)}
+      thumbnail={props.list.items[0]?.thumbnail}
+      width={props.width}
+      onOpen={() => navigate({name: 'playlist', id: props.list.id})}
+    />
+  );
+}
+
+/** A list's card: its picture or icon, name and number of videos. */
+function ListCard(props: {
+  name: string;
+  count: number;
+  icon: IconName;
+  thumbnail?: string;
+  width: number;
+  onOpen: () => void;
+}) {
   return (
     <Pressable
       look="card"
-      accessibilityLabel={`${listName(props.list)}, ${tr('{0} videos', props.list.items.length)}`}
-      onPress={() => navigate({name: 'playlist', id: props.list.id})}
+      accessibilityLabel={`${props.name}, ${tr('{0} videos', props.count)}`}
+      onPress={props.onOpen}
       style={{width: props.width, gap: space.sm, paddingBottom: space.sm}}
     >
       <View
@@ -291,13 +412,10 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
           justifyContent: 'center',
         }}
       >
-        <If
-          when={first()}
-          else={<Icon name={listIcon(props.list)} size={40} />}
-        >
-          {video => (
+        <If when={props.thumbnail} else={<Icon name={props.icon} size={40} />}>
+          {src => (
             <Image
-              src={video().thumbnail}
+              src={src()}
               accessible={false}
               style={{width: '100%', height: '100%', objectFit: 'cover'}}
             />
@@ -317,7 +435,7 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
             backgroundColor: tint('video', 0.75),
           }}
         >
-          <Icon name={listIcon(props.list)} size={14} tone="on-video" />
+          <Icon name={props.icon} size={14} tone="on-video" />
           <Text
             style={{
               color: tint('on-video'),
@@ -325,7 +443,7 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
               fontWeight: '600',
             }}
           >
-            {String(props.list.items.length)}
+            {String(props.count)}
           </Text>
         </View>
       </View>
@@ -334,10 +452,10 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
           class="text-foreground"
           style={{fontSize: type.body, fontWeight: '500', numberOfLines: 1}}
         >
-          {listName(props.list)}
+          {props.name}
         </Text>
         <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr('{0} videos', props.list.items.length)}
+          {tr('{0} videos', props.count)}
         </Text>
       </View>
     </Pressable>
@@ -618,7 +736,14 @@ export function YouTubePlaylistView(props: {
   return (
     <Feed
       key={`youtube-playlist:${props.playlist.id}:${language()}`}
-      first={() => YouTube.playlist(props.playlist.id, null, language())}
+      first={() =>
+        isAccountPlaylist(props.playlist.id)
+          ? Account.playlistItems(props.playlist.id).then(videos => ({
+              videos,
+              continuation: null,
+            }))
+          : YouTube.playlist(props.playlist.id, null, language())
+      }
       next={(_, continuation) =>
         continuation
           ? YouTube.playlist(props.playlist.id, continuation, language())

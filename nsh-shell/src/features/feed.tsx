@@ -18,7 +18,14 @@ export type ListOf<T> = (
   onEnd: () => void,
   header: JSX.Element | undefined,
   footer: JSX.Element,
+  refresh: Refresh,
 ) => JSX.Element;
+
+/** Pulling a list down reads it again (`PullToRefresh`). */
+export interface Refresh {
+  refreshing: boolean;
+  onRefresh: () => void;
+}
 
 /** A grid of videos loaded a page at a time (see [PagedList]). */
 export function Feed<P extends SearchPage>(props: {
@@ -33,13 +40,15 @@ export function Feed<P extends SearchPage>(props: {
     <PagedList
       {...props}
       items={(page: P) => page.videos}
-      list={(videos, onEnd, header, footer) => (
+      list={(videos, onEnd, header, footer, refresh) => (
         <VideoGrid
           videos={videos()}
           onOpen={props.onOpen}
           onEnd={onEnd}
           header={header}
           footer={footer}
+          onRefresh={refresh.onRefresh}
+          refreshing={refresh.refreshing}
         />
       )}
     />
@@ -210,6 +219,12 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
                   </View>
                 </If>
               </View>,
+              {
+                get refreshing() {
+                  return first.loading();
+                },
+                onRefresh: () => first.refetch(),
+              },
             ),
           )}
         </If>

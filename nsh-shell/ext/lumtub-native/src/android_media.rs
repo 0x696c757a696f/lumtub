@@ -199,7 +199,7 @@ fn fetch_artwork(address: String, now: Arc<Mutex<Now>>) {
 }
 
 /// The string extra [name] of [intent], if it has one.
-fn string_extra(
+pub(crate) fn string_extra(
     env: &mut JNIEnv<'_>,
     intent: &JObject<'_>,
     name: &str,

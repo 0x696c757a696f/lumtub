@@ -22,6 +22,8 @@ mod android_java;
 #[cfg(target_os = "android")]
 mod android_media;
 #[cfg(target_os = "android")]
+mod android_phone;
+#[cfg(target_os = "android")]
 mod android_python;
 mod app_log;
 #[cfg(any(target_os = "ios", target_os = "macos"))]

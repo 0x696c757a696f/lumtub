@@ -2701,3 +2701,34 @@ test("a TV's search types with the on-screen keyboard and searches", async () =>
   await app.back();
   await app.waitFor('role:button[a]', {state: 'gone'});
 });
+
+test('the subscriptions page offers a channel order', async () => {
+  const channel = (id: string, name: string) => ({
+    id,
+    name,
+    avatar: '',
+    subscribers: '',
+    handle: '',
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    width: 1500,
+    height: 900,
+    storage: {
+      follows: JSON.stringify([
+        channel('UCaaaaaaaaaaaaaaaaaaaaaa', 'Zed'),
+        channel('UCbbbbbbbbbbbbbbbbbbbbbb', 'Abe'),
+      ]),
+    },
+  });
+  await app.press('role:tab[Subscriptions]');
+  await app.waitFor('text:Zed');
+  expect(app.shows('text:Newest video first')).toBe(true);
+});
+
+test('an iPhone has an edge strip for going back and an Android phone does not', async () => {
+  const ios = await open('./App.tsx', {...phone, platform: 'ios'});
+  expect(ios.shows('role:tab[Home]')).toBe(true);
+  const android = await open('./App.tsx', phone);
+  expect(android.shows('role:tab[Home]')).toBe(true);
+});

@@ -27,6 +27,16 @@ import {
 } from '../ui';
 import {SettingRow} from './settings';
 
+/** Like from a control that has no button of its own to disable: what is
+ * needed when signed out or when the uploader turned likes off, else the
+ * like (`_countButtons`). */
+export function likeFromPlayer(video: VideoSummary): void {
+  if (!account().active) say(tr('Sign in to YouTube to {0}', tr('Like')));
+  else if (ratingOff(video.id))
+    say(tr('The uploader turned off likes and dislikes for this video'));
+  else void rate(video, 'like');
+}
+
 /** Like or Dislike, with the count the page knows ([count] as text); signed out they say what is needed. */
 export function RatingButton(props: {
   video: VideoSummary;

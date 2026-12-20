@@ -700,6 +700,14 @@ export const GROUP_ORDERS = [
   {id: 'recent', name: 'Newest video first'},
 ] as const;
 export const groupOrder = signal<string>('manual');
+/** How the followed channels are ordered on Subscriptions (`ChannelOrder`). */
+export const CHANNEL_ORDERS = [
+  {id: 'recent', name: 'Newest video first'},
+  {id: 'name', name: 'Name'},
+  {id: 'followed', name: 'Recently followed'},
+  {id: 'watched', name: 'Most watched'},
+] as const;
+export const channelOrder = signal<string>('recent');
 /** Super Chats show in their amount's colour and pinned on top. */
 export const superChatHighlights = signal(true);
 /** The tallest picture cast to a TV (`AppPreferences.castMaxHeight`). */
@@ -920,6 +928,7 @@ interface Kept {
   videoOrders?: unknown;
   reversedPlaylists?: unknown;
   groupOrder?: string;
+  channelOrder?: string;
   castMaxHeight?: number;
   castAudioOnly?: boolean;
   castFormats?: unknown;
@@ -1079,6 +1088,7 @@ function keptNow(): Kept {
     videoOrders: videoOrders(),
     reversedPlaylists: reversedPlaylists(),
     groupOrder: groupOrder(),
+    channelOrder: channelOrder(),
     castMaxHeight: castMaxHeight(),
     castAudioOnly: castAudioOnly(),
     castFormats: castFormats(),
@@ -1256,6 +1266,7 @@ function applyKept(kept: Kept): void {
     [chatView, CHAT_VIEWS, kept.chatView],
     [playlistOrder, PLAYLIST_ORDERS, kept.playlistOrder],
     [groupOrder, GROUP_ORDERS, kept.groupOrder],
+    [channelOrder, CHANNEL_ORDERS, kept.channelOrder],
     [titleTranslation, TITLE_TRANSLATIONS, kept.titleTranslation],
     [translationStyle, TRANSLATION_STYLES, kept.translationStyle],
   ] as const) {

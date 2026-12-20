@@ -24,6 +24,7 @@ import {
 } from '../ui';
 import {pickWordList} from './known-import';
 import {type Entry, SettingRow, SwitchRow} from './settings';
+import {KeyRow} from './translation-settings';
 
 /** The devices a code works on (`Learning.maxDevices`). */
 const DEVICES = 5;
@@ -526,6 +527,14 @@ const VOICES = [
     value: 'system',
     title: () => tr("This computer's voices, offline and free"),
   },
+  {
+    value: 'azure',
+    title: () => tr('Azure neural voices, with your own key'),
+  },
+  {
+    value: 'google',
+    title: () => tr('Google Cloud voices, with your own key'),
+  },
 ];
 const MEANINGS = [
   {
@@ -667,14 +676,42 @@ export function learningEntries(): Entry[] {
       entry(
         tr('Voice for reading words'),
         () => (
-          <PickRow
-            icon="speakerHigh"
-            title={tr('Voice for reading words')}
-            subtitle={VOICES.find(v => v.value === s().voice)?.title() ?? ''}
-            items={VOICES.map(v => ({value: v.value, title: v.title()}))}
-            value={s().voice}
-            onChange={v => (Learning.setVoice(v), refreshLearning())}
-          />
+          <>
+            <PickRow
+              icon="speakerHigh"
+              title={tr('Voice for reading words')}
+              subtitle={VOICES.find(v => v.value === s().voice)?.title() ?? ''}
+              items={VOICES.map(v => ({value: v.value, title: v.title()}))}
+              value={s().voice}
+              onChange={v => (Learning.setVoice(v), refreshLearning())}
+            />
+            <If when={s().voice === 'azure' || s().voice === 'google'}>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption}}
+              >
+                {tr(
+                  'Azure and Google sound like a person and have a free monthly allowance; you make the key in their consoles. The words go to them to be read.',
+                )}
+              </Text>
+            </If>
+            <If when={s().voice === 'azure'}>
+              <KeyRow name="azure-tts" label="Azure" title={tr('Azure key')} />
+              <KeyRow
+                name="azure-tts-region"
+                label="Azure"
+                title={tr('Azure region, such as westeurope')}
+                plain
+              />
+            </If>
+            <If when={s().voice === 'google'}>
+              <KeyRow
+                name="google-tts"
+                label="Google"
+                title={tr('Google Cloud key')}
+              />
+            </If>
+          </>
         ),
         '朗读 发音 语音 TTS Azure Google voice',
       ),

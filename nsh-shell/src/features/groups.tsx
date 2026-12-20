@@ -5,7 +5,7 @@
 // ticks.
 import {Scroll, signal, Text, View} from 'nsh';
 import type {ChannelSummary} from 'lumtub-native';
-import {feedVideos} from '../app/feed';
+import {feedRank} from '../app/feed';
 import {follows} from '../app/follows';
 import {
   addGroup,
@@ -18,7 +18,13 @@ import {
 } from '../app/groups';
 import {orderGroups} from '../app/list-order';
 import {tr} from '../app/l10n';
-import {GROUP_ORDERS, groupOrder, useChoice} from '../app/preferences';
+import {
+  CHANNEL_ORDERS,
+  channelOrder,
+  GROUP_ORDERS,
+  groupOrder,
+  useChoice,
+} from '../app/preferences';
 import {
   Arrange,
   Button,
@@ -35,12 +41,11 @@ import {
 /** The groups in the order chosen for them (`orderedGroups`); by newest
  * video, a channel is placed by its first video in the feed. */
 export function orderedGroups(): Group[] {
-  const rank = new Map<string, number>();
-  if (groupOrder() === 'recent')
-    for (const video of feedVideos())
-      if (video.channelId && !rank.has(video.channelId))
-        rank.set(video.channelId, rank.size);
-  return orderGroups(groups(), groupOrder(), rank);
+  return orderGroups(
+    groups(),
+    groupOrder(),
+    groupOrder() === 'recent' ? feedRank() : new Map(),
+  );
 }
 
 /** The dialog that asks a group's name. */
@@ -88,6 +93,12 @@ export function GroupChips(props: {
         variant="ghost"
         size="sm"
         onPress={props.onManage}
+      />
+      <SortMenu
+        label={tr('Channel order')}
+        orders={CHANNEL_ORDERS}
+        value={channelOrder()}
+        onChange={order => useChoice(channelOrder, CHANNEL_ORDERS, order)}
       />
     </View>
   );

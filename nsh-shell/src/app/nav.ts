@@ -68,6 +68,11 @@ export function navigate(next: Page) {
   page.set(next);
 }
 
+/** Whether there is a page to go back to. */
+export function canGoBack(): boolean {
+  return backStack.length > 0;
+}
+
 /** Goes back a page; false when there is nowhere to go. */
 export function back(): boolean {
   const previous = backStack.pop();

@@ -8,6 +8,12 @@
       "module": "lumtub-native"
     },
     {
+      "name": "nsh-extra",
+      "version": "0.10.1",
+      "path": ".nsh-src/crates/nsh-extra",
+      "module": "nsh-extra"
+    },
+    {
       "name": "nsh-m3",
       "version": "0.1.0",
       "source": "crates.io",

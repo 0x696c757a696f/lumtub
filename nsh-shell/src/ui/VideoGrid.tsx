@@ -52,6 +52,10 @@ export function VideoGrid(props: {
   watched?: Map<string, string>;
   header?: JSX.Element;
   footer?: JSX.Element;
+  /** Pulling the list down loads it again (`PullToRefresh`); [refreshing]
+   * while it does. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const width = signal(0);
   const columns = () => columnsIn(width());
@@ -78,6 +82,8 @@ export function VideoGrid(props: {
               onLoadMore={props.onEnd}
               header={props.header}
               footer={props.footer}
+              onRefresh={props.onRefresh}
+              refreshing={props.refreshing}
               style={{flex: 1}}
               contentClass="px-6 pb-6"
             >
@@ -101,6 +107,8 @@ export function VideoGrid(props: {
             onLoadMore={props.onEnd}
             header={props.header}
             footer={props.footer}
+            onRefresh={props.onRefresh}
+            refreshing={props.refreshing}
             style={{flex: 1}}
             contentClass="px-6 pb-6"
           >

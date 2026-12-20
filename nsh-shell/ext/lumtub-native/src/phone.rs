@@ -92,6 +92,38 @@ impl Phone {
     pub fn to_background() -> bool {
         background()
     }
+
+    /// Locks the screen to `portrait` or `landscape`, or lets it rotate
+    /// with the phone again (any other); whether the phone did it
+    /// (`SystemChrome.setPreferredOrientations`).
+    pub async fn lock_orientation(mode: String) -> bool {
+        orientation(&mode).await
+    }
+}
+
+/// Google's sign-in to YouTube in a page of Lumtub's own, where there is
+/// one (Android): the file the youtube.com cookies are in, none when it
+/// was closed first.
+pub(crate) async fn sign_in_page() -> Option<String> {
+    #[cfg(target_os = "android")]
+    {
+        crate::android_phone::web_sign_in().await
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        None
+    }
+}
+
+#[cfg(target_os = "android")]
+async fn orientation(mode: &str) -> bool {
+    crate::android_phone::lock_orientation(mode).await
+}
+
+/// iOS follows the Control Center's own rotation lock.
+#[cfg(not(target_os = "android"))]
+async fn orientation(_mode: &str) -> bool {
+    false
 }
 
 #[cfg(not(target_os = "android"))]

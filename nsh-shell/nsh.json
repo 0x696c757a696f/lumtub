@@ -7,7 +7,8 @@
     "lumtub-native": {
       "path": "ext/lumtub-native"
     },
-    "nsh-m3": "^0.1.0"
+    "nsh-m3": "^0.1.0",
+    "nsh-extra": { "version": "^0.10.1", "features": ["share"] }
   },
   "icon": {
     "android": "../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
@@ -33,7 +34,8 @@
       "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
     ],
     "application": [
-      "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />"
+      "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",
+      "<activity android:name=\"io.github.lumtub.nsh.WebSignInActivity\" android:exported=\"false\" android:configChanges=\"orientation|screenSize|keyboardHidden\" />"
     ]
   },
   "ios": {
@@ -63,6 +65,16 @@
     "application": true,
     "picker": true,
     "clipboard": true,
+    "share": true,
+    "webview": {
+      "hosts": [
+        "accounts.google.com",
+        "*.google.com",
+        "*.youtube.com",
+        "*.gstatic.com",
+        "*.googleusercontent.com"
+      ]
+    },
     "openUrl": { "schemes": ["https"] },
     "windows": { "kinds": ["normal"], "levels": ["floating"], "max": 0 },
     "network": {

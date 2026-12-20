@@ -1,6 +1,21 @@
-import {cleanup, keymap, Scroll, signal, Text, View} from 'nsh';
-import {type BookCard, Reviews} from 'lumtub-native';
-import {tr} from '../app/l10n';
+import {
+  cleanup,
+  effect,
+  Image,
+  type JSX,
+  keymap,
+  PanResponder,
+  Scroll,
+  signal,
+  Text,
+  View,
+} from 'nsh';
+import {Haptics} from 'nsh/mobile';
+import {type BookCard, LearningExport, Reviews, WordCards} from 'lumtub-native';
+import {touchFirst} from '../app/form';
+import {language, tr, trMessage} from '../app/l10n';
+import {say} from '../app/say';
+import {tv} from '../app/tv';
 import {buyLearningPack} from '../app/learning-buy';
 import {learningState} from '../app/learning';
 import {
@@ -13,12 +28,19 @@ import {back} from '../app/nav';
 import {
   Button,
   display,
+  type Explanation,
+  explanationOf,
+  GlassCard,
   Icon,
   inkOf,
+  LineExplanation,
   Meter,
   PageBar,
   Panel,
+  Pressable,
   space,
+  Spinner,
+  StateChip,
   type,
 } from '../ui';
 import type {Ink} from '../ui';
@@ -40,82 +62,350 @@ export function clock(ms: number): string {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${m.padStart(5, '0')}` : m;
 }
 
-/** The word in its line: the line first with the word lit up in it, the
- * reading, meaning and translation once shown (`SavedWordCard`). */
-function WordFace(props: {card: BookCard; shown: boolean}) {
+/** What a card's front asks (`_Ask`). */
+type Ask = 'meaning' | 'listen' | 'cloze';
+
+const ASKS: Record<Ask, () => string> = {
+  meaning: () => tr('Think of what it means, then turn the card over'),
+  listen: () =>
+    tr('Listen to the line: catch the word and think of what it means'),
+  cloze: () => tr('Which word fills the gap, and what does it mean?'),
+};
+
+/** Where the word stands in its line, to light it up; none in a line card
+ * (`_litAt`). */
+function litAt(card: BookCard): number {
+  return card.line
+    ? -1
+    : card.sentence.toLowerCase().indexOf(card.word.toLowerCase());
+}
+
+/** The part of a dictionary meaning that names the word class ("n.",
+ * "vt.", "adj."), and the rest (`_wordClass`). */
+function wordClass(meaning: string): {pos: string; rest: string} {
+  const m = /^\s*((?:[a-z]{1,5}\.\s*)+)([\s\S]*)$/.exec(meaning);
+  return m ? {pos: m[1].trim(), rest: m[2].trim()} : {pos: '', rest: meaning};
+}
+
+/** What the card's front asks: the meaning while the word is new, then to
+ * catch it by ear in its line, then to fill it into its line, so a word
+ * that stays is asked harder (`_Ask`). */
+function askOf(card: BookCard): Ask {
+  if (card.line) return 'meaning';
+  const stability = Reviews.memory(card.key)[1] ?? 0;
+  if (stability >= 21 && card.sentence && litAt(card) >= 0) return 'cloze';
+  if (stability >= 7 && card.sentence) return 'listen';
+  return 'meaning';
+}
+
+/** How well the word is held, in plain words (`_status`). */
+function memoryNote(card: BookCard): string {
+  const [recall, stability] = Reviews.memory(card.key);
+  if (recall === undefined) return tr('First time you review it');
+  if (recall < 0.8) return tr('It was slipping away: good it came back now');
+  return stability < 21 ? tr('Still settling in') : tr('Well remembered');
+}
+
+/** The line, with the word lit up in it, or a gap for it (`_line`). */
+function Line(props: {card: BookCard; gap?: boolean}) {
   const card = () => props.card;
-  const at = () =>
-    card().line
-      ? -1
-      : card().sentence.toLowerCase().indexOf(card().word.toLowerCase());
+  const at = () => litAt(card());
+  return (
+    <Text
+      class="text-foreground"
+      style={{fontSize: type.title, lineHeight: 26}}
+    >
+      <If when={at() >= 0} else={card().sentence}>
+        {card().sentence.slice(0, at())}
+        <Text
+          style={{
+            color: inkOf('learning'),
+            fontWeight: '700',
+            textDecorationLine: props.gap ? 'none' : 'underline',
+          }}
+        >
+          {props.gap
+            ? ` ${'＿'.repeat(Math.max(2, Math.min([...card().word].length, 6)))} `
+            : card().sentence.slice(at(), at() + card().word.length)}
+        </Text>
+        {card().sentence.slice(at() + card().word.length)}
+      </If>
+    </Text>
+  );
+}
+
+/** One labelled line of the back: 意思, 词性, 原句, 译文 (`_row`). */
+function Row(props: {label: string; children: JSX.Element}) {
+  return (
+    <View
+      style={{flexDirection: 'row', gap: space.md, alignItems: 'flex-start'}}
+    >
+      <View
+        class="bg-muted rounded-(--radius)"
+        style={{minWidth: 52, paddingHorizontal: space.sm, paddingVertical: 2}}
+      >
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {props.label}
+        </Text>
+      </View>
+      <View style={{flex: 1}}>{props.children}</View>
+    </View>
+  );
+}
+
+/** The word's card: its front by what is asked, its back with the meaning,
+ * word class, line, translation, where it was heard, and Explain and Send
+ * to Anki (`SavedWordCard`, `_SceneStage._back`). */
+function WordFace(props: {
+  card: BookCard;
+  shown: boolean;
+  onHear: () => void;
+  onReveal: () => void;
+}) {
+  const card = () => props.card;
+  const ask = () => askOf(props.card);
+  const hear = (
+    <Button
+      label={tr('Play the line again (R)')}
+      icon="speakerHigh"
+      iconOnly
+      variant="ghost"
+      onPress={props.onHear}
+    />
+  );
+  const explanation = signal<Explanation | 'busy' | undefined>(undefined);
+  const problem = signal('');
+  // The next card starts without the last one's explanation.
+  effect(() => {
+    void card().key;
+    explanation.set(undefined);
+    problem.set('');
+  });
+  const explain = async (fresh: boolean) => {
+    explanation.set('busy');
+    problem.set('');
+    try {
+      explanation.set(
+        explanationOf(
+          await WordCards.explain(
+            card().sentence,
+            language(),
+            card().title,
+            [],
+            [],
+            fresh,
+          ),
+        ),
+      );
+    } catch (error) {
+      explanation.set(undefined);
+      problem.set(trMessage(String(error)));
+    }
+  };
+  const toAnki = async () => {
+    try {
+      const added = await LearningExport.ankiSend([card().key]);
+      say(
+        added === 0
+          ? tr('Nothing new: these words are in the Lumtub deck already')
+          : tr('{0} words added to the Lumtub deck in Anki', added),
+      );
+    } catch (error) {
+      say(trMessage(String(error)));
+    }
+  };
+  const meaning = () => wordClass(card().line ? '' : card().meaning);
+  const head = (big: boolean) => (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: big ? 'center' : 'flex-start',
+        gap: space.md,
+      }}
+    >
+      <If when={!card().line}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: big ? display.md : display.sm, fontWeight: '800'}}
+        >
+          {card().word}
+        </Text>
+      </If>
+      <If when={card().reading}>
+        <Text class="text-muted-foreground" style={{fontSize: type.title}}>
+          {card().reading}
+        </Text>
+      </If>
+      <If when={card().sentence}>{hear}</If>
+      <If when={!big}>
+        <StateChip label={tr('Being learnt')} color={inkOf('learning')} />
+      </If>
+    </View>
+  );
   return (
     <Panel>
       <Scroll style={{flex: 1}} contentStyle={{gap: space.md}}>
-        <If when={!card().line}>
-          <Text
-            class="text-foreground"
-            style={{fontSize: display.md, fontWeight: '700'}}
-          >
-            {card().word}
-          </Text>
-        </If>
-        <If when={card().sentence}>
-          <Text
-            class="text-foreground"
-            style={{fontSize: type.title, lineHeight: 26}}
-          >
-            <If when={at() >= 0} else={card().sentence}>
-              {card().sentence.slice(0, at())}
+        <If
+          when={props.shown}
+          else={
+            <Pressable
+              look="plain"
+              accessibilityLabel={tr('Show the answer')}
+              onPress={props.onReveal}
+              style={{gap: space.lg, alignItems: 'center', padding: space.md}}
+            >
+              <If when={ask() === 'meaning'}>{head(true)}</If>
+              <If when={ask() === 'listen'}>
+                <Button
+                  label={tr('Play the line again (R)')}
+                  icon="speakerHigh"
+                  variant="secondary"
+                  onPress={props.onHear}
+                />
+              </If>
+              <If when={ask() !== 'listen' && card().sentence}>
+                <Line card={card()} gap={ask() === 'cloze'} />
+              </If>
               <Text
-                style={{
-                  color: inkOf('learning'),
-                  fontWeight: '700',
-                  textDecorationLine: 'underline',
-                }}
+                class="text-muted-foreground"
+                style={{fontSize: type.body, textAlign: 'center'}}
               >
-                {card().sentence.slice(at(), at() + card().word.length)}
+                {ASKS[ask()]()}
               </Text>
-              {card().sentence.slice(at() + card().word.length)}
-            </If>
-          </Text>
-        </If>
-        <If when={props.shown}>
-          <View
-            class="border-t border-border"
-            style={{paddingTop: space.md, gap: space.xs}}
-          >
-            <If when={card().reading}>
-              <Text class="text-primary" style={{fontSize: type.title}}>
-                {card().reading}
+            </Pressable>
+          }
+        >
+          {head(false)}
+          <If when={meaning().rest || meaning().pos}>
+            <Row label={tr('Meaning')}>
+              <Text class="text-foreground" style={{fontSize: type.body}}>
+                {meaning().rest || card().meaning}
               </Text>
-            </If>
-            <If when={card().meaning}>
+            </Row>
+          </If>
+          <If when={meaning().pos}>
+            <Row label={tr('Word class')}>
+              <Text class="text-foreground" style={{fontSize: type.body}}>
+                {meaning().pos}
+              </Text>
+            </Row>
+          </If>
+          <If when={card().sentence}>
+            <Row label={tr('Line')}>
+              <Line card={card()} />
+            </Row>
+          </If>
+          <If when={card().translation}>
+            <Row label={tr('Translation')}>
+              <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+                {card().translation}
+              </Text>
+            </Row>
+          </If>
+          <If when={card().line && card().meaning}>
+            <Row label={tr('Explanation')}>
               <Text class="text-foreground" style={{fontSize: type.body}}>
                 {card().meaning}
               </Text>
-            </If>
-            <If when={card().translation}>
-              <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.body, paddingTop: space.sm}}
-              >
-                {card().translation}
-              </Text>
-            </If>
-            <If when={card().video}>
-              <View style={{alignItems: 'flex-start', paddingTop: space.sm}}>
-                <Button
-                  label={`${card().title || tr('Watch this moment')} · ${clock(card().atMs)}`}
-                  icon="playCircle"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() =>
-                    watchMoment(card().video, card().title, card().atMs)
-                  }
-                />
+            </Row>
+          </If>
+          <If when={card().video}>
+            <Pressable
+              look="card"
+              accessibilityLabel={`${card().title || tr('Watch this moment')}, ${tr('Heard at {0}', clock(card().atMs))}`}
+              onPress={() =>
+                watchMoment(card().video, card().title, card().atMs)
+              }
+              style={{
+                flexDirection: 'row',
+                gap: space.md,
+                alignItems: 'center',
+                padding: space.sm,
+              }}
+            >
+              <Image
+                src={`https://i.ytimg.com/vi/${card().video}/mqdefault.jpg`}
+                accessible={false}
+                class="rounded-(--radius-thumbnail)"
+                style={{width: 112, height: 63, objectFit: 'cover'}}
+              />
+              <View style={{flex: 1, gap: 2}}>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.caption}}
+                >
+                  {tr('Heard in the video')}
+                </Text>
+                <Text
+                  class="text-foreground"
+                  style={{
+                    fontSize: type.body,
+                    fontWeight: '600',
+                    numberOfLines: 2,
+                  }}
+                >
+                  {card().title || tr('Watch this moment')}
+                </Text>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.caption}}
+                >
+                  {tr('Heard at {0}', clock(card().atMs))}
+                </Text>
               </View>
+            </Pressable>
+          </If>
+          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+            <If when={card().sentence}>
+              <Button
+                label={tr('Explain this line with AI')}
+                icon="sparkle"
+                variant="secondary"
+                busy={explanation() === 'busy'}
+                onPress={() => void explain(false)}
+              />
+            </If>
+            <If when={!touchFirst && !tv()}>
+              <Button
+                label={tr('Send to Anki')}
+                icon="cards"
+                variant="secondary"
+                onPress={() => void toAnki()}
+              />
             </If>
           </View>
+          <If when={problem()}>
+            <Text
+              role="alert"
+              class="text-destructive"
+              style={{fontSize: type.caption}}
+            >
+              {problem()}
+            </Text>
+          </If>
+          <If when={explanation() === 'busy'}>
+            <Spinner label={tr('Asking AI…')} />
+          </If>
+          <If when={explanation() !== 'busy' && explanation()}>
+            {e => (
+              <GlassCard>
+                <View style={{padding: space.md, gap: space.sm}}>
+                  <LineExplanation explanation={e() as Explanation} />
+                  <View style={{flexDirection: 'row'}}>
+                    <Button
+                      label={tr('Ask again')}
+                      icon="arrowsClockwise"
+                      size="sm"
+                      variant="video"
+                      onPress={() => void explain(true)}
+                    />
+                  </View>
+                </View>
+              </GlassCard>
+            )}
+          </If>
         </If>
       </Scroll>
     </Panel>
@@ -268,8 +558,19 @@ export function ReviewPage(props: {video?: string}) {
   const focus = signal(first.focus);
   let since = Date.now();
   const current = () => queue()[0];
+  /** Reads the line aloud, when the learner leaves it to play by itself
+   * or asks [force] (`_playLine`). */
+  const hear = (force: boolean) => {
+    const card = current();
+    if (!card?.sentence || !(force || first.autoplay)) return;
+    void WordCards.say(card.sentence, card.language, 100);
+  };
+  hear(false);
   const reveal = () => {
-    if (current() && !shown()) shown.set(true);
+    if (current() && !shown()) {
+      Haptics.selection();
+      shown.set(true);
+    }
   };
   const grade = (g: number) => {
     const card = current();
@@ -279,8 +580,21 @@ export function ReviewPage(props: {video?: string}) {
     if (g !== 1) done.set(done() + 1);
     shown.set(false);
     since = Date.now();
+    Haptics.selection();
     refreshReview();
+    hear(false);
   };
+  // On a touch screen a swipe right is Remembered and a swipe left Forgot.
+  const swipe = PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) =>
+      touchFirst &&
+      shown() &&
+      Math.abs(g.dx) > 18 &&
+      Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) >= 60) grade(g.dx > 0 ? 3 : 1);
+    },
+  });
   const toggleFocus = () => {
     focus.set(!focus());
     Reviews.setFocus(focus());
@@ -295,6 +609,7 @@ export function ReviewPage(props: {video?: string}) {
       '3': press(3),
       '4': press(4),
       f: toggleFocus,
+      r: () => hear(true),
     }),
   );
   return (
@@ -375,13 +690,24 @@ export function ReviewPage(props: {video?: string}) {
                           class="text-muted-foreground"
                           style={{fontSize: type.caption}}
                         >
+                          {memoryNote(card())}
+                        </Text>
+                        <Text
+                          class="text-muted-foreground"
+                          style={{fontSize: type.caption}}
+                        >
                           {tr('{0} left', queue().length)}
                         </Text>
                       </View>
                     </Panel>
                   </If>
-                  <View style={{flex: 1}}>
-                    <WordFace card={card()} shown={shown()} />
+                  <View style={{flex: 1}} {...swipe.panHandlers}>
+                    <WordFace
+                      card={card()}
+                      shown={shown()}
+                      onHear={() => hear(true)}
+                      onReveal={reveal}
+                    />
                   </View>
                   <Panel>
                     <If
@@ -405,9 +731,13 @@ export function ReviewPage(props: {video?: string}) {
                       class="text-muted-foreground"
                       style={{fontSize: type.caption, textAlign: 'center'}}
                     >
-                      {tr(
-                        'Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode',
-                      )}
+                      {touchFirst
+                        ? tr(
+                            'Tap the card for the answer · swipe right: remembered, left: forgot',
+                          )
+                        : tr(
+                            'Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode',
+                          )}
                     </Text>
                   </Panel>
                 </>

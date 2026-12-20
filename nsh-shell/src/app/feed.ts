@@ -9,6 +9,15 @@ import {language} from './l10n';
 import {feedAutoRefresh, feedRefreshMinutes} from './preferences';
 
 export const feedVideos = signal<VideoSummary[]>([]);
+/** Each channel's place in the feed by its newest video, 0 for the newest
+ * (`rankInFeed`). */
+export function feedRank(): Map<string, number> {
+  const rank = new Map<string, number>();
+  for (const video of feedVideos())
+    if (video.channelId && !rank.has(video.channelId))
+      rank.set(video.channelId, rank.size);
+  return rank;
+}
 export const feedLoading = signal(false);
 export const feedError = signal<unknown>(undefined);
 /** What the feed was read for: the channels and the language. */

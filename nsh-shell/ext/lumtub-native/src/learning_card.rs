@@ -826,6 +826,18 @@ impl WordCards {
             let s = state();
             (s.voice.clone(), s.root.join("cache").join("word-sounds"))
         };
+        if matches!(voice.as_str(), "azure" | "google") {
+            let file = sound_file(&folder, &voice, &language, &text);
+            if !std::fs::metadata(&file).is_ok_and(|m| m.len() > 0) {
+                match cloud_voice(&voice, &text, &language).await {
+                    Ok(sound) => {
+                        let _ = std::fs::create_dir_all(&folder);
+                        let _ = std::fs::write(&file, sound);
+                    }
+                    Err(problem) => return problem,
+                }
+            }
+        }
         let work = move || say_aloud(&text, &language, &voice, &folder, volume);
         http::runtime()
             .spawn_blocking(work)
@@ -1468,6 +1480,128 @@ const EDGE_VOICES: [(&str, &str); 14] = [
 
 const FAILED: &str = "Could not read it aloud: {0}";
 
+/// Where the sound of `text` in `language` from `service` is kept.
+fn sound_file(
+    folder: &std::path::Path,
+    service: &str,
+    language: &str,
+    text: &str,
+) -> std::path::PathBuf {
+    let key = hex(&Sha256::digest(format!("{service}\n{language}\n{text}")))[..40].to_owned();
+    folder.join(format!(
+        "{key}.{}",
+        if service == "system" { "wav" } else { "mp3" }
+    ))
+}
+
+/// Google's language codes (`WordVoice.googleLanguages`).
+const GOOGLE_LANGUAGES: [(&str, &str); 14] = [
+    ("en", "en-US"),
+    ("zh", "cmn-CN"),
+    ("ja", "ja-JP"),
+    ("ko", "ko-KR"),
+    ("es", "es-ES"),
+    ("fr", "fr-FR"),
+    ("de", "de-DE"),
+    ("it", "it-IT"),
+    ("ru", "ru-RU"),
+    ("pt", "pt-BR"),
+    ("pt-BR", "pt-BR"),
+    ("pt-PT", "pt-PT"),
+    ("es-ES", "es-ES"),
+    ("es-MX", "es-US"),
+];
+
+/// `text` in `voice`'s service's own voice, as MP3, with the learner's key
+/// (`WordVoice._azure`, `_google`); the problem to show when it fails.
+async fn cloud_voice(voice: &str, text: &str, language: &str) -> Result<Vec<u8>, String> {
+    use base64::Engine;
+    let keys = crate::translate_store::keys();
+    let key = |name: &str| keys.get(name).map(|k| k.trim()).unwrap_or_default();
+    let no_voice = || {
+        message(
+            "This computer has no voice for this language. Add one in the system settings, or pick an online voice in the learning pack settings.",
+            &[],
+        )
+    };
+    let (request, timeout) = if voice == "azure" {
+        let (secret, region) = (key("azure-tts"), key("azure-tts-region"));
+        if secret.is_empty() || region.is_empty() {
+            return Err(message(FAILED, &["Azure key or region missing"]));
+        }
+        let Some((_, name)) = EDGE_VOICES.iter().find(|(l, _)| *l == language) else {
+            return Err(no_voice());
+        };
+        if !region
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        {
+            return Err(message(FAILED, &["Azure region looks wrong"]));
+        }
+        let escaped = text
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+        let ssml = format!(
+            "<speak version=\"1.0\" xml:lang=\"{}\"><voice name=\"{name}\">{escaped}</voice></speak>",
+            &name[..5]
+        );
+        (
+            http::client()
+                .post(format!(
+                    "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
+                ))
+                .header("Ocp-Apim-Subscription-Key", secret)
+                .header("Content-Type", "application/ssml+xml")
+                .header(
+                    "X-Microsoft-OutputFormat",
+                    "audio-24khz-48kbitrate-mono-mp3",
+                )
+                .header("User-Agent", "Lumtub")
+                .body(ssml),
+            std::time::Duration::from_secs(20),
+        )
+    } else {
+        let secret = key("google-tts");
+        if secret.is_empty() {
+            return Err(message(FAILED, &["Google key missing"]));
+        }
+        let Some((_, code)) = GOOGLE_LANGUAGES.iter().find(|(l, _)| *l == language) else {
+            return Err(no_voice());
+        };
+        (
+            http::client()
+                .post("https://texttospeech.googleapis.com/v1/text:synthesize")
+                .header("X-Goog-Api-Key", secret)
+                .header("Content-Type", "application/json")
+                .body(
+                    json!({
+                        "input": {"text": text},
+                        "voice": {"languageCode": code},
+                        "audioConfig": {"audioEncoding": "MP3"},
+                    })
+                    .to_string(),
+                ),
+            std::time::Duration::from_secs(20),
+        )
+    };
+    let (status, body) = crate::translate_services::send(request, timeout)
+        .await
+        .map_err(|e| message(FAILED, &[&e.message]))?;
+    if status != 200 {
+        let who = if voice == "azure" { "Azure" } else { "Google" };
+        return Err(message(FAILED, &[&format!("{who} HTTP {status}")]));
+    }
+    if voice == "azure" {
+        return Ok(body);
+    }
+    serde_json::from_slice::<Value>(&body)
+        .ok()
+        .and_then(|v| v["audioContent"].as_str().map(str::to_owned))
+        .and_then(|a| base64::engine::general_purpose::STANDARD.decode(a).ok())
+        .ok_or_else(|| message(FAILED, &["Google sent no sound"]))
+}
+
 /// Makes the sound of `text` and plays it; the problem, or empty.
 fn say_aloud(
     text: &str,
@@ -1479,18 +1613,19 @@ fn say_aloud(
     let service = match voice {
         "system" => "system",
         "edge" => "edge",
+        // Written by `say` before this, when it could be fetched.
+        "azure" => "azure",
+        "google" => "google",
         _ => return message(FAILED, &["this voice service is not set up here"]),
     };
-    let key = hex(&Sha256::digest(format!("{service}\n{language}\n{text}")))[..40].to_owned();
-    let file = folder.join(format!(
-        "{key}.{}",
-        if service == "system" { "wav" } else { "mp3" }
-    ));
+    let file = sound_file(folder, service, language, text);
     let kept = std::fs::metadata(&file).is_ok_and(|m| m.len() > 0);
     if !kept {
         let _ = std::fs::create_dir_all(folder);
         let out = file.to_string_lossy();
-        let error = if service == "system" {
+        let error = if matches!(service, "azure" | "google") {
+            return message(FAILED, &["the voice gave no sound"]);
+        } else if service == "system" {
             let ask = |lang: &str| {
                 core(
                     lumtub_core::speech::lumtub_speak,

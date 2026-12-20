@@ -226,6 +226,19 @@ impl Reviews {
             .collect()
     }
 
+    /// How well the card `key` is held now: the chance it is still known
+    /// and its stability in days; empty for a card never reviewed
+    /// (`ReviewStore.memoryOf`).
+    pub fn memory(key: String) -> Vec<f64> {
+        let s = state();
+        s.schedule.of(&key).map_or_else(Vec::new, |r| {
+            vec![
+                lumtub_core::review::retrievability(&r.to_fsrs(), now_ms()),
+                r.stability,
+            ]
+        })
+    }
+
     /// 专注复习 on or off.
     pub fn set_focus(on: bool) {
         let mut s = state();

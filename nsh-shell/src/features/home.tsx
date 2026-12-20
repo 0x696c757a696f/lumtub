@@ -173,8 +173,10 @@ function ForYouFeed(props: {
         continuation ? Promise.resolve(pageOf(Number(continuation))) : null
       }
       items={page => page.videos}
-      list={(videos, onEnd, header, footer) => (
+      list={(videos, onEnd, header, footer, refresh) => (
         <VideoGrid
+          onRefresh={refresh.onRefresh}
+          refreshing={refresh.refreshing}
           videos={videos().filter(v => !notInterested().videos.includes(v.id))}
           onOpen={props.onOpen}
           onEnd={onEnd}

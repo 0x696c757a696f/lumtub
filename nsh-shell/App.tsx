@@ -57,6 +57,7 @@ import {SearchResults} from './src/features/search';
 import {NotificationsDialog} from './src/features/notifications';
 import {MINI_BAR, WatchPage, type WatchTarget} from './src/features/watch';
 import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
+import {EdgeSwipe} from './src/shell/EdgeSwipe';
 import {StatusBar} from './src/shell/StatusBar';
 import {TopBar} from './src/shell/TopBar';
 import {menuBarKeys, ResizeEdges, WindowBars} from './src/shell/WindowBars';
@@ -523,6 +524,7 @@ function App() {
       </Surface>
       <SkinDecorations above />
       <ResizeEdges />
+      <EdgeSwipe />
       <DownloadDialogHost />
       <SaveToYouTubeDialogs />
       <CastDialogHost />

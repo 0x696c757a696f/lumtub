@@ -950,6 +950,20 @@ impl Account {
         web_start(|on| Box::pin(session::browser_sign_in(presence, on)));
     }
 
+    /// Android: Google's sign-in in a page of Lumtub's own, as no other
+    /// app's cookies can be read there (WebSignInActivity.kt); its cookies
+    /// are kept and the file they came in wiped.
+    pub fn web_page_sign_in(presence: bool) {
+        web_start(|mut on| {
+            Box::pin(async move {
+                match crate::phone::sign_in_page().await {
+                    Some(path) => session::import(&path, presence, true, on).await,
+                    None => on(Event::Failed("closed before signing in".to_owned())),
+                }
+            })
+        });
+    }
+
     /// Keeps the cookies of the cookies.txt [file] holds, which are wiped
     /// from the disk as soon as they are read.
     pub fn web_import(file: Vec<u8>, presence: bool) {
@@ -1301,6 +1315,23 @@ impl Account {
     /// The account's own playlists, for saving to one.
     pub async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
         on_core(async { actor(true).await?.playlists().await }).await
+    }
+
+    /// The videos of the account's playlist [id] (`WL` Watch later, `LL`
+    /// Liked videos, or a saved one), as the website lists them, for the
+    /// browser sign-in.
+    pub async fn playlist_items(id: String) -> Result<Vec<VideoSummary>, String> {
+        if !state().via_web() {
+            return Err(not_writable());
+        }
+        if !(2..=64).contains(&id.len())
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
+            return Err(message("No playlist open", &[]));
+        }
+        on_core(async move { web::playlist_items(&id).await }).await
     }
 
     /// Adds [video] to the account's playlist [playlist], creating the

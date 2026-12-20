@@ -20,14 +20,17 @@ import {channelSort, keepChannelSort} from '../app/channel-sorts';
 import {DURATIONS} from '../app/durations';
 import {account, setSubscribed} from '../app/account';
 import {follow, follows, isFollowing, unfollow} from '../app/follows';
+import {history} from '../app/history';
+import {orderChannels} from '../app/list-order';
 import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
-import {syncFollowToYoutube} from '../app/preferences';
+import {channelOrder, syncFollowToYoutube} from '../app/preferences';
 import {Menu} from 'nsh/base';
 import {
   feedError,
   feedLoading,
+  feedRank,
   feedVideos,
   openFeed,
   refreshFeed,
@@ -952,17 +955,29 @@ export function SubscriptionsPage(props: {
   const managing = signal(false);
   const choosing = signal<number | undefined>(undefined);
   const group = () => groups().find(g => g.id === groupId());
-  const channels = () => {
-    const g = group();
-    return g ? follows().filter(c => g.channels.includes(c.id)) : follows();
-  };
-  const wide = () => width() >= WIDE_LAYOUT;
   const live = () =>
     new Set(
       feedVideos()
         .filter(v => v.live)
         .map(v => v.channelId),
     );
+  const channels = () => {
+    const g = group();
+    const order = channelOrder();
+    const watched = new Map<string, number>();
+    if (order === 'watched')
+      for (const {video} of history())
+        if (video.channelId)
+          watched.set(video.channelId, (watched.get(video.channelId) ?? 0) + 1);
+    return orderChannels(
+      g ? follows().filter(c => g.channels.includes(c.id)) : follows(),
+      order,
+      order === 'recent' ? feedRank() : new Map(),
+      watched,
+      order === 'recent' ? live() : new Set(),
+    );
+  };
+  const wide = () => width() >= WIDE_LAYOUT;
   const picked = () => {
     const c = narrowed();
     return c && channels().some(f => f.id === c.id) ? c : null;
@@ -1107,6 +1122,8 @@ export function SubscriptionsPage(props: {
     <VideoGrid
       videos={videos()}
       onOpen={props.onOpen}
+      onRefresh={() => void refreshFeed()}
+      refreshing={feedLoading()}
       header={header()}
       footer={
         <If

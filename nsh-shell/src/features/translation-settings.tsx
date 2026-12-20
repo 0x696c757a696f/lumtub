@@ -731,7 +731,7 @@ function TextRow(props: {
 
 /** A key kept encrypted on this computer (`keyItem`, `_KeyDialog`); with
  * [plain], a value shown as it is (MyMemory's email). */
-function KeyRow(props: {
+export function KeyRow(props: {
   name: string;
   label: string;
   optional?: boolean;

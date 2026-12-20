@@ -1,3 +1,4 @@
+import {tick} from '../app/haptics';
 import {Text, View} from 'nsh';
 import {Select} from 'nsh/base';
 import {Icon} from './Icon';
@@ -22,7 +23,11 @@ export function Choice(props: {
       accessibilityLabel={props.label}
       items={props.items}
       value={props.value}
-      onChange={e => e.value && props.onChange(e.value)}
+      onChange={e => {
+        if (!e.value) return;
+        tick();
+        props.onChange(e.value);
+      }}
       offset={4}
       {...SELECT_LOOK}
       trigger={

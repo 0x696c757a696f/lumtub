@@ -1,4 +1,5 @@
 import {type JSX, View} from 'nsh';
+import {tick} from '../app/haptics';
 import {Button} from './Button';
 import type {IconName} from './icons';
 import {space} from './tokens';
@@ -35,7 +36,10 @@ export function Chips<T>(props: {
             part={props.selected(item()) ? 'chipSelected' : 'chip'}
             active={props.selected(item())}
             disabled={props.disabled?.(item())}
-            onPress={() => props.onPick(item())}
+            onPress={() => {
+              tick();
+              props.onPick(item());
+            }}
           />
         )}
       </Each>

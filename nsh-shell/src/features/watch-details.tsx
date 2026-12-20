@@ -1,6 +1,7 @@
 import {
   Clipboard,
   computed,
+  effect,
   Image,
   type JSX,
   List,
@@ -9,6 +10,7 @@ import {
   Scroll,
   signal,
   Text,
+  untracked,
   View,
 } from 'nsh';
 import {
@@ -572,6 +574,9 @@ function PhoneDetails(props: DetailsProps) {
   );
 }
 
+/** The tab the player asks the details to show; the details take it. */
+export const sideTab = signal<'next' | 'comments' | 'chat' | null>(null);
+
 /** Copies [text], saying so. */
 export function copy(text: string): void {
   void Clipboard.writeText(text).then(() => say(tr('Link copied')));
@@ -868,6 +873,13 @@ export function WatchPanel(props: {
 }) {
   type Tab = {id: 'next' | 'comments' | 'chat'; label: string};
   const tab = signal<Tab['id']>('next');
+  // The player's Comments button asks for the comments (`sidePanelTab`).
+  effect(() => {
+    const asked = sideTab();
+    if (!asked) return;
+    tab.set(asked);
+    untracked(() => sideTab.set(null));
+  });
   // Focus mode leaves out what plays next, the comments, or both.
   const tabs = (): Tab[] => {
     const chat: Tab[] = props.chat ? [{id: 'chat', label: tr('Chat')}] : [];

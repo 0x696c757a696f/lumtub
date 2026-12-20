@@ -331,6 +331,40 @@ export async function remotePlaylists(): Promise<RemotePlaylist[]> {
   }
 }
 
+/** The account's playlists on YouTube, read for Playlists' "YouTube
+ * account" section (`youtubePlaylists`). */
+export const youtubePlaylists = signal<RemotePlaylist[]>([]);
+export const youtubePlaylistsLoading = signal(false);
+let playlistsRead = false;
+
+/** Reads the account's YouTube playlists again (`loadYoutubePlaylists`). */
+export async function loadYoutubePlaylists(): Promise<void> {
+  if (!account().webSignedIn || youtubePlaylistsLoading()) return;
+  playlistsRead = true;
+  youtubePlaylistsLoading.set(true);
+  try {
+    const found = await Account.playlists();
+    if (account().webSignedIn) youtubePlaylists.set(found);
+  } catch {
+    // Not read: the section shows Watch later and Liked videos only.
+  } finally {
+    youtubePlaylistsLoading.set(false);
+  }
+}
+
+/** Reads them the first time Playlists shows (`ensureYoutubePlaylists`). */
+export function ensureYoutubePlaylists(): void {
+  if (!playlistsRead) void loadYoutubePlaylists();
+}
+
+/** Whether [id] is the account's own playlist, read signed in. */
+export function isAccountPlaylist(id: string): boolean {
+  return (
+    account().webSignedIn &&
+    (id === 'WL' || id === 'LL' || youtubePlaylists().some(l => l.id === id))
+  );
+}
+
 /** Adds [video] to the account's [playlist], creating a private playlist named [title] first when only that is given. */
 export async function saveToPlaylist(
   video: VideoSummary,

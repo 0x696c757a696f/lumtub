@@ -1993,6 +1993,37 @@ test("a video's menu says what it did and names a new playlist in a dialog", asy
   expect([kept.name, kept.items.length]).toEqual(['Cooking', 1]);
 });
 
+test('a video is lined up from its menu, a playlist plays through, and the queue is cleared', async () => {
+  const lists = [
+    {id: 'favorites', name: '', items: [odd]},
+    {id: 'watch-later', name: '', items: []},
+  ];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([{video: odd, at: Date.now()}]),
+      playlists: JSON.stringify(lists),
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Odd one');
+  await app.rightClick('text:Odd one');
+  for (const label of ['Play', 'View channel', 'Copy link', 'Open in browser'])
+    expect(app.shows(`text:${label}`)).toBe(true);
+  await app.press('text:Play next');
+  await app.waitFor('text:Will play after the current video');
+  await app.rightClick('text:Odd one');
+  await app.press('text:Add to play queue');
+  await app.waitFor('text:The play queue already has this video');
+  await app.press('role:tab[Playlist]');
+  await app.press('role:button[Favorites, 1 videos]');
+  await app.press('role:button[Play all]');
+  await app.waitFor('text:Playlist · 1/1');
+  await app.waitFor('text:Play queue');
+  await app.press('role:button[Clear all]');
+  await app.waitFor('text:Play queue', {state: 'gone'});
+});
+
 test('a playlist is renamed in a dialog, and Watch later is cleared once confirmed', async () => {
   const lists = [
     {id: 'favorites', name: '', items: []},

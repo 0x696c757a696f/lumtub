@@ -139,6 +139,79 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
         .collect()
 }
 
+/// [url] asking YouTube for its translation into [target] (`tlang`).
+fn translated_url(url: &str, target: &str) -> String {
+    let (base, query) = url.split_once('?').unwrap_or((url, ""));
+    let mut kept: Vec<&str> = query
+        .split('&')
+        .filter(|p| !p.is_empty() && !p.starts_with("tlang="))
+        .collect();
+    let tlang = format!("tlang={target}");
+    kept.push(&tlang);
+    format!("{base}?{}", kept.join("&"))
+}
+
+/// [tracks] with a YouTube translation into every language Lumtub
+/// translates into that none of them is in: YouTube lists only a few for
+/// some videos but takes any (lib/subtitle_translation.dart
+/// `translationsToOffer`, which languages are missing decided by the core's
+/// `subtitle_offer`). Each is made from the video's own subtitle in the
+/// language spoken, else its English one, else the first.
+pub(crate) fn with_offers(mut tracks: Vec<Track>) -> Vec<Track> {
+    use crate::translate_lang::ALL;
+    use lumtub_core::subtitle_offer::{Target, missing};
+    let tags: Vec<Vec<&str>> = ALL
+        .iter()
+        .map(|l| {
+            let mut tags = vec![l.code, l.youtube];
+            tags.extend(l.aliases);
+            tags.dedup();
+            tags
+        })
+        .collect();
+    let targets: Vec<Target> = ALL
+        .iter()
+        .zip(&tags)
+        .map(|(l, tags)| Target {
+            code: l.code,
+            tags: tags.clone(),
+        })
+        .collect();
+    let languages: Vec<String> = tracks.iter().map(|t| t.language.clone()).collect();
+    let kinds: Vec<String> = tracks.iter().map(|t| t.kind.as_str().to_owned()).collect();
+    let own =
+        |i: usize| tracks[i].kind != Kind::Translated && tracks[i].url.starts_with("https://");
+    let spoken_in = original(&languages, &kinds).filter(|i| own(*i));
+    let language_refs: Vec<&str> = languages.iter().map(String::as_str).collect();
+    let mut offered = Vec::new();
+    for index in missing(&language_refs, &targets) {
+        if tracks.len() + offered.len() >= MAX_TRACKS {
+            break;
+        }
+        let target = &targets[index];
+        let from =
+            |i: &usize| own(*i) && !lumtub_core::subtitle_offer::speaks(&languages[*i], target);
+        let source = spoken_in.filter(from).or_else(|| {
+            let others: Vec<usize> = (0..tracks.len()).filter(from).collect();
+            others
+                .iter()
+                .copied()
+                .find(|i| speaks(&languages[*i], "en"))
+                .or_else(|| others.first().copied())
+        });
+        if let Some(source) = source {
+            offered.push(Track {
+                language: ALL[index].youtube.to_owned(),
+                name: String::new(),
+                url: translated_url(&tracks[source].url, ALL[index].youtube),
+                kind: Kind::Translated,
+            });
+        }
+    }
+    tracks.extend(offered);
+    tracks
+}
+
 /// A `/player` name: `simpleText` or its `runs`.
 fn text(value: Option<&Value>) -> String {
     let Some(value) = value else {
@@ -417,6 +490,35 @@ mod tests {
         let only_uploaded =
             Subtitles::second(tags(&["ja"]), tags(&["uploaded"]), -1.0, "original".into());
         assert_eq!(only_uploaded, 0.0);
+    }
+
+    #[test]
+    fn every_other_language_is_offered_as_a_translation_of_the_spoken_one() {
+        let track = |language: &str, kind, url: &str| Track {
+            language: language.to_owned(),
+            name: String::new(),
+            url: url.to_owned(),
+            kind,
+        };
+        let tracks = with_offers(vec![
+            track(
+                "ja",
+                Kind::Uploaded,
+                "https://y.example/t?lang=ja&tlang=x&v=1",
+            ),
+            track(
+                "fr",
+                Kind::Translated,
+                "https://y.example/t?lang=ja&tlang=fr",
+            ),
+        ]);
+        let german = tracks.iter().find(|t| t.language == "de").expect("de");
+        assert_eq!(german.kind, Kind::Translated);
+        assert_eq!(german.url, "https://y.example/t?lang=ja&v=1&tlang=de");
+        // Nothing is added for what the video already has.
+        assert_eq!(tracks.iter().filter(|t| t.language == "ja").count(), 1);
+        assert_eq!(tracks.iter().filter(|t| t.language == "fr").count(), 1);
+        assert!(with_offers(Vec::new()).is_empty());
     }
 
     #[test]

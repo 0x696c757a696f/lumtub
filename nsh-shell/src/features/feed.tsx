@@ -25,7 +25,7 @@ export function Feed<P extends SearchPage>(props: {
   key: string;
   first: () => Promise<P>;
   next?: (page: number, continuation: string | null) => Promise<P> | null;
-  onOpen: (video: VideoSummary) => void;
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   empty: JSX.Element;
   header?: (shown: () => VideoSummary[], loading: () => boolean) => JSX.Element;
 }) {

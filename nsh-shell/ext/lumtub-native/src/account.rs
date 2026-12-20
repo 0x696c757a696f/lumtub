@@ -522,7 +522,12 @@ impl Actor {
 struct Blocked {
     at: Option<Instant>,
     uses: Vec<Instant>,
+    /// Whether the pause kept across starts was read (`BlockedSignIn._blockedAt`).
+    loaded: bool,
 }
+
+/// The name the pause is kept under, as the Flutter app's.
+const BLOCKED_PAUSE: &str = "signedInFirst";
 
 impl Blocked {
     /// YouTube took this network for a bot.
@@ -533,6 +538,20 @@ impl Blocked {
             );
         }
         self.at = Some(now);
+        crate::cooldowns::set(BLOCKED_PAUSE, Some(wall_ms() + remember_ms()));
+    }
+
+    /// Takes up the pause a restart or a crash cut off, once: a start
+    /// within [BLOCKED_REMEMBER] of a refusal still asks signed in first.
+    fn load(&mut self) {
+        if std::mem::replace(&mut self.loaded, true) {
+            return;
+        }
+        let left = crate::cooldowns::until(BLOCKED_PAUSE).map(|end| end - wall_ms());
+        if let Some(left) = left.filter(|_| self.at.is_none()) {
+            let age = Duration::from_millis((remember_ms() - left).max(0) as u64);
+            self.at = Instant::now().checked_sub(age);
+        }
     }
 
     /// A request without the account got through: this network is not refused any more.
@@ -540,6 +559,7 @@ impl Blocked {
         if self.at.take().is_some() {
             crate::app_info!("YouTube answers this network again without the account");
         }
+        crate::cooldowns::set(BLOCKED_PAUSE, None);
     }
 
     /// Whether this network was refused within the last 30 minutes.
@@ -562,7 +582,20 @@ impl Blocked {
 }
 
 fn blocks() -> MutexGuard<'static, Blocked> {
-    BLOCKED.lock().expect("lock poisoned by a panic")
+    let mut blocked = BLOCKED.lock().expect("lock poisoned by a panic");
+    blocked.load();
+    blocked
+}
+
+fn remember_ms() -> i64 {
+    BLOCKED_REMEMBER.as_millis() as i64
+}
+
+/// Now in ms since 1970, the clock a pause kept across starts is told in.
+fn wall_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
 }
 
 /// Where the cookies are written for one yt-dlp run.

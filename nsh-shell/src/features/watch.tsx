@@ -21,7 +21,6 @@ import {currentWindow} from 'nsh/desktop';
 import {
   Church,
   Extras,
-  Languages,
   Screenshots,
   Scrobble,
   SubtitleList,
@@ -43,6 +42,7 @@ import {
   type WatchTarget,
 } from '../app/nav';
 import {say} from '../app/say';
+import {afterEnd, goesOn, hasNext, nextVideo} from '../app/queue';
 import {PipControls, usePipWindow} from './pip';
 import {
   autoFullscreen,
@@ -129,7 +129,13 @@ import {type TouchPlayer, TouchSurface} from './player-touch';
 import {bindShortcuts} from '../app/shortcuts';
 import {clock} from '../app/clock';
 import {barChapters} from '../app/summary';
-import {ChapterMenu, chapterStep} from './chapters';
+import {ChapterMenu, chapterAt, chapterStep} from './chapters';
+import {storyboardPreview} from './storyboard';
+import {
+  SubtitlePanel,
+  SubtitleStylePanel,
+  subtitleNames,
+} from './subtitle-panel';
 import {SubtitleListPanel} from './subtitle-list';
 import {useSavedSpeech, withSpeech} from '../app/speech';
 import {type PlayerFigures, PlayerStats} from './player-stats';
@@ -137,7 +143,6 @@ import {contains, remove, WATCH_LATER} from '../app/playlists';
 import {
   Button,
   Dark,
-  Icon,
   moving,
   Notice,
   Pressable,
@@ -246,6 +251,11 @@ const SCREENSHOT_WAIT = 3000;
 const SCREENSHOT_POLL = 100;
 /** How often the statistics are read, in milliseconds. */
 const STATS_EVERY = 1000;
+/** A live stream is "behind" once further than this many seconds from its
+ * newest moment (`AppController.liveBehind`), and "Back to live" lands this
+ * many seconds before the end. */
+const LIVE_BEHIND = 30;
+const LIVE_EDGE = 3;
 /** A loop shorter than this, in seconds, is not set (`markLoop`). */
 const SHORTEST_LOOP = 0.5;
 
@@ -286,7 +296,7 @@ export function WatchPage(props: {
   target: WatchTarget;
   /** Shown as the mini player over another page (lib/ui/mini_player.dart). */
   mini?: boolean;
-  onOpen: (video: VideoSummary) => void;
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   /** Back to the watch page, from the mini player. */
   onExpand?: () => void;
   /** Closes the mini player, stopping the video. */
@@ -394,10 +404,11 @@ export function WatchPage(props: {
     playerLayout() === 'theater' &&
     width() >= THEATER_BESIDE &&
     theaterPanelOpen();
+  const related = () => withoutAi(details()?.related ?? []);
   const upNext = (header?: JSX.Element, trailing?: JSX.Element) => (
     <WatchPanel
       id={id()}
-      related={withoutAi(details()?.related ?? [])}
+      related={related()}
       loading={details.loading()}
       error={details.error()}
       onOpen={props.onOpen}
@@ -540,9 +551,10 @@ export function WatchPage(props: {
                   hasChat={details()?.chat ?? false}
                   onQuality={chooseQuality}
                   onProgress={playedTo}
-                  hasNext={Boolean(details()?.related[0])}
+                  hasNext={hasNext(related())}
+                  goesOn={goesOn(playOrder(), related())}
                   onNext={() => {
-                    const next = details()?.related[0];
+                    const next = nextVideo(related());
                     if (next) props.onOpen(next);
                   }}
                   onEnded={duration => {
@@ -550,15 +562,11 @@ export function WatchPage(props: {
                     flush();
                     if (watchLaterAutoRemove() && contains(WATCH_LATER, id()))
                       remove(WATCH_LATER, id());
-                    const next = details()?.related[0];
                     // The mini player stops at the end rather than opening
                     // the watch page over the page in use.
-                    if (
-                      playOrder() === 'autoPlayRelated' &&
-                      next &&
-                      !props.mini
-                    )
-                      props.onOpen(next);
+                    if (props.mini) return;
+                    const next = afterEnd(playOrder(), related());
+                    if (next) props.onOpen(next);
                   }}
                 />
               )}
@@ -626,6 +634,8 @@ function Playing(props: {
   /** Opens what plays next, when there is something ([hasNext]). */
   onNext: () => void;
   hasNext: boolean;
+  /** Another video follows once this one ends. */
+  goesOn: boolean;
   /** The uploader's chapters, in order; none when the video has none. */
   chapters: Chapter[];
   /** The video's chat, which flies as 弹幕 when [hasChat]. */
@@ -729,6 +739,17 @@ function Playing(props: {
 
   const playing = () => state() === 'playing' || state() === 'buffering';
   const toggle = () => player?.command('toggle');
+  /** A live stream is further behind its newest moment than this. */
+  const liveBehind = () => length() - position() > LIVE_BEHIND;
+  /** Jumps a live stream to its newest moment, at normal speed, playing
+   * (`goLive`): the last seconds are left alone, as libmpv at the very end
+   * of a live playlist waits for segments that do not exist yet. */
+  function goLive() {
+    seek(length() - LIVE_EDGE);
+    if (speed() !== 1) setSpeed(1);
+    if (!playing()) toggle();
+    showBars();
+  }
   const seek = (seconds: number) =>
     player?.command('seek', {seconds: Math.max(0, seconds)});
 
@@ -861,6 +882,17 @@ function Playing(props: {
     secondShown.set(index);
     player?.command('second', {source: props.playable.source, index});
   }
+  /** The panel's choice for the second subtitle, kept until another. */
+  function setSecond(index: number) {
+    secondShown.set(index);
+    player?.command('second', {source: props.playable.source, index});
+  }
+  /** The panel's choice for the first, which leaves the second as it is. */
+  function setFirst(index: number) {
+    subtitle.set(index);
+    subtitleShownFor = props.playable.source;
+    player?.command('subtitle', {source: props.playable.source, index});
+  }
   /** C: hides subtitles, or shows the last chosen (else the first). */
   let lastSubtitle = 0;
   function toggleSubtitles() {
@@ -882,6 +914,20 @@ function Playing(props: {
   const panelOpen = signal(false);
   /** The subtitle list beside the picture (`showSubtitleList`). */
   const listOpen = signal(false);
+  /** The subtitle panel (`showSubtitlePanel`) or the subtitle style
+   * (`showSubtitleStylePanel`), which close beside the other panels. */
+  const captionPanel = signal<'' | 'subtitles' | 'style'>('');
+  const showCaptionPanel = (which: 'subtitles' | 'style') => {
+    panelOpen.set(false);
+    listOpen.set(false);
+    danmakuOpen.set(false);
+    captionPanel.set(which);
+    showBars();
+  };
+  effect(() => {
+    if (panelOpen() || listOpen() || danmakuOpen())
+      untracked(() => captionPanel.set(''));
+  });
   const panel = signal<PanelState>({
     pinned: false,
     audioOnly: false,
@@ -1018,10 +1064,7 @@ function Playing(props: {
     ),
     setAudioTrack: (id: number) => player?.command('audioTrack', {id}),
     setSleep,
-    openSubtitleSettings: () => (
-      panelOpen.set(false),
-      navigate({name: 'settings', category: 'subtitles'})
-    ),
+    openSubtitleSettings: () => showCaptionPanel('style'),
     screenshot: () => (panelOpen.set(false), void screenshot()),
     openSubtitleList: () => (panelOpen.set(false), listOpen.set(true)),
     copySubtitle: () => (panelOpen.set(false), copySubtitle()),
@@ -1243,7 +1286,9 @@ function Playing(props: {
       frameBack: key(() => player?.command('frame', {back: true})),
       frameForward: key(() => player?.command('frame', {back: false})),
       start: key(() => (seek(0), showBars())),
-      end: key(() => (seek(Math.max(0, length() - 1)), showBars())),
+      end: key(() =>
+        props.live ? goLive() : (seek(Math.max(0, length() - 1)), showBars()),
+      ),
       theater: key(() =>
         playerLayout.set(playerLayout() === 'theater' ? 'normal' : 'theater'),
       ),
@@ -1427,6 +1472,27 @@ function Playing(props: {
           }
         />
       </If>
+      <If when={captionPanel() === 'subtitles' && !props.mini && !pip()}>
+        <SubtitlePanel
+          subtitles={props.playable.subtitles}
+          first={subtitle()}
+          second={secondShown()}
+          onFirst={setFirst}
+          onSecond={setSecond}
+          onList={() => (captionPanel.set(''), listOpen.set(true))}
+          onStyle={() => captionPanel.set('style')}
+          onClose={() => captionPanel.set('')}
+        />
+      </If>
+      <If when={captionPanel() === 'style' && !props.mini && !pip()}>
+        <SubtitleStylePanel
+          onAll={() => (
+            captionPanel.set(''),
+            navigate({name: 'settings', category: 'subtitles'})
+          )}
+          onClose={() => captionPanel.set('')}
+        />
+      </If>
       <If when={danmakuOpen() && !props.mini && !pip()}>
         <DanmakuPanel onClose={() => danmakuOpen.set(false)} />
       </If>
@@ -1492,12 +1558,9 @@ function Playing(props: {
           accessibilityLabel={props.title}
           onState={e => {
             if (e.state === 'ended' && state() !== 'ended') {
-              const goesOn =
-                playOrder() === 'singleCycle' ||
-                playOrder() === 'autoPlayRelated';
               if (
                 exitFullscreenOnEnd() &&
-                !goesOn &&
+                !props.goesOn &&
                 win.state()?.mode === 'fullScreen'
               )
                 fullScreen();
@@ -1886,6 +1949,13 @@ function Playing(props: {
                     length={length()}
                     marks={props.chapters.map(c => c.start)}
                     heat={showHeatmap() ? props.playable.heatmap : ''}
+                    preview={storyboardPreview(props.playable)}
+                    labelOf={
+                      props.chapters.length > 0
+                        ? t =>
+                            `${clock(t)} · ${props.chapters[chapterAt(props.chapters, t)]?.title ?? ''}`
+                        : undefined
+                    }
                     onSeek={s => (seek(s), showBars())}
                   />
                 </View>
@@ -1929,17 +1999,24 @@ function Playing(props: {
                     value={muted() ? 0 : volume()}
                     onChange={setVolume}
                   />
-                  <Text
-                    style={{
-                      color: tint('on-video'),
-                      fontSize: type.menu,
-                      fontVariant: ['tabular-nums'],
-                      marginLeft: space.sm,
-                    }}
-                    class="font-mono"
+                  <If
+                    when={props.live}
+                    else={
+                      <Text
+                        style={{
+                          color: tint('on-video'),
+                          fontSize: type.menu,
+                          fontVariant: ['tabular-nums'],
+                          marginLeft: space.sm,
+                        }}
+                        class="font-mono"
+                      >
+                        {`${time()} / ${total()}`}
+                      </Text>
+                    }
                   >
-                    {`${time()} / ${total()}`}
-                  </Text>
+                    <LiveButton behind={liveBehind()} onPress={goLive} />
+                  </If>
                   <If
                     when={props.chapters.length > 0}
                     else={<View style={{flex: 1}} />}
@@ -2002,10 +2079,22 @@ function Playing(props: {
                     />
                   </If>
                   <If when={props.playable.subtitles.length > 0}>
-                    <SubtitleMenu
-                      subtitles={props.playable.subtitles}
-                      value={subtitle()}
-                      onChange={setSubtitle}
+                    <Button
+                      label={tr('Subtitles')}
+                      icon={
+                        subtitle() >= 0 ? 'closedCaptioning' : 'subtitlesSlash'
+                      }
+                      iconOnly
+                      fill={subtitle() >= 0}
+                      variant="video"
+                      active={captionPanel() !== ''}
+                      width={filling() ? 42 : 35}
+                      iconSize={22}
+                      onPress={() =>
+                        captionPanel() === ''
+                          ? showCaptionPanel('subtitles')
+                          : captionPanel.set('')
+                      }
                     />
                   </If>
                   <If when={props.playable.qualities.length > 0}>
@@ -2222,7 +2311,12 @@ function Playing(props: {
           onClose={props.onClose}
         />
       </If>
-      <If when={sheet() && (listOpen() || danmakuOpen() || panelOpen())}>
+      <If
+        when={
+          sheet() &&
+          (listOpen() || danmakuOpen() || panelOpen() || captionPanel() !== '')
+        }
+      >
         <View
           style={{
             position: 'absolute',
@@ -2402,6 +2496,42 @@ function MiniBar(props: {
   );
 }
 
+/** The live stream's way back to its newest moment (lib/ui/player_controls_bottom.dart
+ * `_LiveButton`): a red dot while at the edge, grey and "Back to live" once
+ * behind it. */
+function LiveButton(props: {behind: boolean; onPress: () => void}) {
+  return (
+    <Pressable
+      look="video"
+      accessibilityLabel={tr('Jump to the newest moment (End)')}
+      tooltip={tr('Jump to the newest moment (End)')}
+      onPress={props.onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
+      }}
+    >
+      <View
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: props.behind ? 'rgba(255,255,255,0.54)' : '#FF2D2D',
+        }}
+      />
+      <Text
+        class="text-on-video"
+        style={{fontSize: type.menu, fontWeight: '600'}}
+      >
+        {props.behind ? tr('Back to live') : tr('Live')}
+      </Text>
+    </Pressable>
+  );
+}
+
 /** The volume beside the mute button (lib/ui/player_controls_bottom.dart
  * `_VolumeControl`), white over the video. */
 function VolumeSlider(props: {
@@ -2452,62 +2582,6 @@ function QualityMenu(props: {
       >
         {shown()}
       </Text>
-    </VideoSelect>
-  );
-}
-
-/** The names of [subtitles] in the interface language (the core's CLDR
- * names, YouTube's own name where it has none), with their kind. */
-function subtitleNames(subtitles: () => Subtitle[]) {
-  const names = resource(
-    () =>
-      `${language()} ${subtitles()
-        .map(s => s.language)
-        .join(',')}`,
-    async () =>
-      Languages.names(
-        language(),
-        subtitles().map(s => s.language),
-      ),
-  );
-  return (s: Subtitle, i: number) => {
-    const name = names()?.[i] || s.name || s.language;
-    if (s.kind === 'automatic') return tr('{0} (auto-generated)', name);
-    if (s.kind === 'translated') return tr('{0} (auto-translated)', name);
-    if (s.kind === 'speech') return tr('{0} (speech recognition)', name);
-    return name;
-  };
-}
-
-/** The subtitle menu (lib/ui/player_controls_bottom.dart, its subtitle
- * button): Off, then the video's subtitles named in the interface language
- * (the core's CLDR names, YouTube's own name where it has none). */
-function SubtitleMenu(props: {
-  subtitles: Subtitle[];
-  value: number;
-  onChange: (index: number) => void;
-}) {
-  const label = subtitleNames(() => props.subtitles);
-  return (
-    <VideoSelect
-      label={tr('Subtitles')}
-      items={[
-        {value: '-1', title: tr('Subtitles off')},
-        ...props.subtitles.map((s, i) => ({
-          value: String(i),
-          title: label(s, i),
-        })),
-      ]}
-      value={String(props.value)}
-      onChange={value => props.onChange(Number(value))}
-      style={{width: 40, paddingHorizontal: 0}}
-    >
-      <Icon
-        name={props.value >= 0 ? 'closedCaptioning' : 'subtitlesSlash'}
-        fill={props.value >= 0}
-        size={22}
-        tone="on-video"
-      />
     </VideoSelect>
   );
 }

@@ -115,6 +115,11 @@ fn decoders() -> Option<&'static Decoders> {
     PROBED.get().and_then(Option::as_ref)
 }
 
+/// The graphics adapter the probe found, none until it has answered.
+pub(crate) fn adapter() -> Option<String> {
+    decoders().map(|d| d.adapter.clone())
+}
+
 fn codec_name(codec: &Codec) -> String {
     serde_json::to_value(codec)
         .ok()

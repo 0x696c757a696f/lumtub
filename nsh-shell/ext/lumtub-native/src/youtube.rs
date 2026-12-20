@@ -747,7 +747,15 @@ impl YouTube {
                     candidates
                 }
             };
-            Ok(home::rank(&ask, &tastes, &candidates, seed))
+            let ranked = home::rank(&ask, &tastes, &candidates, seed);
+            if ranked.videos.is_empty() {
+                crate::app_warn!(
+                    "The home feed came out empty: {} candidates, {} watched",
+                    candidates.len(),
+                    ask.history.len()
+                );
+            }
+            Ok(ranked)
         })
         .await
     }

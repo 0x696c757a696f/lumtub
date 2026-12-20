@@ -42,7 +42,7 @@ export function VideoRow(props: {
       .filter(part => part)
       .join(' · ');
   return (
-    <WithVideoMenu video={props.video}>
+    <WithVideoMenu video={props.video} onOpen={() => props.onOpen(props.video)}>
       <View class="group" style={{flexDirection: 'row', alignItems: 'center'}}>
         <BaseButton
           accessibilityLabel={[

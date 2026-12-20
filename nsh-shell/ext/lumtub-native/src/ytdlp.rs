@@ -22,10 +22,22 @@ use tokio::io::AsyncReadExt;
 
 use crate::proxy;
 
-use crate::youtube::message;
+use crate::youtube::{message, plain};
 
-/// The longest a run may take: yt-dlp retries its extractor three times.
-const TIMEOUT: Duration = Duration::from_secs(90);
+/// The longest a run may take before it is stopped
+/// (`StreamResolver.ytDlpTimeout`); yt-dlp's own retries fit in it, as its
+/// requests give up after [SOCKET_TIMEOUT].
+const TIMEOUT: Duration = Duration::from_secs(45);
+/// Seconds a stalled request waits before yt-dlp's retry takes it.
+const SOCKET_TIMEOUT: &str = "10";
+/// The client a computer asks a live stream as first: android_vr gives the
+/// HLS address without JavaScript, where the default clients wait for
+/// Deno to solve the player's challenge (`StreamResolver.liveFirstClient`).
+const LIVE_FIRST_CLIENT: &str = "android_vr";
+/// The clients a phone asks a live stream as (`StreamResolver.liveClients`).
+const PHONE_LIVE_CLIENTS: &str = "default,android_vr";
+/// The last lines of a stalled run's error output that are logged.
+const STALLED_LINES: usize = 8;
 /// The most JSON read from it; an answer is a few hundred kilobytes.
 const MAX_ANSWER: u64 = 32 * 1024 * 1024;
 /// How deep a version folder is searched for the program.
@@ -199,7 +211,7 @@ fn arguments(
     settings: &Settings,
     deno: Option<&Path>,
     cache: &Path,
-    live: bool,
+    live: Option<Live>,
     cookies: Option<&Path>,
 ) -> Vec<String> {
     let mut args = vec![
@@ -214,15 +226,22 @@ fn arguments(
         args.push("--js-runtimes".to_owned());
         args.push(format!("deno:{}", deno.display()));
     }
-    if live {
+    if let Some(live) = live {
+        // Its steps go to the error output, so a live that stalls tells where.
+        args.push("--verbose".to_owned());
         // A live's separate picture and sound, which have no manifest.
         args.push("--extractor-args".to_owned());
-        args.push("youtube:formats=incomplete".to_owned());
+        args.push(match live.clients() {
+            Some(clients) => format!("youtube:formats=incomplete;player_client={clients}"),
+            None => "youtube:formats=incomplete".to_owned(),
+        });
     }
     args.extend(
         [
             "--extractor-retries",
             "3",
+            "--socket-timeout",
+            SOCKET_TIMEOUT,
             "--no-playlist",
             "--dump-single-json",
             "--format",
@@ -237,6 +256,27 @@ fn arguments(
     args.push("--".to_owned());
     args.push(format!("https://www.youtube.com/watch?v={id}"));
     args
+}
+
+/// How a live stream is asked (`StreamResolver.arguments`' `live`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Live {
+    /// As android_vr alone, which a computer asks first.
+    First,
+    /// As yt-dlp's own clients (and android_vr on a phone).
+    Defaults,
+}
+
+impl Live {
+    /// The `player_client` value, none for yt-dlp's own choice.
+    fn clients(self) -> Option<&'static str> {
+        let phone = cfg!(any(target_os = "android", target_os = "ios"));
+        match self {
+            Live::First if !phone => Some(LIVE_FIRST_CLIENT),
+            _ if phone => Some(PHONE_LIVE_CLIENTS),
+            _ => None,
+        }
+    }
 }
 
 /// Closes a process tree when dropped: on the end, a timeout or a
@@ -349,7 +389,7 @@ pub(crate) async fn info(
     settings: &Settings,
     proxy: Option<&str>,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, false, None).await
+    asked(id, settings, proxy, None, None).await
 }
 
 /// Video `id` as yt-dlp's JSON answer, asked with the signed-in cookies in
@@ -360,24 +400,52 @@ pub(crate) async fn info_with_cookies(
     proxy: Option<&str>,
     cookies: &Path,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, false, Some(cookies)).await
+    asked(id, settings, proxy, None, Some(cookies)).await
 }
 
 /// Live `id` as yt-dlp's JSON answer, with its separate picture and sound
-/// listed (`StreamResolver.arguments` with `live`).
+/// listed (`StreamResolver.arguments` with `live`). A computer asks as
+/// android_vr first and, when that fails, as yt-dlp's own clients.
 pub(crate) async fn live_info(
     id: &str,
     settings: &Settings,
     proxy: Option<&str>,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, true, None).await
+    let first = cfg!(not(any(target_os = "android", target_os = "ios")));
+    if first {
+        match asked(id, settings, proxy, Some(Live::First), None).await {
+            Ok(answer) => return Ok(answer),
+            Err(error) => crate::app_warn!(
+                "Live {id} as {LIVE_FIRST_CLIENT} failed ({}); asking yt-dlp's default clients",
+                plain(&error)
+            ),
+        }
+    }
+    asked(id, settings, proxy, Some(Live::Defaults), None).await
 }
 
+/// One yt-dlp run; a video (not a live) that stalled is asked once more,
+/// as the Flutter app counts a timeout for a network error.
 async fn asked(
     id: &str,
     settings: &Settings,
     proxy: Option<&str>,
-    live: bool,
+    live: Option<Live>,
+    cookies: Option<&Path>,
+) -> Result<Value, String> {
+    let stalled = stalled();
+    let answer = run(id, settings, proxy, live, cookies).await;
+    if live.is_none() && answer.as_ref().err() == Some(&stalled) {
+        return run(id, settings, proxy, live, cookies).await;
+    }
+    answer
+}
+
+async fn run(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+    live: Option<Live>,
     cookies: Option<&Path>,
 ) -> Result<Value, String> {
     let tools = tools().await?;
@@ -391,6 +459,11 @@ async fn asked(
         cookies,
     ));
     let (status, answer, errors) = output(command, TIMEOUT).await?;
+    let errors = if live.is_some() {
+        without_steps(&errors)
+    } else {
+        errors
+    };
     if !status.success() {
         return Err(message("yt-dlp failed: {0}", &[&reason(&errors)]));
     }
@@ -420,19 +493,71 @@ pub(crate) async fn output(
     );
     let mut stdout = child.stdout.take().ok_or_else(missing)?;
     let mut stderr = child.stderr.take().ok_or_else(missing)?;
+    let mut errors = Vec::new();
     let run = async {
         let mut answer = Vec::new();
-        let mut errors = Vec::new();
         let mut out = (&mut stdout).take(MAX_ANSWER);
         let mut err = (&mut stderr).take(64 * 1024);
         let (read, _) = tokio::join!(out.read_to_end(&mut answer), err.read_to_end(&mut errors));
         read.map_err(|_| missing())?;
         let status = child.wait().await.map_err(|_| missing())?;
-        Ok::<_, String>((status, answer, errors))
+        Ok::<_, String>((status, answer))
     };
-    tokio::time::timeout(timeout, run)
-        .await
-        .map_err(|_| message("yt-dlp took too long.", &[]))?
+    match tokio::time::timeout(timeout, run).await {
+        Ok(done) => done.map(|(status, answer)| (status, answer, errors)),
+        Err(_) => {
+            // What it wrote before it was stopped says what it waited for.
+            crate::app_warn!(
+                "yt-dlp gave no answer in {} s and was stopped; its last lines:\n{}",
+                timeout.as_secs(),
+                last_lines(&errors)
+            );
+            Err(stalled_in(timeout))
+        }
+    }
+}
+
+/// The sentence for a run stopped at [TIMEOUT]; its words are ones the
+/// failure classes read as a network error.
+fn stalled() -> String {
+    stalled_in(TIMEOUT)
+}
+
+fn stalled_in(timeout: Duration) -> String {
+    message(
+        "yt-dlp timed out: no answer in {0} s.",
+        &[&timeout.as_secs().to_string()],
+    )
+}
+
+/// The last [STALLED_LINES] lines of [errors] for the log, without the
+/// ones that may name the proxy and its password.
+fn last_lines(errors: &[u8]) -> String {
+    let text = String::from_utf8_lossy(errors);
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|line| {
+            let line = line.to_ascii_lowercase();
+            !line.contains("command-line config") && !line.contains("proxy")
+        })
+        .collect();
+    let last = lines[lines.len().saturating_sub(STALLED_LINES)..].join("\n");
+    if last.is_empty() {
+        "(none)".to_owned()
+    } else {
+        last
+    }
+}
+
+/// yt-dlp's error output without the steps a live run reports
+/// (`--verbose`), so errors read as from any other run.
+fn without_steps(errors: &[u8]) -> Vec<u8> {
+    String::from_utf8_lossy(errors)
+        .lines()
+        .filter(|line| !line.starts_with('['))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .into_bytes()
 }
 
 /// The last `ERROR:` line yt-dlp wrote, without addresses; its last line
@@ -501,10 +626,12 @@ mod tests {
             &settings,
             Some(Path::new("/d/deno")),
             Path::new("/c"),
-            false,
+            None,
             None,
         );
         assert!(!args.contains(&"--extractor-args".to_owned()));
+        assert!(!args.contains(&"--verbose".to_owned()));
+        assert!(args.contains(&"--socket-timeout".to_owned()));
         assert_eq!(
             &args[..4],
             ["--cache-dir", "/c", "--js-runtimes", "deno:/d/deno"]
@@ -517,6 +644,43 @@ mod tests {
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         );
         assert_eq!(dashes + 2, args.len());
+    }
+
+    #[test]
+    fn a_live_run_reports_its_steps_and_asks_android_vr_first_on_a_computer() {
+        let ask = |live| {
+            arguments(
+                "abcdefghijk",
+                &Settings::default(),
+                None,
+                Path::new("/c"),
+                Some(live),
+                None,
+            )
+        };
+        let first = ask(Live::First);
+        assert!(first.contains(&"--verbose".to_owned()));
+        let value = first.iter().find(|a| a.starts_with("youtube:")).unwrap();
+        if cfg!(any(target_os = "android", target_os = "ios")) {
+            assert!(value.ends_with("player_client=default,android_vr"));
+        } else {
+            assert!(value.ends_with("player_client=android_vr"));
+            let defaults = ask(Live::Defaults);
+            assert!(defaults.contains(&"youtube:formats=incomplete".to_owned()));
+        }
+    }
+
+    #[test]
+    fn steps_and_private_lines_are_left_out() {
+        let errors = b"[debug] Command-line config: ['--proxy', 'http://u:p@h']\n[youtube] x: step\nERROR: boom\n";
+        assert_eq!(without_steps(errors), b"ERROR: boom");
+        assert_eq!(last_lines(b"a\nproxy http://u:p@h\nb\n"), "a\nb");
+        assert_eq!(last_lines(b""), "(none)");
+    }
+
+    #[test]
+    fn a_stalled_run_reads_as_a_network_error() {
+        assert!(plain(&stalled()).contains("timed out"));
     }
 
     #[test]

@@ -103,6 +103,7 @@ export function VideoCard(props: {
       video={props.video}
       width={props.width}
       disabled={playlist()}
+      onOpen={() => props.onOpen(props.video)}
     >
       <Surface
         part="card"

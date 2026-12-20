@@ -36,6 +36,7 @@ impl Bench {
             subtitles: Vec::new(),
             speech: None,
             loudness: None,
+            storyboard: None,
         });
         Some(Playable {
             source: source as f64,
@@ -45,6 +46,7 @@ impl Bench {
             seconds: None,
             qualities: Vec::new(),
             heatmap: String::new(),
+            storyboard: None,
             subtitles: Vec::new(),
         })
     }

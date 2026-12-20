@@ -373,12 +373,38 @@ async fn install_zip_app(components: &Path) -> Result<(), String> {
             .version(&program, Duration::from_secs(30))
             .await
             .map_err(|_| format!("yt-dlp {tag} failed its self-check"))?;
-        std::fs::rename(&partial, &dest).map_err(|e| e.to_string())
+        move_folder(&partial, &dest, &MOVE_WAITS).await
     }
     .await;
     cleaned(&partial, installed)?;
     prune(&group);
     Ok(())
+}
+
+/// The waits between tries to move a folder, about half a minute in all
+/// (`ToolManager.moveFolder`): on Windows a virus scanner, or the program
+/// just started from the folder as it exits, can hold a file in it for a
+/// while, and the rename is denied ("Access is denied", errno 5).
+const MOVE_WAITS: [Duration; 7] = [
+    Duration::from_millis(200),
+    Duration::from_millis(500),
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+    Duration::from_secs(8),
+    Duration::from_secs(15),
+];
+
+/// Renames [from] to [to], trying again after each of [waits].
+async fn move_folder(from: &Path, to: &Path, waits: &[Duration]) -> Result<(), String> {
+    for wait in waits {
+        match std::fs::rename(from, to) {
+            Ok(()) => return Ok(()),
+            Err(e) => crate::app_debug!("Could not move {} yet, trying again: {e}", from.display()),
+        }
+        tokio::time::sleep(*wait).await;
+    }
+    std::fs::rename(from, to).map_err(|e| e.to_string())
 }
 
 /// Whether version [a] is newer than [b] (lib/version_order.dart).
@@ -483,7 +509,7 @@ async fn install_unpacked(components: &Path) -> Result<(), String> {
         if !check.status.success() {
             return Err(format!("yt-dlp {tag} failed its self-check"));
         }
-        std::fs::rename(&partial, &dest).map_err(|e| e.to_string())
+        move_folder(&partial, &dest, &MOVE_WAITS).await
     }
     .await;
     cleaned(&partial, installed)?;
@@ -522,16 +548,20 @@ async fn install_deno(components: &Path) -> Result<(), String> {
     .await?;
     let partial = PathBuf::from(format!("{}.partial", dest.display()));
     let _ = std::fs::remove_dir_all(&partial);
-    let installed = (|| {
+    let unpacked = (|| {
         crate::zip::extract(&archive, &partial)?;
         let program = partial.join(exe("deno"));
         if !program.exists() {
             return Err(format!("Deno release did not contain {}", exe("deno")));
         }
         executable(&program);
-        std::fs::rename(&partial, &dest).map_err(|e| e.to_string())
+        Ok(())
     })();
     let _ = std::fs::remove_file(&archive);
+    let installed = match unpacked {
+        Ok(()) => move_folder(&partial, &dest, &MOVE_WAITS).await,
+        Err(e) => Err(e),
+    };
     cleaned(&partial, installed)
 }
 
@@ -669,6 +699,21 @@ impl Components {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_is_moved_and_a_held_one_is_given_up_after_the_waits() {
+        let dir = std::env::temp_dir().join(format!("lumtub-move-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("from")).unwrap();
+        let waits = [Duration::from_millis(1); 2];
+        let run = lumtub_core::http::runtime();
+        run.block_on(move_folder(&dir.join("from"), &dir.join("to"), &waits))
+            .unwrap();
+        assert!(dir.join("to").exists());
+        // Nothing to move stays an error once the waits are used.
+        let missing = run.block_on(move_folder(&dir.join("from"), &dir.join("x"), &waits));
+        assert!(missing.is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn reads_sums_and_refuses_odd_tags() {

@@ -141,6 +141,18 @@ test('the subtitle list opens from More settings and asks for a subtitle when no
   expect(app.shows('label:Search subtitles')).toBe(false);
 });
 
+test('Subtitle settings in More settings opens the subtitle style beside the picture', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.press('label:Subtitles');
+  await app.waitFor('text:Subtitle style');
+  await app.waitFor('text:Restore default style');
+  expect(app.shows('label:Keep window on top')).toBe(false);
+  await app.keyboard.press('escape');
+  expect(app.shows('text:Subtitle style')).toBe(false);
+});
+
 test("playback info shows the player's figures and hides again", async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:More settings');

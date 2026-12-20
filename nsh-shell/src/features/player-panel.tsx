@@ -113,7 +113,9 @@ export interface PanelActions {
 
 export const playOrderNames = (): Record<PlayOrder, string> => ({
   pause: tr('Pause when finished'),
+  listOrder: tr('Play in order'),
   singleCycle: tr('Loop one'),
+  listCycle: tr('Loop list'),
   autoPlayRelated: tr('Autoplay next'),
 });
 
@@ -453,7 +455,7 @@ function Toggle(props: {
   );
 }
 
-function Heading(props: {text: string}) {
+export function Heading(props: {text: string}) {
   return (
     <Text
       role="header"
@@ -496,7 +498,7 @@ function Row(props: {icon: IconName; label: string; children: JSX.Element}) {
 }
 
 /** An action of the panel (`PanelLink`), with what it does under it. */
-function Link(props: {
+export function Link(props: {
   icon: IconName;
   label: string;
   detail?: string;

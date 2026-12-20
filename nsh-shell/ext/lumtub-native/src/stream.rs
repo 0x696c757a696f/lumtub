@@ -16,6 +16,7 @@ use lumtub_core::{quick, resolved};
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use crate::storyboard::{self, Storyboard};
 use crate::subtitles;
 
 /// How many resolved videos are kept for the player; the oldest goes first.
@@ -48,6 +49,8 @@ pub struct Playable {
     /// "Most replayed" as an SVG picture to lay above the progress bar
     /// (`_HeatPainter`); empty for a video without one.
     pub heatmap: String,
+    /// The frames the seek bar previews; none for a video without them.
+    pub storyboard: Option<Storyboard>,
     pub subtitles: Vec<Subtitle>,
 }
 
@@ -136,6 +139,8 @@ pub(crate) struct Addresses {
     pub(crate) speech: Option<String>,
     /// YouTube's measured loudness of the video, for 音量平衡.
     pub(crate) loudness: Option<f64>,
+    /// The seek bar's preview frames, found by `Storyboards.tile`.
+    pub(crate) storyboard: Option<Storyboard>,
 }
 
 impl Addresses {
@@ -256,7 +261,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         .pointer("/http_headers/User-Agent")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let (menu, subtitle_urls) = split(subtitles::from_info(info));
+    let (menu, subtitle_urls) = split(subtitles::with_offers(subtitles::from_info(info)));
     let playable = Playable {
         source: 0.0,
         title: info
@@ -276,6 +281,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         qualities: qualities(info, settings),
         heatmap: lumtub_core::resolved::heatmap(info)
             .map_or_else(String::new, |values| heat_svg(&values)),
+        storyboard: storyboard::of(info),
         subtitles: menu,
     };
     let addresses = Addresses {
@@ -286,6 +292,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         subtitles: subtitle_urls,
         speech: None,
         loudness: None,
+        storyboard: playable.storyboard.clone(),
     };
     Some((playable, addresses))
 }
@@ -347,7 +354,8 @@ pub(crate) fn screen() -> (u32, u32) {
 /// [pick] for YouTube's `/player` answer [player] under [settings].
 pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
     let (mut playable, mut addresses) = pick(&quick::info(player, settings)?, settings)?;
-    (playable.subtitles, addresses.subtitles) = split(subtitles::from_player(player));
+    (playable.subtitles, addresses.subtitles) =
+        split(subtitles::with_offers(subtitles::from_player(player)));
     addresses.loudness = crate::volume_balance::loudness_in(player);
     Some((playable, addresses))
 }
@@ -406,6 +414,7 @@ mod tests {
             subtitles: Vec::new(),
             speech: None,
             loudness: None,
+            storyboard: None,
         });
         for n in 1..=KEPT {
             keep(Addresses {
@@ -416,6 +425,7 @@ mod tests {
                 subtitles: Vec::new(),
                 speech: None,
                 loudness: None,
+                storyboard: None,
             });
         }
         assert!(addresses(first).is_none());

@@ -1,9 +1,18 @@
-import {Image, View} from 'nsh';
+import {Image, type JSX, signal, Text, View} from 'nsh';
 import {Slider} from 'nsh/base';
-import {moving} from './tokens';
+import {clock} from '../app/clock';
+import {moving, type} from './tokens';
 
 /** The inset of the slider's rail in its track, in points: half its thumb. */
 const INSET = 7;
+
+/** The picture shown over the pointer: [width] by [height] points, made by
+ * [at] once, given the time under the pointer as it moves. */
+export interface SeekPreview {
+  width: number;
+  height: number;
+  at: (seconds: () => number) => JSX.Element;
+}
 
 /** The progress bar over a video (lib/ui/player_controls.dart
  * `_ProgressSection`): a faint rail, what is buffered lighter, what is
@@ -17,12 +26,92 @@ export function VideoSeekBar(props: {
   marks?: number[];
   /** "Most replayed" as an SVG picture laid above the bar; empty for none. */
   heat?: string;
+  /** What is said of a time under the pointer; its clock by default. */
+  labelOf?: (seconds: number) => string;
+  /** A picture of the video at the time under the pointer (storyboards). */
+  preview?: SeekPreview;
   onSeek: (seconds: number) => void;
 }) {
   const share = (value: number) =>
     props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0;
+  /** The pointer's place along the rail, 0 to 1; none while it is away. */
+  const pointer = signal<{share: number} | undefined>(undefined);
+  const width = signal(0);
+  const column = () => (props.preview ? props.preview.width : 96);
+  const left = () =>
+    Math.min(
+      Math.max(0, width() - column()),
+      Math.max(
+        0,
+        INSET + (pointer()?.share ?? 0) * (width() - INSET * 2) - column() / 2,
+      ),
+    );
   return (
-    <View class="group" style={{height: 20, justifyContent: 'center'}}>
+    <View
+      class="group"
+      style={{height: 20, justifyContent: 'center'}}
+      onLayout={e => width.set(e.bounds.size.width)}
+      onMouseMove={e =>
+        pointer.set({
+          share: Math.min(
+            1,
+            Math.max(
+              0,
+              (e.position.x - INSET) / Math.max(1, width() - INSET * 2),
+            ),
+          ),
+        })
+      }
+      onMouseLeave={() => pointer.set(undefined)}
+    >
+      <If when={props.length > 0 ? pointer() : undefined}>
+        {at => (
+          <View
+            accessible={false}
+            style={{
+              position: 'absolute',
+              left: left(),
+              width: column(),
+              bottom: 24 + (props.heat ? 16 : 0),
+              alignItems: 'center',
+              gap: 4,
+              pointerEvents: 'none',
+            }}
+          >
+            <If when={props.preview}>
+              {preview => (
+                <View
+                  class="border border-on-video/70 bg-video"
+                  style={{
+                    width: preview().width,
+                    height: preview().height,
+                    borderRadius: 4,
+                    overflow: 'hidden',
+                  }}
+                >
+                  {preview().at(() => at().share * props.length)}
+                </View>
+              )}
+            </If>
+            <View
+              class="bg-video/80"
+              style={{
+                maxWidth: '100%',
+                borderRadius: 4,
+                paddingHorizontal: 8,
+                paddingVertical: 3,
+              }}
+            >
+              <Text
+                class="text-on-video font-mono"
+                style={{fontSize: type.caption, numberOfLines: 1}}
+              >
+                {(props.labelOf ?? clock)(at().share * props.length)}
+              </Text>
+            </View>
+          </View>
+        )}
+      </If>
       <If when={props.heat}>
         {svg => (
           <Image

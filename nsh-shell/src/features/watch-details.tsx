@@ -1,5 +1,6 @@
 import {
   Clipboard,
+  computed,
   Image,
   type JSX,
   List,
@@ -33,6 +34,7 @@ import {
   Icon,
   MenuItem,
   MenuSeparator,
+  OnOff,
   Pressable,
   space,
   Spinner,
@@ -42,6 +44,8 @@ import {
 } from '../ui';
 import {account} from '../app/account';
 import {playingAt, timestampLink} from '../app/nav';
+import {playingList, playQueue, removeFromUpNext, upNext} from '../app/queue';
+import {PlayQueuePanel} from './play-queue';
 import {playOrderNames} from './player-panel';
 import {save, SaveItems} from './playlists';
 import {contains, FAVORITES, playlist, WATCH_LATER} from '../app/playlists';
@@ -51,7 +55,6 @@ import {
   openSaveToYouTube,
   RatingButton,
   SaveToYouTube,
-  SaveToYouTubeDialogs,
 } from './youtube-actions';
 import {askDownload} from './download-dialog';
 import {recordLive} from './downloads';
@@ -318,7 +321,6 @@ function DesktopDetails(props: DetailsProps) {
           )}
         </If>
       </View>
-      <SaveToYouTubeDialogs />
       <If when={summaryOpen() ? props.video : undefined}>
         {video => (
           <SummaryDialog
@@ -577,7 +579,7 @@ function PhoneDetails(props: DetailsProps) {
 }
 
 /** Copies [text], saying so. */
-function copy(text: string): void {
+export function copy(text: string): void {
   void Clipboard.writeText(text).then(() => say(tr('Link copied')));
 }
 
@@ -588,7 +590,7 @@ function saveIn(id: string, video: VideoSummary): void {
 }
 
 /** [id]'s page on YouTube. */
-function watchUrl(id: string): string {
+export function watchUrl(id: string): string {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
@@ -602,16 +604,163 @@ export function VideoDetails(props: DetailsProps) {
   );
 }
 
-/** What plays next: the videos YouTube suggests, as rows. [header] goes
- * above them in the same scrolling list (the details, in a narrow window). */
+/** One line of the Up next list. */
+type UpNextEntry =
+  | {key: string; kind: 'queue' | 'heading' | 'related-heading'}
+  | {
+      key: string;
+      kind: 'next' | 'list' | 'related';
+      video: VideoSummary;
+      at: number;
+    };
+
+/** What plays next (lib/ui/pages/watch_page.dart `_UpNext`): the play queue,
+ * the list the video came from or the playlist playing, and the videos
+ * YouTube suggests, as rows. [header] goes above them in the same
+ * scrolling list (the details, in a narrow window). */
 export function UpNext(props: {
+  id: string;
   related: VideoSummary[];
   loading: boolean;
   error?: unknown;
-  onOpen: (video: VideoSummary) => void;
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   onRetry: () => void;
   header?: JSX.Element;
 }) {
+  /** The suggestions the queue does not already list. */
+  const related = () => {
+    const listed = new Set(
+      [...playQueue(), ...upNext()].map(video => video.id),
+    );
+    return props.related.filter(video => !listed.has(video.id));
+  };
+  /** Where the playing video stands in the playlist, or -1. */
+  const place = computed(() => {
+    const list = playingList();
+    return list ? list.items.findIndex(v => v.id === props.id) : -1;
+  });
+  const entries = (): UpNextEntry[] => {
+    const list = playingList();
+    const out: UpNextEntry[] = [];
+    if (playQueue().length > 0) out.push({key: 'queue', kind: 'queue'});
+    out.push({key: 'heading', kind: 'heading'});
+    const rows = list ? list.items : upNext();
+    rows.forEach((video, at) =>
+      out.push({
+        key: `${list ? 'l' : 'n'}${at}:${video.id}`,
+        kind: list ? 'list' : 'next',
+        video,
+        at,
+      }),
+    );
+    const shown = related();
+    if (shown.length > 0)
+      out.push({key: 'related-heading', kind: 'related-heading'});
+    shown.forEach((video, at) =>
+      out.push({key: `r${at}:${video.id}`, kind: 'related', video, at}),
+    );
+    return out;
+  };
+  const autoplay = () => (
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+        {tr('Autoplay next')}
+      </Text>
+      <OnOff
+        label={tr('Autoplay next')}
+        checked={playOrder() === 'autoPlayRelated'}
+        onChange={on => usePlayOrder(on ? 'autoPlayRelated' : 'pause')}
+      />
+    </View>
+  );
+  const heading = () => (
+    <View style={{paddingHorizontal: space.sm, paddingBottom: space.sm}}>
+      <If
+        when={playingList()}
+        else={
+          <>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm,
+              }}
+            >
+              <Text
+                role="header"
+                class="text-foreground"
+                style={{fontSize: type.title, fontWeight: '600'}}
+              >
+                {tr('Up next')}
+              </Text>
+              <If when={upNext().length > 0}>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.caption}}
+                >
+                  {`${upNext().length}`}
+                </Text>
+              </If>
+              <View style={{flex: 1}} />
+              {autoplay()}
+            </View>
+            <If when={upNext().length === 0}>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.body, paddingTop: space.xs}}
+              >
+                {related().length === 0
+                  ? tr(
+                      "You've reached the end of the queue. When playing videos from search results, playlists or watch history, the following videos appear here.",
+                    )
+                  : playOrder() !== 'pause' && playOrder() !== 'singleCycle'
+                    ? tr(
+                        "You've reached the end of the queue. Autoplay will continue with the related videos below.",
+                      )
+                    : tr(
+                        "You've reached the end of the queue. Turn on Autoplay to play the related videos below next.",
+                      )}
+              </Text>
+            </If>
+          </>
+        }
+      >
+        {list => (
+          <>
+            <Text
+              role="header"
+              class="text-foreground"
+              style={{
+                fontSize: type.title,
+                fontWeight: '600',
+                numberOfLines: 2,
+              }}
+            >
+              {list().title}
+            </Text>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm,
+              }}
+            >
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption}}
+              >
+                {place() < 0
+                  ? tr('Playlist · {0} videos', list().items.length)
+                  : tr('Playlist · {0}/{1}', place() + 1, list().items.length)}
+              </Text>
+              <View style={{flex: 1}} />
+              {autoplay()}
+            </View>
+          </>
+        )}
+      </If>
+    </View>
+  );
   const footer = () => (
     <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
       <If when={props.loading}>
@@ -634,16 +783,72 @@ export function UpNext(props: {
       </If>
     </View>
   );
+  const row = (entry: UpNextEntry): JSX.Element => {
+    switch (entry.kind) {
+      case 'queue':
+        return <PlayQueuePanel />;
+      case 'heading':
+        return heading();
+      case 'related-heading':
+        return (
+          <Text
+            role="header"
+            class="text-foreground"
+            style={{
+              fontSize: type.title,
+              fontWeight: '600',
+              paddingHorizontal: space.sm,
+              paddingVertical: space.sm,
+            }}
+          >
+            {tr('Related videos')}
+          </Text>
+        );
+      case 'next':
+        return (
+          <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{flex: 1}}>
+              <VideoRow video={entry.video} onOpen={v => props.onOpen(v)} />
+            </View>
+            <Button
+              label={tr('Remove from Up next')}
+              icon="x"
+              iconOnly
+              variant="ghost"
+              size="sm"
+              onPress={() => removeFromUpNext(entry.video.id)}
+            />
+          </View>
+        );
+      case 'list':
+        return (
+          <View
+            class={
+              entry.at === place() ? 'bg-selected rounded-(--radius-lg)' : ''
+            }
+          >
+            <VideoRow video={entry.video} onOpen={v => props.onOpen(v)} />
+          </View>
+        );
+      default:
+        return (
+          <VideoRow
+            video={entry.video}
+            onOpen={v => props.onOpen(v, related())}
+          />
+        );
+    }
+  };
   return (
     <List
-      each={props.related}
-      keyExtractor={video => video.id}
+      each={entries()}
+      keyExtractor={entry => entry.key}
       header={props.header}
       footer={footer()}
       style={{flex: 1}}
       contentClass="px-2 pb-4"
     >
-      {video => <VideoRow video={video()} onOpen={props.onOpen} />}
+      {entry => row(entry())}
     </List>
   );
 }
@@ -656,7 +861,7 @@ export function WatchPanel(props: {
   related: VideoSummary[];
   loading: boolean;
   error?: unknown;
-  onOpen: (video: VideoSummary) => void;
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   onRetry: () => void;
   header?: JSX.Element;
   /** The chat panel, given the tab bar to put over it; none without a
@@ -738,6 +943,7 @@ export function WatchPanel(props: {
             when={shown() === 'comments' && props.id}
             else={
               <UpNext
+                id={props.id}
                 related={props.related}
                 loading={props.loading}
                 error={props.error}

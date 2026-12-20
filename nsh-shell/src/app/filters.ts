@@ -4,6 +4,7 @@
 // each list read after a change.
 import {type Signal, signal, Storage} from 'nsh';
 import {tr} from './l10n';
+import {dropChannelFromUpNext} from './queue';
 import {say} from './say';
 import {BlockLists, type BlockListVersion, Filters} from 'lumtub-native';
 
@@ -215,6 +216,7 @@ export function block(id: string, name: string): boolean {
     [{id, name: name.slice(0, MAX_KEYWORD)}, ...rest].slice(0, MAX_ITEMS),
   );
   apply();
+  dropChannelFromUpNext(id, name);
   return true;
 }
 
@@ -238,6 +240,7 @@ export function setRecommend(id: string, name: string, recommend: boolean) {
       : [...rest, {id, name: name.slice(0, MAX_KEYWORD)}].slice(0, MAX_ITEMS),
   );
   apply();
+  if (!recommend) dropChannelFromUpNext(id, name);
   const shown = name || id;
   say(
     recommend

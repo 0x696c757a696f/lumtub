@@ -693,6 +693,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             seconds: found.seconds,
             qualities,
             heatmap: String::new(),
+            storyboard: None,
             subtitles: Vec::new(),
         },
         Addresses {
@@ -703,6 +704,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             subtitles: Vec::new(),
             speech: None,
             loudness: None,
+            storyboard: None,
         },
     ))
 }

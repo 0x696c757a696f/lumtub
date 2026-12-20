@@ -9,6 +9,7 @@ import {
 import {orderPlaylists, orderVideos} from '../app/list-order';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
+import {openList} from '../app/queue';
 import {
   add,
   arrangeLists,
@@ -404,6 +405,9 @@ export function PlaylistView(props: {
     );
     if (sure) void uploadPlaylist(listName(l), l.items);
   };
+  /** Plays the list as shown, from [start] or its first video. */
+  const play = (l: Playlist, start?: VideoSummary) =>
+    openList({id: props.id, title: listName(l), items: shown(l)}, start);
   const header = (l: Playlist): JSX.Element => (
     <View
       style={{
@@ -435,6 +439,14 @@ export function PlaylistView(props: {
           reversed={reversed()}
           onReverse={back => useReversed(props.id, back)}
           onArrange={arrangeable() ? () => arranging.set(true) : undefined}
+        />
+      </If>
+      <If when={l.items.length > 0}>
+        <Button
+          label={tr('Play all')}
+          icon="playFill"
+          variant="primary"
+          onPress={() => play(l)}
         />
       </If>
       <If when={props.id === WATCH_LATER && l.items.length > 0}>
@@ -510,7 +522,7 @@ export function PlaylistView(props: {
           >
             <VideoGrid
               videos={shown(l())}
-              onOpen={props.onOpen}
+              onOpen={video => play(l(), video)}
               onRemove={v => remove(props.id, v.id)}
               removeLabel={tr('Remove from this list')}
               header={header(l())}
@@ -553,7 +565,12 @@ export function YouTubePlaylistView(props: {
     ]
       .filter(part => part)
       .join(' · ');
-  const header = () => (
+  const play = (items: VideoSummary[], start?: VideoSummary) =>
+    openList(
+      {id: props.playlist.id, title: props.playlist.title, items},
+      start,
+    );
+  const header = (shown: () => VideoSummary[]) => (
     <View
       style={{
         flexDirection: 'row',
@@ -579,6 +596,13 @@ export function YouTubePlaylistView(props: {
         </Text>
       </View>
       <Button
+        label={tr('Play all')}
+        icon="playFill"
+        variant="primary"
+        disabled={shown().length === 0}
+        onPress={() => play(shown())}
+      />
+      <Button
         label={tr('Open in browser')}
         icon="arrowSquareOut"
         iconOnly
@@ -600,7 +624,7 @@ export function YouTubePlaylistView(props: {
           ? YouTube.playlist(props.playlist.id, continuation, language())
           : null
       }
-      onOpen={props.onOpen}
+      onOpen={(video, from) => play(from ?? [video], video)}
       header={header}
       empty={
         <Notice icon="musicNotesMinus" title={tr('This playlist is empty')} />

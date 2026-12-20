@@ -67,6 +67,7 @@ export function TvVideoCard(props: {
     <WithVideoMenu
       video={props.video}
       width={props.width}
+      onOpen={() => props.onOpen(props.video)}
       open={menu()}
       onOpenChange={open => menu.set(open)}
     >

@@ -40,7 +40,9 @@ function columnsIn(width: number): number {
  * and [onEnd] asks for more near the end. */
 export function VideoGrid(props: {
   videos: VideoSummary[];
-  onOpen: (video: VideoSummary) => void;
+  /** Opens [video]; [from] is the list it was picked from, which becomes
+   * the play queue. */
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   onEnd?: () => void;
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
@@ -60,12 +62,13 @@ export function VideoGrid(props: {
       out.push(props.videos.slice(i, i + columns()));
     return out;
   };
+  const open = (video: VideoSummary) => props.onOpen(video, props.videos);
   return (
     <View
       style={{flex: 1}}
       onLayout={e => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
-      <If when={!tv()} else={<TvGrid {...props} />}>
+      <If when={!tv()} else={<TvGrid {...props} onOpen={open} />}>
         <If
           when={videoLayout() === 'grid'}
           else={
@@ -82,7 +85,7 @@ export function VideoGrid(props: {
                 <VideoRow
                   video={video()}
                   text={videoLayout() === 'text'}
-                  onOpen={props.onOpen}
+                  onOpen={open}
                   onRemove={props.onRemove}
                   removeLabel={props.removeLabel}
                   reason={props.reasons?.get(video().id)}
@@ -114,7 +117,7 @@ export function VideoGrid(props: {
                     <VideoCard
                       video={video()}
                       width={cardWidth()}
-                      onOpen={props.onOpen}
+                      onOpen={open}
                       onRemove={props.onRemove}
                       removeLabel={props.removeLabel}
                       reason={props.reasons?.get(video().id)}
@@ -201,14 +204,15 @@ export function VideoShelf(props: {
   title: string;
   subtitle?: string;
   videos: VideoSummary[];
-  onOpen: (video: VideoSummary) => void;
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
   action?: JSX.Element;
 }) {
+  const open = (video: VideoSummary) => props.onOpen(video, props.videos);
   return (
-    <If when={!tv()} else={<TvShelf {...props} />}>
-      <DesktopShelf {...props} />
+    <If when={!tv()} else={<TvShelf {...props} onOpen={open} />}>
+      <DesktopShelf {...props} onOpen={open} />
     </If>
   );
 }

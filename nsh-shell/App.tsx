@@ -30,7 +30,7 @@ import {forcedDark, startAppearance} from './src/app/appearance';
 import {useTray} from './src/app/tray';
 import {startAppIcon} from './src/app/app-icon';
 import {usePageMotion} from './src/app/page-motion';
-import {remember, startHistory} from './src/app/history';
+import {startHistory} from './src/app/history';
 import {
   aiFilter,
   audioDescription,
@@ -102,21 +102,18 @@ import {
   NewPlaylistHost,
   PlaylistsPage,
   PlaylistView,
-  SaveItems,
   YouTubePlaylistView,
 } from './src/features/playlists';
 import {DownloadsPage} from './src/features/downloads';
 import {CastDialogHost} from './src/features/cast';
-import {
-  DownloadDialogHost,
-  DownloadItems,
-} from './src/features/download-dialog';
+import {DownloadDialogHost} from './src/features/download-dialog';
+import {SaveToYouTubeDialogs} from './src/features/youtube-actions';
 import {ExplorePage} from './src/features/explore';
-import {BlockItem} from './src/features/filters';
+import {openVideo} from './src/app/queue';
+import {VideoMenuItems} from './src/features/video-menu';
 import {
   Dark,
   glassThinning,
-  MenuSeparator,
   SkinDecorations,
   Surface,
   videoMenu,
@@ -197,24 +194,10 @@ function App() {
   if (!bench) void startAppIcon();
   void startExploreZones();
   if (!bench) startSupportReminder();
-  videoMenu.set((video: VideoSummary) => (
-    <>
-      <SaveItems video={video} />
-      <MenuSeparator />
-      <DownloadItems video={video} />
-      <MenuSeparator />
-      <BlockItem video={video} />
-    </>
+  videoMenu.set((video: VideoSummary, open?: () => void) => (
+    <VideoMenuItems video={video} open={open} />
   ));
-
-  const open = (video: VideoSummary) => {
-    if (video.kind === 'playlist') {
-      navigate({name: 'youtubePlaylist', playlist: video});
-      return;
-    }
-    remember(video);
-    navigate({name: 'watch', video});
-  };
+  const open = openVideo;
 
   keymap.bind({
     escape: () => {
@@ -535,6 +518,7 @@ function App() {
       <SkinDecorations above />
       <ResizeEdges />
       <DownloadDialogHost />
+      <SaveToYouTubeDialogs />
       <CastDialogHost />
       <NewPlaylistHost />
       <LearningDialogHost />

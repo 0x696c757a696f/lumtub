@@ -44,6 +44,7 @@ mod chat;
 mod church;
 mod comments;
 mod components;
+mod cooldowns;
 mod danmaku;
 mod danmaku_pictures;
 mod details;
@@ -152,6 +153,7 @@ mod smtc;
 mod speech;
 mod speech_service;
 mod stats;
+mod storyboard;
 mod stream;
 mod sub_style;
 #[cfg(any(
@@ -263,6 +265,7 @@ pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
 pub use crate::skins::{SkinName, SkinPicture, SkinProblem, Skins, SurfaceEdges};
 pub use crate::speech::Speech;
+pub use crate::storyboard::{Sheet, Storyboard, Storyboards, Tile};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitle_list::SubtitleList;
@@ -322,6 +325,7 @@ fn native(registry: &mut Registry) {
         .module::<Extras>()
         .module::<Wander>()
         .module::<Subtitles>()
+        .module::<Storyboards>()
         .module::<SubtitleStyle>()
         .module::<PlayerTuning>()
         .module::<AudioOutput>()

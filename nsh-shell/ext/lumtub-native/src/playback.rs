@@ -19,28 +19,27 @@ pub(crate) const FILTERS: [&str; 3] = [
 ];
 
 /// mpv's `--hwdec` decoders offered on this system (`hwdecChoicesFor`),
-/// software decoding first and the default second.
+/// software decoding first and the default second. A zero-copy decoder is
+/// listed only where mpv can hand its frames to the renderer in use
+/// (mpv's `ra_hwdec_drivers`): on Windows that is OpenGL through ANGLE,
+/// which only D3D11VA and DXVA2 frames reach (D3D12, AMF, Quick Sync have
+/// no interop, CUDA and Vulkan need desktop OpenGL or a Vulkan renderer),
+/// and the libmpv has no CUDA `cuvid` decoders anywhere; mpv would skip
+/// the decoder and decode in software.
 #[cfg(windows)]
 pub(crate) const DECODERS: &[&str] = &[
     "no",
     "auto-safe",
     "auto",
     "auto-copy",
-    "d3d12va",
     "d3d12va-copy",
     "d3d11va",
     "d3d11va-copy",
     "dxva2",
     "dxva2-copy",
-    "nvdec",
     "nvdec-copy",
-    "vulkan",
     "vulkan-copy",
-    "cuda",
-    "cuda-copy",
-    "amf",
     "amf-copy",
-    "qsv",
     "qsv-copy",
 ];
 #[cfg(target_os = "macos")]
@@ -66,11 +65,45 @@ pub(crate) const DECODERS: &[&str] = &[
     "vaapi-copy",
     "nvdec",
     "nvdec-copy",
-    "vulkan",
     "vulkan-copy",
-    "cuda",
-    "cuda-copy",
 ];
+
+/// The decoders only one maker's graphics have.
+fn maker_only(decoder: &str) -> Option<&'static str> {
+    match decoder {
+        "nvdec" | "nvdec-copy" => Some("nvidia"),
+        "amf-copy" => Some("amd"),
+        "qsv-copy" => Some("intel"),
+        _ => None,
+    }
+}
+
+/// Who made the graphics [adapter]: from its PCI vendor id on Windows
+/// ("Name (10de:2484) driver"), from its name elsewhere; none when unknown.
+fn maker_of(adapter: &str) -> Option<&'static str> {
+    let text = adapter.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| text.contains(w));
+    if has(&["(10de:", "nvidia", "nvdec"]) {
+        Some("nvidia")
+    } else if has(&["(1002:", "(1022:", "amd", "radeon"]) {
+        Some("amd")
+    } else if has(&["(8086:", "intel"]) {
+        Some("intel")
+    } else {
+        None
+    }
+}
+
+/// The [DECODERS] this graphics [adapter] can use: every one when its
+/// maker is not known, else without the other makers' own.
+pub(crate) fn offered(adapter: &str) -> Vec<&'static str> {
+    let maker = maker_of(adapter);
+    DECODERS
+        .iter()
+        .copied()
+        .filter(|d| maker.is_none() || maker_only(d).is_none_or(|only| Some(only) == maker))
+        .collect()
+}
 
 /// mpv's `--video-sync` modes (`VideoSync`), the default first.
 pub(crate) const SYNCS: [&str; 9] = [
@@ -268,6 +301,13 @@ impl Playback {
         true
     }
 
+    /// The decoders to offer for this system's graphics card (every one
+    /// until the card is known), as `hwdecChoicesFor` with an adapter.
+    pub fn decoders() -> Vec<String> {
+        let adapter = crate::formats::adapter().unwrap_or_default();
+        offered(&adapter).into_iter().map(str::to_owned).collect()
+    }
+
     /// The options a player starts with now, each once with the value that
     /// wins.
     pub fn options() -> Vec<MpvOption> {
@@ -343,6 +383,40 @@ impl Playback {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_decoder_of_another_makers_graphics_is_not_offered() {
+        let all = DECODERS.len();
+        assert_eq!(offered("").len(), all);
+        assert_eq!(offered("Some GPU").len(), all);
+        let intel = offered("Intel(R) UHD (8086:9a49) 31.0");
+        assert!(!intel.contains(&"nvdec-copy") && !intel.contains(&"amf-copy"));
+        assert!(intel.contains(&"auto-safe"));
+        let nvidia = offered("NVIDIA GeForce RTX (10de:2484)");
+        assert!(!nvidia.contains(&"qsv-copy") && !nvidia.contains(&"amf-copy"));
+        assert!(
+            offered("AMD Radeon (1002:73bf)")
+                .iter()
+                .all(|d| !d.starts_with("qsv"))
+        );
+    }
+
+    #[test]
+    fn no_decoder_mpv_would_skip_is_offered() {
+        for retired in ["cuda", "cuda-copy", "amf", "qsv", "d3d12va"] {
+            assert!(!DECODERS.contains(&retired), "{retired}");
+        }
+        assert!(
+            !cfg!(any(
+                windows,
+                not(any(
+                    target_os = "macos",
+                    target_os = "android",
+                    target_os = "ios"
+                ))
+            )) || !DECODERS.contains(&"vulkan")
+        );
+    }
+
     use super::*;
 
     #[test]

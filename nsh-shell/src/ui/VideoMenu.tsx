@@ -3,11 +3,12 @@ import {ContextMenu} from 'nsh/base';
 import {touchFirst} from '../app/form';
 import type {VideoSummary} from 'lumtub-native';
 
-/** The items of a video's context menu, which the app gives (Favorites,
- * Watch later, its playlists); none, and videos have no menu. */
-export const videoMenu = signal<((video: VideoSummary) => JSX.Element) | null>(
-  null,
-);
+/** The items of a video's context menu, which the app gives (Play, the
+ * queue, its playlists); [open] plays the video as a press on its card
+ * does. None, and videos have no menu. */
+export const videoMenu = signal<
+  ((video: VideoSummary, open?: () => void) => JSX.Element) | null
+>(null);
 
 /** The menu's popup, as the app's other menus. */
 export const MENU_POPUP =
@@ -34,6 +35,8 @@ export function WithVideoMenu(props: {
   video: VideoSummary;
   width?: number;
   disabled?: boolean;
+  /** What a press on the video does, for the menu's Play. */
+  onOpen?: () => void;
   /** Open, as the app asks (a TV card's held OK), with what changes it. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -54,7 +57,7 @@ export function WithVideoMenu(props: {
               }
             : {})}
         >
-          {menu()(props.video)}
+          {menu()(props.video, props.onOpen)}
         </ContextMenu>
       )}
     </If>

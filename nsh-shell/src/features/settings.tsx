@@ -2322,7 +2322,9 @@ const normalizationNames = (): string[] => [
 /** The play orders' names (`PlayOrder`). */
 const playOrderNames = (): Record<PlayOrder, string> => ({
   pause: tr('Pause when finished'),
+  listOrder: tr('Play in order'),
   singleCycle: tr('Loop one'),
+  listCycle: tr('Loop list'),
   autoPlayRelated: tr('Autoplay next'),
 });
 /** A shortest length's name (`_durations`). */
@@ -2364,7 +2366,7 @@ const OTHER_FONT = '\u0000other';
 
 /** The first subtitle's style (lib/ui/pages/settings_subpages.dart
  * `openSubtitleSettings`): it applies to a playing video at once. */
-function subtitleStyleEntries(): Entry[] {
+export function subtitleStyleEntries(): Entry[] {
   const look = subtitleLook;
   const known = () => SUBTITLE_FONTS.some(f => f.id === look().font);
   const fontName = (id: string) => {
@@ -2577,6 +2579,31 @@ function subtitleStyleEntries(): Entry[] {
           <Button
             label={tr('Restore default style')}
             onPress={() => useSubtitleLook({...DEFAULT_SUBTITLE_LOOK})}
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      title: tr('Size'),
+      words: tr('Second subtitle style'),
+      row: () => (
+        <SettingRow
+          icon="textAa"
+          title={`${tr('Second subtitle style')} · ${tr('Size')}`}
+          subtitle={tr(
+            "While mpv draws subtitles, the second subtitle takes the first one's font and color; its size can be set.",
+          )}
+        >
+          <Picker
+            label={`${tr('Second subtitle style')} · ${tr('Size')}`}
+            searchLabel={tr('Search')}
+            icon="textAa"
+            items={steps(0.5, 3, 0.1).map(v => ({
+              value: v.toFixed(1),
+              title: `${v.toFixed(1)}×`,
+            }))}
+            value={secondScale().toFixed(1)}
+            onChange={v => useSecondScale(Number(v))}
           />
         </SettingRow>
       ),
@@ -4728,32 +4755,38 @@ function entries(id: string): Entry[] {
           title: tr('Hardware decoding mode'),
           words:
             'hwdec D3D11VA D3D12VA DXVA2 NVDEC Vulkan AMF QSV VA-API VideoToolbox',
-          row: () => (
-            <SettingRow
-              icon="circuitry"
-              title={tr('Hardware decoding mode')}
-              subtitle={
-                hwdec() === 'no'
-                  ? tr('Hardware decoding off')
-                  : tr(
-                      "Current: {0} (this is mpv's --hwdec, tried in order)",
-                      hwdec(),
-                    )
-              }
-            >
-              <Picker
-                label={tr('Hardware decoding mode')}
-                searchLabel={tr('Search')}
+          row: () => {
+            // Only this graphics card's decoders; the chosen one stays shown.
+            const offered = [...Playback.decoders(), hwdec()];
+            return (
+              <SettingRow
                 icon="circuitry"
-                items={DECODERS.filter(d => d.id !== 'no').map(d => ({
-                  value: d.id,
-                  title: tr(d.name),
-                }))}
-                value={hwdec() === 'no' ? 'auto-safe' : hwdec()}
-                onChange={v => usePlayback({hwdec: v})}
-              />
-            </SettingRow>
-          ),
+                title={tr('Hardware decoding mode')}
+                subtitle={
+                  hwdec() === 'no'
+                    ? tr('Hardware decoding off')
+                    : tr(
+                        "Current: {0} (this is mpv's --hwdec, tried in order)",
+                        hwdec(),
+                      )
+                }
+              >
+                <Picker
+                  label={tr('Hardware decoding mode')}
+                  searchLabel={tr('Search')}
+                  icon="circuitry"
+                  items={DECODERS.filter(
+                    d => d.id !== 'no' && offered.includes(d.id),
+                  ).map(d => ({
+                    value: d.id,
+                    title: tr(d.name),
+                  }))}
+                  value={hwdec() === 'no' ? 'auto-safe' : hwdec()}
+                  onChange={v => usePlayback({hwdec: v})}
+                />
+              </SettingRow>
+            );
+          },
         },
         {
           title: tr('Decode directly to video memory'),
@@ -4863,31 +4896,6 @@ function entries(id: string): Entry[] {
           row: () => <SecondLanguageRow />,
         },
         ...subtitleStyleEntries(),
-        {
-          title: tr('Size'),
-          words: tr('Second subtitle style'),
-          row: () => (
-            <SettingRow
-              icon="textAa"
-              title={`${tr('Second subtitle style')} · ${tr('Size')}`}
-              subtitle={tr(
-                "While mpv draws subtitles, the second subtitle takes the first one's font and color; its size can be set.",
-              )}
-            >
-              <Picker
-                label={`${tr('Second subtitle style')} · ${tr('Size')}`}
-                searchLabel={tr('Search')}
-                icon="textAa"
-                items={steps(0.5, 3, 0.1).map(v => ({
-                  value: v.toFixed(1),
-                  title: `${v.toFixed(1)}×`,
-                }))}
-                value={secondScale().toFixed(1)}
-                onChange={v => useSecondScale(Number(v))}
-              />
-            </SettingRow>
-          ),
-        },
         {
           title: tr('Subtitles in picture in picture'),
           row: () => (

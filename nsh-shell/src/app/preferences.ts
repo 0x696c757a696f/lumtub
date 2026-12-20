@@ -47,9 +47,14 @@ export const NORMALIZATIONS = [
   'dynaudnorm=g=5:f=250:r=0.9:p=0.5',
   'loudnorm=I=-16:LRA=11:TP=-1.5',
 ] as const;
-/** What happens when a video ends (`PlayOrder`; this build has no queue,
- * so no list orders). */
-export const PLAY_ORDERS = ['pause', 'singleCycle', 'autoPlayRelated'] as const;
+/** What happens when a video ends (`PlayOrder`). */
+export const PLAY_ORDERS = [
+  'pause',
+  'listOrder',
+  'singleCycle',
+  'listCycle',
+  'autoPlayRelated',
+] as const;
 export type PlayOrder = (typeof PLAY_ORDERS)[number];
 
 /** The playback strategies (`PlaybackStrategy`), with what each does. */
@@ -149,21 +154,14 @@ export const DECODERS: {id: string; name: string}[] = (() => {
   if (os === 'windows') {
     return [
       ...common,
-      {id: 'd3d12va', name: 'DirectX 12 (Windows 10 and later, zero-copy)'},
       {id: 'd3d12va-copy', name: 'DirectX 12 (copy-back)'},
       {id: 'd3d11va', name: 'DirectX 11 (Windows 8 and later, zero-copy)'},
       {id: 'd3d11va-copy', name: 'DirectX 11 (copy-back)'},
       {id: 'dxva2', name: 'DXVA2 (Windows 7 and later, zero-copy)'},
       {id: 'dxva2-copy', name: 'DXVA2 (copy-back)'},
-      {id: 'nvdec', name: 'NVDEC (NVIDIA only, zero-copy)'},
       {id: 'nvdec-copy', name: 'NVDEC (NVIDIA only, copy-back)'},
-      {id: 'vulkan', name: 'Vulkan (experimental, zero-copy)'},
       {id: 'vulkan-copy', name: 'Vulkan (experimental, copy-back)'},
-      {id: 'cuda', name: 'CUDA (NVIDIA only, legacy, zero-copy)'},
-      {id: 'cuda-copy', name: 'CUDA (NVIDIA only, legacy, copy-back)'},
-      {id: 'amf', name: 'AMF (AMD only, zero-copy)'},
       {id: 'amf-copy', name: 'AMF (AMD only, copy-back)'},
-      {id: 'qsv', name: 'Quick Sync Video (Intel only, zero-copy)'},
       {id: 'qsv-copy', name: 'Quick Sync Video (Intel only, copy-back)'},
     ];
   }
@@ -180,10 +178,7 @@ export const DECODERS: {id: string; name: string}[] = (() => {
     {id: 'vaapi-copy', name: 'VA-API (copy-back)'},
     {id: 'nvdec', name: 'NVDEC (NVIDIA only, zero-copy)'},
     {id: 'nvdec-copy', name: 'NVDEC (NVIDIA only, copy-back)'},
-    {id: 'vulkan', name: 'Vulkan (experimental, zero-copy)'},
     {id: 'vulkan-copy', name: 'Vulkan (experimental, copy-back)'},
-    {id: 'cuda', name: 'CUDA (NVIDIA only, legacy, zero-copy)'},
-    {id: 'cuda-copy', name: 'CUDA (NVIDIA only, legacy, copy-back)'},
   ];
 })();
 

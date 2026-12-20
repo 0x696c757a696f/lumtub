@@ -137,7 +137,16 @@ function ForYouFeed(props: {
       asked ||
       gatheredAt === 0 ||
       (homeAutoRefresh() && Date.now() - gatheredAt > STALE_MS);
-    feed.set(await YouTube.forYou(ask, untracked(shuffles), again, language()));
+    const gathered = await YouTube.forYou(
+      ask,
+      untracked(shuffles),
+      again,
+      language(),
+    );
+    // A pick that finds nothing leaves the videos shown before on the page.
+    if (gathered.videos.length > 0 || feed().videos.length === 0) {
+      feed.set(gathered);
+    }
     if (again) gatheredAt = Date.now();
     gatheredRound = untracked(round);
     void Storage.setItem(KEPT_FEED, JSON.stringify(feed()));
@@ -195,7 +204,17 @@ function ForYouFeed(props: {
           footer={footer}
         />
       )}
-      empty={<Notice icon="house" title={tr('Nothing found')} />}
+      empty={
+        <Notice
+          icon="playCircle"
+          title={tr('No new videos yet')}
+          action={{
+            label: tr('Pick again'),
+            icon: 'arrowsClockwise',
+            onPress: () => round.set(round() + 1),
+          }}
+        />
+      }
       header={heading}
     />
   );

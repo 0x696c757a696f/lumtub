@@ -62,6 +62,29 @@ none while the system or Settings asks for less motion.
 | Lists | Rows arrive | none: rows appear at once, as the Flutter app's | — |
 | Play and pause, other glyphs | Glyph changes | none: swapped in place, as the Flutter app's | — |
 
+## Legacy look and accent: nsh-m3
+
+[nsh-m3](https://github.com/H2Sxxa/nsh-m3) (MIT, crate 0.1.0, an nshm in
+`nsh.json` and pinned with its checksum in `nsh.lock`; one copy of
+`nsh-core` and `nsh-base`, the checkout's, as the generated workspace
+patches them) makes the Material 3 scheme (`M3.theme`, `src/app/m3.ts`) in
+two cases: the Legacy look (skin id `''`, the Skins page's first card, as
+the Flutter app's no-skin look with `ColorScheme.fromSeed`) and while an
+accent is chosen, over any skin. The scheme's `m3-*` roles go to the Rust
+side (`Accent.choose`, `accent.rs`), which lays them over the skin's page,
+text, accent, card, selected, muted and border colours and puts them in
+the theme as they are, so nsh-m3's controls read them. In the Legacy look
+only, the `ui` wrappers draw nsh-m3's controls (`m3Look`): `OnOff`,
+`Tick`, `ValueSlider`, `ProgressBar` and the `primary`, `secondary` and
+`ghost` `Button`s; everything else, and every other look, keeps its own.
+Pages never know which.
+
+nsh-m3 0.1.0 has five palette styles (tonal spot, neutral, vibrant,
+expressive, fidelity). The Flutter app's other four map to the nearest:
+content to fidelity, rainbow and fruit salad to expressive, monochrome to
+neutral with the colour taken out (`m3.ts`). A snack bar's swipe away
+(`Snack`) is the status line's message.
+
 ## Icons
 
 The Flutter app's Phosphor icon fonts (MIT, assets/fonts/phosphor), the

@@ -16,6 +16,7 @@ import {
   accentLabel,
   accentSeed,
   darkChoice,
+  LEGACY_SKIN,
   PRESETS,
   presetApplied,
   reloadSkins,
@@ -295,7 +296,18 @@ function SkinCard(props: {skin: SkinName}) {
   );
 }
 
-function Grid(props: {skins: SkinName[]}) {
+/** The Legacy look's card (`SkinCard` with no skin): Lumtub's earlier
+ * look, in nsh-m3's Material 3 colours. */
+const legacyCard = (): SkinName => ({
+  id: LEGACY_SKIN,
+  name: tr('Legacy'),
+  description: tr("Lumtub's earlier look"),
+  sides: 'both',
+  scheme: false,
+  own: false,
+});
+
+function Grid(props: {skins: SkinName[]; legacy?: boolean}) {
   return (
     <View
       style={{
@@ -305,7 +317,10 @@ function Grid(props: {skins: SkinName[]}) {
         paddingHorizontal: space.md,
       }}
     >
-      <Each of={props.skins} key={s => s.id}>
+      <Each
+        of={props.legacy ? [legacyCard(), ...props.skins] : props.skins}
+        key={s => s.id}
+      >
         {s => <SkinCard skin={s()} />}
       </Each>
     </View>
@@ -421,7 +436,7 @@ export function SkinsPage() {
         <Header text={tr('Window transparency')} />
         <GlassRows />
         <Header text={tr('Color schemes')} />
-        <Grid skins={skins().filter(s => s.scheme)} />
+        <Grid legacy skins={skins().filter(s => s.scheme)} />
         <View
           style={{
             flexDirection: 'row',

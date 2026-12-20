@@ -6,7 +6,8 @@
   "dependencies": {
     "lumtub-native": {
       "path": "ext/lumtub-native"
-    }
+    },
+    "nsh-m3": "^0.1.0"
   },
   "icon": {
     "android": "../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",

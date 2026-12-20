@@ -2,7 +2,9 @@
 // row whose whole width ticks it when it has children.
 import type {JSX} from 'nsh';
 import {Checkbox} from 'nsh/base';
+import {Checkbox as M3Checkbox} from 'nsh-m3';
 import {Icon} from './Icon';
+import {m3Look} from './m3';
 import {space} from './tokens';
 
 export function Tick(props: {
@@ -13,28 +15,42 @@ export function Tick(props: {
   children?: JSX.Element;
 }) {
   return (
-    <Checkbox
-      checked={props.checked}
-      disabled={props.disabled}
-      accessibilityLabel={props.label}
-      onChange={e => props.onChange(e.checked)}
-      class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
-        paddingVertical: space.xs,
-        paddingHorizontal: space.sm,
-        flexShrink: 1,
-      }}
-      indicatorClass="w-4.5 h-4.5 rounded-sm border-2 border-muted-foreground checked:bg-primary checked:border-primary items-center justify-center"
-      indicator={
-        <If when={props.checked}>
-          <Icon name="check" size={14} tone="primary-foreground" />
-        </If>
+    <If
+      when={m3Look()}
+      else={
+        <Checkbox
+          checked={props.checked}
+          disabled={props.disabled}
+          accessibilityLabel={props.label}
+          onChange={e => props.onChange(e.checked)}
+          class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.md,
+            paddingVertical: space.xs,
+            paddingHorizontal: space.sm,
+            flexShrink: 1,
+          }}
+          indicatorClass="w-4.5 h-4.5 rounded-sm border-2 border-muted-foreground checked:bg-primary checked:border-primary items-center justify-center"
+          indicator={
+            <If when={props.checked}>
+              <Icon name="check" size={14} tone="primary-foreground" />
+            </If>
+          }
+        >
+          {props.children}
+        </Checkbox>
       }
     >
-      {props.children}
-    </Checkbox>
+      <M3Checkbox
+        checked={props.checked}
+        disabled={props.disabled}
+        accessibilityLabel={props.label}
+        onChange={e => props.onChange(e.checked)}
+      >
+        {props.children}
+      </M3Checkbox>
+    </If>
   );
 }

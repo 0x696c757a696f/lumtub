@@ -6,6 +6,14 @@
       "version": "0.1.0",
       "path": "ext/lumtub-native",
       "module": "lumtub-native"
+    },
+    {
+      "name": "nsh-m3",
+      "version": "0.1.0",
+      "source": "crates.io",
+      "checksum": "sha256-b9e77d29db441d7a2b45ed36405ef2b707a0bc7218d535e173ace2a0d1cb89ba",
+      "dir": "nsh-m3/0.1.0",
+      "module": "nsh-m3"
     }
   ]
 }

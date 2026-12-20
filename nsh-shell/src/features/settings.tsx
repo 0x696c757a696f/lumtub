@@ -56,6 +56,7 @@ import {
   type EyeCare,
   font,
   fontChoices,
+  LEGACY_SKIN,
   skin,
   sunLabel,
   useFont,
@@ -5203,7 +5204,12 @@ function entries(id: string): Entry[] {
             <SettingRow
               icon="paintBrush"
               title={tr('Skins')}
-              subtitle={tr('Current: {0}', Skins.name(skin(), language()))}
+              subtitle={tr(
+                'Current: {0}',
+                skin() === LEGACY_SKIN
+                  ? tr('Legacy')
+                  : Skins.name(skin(), language()),
+              )}
               onPress={() => navigate({name: 'skins'})}
             >
               <View

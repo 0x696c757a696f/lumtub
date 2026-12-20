@@ -920,6 +920,11 @@ pub(crate) fn theme(
             colors.insert("page".into(), json!("#000000"));
         }
         tokens(&side, mode == "dark")
+            .map(|mut t| {
+                // nsh-m3's controls read the Material roles from the theme.
+                t.extend(crate::accent::roles(mode == "dark").unwrap_or_default());
+                t
+            })
             .map(|t| warmed(t, warmth))
             .map(|mut t| {
                 fixed_roles(&mut t, mode == "dark");

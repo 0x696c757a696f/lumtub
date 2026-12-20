@@ -22,3 +22,10 @@ export function say(message: string, action?: SaidAction): void {
   if (clear) clearTimeout(clear);
   clear = setTimeout(() => (said.set(''), saidAction.set(null)), SHOWN_FOR);
 }
+
+/** Takes the message away before its time (a swipe on it). */
+export function dismissSaid(): void {
+  if (clear) clearTimeout(clear);
+  said.set('');
+  saidAction.set(null);
+}

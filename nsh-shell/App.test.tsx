@@ -2,6 +2,7 @@
 // desktop window. No network: search and playback need YouTube and are
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
 import {expect, open, test, type App} from 'nsh/test';
+import {M3} from 'nsh-m3';
 import type {AccessibilityNode} from 'nsh/test';
 import {
   Church,
@@ -11,6 +12,7 @@ import {
   LevelTest,
   Reminder,
   Reviews,
+  Skins,
   WordCards,
 } from 'lumtub-native';
 
@@ -1059,6 +1061,61 @@ test('a custom accent colour is chosen from the palette and recolours the window
   expect(app.shows('text:Follow Windows accent color')).toBe(true);
   await app.keyboard.press('escape');
   expect(before).toBeDefined();
+});
+
+/** Skin [id]'s theme as the app has it now: the colours it applies, and
+ * nsh-m3's `m3-*` roles in them, for each appearance. */
+function themeOf(id: string): Record<'light' | 'dark', Record<string, string>> {
+  const made = JSON.parse(Skins.theme(id, 'auto', 'en', false)) as {
+    cssVars: Record<'light' | 'dark', Record<string, string>>;
+  };
+  return made.cssVars;
+}
+
+/** What nsh-m3 makes of [seed] in [style]: its roles, `#rrggbb`. */
+function m3Of(seed: string, style: 'tonalSpot' | 'vibrant') {
+  const {cssVars} = M3.theme({seed, scheme: style});
+  return cssVars;
+}
+
+test("the Legacy look and a chosen accent take nsh-m3's Material 3 scheme", async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('label:Skins');
+  await app.waitFor('text:Built-in skins');
+  // The skin's own colours first.
+  expect(themeOf('mint').light.primary).not.toContain(
+    m3Of('#e53935', 'tonalSpot').light['m3-primary']!.slice(1, 7),
+  );
+  // Legacy, with no skin: the default seed, the Flutter app's red, in
+  // Tonal Spot; its theme carries nsh-m3's roles whole.
+  await app.press('label:Legacy');
+  expect(app.accessibility('label:Legacy')?.selected).toBe(true);
+  await app.waitUntil(() => app.storage().skin === '');
+  const red = m3Of('#e53935', 'tonalSpot');
+  for (const side of ['light', 'dark'] as const) {
+    const theme = themeOf('')[side];
+    expect(theme['m3-primary']).toBe(red[side]['m3-primary']!.slice(0, 7));
+    expect(theme.primary).toContain(red[side]['m3-primary']!.slice(1, 7));
+    expect(theme.background).toContain(red[side]['m3-surface']!.slice(1, 7));
+  }
+  // Its buttons and sliders are nsh-m3's; the dialog still closes.
+  await app.press('label:Custom color');
+  await app.waitFor('text:Palette style');
+  expect(app.shows('text:Follow Windows accent color')).toBe(true);
+  expect(app.shows('role:switch[Preview]')).toBe(true);
+  await app.press('label:OK');
+  expect(app.shows('text:Palette style')).toBe(false);
+  // An accent over a skin: nsh-m3's whole scheme replaces the skin's colours.
+  await app.press('label:Mint');
+  await app.press('label:Sunset');
+  const sunset = m3Of('#f4511e', 'vibrant');
+  for (const side of ['light', 'dark'] as const) {
+    const theme = themeOf('mint')[side];
+    expect(theme['m3-primary']).toBe(sunset[side]['m3-primary']!.slice(0, 7));
+    expect(theme.primary).toContain(sunset[side]['m3-primary']!.slice(1, 7));
+    expect(theme.background).toContain(sunset[side]['m3-surface']!.slice(1, 7));
+  }
 });
 
 test('search filters narrow and order the results', async () => {

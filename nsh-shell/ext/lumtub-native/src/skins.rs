@@ -334,8 +334,28 @@ fn entry(id: &str, json: &Value, language: &str, own: bool) -> SkinName {
     }
 }
 
+/// The legacy look, the empty skin id (`legacyBars`): plain pages, a title
+/// bar and a menu bar, in the colours of the Material 3 scheme (`accent.rs`),
+/// which stand in for the placeholders here.
+const LEGACY: &str = r##"{
+  "lumtubSkin": 1,
+  "id": "legacy",
+  "name": "Legacy",
+  "brightness": "auto",
+  "legacy": true,
+  "colors": {"page": "#fef7ff", "text": "#1d1b20", "accent": "#6750a4"},
+  "overrides": {"dark": {"colors": {"page": "#141218", "text": "#e6e0e9", "accent": "#d0bcff"}}},
+  "window": {
+    "titleBar": {"height": 32, "surface": {"fill": ["#f3edf7"]}},
+    "menuBar": {"height": 32}
+  }
+}"##;
+
 /// Skin `id`'s file: a user's skin wins over a built-in one of the same id.
 fn source(id: &str) -> Option<Cow<'static, str>> {
+    if id.is_empty() {
+        return Some(Cow::Borrowed(LEGACY));
+    }
     if let Some(own) = with_user(|u| {
         u.skins
             .iter()
@@ -657,5 +677,17 @@ mod tests {
             |id: &str| Skins::theme(id.to_owned(), "auto".to_owned(), "en".to_owned(), false);
         assert!(theme("no-such-skin").is_err());
         assert!(theme(DEFAULT_SKIN).is_ok());
+    }
+
+    #[test]
+    fn the_empty_id_is_the_legacy_look() {
+        let theme: Value = serde_json::from_str(
+            &Skins::theme(String::new(), "auto".into(), "en".into(), false).unwrap(),
+        )
+        .unwrap();
+        for side in ["light", "dark"] {
+            assert!(theme["cssVars"][side]["titlebar-height"].as_f64() > Some(0.0));
+            assert!(theme["cssVars"][side]["primary"].is_string());
+        }
     }
 }

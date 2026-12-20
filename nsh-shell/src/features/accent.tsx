@@ -1,5 +1,4 @@
 import {colorScheme, signal, Text, View, Scroll} from 'nsh';
-import {Accent} from 'lumtub-native';
 import {
   ACCENT_STYLES,
   ACCENTS,
@@ -8,6 +7,7 @@ import {
   useAccent,
 } from '../app/appearance';
 import {tr} from '../app/l10n';
+import {m3Primary} from '../app/m3';
 import {
   Button,
   Meter,
@@ -25,8 +25,7 @@ import {SettingRow} from './settings';
 
 /** The accent of seed [rgb] under palette style [variant], on the page shown. */
 export function shown(rgb: number, variant = accent().variant): number {
-  const primary = Accent.primary(rgb, variant, colorScheme() === 'dark');
-  return primary < 0 ? rgb : primary;
+  return m3Primary(rgb, variant, colorScheme() === 'dark');
 }
 
 /** Picks a colour by its red, green and blue (`SlideColorPicker`);

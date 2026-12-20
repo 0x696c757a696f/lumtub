@@ -1,7 +1,13 @@
 import {type JSX, signal, Text, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
+import {
+  Button as M3Button,
+  IconButton as M3IconButton,
+  type ButtonVariant as M3Variant,
+} from 'nsh-m3';
 import {Icon, type IconTone} from './Icon';
 import {Spinner} from './Spinner';
+import {m3Look} from './m3';
 import {skinSurface} from './Surface';
 import type {IconName} from './icons';
 import {control, moving, slopFor, space, type} from './tokens';
@@ -84,9 +90,81 @@ const SKIN_INK: Record<string, {text: string; icon: IconTone}> = {
   },
 };
 
-/** The app's button: the platform's button (focus, keys, screen readers)
- * drawn in the skin's colours. */
+/** An nsh-m3 button's variant and the colour its icon is drawn in. */
+interface M3Kind {
+  variant: M3Variant;
+  tone: IconTone;
+}
+
+/** The Legacy look's button for each variant of the app's (nsh-m3's), and
+ * the colour its icon is drawn in; the kinds over a video or the learning
+ * pack's glass stay the app's own. */
+const M3_KINDS: Partial<Record<ButtonVariant, M3Kind>> = {
+  primary: {variant: 'filled', tone: 'primary-foreground'},
+  secondary: {variant: 'outlined', tone: 'primary'},
+  ghost: {variant: 'text', tone: 'muted-foreground'},
+};
+
+/** The app's button: nsh-m3's in the Legacy look, else the platform's
+ * button (focus, keys, screen readers) drawn in the skin's colours. */
 export function Button(props: ButtonProps) {
+  const kind = () =>
+    m3Look() && !tv() && !props.part && !props.width
+      ? M3_KINDS[props.variant ?? 'secondary']
+      : undefined;
+  return (
+    <If when={kind()} else={<SkinButton {...props} />}>
+      {k => <M3Content {...props} kind={k()} />}
+    </If>
+  );
+}
+
+/** [props] as an nsh-m3 button of [kind]. */
+function M3Content(props: ButtonProps & {kind: M3Kind}) {
+  const icon = () => (
+    <If when={props.icon}>
+      {name => (
+        <Icon
+          name={name() as IconName}
+          size={props.iconSize ?? 18}
+          fill={props.fill}
+          tone={props.kind.tone}
+        />
+      )}
+    </If>
+  );
+  return (
+    <If
+      when={props.iconOnly}
+      else={
+        <M3Button
+          label={props.label}
+          accessibilityLabel={props.accessibilityLabel ?? props.label}
+          variant={props.kind.variant}
+          size={props.size === 'sm' ? 'extraSmall' : 'small'}
+          disabled={props.disabled}
+          loading={props.busy}
+          leadingIcon={props.icon ? icon() : undefined}
+          onPress={props.onPress}
+        />
+      }
+    >
+      <M3IconButton
+        accessibilityLabel={props.accessibilityLabel ?? props.label}
+        variant={props.kind.variant}
+        size={props.size === 'sm' ? 'extraSmall' : 'small'}
+        selected={props.active}
+        disabled={props.disabled}
+        loading={props.busy}
+        onPress={props.onPress}
+      >
+        {icon()}
+      </M3IconButton>
+    </If>
+  );
+}
+
+function SkinButton(props: ButtonProps) {
   const variant = () => props.variant ?? 'secondary';
   const hovered = signal(false);
   /** The skin's button surface (`controls.button`, `primaryButton`) over

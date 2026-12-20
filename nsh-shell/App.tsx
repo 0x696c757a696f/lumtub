@@ -89,7 +89,7 @@ import {startChannelPlayback} from './src/app/channel-playback';
 import {startChannelSorts} from './src/app/channel-sorts';
 import {startExploreFilters} from './src/app/explore-filters';
 import {startExploreZones} from './src/app/explore-zones';
-import {said, saidAction} from './src/app/say';
+import {dismissSaid, said, saidAction} from './src/app/say';
 import {
   darkWatchPage,
   navigationStyle,
@@ -510,7 +510,11 @@ function App() {
         </If>
         <If when={!filling() && showStatusBar() && !touchFirst}>
           <View>
-            <StatusBar text={said() || tr('Ready')} action={saidAction()} />
+            <StatusBar
+              text={said() || tr('Ready')}
+              action={saidAction()}
+              onDismiss={said() ? dismissSaid : undefined}
+            />
             <If when={is('watch')}>
               <Dark />
             </If>

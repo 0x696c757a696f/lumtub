@@ -10,7 +10,8 @@ import {
 } from 'nsh';
 import {Accent, Skins, Sun, type SunToday, WarmLight} from 'lumtub-native';
 import {language, tr} from './l10n';
-import {forgetSkinDrawings, skinRevision} from '../ui';
+import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
+import {m3Scheme} from './m3';
 import {pureBlack, useLookSwitch} from './looks';
 
 /** The skin the app starts in; its theme is also the build's (`nsh.json`). */
@@ -24,6 +25,10 @@ const ACCENT_KEY = 'accent';
 const WARM_CHECK_EVERY = 60_000;
 /** How often the user's skins folder is looked at for saved changes. */
 const SKIN_CHECK_EVERY = 2_000;
+
+/** The Legacy look's id: no skin (`AppearanceSettings.skin` of ''), the
+ * Material 3 look Lumtub had before skins. */
+export const LEGACY_SKIN = '';
 
 export const skin = signal(START_SKIN);
 /** The font chosen in Settings, as the Flutter app stores it. */
@@ -262,8 +267,9 @@ export const PRESETS = [
 ] as const;
 
 /** The accent chosen (`accentIndex`, `customAccent`, `schemeVariant`,
- * `systemAccent`): while [on], it replaces the skin's own accent; choosing
- * a skin turns it off. [index] is into [ACCENTS], or -1 for [custom]. */
+ * `systemAccent`): while [on], nsh-m3's colour scheme of it replaces the
+ * skin's own colours; choosing a skin turns it off. The Legacy look always
+ * has it. [index] is into [ACCENTS], or -1 for [custom]. */
 export interface AccentChoice {
   on: boolean;
   index: number;
@@ -388,7 +394,7 @@ export async function startAppearance(): Promise<void> {
       Storage.getItem(DARK_KEY).catch(() => null),
       Storage.getItem(ACCENT_KEY).catch(() => null),
     ]);
-  if (keptSkin) skin.set(keptSkin);
+  if (keptSkin != null) skin.set(keptSkin);
   if (keptFont) font.set(keptFont);
   const warm = readWarm(keptWarm);
   if (warm) warmChoice.set(warm);
@@ -420,12 +426,17 @@ export async function startAppearance(): Promise<void> {
     warmNow();
     skinRevision();
     const id = skin();
-    const seed = accent().on ? accentSeed() : -1;
-    Accent.choose(seed, accent().variant);
-    // The skin's drawings are made again in a new accent, once.
-    const now = `${seed} ${accent().variant}`;
-    if (now !== accented) {
-      accented = now;
+    // The colours are nsh-m3's Material 3 scheme in the Legacy look and
+    // while an accent is chosen; the Legacy look's controls are nsh-m3's.
+    const scheme =
+      accent().on || id === LEGACY_SKIN
+        ? JSON.stringify(m3Scheme(accentSeed(), accent().variant, pureBlack()))
+        : '';
+    m3Look.set(id === LEGACY_SKIN);
+    Accent.choose(scheme);
+    // The skin's drawings are made again in a new scheme, once.
+    if (scheme !== accented) {
+      accented = scheme;
       untracked(forgetSkinDrawings);
     }
     try {
@@ -437,7 +448,8 @@ export async function startAppearance(): Promise<void> {
 }
 
 export function useSkin(id: string): void {
-  if (accent().on) useAccent({on: false});
+  // The Legacy look is made by the accent: it keeps it.
+  if (accent().on && id !== LEGACY_SKIN) useAccent({on: false});
   skin.set(id);
   void Storage.setItem(SKIN_KEY, id);
 }

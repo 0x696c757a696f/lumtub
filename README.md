@@ -4,11 +4,27 @@
 
 # Lumtub
 
-**Watch YouTube your way.**<br>
-Tired of ads, a feed you can't explain and sluggish browser playback?<br>
-Lumtub is a free native app: no ads, mpv playback, recommendations that say why, two subtitles at once and live chat as danmaku. No account needed to watch.
+**A free YouTube app for your computer, and a Learning Pack to learn languages from the videos you watch.**<br>
+No ads, mpv playback, no account needed. Click a word in the subtitles to look it up, hear it and save it with the line from the video.
 
 **English** · [简体中文](README.zh-Hans.md)
+
+<a href="https://lumtub.app/#download"><img src="https://img.shields.io/badge/Download%20Lumtub-free-0078D4?style=for-the-badge" alt="Download Lumtub, free" height="36"></a>
+<a href="#-learn-languages-from-real-videos"><img src="https://img.shields.io/badge/Learning%20Pack-%E2%82%AC12%20%C2%B7%2030%20lookups%20free-E53935?style=for-the-badge" alt="Learning Pack, €12, 30 lookups free" height="36"></a>
+
+<sub>Windows, macOS and Linux; Android and iPhone in preview. Free and open source, no telemetry. Which file to pick: <a href="#get-it">Get it</a>.</sub>
+
+<img src="docs/screenshots/learning/lookup-en.gif" alt="Clicking a Japanese word in the subtitles of a Kyoto travel video opens its reading, meaning and pronunciation, then saves it" width="80%">
+
+**Learning Pack:** early bird €12 until 3 January 2027 (then €16), paid once by card or PayPal on [Ko-fi](https://ko-fi.com/0x696c757a696f/link/ACTUAL25), or ¥69 on [爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00) in China · your first 30 lookups have everything on, no account · Windows, macOS, Linux · Japanese, Chinese, English and Korean, six more in beta
+
+</div>
+
+- **Learn from real videos.** Two subtitles at once, click any word for its meaning and reading, save it with the line's audio, review it later or send it to Anki.
+- **A real player, not a web page.** mpv checks which formats your graphics card decodes and plays those, with live chat as danmaku if you like.
+- **Your feed, on your computer.** Recommendations are computed from your own history, every card says why it is there, and nothing is collected.
+
+<div align="center">
 
 [![Release](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/release-en.svg)](https://github.com/0x696c757a696f/lumtub/releases/latest)
 [![Downloads](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/downloads-en.svg)](https://github.com/0x696c757a696f/lumtub/releases)
@@ -18,24 +34,9 @@ Lumtub is a free native app: no ads, mpv playback, recommendations that say why,
 [![GitHub stars](https://img.shields.io/github/stars/0x696c757a696f/lumtub?style=flat&logo=github&color=E3B341)](https://github.com/0x696c757a696f/lumtub/stargazers)
 <a href="#support-lumtub"><img src="docs/sponsor/sponsor-en.svg" alt="Sponsor" height="20"></a>
 
-#### Download
-
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/Download%20for-macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="macOS" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Linux" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" height="36"></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D"><img src="docs/obtainium-badge.png" alt="Get it on Obtainium" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/Download%20for-iPhone%20%26%20iPad-555555?style=for-the-badge&logo=ios&logoColor=white" alt="iPhone & iPad" height="36"></a>
-
-<sub>Free, open source, no telemetry. Which file to pick: <a href="#get-it">Get it</a>. iPhone and iPad are in preview.</sub>
-
-⭐ **Like Lumtub? Star it on GitHub (top right of this page).** It costs nothing and is the main way new people find it.
-
-🆕 **Learning Pack:** click words in the subtitles to learn Japanese, English, Chinese, Korean and more from any video. [See it in action](#-learn-languages-from-real-videos) · early bird ¥69 until 3 January.
-
-https://github.com/user-attachments/assets/97e3ce09-8e66-43fe-9125-bff1b3dcb3fe
-
 [Learn languages](#-learn-languages-from-real-videos) · [Screenshots](#screenshots) · [Features](#features) · [Get it](#get-it) · [Data](#where-the-data-comes-from) · [Privacy](#privacy-what-stays-local-and-what-doesnt) · [FAQ](#faq) · [Support](#support-lumtub)
+
+⭐ Like Lumtub? Star it on GitHub. It costs nothing and is how new people find it.
 
 </div>
 ---
@@ -62,10 +63,10 @@ Lumtub is free and open source, with no ads, no accounts of its own and no telem
 
 <div align="center">
 
-**Early bird ¥69** until 3 January 2027, then ¥89 · pay once, no subscription · up to 5 of your devices<br>
+**Early bird €12** until 3 January 2027, then €16 · pay once, no subscription · up to 5 of your devices<br>
 **Try it first:** your first 30 word lookups have everything switched on, no account needed.
 
-<a href="https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00"><img src="https://img.shields.io/badge/Get%20the%20Learning%20Pack-%C2%A569%20early%20bird-E53935?style=for-the-badge" alt="Get the Learning Pack, ¥69 early bird" height="32"></a>
+<a href="https://ko-fi.com/0x696c757a696f/link/ACTUAL25"><img src="https://img.shields.io/badge/Get%20the%20Learning%20Pack-%E2%82%AC12%20early%20bird-E53935?style=for-the-badge" alt="Get the Learning Pack, €12 early bird, card or PayPal" height="32"></a>
 <a href="https://lumtub.app/learn/"><img src="https://img.shields.io/badge/Install%20guide%20%26%20refunds-555555?style=for-the-badge" alt="Install guide and refunds" height="32"></a>
 
 </div>
@@ -99,7 +100,7 @@ Lumtub is free and open source, with no ads, no accounts of its own and no telem
 
 **Why pay when there are free tools?** asbplayer, Yomitan and Anki together are an excellent free setup, and if it works for you, keep it. The Learning Pack does the same loop inside one app: no browser extensions to set up, dictionaries built in and offline, and the line's audio goes to Anki with the card. You're paying for that convenience, and it funds Lumtub's development.
 
-**Price:** early bird ¥69 until 3 January 2027, then ¥89. Pay once on [爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00) (Alipay or WeChat Pay); card payment is coming later. One license for up to 5 of your devices; the app checks it online about once every 30 days. After the 30 free lookups, without the pack, you can still look up 3 words a day. [Install guide and refunds](https://lumtub.app/learn/).
+**Price:** early bird €12 until 3 January 2027, then €16. Pay once by card or PayPal on [Ko-fi](https://ko-fi.com/0x696c757a696f/link/ACTUAL25), no account needed. In China: ¥69, then ¥89, with Alipay or WeChat Pay on [爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00). One license for up to 5 of your devices; the app checks it online about once every 30 days. After the 30 free lookups, without the pack, you can still look up 3 words a day. [Install guide and refunds](https://lumtub.app/learn/).
 
 **Free for everyone**, in the Subtitles menu under **Language learning**:
 
@@ -193,7 +194,7 @@ These are also found in other YouTube clients, and all are opt-in here:
 - 🆕 **Smooth wheel scrolling** at an even pace, also in low resource mode. When frames run late, effects step back until Lumtub keeps time again.
 - 🆕 **Window transparency**: see the desktop through the window like glass, under any skin, with an optional blur.
 - Block any channel, or just stop it being recommended.
-- **Block lists** for controversial religious groups and state propaganda media, off until you turn them on. They are public files in [lists/](lists/), updated daily with signatures, and anyone can suggest a channel or report a mistake. See [lists/README.md](lists/README.md).
+- **Block lists**, off until you turn them on, that hide the channels on them everywhere in the app. They are public files in [lists/](lists/), updated daily with signatures, and anyone can suggest a channel or report a mistake. See [lists/README.md](lists/README.md).
 - Signed automatic updates for the app, yt-dlp and libmpv, with rollback if a new component breaks.
 
 ## Get it
@@ -221,12 +222,12 @@ These are also found in other YouTube clients, and all are opt-in here:
 | `ios` IPA | iPhone and iPad with iOS 15 or newer (preview, sideloaded) | [⬇ IPA](https://lumtub.app/get/?ios.ipa) |
 | `ios-trollstore` TIPA | The same for [TrollStore](https://github.com/opa334/TrollStore): also asks iOS for VP9 hardware decoding before iOS 26.2 | [⬇ TIPA](https://lumtub.app/get/?ios-trollstore.tipa) |
 
-The links in the table always give the newest version. On the release page, file names follow `Lumtub_<version>_<platform>`, for example `Lumtub_0.2.29-abc1234_windows-x64-v3-setup.exe`.<br>
+The links in the table always give the newest version. On the release page, file names follow `Lumtub_<version>_<platform>`, for example `Lumtub_<version>-abc1234_windows-x64-v3-setup.exe`.<br>
 **Windows:** use the installer, or unzip the portable version and run `lumtub.exe`. No administrator rights needed. Package manager (under review, working once accepted): `winget install Lumtub.Lumtub`.<br>
 Windows may show **Windows protected your PC** the first time, because the installer isn't signed with a paid code-signing certificate yet. Click **More info**, then **Run anyway**. Do this only for a file you downloaded from the official places below.<br>
 **Linux:** make the AppImage executable (`chmod +x Lumtub_*.AppImage`) and run it. It updates itself in place, and AppImageUpdate, AppImageLauncher or Gear Lever can update it too (only the changed parts are downloaded). If it says FUSE is missing, install your distribution's `fuse3` package, or start it with `--appimage-extract-and-run`. Prefer Flatpak? `flatpak install --user Lumtub_*_linux-x64.flatpak`.<br>
 The first start downloads yt-dlp and Deno from GitHub; after that Lumtub keeps itself up to date.<br>
-**Android (preview):** open the APK and allow installing from your browser or file manager when asked. New versions install from inside Lumtub; Android asks you to confirm. With [Obtainium](https://obtainium.imranr.dev) you can also get updates straight from GitHub releases: tap the **Get it on Obtainium** button above on your phone. Live streams and downloads work too, through the yt-dlp built into the app; members-only videos don't play on Android yet.<br>
+**Android (preview):** open the APK and allow installing from your browser or file manager when asked. New versions install from inside Lumtub; Android asks you to confirm. With [Obtainium](https://obtainium.imranr.dev) you can also get updates straight from GitHub releases: open [this Obtainium link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D) on your phone. Live streams and downloads work too, through the yt-dlp built into the app; members-only videos don't play on Android yet.<br>
 **iPhone and iPad (preview, not yet tested on a real device):** Lumtub isn't in the App Store, so install the IPA with [SideStore](https://sidestore.io), [AltStore](https://altstore.io) or Sideloadly using your own Apple ID, or with TrollStore. In SideStore or AltStore, add the source `https://github.com/0x696c757a696f/lumtub/releases/latest/download/altstore-source.json` to get new versions. yt-dlp runs inside the app with the Python it carries.
 
 **macOS:** open the DMG and drag Lumtub into Applications. Lumtub is not notarized by Apple yet, so macOS stops it the first time it opens. Either run this once in Terminal:
@@ -248,7 +249,7 @@ Lumtub is free. It comes only from:
 
 To check a download, compare its SHA-256 with the one GitHub shows next to the file on the [release page](https://github.com/0x696c757a696f/lumtub/releases/latest). On Windows: `Get-FileHash <file>` in PowerShell; on macOS and Linux: `shasum -a 256 <file>`.
 
-The optional [Learning Pack](#-learn-languages-from-real-videos) is sold only through 爱发电, from the links in this README, the website and the app. If anyone else asks you to pay for Lumtub, or sells a renamed copy without its source code, it doesn't come from this project and may have been tampered with. Lumtub's license (AGPL) lets others share and even sell copies, but only if they give you the complete source code under the same license and keep the copyright notices. A paid closed-source copy breaks the license. Please [report it in an issue](https://github.com/0x696c757a696f/lumtub/issues/new) with a link, so it can be taken down.
+The optional [Learning Pack](#-learn-languages-from-real-videos) is sold only through Ko-fi and 爱发电, from the links in this README, the website and the app. If anyone else asks you to pay for Lumtub, or sells a renamed copy without its source code, it doesn't come from this project and may have been tampered with. Lumtub's license (AGPL) lets others share and even sell copies, but only if they give you the complete source code under the same license and keep the copyright notices. A paid closed-source copy breaks the license. Please [report it in an issue](https://github.com/0x696c757a696f/lumtub/issues/new) with a link, so it can be taken down.
 
 ## Where the data comes from
 
@@ -269,6 +270,7 @@ Leaves your computer, because the feature needs it:
 - **Translation, speech-to-text and AI summaries** send the text or audio involved to the service you configure. All are optional and off until you set them up.
 - **SponsorBlock, DeArrow and Return YouTube Dislike** contact their own servers when enabled, using a short hash prefix of the video id where the service supports it.
 - **ListenBrainz**, only after you paste your token in Settings › Account, receives the artist, title and YouTube link of songs you listen to. Other videos are never sent, and nothing is sent in incognito mode.
+- **The Learning Pack's license server**, only if you bought the pack, receives your license code, a random device number made on first use and the system's name (such as Windows), about once every 30 days, so the license can count your devices. Nothing about what you watch or look up is sent. If the server can't be reached, the pack keeps working for 14 days.
 - **Updates** download from GitHub.
 
 Everything is open source under the AGPL, so none of this has to be taken on trust.
@@ -277,9 +279,11 @@ Everything is open source under the AGPL, so none of this has to be taken on tru
 
 **Is it free?** Yes. Watching, downloads, subscriptions, recommendations and every other player feature are free, with no ads and no data sold, and they stay that way. The only paid part is the optional [Learning Pack](#-learn-languages-from-real-videos) for language learners. Development is funded by [sponsors](#support-lumtub) and Learning Pack sales.
 
-**What is the Learning Pack, and what does it cost?** An optional add-on for learning languages from videos: word lookup in the subtitles, readings above the line, a vocabulary book with the original audio, review and Anki export. Your first 30 lookups have everything switched on; after that, 3 lookups a day stay free. Early bird ¥69 until 3 January 2027, then ¥89, paid once on 爱发电, up to 5 devices.
+**What is the Learning Pack, and what does it cost?** An optional add-on for learning languages from videos: word lookup in the subtitles, readings above the line, a vocabulary book with the original audio, review and Anki export. Your first 30 lookups have everything switched on; after that, 3 lookups a day stay free. Early bird €12 until 3 January 2027, then €16, paid once by card or PayPal on Ko-fi (or ¥69, then ¥89, on 爱发电), up to 5 devices.
 
-**Can I get a refund for the Learning Pack?** It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back. Ask through a message on 爱发电. Details: [lumtub.app/learn](https://lumtub.app/learn/).
+**Is the Learning Pack open source? What am I paying for?** All of Lumtub's code, the Learning Pack's included, is in this repository under the AGPL. The dictionaries come from open projects under their own licences. What you buy is a license code that turns the pack on in the builds published here, and the money pays for Lumtub's development.
+
+**Can I get a refund for the Learning Pack?** It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back. Ask with a message on Ko-fi or 爱发电, wherever you bought it. Details: [lumtub.app/learn](https://lumtub.app/learn/).
 
 **Will it break when YouTube changes something?** Sometimes, briefly. Lumtub updates yt-dlp on its own, and fixes usually arrive within days.
 

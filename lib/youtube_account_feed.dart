@@ -40,7 +40,8 @@ class YoutubeAccountFeed {
   bool get available => signIn.signedIn && NativeCore.instance != null;
 
   /// The entries of [browseId], page after page, as listing lines; at most
-  /// [pages] pages. Shorts are left out unless [shorts].
+  /// [pages] pages. Shorts are left out unless [shorts]. One request per
+  /// page and O(1) per entry (a set of the ids given), O(n) in all.
   Stream<String> lines(String browseId, {bool shorts = false, int pages = 20}) async* {
     if (NativeCore.instance == null) return;
     var body = <String, Object?>{'browseId': browseId};
@@ -48,7 +49,10 @@ class YoutubeAccountFeed {
     final tokens = <String>{};
     // Read afresh, so a row's "Today" is never kept past its day.
     if (browseId == history) historyDays.clear();
+    // A playlist logs each page it reads, as the signed-out one does.
+    final traced = browseId.startsWith('VL');
     for (var page = 0; page < pages; page++) {
+      final asked = Stopwatch()..start();
       final answer = await signIn.post('browse', body, hl: 'en');
       if (answer == null) {
         logInfo(
@@ -58,6 +62,11 @@ class YoutubeAccountFeed {
       if (answer.status != 200) throw StateError('YouTube answered ${answer.status} for $browseId');
       final data = await read(answer.body);
       if (data == null) throw StateError('YouTube sent a page that is not JSON for $browseId');
+      if (traced) {
+        final count = switch (data['entries']) { final List<Object?> list => list.length, _ => 0 };
+        logInfo('Signed-in $browseId page ${page + 1}: $count entries, ${answer.body.length} bytes '
+            'in ${asked.elapsedMilliseconds} ms${data['continuation'] is String ? ', more to read' : ''}');
+      }
       for (final entry
           in (data['entries'] as List<dynamic>? ?? const []).whereType<Map<dynamic, dynamic>>()) {
         final id = '${entry['id'] ?? ''}';
@@ -113,7 +122,9 @@ class YoutubeAccountFeed {
   Future<List<PlaylistResult>> _playlistsOf(String browseId) async {
     final found = <PlaylistResult>[];
     final seen = <String>{};
-    await for (final line in lines(browseId, pages: 5)) {
+    // All of [lines]' 20 pages: an account can have hundreds of playlists
+    // (185 in discussion #465), more than 5 pages may hold.
+    await for (final line in lines(browseId)) {
       if (parseListingEntry(line) case final PlaylistResult list
           when PlaylistResult.isValidId(list.id) && seen.add(list.id)) {
         found.add(list);

@@ -21,9 +21,11 @@ namespace media_kit_video {
 
 class MediaKitVideoPlugin : public flutter::Plugin {
  public:
-  static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar);
+  static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar,
+                                    FlutterDesktopMessengerRef messenger);
 
-  MediaKitVideoPlugin(flutter::PluginRegistrarWindows* registrar);
+  MediaKitVideoPlugin(flutter::PluginRegistrarWindows* registrar,
+                      FlutterDesktopMessengerRef messenger);
 
   virtual ~MediaKitVideoPlugin();
 
@@ -42,6 +44,9 @@ class MediaKitVideoPlugin : public flutter::Plugin {
   void ProcessMainThreadTasks();
   
   flutter::PluginRegistrarWindows* registrar_ = nullptr;
+  // Lumtub: kept to tell whether the engine is still there when the plugin
+  // goes; the engine drops it before it destroys the plugins.
+  FlutterDesktopMessengerRef messenger_ = nullptr;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_ =
       nullptr;
   std::unique_ptr<VideoOutputManager> video_output_manager_ = nullptr;

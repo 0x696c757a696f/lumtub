@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models.dart';
 import '../theme.dart';
 
 /// Sizes of the TV layout, in the logical pixels of a TV's 960 × 540 page
@@ -38,7 +37,3 @@ abstract final class TvLayout {
   /// video, as YouPipe-TV and SmartTube do.
   static const holdForMenu = Duration(milliseconds: 600);
 }
-
-/// The video whose card holds the remote's focus, for the details shown
-/// above the rows. Set by the cards, read by the home page's header.
-final tvFocusedVideo = ValueNotifier<VideoItem?>(null);

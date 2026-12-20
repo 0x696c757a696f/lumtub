@@ -41,13 +41,24 @@ fn anchor() -> &'static (Instant, Duration) {
     })
 }
 
-/// The NTP time of an instant, as 32.32 fixed point.
-pub fn ntp_at(at: Instant) -> u64 {
+/// The time of an instant since 1900 on this clock.
+fn since_1900(at: Instant) -> Duration {
     let (start, wall) = *anchor();
     match at.checked_duration_since(start) {
-        Some(after) => ntp_of(wall + after),
-        None => ntp_of(wall.saturating_sub(start - at)),
+        Some(after) => wall + after,
+        None => wall.saturating_sub(start - at),
     }
+}
+
+/// The time of an instant since 1970 on the same clock as [ntp_at], which
+/// PTP uses: speakers timed either way hear a packet at the same instant.
+pub fn unix_at(at: Instant) -> Duration {
+    since_1900(at).saturating_sub(Duration::from_secs(NTP_UNIX))
+}
+
+/// The NTP time of an instant, as 32.32 fixed point.
+pub fn ntp_at(at: Instant) -> u64 {
+    ntp_of(since_1900(at))
 }
 
 pub fn ntp_now() -> u64 {
@@ -130,7 +141,13 @@ fn nonce(tail: [u8; NONCE_TAIL]) -> Nonce {
 /// and the nonce's last 8 bytes. `counter` makes the nonce and must not
 /// repeat under one key.
 pub fn audio_packet(key: &StreamKey, header: Header, counter: u64, payload: &[u8]) -> Vec<u8> {
-    let head = header.bytes();
+    seal(key, &header.bytes(), counter, payload)
+}
+
+/// A 12-byte header, then `payload` sealed with header bytes 4 to 12 as
+/// associated data, the tag and the nonce's last 8 bytes: the layout of
+/// realtime and buffered audio alike.
+pub fn seal(key: &StreamKey, head: &[u8; HEADER], counter: u64, payload: &[u8]) -> Vec<u8> {
     let tail = counter.to_le_bytes();
     let mut sealed = payload.to_vec();
     sealed.reserve(TAG + NONCE_TAIL);
@@ -138,7 +155,7 @@ pub fn audio_packet(key: &StreamKey, header: Header, counter: u64, payload: &[u8
         .seal_in_place_append_tag(nonce(tail), Aad::from(&head[4..12]), &mut sealed)
         .expect("sealed");
     let mut out = Vec::with_capacity(HEADER + sealed.len() + NONCE_TAIL);
-    out.extend_from_slice(&head);
+    out.extend_from_slice(head);
     out.extend_from_slice(&sealed);
     out.extend_from_slice(&tail);
     out
@@ -159,6 +176,15 @@ pub fn open_audio(key: &StreamKey, packet: &[u8]) -> Option<(Header, Vec<u8>)> {
         timestamp: u32::from_be_bytes(packet[4..8].try_into().ok()?),
         ssrc: u32::from_be_bytes(packet[8..12].try_into().ok()?),
     };
+    Some((header, open(key, packet)?))
+}
+
+/// The payload of a packet sealed by [seal]; None when it is too short or
+/// does not open with `key`.
+pub fn open(key: &StreamKey, packet: &[u8]) -> Option<Vec<u8>> {
+    if packet.len() < HEADER + TAG + NONCE_TAIL {
+        return None;
+    }
     let split = packet.len() - NONCE_TAIL;
     let tail: [u8; NONCE_TAIL] = packet[split..].try_into().ok()?;
     let mut sealed = packet[HEADER..split].to_vec();
@@ -168,7 +194,7 @@ pub fn open_audio(key: &StreamKey, packet: &[u8]) -> Option<(Header, Vec<u8>)> {
         .ok()?
         .len();
     sealed.truncate(length);
-    Some((header, sealed))
+    Some(sealed)
 }
 
 /// A sync packet: at NTP time `ntp` the receiver plays RTP time `playing`;

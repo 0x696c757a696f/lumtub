@@ -23,6 +23,7 @@ import 'stream_config.dart';
 import 'video_codec.dart';
 import 'video_facts_lookup.dart';
 import 'volume_balance.dart';
+import 'youtube_cooldowns.dart';
 import 'youtube_player_probe.dart';
 
 /// What yt-dlp found for one video: every format, the ones picked for
@@ -269,6 +270,13 @@ class StreamResolver {
   /// that needs no JavaScript (visionos) lists no live formats at all.
   String? liveClients = Platform.isAndroid || Platform.isIOS ? 'default,android_vr' : null;
 
+  /// The client a computer asks a live stream as first: android_vr gives
+  /// the HLS address without any JavaScript, where yt-dlp's default
+  /// clients wait for Deno to solve the player's challenge (several
+  /// seconds, and past [ytDlpTimeout] at times). Its failure asks the
+  /// default clients.
+  static const liveFirstClient = 'android_vr';
+
   /// yt-dlp's `--proxy` value at the time of each call.
   final String? Function()? proxy;
 
@@ -313,7 +321,8 @@ class StreamResolver {
   late final blockedSignIn = BlockedSignIn(
       cookies: () => members?.call(),
       enabled: () => signInWhenBlocked?.call() ?? false,
-      directory: () => infoDirectory);
+      directory: () => infoDirectory,
+      cooldowns: () => cooldowns);
 
   /// Told when a video plays only because it was asked signed in, once
   /// each time this network is refused.
@@ -343,9 +352,24 @@ class StreamResolver {
   /// The entries of [_results] resolved with `live`.
   final _lives = <String>{};
 
+  /// Where the pauses after YouTube's refusals are kept across starts;
+  /// null keeps them for this run only.
+  YoutubeCooldowns? cooldowns;
+
   /// Until when yt-dlp is asked with its TV clients after a run without
-  /// them gave nothing (see [avoidingTv]).
-  DateTime? _tvNeededUntil;
+  /// them gave nothing (see [avoidingTv]); kept across starts.
+  DateTime? get _tvNeededUntil =>
+      cooldowns == null ? _tvNeededHere : cooldowns!.until(_tvNeededName);
+  set _tvNeededUntil(DateTime? end) {
+    if (cooldowns case final kept?) {
+      kept.set(_tvNeededName, end);
+    } else {
+      _tvNeededHere = end;
+    }
+  }
+
+  DateTime? _tvNeededHere;
+  static const _tvNeededName = 'tvClients';
 
   /// How long the TV clients are asked again after a run without them
   /// failed.
@@ -511,7 +535,11 @@ class StreamResolver {
   /// [live] also lists a live stream's separate picture and sound above
   /// 1080p, which have no manifest (see `LiveSplit`).
   List<String> arguments(String videoId, String format,
-      {String? formatSort, String? cookies, bool live = false, PoToken? token}) {
+      {String? formatSort,
+      String? cookies,
+      bool live = false,
+      bool liveFirst = false,
+      PoToken? token}) {
     final proxy = this.proxy?.call();
     return [
       if (proxy != null) ...['--proxy', proxy],
@@ -520,9 +548,19 @@ class StreamResolver {
       if (deno != null) ...['--js-runtimes', 'deno:${deno!}'],
       '--extractor-retries',
       '3',
+      // A request that stalls (as YouTube's replies do on a weak network)
+      // fails after 10 s instead of yt-dlp's 20, so yt-dlp's own retries
+      // still fit in [ytDlpTimeout].
+      '--socket-timeout',
+      '10',
       if (live) ...[
+        // Its steps go to stderr, so a live stream that stalls tells where.
+        '--verbose',
         '--extractor-args',
-        'youtube:formats=incomplete${liveClients == null ? '' : ';player_client=$liveClients'}'
+        'youtube:formats=incomplete${switch (liveFirst ? liveFirstClient : liveClients) {
+          final clients? => ';player_client=$clients',
+          null => '',
+        }}'
       ]
       // A signed-in run keeps yt-dlp's own clients for signed-in users,
       // and asks the Samsung TV client too: on an address YouTube takes
@@ -700,8 +738,19 @@ class StreamResolver {
   /// When each video last failed to resolve, while [failureMemory] lasts.
   final _failedAt = <String, DateTime>{};
 
-  /// Until when prefetching is paused, after YouTube refused this address.
-  DateTime? _refusedUntil;
+  /// Until when prefetching is paused, after YouTube refused this address;
+  /// kept across starts.
+  DateTime? get _refusedUntil => cooldowns == null ? _refusedHere : cooldowns!.until(_refusedName);
+  set _refusedUntil(DateTime? end) {
+    if (cooldowns case final kept?) {
+      kept.set(_refusedName, end);
+    } else {
+      _refusedHere = end;
+    }
+  }
+
+  DateTime? _refusedHere;
+  static const _refusedName = 'prefetch';
 
   /// Whether a background extraction of [videoId] is worth starting now.
   /// Opening a video always resolves it; only guesses wait.
@@ -908,6 +957,9 @@ class StreamResolver {
       return way ?? (lane == 'first' && tried.isEmpty ? 'plain' : null);
     }
 
+    // A computer asks a live stream as android_vr first (see liveFirstClient).
+    var liveFirst = live && liveClients == null;
+    var defaultsOwed = false;
     Future<ProcessResult> run({bool signed = false, _Race? race}) => signed
         ? _signedIn(cookies!, videoId, format,
             formatSort: formatSort, live: live, started: race?.add)
@@ -915,6 +967,7 @@ class StreamResolver {
             formatSort: formatSort,
             background: background ? videoId : null,
             live: live,
+            liveFirst: liveFirst,
             token: tokenFirst,
             started: race?.add);
 
@@ -952,7 +1005,18 @@ class StreamResolver {
           last = await run();
       }
       if (!_failed(last)) break;
+      if (liveFirst) {
+        // The next try asks yt-dlp's own clients.
+        logWarn('Live $videoId as $liveFirstClient failed (${_lastLine(last)}); '
+            "asking yt-dlp's default clients");
+        liveFirst = false;
+        defaultsOwed = true;
+      } else {
+        defaultsOwed = false;
+      }
     }
+    // A failure no retry follows still gets the default clients once.
+    if (defaultsOwed && _failed(last!)) last = await run(signed: signed);
     var result = last!;
 
     // The ways without the account, one after another; each answer and
@@ -1105,6 +1169,17 @@ class StreamResolver {
     }
   }
 
+  /// yt-dlp's stderr without the steps a live run reports ([verbose]), so
+  /// errors read as from any other run.
+  @visibleForTesting
+  static String withoutSteps(Object? stderr) => const LineSplitter()
+      .convert('${stderr ?? ''}')
+      .where((line) => !line.startsWith('['))
+      .join('\n');
+
+  /// Lines of a verbose run that may name the proxy and its password.
+  static final _private = RegExp(r'Command-line config|proxy', caseSensitive: false);
+
   static String _lastLine(ProcessResult result) =>
       const LineSplitter().convert(result.stderr.toString().trim()).lastOrNull ??
       'exit ${result.exitCode}';
@@ -1121,6 +1196,7 @@ class StreamResolver {
       String? background,
       String? cookies,
       bool live = false,
+      bool liveFirst = false,
       PoToken? token,
       void Function(Process process)? started}) async {
     final plain = background == null && cookies == null && !live && token == null;
@@ -1130,11 +1206,15 @@ class StreamResolver {
           return result;
         }
       }
-      return await runWithTimeout(
+      final result = await runWithTimeout(
         ytDlpPath,
         arguments(videoId, format,
-            formatSort: formatSort, cookies: cookies, live: live, token: token),
-        timeout: _timeout,
+            formatSort: formatSort,
+            cookies: cookies,
+            live: live,
+            liveFirst: liveFirst,
+            token: token),
+        timeout: ytDlpTimeout,
         environment: _environment,
         onStart: (process) {
           started?.call(process);
@@ -1144,6 +1224,23 @@ class StreamResolver {
           _lowered[background] = process.pid;
         },
       );
+      if (!live) return result;
+      return ProcessResult(result.pid, result.exitCode, result.stdout, withoutSteps(result.stderr));
+    } on ProcessTimeout catch (e) {
+      final lines = const LineSplitter()
+          .convert(e.stderr.trim())
+          .where((line) => !_private.hasMatch(line))
+          .toList();
+      final last = lines.skip(lines.length > 8 ? lines.length - 8 : 0).join('\n');
+      logWarn('yt-dlp gave no answer for $videoId${live ? ' (live)' : ''} in '
+          '${ytDlpTimeout.inSeconds} s and was stopped; its last lines:\n'
+          '${last.isEmpty ? '(none)' : last}');
+      // A prefetch is not waited on; a played video is asked once more
+      // (resolve_order.rs takes a timeout for a network error), and when
+      // that fails too, the error says what yt-dlp was waiting for.
+      if (background != null) rethrow;
+      return ProcessResult(
+          0, -1, '', '$last\nERROR: yt-dlp timed out: no answer in ${ytDlpTimeout.inSeconds} s');
     } finally {
       _working.remove(videoId);
       _lowered.remove(videoId);
@@ -1151,7 +1248,9 @@ class StreamResolver {
     }
   }
 
-  static const _timeout = Duration(seconds: 45);
+  /// The longest one yt-dlp run may take before it is stopped.
+  @visibleForTesting
+  static Duration ytDlpTimeout = const Duration(seconds: 45);
 
   /// Whether a yt-dlp is kept started and waiting for the next video's
   /// address, so a click does not wait for yt-dlp to start (about 2.6 s of
@@ -1243,7 +1342,7 @@ class StreamResolver {
     started?.call(process);
     _working[videoId] = process.pid;
     logDebug(() => 'Resolving $videoId with the standby yt-dlp');
-    return standby.collected.result(_timeout);
+    return standby.collected.result(ytDlpTimeout);
   }
 
   /// The yt-dlp running for each video.

@@ -4,11 +4,27 @@
 
 # Lumtub
 
-**按你的方式看 YouTube。**<br>
-受够了广告、看不懂的推荐和卡顿的网页播放器？<br>
-Lumtub 是免费的原生客户端：没有广告，mpv 播放，推荐写明原因，双语字幕，直播聊天变弹幕。不用登录也能看。
+**免费的电脑版 YouTube 客户端，加一个用你爱看的视频学外语的学习包。**<br>
+没有广告，mpv 播放，不用登录。字幕里点一个词就能查意思、听发音，连同视频里的原句一起存下来。
 
 [English](README.md) · **简体中文**
+
+<a href="https://lumtub.app/#download"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20Lumtub-%E5%85%8D%E8%B4%B9-0078D4?style=for-the-badge" alt="免费下载 Lumtub" height="36"></a>
+<a href="#-用真实视频学外语"><img src="https://img.shields.io/badge/%E5%AD%A6%E4%B9%A0%E5%8C%85-%C2%A569%20%C2%B7%20%E5%89%8D%2030%20%E6%AC%A1%E6%9F%A5%E8%AF%8D%E5%85%8D%E8%B4%B9-E53935?style=for-the-badge" alt="学习包 ¥69，前 30 次查词免费" height="36"></a>
+
+<sub>支持 Windows、macOS、Linux；安卓和 iPhone 为预览版。免费开源，不收集遥测数据。不知道选哪个文件？看<a href="#下载">下载</a>一节。</sub>
+
+<img src="docs/screenshots/learning/lookup-en.gif" alt="在京都旅行视频的日语字幕里点一个词，显示读音、意思和发音，然后存下来" width="80%">
+
+**学习包**：早鸟价 ¥69，到 2027 年 1 月 3 日（之后 ¥89），在[爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00)一次付款；海外也可以在 [Ko-fi](https://ko-fi.com/0x696c757a696f/link/ACTUAL25) 用银行卡或 PayPal 付 €12 · 前 30 次查词全部功能开放，不用注册 · 支持 Windows、macOS、Linux · 日语、中文、英语、韩语，另有六种语言测试中
+
+</div>
+
+- **用真实视频学外语。** 双语字幕，点任何词看意思和读音，连原句原声一起存进生词本，之后复习或送进 Anki。
+- **真正的播放器，不是网页。** mpv 播放，会先检查你的显卡能硬解哪些格式再选；直播聊天可以变成弹幕。
+- **推荐在你自己电脑上算。** 根据你自己的观看记录计算，每张卡片写明推荐原因，不收集任何数据。
+
+<div align="center">
 
 [![版本](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/release-zh.svg)](https://github.com/0x696c757a696f/lumtub/releases/latest)
 [![下载量](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/downloads-zh.svg)](https://github.com/0x696c757a696f/lumtub/releases)
@@ -16,24 +32,10 @@ Lumtub 是免费的原生客户端：没有广告，mpv 播放，推荐写明原
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![翻译状态](https://hosted.weblate.org/widget/lumtub/svg-badge.svg)](https://hosted.weblate.org/engage/lumtub/)
 [![GitHub Star](https://img.shields.io/github/stars/0x696c757a696f/lumtub?style=flat&logo=github&label=Star&color=E3B341)](https://github.com/0x696c757a696f/lumtub/stargazers)
-<a href="#支持-lumtub"><img src="docs/sponsor/sponsor-zh.svg" alt="赞助" height="20"></a>
-
-#### 下载
-
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="下载 Windows" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="下载 macOS" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="下载 Linux" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android" height="36"></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D"><img src="docs/obtainium-badge.png" alt="从 Obtainium 获取" height="36"></a>
-<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-iPhone%20%E5%92%8C%20iPad-555555?style=for-the-badge&logo=ios&logoColor=white" alt="下载 iPhone 和 iPad" height="36"></a>
-
-<sub>免费开源，不收集遥测数据。不知道选哪个文件？看<a href="#下载">下载</a>一节。iPhone 和 iPad 版为预览版。</sub>
-
-⭐ **觉得好用？在 GitHub 右上角点个 Star 吧。** 不花一分钱，却是新用户发现 Lumtub 的主要途径。
-
-🆕 **学习包**：点字幕里的词，用任何视频学日语、英语、韩语等外语。[看看效果](#-用真实视频学外语) · 早鸟价 ¥69，到 1 月 3 日。
 
 [学外语](#-用真实视频学外语) · [截图](#截图) · [功能](#功能) · [下载](#下载) · [数据来源](#数据来源) · [隐私](#隐私哪些留在本机哪些会发出去) · [常见问题](#常见问题) · [支持](#支持-lumtub)
+
+⭐ 觉得好用？在 GitHub 右上角点个 Star。不花钱，却是新用户发现 Lumtub 的主要途径。
 
 </div>
 ---
@@ -190,7 +192,7 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 - 🆕 **滚轮平滑滚动**，速度均匀，低占用模式下也有。画面一卡，特效会先让路，等流畅了再回来。
 - 🆕 **窗口透明**：像玻璃一样透出桌面，任何皮肤都能用，可加模糊。
 - 屏蔽任意频道，或只是不再推荐它。
-- **屏蔽列表**：争议宗教团体和官方宣传媒体，默认不开，自己在设置里打开。列表是 [lists/](lists/) 里公开的文件，每天带签名自动更新，谁都可以建议加入频道或报告误列。见 [lists/README.md](lists/README.md#怎么贡献)。
+- **屏蔽列表**：打开后，列表里的频道在整个应用里都不再出现。默认不开，自己在设置里打开。列表是 [lists/](lists/) 里公开的文件，每天带签名自动更新，谁都可以建议加入频道或报告误列。见 [lists/README.md](lists/README.md#怎么贡献)。
 - 应用、yt-dlp 和 libmpv 都有签名的自动更新，新组件出问题时会自动回退。
 
 ## 下载
@@ -218,12 +220,12 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 | `ios` IPA | iOS 15 及以上的 iPhone 和 iPad（预览版，自签安装） | [⬇ IPA](https://lumtub.app/get/?ios.ipa) |
 | `ios-trollstore` TIPA | 同上，给 [TrollStore](https://github.com/opa334/TrollStore) 用：iOS 26.2 之前也会向系统要 VP9 硬件解码 | [⬇ TIPA](https://lumtub.app/get/?ios-trollstore.tipa) |
 
-表格里的链接总是下载最新版本。发布页上的文件名格式为 `Lumtub_<版本>_<平台>`，例如 `Lumtub_0.2.30-abc1234_windows-x64-v3-setup.exe`。<br>
+表格里的链接总是下载最新版本。发布页上的文件名格式为 `Lumtub_<版本>_<平台>`，例如 `Lumtub_<版本>-abc1234_windows-x64-v3-setup.exe`。<br>
 **Windows**：用安装程序安装，或解压便携版后运行 `lumtub.exe`。不需要管理员权限。也可以用包管理器（正在审核，通过后可用）：`winget install Lumtub.Lumtub`。<br>
 第一次打开时 Windows 可能提示「Windows 已保护你的电脑」，因为安装程序还没有买付费的代码签名证书。点「更多信息」，再点「仍要运行」。只对从下面官方渠道下载的文件这样做。<br>
 **Linux**：给 AppImage 加上执行权限（`chmod +x Lumtub_*.AppImage`）后运行。它会原地自动更新，也可以用 AppImageUpdate、AppImageLauncher 或 Gear Lever 更新（只下载变化的部分）。如果提示缺少 FUSE，请安装发行版的 `fuse3` 软件包，或用 `--appimage-extract-and-run` 参数启动。想用 Flatpak 的话：`flatpak install --user Lumtub_*_linux-x64.flatpak`。<br>
 第一次启动时会从 GitHub 下载 yt-dlp 和 Deno，之后 Lumtub 会自己保持更新。<br>
-**Android（预览版）**：打开 APK，按提示允许浏览器或文件管理器安装应用。新版本可以在 Lumtub 里直接安装，Android 会请你确认一次。也可以用 [Obtainium](https://obtainium.imranr.dev) 直接从 GitHub 发布页获取更新：在手机上点上面的 **Get it on Obtainium** 按钮即可。直播和下载也都能用，靠的是应用里自带的 yt-dlp；会员专属视频在 Android 上暂时还不能看。<br>
+**Android（预览版）**：打开 APK，按提示允许浏览器或文件管理器安装应用。新版本可以在 Lumtub 里直接安装，Android 会请你确认一次。也可以用 [Obtainium](https://obtainium.imranr.dev) 直接从 GitHub 发布页获取更新：在手机上打开[这个 Obtainium 链接](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D)即可。直播和下载也都能用，靠的是应用里自带的 yt-dlp；会员专属视频在 Android 上暂时还不能看。<br>
 **iPhone 和 iPad（预览版，尚未在真机上测试）**：Lumtub 没有上架 App Store，请用 [SideStore](https://sidestore.io)、[AltStore](https://altstore.io) 或 Sideloadly 配合你自己的 Apple ID 安装 IPA，也可以用 TrollStore。在 SideStore 或 AltStore 里添加源 `https://github.com/0x696c757a696f/lumtub/releases/latest/download/altstore-source.json`，就能收到新版本。yt-dlp 用应用自带的 Python 在应用内运行。
 
 **macOS**：打开 DMG，把 Lumtub 拖进“应用程序”。Lumtub 还没有经过 Apple 公证，所以第一次打开时会被 macOS 拦下。可以在终端里运行一次：
@@ -244,7 +246,7 @@ Lumtub 是免费的，只从以下渠道发布：
 
 想确认下载的文件没被改过：把它的 SHA-256 和 [Release 页面](https://github.com/0x696c757a696f/lumtub/releases/latest)上文件旁边显示的对比。Windows 在 PowerShell 里运行 `Get-FileHash <文件>`，macOS 和 Linux 运行 `shasum -a 256 <文件>`。
 
-可选的[学习包](#-用真实视频学外语)只通过爱发电出售，链接只在本 README、官网和软件里。除此之外，如果有人向你收费出售 Lumtub，或者换个名字卖却不提供源代码，那就不是本项目发布的，安装包也可能被动过手脚。Lumtub 的许可证（AGPL）允许别人转发甚至出售副本，但必须把完整源代码以同样的许可证一并提供给你，并保留版权声明。收费又闭源的副本违反了许可证。遇到这种情况，请把链接[提交到 issue](https://github.com/0x696c757a696f/lumtub/issues/new)，以便发起下架。
+可选的[学习包](#-用真实视频学外语)只通过爱发电和 Ko-fi 出售，链接只在本 README、官网和软件里。除此之外，如果有人向你收费出售 Lumtub，或者换个名字卖却不提供源代码，那就不是本项目发布的，安装包也可能被动过手脚。Lumtub 的许可证（AGPL）允许别人转发甚至出售副本，但必须把完整源代码以同样的许可证一并提供给你，并保留版权声明。收费又闭源的副本违反了许可证。遇到这种情况，请把链接[提交到 issue](https://github.com/0x696c757a696f/lumtub/issues/new)，以便发起下架。
 
 ## 数据来源
 
@@ -264,6 +266,7 @@ Lumtub 是免费的，只从以下渠道发布：
 - **Piped 或 Invidious 服务器**只有在你选择了它，或 YouTube 拒绝后 Lumtub 改用它时，才会知道你在看哪个视频。
 - **翻译、语音转字幕和 AI 总结**会把相关的文字或音频发给你设置的服务。这些都是可选的，设置之前不会启用。
 - **SponsorBlock、DeArrow 和 Return YouTube Dislike** 开启后会连接它们自己的服务器，服务支持的话只发送视频 ID 的一小段哈希前缀。
+- **学习包的授权服务器**只在你买了学习包后才会收到：授权码、首次使用时随机生成的设备号和系统名称（例如 Windows），大约每 30 天一次，用来统计设备数。你看了什么、查了什么词都不会发送。连不上服务器时，学习包还能照常用 14 天。
 - **更新**从 GitHub 下载。
 
 所有代码都以 AGPL 开源，这些都不需要只靠信任。
@@ -272,7 +275,9 @@ Lumtub 是免费的，只从以下渠道发布：
 
 **免费吗？** 免费。看视频、下载、订阅、推荐和播放器的其他功能都免费，没有广告，也不卖数据，以后也一样。唯一收费的是给学外语的人准备的可选[学习包](#-用真实视频学外语)。开发靠[赞助](#支持-lumtub)和学习包的收入。
 
-**学习包是什么？多少钱？** 一个可选的学外语功能包：字幕里点词就查、字幕上方注音、带原声的生词本、复习和导出到 Anki。前 30 次查词所有功能全部开放；之后不买也每天能免费查 3 个词。早鸟价 ¥69，到 2027 年 1 月 3 日，之后 ¥89，在爱发电一次付款，最多 5 台设备。
+**学习包是什么？多少钱？** 一个可选的学外语功能包：字幕里点词就查、字幕上方注音、带原声的生词本、复习和导出到 Anki。前 30 次查词所有功能全部开放；之后不买也每天能免费查 3 个词。早鸟价 ¥69，到 2027 年 1 月 3 日，之后 ¥89，在爱发电一次付款（海外可在 Ko-fi 付 €12），最多 5 台设备。
+
+**学习包开源吗？我买的到底是什么？** Lumtub 的全部代码，包括学习包的代码，都以 AGPL 开源在这个仓库里。词典来自各自的开源项目，按它们自己的许可证使用。你买的是一个授权码，用来在这里发布的安装包里打开学习包；这笔钱用来支持 Lumtub 的开发。
 
 **学习包能退款吗？** 这是数字商品，激活后因为改变主意不退款。如果是软件问题导致用不了、又修不好，会退款。在爱发电发私信申请即可。详情见 [lumtub.app/learn/zh](https://lumtub.app/learn/zh/)。
 

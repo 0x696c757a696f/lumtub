@@ -233,9 +233,24 @@ impl Taste {
         self.channels.top(count, 0.0)
     }
 
-    /// The words the history is most about, most first.
+    /// The words the history is most about, most first. Chinese, Japanese
+    /// and Korean titles give overlapping pairs of characters ("军委和"
+    /// gives 军委 and 委和), which weigh about the same and come out next
+    /// to each other; the home feed searched for both together, a query
+    /// that finds nothing ("军委 委和"). A pair that runs on from a word
+    /// already taken, or into it, is left out. Quadratic in [count], which
+    /// is small (the home feed asks for 10); at most 4 × [count] are read.
     pub fn top_words(&self, count: usize) -> Vec<&str> {
-        self.words.top(count, f64::NEG_INFINITY)
+        let mut taken: Vec<&str> = Vec::with_capacity(count);
+        for word in self.words.top(count.saturating_mul(4), f64::NEG_INFINITY) {
+            if taken.len() == count {
+                break;
+            }
+            if !taken.iter().any(|other| overlapping_pairs(other, word)) {
+                taken.push(word);
+            }
+        }
+        taken
     }
 
     fn knows(&self, key: &str) -> bool {
@@ -251,6 +266,25 @@ const STOP_WORDS: &[&str] = &[
 
 fn cjk(c: char) -> bool {
     matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ac00}'..='\u{d7af}')
+}
+
+/// Whether [a] and [b] are pairs of CJK characters (see [`title_words`])
+/// where one ends with the character the other starts with, as two pairs
+/// of the same run of characters do.
+fn overlapping_pairs(a: &str, b: &str) -> bool {
+    let pair = |word: &str| {
+        let mut chars = word.chars();
+        match (chars.next(), chars.next(), chars.next()) {
+            (Some(first), Some(last), None) if cjk(first) && cjk(last) => Some((first, last)),
+            _ => None,
+        }
+    };
+    match (pair(a), pair(b)) {
+        (Some((a_first, a_last)), Some((b_first, b_last))) => {
+            a_last == b_first || b_last == a_first
+        }
+        _ => false,
+    }
 }
 
 /// Latin words of three letters or more, and pairs of neighbouring Chinese,
@@ -865,6 +899,31 @@ mod tests {
             vec!["lofi", "hip", "hop", "abc", "x1y2"]
         );
         assert_eq!(title_words("机械键盘"), vec!["机械", "械键", "键盘"]);
+    }
+
+    #[test]
+    fn top_words_leave_out_pairs_of_the_same_run() {
+        // The titles of the 0.2.90 log that searched for "军委 委和" and
+        // "阿布 布扎" on every start.
+        let t = taste(vec![
+            watched("UCnews", "军委和国务院 发布"),
+            watched("UCnews", "军委和 阿布扎比"),
+            watched("UCnews", "阿布扎比 军委和"),
+            watched("UCen", "Abu Dhabi travel guide"),
+        ]);
+        let words = t.top_words(10);
+        for (i, a) in words.iter().enumerate() {
+            for b in &words[i + 1..] {
+                assert!(!overlapping_pairs(a, b), "{a} and {b} in {words:?}");
+            }
+        }
+        assert!(words.contains(&"军委") ^ words.contains(&"委和"));
+        assert!(words.contains(&"阿布") ^ words.contains(&"布扎"));
+        // Latin words are never left out for sharing letters.
+        assert!(words.contains(&"abu") && words.contains(&"dhabi"));
+        assert!(!overlapping_pairs("中国", "Chinese"));
+        assert!(overlapping_pairs("布扎", "阿布"));
+        assert!(!overlapping_pairs("军委", "国务"));
     }
 
     #[test]

@@ -89,14 +89,18 @@ void main() {
     expect(loader.items, hasLength(1));
   });
 
-  test('an idle listing closes its source and later resumes where it was', () async {
+  test('a listing left unread goes on from where it was without reading its source again',
+      () async {
+    // A web listing reads page by page; reading it again from the start
+    // after every pause made a 1,700-video playlist ask for up to 17
+    // pages per scroll (discussion #465).
     final source = _Source([for (var i = 0; i < 5; i++) _video(i)]);
-    final listing = Listing(source.open, idleTimeout: const Duration(milliseconds: 50));
+    final listing = Listing(source.open);
     expect((await listing.next(2).toList()).map((v) => (v as dynamic).title), ['0', '1']);
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    expect(source.cancelled, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     expect((await listing.next(2).toList()).map((v) => (v as dynamic).title), ['2', '3']);
-    expect(source.opened, 2);
+    expect(source.opened, 1);
+    expect(source.read, 4);
     listing.close();
   });
 

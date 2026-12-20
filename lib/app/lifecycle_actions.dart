@@ -74,6 +74,10 @@ extension LifecycleActions on AppController {
       }
       await AppLog.open(directories.logs);
       logInfo('Lumtub $appVersion started · ${Platform.operatingSystemVersion}');
+      // Before anything asks YouTube: a pause begun before a restart or a
+      // crash goes on.
+      YoutubePlayerProbe.cooldowns ??= await YoutubeCooldowns.open(
+          File('${directories.cache.path}${Platform.pathSeparator}youtube-cooldowns.json'));
       unawaited(_reportLastRun(directories.logs.path));
       final history = HistoryStore(directories);
       searchHistory = SearchHistory(
@@ -403,6 +407,19 @@ extension LifecycleActions on AppController {
           SecretProtector.forThisSystem());
       logInfo(
           'Components ready · libmpv ${manager.libmpv.current?.label ?? 'bundled'} · yt-dlp ${manager.ytDlpVersion ?? '?'} · ${paths.mpv}');
+      if (Platform.environment['LUMTUB_LIBMPV_SET_ASIDE'] case final setAside?) {
+        final (why, dll) = switch (setAside.split('\n')) {
+          [final why, final dll, ...] => (why, dll),
+          _ => ('unknown', setAside),
+        };
+        logWarn('The downloaded libmpv $dll is set aside for good ($why); the bundled one plays');
+      }
+      if (manager.libmpv.usesDownload) {
+        unawaited(Future<void>.delayed(const Duration(minutes: 1), () async {
+          if (_disposed) return;
+          await manager.libmpv.ranFine();
+        }).catchError((Object e) => logWarn('Could not note the libmpv start: $e')));
+      }
     } catch (e) {
       // What this attempt made goes, so a retry starts clean.
       if (madePlayer case final made?) {

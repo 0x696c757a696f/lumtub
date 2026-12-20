@@ -618,9 +618,18 @@ extension NavigationActions on AppController {
       related: relatedVideos.forVideo,
       channelUploads: library?.uploadsOf ?? (_) async => const [],
       search: (query) async {
+        final now = DateTime.now();
+        _homeSearches
+            .removeWhere((_, kept) => now.difference(kept.$1) >= AppController._homeSearchLife);
+        if (_homeSearches[query] case (_, final items)) return items;
         final listing = repository.search(query, sp: weekly);
         try {
-          return (await listing.next(10).toList()).whereType<VideoItem>().toList();
+          final items = (await listing.next(10).toList()).whereType<VideoItem>().toList();
+          if (_homeSearches.length >= AppController._homeSearchesKept) {
+            _homeSearches.remove(_homeSearches.keys.first);
+          }
+          _homeSearches[query] = (now, items);
+          return items;
         } finally {
           listing.close();
         }

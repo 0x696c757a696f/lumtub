@@ -120,8 +120,9 @@ pub struct Text {
     pub skip: &'static str,
     pub hero_alt: &'static str,
     pub menu: &'static str,
-    pub nav: [&'static str; 5],
+    pub nav: [&'static str; 6],
     pub nav_download: &'static str,
+    pub hero_learn: &'static str,
     pub hero_title: [&'static str; 2],
     pub hero_body: &'static str,
     pub proof: [&'static str; 3],
@@ -219,8 +220,9 @@ pub static EN: Text = Text {
     hero_alt: "Lumtub playing a video, with Up next beside it",
     skip: "Skip to content",
     menu: "Menu",
-    nav: ["Features", "Download", "Privacy", "FAQ", "Support"],
+    nav: ["Learn", "Features", "Download", "Privacy", "FAQ", "Support"],
     nav_download: "Download",
+    hero_learn: "Learning Pack €12 · first 30 lookups free",
     hero_title: ["Watch YouTube", "your way"],
     hero_body: "Tired of ads, black-box feeds and sluggish browser playback? Lumtub is a free, open-source native client. No account needed to watch, with an optional Learning Pack for language learners.",
     proof: [
@@ -384,7 +386,7 @@ pub static EN: Text = Text {
         buy_card: "Buy with card or PayPal · €12",
         guide: "Install guide and refunds",
         trial: "Try it first: your first 30 word lookups have everything switched on, no account needed. After that, without the pack, 3 lookups a day.",
-        price: "Early bird ¥69 until 3 January 2027, then ¥89. Paid once, no subscription: by card or PayPal on Ko-fi (€12, then €16), or with Alipay or WeChat Pay on 爱发电.",
+        price: "Early bird €12 until 3 January 2027, then €16. Paid once, no subscription: by card or PayPal on Ko-fi, or in China with Alipay or WeChat Pay on 爱发电 (¥69, then ¥89).",
         fine: "Windows, macOS and Linux. One license for up to 5 of your devices; the app checks it online about once every 30 days.",
         free_title: "Free for everyone",
         free: [
@@ -565,7 +567,7 @@ pub static EN: Text = Text {
         ),
         (
             "How much is the Learning Pack, and can I get a refund?",
-            "Early bird ¥69 until 3 January 2027, then ¥89. You pay once on 爱发电, with no subscription, and one license covers up to 5 of your devices. It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back.",
+            "Early bird €12 until 3 January 2027, then €16. You pay once by card or PayPal on Ko-fi (or ¥69, then ¥89, on 爱发电 in China), with no subscription, and one license covers up to 5 of your devices. It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back.",
         ),
         (
             "Someone is selling Lumtub. Is that real?",
@@ -637,8 +639,9 @@ pub static ZH: Text = Text {
     hero_alt: "Lumtub 正在播放视频，旁边是接下来播放的列表",
     skip: "跳到正文",
     menu: "菜单",
-    nav: ["功能", "下载", "隐私", "常见问题", "支持"],
+    nav: ["学外语", "功能", "下载", "隐私", "常见问题", "支持"],
     nav_download: "下载",
+    hero_learn: "学习包 ¥69 · 前 30 次查词免费",
     hero_title: ["按你的方式", "看 YouTube"],
     hero_body: "受够了广告、黑箱推荐和吃资源的网页播放器？Lumtub 是一款免费、开源的原生客户端，不登录也能看，还可选配外语学习包。",
     proof: [

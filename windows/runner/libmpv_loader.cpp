@@ -16,8 +16,9 @@
 // lib/libmpv_updates.dart. All files are UTF-8 text:
 //   use.txt        full path of the downloaded libmpv-2.dll to use
 //   confirmed.txt  that path, once a video has played with it
-//   pending.txt    "<path>\n<state>" while it is unconfirmed; the state is a
-//                  launch count, or "playing" while the first video starts
+//   pending.txt    "<path>\n<state>" while it is unconfirmed; the state is
+//                  the count of starts in a row that ended within a minute,
+//                  or "playing" while the first video starts
 //   failed.txt     paths never to load again, one per line
 
 namespace {
@@ -163,10 +164,15 @@ bool IsOwnCopy(const std::wstring& directory, const std::wstring& path) {
   return true;
 }
 
-void MarkFailed(const std::wstring& directory, const std::wstring& path) {
+// Sets [path] aside for good; LUMTUB_LIBMPV_SET_ASIDE tells Dart why, for
+// the log (lib/app/lifecycle_actions.dart), which said nothing before.
+void MarkFailed(const std::wstring& directory, const std::wstring& path,
+                const wchar_t* why) {
   AddFailed(directory, path);
   ::DeleteFileW((directory + L"pending.txt").c_str());
   ::DeleteFileW((directory + L"use.txt").c_str());
+  ::SetEnvironmentVariableW(L"LUMTUB_LIBMPV_SET_ASIDE",
+                            (std::wstring(why) + L"\n" + path).c_str());
 }
 
 }  // namespace
@@ -184,17 +190,22 @@ void LoadPreferredLibmpv() {
           path.c_str(), -1, TRUE) == CSTR_EQUAL;
   if (!confirmed) {
     // An earlier launch that crashed while starting a video, or several
-    // launches that never played one, mean this copy should not be trusted.
+    // launches in a row that ended before they had run a minute (Dart sets
+    // the count back to 0 then, LibmpvState.ranFine), mean this copy should
+    // not be trusted.
     const std::wstring pending = ReadText(directory + L"pending.txt");
     int launches = 0;
+    bool playing = false;
     if (::CompareStringOrdinal(FirstLine(pending).c_str(), -1, path.c_str(), -1,
                                TRUE) == CSTR_EQUAL) {
       const std::wstring state = SecondLine(pending);
-      launches =
-          state == L"playing" ? kMaxUnconfirmedLaunches : _wtoi(state.c_str());
+      playing = state == L"playing";
+      launches = playing ? kMaxUnconfirmedLaunches : _wtoi(state.c_str());
     }
     if (launches >= kMaxUnconfirmedLaunches) {
-      MarkFailed(directory, path);
+      MarkFailed(directory, path,
+                 playing ? L"the last start ended while a video started"
+                         : L"starts in a row ended within a minute");
       return;
     }
     WriteText(directory + L"pending.txt",
@@ -206,7 +217,7 @@ void LoadPreferredLibmpv() {
   if (::LoadLibraryExW(path.c_str(), nullptr,
                        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
                            LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) == nullptr) {
-    MarkFailed(directory, path);
+    MarkFailed(directory, path, L"it did not load");
     return;
   }
   ::SetEnvironmentVariableW(L"LUMTUB_LIBMPV", path.c_str());

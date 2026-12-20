@@ -96,6 +96,24 @@ void main() {
     expect(group.audioOnly, isTrue);
     expect(group.protocol, CastProtocol.airplay);
     expect(group.host, '192.168.1.50');
+    expect(airPlayReceiverAsk(speaker('a', 'Kitchen'), volume: 0.5), {
+      'id': 'a',
+      'name': 'Kitchen',
+      'address': '192.168.1.50:7000',
+      'volume': 0.5,
+      'features': 1 << 9 | 1 << 48,
+    });
+    final homePod = AirPlayDevice(
+        id: 'c',
+        name: 'HomePod',
+        address: InternetAddress('fe80::1'),
+        port: 7000,
+        features: 1 << 40 | 1 << 41 | 1 << 48,
+        audioOnly: true);
+    final ask = airPlayReceiverAsk(homePod, credentials: 'k');
+    expect(ask['address'], '[fe80::1]:7000');
+    expect(ask['credentials'], 'k');
+    expect(ask['features'], 1 << 40 | 1 << 41 | 1 << 48);
     expect(airPlayAudioState({'state': 'playing', 'error': null}), CastState.playing);
     expect(airPlayAudioState({'state': 'paused'}), CastState.paused);
     expect(airPlayAudioState({'state': 'loading'}), CastState.loading);
@@ -108,7 +126,7 @@ void main() {
     await expectLater(
         airPlayAudioAsk('start', ask: {
           'receivers': [
-            {'id': 'x', 'name': 'X', 'address': '127.0.0.1:1'}
+            {'id': 'x', 'name': 'X', 'address': '127.0.0.1:1', 'features': 1 << 40 | 1 << 41}
           ],
           'url': 'http://127.0.0.1:1/x.m4a',
         }),

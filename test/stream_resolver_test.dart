@@ -9,6 +9,7 @@ import 'package:lumtub/player_settings.dart';
 import 'package:lumtub/po_token.dart';
 import 'package:lumtub/stream_resolver.dart';
 import 'package:lumtub/video_codec.dart';
+import 'package:lumtub/youtube_cooldowns.dart';
 
 Map<String, dynamic> _info({int? expire}) {
   final exp = expire ?? DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch ~/ 1000;
@@ -224,6 +225,30 @@ void main() {
     expect(resolver.prefetchAllowed('aaaaaaaaaaa'), isFalse);
   });
 
+  test('the prefetch pause after a bot check outlasts a restart', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
+    addTearDown(() => dir.delete(recursive: true));
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\n'
+        'echo "ERROR: [youtube] bbbbbbbbbbb: Sign in to confirm you\'re not a bot" >&2; exit 1\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final saved = File('${dir.path}/youtube-cooldowns.json');
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..cooldowns = await YoutubeCooldowns.open(saved);
+    await expectLater(resolver.resolve('bbbbbbbbbbb', 'ytdl'), throwsA(anything));
+    await Future<void>.delayed(Duration.zero);
+    expect(resolver.prefetchAllowed('ccccccccccc'), isFalse);
+    // Written in the background; the next start reads it.
+    await resolver.cooldowns!.saved;
+    final restarted = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..cooldowns = await YoutubeCooldowns.open(saved);
+    expect(restarted.prefetchAllowed('ccccccccccc'), isFalse,
+        reason: 'a restart (or a crash) does not ask YouTube again at once');
+    final forgetful = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'));
+    expect(forgetful.prefetchAllowed('ccccccccccc'), isTrue);
+  });
+
   test('a standby yt-dlp started ahead reads the next video from stdin', () async {
     if (Platform.isWindows) return;
     final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
@@ -339,6 +364,18 @@ void main() {
     resolver.liveClients = null;
     expect(resolver.arguments('dQw4w9WgXcQ', 'ytdl', live: true),
         containsAllInOrder(['--extractor-args', 'youtube:formats=incomplete']));
+  });
+
+  test('a live run reports its steps, and its errors read without them', () {
+    final resolver = StreamResolver('yt-dlp', infoDirectory: Directory('x'));
+    expect(resolver.arguments('dQw4w9WgXcQ', 'ytdl', live: true), contains('--verbose'));
+    expect(resolver.arguments('dQw4w9WgXcQ', 'ytdl'), isNot(contains('--verbose')));
+    expect(
+        StreamResolver.withoutSteps('[debug] Command-line config: [x]\n'
+            '[youtube] abc: Downloading m3u8 information\n'
+            'WARNING: slow\n'
+            'ERROR: [youtube] abc: gone'),
+        'WARNING: slow\nERROR: [youtube] abc: gone');
   });
 
   test('leaves out the TV clients unless a run without them failed', () {
@@ -626,6 +663,57 @@ void main() {
     final video = await StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
         .resolve('dQw4w9WgXcQ', 'ytdl');
     expect(video.info['title'], 'Never Gonna Give You Up');
+    expect(count.readAsLinesSync(), hasLength(2));
+  });
+
+  test('a computer asks a live stream as android_vr first, then the default clients', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
+    addTearDown(() => dir.delete(recursive: true));
+    final calls = File('${dir.path}/calls');
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\necho "\$*" >> ${calls.path}\n'
+        'case "\$*" in *android_vr*) echo "ERROR: [youtube] x: no formats" >&2; exit 1;; esac\n'
+        'cat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..liveClients = null;
+    final video = await resolver.resolve('dQw4w9WgXcQ', 'ytdl', live: true);
+    expect(video.info['title'], 'Never Gonna Give You Up');
+    final asked = calls.readAsLinesSync();
+    expect(asked, hasLength(2));
+    expect(asked.first, contains('player_client=android_vr'));
+    expect(asked.last, isNot(contains('player_client')));
+  });
+
+  test('asks once more after a yt-dlp that gives no answer, keeping what it said', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
+    addTearDown(() => dir.delete(recursive: true));
+    final before = StreamResolver.ytDlpTimeout;
+    StreamResolver.ytDlpTimeout = const Duration(seconds: 1);
+    addTearDown(() => StreamResolver.ytDlpTimeout = before);
+    final count = File('${dir.path}/count');
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\necho x >> ${count.path}\n'
+        'echo "[youtube] dQw4w9WgXcQ: Downloading tv_samsung player API JSON" >&2\n'
+        'if [ \$(wc -l < ${count.path}) -eq 1 ]; then exec sleep 30; fi\n'
+        'cat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'));
+    final video = await resolver.resolve('dQw4w9WgXcQ', 'ytdl', live: true);
+    expect(video.info['title'], 'Never Gonna Give You Up');
+    expect(count.readAsLinesSync(), hasLength(2));
+
+    // Both runs silent: the error names the timeout and yt-dlp's last step.
+    await count.writeAsString('');
+    await script.writeAsString('#!/bin/sh\necho x >> ${count.path}\n'
+        'echo "[youtube] Rozak9URtqs: Downloading m3u8 information" >&2\n'
+        'exec sleep 30\n');
+    await expectLater(
+        resolver.resolve('Rozak9URtqs', 'ytdl', live: true),
+        throwsA(isA<StateError>().having((e) => e.message, 'message',
+            allOf(contains('Downloading m3u8 information'), contains('timed out')))));
     expect(count.readAsLinesSync(), hasLength(2));
   });
 

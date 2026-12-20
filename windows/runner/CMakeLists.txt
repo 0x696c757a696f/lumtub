@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME} WIN32
   "data_root.cpp"
   "flutter_composition.cpp"
   "flutter_window.cpp"
+  "image_uploads.cpp"
   "libmpv_loader.cpp"
   "main.cpp"
   "utils.cpp"

@@ -7,6 +7,7 @@ pub static FR: Text = Text {
     skip: "Aller au contenu",
     menu: "Menu",
     nav: [
+        "Langues",
         "Fonctionnalités",
         "Télécharger",
         "Confidentialité",
@@ -14,6 +15,7 @@ pub static FR: Text = Text {
         "Soutien",
     ],
     nav_download: "Télécharger",
+    hero_learn: "Pack d'apprentissage 12 € · 30 recherches gratuites",
     hero_title: ["Regardez YouTube", "à votre façon"],
     hero_body: "Marre des pubs, des recommandations opaques et de la lecture poussive dans le navigateur ? Lumtub est un client natif, gratuit et open source. Aucun compte requis pour regarder, et un Pack d'apprentissage en option pour apprendre les langues.",
     proof: [
@@ -180,7 +182,7 @@ pub static FR: Text = Text {
         buy_card: "Acheter par carte ou PayPal · 12 €",
         guide: "Installation et remboursements",
         trial: "Essayez d'abord : vos 30 premières recherches ont tout activé, sans compte. Ensuite, sans le pack, 3 par jour.",
-        price: "Prix de lancement 69 ¥ jusqu'au 3 janvier 2027, puis 89 ¥. Un seul paiement, sans abonnement, par carte ou PayPal sur Ko-fi (12 €, puis 16 €) ou avec Alipay ou WeChat Pay sur 爱发电.",
+        price: "Prix de lancement 12 € jusqu'au 3 janvier 2027, puis 16 €. Un seul paiement, sans abonnement, par carte ou PayPal sur Ko-fi, ou en Chine avec Alipay ou WeChat Pay sur 爱发电 (69 ¥, puis 89 ¥).",
         fine: "Windows, macOS et Linux. Une licence pour 5 de vos appareils au maximum ; l'app la vérifie en ligne environ tous les 30 jours.",
         free_title: "Gratuit pour tous",
         free: [
@@ -365,7 +367,7 @@ pub static FR: Text = Text {
         ),
         (
             "Combien coûte le pack, et peut-on être remboursé\u{a0}?",
-            "Prix de lancement 69 ¥ jusqu'au 3 janvier 2027, puis 89 ¥. Vous payez une fois sur 爱发电, sans abonnement, et une licence couvre jusqu'à 5 de vos appareils. C'est un produit numérique\u{a0}: pas de remboursement pour changement d'avis après activation. Si un problème logiciel l'empêche de fonctionner et ne peut pas être corrigé, vous êtes remboursé.",
+            "Prix de lancement 12 € jusqu'au 3 janvier 2027, puis 16 €. Vous payez une fois par carte ou PayPal sur Ko-fi (ou 69 ¥, puis 89 ¥, sur 爱发电 en Chine), sans abonnement, et une licence couvre jusqu'à 5 de vos appareils. C'est un produit numérique\u{a0}: pas de remboursement pour changement d'avis après activation. Si un problème logiciel l'empêche de fonctionner et ne peut pas être corrigé, vous êtes remboursé.",
         ),
         (
             "Quelqu'un vend Lumtub. Est-ce officiel\u{a0}?",

@@ -120,6 +120,7 @@ import {
   feedAutoRefresh,
   feedRefreshMinutes,
   recordHistory,
+  searchSuggestions,
   useFeedRefreshMinutes,
   SUBTITLE_FONTS,
   subtitleLook,
@@ -5803,6 +5804,13 @@ function ConnectedServers() {
             tr('Required'),
           )}
           {heading(tr('Can be turned off'))}
+          <SwitchRow
+            icon="listMagnifyingGlass"
+            title={tr('YouTube search suggestions')}
+            subtitle={`suggestqueries-clients6.youtube.com\n${tr('While you type in the search box, the text so far is sent to YouTube for suggestions')}`}
+            checked={searchSuggestions()}
+            onChange={on => useSwitch(searchSuggestions, on)}
+          />
           <SwitchRow
             icon="fastForward"
             title={tr('SponsorBlock')}

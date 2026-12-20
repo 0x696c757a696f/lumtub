@@ -65,7 +65,7 @@ pub struct ForYouAsk {
 const REDUCE_PENALTY: f64 = 2.5;
 
 /// The rank [video] loses for being a Short at [level]; none drops it.
-fn shorts_penalty(level: &str, video: &VideoSummary) -> Option<f64> {
+pub(crate) fn shorts_penalty(level: &str, video: &VideoSummary) -> Option<f64> {
     if level == "off" || video.live {
         return Some(0.0);
     }
@@ -174,7 +174,7 @@ fn quote(title: &str) -> String {
 }
 
 /// The channel key the taste knows a video by (`TasteProfile.channelKey`).
-fn channel_key(video: &VideoSummary) -> String {
+pub(crate) fn channel_key(video: &VideoSummary) -> String {
     if video.channel_id.is_empty() {
         format!("name:{}", video.channel)
     } else {

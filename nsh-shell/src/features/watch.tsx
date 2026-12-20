@@ -103,6 +103,7 @@ import {
 } from '../app/preferences';
 import {type ChatFeed, followChat} from '../app/chat';
 import {flyBullets} from '../app/danmaku';
+import {UpcomingCard} from './upcoming-card';
 import {ChatPanel} from './chat';
 import {castSession, leaveCast} from '../app/cast';
 import {askCast, CastBar} from './cast';
@@ -320,6 +321,37 @@ export function WatchPage(props: {
       return resolved;
     },
   );
+  // A stream or premiere that has not started waits behind a card and is
+  // opened again at its start, else every half minute, then less often
+  // (`_waitForStart`).
+  const waiting = signal(false);
+  let startTimer: ReturnType<typeof setTimeout> | undefined;
+  let startAttempts = 0;
+  effect(() => {
+    const error = playable.error();
+    clearTimeout(startTimer);
+    if (!error) {
+      if (playable()) {
+        waiting.set(false);
+        startAttempts = 0;
+      }
+      return;
+    }
+    const upcoming = YouTube.waitsForStart(
+      error instanceof Error ? error.message : String(error),
+    );
+    waiting.set(upcoming);
+    if (!upcoming) return;
+    const starts = untracked(
+      () =>
+        ('video' in props.target ? props.target.video.starts : null) ?? null,
+    );
+    startTimer = setTimeout(
+      () => playable.refetch(),
+      YouTube.startWait(starts, startAttempts++, Date.now() / 1000) * 1000,
+    );
+  });
+  cleanup(() => clearTimeout(startTimer));
   const chooseQuality = (height: number, at: number) => {
     resume.set(at);
     maxHeight.set(height);
@@ -488,89 +520,110 @@ export function WatchPage(props: {
           }
         >
           <If
-            when={!playable.error()}
+            when={waiting()}
             else={
-              <View style={{flex: 1}}>
-                <View style={{flex: 1, minHeight: 240}}>
-                  <Notice
-                    icon="warningCircle"
-                    title={tr(
-                      'Playback failed: {0}',
-                      trMessage(playable.error()),
-                    )}
-                    action={{
-                      label: tr('Retry'),
-                      icon: 'arrowClockwise',
-                      onPress: () => playable.refetch(),
-                    }}
-                  />
-                </View>
-                <View style={{flex: 1}}>{below()}</View>
-              </View>
+              <If
+                when={!playable.error()}
+                else={
+                  <View style={{flex: 1}}>
+                    <View style={{flex: 1, minHeight: 240}}>
+                      <Notice
+                        icon="warningCircle"
+                        title={tr(
+                          'Playback failed: {0}',
+                          trMessage(playable.error()),
+                        )}
+                        action={{
+                          label: tr('Retry'),
+                          icon: 'arrowClockwise',
+                          onPress: () => playable.refetch(),
+                        }}
+                      />
+                    </View>
+                    <View style={{flex: 1}}>{below()}</View>
+                  </View>
+                }
+              >
+                <If
+                  when={playable()}
+                  else={
+                    <View
+                      style={{
+                        flex: 1,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Spinner label={tr('Loading…')} />
+                    </View>
+                  }
+                >
+                  {ready => (
+                    <Playing
+                      id={id()}
+                      playable={withSpeech(id(), ready())}
+                      title={title()}
+                      channel={channel()}
+                      channelKey={
+                        'video' in props.target
+                          ? channelKey(
+                              props.target.video.channelId,
+                              props.target.video.channel,
+                            )
+                          : ''
+                      }
+                      thumbnail={thumbnail()}
+                      live={live()}
+                      mini={props.mini ?? false}
+                      onExpand={() => props.onExpand?.()}
+                      onClose={() => props.onClose?.()}
+                      below={below()}
+                      maxHeight={maxHeight()}
+                      resume={resume()}
+                      onResumed={() => resume.set(0)}
+                      chapters={barChapters(id(), details()?.chapters ?? [])}
+                      chat={chat}
+                      hasChat={details()?.chat ?? false}
+                      onQuality={chooseQuality}
+                      onProgress={playedTo}
+                      hasNext={hasNext(related())}
+                      goesOn={goesOn(playOrder(), related())}
+                      onNext={() => {
+                        const next = nextVideo(related());
+                        if (next) props.onOpen(next);
+                      }}
+                      onEnded={duration => {
+                        record(id(), duration, duration);
+                        flush();
+                        if (
+                          watchLaterAutoRemove() &&
+                          contains(WATCH_LATER, id())
+                        )
+                          remove(WATCH_LATER, id());
+                        // The mini player stops at the end rather than opening
+                        // the watch page over the page in use.
+                        if (props.mini) return;
+                        const next = afterEnd(playOrder(), related());
+                        if (next) props.onOpen(next);
+                      }}
+                    />
+                  )}
+                </If>
+              </If>
             }
           >
-            <If
-              when={playable()}
-              else={
-                <View
-                  style={{
-                    flex: 1,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Spinner label={tr('Loading…')} />
-                </View>
-              }
-            >
-              {ready => (
-                <Playing
-                  id={id()}
-                  playable={withSpeech(id(), ready())}
-                  title={title()}
-                  channel={channel()}
-                  channelKey={
-                    'video' in props.target
-                      ? channelKey(
-                          props.target.video.channelId,
-                          props.target.video.channel,
-                        )
-                      : ''
-                  }
-                  thumbnail={thumbnail()}
-                  live={live()}
-                  mini={props.mini ?? false}
-                  onExpand={() => props.onExpand?.()}
-                  onClose={() => props.onClose?.()}
-                  below={below()}
-                  maxHeight={maxHeight()}
-                  resume={resume()}
-                  onResumed={() => resume.set(0)}
-                  chapters={barChapters(id(), details()?.chapters ?? [])}
-                  chat={chat}
-                  hasChat={details()?.chat ?? false}
-                  onQuality={chooseQuality}
-                  onProgress={playedTo}
-                  hasNext={hasNext(related())}
-                  goesOn={goesOn(playOrder(), related())}
-                  onNext={() => {
-                    const next = nextVideo(related());
-                    if (next) props.onOpen(next);
-                  }}
-                  onEnded={duration => {
-                    record(id(), duration, duration);
-                    flush();
-                    if (watchLaterAutoRemove() && contains(WATCH_LATER, id()))
-                      remove(WATCH_LATER, id());
-                    // The mini player stops at the end rather than opening
-                    // the watch page over the page in use.
-                    if (props.mini) return;
-                    const next = afterEnd(playOrder(), related());
-                    if (next) props.onOpen(next);
-                  }}
-                />
-              )}
-            </If>
+            <View style={{flex: 1}}>
+              <UpcomingCard
+                thumbnail={thumbnail()}
+                start={
+                  ('video' in props.target
+                    ? props.target.video.starts
+                    : null) ?? undefined
+                }
+                onRetry={() => playable.refetch()}
+              />
+              <View style={{flex: 1}}>{below()}</View>
+            </View>
           </If>
         </If>
       </View>

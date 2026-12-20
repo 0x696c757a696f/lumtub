@@ -75,25 +75,40 @@ pub struct SearchPage {
 /// viewed long videos, or live streams by viewers or newest.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Mode {
+    Curated,
+    ForYou,
     Popular,
     Latest,
+    Gems,
+    Fresh,
     Long,
     LiveViewers,
     LiveLatest,
+    LiveUpcoming,
+    LiveReplay,
 }
 
 impl Mode {
     pub(crate) fn is_live(self) -> bool {
-        matches!(self, Mode::LiveViewers | Mode::LiveLatest)
+        matches!(
+            self,
+            Mode::LiveViewers | Mode::LiveLatest | Mode::LiveUpcoming | Mode::LiveReplay
+        )
     }
 
     pub(crate) fn named(name: &str) -> Option<Mode> {
         Some(match name {
+            "curated" => Mode::Curated,
+            "forYou" => Mode::ForYou,
             "popular" => Mode::Popular,
             "latest" => Mode::Latest,
+            "gems" => Mode::Gems,
+            "fresh" => Mode::Fresh,
             "long" => Mode::Long,
             "liveViewers" => Mode::LiveViewers,
             "liveLatest" => Mode::LiveLatest,
+            "liveUpcoming" => Mode::LiveUpcoming,
+            "liveReplay" => Mode::LiveReplay,
             _ => return None,
         })
     }
@@ -128,13 +143,20 @@ pub(crate) struct Filters {
 impl Filters {
     /// The filters of an Explore zone shown as [mode] over the period of
     /// [date] (lib/explore_topics.dart `exploreParams`).
-    pub(crate) fn of(mode: Mode, date: u8) -> Filters {
+    /// [duration] is the length filter's code; Long videos and streams
+    /// keep their own.
+    pub(crate) fn of(mode: Mode, date: u8, duration: u8) -> Filters {
         let (kind, sort, date, duration) = match mode {
-            Mode::Popular => (1, 3, date, 0),
-            Mode::Latest => (1, 2, 0, 0),
+            Mode::Curated => (1, 0, 0, duration),
+            Mode::ForYou => (1, 0, 4, duration),
+            Mode::Popular => (1, 3, date, duration),
+            Mode::Latest => (1, 2, 0, duration),
+            Mode::Gems => (1, 0, 5, duration),
+            Mode::Fresh => (1, 0, 3, duration),
             Mode::Long => (1, 3, date, 2),
             Mode::LiveViewers => (2, 3, 0, 0),
             Mode::LiveLatest => (2, 2, 0, 0),
+            Mode::LiveUpcoming | Mode::LiveReplay => (1, 2, 0, 0),
         };
         Filters {
             kind,
@@ -474,7 +496,7 @@ mod tests {
     fn explore_params_match_the_flutter_app() {
         // searchParams(type: videos, sort: views, date: month) and
         // searchParams(type: live, sort: views).
-        let params = |mode, date| Filters::of(mode, date).params().unwrap_or_default();
+        let params = |mode, date| Filters::of(mode, date, 0).params().unwrap_or_default();
         assert_eq!(params(Mode::Popular, period_code("month")), "CAMSBAgEEAE=");
         assert_eq!(params(Mode::LiveViewers, 0), "CAMSAkAB");
         assert_eq!(params(Mode::Latest, 0), "CAISAhAB");

@@ -7,7 +7,7 @@ import {signal, Text, token, View, type ViewRef} from 'nsh';
 import {tr} from '../app/l10n';
 import {openLink} from '../app/links';
 import {navigate} from '../app/nav';
-import {rememberSearch, searches} from '../app/searches';
+import {rememberSearch, useSearchOptions} from '../app/searches';
 import {focusPage, tvLayer, tvStop, TV} from '../app/tv';
 import {Icon, type IconName, space, TextInput, type} from '../ui';
 
@@ -97,8 +97,8 @@ function Key(props: {
   );
 }
 
-/** A recent search, searched again with one OK. */
-function Recent(props: {text: string; onPress: () => void}) {
+/** A search made before or YouTube's suggestion, searched with one OK. */
+function Recent(props: {text: string; recent: boolean; onPress: () => void}) {
   const stop = tvStop({layer: 'search'});
   const ink = () =>
     stop.focused() ? token('background') : token('foreground');
@@ -120,7 +120,7 @@ function Recent(props: {text: string; onPress: () => void}) {
       }}
     >
       <Icon
-        name="clockCounterClockwise"
+        name={props.recent ? 'clockCounterClockwise' : 'magnifyingGlass'}
         size={20}
         color={stop.focused() ? ink() : token('muted-foreground')}
       />
@@ -156,16 +156,9 @@ export function TvSearch() {
       setTimeout(() => void focusPage(), 400);
     });
   };
-  /** The searches made before: the last few with nothing typed, else
-   * those starting with what is typed. */
-  const recent = () => {
-    const typed = text().trim().toLowerCase();
-    return searches()
-      .filter(
-        q => !typed || (q.toLowerCase().startsWith(typed) && q !== text()),
-      )
-      .slice(0, typed ? 3 : 8);
-  };
+  /** The searches made before, the last few with nothing typed, and
+   * YouTube's suggestions while typing. */
+  const options = useSearchOptions(text, 8, 8, 250);
   const rows: string[] = [];
   for (let i = 0; i < KEYS.length; i += COLUMNS)
     rows.push(KEYS.slice(i, i + COLUMNS));
@@ -240,13 +233,19 @@ export function TvSearch() {
         </View>
       </View>
       <View style={{flex: 1, gap: space.sm}}>
-        <If when={recent().length > 0}>
+        <If when={options().length > 0}>
           <Text class="text-muted-foreground" style={{fontSize: type.title}}>
-            {tr('Recent searches')}
+            {text().trim() ? tr('Suggestions') : tr('Recent searches')}
           </Text>
         </If>
-        <Each of={recent()}>
-          {q => <Recent text={q()} onPress={() => search(q())} />}
+        <Each of={options()}>
+          {q => (
+            <Recent
+              text={q().text}
+              recent={q().recent}
+              onPress={() => search(q().text)}
+            />
+          )}
         </Each>
       </View>
     </View>

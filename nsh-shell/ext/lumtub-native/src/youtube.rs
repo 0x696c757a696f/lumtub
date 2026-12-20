@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use lumtub_core::{http, posts, quick};
 use nsh_core::prelude::*;
@@ -17,6 +18,7 @@ use crate::channel::{self, ChannelPage};
 use crate::channel_order;
 use crate::comments::{self, CommentPage};
 use crate::details::{self, WatchDetails};
+use crate::explore;
 use crate::faith;
 use crate::home;
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
@@ -34,6 +36,10 @@ impl Drop for Abort {
     }
 }
 
+/// What resolving says of a stream or premiere that has not started
+/// (`FailureKind.upcoming`'s message); the watch page then waits for it.
+const NOT_STARTED: &str = "This stream hasn't started yet. It will play as soon as it begins";
+
 /// The most followed channels whose feeds are read for Subscriptions.
 const MAX_FOLLOWED: usize = 500;
 
@@ -46,11 +52,10 @@ const MAX_MIX: usize = 6;
 /// tab can have no match on a page.
 const MAX_EMPTY_PAGES: usize = 5;
 
-/// With a faith zone's tradition, pages are read until this many videos
-/// show, so a strict filter still leaves something to scroll
-/// (`ExploreController`'s `fill`), at most [FAITH_PAGES] pages.
-const FAITH_FILL: usize = 8;
-const FAITH_PAGES: usize = 25;
+/// How long one Explore load reads on once it found a video, and with none
+/// (`exploreBudget`, `exploreEmptyBudget`).
+const BUDGET: Duration = Duration::from_secs(15);
+const EMPTY_BUDGET: Duration = Duration::from_secs(40);
 
 /// The most videos of one channel in the mixed "All".
 const MIX_PER_CHANNEL: usize = 2;
@@ -100,11 +105,14 @@ async fn search_all(
     queries: Vec<String>,
     params: Option<String>,
     language: &str,
+    ask: (&str, Option<&str>),
+    keep: &(dyn Fn(&Value, &VideoSummary) -> bool + Sync),
 ) -> Result<Vec<Vec<VideoSummary>>, String> {
+    let (hl, gl) = ask;
     let asks: Vec<_> = queries
         .into_iter()
         .map(|query| {
-            let body = search::request_with(&query, None, params.as_deref());
+            let body = search::request_in(&query, None, params.as_deref(), hl, gl);
             tokio::spawn(async move { innertube("search", &web_headers(), &body).await })
         })
         .collect();
@@ -113,7 +121,8 @@ async fn search_all(
     for ask in asks {
         match ask.await {
             Ok(Ok(answer)) => {
-                let mut videos = search::filtered(search::page(&answer, language)).videos;
+                let mut videos =
+                    search::filtered(search::page_where(&answer, language, keep)).videos;
                 videos.retain(|v| v.kind == "video");
                 pages.push(videos);
             }
@@ -334,6 +343,16 @@ impl YouTube {
         .await
     }
 
+    /// YouTube's suggestions for the text `query` typed so far, written for
+    /// interface language `language`; none when the service does not answer.
+    pub async fn suggest(query: String, language: String) -> Vec<String> {
+        let query: String = query.trim().chars().take(MAX_QUERY).collect();
+        let language = short_tag(language);
+        on_core(async move { Ok(crate::suggest::for_query(&query, &language).await) })
+            .await
+            .unwrap_or_default()
+    }
+
     /// Results for `query` narrowed to `kind` (`videos`, `live`, `shorts`, `channels`, `playlists`, else all)
     /// from `date` (`hour`, `today`, `week`, `month`, `year`, else any
     /// time), `duration` (`short`, `medium`, `long`, else any) and ordered
@@ -389,14 +408,17 @@ impl YouTube {
     }
 
     /// An Explore zone: YouTube's results for `queries` searched as `mode`
-    /// says (`popular`, `latest`, `long`, `liveViewers`, `liveLatest`)
+    /// says (`curated`, `forYou`, `popular`, `latest`, `gems`, `fresh`,
+    /// `long`, `liveViewers`, `liveLatest`, `liveUpcoming`, `liveReplay`)
     /// over `period` (`today`, `week`, `month`, `year`, else all time), or
     /// the page after `continuation`, counts written for `language`.
     /// Several queries are the mixed "All": their first pages in turn, at
     /// most [MIX_PER_CHANNEL] videos of one channel, with no next page.
     /// A faith zone's `tradition` (`catholic`, `zen`; empty for none) keeps
     /// the videos that say it at least as much as any other, a page read
-    /// after another until [FAITH_FILL] show. Live streams, seldom titled
+    /// after another until enough show (`ExploreController`'s `fill`), for
+    /// at most 15 s once there is one, 40 s with none. `options` narrow
+    /// the videos by length, region and language. Live streams, seldom titled
     /// by their church, drop only those naming another tradition.
     pub async fn explore(
         queries: Vec<String>,
@@ -405,6 +427,7 @@ impl YouTube {
         continuation: Option<String>,
         language: String,
         tradition: String,
+        options: explore::ExploreOptions,
     ) -> Result<SearchPage, String> {
         let Some(mode) = search::Mode::named(&mode) else {
             return Err(message("Nothing found", &[]));
@@ -415,45 +438,70 @@ impl YouTube {
             .take(MAX_MIX)
             .map(|q| q.trim().chars().take(MAX_QUERY).collect())
             .collect();
-        let params = search::Filters::of(mode, search::period_code(&period)).params();
+        let plan = explore::Plan::new(mode, &options);
+        let params =
+            search::Filters::of(mode, search::period_code(&period), plan.duration()).params();
         let tradition = faith::find(&tradition).filter(|_| queries.len() == 1);
         let strict = tradition.is_some_and(faith::is_strict) && !mode.is_live();
+        let (hl, gl) = (plan.hl(), plan.region());
+        let fill = plan.fill(tradition.is_some());
+        let started = Instant::now();
         on_core(async move {
             if let [query] = queries.as_slice() {
                 let mut continuation = continuation;
                 let mut shown: Vec<VideoSummary> = Vec::new();
-                for _ in 0..FAITH_PAGES {
-                    let body =
-                        search::request_with(query, continuation.as_deref(), params.as_deref());
+                for _ in 0..plan.pages() {
+                    let body = search::request_in(
+                        query,
+                        continuation.as_deref(),
+                        params.as_deref(),
+                        &hl,
+                        gl.as_deref(),
+                    );
                     let answer = innertube("search", &web_headers(), &body).await?;
                     let mut page =
                         search::filtered(search::page_where(&answer, &language, |e, v| {
-                            tradition.is_none_or(|t| {
-                                let description = e.get("description").and_then(Value::as_str);
-                                faith::admits(
-                                    t,
-                                    &v.title,
-                                    &v.channel,
-                                    description.unwrap_or(""),
-                                    strict,
-                                )
-                            })
+                            plan.admits(e, v)
+                                && tradition.is_none_or(|t| {
+                                    let description = e.get("description").and_then(Value::as_str);
+                                    faith::admits(
+                                        t,
+                                        &v.title,
+                                        &v.channel,
+                                        description.unwrap_or(""),
+                                        strict,
+                                    )
+                                })
                         }));
                     page.videos = portrait::without_portraits(page.videos).await;
                     continuation = page.continuation;
                     page.videos.retain(|n| shown.iter().all(|v| v.id != n.id));
                     shown.append(&mut page.videos);
-                    if tradition.is_none() || shown.len() >= FAITH_FILL || continuation.is_none() {
+                    let spent = started.elapsed();
+                    if shown.len() >= fill
+                        || continuation.is_none()
+                        || spent
+                            > if shown.is_empty() {
+                                EMPTY_BUDGET
+                            } else {
+                                BUDGET
+                            }
+                    {
                         break;
                     }
                 }
+                plan.rank(&mut shown);
                 return Ok(SearchPage {
                     videos: shown,
                     continuation,
                 });
             }
             let mut per_channel: HashMap<String, usize> = HashMap::new();
-            let mut videos = search::interleave(search_all(queries, params, &language).await?);
+            let found = search_all(queries, params, &language, (&hl, gl.as_deref()), &|e, v| {
+                plan.admits(e, v)
+            })
+            .await?;
+            let mut videos = search::interleave(found);
             videos.retain(|v| {
                 let seen = per_channel.entry(v.channel_id.clone()).or_default();
                 *seen += 1;
@@ -476,7 +524,9 @@ impl YouTube {
         let topics = home_topics(seed.max(0.0) as u64, page.clamp(0.0, 10_000.0) as u64);
         on_core(async move {
             Ok(SearchPage {
-                videos: search::interleave(search_all(topics, None, &language).await?),
+                videos: search::interleave(
+                    search_all(topics, None, &language, ("en", None), &|_, _| true).await?,
+                ),
                 continuation: None,
             })
         })
@@ -936,6 +986,26 @@ impl YouTube {
         .await
     }
 
+    /// Whether `error`, what resolving rejected with, says the stream has
+    /// not started yet.
+    pub fn waits_for_start(error: String) -> bool {
+        error.split('\u{1f}').next() == Some(NOT_STARTED)
+    }
+
+    /// How many seconds until a stream that has not started is opened
+    /// again (`_waitForStart`): when it is scheduled more than a minute
+    /// ahead (`starts`, seconds since 1970; `now` is the same), at its
+    /// start and 15 s; otherwise 30 s, then 60 and 120 for the `attempts`
+    /// made.
+    pub fn start_wait(starts: Option<f64>, attempts: f64, now: f64) -> f64 {
+        let ahead = starts.map(|at| at - now);
+        match ahead {
+            Some(left) if left > 60.0 => left + 15.0,
+            _ => 30.0 * f64::from(1u32 << attempts.clamp(0.0, 2.0) as u32),
+        }
+        .min(7.0 * 86_400.0)
+    }
+
     /// Video `id` resolved for the player, its formats picked for this
     /// screen, or at most `max_height` tall when above 0 (a height the
     /// quality menu offered). With 播放来源 on Piped or Invidious and no
@@ -978,8 +1048,12 @@ pub(crate) async fn found(
             Ok(found) => found,
             Err(e) => {
                 use lumtub_core::failure::{FailureKind::*, classify};
+                let kind = classify(&[e.as_str()]).kind;
+                if kind == Upcoming {
+                    return Err(message(NOT_STARTED, &[]));
+                }
                 if !matches!(
-                    classify(&[e.as_str()]).kind,
+                    kind,
                     RateLimited | BotCheck | Challenge | Forbidden | Unknown
                 ) {
                     return Err(e);
@@ -1043,5 +1117,17 @@ mod tests {
             message("HTTP {0}{1}", &["500", "a\u{1f}b"]),
             "HTTP {0}{1}\u{1f}500\u{1f}ab"
         );
+    }
+
+    #[test]
+    fn a_stream_not_started_is_opened_again_at_its_start_or_after_a_wait() {
+        assert!(YouTube::waits_for_start(message(NOT_STARTED, &[])));
+        assert!(!YouTube::waits_for_start("Nothing found".to_owned()));
+        // Scheduled two hours ahead: at its start and 15 s.
+        assert_eq!(YouTube::start_wait(Some(7_200.0), 0.0, 0.0), 7_215.0);
+        // Soon, past or unknown: 30 s, 60, then 120.
+        assert_eq!(YouTube::start_wait(Some(30.0), 0.0, 0.0), 30.0);
+        assert_eq!(YouTube::start_wait(None, 1.0, 0.0), 60.0);
+        assert_eq!(YouTube::start_wait(None, 9.0, 0.0), 120.0);
     }
 }

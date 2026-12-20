@@ -15,7 +15,7 @@ import {account, syncAccount, syncing} from '../app/account';
 import {tr} from '../app/l10n';
 import {incognito} from '../app/preferences';
 import {touchFirst} from '../app/form';
-import {forgetSearch, rememberSearch, searches} from '../app/searches';
+import {forgetSearch, rememberSearch, useSearchOptions} from '../app/searches';
 import {bindShortcuts} from '../app/shortcuts';
 import {BellButton} from '../features/notifications';
 
@@ -30,10 +30,11 @@ let field: {focus(): void; blur(): void} | undefined;
 export function focusSearch(): void {
   field?.focus();
 }
-/** Recent searches shown with nothing typed, and while typing
- * (`_SearchFieldState._options`). */
+/** Searches shown with nothing typed, the most shown while typing, and
+ * the pause before YouTube is asked (`_SearchFieldState._options`). */
 const RECENT_EMPTY = 10;
-const RECENT_TYPING = 3;
+const OPTIONS_MOST = 12;
+const SUGGEST_WAIT = 200;
 
 /** The bar across the window's top, as the Flutter app's (lib/ui/app_shell.dart
  * `_topBar`): the logo going home, the search box, and the page buttons. */
@@ -48,17 +49,14 @@ export function TopBar() {
     const now = page();
     return now.name === 'settings' && now.category === 'account';
   };
-  /** The recent searches under the box: the last few with nothing typed,
-   * else those starting with what is typed. */
-  const recent = () => {
-    const typed = text().trim();
-    const lower = typed.toLowerCase();
-    return typed
-      ? searches()
-          .filter(q => q !== typed && q.toLowerCase().startsWith(lower))
-          .slice(0, RECENT_TYPING)
-      : searches().slice(0, RECENT_EMPTY);
-  };
+  /** The searches under the box: those made before and YouTube's
+   * suggestions. */
+  const options = useSearchOptions(
+    text,
+    RECENT_EMPTY,
+    OPTIONS_MOST,
+    SUGGEST_WAIT,
+  );
   // Settings' keys for Search and Incognito mode (Controls & shortcuts).
   bindShortcuts({
     search: focusSearch,
@@ -181,7 +179,7 @@ export function TopBar() {
             </Text>
           </If>
           <Popover
-            open={focused() && recent().length > 0}
+            open={focused() && options().length > 0}
             anchor={box}
             align="start"
             offset={4}
@@ -197,7 +195,7 @@ export function TopBar() {
                 minWidth: Math.max(0, Math.min(320, width() - 2 * space.lg)),
               }}
             >
-              <Each of={recent()}>
+              <Each of={options()}>
                 {q => (
                   <View
                     class="hover:bg-accent rounded-(--radius)"
@@ -210,8 +208,8 @@ export function TopBar() {
                   >
                     <Pressable
                       look="plain"
-                      accessibilityLabel={q()}
-                      onPress={() => submit(q())}
+                      accessibilityLabel={q().text}
+                      onPress={() => submit(q().text)}
                       style={{
                         flex: 1,
                         flexDirection: 'row',
@@ -221,7 +219,11 @@ export function TopBar() {
                       }}
                     >
                       <Icon
-                        name="clockCounterClockwise"
+                        name={
+                          q().recent
+                            ? 'clockCounterClockwise'
+                            : 'magnifyingGlass'
+                        }
                         size={18}
                         tone="muted-foreground"
                       />
@@ -229,17 +231,19 @@ export function TopBar() {
                         class="text-popover-foreground"
                         style={{flex: 1, fontSize: type.body, numberOfLines: 1}}
                       >
-                        {q()}
+                        {q().text}
                       </Text>
                     </Pressable>
-                    <Button
-                      label={tr('Delete this entry')}
-                      icon="x"
-                      iconOnly
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => forgetSearch(q())}
-                    />
+                    <If when={q().recent}>
+                      <Button
+                        label={tr('Delete this entry')}
+                        icon="x"
+                        iconOnly
+                        variant="ghost"
+                        size="sm"
+                        onPress={() => forgetSearch(q().text)}
+                      />
+                    </If>
                   </View>
                 )}
               </Each>

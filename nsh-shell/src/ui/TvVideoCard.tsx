@@ -3,6 +3,7 @@ import type {VideoSummary} from 'lumtub-native';
 import {skinSurface} from './Surface';
 import {moving, space, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
+import {MembersBadge, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {tr} from '../app/l10n';
 import {thumbnailFor, titleFor} from '../app/dearrow';
@@ -62,7 +63,7 @@ export function TvVideoCard(props: {
   const look = skinSurface(() => (stop.focused() ? 'card:focused' : 'card'));
   const pad = () => token('card-padding');
   const inner = () => Math.max(0, props.width - pad() * 2);
-  const badge = () => (props.video.live ? tr('Live now') : props.video.length);
+  const badge = () => statusOf(props.video) || props.video.length;
   return (
     <WithVideoMenu
       video={props.video}
@@ -79,6 +80,7 @@ export function TvVideoCard(props: {
           readReason(props.reason)?.text ?? '',
           props.video.channel,
           badge(),
+          props.video.members ? tr('Members only') : '',
           props.watched ? tr('Watched {0}', props.watched) : '',
         ]
           .filter(part => part)
@@ -134,6 +136,9 @@ export function TvVideoCard(props: {
             }}
           />
           <WatchedBar id={props.video.id} />
+          <If when={props.video.members}>
+            <MembersBadge />
+          </If>
           <If when={badge()}>
             <View
               style={{

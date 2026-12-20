@@ -8,7 +8,9 @@ import {DifficultyBadge} from './DifficultyBadge';
 import {Surface} from './Surface';
 import {moving, space, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
+import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
+import {watched as fractionWatched} from '../app/progress';
 import {tr, trMessage} from '../app/l10n';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
@@ -84,6 +86,10 @@ export function VideoCard(props: {
   );
   const why = () => readReason(props.reason);
   const playlist = () => isPlaylist(props.video);
+  const percentWatched = () => {
+    const share = fractionWatched(props.video.id) ?? 0;
+    return share >= 0.02 ? tr('{0}% watched', Math.round(share * 100)) : '';
+  };
   const meta = () =>
     playlist()
       ? props.video.channel
@@ -92,7 +98,7 @@ export function VideoCard(props: {
       : [props.video.channel, audience(props.video)]
           .filter(part => part)
           .join(' · ');
-  const badge = () => (props.video.live ? tr('Live now') : props.video.length);
+  const badge = () => statusOf(props.video) || props.video.length;
   /** The skin's card surface round the card leaves this much room. */
   const pad = () => token('card-padding');
   /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
@@ -116,9 +122,10 @@ export function VideoCard(props: {
             spokenTitle(titleFor(props.video), translation()),
             why()?.text ?? '',
             playlist() ? tr('Playlist') : '',
+            ...(playlist() ? [] : spokenFacts(props.video)),
             props.video.channel,
-            badge(),
             audience(props.video),
+            percentWatched(),
             props.watched ? tr('Watched {0}', props.watched) : '',
           ]
             .filter(part => part)
@@ -179,6 +186,9 @@ export function VideoCard(props: {
             </If>
             <If when={!playlist()}>
               <DifficultyBadge id={props.video.id} />
+            </If>
+            <If when={props.video.members && !playlist()}>
+              <MembersBadge />
             </If>
             <If when={badge()}>
               <View

@@ -22,9 +22,20 @@ import {
   zoneKey,
   zonesFor,
 } from '../app/explore-zones';
+import {DURATIONS} from '../app/durations';
+import {
+  exploreLanguage,
+  exploreRegion,
+  LANGUAGES,
+  pickLanguage,
+  pickRegion,
+  REGIONS,
+} from '../app/explore-filters';
+import {forYouAsk} from '../app/for-you';
 import {language, tr} from '../app/l10n';
 import {
   Button,
+  Choice,
   Chips,
   confirm,
   Icon,
@@ -39,18 +50,46 @@ import {
 import {Feed} from './feed';
 import {WanderView} from './wander';
 
-/** The modes each half offers, as the Flutter app's `ExploreMode`s that
- * search YouTube directly. */
+/** The modes each half offers, the Flutter app's `ExploreMode`s; Selected
+ * is only for the tabs of Religion & faith and Academia. */
 const MODES = {
   videos: [
+    {value: 'curated', label: 'Selected'},
+    {value: 'forYou', label: 'For you'},
     {value: 'popular', label: 'Popular'},
     {value: 'latest', label: 'Latest'},
+    {value: 'gems', label: 'Hidden gems'},
+    {value: 'fresh', label: 'New creators'},
     {value: 'long', label: 'Long videos'},
   ],
   live: [
     {value: 'liveViewers', label: 'Most watched'},
     {value: 'liveLatest', label: 'Just started'},
+    {value: 'liveUpcoming', label: 'Upcoming'},
+    {value: 'liveReplay', label: 'Replays'},
   ],
+};
+/** What the subtitle says of each mode (`ExplorePage.build`); `{0}` is
+ * the zone, `{1}` the period. */
+const MODE_SUBTITLES: Record<string, string> = {
+  curated:
+    '{0} · Relevant full-length videos, less clickbait, up to 3 per channel',
+  forYou: '{0} · Based on your watch history',
+  popular: '{0} · most watched {1}',
+  latest: '{0} · Latest uploads',
+  gems: '{0} · Great videos with under 50K views',
+  fresh:
+    '{0} · New this week, under 5,000 views, from channels you have not watched',
+  long: '{0} · most watched {1}',
+  liveViewers: '{0} live · By viewers',
+  liveLatest: '{0} live · Just started',
+  liveUpcoming: '{0} · Upcoming streams',
+  liveReplay: '{0} · Recent stream replays',
+};
+/** What an empty list says, by mode, where it is not the general one. */
+const MODE_EMPTY: Record<string, string> = {
+  liveUpcoming: 'No upcoming streams in this category',
+  liveReplay: 'No stream replays in this category',
 };
 /** The periods the most watched are counted over (`explorePeriods`). */
 const PERIODS = [
@@ -60,6 +99,8 @@ const PERIODS = [
   {value: 'year', label: 'This year'},
   {value: 'any', label: 'Any time'},
 ];
+/** The menu value of "All regions", which a menu cannot take empty. */
+const ANY = 'any';
 /** How many result pages a zone reads at most. */
 const MAX_PAGES = 10;
 /** How many zones the mixed "All" searches (`exploreMixQueries`). */
@@ -534,6 +575,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const inner = signal<ExploreSub | null>(null);
   const mode = signal('popular');
   const period = signal('any');
+  const duration = signal('any');
   const width = signal(0);
   const dialog = signal<'add' | 'manage' | 'all' | null>(null);
   /** How many times "All" was opened: each time mixes other zones. */
@@ -553,7 +595,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       : halfZones().indexOf(zone());
     return Math.max(0, marked);
   };
-  const modes = () => (isLive(section()) ? MODES.live : MODES.videos);
+  const modes = () =>
+    isLive(section())
+      ? MODES.live
+      : MODES.videos.filter(m => m.value !== 'curated' || tabsOf(section()));
+  /** The mode a new section starts in (`ExploreMode.defaultOf`). */
+  const defaultMode = (of: ExploreSectionId) =>
+    isLive(of) ? 'liveViewers' : tabsOf(of) ? 'curated' : 'popular';
   const counted = () => mode() === 'popular' || mode() === 'long';
   const queries = () => {
     mixRound();
@@ -576,7 +624,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     section.set(next);
     sub.set(null);
     inner.set(null);
-    if (!modes().some(m => m.value === mode())) mode.set(modes()[0]!.value);
+    if (!modes().some(m => m.value === mode())) mode.set(defaultMode(next));
   };
   const pickZone = (from: ExploreSectionId, index: number) => {
     const next = zonesFor(from)[index];
@@ -640,20 +688,14 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     </View>
   );
   const subtitle = () => {
-    if (zone().mix && counted())
+    const when = tr(PERIODS.find(p => p.value === period())!.label);
+    if (zone().mix && mode() === 'popular')
       return tr(
         'All · most watched {0} across the zones, at most 2 per channel',
-        tr(PERIODS.find(p => p.value === period())!.label),
+        when,
       );
-    if (isLive(section()))
-      return tr(
-        mode() === 'liveViewers'
-          ? '{0} live · By viewers'
-          : '{0} live · Just started',
-        what(),
-      );
-    if (mode() === 'latest') return tr('{0} · Latest uploads', what());
-    return `${what()} · ${tr(modes().find(m => m.value === mode())?.label ?? 'Popular')}`;
+    const text = tr(MODE_SUBTITLES[mode()]!, what(), when);
+    return mode() === 'long' ? `${text} · ${tr('Over 20 minutes')}` : text;
   };
   const wide = () => width() >= WIDE_LAYOUT;
   const zoneList = (
@@ -761,9 +803,48 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             onPick={p => period.set(p.value)}
           />
         </If>
+        <If when={!isLive(section()) && mode() !== 'long'}>
+          <Choice
+            label={tr('Duration')}
+            items={DURATIONS.map(d => ({value: d.value, title: tr(d.label)}))}
+            value={duration()}
+            onChange={v => duration.set(v)}
+          />
+        </If>
+        <Choice
+          label={tr('Region')}
+          items={REGIONS.map(r => ({
+            value: r.gl || ANY,
+            title: tr(r.label),
+          }))}
+          value={exploreRegion() || ANY}
+          onChange={v => pickRegion(v === ANY ? '' : v)}
+        />
+        <Choice
+          label={tr('Language')}
+          items={LANGUAGES.map((l, i) => ({value: String(i), title: tr(l)}))}
+          value={String(exploreLanguage())}
+          onChange={v => pickLanguage(Number(v))}
+        />
       </View>
     </View>
   );
+  /** A page of the zone shown under the filters. */
+  const explore = (continuation: string | null) =>
+    YouTube.explore(
+      queries(),
+      mode(),
+      period(),
+      continuation,
+      language(),
+      tradition(),
+      {
+        duration: isLive(section()) || mode() === 'long' ? 'any' : duration(),
+        region: exploreRegion(),
+        spoken: exploreLanguage(),
+        ask: mode() === 'forYou' || mode() === 'fresh' ? forYouAsk() : null,
+      },
+    );
   const feed = () => (
     <If
       when={!wandering()}
@@ -777,28 +858,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       }
     >
       <Feed
-        key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${language()}:${tradition()}`}
-        first={() =>
-          YouTube.explore(
-            queries(),
-            mode(),
-            period(),
-            null,
-            language(),
-            tradition(),
-          )
-        }
+        key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${language()}:${tradition()}`}
+        first={() => explore(null)}
         next={(page, continuation) =>
-          continuation && page < MAX_PAGES
-            ? YouTube.explore(
-                queries(),
-                mode(),
-                period(),
-                continuation,
-                language(),
-                tradition(),
-              )
-            : null
+          continuation && page < MAX_PAGES ? explore(continuation) : null
         }
         onOpen={props.onOpen}
         header={header}
@@ -806,9 +869,11 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           <Notice
             icon="compass"
             title={
-              isLive(section())
-                ? tr('No live streams in this category right now')
-                : tr('No videos in this category right now')
+              MODE_EMPTY[mode()]
+                ? tr(MODE_EMPTY[mode()]!)
+                : isLive(section())
+                  ? tr('No live streams in this category right now')
+                  : tr('No videos in this category right now')
             }
           />
         }

@@ -1,0 +1,118 @@
+import {cleanup, Image, signal, Text, View} from 'nsh';
+import {tr} from '../app/l10n';
+import {startOf, startsIn} from '../app/schedule';
+import {Button, display, Icon, space, Spinner, tint, type} from '../ui';
+
+/** Covers the player while a live stream or premiere has not started: its
+ * thumbnail, when it starts and a countdown (lib/ui/upcoming_card.dart
+ * `UpcomingCard`). The watch page opens the video again by itself;
+ * [onRetry] does it now. */
+export function UpcomingCard(props: {
+  thumbnail: string;
+  /** When it is scheduled to start, in seconds since 1970, when known. */
+  start?: number;
+  onRetry: () => void;
+}) {
+  const now = signal(Date.now() / 1000);
+  const tick = setInterval(() => now.set(Date.now() / 1000), 1000);
+  cleanup(() => clearInterval(tick));
+  const left = () => (props.start == null ? undefined : props.start - now());
+  /** A minute past its time and still not begun. */
+  const late = () => (left() ?? 0) < -60;
+  return (
+    <View
+      style={{
+        flex: 1,
+        minHeight: 240,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        backgroundColor: tint('video'),
+      }}
+    >
+      <Image
+        src={props.thumbnail}
+        accessible={false}
+        class="blur-xl"
+        style={{
+          position: 'absolute',
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+        }}
+      />
+      <View
+        accessible={false}
+        style={{
+          position: 'absolute',
+          width: '100%',
+          height: '100%',
+          backgroundColor: tint('video', 0.7),
+        }}
+      />
+      <View style={{alignItems: 'center', gap: space.md, padding: space.xl}}>
+        <View
+          class="rounded-(--radius)"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.xs,
+            paddingHorizontal: space.md,
+            paddingVertical: space.xs,
+            backgroundColor: tint('live'),
+          }}
+        >
+          <Icon name="broadcast" size={16} tone="on-video" />
+          <Text
+            style={{
+              color: tint('on-video'),
+              fontSize: type.caption,
+              fontWeight: '600',
+            }}
+          >
+            {tr('Upcoming live')}
+          </Text>
+        </View>
+        <Text
+          role="timer"
+          style={{
+            color: tint('on-video'),
+            fontSize: display.md,
+            fontWeight: '700',
+            fontVariant: ['tabular-nums'],
+          }}
+        >
+          {late() ? tr('Starting soon') : startsIn(left())}
+        </Text>
+        <If when={props.start != null}>
+          <Text style={{color: tint('on-video', 0.87), fontSize: type.body}}>
+            {late()
+              ? tr(
+                  'Scheduled for {0}, waiting for the stream to begin',
+                  startOf(props.start!),
+                )
+              : tr('Starts {0}', startOf(props.start!))}
+          </Text>
+        </If>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.sm,
+          }}
+        >
+          <Spinner size={14} />
+          <Text style={{color: tint('on-video', 0.67), fontSize: type.caption}}>
+            {tr('Plays as soon as it begins')}
+          </Text>
+          <Button
+            label={tr('Try now')}
+            variant="video"
+            size="sm"
+            onPress={props.onRetry}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}

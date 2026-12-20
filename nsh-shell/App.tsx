@@ -87,6 +87,7 @@ import {startSupportReminder} from './src/app/support-reminder';
 import {startProgress} from './src/app/progress';
 import {startChannelPlayback} from './src/app/channel-playback';
 import {startChannelSorts} from './src/app/channel-sorts';
+import {startExploreFilters} from './src/app/explore-filters';
 import {startExploreZones} from './src/app/explore-zones';
 import {said, saidAction} from './src/app/say';
 import {
@@ -193,6 +194,7 @@ function App() {
   if (!bench) startUpdates();
   if (!bench) void startAppIcon();
   void startExploreZones();
+  void startExploreFilters();
   if (!bench) startSupportReminder();
   videoMenu.set((video: VideoSummary, open?: () => void) => (
     <VideoMenuItems video={video} open={open} />

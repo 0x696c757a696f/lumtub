@@ -817,12 +817,13 @@ fn warmed(mut tokens: Map<String, Value>, warmth: f64) -> Map<String, Value> {
 /// own close button, the learning pack's still of a video, and the
 /// learning pages' meanings, darker on a light side. Pages name them
 /// through classes and `token`, never as literals.
-const FIXED_ROLES: [(&str, &str); 30] = [
+const FIXED_ROLES: [(&str, &str); 31] = [
     ("video", "#000000"),
     ("on-video", "#ffffff"),
     ("scrim", "#000000"),
     ("shadow", "#000000"),
     ("live", "#cc0000"),
+    ("members", "#2ba640"),
     ("glass", "#16161a"),
     ("on-glass", "#f4f4f5"),
     ("learn", "#5ee0a0"),

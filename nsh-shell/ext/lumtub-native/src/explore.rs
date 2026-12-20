@@ -1,0 +1,314 @@
+//! What Explore keeps of a zone's videos for each of its modes, how it
+//! orders them and where it searches from (lib/app/explore_controller.dart
+//! `_loadExplore`'s `where` and `rank`, lib/explore_filters.dart).
+
+use std::collections::HashSet;
+
+use lumtub_core::filter::{self, Language};
+use lumtub_core::taste::Taste;
+use nsh_core::prelude::*;
+use serde_json::Value;
+
+use crate::home::{self, ForYouAsk};
+use crate::search::{Mode, VideoSummary};
+
+/// 冷门宝藏: videos of at least four minutes with at most this many views.
+const GEM_MAX_VIEWS: f64 = 50_000.0;
+/// 新人新作: videos of at least a minute with at most this many views.
+const FRESH_MAX_VIEWS: f64 = 5_000.0;
+/// The shortest a gem or a selected video is, in seconds.
+const GEM_MIN_SECONDS: f64 = 240.0;
+const FRESH_MIN_SECONDS: f64 = 60.0;
+/// A channel the taste finds this much skipped is left out of For you.
+const SKIPPED: f64 = -0.3;
+
+/// The filters of the Explore page besides the zone and the mode.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct ExploreOptions {
+    /// How long the videos are: `short`, `medium`, `long`; else any.
+    pub duration: String,
+    /// The country YouTube ranks for (its `gl`, "JP"); empty for any.
+    pub region: String,
+    /// The language the videos are in, by its place in the languages list
+    /// (0 for any).
+    pub spoken: f64,
+    /// What For you and New creators read the history from; none for the
+    /// other modes.
+    pub ask: Option<ForYouAsk>,
+}
+
+/// One Explore load's choices.
+pub(crate) struct Plan {
+    mode: Mode,
+    spoken: Language,
+    region: String,
+    duration: u8,
+    taste: Option<Taste>,
+    shorts: String,
+    /// The channels watched or followed, which New creators leaves out.
+    known: HashSet<String>,
+}
+
+impl Plan {
+    pub(crate) fn new(mode: Mode, options: &ExploreOptions) -> Plan {
+        let spoken = filter::language_at(options.spoken.max(0.0) as u32).unwrap_or(Language::Any);
+        let region = options.region.chars().take(2).collect::<String>();
+        let ask = options.ask.as_ref();
+        Plan {
+            mode,
+            spoken,
+            region,
+            duration: match options.duration.as_str() {
+                "short" => 1,
+                "medium" => 3,
+                "long" => 2,
+                _ => 0,
+            },
+            taste: ask
+                .filter(|_| mode == Mode::ForYou)
+                .and_then(home::tastes)
+                .map(|(long, _)| long),
+            shorts: ask.map(|a| a.shorts.clone()).unwrap_or_default(),
+            known: ask
+                .filter(|_| mode == Mode::Fresh)
+                .map(|a| {
+                    a.history
+                        .iter()
+                        .map(|w| home::channel_key(&w.video))
+                        .chain(a.followed.iter().cloned())
+                        .collect()
+                })
+                .unwrap_or_default(),
+        }
+    }
+
+    /// The length filter's code (`SearchDuration`), 0 for any.
+    pub(crate) fn duration(&self) -> u8 {
+        self.duration
+    }
+
+    /// The country to search from: the one picked, else the home country
+    /// of the language picked.
+    pub(crate) fn region(&self) -> Option<String> {
+        if !self.region.is_empty() {
+            return Some(self.region.clone());
+        }
+        home_country(self.spoken).map(str::to_owned)
+    }
+
+    /// The language YouTube is asked in: the one picked, else English.
+    pub(crate) fn hl(&self) -> String {
+        hl(self.spoken)
+    }
+
+    /// How many videos a load looks for before it shows a page.
+    pub(crate) fn fill(&self, narrow: bool) -> usize {
+        match self.mode {
+            Mode::Gems | Mode::Fresh | Mode::LiveReplay => 8,
+            Mode::LiveUpcoming => 4,
+            _ if narrow || self.spoken != Language::Any => 8,
+            _ => 1,
+        }
+    }
+
+    /// The most result pages a load reads: upcoming streams and replays
+    /// are few among a date-sorted search's videos.
+    pub(crate) fn pages(&self) -> usize {
+        match self.mode {
+            Mode::LiveUpcoming | Mode::LiveReplay => 8,
+            _ => 25,
+        }
+    }
+
+    /// Whether the entry of a result, and its row, belong in the mode.
+    pub(crate) fn admits(&self, entry: &Value, video: &VideoSummary) -> bool {
+        let status = entry.get("live_status").and_then(Value::as_str);
+        let seconds = video.seconds;
+        let kept = match self.mode {
+            Mode::LiveUpcoming => status == Some("is_upcoming"),
+            Mode::LiveReplay => status == Some("was_live"),
+            Mode::Gems => {
+                video.views.is_some_and(|v| v <= GEM_MAX_VIEWS)
+                    && seconds.is_some_and(|s| s >= GEM_MIN_SECONDS)
+            }
+            Mode::Fresh => {
+                video.views.is_some_and(|v| v <= FRESH_MAX_VIEWS)
+                    && seconds.is_some_and(|s| s >= FRESH_MIN_SECONDS)
+                    && !self.known.contains(&home::channel_key(video))
+            }
+            Mode::Curated => seconds.is_none_or(|s| s >= GEM_MIN_SECONDS),
+            Mode::ForYou => {
+                home::shorts_penalty(&self.shorts, video).is_some()
+                    && self
+                        .taste
+                        .as_ref()
+                        .is_none_or(|t| t.affinity(&home::channel_key(video)) >= SKIPPED)
+            }
+            _ => true,
+        };
+        kept && (self.spoken == Language::Any
+            || filter::title_language(&video.title) == self.spoken)
+    }
+
+    /// [videos] with what the history likes first, in For you; else as
+    /// they are (`AppController.exploreScore`).
+    pub(crate) fn rank(&self, videos: &mut [VideoSummary]) {
+        let Some(taste) = &self.taste else {
+            return;
+        };
+        let score = |v: &VideoSummary| {
+            let views = v.views.unwrap_or(0.0);
+            0.55 * taste.title_match(&v.title)
+                + 0.35 * taste.affinity(&home::channel_key(v)).max(0.0)
+                + 0.1 * ((views + 1.0).log10() / 7.0).min(1.0)
+                - home::shorts_penalty(&self.shorts, v).unwrap_or(0.0)
+        };
+        videos.sort_by(|a, b| score(b).total_cmp(&score(a)));
+    }
+}
+
+/// The language YouTube is asked in for a search in [language], as it
+/// spells its interface languages (`ExploreLanguage.youtubeHl`).
+fn hl(language: Language) -> String {
+    use Language::*;
+    match language {
+        Any | Eo | La => "en".to_owned(),
+        Tl => "fil".to_owned(),
+        He => "iw".to_owned(),
+        Jv | Su => "id".to_owned(),
+        Ti => "am".to_owned(),
+        Tk => "ru".to_owned(),
+        other => format!("{other:?}").to_lowercase(),
+    }
+}
+
+/// The country most of [language]'s videos come from, searched as from
+/// when no region is picked (`ExploreLanguage.homeCountry`).
+fn home_country(language: Language) -> Option<&'static str> {
+    use Language::*;
+    Some(match language {
+        Ja => "JP",
+        Ko => "KR",
+        Fr => "FR",
+        De => "DE",
+        Pt => "BR",
+        Ru => "RU",
+        Hi | Ta | Te | Gu | Kn | Ml | Mr | Pa => "IN",
+        Th => "TH",
+        Vi => "VN",
+        It => "IT",
+        Nl => "NL",
+        Tr => "TR",
+        Id | Jv | Su => "ID",
+        Ms => "MY",
+        Tl => "PH",
+        Pl => "PL",
+        Uk => "UA",
+        Cs => "CZ",
+        Ro => "RO",
+        Hu => "HU",
+        El => "GR",
+        Sv => "SE",
+        No => "NO",
+        Da => "DK",
+        Fi => "FI",
+        He => "IL",
+        Ur => "PK",
+        Bn => "BD",
+        Af => "ZA",
+        Az => "AZ",
+        Be => "BY",
+        Bg => "BG",
+        Et => "EE",
+        Eu | Gl => "ES",
+        Is => "IS",
+        Ka => "GE",
+        Km => "KH",
+        Lo => "LA",
+        Lt => "LT",
+        Lv => "LV",
+        Mk => "MK",
+        Ne => "NP",
+        Si => "LK",
+        Sk => "SK",
+        Sw => "TZ",
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn video(views: f64, seconds: f64) -> VideoSummary {
+        VideoSummary {
+            members: false,
+            starts: None,
+            id: "aaaaaaaaaaa".into(),
+            kind: "video".into(),
+            title: "A title".into(),
+            channel: "Channel".into(),
+            channel_id: "UCaaaaaaaaaaaaaaaaaaaaaa".into(),
+            seconds: Some(seconds),
+            views: Some(views),
+            live: false,
+            length: String::new(),
+            count: String::new(),
+            thumbnail: String::new(),
+        }
+    }
+
+    fn plan(mode: Mode) -> Plan {
+        Plan::new(mode, &ExploreOptions::default())
+    }
+
+    #[test]
+    fn gems_and_new_creators_keep_few_views() {
+        let none = json!({});
+        assert!(plan(Mode::Gems).admits(&none, &video(900.0, 300.0)));
+        assert!(!plan(Mode::Gems).admits(&none, &video(60_000.0, 300.0)));
+        assert!(!plan(Mode::Gems).admits(&none, &video(900.0, 100.0)));
+        assert!(plan(Mode::Fresh).admits(&none, &video(900.0, 100.0)));
+        assert!(!plan(Mode::Fresh).admits(&none, &video(9_000.0, 100.0)));
+    }
+
+    #[test]
+    fn new_creators_leave_out_known_channels() {
+        let options = ExploreOptions {
+            ask: Some(ForYouAsk {
+                followed: vec!["UCaaaaaaaaaaaaaaaaaaaaaa".into()],
+                ..ForYouAsk::default()
+            }),
+            ..ExploreOptions::default()
+        };
+        let plan = Plan::new(Mode::Fresh, &options);
+        assert!(!plan.admits(&json!({}), &video(10.0, 100.0)));
+    }
+
+    #[test]
+    fn upcoming_and_replays_go_by_the_live_status() {
+        let upcoming = json!({"live_status": "is_upcoming"});
+        let replay = json!({"live_status": "was_live"});
+        assert!(plan(Mode::LiveUpcoming).admits(&upcoming, &video(0.0, 0.0)));
+        assert!(!plan(Mode::LiveUpcoming).admits(&replay, &video(0.0, 0.0)));
+        assert!(plan(Mode::LiveReplay).admits(&replay, &video(0.0, 0.0)));
+    }
+
+    #[test]
+    fn a_language_picked_searches_from_its_country() {
+        let mut options = ExploreOptions {
+            spoken: f64::from(Language::Ja as u32),
+            ..ExploreOptions::default()
+        };
+        let plan = Plan::new(Mode::Popular, &options);
+        assert_eq!(plan.region().as_deref(), Some("JP"));
+        assert_eq!(plan.hl(), "ja");
+        options.region = "TW".into();
+        assert_eq!(
+            Plan::new(Mode::Popular, &options).region().as_deref(),
+            Some("TW")
+        );
+        assert_eq!(hl(Language::Tl), "fil");
+    }
+}

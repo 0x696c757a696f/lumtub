@@ -829,6 +829,42 @@ test("a wide explore page lists the zones down the left and keeps the user's own
   );
 });
 
+test('explore offers every mode, the duration, region and language filters, and keeps the last two', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.waitFor('role:button[Education]');
+  for (const mode of [
+    'For you',
+    'Popular',
+    'Latest',
+    'Hidden gems',
+    'New creators',
+    'Long videos',
+  ])
+    expect(app.shows(`role:button[${mode}]`)).toBe(true);
+  // Selected belongs to the tabs of Religion & faith and Academia.
+  expect(app.shows('role:button[Selected]')).toBe(false);
+  for (const filter of ['Duration', 'Region', 'Language'])
+    expect(app.shows(`role:combobox[${filter}]`)).toBe(true);
+  await app.press('role:button[Long videos]');
+  expect(app.shows('role:combobox[Duration]')).toBe(false);
+  await app.press('role:combobox[Region]');
+  await app.press('role:option[Japan]');
+  await app.press('role:combobox[Language]');
+  await app.press('role:option[Japanese]');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().exploreFilters ?? '{}').region === 'JP',
+  );
+  expect(JSON.parse(app.storage().exploreFilters ?? '{}').language).toBe(2);
+  await app.press('role:button[Live]');
+  await app.waitFor('role:button[Gaming live streams]');
+  for (const mode of ['Most watched', 'Just started', 'Upcoming', 'Replays'])
+    expect(app.shows(`role:button[${mode}]`)).toBe(true);
+  expect(app.shows('role:combobox[Duration]')).toBe(false);
+  await app.press('role:button[Upcoming]');
+  await app.waitFor('text:All · Upcoming streams');
+});
+
 test('a narrow explore page shows the zones in a strip and All lays them out', async () => {
   const app = await open('./App.tsx', {...desktop, width: 900});
   await app.press('role:tab[Explore]');
@@ -1270,6 +1306,75 @@ test('the download dialog offers the simple choices when the formats cannot be r
   );
 });
 
+test('a scheduled stream says it is upcoming and a members-only video says so', async () => {
+  const video = (id: string, title: string, extra: object) => ({
+    id,
+    title,
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: null,
+    views: null,
+    live: false,
+    starts: null,
+    members: false,
+    length: '',
+    count: '',
+    thumbnail: '',
+    ...extra,
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([
+        {video: video('aaaaaaaaaaa', 'Soon', {starts: 1_900_000_000}), at: 2},
+        {
+          video: video('bbbbbbbbbbb', 'Only for members', {
+            members: true,
+            seconds: 600,
+            length: '10:00',
+          }),
+          at: 1,
+        },
+      ]),
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Soon');
+  expect(app.shows('text:Upcoming live')).toBe(true);
+  expect(app.shows('text:Members only')).toBe(true);
+});
+
+test('the comments open a search that can read every page', async () => {
+  const video = {
+    id: 'abcdefghijk',
+    title: 'Talk',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    starts: null,
+    members: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('text:Comments');
+  await app.press('text:Comments');
+  await app.waitFor('label:Search comments');
+  await app.press('label:Search comments');
+  await app.waitFor('label:Search comment text or authors');
+  expect(app.shows('text:Searching the 0 comments loaded')).toBe(true);
+  await app.press('label:Close search');
+  expect(app.shows('label:Search comment text or authors')).toBe(false);
+});
+
 test('the list styles show history as rows, text only without pictures', async () => {
   const video = {
     id: 'abcdefghijk',
@@ -1520,6 +1625,22 @@ test('privacy lists the servers, switches them and clears the chosen local data'
   await app.press('label:Clear local data >> label:Clear');
   await app.waitUntil(
     () => JSON.parse(app.storage().notInterested ?? '{}').videos?.length === 0,
+  );
+});
+
+test('YouTube search suggestions are off at first, switched in Connected servers and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Privacy settings]');
+  await app.press('label:Connected servers');
+  await app.waitFor('text:Can be turned off');
+  expect(
+    app.accessibility('role:switch[YouTube search suggestions]'),
+  ).toMatchObject({checked: 'false'});
+  await app.press('role:switch[YouTube search suggestions]');
+  await app.waitUntil(
+    () =>
+      JSON.parse(app.storage().preferences ?? '{}').searchSuggestions === true,
   );
 });
 

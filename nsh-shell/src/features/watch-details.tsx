@@ -51,6 +51,7 @@ import {save, SaveItems} from './playlists';
 import {contains, FAVORITES, playlist, WATCH_LATER} from '../app/playlists';
 import {watchesLikePhone} from '../app/form';
 import {say} from '../app/say';
+import {startOf} from '../app/schedule';
 import {
   openSaveToYouTube,
   RatingButton,
@@ -88,13 +89,6 @@ function day(seconds: number): string {
     date.getUTCMonth() + 1,
     date.getUTCDate(),
   );
-}
-
-/** [seconds] since 1970 as a local day and time (`formatScheduledStart`). */
-function startOf(seconds: number): string {
-  const date = new Date(seconds * 1000);
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${tr('{1}/{2}/{0}', date.getFullYear(), date.getMonth() + 1, date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
 /** The channel's avatar, name and subscribers, which open its page, with

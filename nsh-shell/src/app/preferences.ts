@@ -658,6 +658,8 @@ export const feedRefreshMinutes = signal(10);
 export const FEED_INTERVALS = [5, 10, 30, 60, 180];
 /** Watched videos and searches are written down. */
 export const recordHistory = signal(true);
+/** The text typed in a search box is sent to YouTube for suggestions. */
+export const searchSuggestions = signal(false);
 /** Leaving the watch page keeps the video playing in a small player. */
 export const miniPlayer = signal(true);
 /** DeArrow's titles and thumbnails in place of YouTube's. */
@@ -878,6 +880,7 @@ interface Kept {
   feedAutoRefresh?: boolean;
   feedRefreshMinutes?: number;
   recordHistory?: boolean;
+  searchSuggestions?: boolean;
   deArrowThumbnails?: boolean;
   autoFullscreen?: boolean;
   exitFullscreenOnEnd?: boolean;
@@ -1036,6 +1039,7 @@ function keptNow(): Kept {
     feedAutoRefresh: feedAutoRefresh(),
     feedRefreshMinutes: feedRefreshMinutes(),
     recordHistory: recordHistory(),
+    searchSuggestions: searchSuggestions(),
     deArrowThumbnails: deArrowThumbnails(),
     autoFullscreen: autoFullscreen(),
     exitFullscreenOnEnd: exitFullscreenOnEnd(),
@@ -1360,6 +1364,8 @@ function applyKept(kept: Kept): void {
     feedRefreshMinutes.set(kept.feedRefreshMinutes);
   if (typeof kept.recordHistory === 'boolean')
     recordHistory.set(kept.recordHistory);
+  if (typeof kept.searchSuggestions === 'boolean')
+    searchSuggestions.set(kept.searchSuggestions);
   if (typeof kept.deArrowThumbnails === 'boolean')
     deArrowThumbnails.set(kept.deArrowThumbnails);
   if (typeof kept.autoFullscreen === 'boolean')

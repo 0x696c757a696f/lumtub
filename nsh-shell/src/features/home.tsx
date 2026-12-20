@@ -11,23 +11,19 @@ import {
   View,
 } from 'nsh';
 import {YouTube, type ForYou, type VideoSummary} from 'lumtub-native';
-import {feedVideos} from '../app/feed';
-import {follows} from '../app/follows';
+import {forYouAsk} from '../app/for-you';
 import {forget, history} from '../app/history';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {dismiss, notInterested} from '../app/not-interested';
-import {FAVORITES, playlist} from '../app/playlists';
-import {searches} from '../app/searches';
 import {
-  feedShorts,
   focusHome,
   homeAutoRefresh,
   homeContinue,
   homeFeed,
   homeRecent,
 } from '../app/preferences';
-import {forget as forgetProgress, resumeAt, watched} from '../app/progress';
+import {forget as forgetProgress, resumeAt} from '../app/progress';
 import {
   Button,
   ButtonRow,
@@ -48,8 +44,6 @@ import {Feed, PagedList} from './feed';
 const seed = Math.floor(Date.now() / 1000) % 100_000;
 /** The most videos looked through for unfinished ones. */
 const LOOK_BACK = 200;
-/** The most history entries "For you" learns from (`_tasteHistory`). */
-const TASTE_HISTORY = 600;
 /** Videos a page of "For you" shows (`HomeFeed.pageSize`). */
 const PAGE = 24;
 /** How old "For you" may get before Auto-refresh gathers it again. */
@@ -107,20 +101,7 @@ function ForYouFeed(props: {
     };
   };
   const first = async (): Promise<ForYouPage> => {
-    const hidden = notInterested();
-    const ask = {
-      history: history()
-        .slice(0, TASTE_HISTORY)
-        .map(e => ({video: e.video, fraction: watched(e.video.id) ?? null})),
-      favorites: playlist(FAVORITES)?.items ?? [],
-      followed: follows().map(c => c.id),
-      subscriptions: feedVideos(),
-      searches: searches(),
-      hidden: hidden.videos,
-      hiddenChannels: hidden.channels,
-      popular: tr('Popular'),
-      shorts: feedShorts(),
-    };
+    const ask = forYouAsk();
     const asked = untracked(round) !== gatheredRound;
     const kept =
       !asked &&

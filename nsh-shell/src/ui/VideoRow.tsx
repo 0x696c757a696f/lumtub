@@ -4,6 +4,7 @@ import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {space, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
+import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {tr} from '../app/l10n';
 import {audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
@@ -36,7 +37,7 @@ export function VideoRow(props: {
     () => props.video,
   );
   const why = () => readReason(props.reason);
-  const status = () => (props.video.live ? tr('Live now') : '');
+  const status = () => statusOf(props.video);
   const details = () =>
     [status() || (props.text ? props.video.length : ''), audience(props.video)]
       .filter(part => part)
@@ -48,8 +49,8 @@ export function VideoRow(props: {
           accessibilityLabel={[
             spokenTitle(titleFor(props.video), translation()),
             why()?.text ?? '',
+            ...spokenFacts(props.video),
             props.video.channel,
-            props.video.length,
             details(),
             props.watched ? tr('Watched {0}', props.watched) : '',
           ]
@@ -79,7 +80,7 @@ export function VideoRow(props: {
                 accessible={false}
                 style={{width: '100%', height: '100%', objectFit: 'cover'}}
               />
-              <If when={!props.video.live && props.video.length}>
+              <If when={status() || props.video.length}>
                 <Text
                   class="text-on-video rounded-sm"
                   style={{
@@ -88,11 +89,16 @@ export function VideoRow(props: {
                     bottom: 4,
                     paddingHorizontal: 4,
                     fontSize: type.small,
-                    backgroundColor: tint('video', 0.75),
+                    backgroundColor: props.video.live
+                      ? tint('live')
+                      : tint('video', 0.75),
                   }}
                 >
-                  {props.video.length}
+                  {status() || props.video.length}
                 </Text>
+              </If>
+              <If when={props.video.members}>
+                <MembersBadge />
               </If>
               <WatchedBar id={props.video.id} />
             </View>

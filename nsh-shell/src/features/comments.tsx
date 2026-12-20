@@ -1,4 +1,5 @@
 import {
+  cleanup,
   Image,
   type InputRef,
   type JSX,
@@ -21,6 +22,7 @@ import {
   Button,
   EmojiButton,
   Pressable,
+  SearchField,
   space,
   Spinner,
   TextInput,
@@ -32,6 +34,30 @@ import {ImmersiveSwitch, Translatable} from './translatable';
 const AVATAR = 36;
 /** A reply's avatar. */
 const REPLY_AVATAR = 24;
+/** The most comments "Load all comments and search" reads (`loadAll`). */
+const LOAD_ALL_MOST = 3000;
+
+/** The lower-case words of a search (`commentQueryWords`). */
+function queryWords(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(word => word);
+}
+
+/** What a search reads of a comment, lower-cased once. */
+const searchText = new WeakMap<CommentRow, string>();
+
+/** Whether [comment] holds every one of [words] in its text or its
+ * author's name (`commentMatches`). */
+function matches(comment: CommentRow, words: string[]): boolean {
+  let text = searchText.get(comment);
+  if (text === undefined) {
+    text = `${comment.text}\n${comment.author}`.toLowerCase();
+    searchText.set(comment, text);
+  }
+  return words.every(word => text.includes(word));
+}
 
 /** The comments under video [id], or under community post [id] with
  * [post] (lib/ui/comments_view.dart): popular or latest first, a page at a
@@ -47,6 +73,11 @@ export function Comments(props: {
   const continuation = signal<string | null>(null);
   const loadingMore = signal(false);
   const moreFailed = signal<unknown>(undefined);
+  /** 搜索评论: open, the words typed, and whether every page is being read
+   * for it. */
+  const searching = signal(false);
+  const query = signal('');
+  const loadingAll = signal(false);
 
   const first = resource(
     () => `${props.id} ${newest()} ${language()}`,
@@ -66,6 +97,12 @@ export function Comments(props: {
   /** What the user wrote here, shown first until the list is loaded again. */
   const own = signal<CommentRow[]>([]);
   const comments = () => [...own(), ...(first()?.comments ?? []), ...more()];
+  const shown = () => {
+    const words = searching() ? queryWords(query()) : [];
+    return words.length
+      ? comments().filter(c => matches(c, words))
+      : comments();
+  };
   const canWrite = () => !props.post && account().active;
   const publish = async (text: string): Promise<boolean> => {
     const posted = await postComment(
@@ -101,6 +138,108 @@ export function Comments(props: {
     }
   }
 
+  /** Reads page after page, for the search to look through all of them, up
+   * to [LOAD_ALL_MOST] comments or until it is stopped. */
+  async function loadAll() {
+    if (loadingAll()) return;
+    const asked = first();
+    loadingAll.set(true);
+    try {
+      while (
+        loadingAll() &&
+        first() === asked &&
+        continuation() &&
+        moreFailed() === undefined &&
+        comments().length < LOAD_ALL_MOST
+      ) {
+        if (loadingMore() || first.loading()) {
+          await new Promise(done => setTimeout(done, 100));
+          continue;
+        }
+        await loadMore();
+      }
+    } finally {
+      loadingAll.set(false);
+    }
+  }
+  cleanup(() => loadingAll.set(false));
+  const toggleSearch = () => {
+    searching.set(!searching());
+    if (!searching()) {
+      query.set('');
+      loadingAll.set(false);
+    }
+  };
+  const searchBar = (
+    <If when={searching()}>
+      <View
+        style={{
+          gap: space.xs,
+          paddingHorizontal: space.lg,
+          paddingBottom: space.sm,
+        }}
+      >
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
+        >
+          <View style={{flex: 1}}>
+            <SearchField
+              value={query()}
+              placeholder={tr('Search comment text or authors')}
+              onChange={v => query.set(v)}
+              autoFocus
+            />
+          </View>
+          <Button
+            label={tr('Close search')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            size="sm"
+            onPress={toggleSearch}
+          />
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Text
+            role="status"
+            class="text-muted-foreground"
+            style={{fontSize: type.caption}}
+          >
+            {loadingAll()
+              ? tr('Loading all comments… {0} so far', comments().length)
+              : tr('Searching the {0} comments loaded', comments().length)}
+          </Text>
+          <If
+            when={loadingAll()}
+            else={
+              <If when={continuation()}>
+                <Button
+                  label={tr('Load all comments and search')}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => void loadAll()}
+                />
+              </If>
+            }
+          >
+            <Button
+              label={tr('Stop')}
+              variant="ghost"
+              size="sm"
+              onPress={() => loadingAll.set(false)}
+            />
+          </If>
+        </View>
+      </View>
+    </If>
+  );
   const heading = () =>
     first()?.count ? tr('Comments · {0}', first()!.count) : tr('Comments');
   const composer = (
@@ -136,6 +275,15 @@ export function Comments(props: {
         </Text>
         <ImmersiveSwitch />
         <Button
+          label={tr('Search comments')}
+          icon="magnifyingGlass"
+          iconOnly
+          variant="ghost"
+          size="sm"
+          active={searching()}
+          onPress={toggleSearch}
+        />
+        <Button
           label={tr('Popular')}
           variant="ghost"
           size="sm"
@@ -150,6 +298,7 @@ export function Comments(props: {
           onPress={() => newest.set(true)}
         />
       </View>
+      {searchBar}
       {composer}
     </View>
   );
@@ -195,7 +344,7 @@ export function Comments(props: {
 
   return (
     <List
-      each={comments()}
+      each={shown()}
       keyExtractor={c => c.id}
       onLoadMore={loadMore}
       header={header}

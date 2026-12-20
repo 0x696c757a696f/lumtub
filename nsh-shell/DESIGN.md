@@ -85,6 +85,10 @@ content to fidelity, rainbow and fruit salad to expressive, monochrome to
 neutral with the colour taken out (`m3.ts`). A snack bar's swipe away
 (`Snack`) is the status line's message.
 
+nsh-m3 0.1.0 came in on the day it was published (2026-12-20), skipping
+the 7-day dependency cooldown (docs/REQUIREMENTS.md) by the owner's
+choice; its version and checksum are pinned in `nsh.lock`.
+
 ## Icons
 
 The Flutter app's Phosphor icon fonts (MIT, assets/fonts/phosphor), the

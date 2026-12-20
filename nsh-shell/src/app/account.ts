@@ -3,7 +3,7 @@
 // likes, comments, saves and subscriptions the user asks for. The sign-ins
 // and everything made with them are on the Rust side (`Account`); this reads
 // its state while a sign-in or a sync is going on.
-import {openUrl, signal} from 'nsh';
+import {openUrl, platform, signal} from 'nsh';
 import {
   Account,
   type AccountState,
@@ -101,9 +101,12 @@ function failed(what: string, error: unknown): void {
 
 // Signing in and out.
 
-/** Opens the browser window of its own; the cookies are kept once it is closed. */
+/** Opens the browser window of its own; the cookies are kept once it is closed.
+ * On Android no other app's cookies can be read, so Google's sign-in opens in
+ * a page of Lumtub's own (WebSignInActivity) that hands the cookies over. */
 export function webSignIn(presence: boolean): void {
-  Account.webBrowserSignIn(presence);
+  if (platform.os === 'android') Account.webPageSignIn(presence);
+  else Account.webBrowserSignIn(presence);
   refresh();
 }
 

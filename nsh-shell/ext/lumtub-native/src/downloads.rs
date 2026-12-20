@@ -43,6 +43,18 @@ const FILE_PREFIX: &str = "lumtub-file|";
 const JOINED_PART: &str = "%(title).80B [%(id)s].f%(format_id)s.%(ext)s";
 const SINGLE: &str = "%(title).80B [%(id)s].%(ext)s";
 
+/// A download that ended since the app last asked, for the toast
+/// "Downloaded: {title}" with its "Show in folder".
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct FinishedDownload {
+    pub title: String,
+    /// The finished file.
+    pub file: String,
+}
+
+/// The most finished downloads kept for the toast.
+const MAX_FINISHED: usize = 20;
+
 /// A download as the Downloads page shows it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct DownloadItem {
@@ -156,6 +168,8 @@ struct State {
     directory: String,
     concurrent: usize,
     tasks: Vec<Task>,
+    /// The downloads that ended since [Downloads::take_finished].
+    finished: Vec<FinishedDownload>,
 }
 
 fn state() -> &'static Mutex<State> {
@@ -366,7 +380,8 @@ fn pump(state: &mut State) {
 /// Records how [id]'s run ended and starts the next; a run paused or
 /// cancelled meanwhile keeps that state.
 fn finished(id: &str, result: Result<String, String>) {
-    let mut state = state().lock().expect("lock poisoned by a panic");
+    let mut guard = state().lock().expect("lock poisoned by a panic");
+    let state = &mut *guard;
     if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
         task.stop = None;
         task.speed = None;
@@ -376,6 +391,12 @@ fn finished(id: &str, result: Result<String, String>) {
                 Ok(file) => {
                     task.set("status", Some("done"));
                     task.set("file", Some(&file));
+                    if state.finished.len() < MAX_FINISHED {
+                        state.finished.push(FinishedDownload {
+                            title: task.item("title"),
+                            file: file.clone(),
+                        });
+                    }
                     if task.live() {
                         // Played from the file now, not as the live it was.
                         if let Some(Value::Object(item)) = task.saved.get_mut("item") {
@@ -391,8 +412,8 @@ fn finished(id: &str, result: Result<String, String>) {
             }
         }
     }
-    pump(&mut state);
-    save(&state);
+    pump(state);
+    save(state);
 }
 
 /// Whether task [id] still runs, not paused or cancelled.
@@ -719,6 +740,12 @@ impl Downloads {
             concurrent: state.concurrent as f64,
             items: state.tasks.iter().map(Task::shown).collect(),
         }
+    }
+
+    /// The downloads that ended since this was last called, oldest first,
+    /// for the toast that says so.
+    pub fn take_finished() -> Vec<FinishedDownload> {
+        std::mem::take(&mut state().lock().expect("lock poisoned by a panic").finished)
     }
 
     /// Adds video [id] at [quality] (`best`, `p1080`, `p720`, `audio`);

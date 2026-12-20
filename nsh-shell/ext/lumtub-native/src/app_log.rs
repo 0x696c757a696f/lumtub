@@ -61,6 +61,20 @@ fn utc(seconds: u64, millis: u32) -> String {
     )
 }
 
+/// The file name an exported log has: `lumtub-log-20261217-0100.txt`, the
+/// time of [seconds] in UTC.
+fn export_name(seconds: u64) -> String {
+    let stamp = utc(seconds, 0);
+    format!(
+        "lumtub-log-{}{}{}-{}{}.txt",
+        &stamp[0..4],
+        &stamp[5..7],
+        &stamp[8..10],
+        &stamp[11..13],
+        &stamp[14..16]
+    )
+}
+
 /// Whether a line at [level] is written to Lumtub's log.
 fn kept(level: Level) -> bool {
     level as u8 <= LEVEL.load(Ordering::Relaxed)
@@ -198,6 +212,26 @@ impl Logs {
             .unwrap_or_default()
     }
 
+    /// Saves the previous log and this one as a text file in the download
+    /// folder (`Export log`), off the UI thread; the file's path, or
+    /// rejects with why it could not be written.
+    pub async fn export() -> Result<String, String> {
+        let text = Self::read().await;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        lumtub_core::http::runtime()
+            .spawn_blocking(move || {
+                let folder = std::path::PathBuf::from(crate::downloads::directory());
+                std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+                let path = folder.join(export_name(now));
+                std::fs::write(&path, text).map_err(|e| e.to_string())?;
+                Ok(path.to_string_lossy().into_owned())
+            })
+            .await
+            .map_err(|_| "The export was stopped.".to_owned())?
+    }
+
     /// Empties both logs.
     pub fn clear() {
         let Some(folder) = folder() else {
@@ -221,6 +255,14 @@ impl Logs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_exported_log_is_named_by_its_minute() {
+        assert_eq!(
+            export_name(1_797_469_200 + 61),
+            "lumtub-log-20261217-0101.txt"
+        );
+    }
 
     #[test]
     fn times_are_written_as_utc_dates() {

@@ -2,10 +2,133 @@ import {Clipboard, Image, signal, Text, View} from 'nsh';
 import {Wander, type VideoSummary, type WanderCard} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {playFrom} from '../app/progress';
+import {say} from '../app/say';
 import {Button, Icon, Modal, space, TextField, tint, type} from '../ui';
 
 /** The width of the postcard's picture, in points. */
 const PICTURE_WIDTH = 440;
+
+/** The most characters of the words and of the signature the form takes
+ * (`maxLength` 280 and 120). */
+const MAX_WORDS = 280;
+const MAX_SIGNED = 120;
+
+/** Writes a postcard for [video] (lib/ui/wander/wander_postcard.dart
+ * `writePostcard`): a moment, a few words and an optional signature, all
+ * carried inside the link that is copied. Nothing is sent anywhere. */
+export function PostcardWriter(props: {
+  video: {id: string; title: string; channel: string};
+  onClose: () => void;
+}) {
+  const moment = signal(Wander.moment(0));
+  const words = signal('');
+  const signed = signal('');
+  const error = signal('');
+  const make = async () => {
+    try {
+      const link = Wander.makePostcard(
+        props.video.id,
+        props.video.title,
+        moment(),
+        words(),
+        signed(),
+      );
+      await Clipboard.writeText(link);
+      props.onClose();
+      say(tr('Postcard link copied. Send it to whoever you like.'));
+    } catch (e) {
+      error.set(
+        String(e).includes('write the moment')
+          ? tr('Write the moment as minutes:seconds, for example 1:23.')
+          : tr('The postcard could not be made.'),
+      );
+    }
+  };
+  return (
+    <Modal
+      open
+      width={480}
+      title={tr('Write a postcard')}
+      onClose={props.onClose}
+      actions={
+        <>
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            onPress={props.onClose}
+          />
+          <Button
+            label={tr('Copy the link')}
+            icon="link"
+            variant="primary"
+            onPress={() => void make()}
+          />
+        </>
+      }
+    >
+      <View style={{gap: space.md, alignItems: 'stretch'}}>
+        <View
+          class="bg-card border border-border rounded-(--radius)"
+          style={{flexDirection: 'row', gap: space.md, padding: space.sm}}
+        >
+          <Image
+            src={`https://i.ytimg.com/vi/${props.video.id}/mqdefault.jpg`}
+            accessible={false}
+            class="bg-muted rounded-(--radius-thumbnail)"
+            style={{width: 88, aspectRatio: 16 / 9, objectFit: 'cover'}}
+          />
+          <View style={{flex: 1, gap: space.xs}}>
+            <Text
+              class="text-foreground"
+              style={{fontSize: type.body, fontWeight: '600'}}
+            >
+              {props.video.title}
+            </Text>
+            <If when={props.video.channel}>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption}}
+              >
+                {props.video.channel}
+              </Text>
+            </If>
+          </View>
+        </View>
+        <TextField
+          label={tr('From the moment')}
+          value={moment()}
+          onChange={moment.set}
+          error={error()}
+        />
+        <TextField
+          label={tr('A few words')}
+          value={words()}
+          onChange={v => words.set(v.slice(0, MAX_WORDS))}
+          lines={3}
+        />
+        <TextField
+          label={tr('Signed (optional)')}
+          value={signed()}
+          onChange={v => signed.set(v.slice(0, MAX_SIGNED))}
+        />
+        <View
+          class="bg-card border border-border rounded-(--radius)"
+          style={{flexDirection: 'row', gap: space.sm, padding: space.md}}
+        >
+          <Icon name="lockSimple" size={16} tone="muted-foreground" />
+          <Text
+            class="text-muted-foreground"
+            style={{flex: 1, fontSize: type.caption}}
+          >
+            {tr(
+              'The words travel inside the link itself. No server keeps them, and anyone with the link can read them.',
+            )}
+          </Text>
+        </View>
+      </View>
+    </Modal>
+  );
+}
 
 /** Opens a postcard someone sent (lib/ui/wander/wander_postcard.dart
  * `openPostcardLink`): the link is pasted and read, its words are shown as

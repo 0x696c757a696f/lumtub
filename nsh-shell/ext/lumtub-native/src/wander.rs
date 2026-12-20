@@ -487,6 +487,25 @@ impl Wander {
             .unwrap_or_else(|| Err("The postcard does not read.".to_owned()))
     }
 
+    /// A postcard link for video [id] titled [title], from the moment [at]
+    /// as the user wrote it (`1:23`; empty for the start), with [message]
+    /// and an optional signature [from]; or why it could not be made. Nothing
+    /// is sent anywhere: the words are in the link.
+    pub fn make_postcard(
+        id: String,
+        title: String,
+        at: String,
+        message: String,
+        from: String,
+    ) -> Result<String, String> {
+        wander_pages::make_card(&id, &title, &at, &message, &from)
+    }
+
+    /// A moment of [seconds] as `m:ss` or `h:mm:ss`.
+    pub fn moment(seconds: f64) -> String {
+        wander_pages::moment(seconds)
+    }
+
     /// Ends [session].
     pub fn close(session: f64) {
         core(

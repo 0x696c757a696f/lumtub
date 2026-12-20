@@ -2,6 +2,7 @@ import {Clipboard, openUrl, platform, Scroll, signal, Text, View} from 'nsh';
 import {Logs} from 'lumtub-native';
 import {touchFirst} from '../app/form';
 import {tr} from '../app/l10n';
+import {say} from '../app/say';
 import {AlertDialog, Button, Chips, PageBar, space, type} from '../ui';
 
 const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG'] as const;
@@ -47,6 +48,14 @@ export function LogsPage() {
     entriesOf(text() ?? '')
       .filter(e => LEVELS.indexOf(e.level) <= LEVELS.indexOf(shown()))
       .reverse();
+  /** Saves the logs as a text file in the download folder (`_export`). */
+  const exportLog = async () => {
+    try {
+      say(`${tr('Log exported')}\n${await Logs.export()}`);
+    } catch (error) {
+      say(tr('Export failed: {0}', String(error)));
+    }
+  };
   const clear = async () => {
     const answer = await AlertDialog.show({
       title: tr('Clear logs?'),
@@ -81,6 +90,13 @@ export function LogsPage() {
               iconOnly
               variant="ghost"
               onPress={() => void Clipboard.writeText(text() ?? '')}
+            />
+            <Button
+              label={tr('Export log')}
+              icon="downloadSimple"
+              iconOnly
+              variant="ghost"
+              onPress={() => void exportLog()}
             />
             <If when={!touchFirst && platform.os !== 'web'}>
               <Button

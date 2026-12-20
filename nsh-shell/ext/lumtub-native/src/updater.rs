@@ -3,16 +3,22 @@
 //! core checks, then the install once Lumtub has closed.
 //!
 //! The NSH build ships on Windows as a zip of its package folder,
-//! `Lumtub_<version>_nsh-windows-x64.zip`, and on the Mac as a disk image
+//! `Lumtub_<version>_nsh-windows-x64.zip`, on the Mac as a disk image
 //! for each processor, `Lumtub_<version>_nsh-macos-arm64.dmg` and
-//! `-x64.dmg`, each with its `.sig` beside it, built with `LUMTUB_PACKAGE`
-//! (`nsh-windows-x64`, or `nsh-macos` for both Mac packages), `LUMTUB_VERSION`
-//! and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A build made
-//! without them is never offered an update it could install. The zip is
-//! unpacked over the folder by a script that waits for Lumtub to end, as
-//! the Flutter app's portable package is; the disk image's app takes the
+//! `-x64.dmg`, on Linux as an AppImage, `Lumtub_<version>_nsh-linux-x64.AppImage`,
+//! and on Android as an APK, `Lumtub_<version>_nsh-android.apk`, each with
+//! its `.sig` beside it, built with `LUMTUB_PACKAGE` (`nsh-windows-x64`,
+//! `nsh-macos` for both Mac packages, `nsh-linux-x64` or `nsh-android`),
+//! `LUMTUB_VERSION` and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A
+//! build made without them is never offered an update it could install. The
+//! zip is unpacked over the folder by a script that waits for Lumtub to end,
+//! as the Flutter app's portable package is; the disk image's app takes the
 //! place of the running one's bundle, as the Flutter app's Mac build does
-//! (`replaceMacApp`), and Lumtub opens again once this one has ended.
+//! (`replaceMacApp`), and Lumtub opens again once this one has ended; the
+//! AppImage takes the place of the running one's file by a rename
+//! (`replaceAppImage`), when the folder it is in can be written; the APK
+//! goes to Android's installer, which asks the user, and stays ready until
+//! it is installed, across launches.
 
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
@@ -33,8 +39,8 @@ const REPOSITORY: &str = "0x696c757a696f/lumtub";
 /// `releases/latest`, never sees.
 const TAG_END: &str = "-nsh";
 
-/// The package CI built, `nsh-windows-x64` or `nsh-macos`; empty for
-/// builds made outside CI.
+/// The package CI built, `nsh-windows-x64`, `nsh-macos`, `nsh-linux-x64` or
+/// `nsh-android`; empty for builds made outside CI.
 const BUILT_PACKAGE: &str = match option_env!("LUMTUB_PACKAGE") {
     Some(package) => package,
     None => "",
@@ -85,20 +91,63 @@ fn user_agent() -> String {
 }
 
 /// Whether this build can install updates itself: on the Mac only from a
-/// bundle in a folder Lumtub may write, as the Flutter app's `macApp`.
+/// bundle in a folder Lumtub may write, as the Flutter app's `macApp`, and
+/// on Linux only from an AppImage in one (`appImage`).
 fn can_install() -> bool {
-    let here = cfg!(windows) || (cfg!(target_os = "macos") && mac_app().is_some());
+    let here = cfg!(windows)
+        || cfg!(target_os = "android")
+        || (cfg!(target_os = "macos") && mac_app().is_some())
+        || (cfg!(target_os = "linux") && app_image().is_some());
     here && !PACKAGE.is_empty() && BUILT.is_some_and(|b| update::unix_seconds(b).is_some())
 }
 
-/// The file name ending of [package]'s update: the Mac's disk image, else
-/// the zip.
+/// The file name ending of [package]'s update: the Mac's disk image, the
+/// Linux AppImage, the Android APK, else the zip.
 fn package_ending(package: &str) -> &'static str {
     if package.starts_with("nsh-macos-") {
         ".dmg"
+    } else if package.starts_with("nsh-linux-") {
+        ".AppImage"
+    } else if package == "nsh-android" {
+        ".apk"
     } else {
         ".zip"
     }
+}
+
+/// Whether the folder holding [file] can be written, so that [file] can be
+/// replaced (`canReplace`).
+fn can_replace(file: &Path) -> bool {
+    let Some(folder) = file.parent() else {
+        return false;
+    };
+    let probe = folder.join(format!(".lumtub-write-test-{}", std::process::id()));
+    let written = std::fs::write(&probe, b"").is_ok();
+    let _ = std::fs::remove_file(probe);
+    written
+}
+
+/// The AppImage file this Linux build runs from, which an update replaces,
+/// when Lumtub may write the folder it is in: one a package manager put in
+/// a system folder is updated by that package manager (`AppUpdater.appImage`).
+/// Asked once.
+#[cfg(target_os = "linux")]
+fn app_image() -> Option<PathBuf> {
+    static IMAGE: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    IMAGE
+        .get_or_init(|| {
+            let path = PathBuf::from(std::env::var_os("APPIMAGE")?);
+            (path.is_absolute()
+                && std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file())
+                && can_replace(&path))
+            .then_some(path)
+        })
+        .clone()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn app_image() -> Option<PathBuf> {
+    None
 }
 
 /// The app bundle this Mac build runs from, which an update replaces, when
@@ -566,7 +615,7 @@ fn clean_up() {
     }
 }
 
-async fn check_now(download: bool) {
+async fn check_now(download: bool, automatic: bool) {
     {
         let mut s = state();
         if s.checking {
@@ -614,7 +663,12 @@ async fn check_now(download: bool) {
         }
         s.checking = false;
     }
+    // An automatic check does not download over mobile data.
     if download && state().available.is_some() {
+        if automatic && metered() {
+            crate::app_info!("The connection is metered; the update is not downloaded yet");
+            return;
+        }
         download_now().await;
     }
 }
@@ -943,9 +997,108 @@ fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+/// Puts the verified AppImage [update] in place of [image]
+/// (`replaceAppImage`). The running program keeps the old file open, so it
+/// is replaced by a rename on the same file system, never written over.
+/// The copy, with the `.sig` file beside it, is what [check] verifies and
+/// what is put in place.
+fn replace_app_image(
+    update: &Path,
+    image: &Path,
+    check: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<(), String> {
+    let next = PathBuf::from(format!("{}.update", image.display()));
+    let next_signature = PathBuf::from(format!("{}.sig", next.display()));
+    let copied = (|| {
+        // A link left at the copy's name would send the copy elsewhere.
+        let _ = std::fs::remove_file(&next);
+        let _ = std::fs::remove_file(&next_signature);
+        std::fs::copy(update, &next).map_err(|e| e.to_string())?;
+        std::fs::copy(format!("{}.sig", update.display()), &next_signature)
+            .map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            std::fs::set_permissions(&next, std::fs::Permissions::from_mode(0o755))
+                .map_err(|e| e.to_string())?;
+        }
+        check(&next)?;
+        std::fs::rename(&next, image).map_err(|e| e.to_string())
+    })();
+    let _ = std::fs::remove_file(&next_signature);
+    if copied.is_err() {
+        let _ = std::fs::remove_file(&next);
+    }
+    copied?;
+    discard(update);
+    Ok(())
+}
+
+/// Puts the AppImage [package] in place of the running one and starts
+/// Lumtub again once this process has ended when [relaunch]; a second
+/// Lumtub started now would only bring this one to the front.
+#[cfg(target_os = "linux")]
+fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    let image = app_image().ok_or("Lumtub's folder cannot be written")?;
+    let name = name_of(package);
+    let version = version_of(&name).unwrap_or_default().to_owned();
+    replace_app_image(package, &image, |copy| {
+        verify(copy, &name, &version, VERSION)
+    })?;
+    crate::app_info!("Installed Lumtub {version} to {}", image.display());
+    if relaunch {
+        Command::new("/bin/sh")
+            .args([
+                "-c",
+                r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec "$2""#,
+                "lumtub-relaunch",
+            ])
+            .arg(std::process::id().to_string())
+            .arg(&image)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Hands the APK to Android's installer, which asks the user and then
+/// replaces the running app; the installer checks the APK's own signature
+/// against the installed app's as it reads it.
+#[cfg(target_os = "android")]
+fn launch(package: &Path, _relaunch: bool) -> Result<(), String> {
+    crate::android_phone::install_apk(&package.to_string_lossy())
+}
+
+#[cfg(not(any(
+    windows,
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "android"
+)))]
 fn launch(_package: &Path, _relaunch: bool) -> Result<(), String> {
-    Err("Updates install only on Windows and macOS".to_owned())
+    Err("Updates install only on Windows, macOS, Linux and Android".to_owned())
+}
+
+/// Whether the package stays in the update folder after it is handed over:
+/// Android's installer asks the user, who may say no, and the APK is
+/// installed from the folder on a later launch then.
+const KEEPS_PACKAGE: bool = cfg!(target_os = "android");
+
+/// Whether the connection is metered (mobile data), over which an
+/// automatic download waits (`AppUpdater._metered`).
+fn metered() -> bool {
+    #[cfg(target_os = "android")]
+    {
+        crate::android_phone::metered()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        false
+    }
 }
 
 /// Installs the package once more checked, as [Updater::install] does.
@@ -986,8 +1139,10 @@ async fn install_now(relaunch: bool) -> bool {
             crate::app_info!("Installing Lumtub {version} after exit");
             let mut s = state();
             s.install_error.clear();
-            s.ready = None;
-            s.ready_version = None;
+            if !KEEPS_PACKAGE {
+                s.ready = None;
+                s.ready_version = None;
+            }
             true
         }
         Err(error) => {
@@ -1084,9 +1239,9 @@ impl Updater {
     }
 
     /// Asks GitHub for the newest NSH prerelease and, with [download], fetches
-    /// its package.
-    pub async fn check(download: bool) {
-        let _ = http::runtime().spawn(check_now(download)).await;
+    /// its package; an [automatic] check not over a metered connection.
+    pub async fn check(download: bool, automatic: bool) {
+        let _ = http::runtime().spawn(check_now(download, automatic)).await;
     }
 
     /// Downloads and verifies the available package.
@@ -1335,5 +1490,88 @@ mod tests {
         assert!(script.contains("Expand-Archive"));
         assert!(script.contains("Wait-Process -Id 7"));
         assert!(script.contains(r"Start-Process -FilePath 'D:\Lumtub\Lumtub.exe'"));
+    }
+
+    #[test]
+    fn linux_and_android_builds_are_offered_their_own_files() {
+        let release = json!({
+            "tag_name": "v0.2.93-abc1234",
+            "assets": [
+                {"name": "Lumtub_0.2.93-abc1234_linux-x64.AppImage", "browser_download_url": "https://github.com/f"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-linux-x64.AppImage", "browser_download_url": "https://github.com/l"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-linux-x64.AppImage.sig", "browser_download_url": "https://github.com/l.sig"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-android.apk", "browser_download_url": "https://github.com/a"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-android.apk.sig", "browser_download_url": "https://github.com/a.sig"},
+                {"name": "Lumtub_0.2.90-0000000_nsh-android.apk", "browser_download_url": "https://github.com/o"},
+            ],
+        });
+        let linux = offer_of(&release, "0.2.92-c57bce2", None, "nsh-linux-x64").unwrap();
+        assert_eq!(
+            linux.asset.map(|a| a.name).as_deref(),
+            Some("Lumtub_0.2.93-abc1234_nsh-linux-x64.AppImage")
+        );
+        assert_eq!(linux.signature.as_deref(), Some("https://github.com/l.sig"));
+        let android = offer_of(&release, "0.2.92-c57bce2", None, "nsh-android").unwrap();
+        assert_eq!(
+            android.asset.map(|a| a.name).as_deref(),
+            Some("Lumtub_0.2.93-abc1234_nsh-android.apk")
+        );
+        assert_eq!(
+            android.signature.as_deref(),
+            Some("https://github.com/a.sig")
+        );
+        // Read from github.com's pages, the release lists the same names.
+        for (package, name) in [
+            (
+                "nsh-linux-x64",
+                "Lumtub_0.2.93-abc1234_nsh-linux-x64.AppImage",
+            ),
+            ("nsh-android", "Lumtub_0.2.93-abc1234_nsh-android.apk"),
+        ] {
+            let pages = release_of_tag("v0.2.93-abc1234-nsh", package, None);
+            assert_eq!(pages["assets"][0]["name"], name);
+            assert!(safe_name(name));
+        }
+    }
+
+    #[test]
+    fn an_appimage_is_swapped_in_only_once_its_copy_checks() {
+        let folder =
+            std::env::temp_dir().join(format!("lumtub-appimage-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let image = folder.join("Lumtub.AppImage");
+        let update = folder.join("Lumtub_9.9.9_nsh-linux-x64.AppImage");
+        std::fs::write(&image, b"old").unwrap();
+        std::fs::write(&update, b"new").unwrap();
+        std::fs::write(format!("{}.sig", update.display()), b"sig").unwrap();
+        // A copy that fails its check leaves the old file and no leftovers.
+        let refused = replace_app_image(&update, &image, |_| Err("bad".to_owned()));
+        assert_eq!(refused, Err("bad".to_owned()));
+        assert_eq!(std::fs::read(&image).unwrap(), b"old");
+        assert!(update.exists());
+        assert!(!folder.join("Lumtub.AppImage.update").exists());
+        assert!(!folder.join("Lumtub.AppImage.update.sig").exists());
+        // The check reads the copy with its signature beside it.
+        replace_app_image(&update, &image, |copy| {
+            assert_eq!(std::fs::read(copy).unwrap(), b"new");
+            assert_eq!(
+                std::fs::read(format!("{}.sig", copy.display())).unwrap(),
+                b"sig"
+            );
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(std::fs::read(&image).unwrap(), b"new");
+        assert!(!update.exists());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            assert_eq!(
+                std::fs::metadata(&image).unwrap().permissions().mode() & 0o111,
+                0o111
+            );
+        }
+        assert!(can_replace(&image));
+        let _ = std::fs::remove_dir_all(folder);
     }
 }

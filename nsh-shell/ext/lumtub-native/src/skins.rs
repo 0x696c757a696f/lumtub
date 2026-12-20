@@ -263,6 +263,121 @@ pub struct SurfaceEdges {
 
 include!(concat!(env!("OUT_DIR"), "/skins.rs"));
 
+/// The biggest file taken by [Skins::import], a skin.jsonc or a zip.
+const MAX_IMPORT: usize = 64 << 20;
+
+/// Whether [id] is a folder name a skin may have: plain characters, no
+/// path.
+fn plain_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && !id.starts_with('.')
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// The skin.jsonc nearest the top of [root], at most six folders down.
+fn nearest_skin_file(root: &std::path::Path) -> Option<PathBuf> {
+    let mut level = vec![root.to_path_buf()];
+    for _ in 0..6 {
+        let mut next = Vec::new();
+        let mut found: Vec<PathBuf> = Vec::new();
+        for dir in &level {
+            let file = dir.join("skin.jsonc");
+            if std::fs::symlink_metadata(&file).is_ok_and(|m| m.file_type().is_file()) {
+                found.push(file);
+            }
+            if let Ok(entries) = std::fs::read_dir(dir) {
+                next.extend(
+                    entries
+                        .flatten()
+                        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+                        .map(|e| e.path()),
+                );
+            }
+        }
+        found.sort();
+        if let Some(file) = found.into_iter().next() {
+            return Some(file);
+        }
+        next.sort();
+        level = next;
+    }
+    None
+}
+
+/// Puts the skin in [file] (a `skin.jsonc` or a zip of a skin's folder,
+/// named [name]) in the skins folder (`SkinLibrary.importFile`); its id.
+fn import_skin(file: &[u8], name: &str) -> Result<String, String> {
+    if file.len() > MAX_IMPORT {
+        return Err("The file is too large".to_owned());
+    }
+    let folder = skins_folder().ok_or("There is no skins folder")?;
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    static STAGED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let staging = folder.join(format!(
+        ".import-{}-{}",
+        std::process::id(),
+        STAGED.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir(&staging).map_err(|e| e.to_string())?;
+    let done = (|| {
+        let unpacked = staging.join("skin");
+        std::fs::create_dir(&unpacked).map_err(|e| e.to_string())?;
+        if name.to_lowercase().ends_with(".zip") {
+            let archive = staging.join("skin.zip");
+            std::fs::write(&archive, file).map_err(|e| e.to_string())?;
+            crate::zip::extract(&archive, &unpacked)?;
+        } else {
+            std::fs::write(unpacked.join("skin.jsonc"), file).map_err(|e| e.to_string())?;
+        }
+        let found = nearest_skin_file(&unpacked).ok_or("No skin.jsonc in this file")?;
+        let source = match std::fs::metadata(&found) {
+            Ok(m) if m.len() > MAX_SKIN_FILE => {
+                return Err("skin.jsonc is larger than 1 MB".to_owned());
+            }
+            _ => std::fs::read_to_string(&found).map_err(|e| e.to_string())?,
+        };
+        let json = skin_tsx::read(&source)?;
+        let id = json
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or("The skin has no id")?
+            .to_owned();
+        if !plain_id(&id) {
+            return Err(format!("\"{id}\" is not a name a skin folder can have"));
+        }
+        if SKINS.iter().any(|(skin, _)| *skin == id) {
+            return Err(format!("\"{id}\" is the name of a built-in skin"));
+        }
+        let from = found.parent().ok_or("No skin folder")?.to_path_buf();
+        let target = folder.join(&id);
+        // The skin it replaces is set aside, not deleted, until the new one
+        // is in place, and put back if that fails.
+        let old = folder.join(format!("{id}.replaced-{}", std::process::id()));
+        let replacing = target.exists();
+        if replacing {
+            std::fs::rename(&target, &old).map_err(|e| e.to_string())?;
+        }
+        if let Err(error) = std::fs::rename(&from, &target) {
+            if replacing {
+                let _ = std::fs::rename(&old, &target);
+            }
+            return Err(error.to_string());
+        }
+        if replacing {
+            let _ = std::fs::remove_dir_all(&old);
+        }
+        Ok(id)
+    })();
+    let _ = std::fs::remove_dir_all(&staging);
+    if done.is_ok() {
+        refresh_user();
+    }
+    done
+}
+
 /// The commented starting point for a skin of one's own.
 const TEMPLATE: &str = include_str!("../../../../skins/template/skin.jsonc");
 
@@ -474,6 +589,13 @@ impl Skins {
         Ok(dir.display().to_string())
     }
 
+    /// Adds the skin in `file`, a `skin.jsonc` or a zip of a skin's folder
+    /// (by its `name`), to the skins folder; its id. A skin of the same id
+    /// is replaced; a built-in one's id is refused.
+    pub fn import(file: Vec<u8>, name: String) -> Result<String, String> {
+        import_skin(&file, &name)
+    }
+
     /// Opens the skins folder, or `folder` in it, in the file manager.
     pub fn reveal(folder: Option<String>) -> bool {
         let Some(root) = skins_folder() else {
@@ -638,6 +760,28 @@ mod tests {
 
     /// The skin the app starts with.
     const DEFAULT_SKIN: &str = "mint";
+
+    #[test]
+    fn an_imported_skin_is_the_skin_file_nearest_the_top() {
+        let root = std::env::temp_dir().join(format!("lumtub-skin-import-{}", std::process::id()));
+        let deep = root.join("pack").join("deeper");
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::write(deep.join("skin.jsonc"), "{}").unwrap();
+        assert_eq!(nearest_skin_file(&root), Some(deep.join("skin.jsonc")));
+        std::fs::write(root.join("pack").join("skin.jsonc"), "{}").unwrap();
+        assert_eq!(
+            nearest_skin_file(&root),
+            Some(root.join("pack").join("skin.jsonc"))
+        );
+        let empty = root.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        assert_eq!(nearest_skin_file(&empty), None);
+        let _ = std::fs::remove_dir_all(root);
+        assert!(
+            plain_id("my-skin.2") && !plain_id("../x") && !plain_id(".hidden") && !plain_id("a/b")
+        );
+        assert!(!plain_id(""));
+    }
 
     #[test]
     fn every_skin_has_a_preview_on_each_side() {

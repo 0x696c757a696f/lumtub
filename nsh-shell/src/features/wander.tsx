@@ -2,6 +2,7 @@ import {
   cleanup,
   Image,
   type JSX,
+  openUrl,
   resource,
   Scroll,
   signal,
@@ -16,7 +17,7 @@ import {
 } from 'lumtub-native';
 import {language, tr} from '../app/l10n';
 import {CollectionsPage, PoolPage} from './wander-collections';
-import {PostcardOpener} from './wander-postcard';
+import {PostcardOpener, PostcardWriter} from './wander-postcard';
 import {modeLabel, modeText, RulePanel} from './wander-rule';
 import {
   Button,
@@ -128,6 +129,10 @@ export function today(): string {
 }
 
 /** [pick] as a list's video, to play it. */
+/** Where a drift bottle is sent in: a GitHub issue, added after a review. */
+const BOTTLE_FORM =
+  'https://github.com/0x696c757a696f/lumtub/issues/new?template=wander_bottle.yml';
+
 function asVideo(pick: WanderPick): VideoSummary {
   return {
     id: pick.id,
@@ -168,6 +173,7 @@ function Postcard(props: {
   onOpen: (video: VideoSummary) => void;
 }) {
   const play = () => props.onOpen(asVideo(props.pick));
+  const writing = signal(false);
   const meta = () => {
     const names = Languages.names(language(), props.pick.languages);
     return [
@@ -285,7 +291,15 @@ function Postcard(props: {
             onPress={() => props.onAnother?.()}
           />
         </If>
+        <Button
+          label={tr('Postcard')}
+          icon="paperPlaneRight"
+          onPress={() => writing.set(true)}
+        />
       </View>
+      <If when={writing()}>
+        <PostcardWriter video={props.pick} onClose={() => writing.set(false)} />
+      </If>
     </View>
   );
 }
@@ -555,12 +569,16 @@ export function WanderView(props: {
             }
             action={
               way() === 'bottles'
-                ? undefined
+                ? tr('Send a bottle')
                 : filtered
                   ? tr('Reset')
                   : undefined
             }
             onAction={() => {
+              if (way() === 'bottles') {
+                void openUrl(BOTTLE_FORM);
+                return;
+              }
               topic.set('');
               lang.set('');
               source.set('');

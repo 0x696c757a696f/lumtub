@@ -27,6 +27,10 @@ sha1 = "0.11"
 sha2 = "0.11"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "sync", "process", "io-util", "time", "macros"] }
 
+# The installed fonts Settings lists (system_fonts.rs), on the desktops.
+[target.'cfg(any(windows, target_os = "linux", target_os = "macos"))'.dependencies]
+fontdb = "0.24"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 nsh-platform-linux = { path = "../../.nsh-src/crates/nsh-platform-linux" }
 libc = "0.2"

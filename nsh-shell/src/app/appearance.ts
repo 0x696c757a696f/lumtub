@@ -12,6 +12,7 @@ import {Accent, Skins, Sun, type SunToday, WarmLight} from 'lumtub-native';
 import {language, tr} from './l10n';
 import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
 import {m3Scheme} from './m3';
+import {installedFonts, loadInstalledFonts} from './system-fonts';
 import {pureBlack, useLookSwitch} from './looks';
 
 /** The skin the app starts in; its theme is also the build's (`nsh.json`). */
@@ -368,7 +369,8 @@ function readAccent(raw: string | null): AccentChoice | null {
 
 /** The fonts Settings offers (lib/appearance_settings.dart `fontChoices`). */
 export function fontChoices(): {value: string; title: string}[] {
-  return [
+  loadInstalledFonts();
+  const offered = [
     {
       value: 'auto',
       title: tr(
@@ -380,6 +382,14 @@ export function fontChoices(): {value: string; title: string}[] {
     {value: 'system', title: tr('System default')},
     {value: 'Microsoft YaHei UI', title: tr('Microsoft YaHei')},
     {value: 'DengXian', title: tr('DengXian')},
+  ];
+  // "Installed system fonts": the rest of what the computer has.
+  const taken = new Set(offered.map(f => f.value));
+  return [
+    ...offered,
+    ...installedFonts()
+      .filter(name => !taken.has(name))
+      .map(name => ({value: name, title: name})),
   ];
 }
 

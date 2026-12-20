@@ -2956,6 +2956,7 @@ dependencies = [
  "dispatch2",
  "ed25519-dalek",
  "flate2",
+ "fontdb",
  "image",
  "libc",
  "log",

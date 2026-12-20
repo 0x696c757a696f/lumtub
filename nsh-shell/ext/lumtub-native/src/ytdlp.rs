@@ -45,8 +45,35 @@ const MAX_DEPTH: usize = 4;
 /// A version folder an install gave up on (lib/tool_manager.dart).
 pub(crate) const FAILED_MARKER: &str = "failed";
 
+/// `userdata` beside the program when a `portable.txt` is there and the
+/// folder can be written: Lumtub's own files then stay with the copy of
+/// the program that was unpacked (`windows/runner/data_root.cpp`). The
+/// interface's own settings file is NSH's and stays in its data folder.
+fn portable_in(program_folder: &Path) -> Option<PathBuf> {
+    if !program_folder.join("portable.txt").is_file() {
+        return None;
+    }
+    let data = program_folder.join("userdata");
+    std::fs::create_dir_all(&data).ok()?;
+    let probe = data.join(".write-test");
+    let writable = std::fs::write(&probe, b"").is_ok();
+    let _ = std::fs::remove_file(probe);
+    writable.then_some(data)
+}
+
+/// The portable data folder of this program on Windows, found once.
+fn portable_root() -> Option<PathBuf> {
+    static ROOT: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| {
+        let exe = std::env::current_exe().ok()?;
+        portable_in(exe.parent()?)
+    })
+    .clone()
+}
+
 /// The Flutter app's data folder (lib/app_directories.dart): `LUMTUB_HOME`,
-/// else the platform's place for it.
+/// else `userdata` beside the program in portable mode (Windows), else the
+/// platform's place for it.
 pub(crate) fn app_root() -> Option<PathBuf> {
     let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
     if let Some(home) = var("LUMTUB_HOME") {
@@ -61,7 +88,8 @@ pub(crate) fn app_root() -> Option<PathBuf> {
         return var("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"));
     }
     if cfg!(windows) {
-        return var("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lumtub"));
+        return portable_root()
+            .or_else(|| var("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lumtub")));
     }
     if cfg!(target_os = "macos") {
         return var("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/Lumtub"));
@@ -583,6 +611,18 @@ pub(crate) fn reason(errors: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portable_mode_needs_portable_txt_and_a_writable_folder() {
+        let folder = std::env::temp_dir().join(format!("lumtub-portable-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        assert_eq!(portable_in(&folder), None);
+        std::fs::write(folder.join("portable.txt"), b"").unwrap();
+        assert_eq!(portable_in(&folder), Some(folder.join("userdata")));
+        assert!(folder.join("userdata").is_dir());
+        assert!(!folder.join("userdata").join(".write-test").exists());
+        let _ = std::fs::remove_dir_all(folder);
+    }
 
     #[test]
     fn version_folders_go_newest_first() {

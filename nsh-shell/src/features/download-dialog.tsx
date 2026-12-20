@@ -26,8 +26,9 @@ import {
   sponsorCategories,
   sponsorCut,
   subtitleLanguage,
-  subtitlesOn,
+  subtitleMode,
 } from '../app/preferences';
+import {watchDownloads} from '../app/download-toast';
 import {say} from '../app/say';
 import {
   Button,
@@ -108,7 +109,8 @@ export function DownloadDialogHost() {
   effect(() =>
     Downloads.setOptions(
       wantedSubtitles(),
-      subtitlesOn(),
+      // Auto-generated subtitles too (`SubtitleMode.anySubtitle`).
+      subtitleMode() === 'always' || subtitleMode() === 'foreign',
       sponsorBlock() ? sponsorCategories() : [],
       sponsorCut(),
       language(),
@@ -354,6 +356,7 @@ function DownloadDialog(props: {video: VideoSummary; onClose: () => void}) {
       container(),
       subtitles.json(),
     );
+    watchDownloads();
     say(added ? tr('Added to downloads') : tr('Already in the download list'));
     props.onClose();
   }

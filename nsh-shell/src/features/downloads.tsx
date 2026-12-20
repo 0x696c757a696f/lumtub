@@ -6,6 +6,7 @@ import {
   type VideoSummary,
 } from 'lumtub-native';
 import {tr} from '../app/l10n';
+import {watchDownloads} from '../app/download-toast';
 import {say} from '../app/say';
 import {clock} from '../app/clock';
 import {formatBytes} from '../app/local-data';
@@ -70,6 +71,7 @@ function status(item: DownloadItem): string {
 export function recordLive(video: VideoSummary): boolean {
   const localMs = Date.now() - new Date().getTimezoneOffset() * 60_000;
   const added = Downloads.record(video.id, video.title, video.channel, localMs);
+  watchDownloads();
   say(
     added
       ? tr('Recording the live stream; stop it in Downloads')
@@ -81,6 +83,7 @@ export function recordLive(video: VideoSummary): boolean {
 /** Adds [video] at [quality]; the Downloads page shows how it goes. */
 export function download(video: VideoSummary, quality: string): boolean {
   const added = Downloads.add(video.id, video.title, video.channel, quality);
+  watchDownloads();
   say(added ? tr('Added to downloads') : tr('Already in the download list'));
   return added;
 }
@@ -95,6 +98,7 @@ export function DownloadsPage() {
   });
   const act = (id: string, action: string) => {
     Downloads.act(id, action);
+    watchDownloads();
     list.set(Downloads.list());
   };
   const drop = async (item: DownloadItem) => {

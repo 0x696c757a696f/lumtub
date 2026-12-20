@@ -348,6 +348,35 @@ test('the subtitle style is chosen, kept and restored', async () => {
   ]).toEqual([1, false, false]);
 });
 
+test('subtitles turn on by a four-way mode, with the languages understood, and the renderer is chosen', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  expect(app.shows('role:button[Languages I understand]')).toBe(false);
+  await app.press('role:combobox[Turn on subtitles automatically]');
+  await app.waitFor('role:option[On when human-made subtitles exist]');
+  await app.press('role:option[On when human-made subtitles exist]');
+  let kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.subtitleMode).toBe('manual');
+  await app.press('role:combobox[Turn on subtitles automatically]');
+  await app.press("role:option[On for languages I don't understand]");
+  await app.waitFor('role:button[Languages I understand]');
+  await app.press('role:button[Languages I understand]');
+  await app.waitFor(
+    "text:Subtitles don't turn on by themselves for videos in these languages",
+  );
+  await app.press('role:checkbox[English]');
+  await app.press('role:button[Done]');
+  kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.subtitleMode, kept.knownLanguages]).toEqual(['foreign', ['en']]);
+  await app.press('role:switch[Subtitles rendered by mpv (libass)]');
+  kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.libassSubtitles).toBe(false);
+  await app.press('role:combobox[Turn on subtitles automatically]');
+  await app.press("role:option[Don't turn on automatically]");
+  expect(app.shows('role:button[Languages I understand]')).toBe(false);
+});
+
 test("the second subtitle's language and size are chosen and kept", async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
@@ -901,6 +930,31 @@ test('wander picks a video from the built-in collections, then one more', async 
   await app.press('role:tab[Drift bottles]');
   await app.press('role:button[Take me somewhere]');
   await app.waitFor('text:Nothing matches these choices');
+  expect(app.shows('role:button[Send a bottle]')).toBe(true);
+});
+
+test('a postcard is written with its moment and words and its link copied', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  await app.press('role:button[Take me somewhere]');
+  await app.waitFor('role:button[Postcard]');
+  await app.press('role:button[Postcard]');
+  await app.waitFor('text:Write a postcard');
+  await app.clear('label:From the moment');
+  await app.type('label:From the moment', 'soon');
+  await app.type('label:A few words', 'Listen to this');
+  await app.press('role:button[Copy the link]');
+  await app.waitFor(
+    'text:Write the moment as minutes:seconds, for example 1:23.',
+  );
+  await app.clear('label:From the moment');
+  await app.type('label:From the moment', '1:23');
+  await app.press('role:button[Copy the link]');
+  await app.waitFor('text:Write a postcard', {state: 'gone'});
+  expect(
+    app.shows('text:Postcard link copied. Send it to whoever you like.'),
+  ).toBe(true);
 });
 
 test('wander collections are turned off, imported, previewed, added and removed', async () => {

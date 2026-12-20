@@ -305,8 +305,26 @@ export const subtitleLook = signal<SubtitleLook>({...DEFAULT_SUBTITLE_LOOK});
 
 export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
-/** Subtitles turned on when a video starts. */
-export const subtitlesOn = signal(false);
+/** When subtitles turn on by themselves (`SubtitleMode`): never, when the
+ * video has human-made ones, always (auto-generated too), or unless the video
+ * is in a language the user understands. */
+export type SubtitleMode = 'off' | 'manual' | 'always' | 'foreign';
+export const SUBTITLE_MODES: readonly SubtitleMode[] = [
+  'off',
+  'manual',
+  'always',
+  'foreign',
+];
+export const subtitleMode = signal<SubtitleMode>('off');
+/** The codes of the languages the user understands, for 'foreign'; none
+ * means the interface's and the first subtitle's (`knownLanguages`). */
+export const knownLanguages = signal<string[]>([]);
+/** Whether subtitles turn on by themselves at all. */
+export const subtitlesOn = (): boolean => subtitleMode() !== 'off';
+/** mpv's libass draws the subtitles (it takes styled ones); off, the app
+ * draws them with fewer resources (`libassSubtitles`). On, as this build
+ * has always drawn them. */
+export const libassSubtitles = signal(true);
 /** Subtitles show in picture in picture, and in the mini player. */
 export const pipSubtitles = signal(true);
 export const miniPlayerSubtitles = signal(true);
@@ -807,7 +825,11 @@ const KEY = 'preferences';
 interface Kept {
   defaultSpeed?: number;
   defaultQuality?: number;
+  /** Before the mode: on meant any subtitle, auto-generated included. */
   subtitlesOn?: boolean;
+  subtitleMode?: string;
+  libassSubtitles?: boolean;
+  knownLanguages?: string[];
   pipSubtitles?: boolean;
   miniPlayerSubtitles?: boolean;
   subtitleLanguage?: string;
@@ -963,7 +985,9 @@ function keptNow(): Kept {
   return {
     defaultSpeed: defaultSpeed(),
     defaultQuality: defaultQuality(),
-    subtitlesOn: subtitlesOn(),
+    subtitleMode: subtitleMode(),
+    libassSubtitles: libassSubtitles(),
+    knownLanguages: knownLanguages(),
     pipSubtitles: pipSubtitles(),
     miniPlayerSubtitles: miniPlayerSubtitles(),
     subtitleLanguage: subtitleLanguage(),
@@ -1139,7 +1163,16 @@ function applyKept(kept: Kept): void {
     QUALITY_HEIGHTS.includes(kept.defaultQuality)
   )
     defaultQuality.set(kept.defaultQuality);
-  if (typeof kept.subtitlesOn === 'boolean') subtitlesOn.set(kept.subtitlesOn);
+  if (SUBTITLE_MODES.includes(kept.subtitleMode as SubtitleMode))
+    subtitleMode.set(kept.subtitleMode as SubtitleMode);
+  else if (typeof kept.subtitlesOn === 'boolean')
+    subtitleMode.set(kept.subtitlesOn ? 'always' : 'off');
+  if (typeof kept.libassSubtitles === 'boolean')
+    libassSubtitles.set(kept.libassSubtitles);
+  if (Array.isArray(kept.knownLanguages))
+    knownLanguages.set(
+      kept.knownLanguages.filter(c => typeof c === 'string').slice(0, 200),
+    );
   if (typeof kept.pipSubtitles === 'boolean')
     pipSubtitles.set(kept.pipSubtitles);
   if (typeof kept.miniPlayerSubtitles === 'boolean')
@@ -1563,7 +1596,9 @@ const PLAYER_KEYS: (keyof Kept)[] = [
   'speeds',
   'defaultVolume',
   'volumeMax',
-  'subtitlesOn',
+  'subtitleMode',
+  'knownLanguages',
+  'libassSubtitles',
   'subtitleLanguage',
   'secondarySubtitleLanguageV2',
   'subtitleFont',
@@ -2192,8 +2227,13 @@ export function useDefaultQuality(height: number): void {
   save();
 }
 
-export function useSubtitlesOn(on: boolean): void {
-  subtitlesOn.set(on);
+export function useSubtitleMode(mode: SubtitleMode): void {
+  subtitleMode.set(mode);
+  save();
+}
+
+export function useKnownLanguages(codes: string[]): void {
+  knownLanguages.set(codes);
   save();
 }
 

@@ -80,6 +80,7 @@ import {startAccount} from './src/app/account';
 import {startGroups} from './src/app/groups';
 import {startComponents} from './src/app/components';
 import {startUpdates} from './src/app/updates';
+import {watchDownloads} from './src/app/download-toast';
 import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
 import {startNotInterested} from './src/app/not-interested';
@@ -193,6 +194,8 @@ function App() {
   if (!bench) void startLooks();
   if (!bench) startComponents();
   if (!bench) startUpdates();
+  // Downloads left running from the last start toast when they end.
+  if (!bench) setTimeout(watchDownloads, 5000);
   if (!bench) void startAppIcon();
   void startExploreZones();
   void startExploreFilters();

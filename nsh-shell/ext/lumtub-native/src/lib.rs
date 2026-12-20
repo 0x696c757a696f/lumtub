@@ -172,6 +172,7 @@ mod subtitles;
 mod suggest;
 mod summary;
 mod sun;
+mod system_fonts;
 mod titles;
 mod translate;
 mod translate_ai;
@@ -225,7 +226,7 @@ pub use crate::diagnostics::{Diagnostics, NetworkCheck};
 pub use crate::download_choice::{
     ContainerChoice, DownloadChoices, DownloadDefaults, DownloadFormats, HeightChoice,
 };
-pub use crate::downloads::{DownloadItem, DownloadList, Downloads};
+pub use crate::downloads::{DownloadItem, DownloadList, Downloads, FinishedDownload};
 pub use crate::emoji_pictures::ChatPart;
 pub use crate::extras::{Extras, SkipSegment};
 pub use crate::filters::Filters;
@@ -276,6 +277,7 @@ pub use crate::subtitle_list::SubtitleList;
 pub use crate::subtitles::Subtitles;
 pub use crate::summary::{Overview, OverviewChapter, OverviewQuote, Summary};
 pub use crate::sun::{Sun, SunToday};
+pub use crate::system_fonts::SystemFonts;
 pub use crate::titles::Titles;
 pub use crate::translate::{
     PresetRow, ServiceRow, SpeechPresetRow, Translate, TranslationLanguageRow,
@@ -331,6 +333,7 @@ fn native(registry: &mut Registry) {
         .module::<Subtitles>()
         .module::<Storyboards>()
         .module::<SubtitleStyle>()
+        .module::<SystemFonts>()
         .module::<PlayerTuning>()
         .module::<AudioOutput>()
         .module::<WarmLight>()

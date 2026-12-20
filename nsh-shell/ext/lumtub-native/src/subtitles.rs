@@ -356,6 +356,23 @@ pub(crate) fn original(languages: &[String], kinds: &[String]) -> Option<usize> 
     }
 }
 
+/// Whether a video spoken in [language] is in one of the [known] languages
+/// (`understands`): by the first part of the tag, Chinese being one language
+/// whichever script its subtitles are written in.
+pub(crate) fn understands(language: &str, known: &[String]) -> bool {
+    let base = |tag: &str| {
+        let tag = tag.to_ascii_lowercase().replace('_', "-");
+        let first = tag.split('-').next().unwrap_or_default().to_owned();
+        if matches!(first.as_str(), "chi" | "zho" | "cmn") {
+            "zh".to_owned()
+        } else {
+            first
+        }
+    };
+    let spoken_in = base(language);
+    !spoken_in.is_empty() && known.iter().any(|code| base(code) == spoken_in)
+}
+
 /// [Subtitles::pick] on slices.
 fn pick(languages: &[String], kinds: &[String], want: &str) -> Option<usize> {
     let want = spoken(want);
@@ -412,6 +429,40 @@ impl Subtitles {
         pick(&languages, &kinds, &want).map_or(-1.0, |i| i as f64)
     }
 
+    /// The place of the subtitle to turn on by itself when a video starts
+    /// (`_autoSubtitles`), by Settings' mode: `off` none; `manual` (on when
+    /// human-made subtitles exist) only the uploader's in `want`; `always`
+    /// any in `want`, YouTube's captions included; `foreign` as `always`
+    /// unless the language spoken, the one of YouTube's captions, is one of
+    /// the `understood` languages. -1 for none.
+    pub fn auto(
+        languages: Vec<String>,
+        kinds: Vec<String>,
+        want: String,
+        mode: String,
+        understood: Vec<String>,
+    ) -> f64 {
+        let languages: Vec<String> = languages.into_iter().take(MAX_TRACKS).collect();
+        let found = match mode.as_str() {
+            "manual" => pick(&languages, &kinds, &want).filter(|i| kinds[*i] == "uploaded"),
+            "always" => pick(&languages, &kinds, &want),
+            "foreign" => {
+                let spoken_in = languages
+                    .iter()
+                    .zip(&kinds)
+                    .find(|(_, kind)| *kind == "automatic")
+                    .map(|(tag, _)| tag.as_str());
+                if spoken_in.is_some_and(|tag| understands(tag, &understood)) {
+                    None
+                } else {
+                    pick(&languages, &kinds, &want)
+                }
+            }
+            _ => None,
+        };
+        found.map_or(-1.0, |i| i as f64)
+    }
+
     /// The place of the second subtitle (`secondary-sid`, shown above the
     /// first) for `want`: empty for none, `original` for the video's own
     /// in the language spoken (the uploader's in it before YouTube's
@@ -446,6 +497,43 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn subtitles_turn_on_by_the_mode() {
+        let tags = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let languages = tags(&["en", "en", "fr"]);
+        let kinds = tags(&["automatic", "uploaded", "translated"]);
+        let auto = |mode: &str, want: &str, known: &[&str]| {
+            Subtitles::auto(
+                languages.clone(),
+                kinds.clone(),
+                want.to_owned(),
+                mode.to_owned(),
+                tags(known),
+            )
+        };
+        assert_eq!(auto("off", "en", &[]), -1.0);
+        // The uploader's before YouTube's captions.
+        assert_eq!(auto("always", "en", &[]), 1.0);
+        assert_eq!(auto("manual", "en", &[]), 1.0);
+        // A translation is not human-made.
+        assert_eq!(auto("manual", "fr", &[]), -1.0);
+        assert_eq!(auto("always", "fr", &[]), 2.0);
+        // A language the user understands is left alone.
+        assert_eq!(auto("foreign", "en", &["en"]), -1.0);
+        assert_eq!(auto("foreign", "en", &["de"]), 1.0);
+        let captions_only = Subtitles::auto(
+            tags(&["en"]),
+            tags(&["automatic"]),
+            "en".to_owned(),
+            "manual".to_owned(),
+            Vec::new(),
+        );
+        assert_eq!(captions_only, -1.0);
+        assert!(understands("zh-TW", &tags(&["zh-CN"])));
+        assert!(understands("zho", &tags(&["zh"])));
+        assert!(!understands("", &tags(&["en"])));
+    }
 
     #[test]
     fn the_original_is_the_uploaders_in_the_language_the_captions_are() {

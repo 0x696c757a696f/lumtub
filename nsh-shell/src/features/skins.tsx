@@ -3,6 +3,8 @@ import {
   colorScheme,
   Image,
   openUrl,
+  Picker as FilePicker,
+  platform,
   Scroll,
   signal,
   Text,
@@ -56,6 +58,8 @@ import {GlassRows, hoursLabel, SettingRow, SwitchRow} from './settings';
 const GUIDE =
   'https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.md';
 /** A card's width and its preview's height (`SkinCard`). */
+/** The biggest skin file Settings takes, in bytes. */
+const SKIN_FILE_MAX = 32 << 20;
 const CARD_WIDTH = 168;
 const PREVIEW_HEIGHT = 104;
 /** The glass's steps offered, from the clearest to solid. */
@@ -366,6 +370,31 @@ export function SkinsPage() {
       say(tr('Could not make the skin: {0}', String(error)));
     }
   };
+  // A phone has no skins folder to drop a skin into (`_importSkin`).
+  const addSkin = async () => {
+    let picked;
+    try {
+      picked = await FilePicker.pickFiles({
+        filters: [{name: tr('Skin'), extensions: ['zip', 'jsonc', 'json']}],
+        maxSize: SKIN_FILE_MAX,
+      });
+    } catch {
+      say(tr('Could not open the file'));
+      return;
+    }
+    const file = picked[0]?.file;
+    if (!file) return;
+    try {
+      const id = Skins.import(
+        new Uint8Array(await file.arrayBuffer()),
+        file.name,
+      );
+      reloadSkins();
+      say(tr('Added {0}', Skins.name(id, language())));
+    } catch (error) {
+      say(tr('This is not a skin: {0}', String(error)));
+    }
+  };
   return (
     <View style={{flex: 1}}>
       <View
@@ -504,12 +533,24 @@ export function SkinsPage() {
           )}
           onPress={newSkin}
         />
-        <ActionRow
-          icon="folderOpen"
-          title={tr('Open skins folder')}
-          subtitle={Skins.folder()}
-          onPress={() => Skins.reveal(null)}
-        />
+        <If
+          when={platform.os === 'android' || platform.os === 'ios'}
+          else={
+            <ActionRow
+              icon="folderOpen"
+              title={tr('Open skins folder')}
+              subtitle={Skins.folder()}
+              onPress={() => Skins.reveal(null)}
+            />
+          }
+        >
+          <ActionRow
+            icon="plus"
+            title={tr('Add a skin from a file')}
+            subtitle={tr("A skin.jsonc, or a zip of a skin's folder")}
+            onPress={() => void addSkin()}
+          />
+        </If>
         <ActionRow
           icon="arrowClockwise"
           title={tr('Reload skins')}

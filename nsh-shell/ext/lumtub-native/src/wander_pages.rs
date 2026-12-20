@@ -263,6 +263,36 @@ pub(crate) async fn forget_shown() {
     blocking(|| core(wander_store::lumtub_wander_forget_shown, &Value::Null)).await;
 }
 
+/// A postcard link for video [id] titled [title] from the moment [at] as
+/// the user wrote it (`1:23`), with [message] and a signature [from]
+/// (`WanderController.postcard`); the words travel inside the link. Or why
+/// it cannot be made.
+pub(crate) fn make_card(
+    id: &str,
+    title: &str,
+    at: &str,
+    message: &str,
+    from: &str,
+) -> Result<String, String> {
+    let answer = core(
+        lumtub_core::postcard::lumtub_postcard_make,
+        &json!({ "id": id, "at": at, "m": message, "n": title, "f": from }),
+    );
+    match answer.get("link").and_then(Value::as_str) {
+        Some(link) => Ok(link.to_owned()),
+        None => Err(text(&answer, "/error")),
+    }
+}
+
+/// A moment of [seconds] as `m:ss` or `h:mm:ss`.
+pub(crate) fn moment(seconds: f64) -> String {
+    let answer = core(
+        lumtub_core::postcard::lumtub_postcard_moment,
+        &json!({ "t": seconds.max(0.0) as u32 }),
+    );
+    text(&answer, "/at")
+}
+
 /// The postcard in [link], or why it does not read.
 pub(crate) fn read_card(link: String) -> Result<WanderCard, String> {
     let answer = core(
@@ -685,6 +715,20 @@ mod tests {
         );
         assert_eq!(card.from, "Me");
         assert!(read_card("https://evil.example/#e30".into()).is_err());
+    }
+
+    #[test]
+    fn a_written_postcard_reads_back_and_a_bad_moment_is_refused() {
+        let link = make_card("dQw4w9WgXcQ", "A song", "1:23", "Listen", "Me").unwrap();
+        let card = read_card(link).unwrap();
+        assert_eq!((card.moment.as_str(), card.seconds), ("1:23", 83.0));
+        assert_eq!(card.from, "Me");
+        // No moment means the start.
+        let start = read_card(make_card("dQw4w9WgXcQ", "A song", "", "", "").unwrap()).unwrap();
+        assert_eq!(start.seconds, 0.0);
+        let bad = make_card("dQw4w9WgXcQ", "A song", "soon", "", "");
+        assert!(bad.unwrap_err().starts_with("write the moment"));
+        assert_eq!(moment(3723.0), "1:02:03");
     }
 
     #[test]

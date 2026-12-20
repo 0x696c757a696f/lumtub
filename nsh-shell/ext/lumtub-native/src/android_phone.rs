@@ -15,6 +15,7 @@ use crate::android_java::{app_context, class};
 use crate::android_media::string_extra;
 
 const SIGN_IN: &str = "io.github.lumtub.nsh.WebSignInActivity";
+const INSTALLER: &str = "io.github.lumtub.nsh.ApkInstaller";
 
 /// `ActivityInfo.SCREEN_ORIENTATION_*`: unspecified (rotate with the
 /// phone), landscape and portrait, each either way up.
@@ -46,6 +47,49 @@ pub(crate) async fn web_sign_in() -> Option<String> {
     nsh_android::with_env(|env| string_extra(env, data.as_obj(), "path"))
         .ok()
         .flatten()
+}
+
+/// Hands the verified APK at [path] to Android's package installer, which
+/// asks the user and then replaces the running app
+/// (`io.github.lumtub.nsh.ApkInstaller`, `ApkInstaller.kt`).
+pub(crate) fn install_apk(path: &str) -> Result<(), String> {
+    nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let installer = class(env, INSTALLER)?;
+        let path = env.new_string(path)?;
+        let done = env.call_static_method(
+            &installer,
+            "install",
+            "(Landroid/content/Context;Ljava/lang/String;)V",
+            &[JValue::Object(&context), JValue::Object(&path)],
+        );
+        if done.is_err() && env.exception_check().unwrap_or(false) {
+            let _ = env.exception_describe();
+            let _ = env.exception_clear();
+        }
+        done.map(|_| ())
+    })
+    .map_err(|err| err.to_string())
+}
+
+/// Whether Android says the connection is metered, as mobile data is;
+/// false when it cannot say.
+pub(crate) fn metered() -> bool {
+    nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let installer = class(env, INSTALLER)?;
+        let answer = env.call_static_method(
+            &installer,
+            "metered",
+            "(Landroid/content/Context;)Z",
+            &[JValue::Object(&context)],
+        );
+        if answer.is_err() && env.exception_check().unwrap_or(false) {
+            let _ = env.exception_clear();
+        }
+        answer?.z()
+    })
+    .unwrap_or(false)
 }
 
 /// Locks the screen to portrait or landscape (`mode` as `portrait` or

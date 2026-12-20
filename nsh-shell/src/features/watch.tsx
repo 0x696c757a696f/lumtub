@@ -75,6 +75,9 @@ import {
   secondLanguage,
   secondScale,
   subtitleLanguage,
+  subtitleMode,
+  knownLanguages,
+  libassSubtitles,
   sponsorNotice,
   subtitleLook,
   picture,
@@ -116,6 +119,7 @@ import {flush, record, resumeAt, takeMoment} from '../app/progress';
 import {countWatching, flushWatchTime} from '../app/watch-time';
 import {learningState, sleepLearning} from '../app/learning';
 import {LearningLine} from './learning-line';
+import {UiSubtitle} from './ui-subtitle';
 import {LearningDrawer} from './learning-drawer';
 import {LineControls, StudyBar} from './study-bar';
 import {createStudy} from './study';
@@ -1498,7 +1502,11 @@ function Playing(props: {
   // The study hides the subtitles for its blind steps; 模糊翻译 has the app draw the second.
   effect(() => {
     const on = subtitlesShown() && !hiding();
-    const [main, second] = [on && !learningLine(), on && !blurring()];
+    // Without libass the app draws both lines (`UiSubtitle`).
+    const [main, second] = [
+      on && !learningLine() && libassSubtitles(),
+      on && !blurring() && libassSubtitles(),
+    ];
     untracked(() => player?.command('subtitlesShown', {on, main, second}));
   });
   effect(() => {
@@ -1644,8 +1652,8 @@ function Playing(props: {
             player = node;
             const on = untracked(subtitlesShown) && !untracked(hiding);
             const [main, second] = [
-              on && !untracked(learningLine),
-              on && !untracked(blurring),
+              on && !untracked(learningLine) && untracked(libassSubtitles),
+              on && !untracked(blurring) && untracked(libassSubtitles),
             ];
             if (!on || !main || !second)
               node.command('subtitlesShown', {on, main, second});
@@ -1734,10 +1742,16 @@ function Playing(props: {
                   subtitleLanguage() === 'interface'
                     ? language()
                     : subtitleLanguage();
-                const index = Subtitles.pick(
+                const index = Subtitles.auto(
                   list.map(s => s.language),
                   list.map(s => s.kind),
                   want,
+                  subtitleMode(),
+                  // The languages understood: the interface's and the first
+                  // subtitle's unless chosen (`understood`).
+                  knownLanguages().length > 0
+                    ? knownLanguages()
+                    : [language(), want],
                 );
                 if (index >= 0) setSubtitle(index);
               }
@@ -1818,6 +1832,21 @@ function Playing(props: {
             accessible={false}
             style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
             onPress={showBars}
+          />
+        </If>
+        <If
+          when={
+            !libassSubtitles() &&
+            subtitlesShown() &&
+            !hiding() &&
+            !(learningLine() && blurring())
+          }
+        >
+          <UiSubtitle
+            text={learningLine() ? '' : panel().subtitleText}
+            second={blurring() ? '' : secondText()}
+            height={pictureHeight()}
+            bars={shown()}
           />
         </If>
         <If when={learningLine() || blurring()}>

@@ -266,7 +266,9 @@ import {
   sponsorCategories,
   secondLanguage,
   secondScale,
+  libassSubtitles,
   subtitleLanguage,
+  subtitleMode,
   subtitlesOn,
   pipSubtitles,
   miniPlayerSubtitles,
@@ -293,7 +295,6 @@ import {
   useShortcutReset,
   useSecondScale,
   useSubtitleLanguage,
-  useSubtitlesOn,
   PLAYBACK_SOURCES,
   playbackSource,
   FEED_SOURCES,
@@ -356,6 +357,8 @@ import {
 import {exportFollows, importFollows} from './follow-import';
 import {updateBell} from '../app/account';
 import {AccountSettings} from './account-settings';
+import {installedFonts, loadInstalledFonts} from '../app/system-fonts';
+import {KnownLanguagesRow, SubtitleModeRow} from './subtitle-auto';
 import {PlaybackTestRow} from './playback-test';
 import {ScrobbleSettings} from './scrobble-settings';
 import {decoding, inspect} from '../app/decoding';
@@ -2370,7 +2373,10 @@ const OTHER_FONT = '\u0000other';
  * `openSubtitleSettings`): it applies to a playing video at once. */
 export function subtitleStyleEntries(): Entry[] {
   const look = subtitleLook;
-  const known = () => SUBTITLE_FONTS.some(f => f.id === look().font);
+  loadInstalledFonts();
+  const known = () =>
+    SUBTITLE_FONTS.some(f => f.id === look().font) ||
+    installedFonts().includes(look().font);
   const fontName = (id: string) => {
     const known = SUBTITLE_FONTS.find(f => f.id === id);
     return known?.name ? tr(known.name) : id || tr('Default');
@@ -2401,6 +2407,10 @@ export function subtitleStyleEntries(): Entry[] {
                     ? tr('Other font…')
                     : tr('Other font: {0}', look().font),
                 },
+                // "Installed system fonts" (desktops).
+                ...installedFonts()
+                  .filter(name => !SUBTITLE_FONTS.some(f => f.id === name))
+                  .map(name => ({value: name, title: name})),
               ]}
               value={known() ? look().font || 'default' : OTHER_FONT}
               onChange={v =>
@@ -4878,15 +4888,16 @@ function entries(id: string): Entry[] {
       return [
         {
           title: tr('Turn on subtitles automatically'),
-          row: () => (
-            <SwitchRow
-              icon="closedCaptioning"
-              title={tr('Turn on subtitles automatically')}
-              checked={subtitlesOn()}
-              onChange={useSubtitlesOn}
-            />
-          ),
+          row: () => <SubtitleModeRow />,
         },
+        ...(subtitleMode() === 'foreign'
+          ? [
+              {
+                title: tr('Languages I understand'),
+                row: () => <KnownLanguagesRow />,
+              },
+            ]
+          : []),
         {
           title: tr('First subtitle language'),
           words: tr('Subtitle language'),
@@ -4898,6 +4909,20 @@ function entries(id: string): Entry[] {
           row: () => <SecondLanguageRow />,
         },
         ...subtitleStyleEntries(),
+        {
+          title: tr('Subtitles rendered by mpv (libass)'),
+          row: () => (
+            <SwitchRow
+              icon="stack"
+              title={tr('Subtitles rendered by mpv (libass)')}
+              subtitle={tr(
+                'Supports styled subtitles; when off, the UI draws them, using fewer resources',
+              )}
+              checked={libassSubtitles()}
+              onChange={on => useSwitch(libassSubtitles, on)}
+            />
+          ),
+        },
         {
           title: tr('Subtitles in picture in picture'),
           row: () => (
@@ -5279,7 +5304,9 @@ function entries(id: string): Entry[] {
               subtitle={tr(
                 '{0} · font size {1}%',
                 fontChoices().find(f => f.value === font())?.title ??
-                  tr('System default'),
+                  (font() === 'auto' || !font()
+                    ? tr('System default')
+                    : font()),
                 Math.round(textScale() * 100),
               )}
             >

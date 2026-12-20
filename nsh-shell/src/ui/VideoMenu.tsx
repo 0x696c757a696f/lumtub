@@ -1,6 +1,7 @@
 import {type JSX, signal} from 'nsh';
 import {ContextMenu} from 'nsh/base';
 import {touchFirst} from '../app/form';
+import {knock} from '../app/haptics';
 import type {VideoSummary} from 'lumtub-native';
 
 /** The items of a video's context menu, which the app gives (Play, the
@@ -49,13 +50,12 @@ export function WithVideoMenu(props: {
           trigger={props.children}
           style={props.width ? {width: props.width} : undefined}
           popupClass={MENU_POPUP}
-          {...(props.onOpenChange
-            ? {
-                open: props.open ?? false,
-                onOpenChange: (e: {open: boolean}) =>
-                  props.onOpenChange?.(e.open),
-              }
-            : {})}
+          {...(props.onOpenChange ? {open: props.open ?? false} : {})}
+          onOpenChange={e => {
+            // A firmer knock as a held finger opens it (`Haptics.menu`).
+            if (e.open) knock();
+            props.onOpenChange?.(e.open);
+          }}
         >
           {menu()(props.video, props.onOpen)}
         </ContextMenu>

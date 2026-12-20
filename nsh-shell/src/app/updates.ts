@@ -2,7 +2,7 @@
 // a few seconds after the start and every six hours, downloaded in the
 // background with "Update Lumtub automatically", installed when Lumtub
 // closes or at once from a click.
-import {signal} from 'nsh';
+import {platform, signal} from 'nsh';
 import {Application} from 'nsh/desktop';
 import {Updater, type UpdateStatus} from 'lumtub-native';
 import {autoCheckUpdates, autoUpdateApp} from './preferences';
@@ -30,9 +30,13 @@ function follow(): void {
   }, FOLLOW_MS);
 }
 
-/** Checks now, downloading what it finds when [download]. */
-export async function checkUpdates(download: boolean): Promise<void> {
-  const done = Updater.check(download);
+/** Checks now, downloading what it finds when [download]; an [automatic]
+ * check does not download over mobile data. */
+export async function checkUpdates(
+  download: boolean,
+  automatic = false,
+): Promise<void> {
+  const done = Updater.check(download, automatic);
   updateStatus.set(Updater.status());
   follow();
   await done;
@@ -56,11 +60,13 @@ export async function downloadUpdate(): Promise<void> {
 
 /** Closes Lumtub, installs the downloaded update and starts it again
  * (`restartToUpdate`). The installer starts first and waits for Lumtub to
- * end, so a failure leaves Lumtub running as it was. */
+ * end, so a failure leaves Lumtub running as it was. On Android the system's
+ * installer asks the user and replaces the running app itself: Lumtub stays
+ * open until then, and the package stays for a later launch if they say no. */
 export async function restartToUpdate(): Promise<void> {
   const started = await Updater.install(true);
   updateStatus.set(Updater.status());
-  if (started) Application.quit();
+  if (started && platform.os !== 'android') Application.quit();
 }
 
 /** Closes the home page's notice until there is news. */
@@ -76,7 +82,7 @@ export function startUpdates(): void {
   updateStatus.set(Updater.status());
   const run = () => {
     if (autoCheckUpdates() || autoUpdateApp())
-      void checkUpdates(autoUpdateApp());
+      void checkUpdates(autoUpdateApp(), true);
   };
   setTimeout(() => (run(), setInterval(run, EVERY_MS)), FIRST_CHECK_MS);
 }

@@ -41,7 +41,10 @@ export function useTray(win: WindowRef): void {
     win.show();
     win.focus();
   };
-  if (MAC) Application.on('reopen', show);
+  // The Dock icon on the Mac; a second launch on Windows and Linux
+  // (`singleInstance`, windows/runner/main.cpp) brings the window back too.
+  Application.on('reopen', show);
+  if (!MAC) Application.on('secondInstance', show);
   effect(() => {
     if (!(hidden() || MAC) || !(closeToTray() || minimizeToTray()))
       return Tray.set(null);

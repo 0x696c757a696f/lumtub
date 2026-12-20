@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} ວິດີໂອ",
   "{0} reply": "{0} ຄຳຕອບ",
-  "Heard in {0} video": "ໄດ້ຍິນໃນ {0} ວິດີໂອ"
+  "Heard in {0} video": "ໄດ້ຍິນໃນ {0} ວິດີໂອ",
+  "The play queue is full": "ຄິວຫຼິ້ນເຕັມແລ້ວ"
 }

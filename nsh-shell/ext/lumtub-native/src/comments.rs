@@ -184,6 +184,30 @@ pub(crate) fn read(answer: &Value, count: &str) -> CommentPage {
     page
 }
 
+/// Searching the comments read so far (lib/ui/comments_view.dart
+/// `commentMatches`).
+#[module]
+pub struct CommentSearch;
+
+#[module]
+impl CommentSearch {
+    /// The places of the `comments` whose text or author's name holds every
+    /// word of `query`, without regard to case; all of them when it has no
+    /// word.
+    pub fn find(comments: Vec<CommentRow>, query: String) -> Vec<f64> {
+        let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+        comments
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| {
+                let text = format!("{}\n{}", c.text, c.author).to_lowercase();
+                words.iter().all(|word| text.contains(word.as_str()))
+            })
+            .map(|(at, _)| at as f64)
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,5 +243,37 @@ mod tests {
         assert_eq!(token(Some("x".repeat(MAX_TOKEN + 1))), None);
         assert_eq!(token(Some(String::new())), None);
         assert_eq!(token(Some("abc".into())).as_deref(), Some("abc"));
+    }
+
+    fn comment(text: &str, author: &str) -> CommentRow {
+        CommentRow {
+            id: String::new(),
+            author: author.into(),
+            text: text.into(),
+            avatar: String::new(),
+            published: String::new(),
+            likes: String::new(),
+            replies: 0.0,
+            replies_token: None,
+            pinned: false,
+            hearted: false,
+            by_uploader: false,
+            reply_params: None,
+        }
+    }
+
+    #[test]
+    fn a_search_needs_every_word_in_the_text_or_the_author() {
+        let list = vec![
+            comment("Great Video", "@Anna"),
+            comment("so great", "@bob"),
+            comment("nothing", "@GREAT_fan"),
+        ];
+        let find = |q: &str| CommentSearch::find(list.clone(), q.into());
+        assert_eq!(find("GREAT"), [0.0, 1.0, 2.0]);
+        assert_eq!(find("great anna"), [0.0]);
+        assert_eq!(find("  video\t great "), [0.0]);
+        assert_eq!(find("bob anna"), Vec::<f64>::new());
+        assert_eq!(find("   "), [0.0, 1.0, 2.0]);
     }
 }

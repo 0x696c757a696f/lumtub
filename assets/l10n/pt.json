@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Fila de reprodução limpa",
   "{0} video": "{0} vídeo",
   "{0} reply": "{0} resposta",
-  "Heard in {0} video": "Ouvida em {0} vídeos"
+  "Heard in {0} video": "Ouvida em {0} vídeos",
+  "The play queue is full": "A fila de reprodução está cheia"
 }

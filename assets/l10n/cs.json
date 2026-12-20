@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "Videa: {0}",
   "{0} reply": "Odpovědi: {0}",
-  "Heard in {0} video": "Slyšeno v {0} videích"
+  "Heard in {0} video": "Slyšeno v {0} videích",
+  "The play queue is full": "Fronta přehrávání je plná"
 }

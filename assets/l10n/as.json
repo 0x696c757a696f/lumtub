@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} টা ভিডিঅ'",
   "{0} reply": "{0} টা উত্তৰ",
-  "Heard in {0} video": "{0}টা ভিডিঅ'ত শুনা গৈছে"
+  "Heard in {0} video": "{0}টা ভিডিঅ'ত শুনা গৈছে",
+  "The play queue is full": "প্লে কিউ পূৰ্ণ হৈছে"
 }

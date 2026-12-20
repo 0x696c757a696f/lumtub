@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} videota",
   "{0} reply": "{0} vastausta",
-  "Heard in {0} video": "Kuultu {0} videossa"
+  "Heard in {0} video": "Kuultu {0} videossa",
+  "The play queue is full": "Toistojono on täynnä"
 }

@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} videor",
   "{0} reply": "{0} svar",
-  "Heard in {0} video": "Hört i {0} videor"
+  "Heard in {0} video": "Hört i {0} videor",
+  "The play queue is full": "Spelkön är full"
 }

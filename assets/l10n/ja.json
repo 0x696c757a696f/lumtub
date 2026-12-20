@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "再生キューを空にしました",
   "{0} video": "{0} 本の動画",
   "{0} reply": "返信 {0} 件",
-  "Heard in {0} video": "{0} 本の動画で聞いた"
+  "Heard in {0} video": "{0} 本の動画で聞いた",
+  "The play queue is full": "再生キューがいっぱいです"
 }

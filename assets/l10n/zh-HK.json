@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "已清空播放隊列",
   "{0} video": "{0} 個影片",
   "{0} reply": "{0} 條回覆",
-  "Heard in {0} video": "喺 {0} 條片入面聽過"
+  "Heard in {0} video": "喺 {0} 條片入面聽過",
+  "The play queue is full": "播放隊列已滿"
 }

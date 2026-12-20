@@ -12,6 +12,7 @@ import {
 } from 'nsh';
 import {
   Church,
+  CommentSearch,
   YouTube,
   type CommentPage,
   type CommentRow,
@@ -36,28 +37,8 @@ const AVATAR = 36;
 const REPLY_AVATAR = 24;
 /** The most comments "Load all comments and search" reads (`loadAll`). */
 const LOAD_ALL_MOST = 3000;
-
-/** The lower-case words of a search (`commentQueryWords`). */
-function queryWords(query: string): string[] {
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(word => word);
-}
-
-/** What a search reads of a comment, lower-cased once. */
-const searchText = new WeakMap<CommentRow, string>();
-
-/** Whether [comment] holds every one of [words] in its text or its
- * author's name (`commentMatches`). */
-function matches(comment: CommentRow, words: string[]): boolean {
-  let text = searchText.get(comment);
-  if (text === undefined) {
-    text = `${comment.text}\n${comment.author}`.toLowerCase();
-    searchText.set(comment, text);
-  }
-  return words.every(word => text.includes(word));
-}
+/** How long typing pauses before the search looks through the comments. */
+const SEARCH_SETTLE_MS = 250;
 
 /** The comments under video [id], or under community post [id] with
  * [post] (lib/ui/comments_view.dart): popular or latest first, a page at a
@@ -77,6 +58,14 @@ export function Comments(props: {
    * for it. */
   const searching = signal(false);
   const query = signal('');
+  /** [query] once typing paused. */
+  const searched = signal('');
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  const setQuery = (text: string) => {
+    query.set(text);
+    clearTimeout(settle);
+    settle = setTimeout(() => searched.set(text), SEARCH_SETTLE_MS);
+  };
   const loadingAll = signal(false);
 
   const first = resource(
@@ -98,10 +87,9 @@ export function Comments(props: {
   const own = signal<CommentRow[]>([]);
   const comments = () => [...own(), ...(first()?.comments ?? []), ...more()];
   const shown = () => {
-    const words = searching() ? queryWords(query()) : [];
-    return words.length
-      ? comments().filter(c => matches(c, words))
-      : comments();
+    const all = comments();
+    if (!searching() || !searched().trim()) return all;
+    return CommentSearch.find(all, searched()).map(at => all[at]);
   };
   const canWrite = () => !props.post && account().active;
   const publish = async (text: string): Promise<boolean> => {
@@ -168,11 +156,16 @@ export function Comments(props: {
       loadingAll.set(false);
     }
   }
-  cleanup(() => loadingAll.set(false));
+  cleanup(() => {
+    clearTimeout(settle);
+    loadingAll.set(false);
+  });
   const toggleSearch = () => {
     searching.set(!searching());
     if (!searching()) {
+      clearTimeout(settle);
       query.set('');
+      searched.set('');
       loadingAll.set(false);
     }
   };
@@ -192,7 +185,7 @@ export function Comments(props: {
             <SearchField
               value={query()}
               placeholder={tr('Search comment text or authors')}
-              onChange={v => query.set(v)}
+              onChange={setQuery}
               autoFocus
             />
           </View>

@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} ta video",
   "{0} reply": "{0} ta javob",
-  "Heard in {0} video": "{0} ta videoda eshitilgan"
+  "Heard in {0} video": "{0} ta videoda eshitilgan",
+  "The play queue is full": "Ijro navbati to‘lgan"
 }

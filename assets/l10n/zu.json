@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} amavidiyo",
   "{0} reply": "{0} izimpendulo",
-  "Heard in {0} video": "Kuzwakale kumavidiyo angu-{0}"
+  "Heard in {0} video": "Kuzwakale kumavidiyo angu-{0}",
+  "The play queue is full": "Umugqa wokudlala uzele"
 }

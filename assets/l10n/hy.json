@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} տեսանյութ",
   "{0} reply": "{0} պատասխան",
-  "Heard in {0} video": "Լսվել է {0} տեսանյութում"
+  "Heard in {0} video": "Լսվել է {0} տեսանյութում",
+  "The play queue is full": "Նվագարկման հերթը լի է"
 }

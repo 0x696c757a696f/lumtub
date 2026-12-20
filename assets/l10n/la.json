@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} pelliculae",
   "{0} reply": "{0} responsa",
-  "Heard in {0} video": "Audita in {0} pelliculis"
+  "Heard in {0} video": "Audita in {0} pelliculis",
+  "The play queue is full": "Ordo ludendi plenus est"
 }

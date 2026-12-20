@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "File de lecture vidée",
   "{0} video": "{0} vidéo",
   "{0} reply": "{0} réponse",
-  "Heard in {0} video": "Entendu dans {0} vidéos"
+  "Heard in {0} video": "Entendu dans {0} vidéos",
+  "The play queue is full": "La file de lecture est pleine"
 }

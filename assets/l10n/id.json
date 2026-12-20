@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Antrean putar dikosongkan",
   "{0} video": "{0} video",
   "{0} reply": "{0} balasan",
-  "Heard in {0} video": "Terdengar di {0} video"
+  "Heard in {0} video": "Terdengar di {0} video",
+  "The play queue is full": "Antrean putar penuh"
 }

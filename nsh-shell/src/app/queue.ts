@@ -2,7 +2,7 @@
 // next (lib/play_queue.dart, lib/playing_list.dart, lib/app/queue_actions.dart).
 // Kept for the session only, as the Flutter app's.
 import {signal} from 'nsh';
-import type {VideoSummary} from 'lumtub-native';
+import {Queue, type VideoSummary} from 'lumtub-native';
 import {remember} from './history';
 import {tr} from './l10n';
 import {navigate, playing} from './nav';
@@ -54,36 +54,56 @@ export function openList(list: PlayingList, start?: VideoSummary): void {
   openVideo(start ?? list.items[0]);
 }
 
+/** [list] in the order [places] give, which name places in [list], and the
+ * one after its last as [extra]. */
+function arranged(
+  list: VideoSummary[],
+  places: number[],
+  extra?: VideoSummary,
+): VideoSummary[] {
+  const all = extra ? [...list, extra] : list;
+  return places.map(at => all[at]);
+}
+
+const idsOf = (list: VideoSummary[]) => list.map(v => v.id);
+
 /** The videos after the playing one in [queue], or all of it when the
  * playing video came from elsewhere (`upNext`). */
 export function upNext(): VideoSummary[] {
   const id = currentId();
   if (!id) return [];
-  const at = queue().findIndex(v => v.id === id);
-  return at < 0 ? queue() : queue().slice(at + 1);
+  return queue().slice(Queue.upNext(idsOf(queue()), id));
 }
 
 /** [queue] without [ids], but for the video playing (`_leaveUpNext`). */
-function leaveUpNext(ids: Set<string>): void {
-  const id = currentId();
-  const kept = queue().filter(v => !ids.has(v.id) || v.id === id);
-  if (kept.length !== queue().length) queue.set(kept);
+function leaveUpNext(ids: string[]): void {
+  const kept = Queue.leave(idsOf(queue()), ids, currentId() ?? '');
+  if (kept.length !== queue().length) queue.set(arranged(queue(), kept));
 }
 
 /** Puts [video] first in the play queue (`queueNext`). */
 export function queueNext(video: VideoSummary): void {
-  playQueue.set([video, ...playQueue().filter(v => v.id !== video.id)]);
-  leaveUpNext(new Set([video.id]));
+  const {order, status} = Queue.enqueue(idsOf(playQueue()), video.id, true);
+  if (status === 'full') {
+    say(tr('The play queue is full'));
+    return;
+  }
+  playQueue.set(arranged(playQueue(), order, video));
+  leaveUpNext([video.id]);
   say(tr('Will play after the current video'));
 }
 
 /** Puts [video] last in the play queue (`queueLast`). */
 export function queueLast(video: VideoSummary): void {
-  const added = !playQueue().some(v => v.id === video.id);
-  if (added) playQueue.set([...playQueue(), video]);
-  leaveUpNext(new Set([video.id]));
+  const {order, status} = Queue.enqueue(idsOf(playQueue()), video.id, false);
+  if (status === 'full') {
+    say(tr('The play queue is full'));
+    return;
+  }
+  playQueue.set(arranged(playQueue(), order, video));
+  leaveUpNext([video.id]);
   say(
-    added
+    status === 'added'
       ? tr('Added to the play queue')
       : tr('The play queue already has this video'),
   );
@@ -99,46 +119,32 @@ export function clearQueue(): void {
 
 /** Moves the queued video at [from] to [to] (`moveQueued`). */
 export function moveQueued(from: number, to: number): void {
-  const next = [...playQueue()];
-  if (from < 0 || from >= next.length) return;
-  next.splice(
-    Math.min(Math.max(to, 0), next.length - 1),
-    0,
-    ...next.splice(from, 1),
+  playQueue.set(
+    arranged(playQueue(), Queue.moved(playQueue().length, from, to)),
   );
-  playQueue.set(next);
 }
 
 /** Takes [id] off Up next: the list the video came from goes on without it. */
 export function removeFromUpNext(id: string): void {
-  leaveUpNext(new Set([id]));
+  leaveUpNext([id]);
 }
 
 /** Takes the videos of the channel [id] called [name] off Up next, once it
  * is blocked or not to be recommended (`dropChannelFromUpNext`). */
 export function dropChannelFromUpNext(id: string, name: string): void {
-  const ids = new Set(
-    queue()
-      .filter(v =>
-        v.channelId ? v.channelId === id : name && v.channel === name,
-      )
-      .map(v => v.id),
-  );
-  if (ids.size > 0) leaveUpNext(ids);
+  const ids = Queue.ofChannel(queue(), id, name);
+  if (ids.length > 0) leaveUpNext(ids);
 }
 
 /** Takes [video], or the first queued video, off the play queue and puts it
- * after the playing one in [queue], so the list carries on after it
+ * after the playing video in [queue], so the list carries on after it
  * (`playQueued`); none when nothing is queued. */
 function takeQueued(video?: VideoSummary): VideoSummary | undefined {
   const next = video ?? playQueue()[0];
   if (!next) return undefined;
   removeQueued(next.id);
-  const id = currentId();
-  const rest = queue().filter(v => v.id !== next.id);
-  const at = id ? queue().findIndex(v => v.id === id) : -1;
-  if (at >= 0)
-    queue.set([...rest.slice(0, at + 1), next, ...rest.slice(at + 1)]);
+  const places = Queue.taken(idsOf(queue()), currentId() ?? '', next.id);
+  if (places) queue.set(arranged(queue(), places, next));
   return next;
 }
 
@@ -149,37 +155,49 @@ export function openQueued(video: VideoSummary): void {
 
 /** Whether something plays after the playing video (`hasNext`). */
 export function hasNext(related: VideoSummary[]): boolean {
-  return playQueue().length > 0 || upNext().length > 0 || related.length > 0;
+  return Queue.hasNext(playQueue().length, upNext().length, related.length);
 }
 
 /** Whether another video plays once this one ends, by [order]
  * (`stopsAfterEnd`). */
 export function goesOn(order: PlayOrder, related: VideoSummary[]): boolean {
-  if (playQueue().length > 0) return true;
-  switch (order) {
-    case 'pause':
-      return false;
-    case 'listOrder':
-      return upNext().length > 0;
-    case 'autoPlayRelated':
-      return hasNext(related);
+  return Queue.goesOn(
+    order,
+    playQueue().length,
+    upNext().length,
+    related.length,
+  );
+}
+
+/** The video [source] names, as `Queue.next` and `Queue.afterEnd` name it;
+ * the related videos become the queue. */
+function fromSource(
+  source: string,
+  related: VideoSummary[],
+): VideoSummary | undefined {
+  switch (source) {
+    case 'queued':
+      return takeQueued();
+    case 'next':
+      return upNext()[0];
+    case 'first':
+      return queue()[0];
+    case 'related':
+      playingList.set(undefined);
+      queue.set(related);
+      return related[0];
     default:
-      return true;
+      return undefined;
   }
 }
 
 /** The next video for the Next button (`playNext`): the play queue, then
  * Up next, then the related videos, which become the queue. */
 export function nextVideo(related: VideoSummary[]): VideoSummary | undefined {
-  const queued = takeQueued();
-  if (queued) return queued;
-  const rest = upNext();
-  if (rest[0]) return rest[0];
-  if (related[0]) {
-    playingList.set(undefined);
-    queue.set(related);
-  }
-  return related[0];
+  return fromSource(
+    Queue.next(playQueue().length, upNext().length, related.length),
+    related,
+  );
 }
 
 /** What plays once the video ends, by [order] (`_playAfterEnd`). */
@@ -187,16 +205,14 @@ export function afterEnd(
   order: PlayOrder,
   related: VideoSummary[],
 ): VideoSummary | undefined {
-  const queued = takeQueued();
-  if (queued) return queued;
-  switch (order) {
-    case 'listOrder':
-      return upNext()[0];
-    case 'listCycle':
-      return upNext()[0] ?? queue()[0];
-    case 'autoPlayRelated':
-      return nextVideo(related);
-    default:
-      return undefined;
-  }
+  return fromSource(
+    Queue.afterEnd(
+      order,
+      playQueue().length,
+      upNext().length,
+      queue().length,
+      related.length,
+    ),
+    related,
+  );
 }

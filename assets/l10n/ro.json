@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} videoclipuri",
   "{0} reply": "{0} răspunsuri",
-  "Heard in {0} video": "Auzit în {0} videoclipuri"
+  "Heard in {0} video": "Auzit în {0} videoclipuri",
+  "The play queue is full": "Coada de redare este plină"
 }

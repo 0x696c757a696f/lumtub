@@ -1,7 +1,7 @@
 // The orders of the playlists, a list's videos and the subscription groups
 // (lib/list_order.dart): the lists kept in the order they were made or
 // arranged, in the order chosen.
-import type {VideoSummary} from 'lumtub-native';
+import {ListOrder, type VideoSummary} from 'lumtub-native';
 import {REMOTE, type Playlist} from './playlists';
 
 const names = new Intl.Collator(undefined, {
@@ -90,29 +90,23 @@ export function orderGroups<T extends Named>(
 }
 
 /** [channels] (kept newest followed first) in [order] (`orderChannels`):
- * [rank] places a channel by its newest video in the feed, [watched] counts
- * its videos in the history, and channels streaming now ([live]) come first
- * by newest video. */
+ * [feed] is the channel of each video in the feed, newest first, which
+ * places a channel by its newest video; [watched] the channel of each video
+ * in the history; channels streaming now ([live]) come first by newest
+ * video. */
 export function orderChannels<T extends {id: string; name: string}>(
   channels: T[],
   order: string,
-  rank: Map<string, number>,
-  watched: Map<string, number>,
-  live: Set<string>,
+  feed: string[],
+  watched: string[],
+  live: string[],
 ): T[] {
-  switch (order) {
-    case 'name':
-      return sortedBy(channels, c => c.name || c.id);
-    case 'watched':
-      return sortedBy(channels, c => -(watched.get(c.id) ?? 0));
-    case 'recent':
-      return sortedBy(channels, c => {
-        const at = rank.get(c.id);
-        return live.has(c.id)
-          ? (at ?? channels.length) - channels.length - 1
-          : (at ?? null);
-      });
-    default:
-      return channels;
-  }
+  return ListOrder.channels(
+    channels.map(c => c.id),
+    channels.map(c => c.name),
+    order,
+    feed,
+    watched,
+    live,
+  ).map(at => channels[at]);
 }

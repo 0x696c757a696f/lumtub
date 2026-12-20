@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Wachtrij geleegd",
   "{0} video": "{0} video",
   "{0} reply": "{0} reactie",
-  "Heard in {0} video": "Gehoord in {0} video's"
+  "Heard in {0} video": "Gehoord in {0} video's",
+  "The play queue is full": "De wachtrij is vol"
 }

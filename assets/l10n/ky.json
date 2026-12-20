@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "Видеолор: {0}",
   "{0} reply": "Жооптор: {0}",
-  "Heard in {0} video": "{0} видеодо угулган"
+  "Heard in {0} video": "{0} видеодо угулган",
+  "The play queue is full": "Ойнотуу кезеги толду"
 }

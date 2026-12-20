@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "වීඩියෝ {0}ක්",
   "{0} reply": "පිළිතුරු {0}ක්",
-  "Heard in {0} video": "වීඩියෝ {0}ක ඇසුණා"
+  "Heard in {0} video": "වීඩියෝ {0}ක ඇසුණා",
+  "The play queue is full": "වාදන පෝලිම පිරී ඇත"
 }

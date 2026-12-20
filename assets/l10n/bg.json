@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} видеа",
   "{0} reply": "{0} отговора",
-  "Heard in {0} video": "Чута в {0} видеоклипа"
+  "Heard in {0} video": "Чута в {0} видеоклипа",
+  "The play queue is full": "Опашката за възпроизвеждане е пълна"
 }

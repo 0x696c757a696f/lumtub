@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} videot",
   "{0} reply": "{0} vastust",
-  "Heard in {0} video": "Kuuldud {0} videos"
+  "Heard in {0} video": "Kuuldud {0} videos",
+  "The play queue is full": "Esitusjärjekord on täis"
 }

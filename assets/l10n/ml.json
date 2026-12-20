@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} വീഡിയോകൾ",
   "{0} reply": "{0} മറുപടികൾ",
-  "Heard in {0} video": "{0} വീഡിയോകളിൽ കേട്ടു"
+  "Heard in {0} video": "{0} വീഡിയോകളിൽ കേട്ടു",
+  "The play queue is full": "പ്ലേ ക്യൂ നിറഞ്ഞു"
 }

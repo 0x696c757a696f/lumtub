@@ -30,7 +30,6 @@ import {Menu} from 'nsh/base';
 import {
   feedError,
   feedLoading,
-  feedRank,
   feedVideos,
   openFeed,
   refreshFeed,
@@ -964,17 +963,12 @@ export function SubscriptionsPage(props: {
   const channels = () => {
     const g = group();
     const order = channelOrder();
-    const watched = new Map<string, number>();
-    if (order === 'watched')
-      for (const {video} of history())
-        if (video.channelId)
-          watched.set(video.channelId, (watched.get(video.channelId) ?? 0) + 1);
     return orderChannels(
       g ? follows().filter(c => g.channels.includes(c.id)) : follows(),
       order,
-      order === 'recent' ? feedRank() : new Map(),
-      watched,
-      order === 'recent' ? live() : new Set(),
+      order === 'recent' ? feedVideos().map(v => v.channelId) : [],
+      order === 'watched' ? history().map(h => h.video.channelId) : [],
+      order === 'recent' ? [...live()] : [],
     );
   };
   const wide = () => width() >= WIDE_LAYOUT;

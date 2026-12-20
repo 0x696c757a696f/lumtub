@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Wyczyszczono kolejkę odtwarzania",
   "{0} video": "Filmy: {0}",
   "{0} reply": "Odpowiedzi: {0}",
-  "Heard in {0} video": "Słyszane w {0} filmach"
+  "Heard in {0} video": "Słyszane w {0} filmach",
+  "The play queue is full": "Kolejka odtwarzania jest pełna"
 }

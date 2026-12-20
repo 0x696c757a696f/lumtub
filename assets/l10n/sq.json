@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} video",
   "{0} reply": "{0} përgjigje",
-  "Heard in {0} video": "Dëgjuar në {0} video"
+  "Heard in {0} video": "Dëgjuar në {0} video",
+  "The play queue is full": "Radha e luajtjes është plot"
 }

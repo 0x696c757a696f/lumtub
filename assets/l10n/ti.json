@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} ቪዲዮታት",
   "{0} reply": "{0} መልሲታት",
-  "Heard in {0} video": "ኣብ {0} ቪድዮታት ተሰሚዑ"
+  "Heard in {0} video": "ኣብ {0} ቪድዮታት ተሰሚዑ",
+  "The play queue is full": "ናይ ምሕታም ሰልፊ መሊኡ"
 }

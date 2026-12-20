@@ -93,6 +93,7 @@ mod learning_test;
 mod learning_text;
 mod learning_video;
 mod link;
+mod list_order;
 mod local_files;
 #[cfg(target_os = "linux")]
 mod mpris;
@@ -131,6 +132,7 @@ mod player_windows;
 mod portrait;
 mod power;
 mod proxy;
+mod queue;
 mod recording;
 mod relay;
 mod reminder;
@@ -142,6 +144,7 @@ mod reminder;
     target_os = "macos"
 ))]
 mod rendering;
+mod review_text;
 mod schedule;
 mod screenshots;
 mod scrobble;
@@ -220,7 +223,7 @@ pub use crate::cast::{
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::chat::{Chat, ChatLine, ChatUpdate};
 pub use crate::church::Church;
-pub use crate::comments::{CommentPage, CommentRow};
+pub use crate::comments::{CommentPage, CommentRow, CommentSearch};
 pub use crate::components::{ComponentStatus, Components};
 pub use crate::details::WatchDetails;
 pub use crate::diagnostics::{Diagnostics, NetworkCheck};
@@ -229,6 +232,7 @@ pub use crate::download_choice::{
 };
 pub use crate::downloads::{DownloadItem, DownloadList, Downloads, FinishedDownload};
 pub use crate::emoji_pictures::ChatPart;
+pub use crate::explore::{Explore, ExploreRegion};
 pub use crate::extras::{Extras, SkipSegment};
 pub use crate::filters::Filters;
 pub use crate::formats::Formats;
@@ -255,6 +259,7 @@ pub use crate::learning_test::{LevelTest, TestView};
 pub use crate::learning_video::{
     LearningLog, LogEntry, OftenWord, StudyResume, VideoDetail, VideoWords, VideoWordsView,
 };
+pub use crate::list_order::ListOrder;
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
@@ -263,8 +268,10 @@ pub use crate::phone::Phone;
 pub use crate::playback::Playback;
 pub use crate::playback_test::PlaybackSample;
 pub use crate::power::Power;
+pub use crate::queue::{Enqueued, Queue};
 pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::reminder::Reminder;
+pub use crate::review_text::{Lit, ReviewText, WordClass};
 pub use crate::schedule::{Schedule, Span};
 pub use crate::screenshots::Screenshots;
 pub use crate::scrobble::{Scrobble, ScrobbleStatus};
@@ -303,6 +310,7 @@ pub use crate::youtube::YouTube;
 fn native(registry: &mut Registry) {
     registry
         .module::<YouTube>()
+        .module::<Explore>()
         .module::<Skins>()
         .module::<Glass>()
         .module::<Languages>()
@@ -360,6 +368,10 @@ fn native(registry: &mut Registry) {
         .module::<KnownImport>()
         .module::<LearningSync>()
         .module::<Reviews>()
+        .module::<CommentSearch>()
+        .module::<ListOrder>()
+        .module::<Queue>()
+        .module::<ReviewText>()
         .module::<LevelPicks>()
         .module::<LevelVideos>()
         .module::<LevelTest>()

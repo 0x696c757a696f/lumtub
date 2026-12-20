@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} video's",
   "{0} reply": "{0} antwoorde",
-  "Heard in {0} video": "In {0} video's gehoor"
+  "Heard in {0} video": "In {0} video's gehoor",
+  "The play queue is full": "Die speellys is vol"
 }

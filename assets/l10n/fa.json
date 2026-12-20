@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} ویدیو",
   "{0} reply": "{0} پاسخ",
-  "Heard in {0} video": "در {0} ویدیو شنیده شده"
+  "Heard in {0} video": "در {0} ویدیو شنیده شده",
+  "The play queue is full": "صف پخش پر است"
 }

@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} βίντεο",
   "{0} reply": "{0} απαντήσεις",
-  "Heard in {0} video": "Ακούστηκε σε {0} βίντεο"
+  "Heard in {0} video": "Ακούστηκε σε {0} βίντεο",
+  "The play queue is full": "Η ουρά αναπαραγωγής είναι γεμάτη"
 }

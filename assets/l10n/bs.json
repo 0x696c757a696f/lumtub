@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "Videa: {0}",
   "{0} reply": "Odgovora: {0}",
-  "Heard in {0} video": "Čuto u {0} videa"
+  "Heard in {0} video": "Čuto u {0} videa",
+  "The play queue is full": "Red za reprodukciju je pun"
 }

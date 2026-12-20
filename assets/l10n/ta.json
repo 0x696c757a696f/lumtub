@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} வீடியோக்கள்",
   "{0} reply": "{0} பதில்கள்",
-  "Heard in {0} video": "{0} வீடியோக்களில் கேட்டது"
+  "Heard in {0} video": "{0} வீடியோக்களில் கேட்டது",
+  "The play queue is full": "இயக்க வரிசை நிரம்பியுள்ளது"
 }

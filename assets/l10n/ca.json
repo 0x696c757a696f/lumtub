@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} vídeos",
   "{0} reply": "{0} respostes",
-  "Heard in {0} video": "Escoltada en {0} vídeos"
+  "Heard in {0} video": "Escoltada en {0} vídeos",
+  "The play queue is full": "La cua de reproducció és plena"
 }

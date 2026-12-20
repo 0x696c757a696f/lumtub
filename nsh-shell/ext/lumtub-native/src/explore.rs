@@ -303,6 +303,233 @@ fn home_country(language: Language) -> Option<&'static str> {
     })
 }
 
+/// A country the Explore page ranks for, "All regions" first.
+const REGIONS: [(&str, &str); 111] = [
+    ("All regions", ""),
+    ("Mainland China", "CN"),
+    ("Taiwan", "TW"),
+    ("Hong Kong", "HK"),
+    ("Japan", "JP"),
+    ("South Korea", "KR"),
+    ("Singapore", "SG"),
+    ("Malaysia", "MY"),
+    ("Thailand", "TH"),
+    ("Vietnam", "VN"),
+    ("Indonesia", "ID"),
+    ("Philippines", "PH"),
+    ("Cambodia", "KH"),
+    ("Laos", "LA"),
+    ("India", "IN"),
+    ("Pakistan", "PK"),
+    ("Bangladesh", "BD"),
+    ("Sri Lanka", "LK"),
+    ("Nepal", "NP"),
+    ("Kazakhstan", "KZ"),
+    ("Türkiye", "TR"),
+    ("Israel", "IL"),
+    ("Saudi Arabia", "SA"),
+    ("United Arab Emirates", "AE"),
+    ("Qatar", "QA"),
+    ("Kuwait", "KW"),
+    ("Bahrain", "BH"),
+    ("Oman", "OM"),
+    ("Jordan", "JO"),
+    ("Lebanon", "LB"),
+    ("Iraq", "IQ"),
+    ("Yemen", "YE"),
+    ("United Kingdom", "GB"),
+    ("Ireland", "IE"),
+    ("France", "FR"),
+    ("Germany", "DE"),
+    ("Austria", "AT"),
+    ("Switzerland", "CH"),
+    ("Netherlands", "NL"),
+    ("Belgium", "BE"),
+    ("Luxembourg", "LU"),
+    ("Spain", "ES"),
+    ("Portugal", "PT"),
+    ("Italy", "IT"),
+    ("Malta", "MT"),
+    ("Greece", "GR"),
+    ("Cyprus", "CY"),
+    ("Sweden", "SE"),
+    ("Norway", "NO"),
+    ("Denmark", "DK"),
+    ("Finland", "FI"),
+    ("Iceland", "IS"),
+    ("Poland", "PL"),
+    ("Czechia", "CZ"),
+    ("Slovakia", "SK"),
+    ("Hungary", "HU"),
+    ("Romania", "RO"),
+    ("Bulgaria", "BG"),
+    ("Croatia", "HR"),
+    ("Slovenia", "SI"),
+    ("Serbia", "RS"),
+    ("Bosnia and Herzegovina", "BA"),
+    ("Montenegro", "ME"),
+    ("North Macedonia", "MK"),
+    ("Estonia", "EE"),
+    ("Latvia", "LV"),
+    ("Lithuania", "LT"),
+    ("Ukraine", "UA"),
+    ("Belarus", "BY"),
+    ("Moldova", "MD"),
+    ("Georgia", "GE"),
+    ("Azerbaijan", "AZ"),
+    ("Russia", "RU"),
+    ("United States", "US"),
+    ("Canada", "CA"),
+    ("Mexico", "MX"),
+    ("Brazil", "BR"),
+    ("Argentina", "AR"),
+    ("Chile", "CL"),
+    ("Colombia", "CO"),
+    ("Peru", "PE"),
+    ("Venezuela", "VE"),
+    ("Ecuador", "EC"),
+    ("Bolivia", "BO"),
+    ("Paraguay", "PY"),
+    ("Uruguay", "UY"),
+    ("Costa Rica", "CR"),
+    ("Panama", "PA"),
+    ("Guatemala", "GT"),
+    ("Honduras", "HN"),
+    ("El Salvador", "SV"),
+    ("Nicaragua", "NI"),
+    ("Dominican Republic", "DO"),
+    ("Puerto Rico", "PR"),
+    ("Jamaica", "JM"),
+    ("Egypt", "EG"),
+    ("Morocco", "MA"),
+    ("Algeria", "DZ"),
+    ("Tunisia", "TN"),
+    ("Libya", "LY"),
+    ("Nigeria", "NG"),
+    ("Ghana", "GH"),
+    ("Senegal", "SN"),
+    ("Kenya", "KE"),
+    ("Tanzania", "TZ"),
+    ("Uganda", "UG"),
+    ("South Africa", "ZA"),
+    ("Zimbabwe", "ZW"),
+    ("Australia", "AU"),
+    ("New Zealand", "NZ"),
+    ("Papua New Guinea", "PG"),
+];
+
+/// The languages of the Explore page, in the core's order
+/// ([filter::language_at]): a language's place here is what the core is asked.
+const LANGUAGES: [(Language, &str); 71] = [
+    (Language::Any, "All languages"),
+    (Language::Zh, "Chinese"),
+    (Language::Ja, "Japanese"),
+    (Language::Ko, "Korean"),
+    (Language::En, "English"),
+    (Language::Es, "Spanish"),
+    (Language::Fr, "French"),
+    (Language::De, "German"),
+    (Language::Pt, "Portuguese"),
+    (Language::Ru, "Russian"),
+    (Language::Ar, "Arabic"),
+    (Language::Hi, "Hindi"),
+    (Language::Th, "Thai"),
+    (Language::Vi, "Vietnamese"),
+    (Language::It, "Italian"),
+    (Language::Nl, "Dutch"),
+    (Language::Tr, "Turkish"),
+    (Language::Id, "Indonesian"),
+    (Language::Ms, "Malay"),
+    (Language::Tl, "Filipino"),
+    (Language::Pl, "Polish"),
+    (Language::Uk, "Ukrainian"),
+    (Language::Cs, "Czech"),
+    (Language::Ro, "Romanian"),
+    (Language::Hu, "Hungarian"),
+    (Language::El, "Greek"),
+    (Language::Sv, "Swedish"),
+    (Language::No, "Norwegian"),
+    (Language::Da, "Danish"),
+    (Language::Fi, "Finnish"),
+    (Language::He, "Hebrew"),
+    (Language::Fa, "Persian"),
+    (Language::Ur, "Urdu"),
+    (Language::Bn, "Bengali"),
+    (Language::Ta, "Tamil"),
+    (Language::Te, "Telugu"),
+    (Language::Af, "Afrikaans"),
+    (Language::Am, "Amharic"),
+    (Language::Az, "Azerbaijani"),
+    (Language::Be, "Belarusian"),
+    (Language::Bg, "Bulgarian"),
+    (Language::Eo, "Esperanto"),
+    (Language::Et, "Estonian"),
+    (Language::Eu, "Basque"),
+    (Language::Gl, "Galician"),
+    (Language::Gu, "Gujarati"),
+    (Language::Hy, "Armenian"),
+    (Language::Is, "Icelandic"),
+    (Language::Jv, "Javanese"),
+    (Language::Ka, "Georgian"),
+    (Language::Km, "Khmer"),
+    (Language::Kn, "Kannada"),
+    (Language::La, "Latin"),
+    (Language::Lo, "Lao"),
+    (Language::Lt, "Lithuanian"),
+    (Language::Lv, "Latvian"),
+    (Language::Mk, "Macedonian"),
+    (Language::Ml, "Malayalam"),
+    (Language::Mn, "Mongolian"),
+    (Language::Mr, "Marathi"),
+    (Language::My, "Burmese"),
+    (Language::Ne, "Nepali"),
+    (Language::Pa, "Punjabi"),
+    (Language::Si, "Sinhala"),
+    (Language::Sk, "Slovak"),
+    (Language::Sq, "Albanian"),
+    (Language::Su, "Sundanese"),
+    (Language::Sw, "Swahili"),
+    (Language::Ti, "Tigrinya"),
+    (Language::Tk, "Turkmen"),
+    (Language::Uz, "Uzbek"),
+];
+
+/// A country Explore ranks for.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct ExploreRegion {
+    /// Its name in English.
+    pub label: String,
+    /// YouTube's `gl` for it; empty for any.
+    pub gl: String,
+}
+
+/// The tables the Explore page's Region and Language filters list.
+#[module]
+pub struct Explore;
+
+#[module]
+impl Explore {
+    /// The regions, "All regions" first.
+    pub fn regions() -> Vec<ExploreRegion> {
+        REGIONS
+            .iter()
+            .map(|(label, gl)| ExploreRegion {
+                label: (*label).to_owned(),
+                gl: (*gl).to_owned(),
+            })
+            .collect()
+    }
+
+    /// The languages' names in English, in the core's order, "All
+    /// languages" first.
+    pub fn languages() -> Vec<String> {
+        LANGUAGES
+            .iter()
+            .map(|(_, name)| (*name).to_owned())
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -403,5 +630,27 @@ mod tests {
         let mut scores = [0.2, -0.5, 0.9, 0.0, 0.2];
         scores.sort_by_key(|s| order_key(*s));
         assert_eq!(scores, [0.9, 0.2, 0.2, 0.0, -0.5]);
+    }
+
+    #[test]
+    fn the_language_list_follows_the_cores_order() {
+        for (index, (language, _)) in LANGUAGES.iter().enumerate() {
+            assert_eq!(filter::language_at(index as u32), Some(*language));
+        }
+        assert_eq!(filter::language_at(LANGUAGES.len() as u32), None);
+        assert_eq!(Explore::languages().len(), LANGUAGES.len());
+    }
+
+    #[test]
+    fn the_regions_are_any_then_distinct_country_codes() {
+        let regions = Explore::regions();
+        assert_eq!(regions[0].gl, "");
+        let codes: HashSet<_> = regions.iter().map(|r| r.gl.as_str()).collect();
+        assert_eq!(codes.len(), regions.len());
+        assert!(
+            regions[1..]
+                .iter()
+                .all(|r| r.gl.len() == 2 && r.gl.bytes().all(|b| b.is_ascii_uppercase()))
+        );
     }
 }

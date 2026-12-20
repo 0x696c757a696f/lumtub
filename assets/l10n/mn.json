@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} видео",
   "{0} reply": "{0} хариу",
-  "Heard in {0} video": "{0} бичлэгт сонсогдсон"
+  "Heard in {0} video": "{0} бичлэгт сонсогдсон",
+  "The play queue is full": "Тоглуулах дараалал дүүрсэн"
 }

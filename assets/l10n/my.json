@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "ဗီဒီယို {0} ခု",
   "{0} reply": "ပြန်စာ {0} ခု",
-  "Heard in {0} video": "ဗီဒီယို {0} ခုတွင် ကြားခဲ့သည်"
+  "Heard in {0} video": "ဗီဒီယို {0} ခုတွင် ကြားခဲ့သည်",
+  "The play queue is full": "ဖွင့်ရန်တန်းစီမှု ပြည့်နေပါပြီ"
 }

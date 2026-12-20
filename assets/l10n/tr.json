@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Oynatma kuyruğu temizlendi",
   "{0} video": "{0} video",
   "{0} reply": "{0} yanıt",
-  "Heard in {0} video": "{0} videoda duyuldu"
+  "Heard in {0} video": "{0} videoda duyuldu",
+  "The play queue is full": "Oynatma sırası dolu"
 }

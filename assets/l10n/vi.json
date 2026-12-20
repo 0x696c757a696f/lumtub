@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Đã xóa hàng đợi phát",
   "{0} video": "{0} video",
   "{0} reply": "{0} phản hồi",
-  "Heard in {0} video": "Đã nghe trong {0} video"
+  "Heard in {0} video": "Đã nghe trong {0} video",
+  "The play queue is full": "Hàng chờ phát đã đầy"
 }

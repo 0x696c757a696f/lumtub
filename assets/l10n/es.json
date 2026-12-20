@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cola de reproducción vaciada",
   "{0} video": "{0} vídeo",
   "{0} reply": "{0} respuesta",
-  "Heard in {0} video": "Oída en {0} vídeos"
+  "Heard in {0} video": "Oída en {0} vídeos",
+  "The play queue is full": "La cola de reproducción está llena"
 }

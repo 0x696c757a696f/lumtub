@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} סרטונים",
   "{0} reply": "{0} תגובות",
-  "Heard in {0} video": "נשמע ב-{0} סרטונים"
+  "Heard in {0} video": "נשמע ב-{0} סרטונים",
+  "The play queue is full": "תור ההשמעה מלא"
 }

@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "Video: {0}",
   "{0} reply": "Atbildes: {0}",
-  "Heard in {0} video": "Dzirdēts {0} videoklipos"
+  "Heard in {0} video": "Dzirdēts {0} videoklipos",
+  "The play queue is full": "Atskaņošanas rinda ir pilna"
 }

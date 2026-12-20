@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} ቪዲዮዎች",
   "{0} reply": "{0} ምላሾች",
-  "Heard in {0} video": "በ{0} ቪዲዮዎች ውስጥ ተሰምቷል"
+  "Heard in {0} video": "በ{0} ቪዲዮዎች ውስጥ ተሰምቷል",
+  "The play queue is full": "የማጫወቻ ወረፋው ሞልቷል"
 }

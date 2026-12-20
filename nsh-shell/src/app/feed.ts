@@ -3,7 +3,7 @@
 // with automatic refresh off, shows what was read last instead of asking
 // YouTube again.
 import {signal} from 'nsh';
-import {YouTube, type VideoSummary} from 'lumtub-native';
+import {ListOrder, YouTube, type VideoSummary} from 'lumtub-native';
 import {follows} from './follows';
 import {language} from './l10n';
 import {feedAutoRefresh, feedRefreshMinutes} from './preferences';
@@ -12,11 +12,12 @@ export const feedVideos = signal<VideoSummary[]>([]);
 /** Each channel's place in the feed by its newest video, 0 for the newest
  * (`rankInFeed`). */
 export function feedRank(): Map<string, number> {
-  const rank = new Map<string, number>();
-  for (const video of feedVideos())
-    if (video.channelId && !rank.has(video.channelId))
-      rank.set(video.channelId, rank.size);
-  return rank;
+  return new Map(
+    ListOrder.feedRank(feedVideos().map(v => v.channelId)).map((id, at) => [
+      id,
+      at,
+    ]),
+  );
 }
 export const feedLoading = signal(false);
 export const feedError = signal<unknown>(undefined);

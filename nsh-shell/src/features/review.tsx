@@ -11,7 +11,13 @@ import {
   View,
 } from 'nsh';
 import {Haptics} from 'nsh/mobile';
-import {type BookCard, LearningExport, Reviews, WordCards} from 'lumtub-native';
+import {
+  type BookCard,
+  LearningExport,
+  ReviewText,
+  Reviews,
+  WordCards,
+} from 'lumtub-native';
 import {touchFirst} from '../app/form';
 import {language, tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
@@ -72,32 +78,6 @@ const ASKS: Record<Ask, () => string> = {
   cloze: () => tr('Which word fills the gap, and what does it mean?'),
 };
 
-/** Where the word stands in its line, to light it up; none in a line card
- * (`_litAt`). */
-function litAt(card: BookCard): number {
-  return card.line
-    ? -1
-    : card.sentence.toLowerCase().indexOf(card.word.toLowerCase());
-}
-
-/** The part of a dictionary meaning that names the word class ("n.",
- * "vt.", "adj."), and the rest (`_wordClass`). */
-function wordClass(meaning: string): {pos: string; rest: string} {
-  const m = /^\s*((?:[a-z]{1,5}\.\s*)+)([\s\S]*)$/.exec(meaning);
-  return m ? {pos: m[1].trim(), rest: m[2].trim()} : {pos: '', rest: meaning};
-}
-
-/** What the card's front asks: the meaning while the word is new, then to
- * catch it by ear in its line, then to fill it into its line, so a word
- * that stays is asked harder (`_Ask`). */
-function askOf(card: BookCard): Ask {
-  if (card.line) return 'meaning';
-  const stability = Reviews.memory(card.key)[1] ?? 0;
-  if (stability >= 21 && card.sentence && litAt(card) >= 0) return 'cloze';
-  if (stability >= 7 && card.sentence) return 'listen';
-  return 'meaning';
-}
-
 /** How well the word is held, in plain words (`_status`). */
 function memoryNote(card: BookCard): string {
   const [recall, stability] = Reviews.memory(card.key);
@@ -109,14 +89,14 @@ function memoryNote(card: BookCard): string {
 /** The line, with the word lit up in it, or a gap for it (`_line`). */
 function Line(props: {card: BookCard; gap?: boolean}) {
   const card = () => props.card;
-  const at = () => litAt(card());
+  const lit = () => ReviewText.lit(card());
   return (
     <Text
       class="text-foreground"
       style={{fontSize: type.title, lineHeight: type.title * 1.6}}
     >
-      <If when={at() >= 0} else={card().sentence}>
-        {card().sentence.slice(0, at())}
+      <If when={lit()} else={card().sentence}>
+        {card().sentence.slice(0, lit()?.start)}
         <Text
           style={{
             color: inkOf('learning'),
@@ -126,9 +106,9 @@ function Line(props: {card: BookCard; gap?: boolean}) {
         >
           {props.gap
             ? ` ${'＿'.repeat(Math.max(2, Math.min([...card().word].length, 6)))} `
-            : card().sentence.slice(at(), at() + card().word.length)}
+            : card().sentence.slice(lit()?.start, lit()?.end)}
         </Text>
-        {card().sentence.slice(at() + card().word.length)}
+        {card().sentence.slice(lit()?.end)}
       </If>
     </Text>
   );
@@ -163,7 +143,7 @@ function WordFace(props: {
   onReveal: () => void;
 }) {
   const card = () => props.card;
-  const ask = () => askOf(props.card);
+  const ask = () => ReviewText.ask(props.card) as Ask;
   const hear = (
     <Button
       label={tr('Play the line again (R)')}
@@ -214,7 +194,7 @@ function WordFace(props: {
       say(trMessage(String(error)));
     }
   };
-  const meaning = () => wordClass(card().line ? '' : card().meaning);
+  const meaning = () => ReviewText.wordClass(card().line ? '' : card().meaning);
   const head = (big: boolean) => (
     <View
       style={{

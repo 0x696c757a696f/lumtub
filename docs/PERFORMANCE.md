@@ -76,7 +76,7 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Cloud voices 云端语音 (`learning_card.rs`) | one mp3 file per voice, language and text in `cache/word-sounds`, written atomically; no count limit yet (see Known gaps) 每个声音、语言和文本一个 mp3，存于 `cache/word-sounds`，原子写入；暂无数量上限（见已知差距） |
 | Account playlists 账号播放列表 (`account_web.rs`, `google_api.rs`) | the list of playlists over at most **20** pages (web) or **100** pages of 50 (Google API); one playlist's videos ≤ **500** 播放列表清单最多读 20 页（网页）或 100 页、每页 50 个（Google API）；单个播放列表的视频 ≤ 500 个 |
 | Moving a folder 移动文件夹 (`components.rs`, `move_folder`) | a denied rename is tried **7** more times at **0.2, 0.5, 1, 2, 4, 8 and 15 s** (about **30 s** in all), then fails 重命名被拒时再试 7 次，间隔 0.2、0.5、1、2、4、8、15 秒（共约 30 秒），然后报错 |
-| Play queue 播放队列 (`queue`) | at most **500** videos 最多 500 个视频 |
+| Play queue 播放队列 (`queue.rs`) | at most **500** videos; adding another is refused with a message 最多 500 个视频，再添加会被拒绝并提示 |
 | Log export 导出日志 (`app_log.rs`) | each log ≤ **1 MiB** (the previous and this one), an export keeps the newest **4 MiB**, never replaces a file, runs off the UI thread 每份日志 ≤ 1 MiB（上一份和当前一份），导出最多保留最新 4 MiB，不覆盖已有文件，在 UI 线程之外进行 |
 
 A new feature that makes requests or starts processes joins an existing

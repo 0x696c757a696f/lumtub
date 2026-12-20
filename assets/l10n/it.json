@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Coda di riproduzione svuotata",
   "{0} video": "{0} video",
   "{0} reply": "{0} risposta",
-  "Heard in {0} video": "Sentita in {0} video"
+  "Heard in {0} video": "Sentita in {0} video",
+  "The play queue is full": "La coda di riproduzione è piena"
 }

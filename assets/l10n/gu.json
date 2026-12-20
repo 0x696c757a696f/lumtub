@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "{0} વીડિયો",
   "{0} reply": "{0} જવાબ",
-  "Heard in {0} video": "{0} વિડિઓમાં સાંભળ્યું"
+  "Heard in {0} video": "{0} વિડિઓમાં સાંભળ્યું",
+  "The play queue is full": "પ્લે કતાર ભરાઈ ગઈ છે"
 }

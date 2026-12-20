@@ -4842,5 +4842,6 @@
   "Cleared the play queue": "Cleared the play queue",
   "{0} video": "Бейнелер: {0}",
   "{0} reply": "Жауаптар: {0}",
-  "Heard in {0} video": "{0} бейнеде естілді"
+  "Heard in {0} video": "{0} бейнеде естілді",
+  "The play queue is full": "Ойнату кезегі толы"
 }

@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Передавати лише звук, без зображення",
   "Play on {0} speakers": "Відтворити на {0} колонках",
   "All speakers": "Усі колонки",
-  "{0} could not play: {1}": "Не вдалося відтворити на {0}: {1}"
+  "{0} could not play: {1}": "Не вдалося відтворити на {0}: {1}",
+  "Skin": "Тема",
+  "Starts in {0}": "Початок через {0}",
+  "Move up": "Угору",
+  "Move down": "Униз",
+  "Undo": "Скасувати",
+  "Removed from the play queue": "Видалено з черги відтворення",
+  "Cleared the play queue": "Чергу відтворення очищено",
+  "{0} video": "Відео: {0}",
+  "{0} reply": "Відповідей: {0}",
+  "Heard in {0} video": "Чули в {0} відео"
 }

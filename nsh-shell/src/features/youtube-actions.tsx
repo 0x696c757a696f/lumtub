@@ -12,7 +12,7 @@ import {
   remotePlaylists,
   saveToPlaylist,
 } from '../app/account';
-import {tr} from '../app/l10n';
+import {tr, trn} from '../app/l10n';
 import {say} from '../app/say';
 import {
   Button,
@@ -156,7 +156,7 @@ export function SaveToYouTubeDialogs() {
                   <SettingRow
                     icon="playlist"
                     title={list().title}
-                    subtitle={tr('{0} videos', list().count)}
+                    subtitle={trn(list().count, '{0} video', '{0} videos')}
                     onPress={() => {
                       const video = choosing();
                       close();

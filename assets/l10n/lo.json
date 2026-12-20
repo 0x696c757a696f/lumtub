@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "ສົ່ງສະເພາະສຽງ ໂດຍບໍ່ມີພາບ",
   "Play on {0} speakers": "ຫຼິ້ນໃນລຳໂພງ {0} ໜ່ວຍ",
   "All speakers": "ລຳໂພງທັງໝົດ",
-  "{0} could not play: {1}": "{0} ບໍ່ສາມາດຫຼິ້ນໄດ້: {1}"
+  "{0} could not play: {1}": "{0} ບໍ່ສາມາດຫຼິ້ນໄດ້: {1}",
+  "Skin": "ສະກິນ",
+  "Starts in {0}": "ເລີ່ມໃນ {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} ວິດີໂອ",
+  "{0} reply": "{0} ຄຳຕອບ",
+  "Heard in {0} video": "ໄດ້ຍິນໃນ {0} ວິດີໂອ"
 }

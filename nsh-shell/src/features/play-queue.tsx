@@ -2,7 +2,7 @@
 // (lib/ui/play_queue_panel.dart).
 import {Scroll, Text, View} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
-import {tr} from '../app/l10n';
+import {tr, trn} from '../app/l10n';
 import {
   clearQueue,
   moveQueued,
@@ -10,7 +10,15 @@ import {
   playQueue,
   removeQueued,
 } from '../app/queue';
+import {say} from '../app/say';
 import {Button, space, type, VideoRow} from '../ui';
+
+/** Takes [change] back: puts the queue as it was before it. */
+function undoable(done: string, change: () => void): void {
+  const before = playQueue();
+  change();
+  say(done, {label: tr('Undo'), run: () => playQueue.set(before)});
+}
 
 /** The queued videos, each removed or moved up or down, and Clear all. */
 export function PlayQueuePanel() {
@@ -32,14 +40,14 @@ export function PlayQueuePanel() {
           {tr('Play queue')}
         </Text>
         <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {`${playQueue().length}`}
+          {trn(playQueue().length, '{0} video', '{0} videos')}
         </Text>
         <View style={{flex: 1}} />
         <Button
           label={tr('Clear all')}
           variant="ghost"
           size="sm"
-          onPress={clearQueue}
+          onPress={() => undoable(tr('Cleared the play queue'), clearQueue)}
         />
       </View>
       <Scroll style={{maxHeight: 320}}>
@@ -51,15 +59,20 @@ export function PlayQueuePanel() {
               </View>
               <Button
                 label={tr('Remove from queue')}
+                accessibilityLabel={`${tr('Remove from queue')}: ${video().title}`}
                 icon="x"
                 iconOnly
                 variant="ghost"
                 size="sm"
-                onPress={() => removeQueued(video().id)}
+                onPress={() =>
+                  undoable(tr('Removed from the play queue'), () =>
+                    removeQueued(video().id),
+                  )
+                }
               />
               <Button
-                label={tr('Drag to reorder')}
-                accessibilityLabel={`${tr('Drag to reorder')}: ${video().title}`}
+                label={tr('Move up')}
+                accessibilityLabel={`${tr('Move up')}: ${video().title}`}
                 icon="caretUp"
                 iconOnly
                 variant="ghost"
@@ -68,8 +81,8 @@ export function PlayQueuePanel() {
                 onPress={() => moveQueued(i(), i() - 1)}
               />
               <Button
-                label={tr('Drag to reorder')}
-                accessibilityLabel={`${tr('Drag to reorder')}: ${video().title}`}
+                label={tr('Move down')}
+                accessibilityLabel={`${tr('Move down')}: ${video().title}`}
                 icon="caretDown"
                 iconOnly
                 variant="ghost"

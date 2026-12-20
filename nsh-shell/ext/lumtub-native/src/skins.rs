@@ -263,8 +263,16 @@ pub struct SurfaceEdges {
 
 include!(concat!(env!("OUT_DIR"), "/skins.rs"));
 
-/// The biggest file taken by [Skins::import], a skin.jsonc or a zip.
-const MAX_IMPORT: usize = 64 << 20;
+/// The biggest file taken by [Skins::import], a skin.jsonc or a zip; the
+/// Skins page's file picker has the same cap (`SKIN_FILE_MAX`).
+const MAX_IMPORT: usize = 32 << 20;
+
+/// What a skin zip may unpack to: files, one file, all files.
+const IMPORT_BUDGET: crate::zip::Budget = crate::zip::Budget {
+    entries: 500,
+    entry_bytes: 16 << 20,
+    total_bytes: 64 << 20,
+};
 
 /// Whether [id] is a folder name a skin may have: plain characters, no
 /// path.
@@ -310,11 +318,20 @@ fn nearest_skin_file(root: &std::path::Path) -> Option<PathBuf> {
 /// Puts the skin in [file] (a `skin.jsonc` or a zip of a skin's folder,
 /// named [name]) in the skins folder (`SkinLibrary.importFile`); its id.
 fn import_skin(file: &[u8], name: &str) -> Result<String, String> {
+    let folder = skins_folder().ok_or("There is no skins folder")?;
+    let done = import_into(&folder, file, name);
+    if done.is_ok() {
+        refresh_user();
+    }
+    done
+}
+
+/// [import_skin] into [folder].
+fn import_into(folder: &std::path::Path, file: &[u8], name: &str) -> Result<String, String> {
     if file.len() > MAX_IMPORT {
         return Err("The file is too large".to_owned());
     }
-    let folder = skins_folder().ok_or("There is no skins folder")?;
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     static STAGED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let staging = folder.join(format!(
         ".import-{}-{}",
@@ -328,7 +345,7 @@ fn import_skin(file: &[u8], name: &str) -> Result<String, String> {
         if name.to_lowercase().ends_with(".zip") {
             let archive = staging.join("skin.zip");
             std::fs::write(&archive, file).map_err(|e| e.to_string())?;
-            crate::zip::extract(&archive, &unpacked)?;
+            crate::zip::extract(&archive, &unpacked, IMPORT_BUDGET)?;
         } else {
             std::fs::write(unpacked.join("skin.jsonc"), file).map_err(|e| e.to_string())?;
         }
@@ -352,30 +369,31 @@ fn import_skin(file: &[u8], name: &str) -> Result<String, String> {
             return Err(format!("\"{id}\" is the name of a built-in skin"));
         }
         let from = found.parent().ok_or("No skin folder")?.to_path_buf();
-        let target = folder.join(&id);
-        // The skin it replaces is set aside, not deleted, until the new one
-        // is in place, and put back if that fails.
-        let old = folder.join(format!("{id}.replaced-{}", std::process::id()));
-        let replacing = target.exists();
-        if replacing {
-            std::fs::rename(&target, &old).map_err(|e| e.to_string())?;
-        }
-        if let Err(error) = std::fs::rename(&from, &target) {
-            if replacing {
-                let _ = std::fs::rename(&old, &target);
-            }
-            return Err(error.to_string());
-        }
-        if replacing {
-            let _ = std::fs::remove_dir_all(&old);
-        }
+        swap_in(&from, &folder.join(&id), &id)?;
         Ok(id)
     })();
     let _ = std::fs::remove_dir_all(&staging);
-    if done.is_ok() {
-        refresh_user();
-    }
     done
+}
+
+/// Moves [from] to [target]. The skin it replaces is set aside, not
+/// deleted, until the new one is in place, and put back if that fails.
+fn swap_in(from: &std::path::Path, target: &std::path::Path, id: &str) -> Result<(), String> {
+    let old = target.with_file_name(format!("{id}.replaced-{}", std::process::id()));
+    let replacing = target.exists();
+    if replacing {
+        std::fs::rename(target, &old).map_err(|e| e.to_string())?;
+    }
+    if let Err(error) = std::fs::rename(from, target) {
+        if replacing {
+            let _ = std::fs::rename(&old, target);
+        }
+        return Err(error.to_string());
+    }
+    if replacing {
+        let _ = std::fs::remove_dir_all(&old);
+    }
+    Ok(())
 }
 
 /// The commented starting point for a skin of one's own.
@@ -592,8 +610,11 @@ impl Skins {
     /// Adds the skin in `file`, a `skin.jsonc` or a zip of a skin's folder
     /// (by its `name`), to the skins folder; its id. A skin of the same id
     /// is replaced; a built-in one's id is refused.
-    pub fn import(file: Vec<u8>, name: String) -> Result<String, String> {
-        import_skin(&file, &name)
+    pub async fn import(file: Vec<u8>, name: String) -> Result<String, String> {
+        lumtub_core::http::runtime()
+            .spawn_blocking(move || import_skin(&file, &name))
+            .await
+            .map_err(|_| "The import was stopped.".to_owned())?
     }
 
     /// Opens the skins folder, or `folder` in it, in the file manager.
@@ -833,5 +854,84 @@ mod tests {
             assert!(theme["cssVars"][side]["titlebar-height"].as_f64() > Some(0.0));
             assert!(theme["cssVars"][side]["primary"].is_string());
         }
+    }
+
+    /// A fresh folder for an import test.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("lumtub-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn skin_zip(id: &str, extra: &[(&str, &[u8])]) -> Vec<u8> {
+        let skin = format!(r#"{{"lumtubSkin": 1, "id": "{id}"}}"#);
+        let mut files: Vec<(&str, &[u8])> = vec![("pack/skin.jsonc", skin.as_bytes())];
+        files.extend_from_slice(extra);
+        crate::zip::stored_all(&files)
+    }
+
+    #[test]
+    fn an_import_adds_replaces_and_refuses() {
+        let folder = scratch("skin-added");
+        let first = skin_zip("mine", &[("pack/a.txt", b"one")]);
+        assert_eq!(import_into(&folder, &first, "mine.zip").unwrap(), "mine");
+        assert!(folder.join("mine/a.txt").exists());
+        let second = skin_zip("mine", &[("pack/b.txt", b"two")]);
+        assert_eq!(import_into(&folder, &second, "mine.zip").unwrap(), "mine");
+        assert!(folder.join("mine/b.txt").exists() && !folder.join("mine/a.txt").exists());
+        let loose = br#"{"lumtubSkin": 1, "id": "loose"}"#;
+        assert_eq!(import_into(&folder, loose, "skin.jsonc").unwrap(), "loose");
+        let names: Vec<_> = std::fs::read_dir(&folder).unwrap().flatten().collect();
+        assert_eq!(names.len(), 2, "no staging or replaced folders are left");
+
+        let built_in = format!(r#"{{"lumtubSkin": 1, "id": "{DEFAULT_SKIN}"}}"#);
+        assert!(import_into(&folder, built_in.as_bytes(), "s.jsonc").is_err());
+        for id in ["../x", ".hidden", "a/b", ""] {
+            let bad = format!(r#"{{"lumtubSkin": 1, "id": "{id}"}}"#);
+            assert!(
+                import_into(&folder, bad.as_bytes(), "s.jsonc").is_err(),
+                "{id}"
+            );
+        }
+        assert!(import_into(&folder, br#"{"lumtubSkin": 1}"#, "s.jsonc").is_err());
+        assert!(import_into(&folder, b"{}", "s.zip").is_err());
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn an_import_keeps_paths_inside_and_refuses_bombs_and_big_files() {
+        let folder = scratch("skin-bomb");
+        let evil = skin_zip("evil", &[("../../escape.txt", b"x"), ("/abs.txt", b"x")]);
+        assert_eq!(import_into(&folder, &evil, "e.zip").unwrap(), "evil");
+        assert!(
+            !folder.join("escape.txt").exists()
+                && !folder.parent().unwrap().join("escape.txt").exists()
+        );
+        assert!(!folder.join("evil/abs.txt").exists());
+
+        let big = vec![0u8; (IMPORT_BUDGET.entry_bytes + 1) as usize];
+        assert!(import_into(&folder, &skin_zip("big", &[("pack/f", &big)]), "b.zip").is_err());
+        let names: Vec<String> = (0..=IMPORT_BUDGET.entries)
+            .map(|i| format!("pack/{i}"))
+            .collect();
+        let many: Vec<(&str, &[u8])> = names.iter().map(|n| (n.as_str(), &b"x"[..])).collect();
+        assert!(import_into(&folder, &crate::zip::stored_all(&many), "m.zip").is_err());
+        assert!(!folder.join("big").exists() && !folder.join("many").exists());
+
+        let oversize = vec![b' '; MAX_IMPORT + 1];
+        let error = import_into(&folder, &oversize, "s.jsonc").unwrap_err();
+        assert!(error.contains("too large"));
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn a_failed_swap_puts_the_old_skin_back() {
+        let folder = scratch("skin-swap");
+        std::fs::create_dir_all(folder.join("old")).unwrap();
+        std::fs::write(folder.join("old/skin.jsonc"), "{}").unwrap();
+        assert!(swap_in(&folder.join("missing"), &folder.join("old"), "old").is_err());
+        assert!(folder.join("old/skin.jsonc").exists());
+        let _ = std::fs::remove_dir_all(folder);
     }
 }

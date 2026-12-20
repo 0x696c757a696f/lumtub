@@ -58,6 +58,10 @@ jobs:
       - name: NSH source
         run: nsh-shell/fetch-nsh.sh
 
+      # The core's QuickJS and NSH's must be one build (no two copies linked).
+      - name: QuickJS pins agree
+        run: python3 .github/scripts/quickjs_pin.py
+
       # The fork builds in ~/.cargo/targets, not in the crate's target.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:

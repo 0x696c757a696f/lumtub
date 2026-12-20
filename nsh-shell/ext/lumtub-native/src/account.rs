@@ -538,7 +538,6 @@ impl Blocked {
             );
         }
         self.at = Some(now);
-        crate::cooldowns::set(BLOCKED_PAUSE, Some(wall_ms() + remember_ms()));
     }
 
     /// Takes up the pause a restart or a crash cut off, once: a start
@@ -554,12 +553,14 @@ impl Blocked {
         }
     }
 
-    /// A request without the account got through: this network is not refused any more.
-    fn note_answered(&mut self) {
-        if self.at.take().is_some() {
+    /// A request without the account got through: this network is not
+    /// refused any more; whether it was.
+    fn note_answered(&mut self) -> bool {
+        let was = self.at.take().is_some();
+        if was {
             crate::app_info!("YouTube answers this network again without the account");
         }
-        crate::cooldowns::set(BLOCKED_PAUSE, None);
+        was
     }
 
     /// Whether this network was refused within the last 30 minutes.
@@ -585,6 +586,22 @@ fn blocks() -> MutexGuard<'static, Blocked> {
     let mut blocked = BLOCKED.lock().expect("lock poisoned by a panic");
     blocked.load();
     blocked
+}
+
+/// YouTube took this network for a bot just now. The pause is kept across
+/// starts after the lock on [BLOCKED] is let go, so its file write never
+/// holds it.
+fn blocked_now() {
+    blocks().note_blocked(Instant::now());
+    crate::cooldowns::set(BLOCKED_PAUSE, Some(wall_ms() + remember_ms()));
+}
+
+/// A request without the account got through.
+fn answered() {
+    let was = blocks().note_answered();
+    if was {
+        crate::cooldowns::set(BLOCKED_PAUSE, None);
+    }
 }
 
 fn remember_ms() -> i64 {
@@ -645,7 +662,7 @@ pub(crate) async fn info(
     }
     let error = match crate::ytdlp::info(id, settings, proxy).await {
         Ok(answer) => {
-            blocks().note_answered();
+            answered();
             return Ok(answer);
         }
         Err(error) => error,
@@ -654,7 +671,7 @@ pub(crate) async fn info(
     let asks = match kind {
         FailureKind::MembersOnly => ready(),
         FailureKind::BotCheck => {
-            blocks().note_blocked(Instant::now());
+            blocked_now();
             on && ready() && !first && blocks().take(Instant::now())
         }
         _ => false,
@@ -737,13 +754,13 @@ where
     };
     match &result {
         Err(e) if !signed && !e.is_empty() && refused(e) => {
-            blocks().note_blocked(Instant::now());
+            blocked_now();
             if !tried && usable() && blocks().take(Instant::now()) {
                 crate::app_info!("Download {id} was taken for a bot; trying again signed in");
                 result = with_cookies(id, &attempt).await;
             }
         }
-        Ok(_) if !signed => blocks().note_answered(),
+        Ok(_) if !signed => answered(),
         _ => {}
     }
     result

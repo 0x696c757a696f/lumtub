@@ -11,7 +11,7 @@ import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {watched as fractionWatched} from '../app/progress';
-import {tr, trMessage} from '../app/l10n';
+import {tr, trMessage, trn} from '../app/l10n';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {spokenTitle, TitleText} from './TitleText';
@@ -24,7 +24,8 @@ const LIVE_RED = () => tint('live');
  * playlist's videos. */
 export function audience(video: VideoSummary): string {
   if (!video.count) return '';
-  if (video.kind === 'playlist') return tr('{0} videos', video.count);
+  if (video.kind === 'playlist')
+    return trn(video.count, '{0} video', '{0} videos');
   return tr(video.live ? '{0} watching' : '{0} views', video.count);
 }
 

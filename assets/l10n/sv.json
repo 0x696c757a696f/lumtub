@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Skicka bara ljudet, utan bilden",
   "Play on {0} speakers": "Spela upp på {0} högtalare",
   "All speakers": "Alla högtalare",
-  "{0} could not play: {1}": "{0} kunde inte spela upp: {1}"
+  "{0} could not play: {1}": "{0} kunde inte spela upp: {1}",
+  "Skin": "Skal",
+  "Starts in {0}": "Startar om {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} videor",
+  "{0} reply": "{0} svar",
+  "Heard in {0} video": "Hört i {0} videor"
 }

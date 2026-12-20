@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Alleen het geluid sturen, zonder beeld",
   "Play on {0} speakers": "Afspelen op {0} speakers",
   "All speakers": "Alle speakers",
-  "{0} could not play: {1}": "{0} kon niet afspelen: {1}"
+  "{0} could not play: {1}": "{0} kon niet afspelen: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Begint over {0}",
+  "Move up": "Omhoog",
+  "Move down": "Omlaag",
+  "Undo": "Ongedaan maken",
+  "Removed from the play queue": "Verwijderd uit de wachtrij",
+  "Cleared the play queue": "Wachtrij geleegd",
+  "{0} video": "{0} video",
+  "{0} reply": "{0} reactie",
+  "Heard in {0} video": "Gehoord in {0} video's"
 }

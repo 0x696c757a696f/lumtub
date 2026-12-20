@@ -2,8 +2,10 @@
 // the Flutter app's snack bars say it.
 import {signal} from 'nsh';
 
-/** How long a message stays, in milliseconds. */
+/** How long a message stays, in milliseconds; one with a button stays longer,
+ * so there is time to reach it. */
 const SHOWN_FOR = 6000;
+const SHOWN_FOR_WITH_ACTION = 15_000;
 
 /** A button beside a message, as a snack bar's action. */
 export interface SaidAction {
@@ -20,7 +22,13 @@ export function say(message: string, action?: SaidAction): void {
   said.set(message);
   saidAction.set(action ?? null);
   if (clear) clearTimeout(clear);
-  clear = setTimeout(() => (said.set(''), saidAction.set(null)), SHOWN_FOR);
+  clear = setTimeout(
+    () => {
+      said.set('');
+      saidAction.set(null);
+    },
+    action ? SHOWN_FOR_WITH_ACTION : SHOWN_FOR,
+  );
 }
 
 /** Takes the message away before its time (a swipe on it). */

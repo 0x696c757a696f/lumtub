@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "तस्वीर के बिना केवल आवाज़ भेजें",
   "Play on {0} speakers": "{0} स्पीकर पर चलाएँ",
   "All speakers": "सभी स्पीकर",
-  "{0} could not play: {1}": "{0} नहीं चला सका: {1}"
+  "{0} could not play: {1}": "{0} नहीं चला सका: {1}",
+  "Skin": "स्किन",
+  "Starts in {0}": "{0} में शुरू होगा",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} वीडियो",
+  "{0} reply": "{0} जवाब",
+  "Heard in {0} video": "{0} वीडियो में सुना गया"
 }

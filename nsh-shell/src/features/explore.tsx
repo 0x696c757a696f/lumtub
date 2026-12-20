@@ -1,4 +1,4 @@
-import {type ScrollRef, Scroll, signal, Text, View} from 'nsh';
+import {type ScrollRef, computed, Scroll, signal, Text, View} from 'nsh';
 import {YouTube, type VideoSummary} from 'lumtub-native';
 import {
   SECTION_LABELS,
@@ -583,8 +583,14 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
 
   const half = (): ExploreSectionId => (isLive(section()) ? 'live' : 'popular');
   const zones = () => zonesFor(section());
-  const zone = () =>
-    zones().find(z => zoneKey(z) === picked()[section()]) ?? zones()[0]!;
+  const zone = () => {
+    const all = zones();
+    // Every section starts with its "All" zone, so the list is never empty.
+    return (
+      all.find(z => zoneKey(z) === picked()[section()]) ??
+      (all[0] as ExploreZone)
+    );
+  };
   const halfZones = () => zonesFor(half());
   /** The zone marked in the half's column or strip: the one that leads to
    * the tabs shown, else the zone shown. */
@@ -595,6 +601,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       : halfZones().indexOf(zone());
     return Math.max(0, marked);
   };
+  const regionItems = computed(() =>
+    REGIONS.map(r => ({value: r.gl || ANY, title: tr(r.label)})),
+  );
+  const languageItems = computed(() =>
+    LANGUAGES.map((l, i) => ({value: String(i), title: tr(l)})),
+  );
   const modes = () =>
     isLive(section())
       ? MODES.live
@@ -688,7 +700,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     </View>
   );
   const subtitle = () => {
-    const when = tr(PERIODS.find(p => p.value === period())!.label);
+    const when = tr(PERIODS.find(p => p.value === period())?.label ?? '');
     if (zone().mix && mode() === 'popular')
       return tr(
         'All · most watched {0} across the zones, at most 2 per channel',
@@ -776,7 +788,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       <If when={shown(sub()?.subs).length > 0}>
         <Chips<ExploreSub | null>
           items={[null, ...shown(sub()?.subs)]}
-          label={s => (s ? tr(s.label) : tr('All {0}', tr(sub()!.label)))}
+          label={s => (s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? '')))}
           selected={s => s === inner()}
           onPick={s => inner.set(s)}
         />
@@ -813,16 +825,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         </If>
         <Choice
           label={tr('Region')}
-          items={REGIONS.map(r => ({
-            value: r.gl || ANY,
-            title: tr(r.label),
-          }))}
+          items={regionItems()}
           value={exploreRegion() || ANY}
           onChange={v => pickRegion(v === ANY ? '' : v)}
         />
         <Choice
           label={tr('Language')}
-          items={LANGUAGES.map((l, i) => ({value: String(i), title: tr(l)}))}
+          items={languageItems()}
           value={String(exploreLanguage())}
           onChange={v => pickLanguage(Number(v))}
         />
@@ -870,7 +879,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             icon="compass"
             title={
               MODE_EMPTY[mode()]
-                ? tr(MODE_EMPTY[mode()]!)
+                ? tr(MODE_EMPTY[mode()] ?? '')
                 : isLive(section())
                   ? tr('No live streams in this category right now')
                   : tr('No videos in this category right now')

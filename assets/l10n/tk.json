@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Diňe sesi iber, suratsyz",
   "Play on {0} speakers": "{0} dinamikde oýnat",
   "All speakers": "Ähli dinamikler",
-  "{0} could not play: {1}": "{0} oýnadyp bilmedi: {1}"
+  "{0} could not play: {1}": "{0} oýnadyp bilmedi: {1}",
+  "Skin": "Tema",
+  "Starts in {0}": "{0} soň başlanýar",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} wideo",
+  "{0} reply": "{0} jogap",
+  "Heard in {0} video": "{0} wideoda eşidildi"
 }

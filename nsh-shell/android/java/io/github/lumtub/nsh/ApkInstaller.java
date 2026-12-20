@@ -15,9 +15,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * Installs a downloaded and verified Lumtub APK over the running app with Android's package installer, which asks the
- * user first (android/.../ApkInstaller.kt). Android itself checks that the APK is signed with the same key as the
- * installed app. Started by ext/lumtub-native/src/android_phone.rs.
+ * Installs a downloaded and verified Lumtub APK over the running app with Android's package installer, as the Flutter
+ * app's ApkInstaller.kt does. The installer asks the user, except that Android 12 and later let an update of an app go
+ * through without a question when the same installer put the app there. Android itself checks that the APK is signed
+ * with the same key as the installed app. Started by ext/lumtub-native/src/android_phone.rs.
  */
 public final class ApkInstaller {
     private static final String TAG = "Lumtub";
@@ -35,6 +36,10 @@ public final class ApkInstaller {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // An update of the app that installed itself may go without a question.
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        }
+        // An earlier try the user never answered would hold its copy of the APK for good.
+        for (PackageInstaller.SessionInfo stale : installer.getMySessions()) {
+            installer.abandonSession(stale.getSessionId());
         }
         int id = installer.createSession(params);
         try (PackageInstaller.Session session = installer.openSession(id)) {

@@ -15,6 +15,8 @@ export function loadInstalledFonts(): void {
   asked = true;
   SystemFonts.installed().then(
     names => installedFonts.set(names),
-    () => (asked = false),
+    () => {
+      asked = false;
+    },
   );
 }

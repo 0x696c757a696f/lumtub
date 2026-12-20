@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Kirim sorana wungkul, tanpa gambar",
   "Play on {0} speakers": "Puter dina {0} spiker",
   "All speakers": "Sadaya spiker",
-  "{0} could not play: {1}": "{0} teu tiasa muter: {1}"
+  "{0} could not play: {1}": "{0} teu tiasa muter: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Dimimitian {0} deui",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} vidéo",
+  "{0} reply": "{0} walon",
+  "Heard in {0} video": "Kadéngé dina {0} vidéo"
 }

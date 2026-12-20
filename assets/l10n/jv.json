@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Kirim swarane wae, tanpa gambar",
   "Play on {0} speakers": "Puter ing {0} speaker",
   "All speakers": "Kabeh speaker",
-  "{0} could not play: {1}": "{0} ora bisa muter: {1}"
+  "{0} could not play: {1}": "{0} ora bisa muter: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Diwiwiti {0} manèh",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} video",
+  "{0} reply": "{0} wangsulan",
+  "Heard in {0} video": "Dirungokake ing {0} video"
 }

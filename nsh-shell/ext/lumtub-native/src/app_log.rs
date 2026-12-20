@@ -19,6 +19,8 @@ use nsh_core::prelude::*;
 use crate::ytdlp::app_root;
 
 const MAX_BYTES: u64 = 1024 * 1024;
+/// The most bytes of the logs an export keeps, the newest.
+const MAX_EXPORT: usize = 4 << 20;
 const NAMES: [&str; 2] = ["lumtub.old.log", "lumtub.log"];
 
 /// The least important level written: 0 off, 1 errors, 2 warnings, 3 info
@@ -166,6 +168,35 @@ macro_rules! app_debug {
     };
 }
 
+/// Writes [text] to a new file called [name] in [folder], or `name-2`,
+/// `name-3`, … when one is there already, and never over a file; the path.
+/// A file that could not be written whole is removed.
+fn write_new(folder: &std::path::Path, name: &str, text: &str) -> Result<PathBuf, String> {
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((name, ""));
+    for n in 1..100 {
+        let path = if n == 1 {
+            folder.join(name)
+        } else {
+            folder.join(format!("{stem}-{n}.{extension}"))
+        };
+        let file = OpenOptions::new().write(true).create_new(true).open(&path);
+        let mut file = match file {
+            Ok(file) => file,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.to_string()),
+        };
+        if let Err(e) = file
+            .write_all(text.as_bytes())
+            .and_then(|()| file.sync_all())
+        {
+            let _ = std::fs::remove_file(&path);
+            return Err(e.to_string());
+        }
+        return Ok(path);
+    }
+    Err("Too many exports of this minute.".to_owned())
+}
+
 /// The app log file in the data folder, shared by Rust and TSX.
 #[module]
 pub struct Logs;
@@ -216,7 +247,11 @@ impl Logs {
     /// folder (`Export log`), off the UI thread; the file's path, or
     /// rejects with why it could not be written.
     pub async fn export() -> Result<String, String> {
-        let text = Self::read().await;
+        let mut text = Self::read().await;
+        if text.len() > MAX_EXPORT {
+            let from = text.ceil_char_boundary(text.len() - MAX_EXPORT);
+            text.drain(..from);
+        }
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
@@ -224,8 +259,7 @@ impl Logs {
             .spawn_blocking(move || {
                 let folder = std::path::PathBuf::from(crate::downloads::directory());
                 std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-                let path = folder.join(export_name(now));
-                std::fs::write(&path, text).map_err(|e| e.to_string())?;
+                let path = write_new(&folder, &export_name(now), &text)?;
                 Ok(path.to_string_lossy().into_owned())
             })
             .await
@@ -262,6 +296,19 @@ mod tests {
             export_name(1_797_469_200 + 61),
             "lumtub-log-20261217-0101.txt"
         );
+    }
+
+    #[test]
+    fn an_export_never_replaces_a_file() {
+        let dir = std::env::temp_dir().join(format!("lumtub-export-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let first = write_new(&dir, "log.txt", "one").unwrap();
+        let second = write_new(&dir, "log.txt", "two").unwrap();
+        assert_eq!(first, dir.join("log.txt"));
+        assert_eq!(second, dir.join("log-2.txt"));
+        assert_eq!(std::fs::read_to_string(first).unwrap(), "one");
+        assert_eq!(std::fs::read_to_string(second).unwrap(), "two");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

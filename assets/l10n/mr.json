@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "चित्राशिवाय फक्त आवाज पाठवा",
   "Play on {0} speakers": "{0} स्पीकरवर वाजवा",
   "All speakers": "सर्व स्पीकर",
-  "{0} could not play: {1}": "{0} वाजवू शकले नाही: {1}"
+  "{0} could not play: {1}": "{0} वाजवू शकले नाही: {1}",
+  "Skin": "स्किन",
+  "Starts in {0}": "{0} मध्ये सुरू होईल",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} व्हिडिओ",
+  "{0} reply": "{0} प्रत्युत्तरे",
+  "Heard in {0} video": "{0} व्हिडिओंमध्ये ऐकले"
 }

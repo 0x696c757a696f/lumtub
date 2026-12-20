@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Senda aðeins hljóðið, án myndar",
   "Play on {0} speakers": "Spila í {0} hátölurum",
   "All speakers": "Allir hátalarar",
-  "{0} could not play: {1}": "{0} gat ekki spilað: {1}"
+  "{0} could not play: {1}": "{0} gat ekki spilað: {1}",
+  "Skin": "Þema",
+  "Starts in {0}": "Hefst eftir {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} myndbönd",
+  "{0} reply": "{0} svör",
+  "Heard in {0} video": "Heyrt í {0} myndböndum"
 }

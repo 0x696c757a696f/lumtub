@@ -1,4 +1,5 @@
-import {cleanup, Image, signal, Text, View} from 'nsh';
+import {effect, Image, lifecycle, signal, Text, View} from 'nsh';
+import {lowResource} from '../app/looks';
 import {tr} from '../app/l10n';
 import {startOf, startsIn} from '../app/schedule';
 import {Button, display, Icon, space, Spinner, tint, type} from '../ui';
@@ -14,8 +15,13 @@ export function UpcomingCard(props: {
   onRetry: () => void;
 }) {
   const now = signal(Date.now() / 1000);
-  const tick = setInterval(() => now.set(Date.now() / 1000), 1000);
-  cleanup(() => clearInterval(tick));
+  // No ticking while the window is not visible; it catches up on return.
+  effect(() => {
+    if (lifecycle() === 'background') return;
+    now.set(Date.now() / 1000);
+    const tick = setInterval(() => now.set(Date.now() / 1000), 1000);
+    return () => clearInterval(tick);
+  });
   const left = () => (props.start == null ? undefined : props.start - now());
   /** A minute past its time and still not begun. */
   const late = () => (left() ?? 0) < -60;
@@ -33,7 +39,7 @@ export function UpcomingCard(props: {
       <Image
         src={props.thumbnail}
         accessible={false}
-        class="blur-xl"
+        class={lowResource() ? '' : 'blur-xl'}
         style={{
           position: 'absolute',
           width: '100%',
@@ -84,15 +90,17 @@ export function UpcomingCard(props: {
         >
           {late() ? tr('Starting soon') : startsIn(left())}
         </Text>
-        <If when={props.start != null}>
-          <Text style={{color: tint('on-video', 0.87), fontSize: type.body}}>
-            {late()
-              ? tr(
-                  'Scheduled for {0}, waiting for the stream to begin',
-                  startOf(props.start!),
-                )
-              : tr('Starts {0}', startOf(props.start!))}
-          </Text>
+        <If when={props.start}>
+          {start => (
+            <Text style={{color: tint('on-video', 0.87), fontSize: type.body}}>
+              {late()
+                ? tr(
+                    'Scheduled for {0}, waiting for the stream to begin',
+                    startOf(start()),
+                  )
+                : tr('Starts {0}', startOf(start()))}
+            </Text>
+          )}
         </If>
         <View
           style={{

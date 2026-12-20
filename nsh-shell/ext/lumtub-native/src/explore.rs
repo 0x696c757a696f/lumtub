@@ -52,7 +52,11 @@ pub(crate) struct Plan {
 impl Plan {
     pub(crate) fn new(mode: Mode, options: &ExploreOptions) -> Plan {
         let spoken = filter::language_at(options.spoken.max(0.0) as u32).unwrap_or(Language::Any);
-        let region = options.region.chars().take(2).collect::<String>();
+        // A country code is two capital ASCII letters.
+        let region = Some(options.region.as_str())
+            .filter(|r| r.len() == 2 && r.bytes().all(|b| b.is_ascii_uppercase()))
+            .unwrap_or_default()
+            .to_owned();
         let ask = options.ask.as_ref();
         Plan {
             mode,
@@ -98,7 +102,7 @@ impl Plan {
 
     /// The language YouTube is asked in: the one picked, else English.
     pub(crate) fn hl(&self) -> String {
-        hl(self.spoken)
+        hl(self.spoken).to_owned()
     }
 
     /// How many videos a load looks for before it shows a page.
@@ -163,22 +167,85 @@ impl Plan {
                 + 0.1 * ((views + 1.0).log10() / 7.0).min(1.0)
                 - home::shorts_penalty(&self.shorts, v).unwrap_or(0.0)
         };
-        videos.sort_by(|a, b| score(b).total_cmp(&score(a)));
+        videos.sort_by_cached_key(|v| order_key(score(v)));
     }
+}
+
+/// A key that sorts the higher [score] first, as `f64::total_cmp` does.
+fn order_key(score: f64) -> std::cmp::Reverse<i64> {
+    let bits = score.to_bits() as i64;
+    std::cmp::Reverse(bits ^ (((bits >> 63) as u64) >> 1) as i64)
 }
 
 /// The language YouTube is asked in for a search in [language], as it
 /// spells its interface languages (`ExploreLanguage.youtubeHl`).
-fn hl(language: Language) -> String {
+fn hl(language: Language) -> &'static str {
     use Language::*;
     match language {
-        Any | Eo | La => "en".to_owned(),
-        Tl => "fil".to_owned(),
-        He => "iw".to_owned(),
-        Jv | Su => "id".to_owned(),
-        Ti => "am".to_owned(),
-        Tk => "ru".to_owned(),
-        other => format!("{other:?}").to_lowercase(),
+        Any | En | Eo | La => "en",
+        Zh => "zh",
+        Ja => "ja",
+        Ko => "ko",
+        Es => "es",
+        Fr => "fr",
+        De => "de",
+        Pt => "pt",
+        Ru | Tk => "ru",
+        Ar => "ar",
+        Hi => "hi",
+        Th => "th",
+        Vi => "vi",
+        It => "it",
+        Nl => "nl",
+        Tr => "tr",
+        Id | Jv | Su => "id",
+        Ms => "ms",
+        Tl => "fil",
+        Pl => "pl",
+        Uk => "uk",
+        Cs => "cs",
+        Ro => "ro",
+        Hu => "hu",
+        El => "el",
+        Sv => "sv",
+        No => "no",
+        Da => "da",
+        Fi => "fi",
+        He => "iw",
+        Fa => "fa",
+        Ur => "ur",
+        Bn => "bn",
+        Ta => "ta",
+        Te => "te",
+        Af => "af",
+        Am | Ti => "am",
+        Az => "az",
+        Be => "be",
+        Bg => "bg",
+        Et => "et",
+        Eu => "eu",
+        Gl => "gl",
+        Gu => "gu",
+        Hy => "hy",
+        Is => "is",
+        Ka => "ka",
+        Km => "km",
+        Kn => "kn",
+        Lo => "lo",
+        Lt => "lt",
+        Lv => "lv",
+        Mk => "mk",
+        Ml => "ml",
+        Mn => "mn",
+        Mr => "mr",
+        My => "my",
+        Ne => "ne",
+        Pa => "pa",
+        Si => "si",
+        Sk => "sk",
+        Sq => "sq",
+        Sw => "sw",
+        Uz => "uz",
     }
 }
 
@@ -310,5 +377,31 @@ mod tests {
             Some("TW")
         );
         assert_eq!(hl(Language::Tl), "fil");
+        options.region = "tw".into();
+        assert_eq!(
+            Plan::new(Mode::Popular, &options).region(),
+            Some("JP".into())
+        );
+    }
+
+    #[test]
+    fn every_language_has_a_youtube_code() {
+        let mut index = 0;
+        while let Some(language) = filter::language_at(index) {
+            let code = hl(language);
+            assert!((2..=3).contains(&code.len()), "{language:?}");
+            assert!(code.bytes().all(|b| b.is_ascii_lowercase()), "{language:?}");
+            index += 1;
+        }
+        assert_eq!(hl(Language::Zh), "zh");
+        assert_eq!(hl(Language::He), "iw");
+        assert_eq!(hl(Language::Any), "en");
+    }
+
+    #[test]
+    fn a_higher_score_sorts_first() {
+        let mut scores = [0.2, -0.5, 0.9, 0.0, 0.2];
+        scores.sort_by_key(|s| order_key(*s));
+        assert_eq!(scores, [0.9, 0.2, 0.2, 0.0, -0.5]);
     }
 }

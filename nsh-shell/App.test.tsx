@@ -983,7 +983,7 @@ test('wander collections are turned off, imported, previewed, added and removed'
   ]);
   await app.press('role:button[Import a file]');
   await app.waitFor('text:By Me (as they call themselves)');
-  expect(app.shows('text:1 videos')).toBe(true);
+  expect(app.shows('text:1 video')).toBe(true);
   await app.press('role:button[Cancel]');
   expect(app.shows('text:None yet.')).toBe(true);
   await app.press('role:button[Import a file]');
@@ -2248,7 +2248,7 @@ test('a video is lined up from its menu, a playlist plays through, and the queue
   await app.press('text:Add to play queue');
   await app.waitFor('text:The play queue already has this video');
   await app.press('role:tab[Playlist]');
-  await app.press('role:button[Favorites, 1 videos]');
+  await app.press('role:button[Favorites, 1 video]');
   await app.press('role:button[Play all]');
   await app.waitFor('text:Playlist · 1/1');
   await app.waitFor('text:Play queue');
@@ -2275,7 +2275,7 @@ test('a playlist is renamed in a dialog, and Watch later is cleared once confirm
   await app.waitFor('text:Fresh');
   app.onDialog(() => 'Cancel');
   await app.press('role:tab[Playlist]');
-  await app.press('role:button[Watch later, 1 videos]');
+  await app.press('role:button[Watch later, 1 video]');
   await app.press('role:button[Clear all]');
   expect(app.shows('text:Odd one')).toBe(true);
   app.onDialog(() => 'Clear all');

@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "映像なしで音声のみを送信します",
   "Play on {0} speakers": "{0} 台のスピーカーで再生",
   "All speakers": "すべてのスピーカー",
-  "{0} could not play: {1}": "{0} で再生できませんでした: {1}"
+  "{0} could not play: {1}": "{0} で再生できませんでした: {1}",
+  "Skin": "スキン",
+  "Starts in {0}": "{0}後に開始",
+  "Move up": "上へ移動",
+  "Move down": "下へ移動",
+  "Undo": "元に戻す",
+  "Removed from the play queue": "再生キューから削除しました",
+  "Cleared the play queue": "再生キューを空にしました",
+  "{0} video": "{0} 本の動画",
+  "{0} reply": "返信 {0} 件",
+  "Heard in {0} video": "{0} 本の動画で聞いた"
 }

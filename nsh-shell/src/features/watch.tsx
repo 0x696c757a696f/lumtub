@@ -162,6 +162,7 @@ import {
   moving,
   Notice,
   Pressable,
+  pressTarget,
   space,
   Spinner,
   tint,
@@ -2799,6 +2800,7 @@ function LiveButton(props: {behind: boolean; onPress: () => void}) {
         gap: 6,
         paddingHorizontal: 8,
         paddingVertical: 6,
+        minHeight: pressTarget,
       }}
     >
       <View
@@ -2806,7 +2808,7 @@ function LiveButton(props: {behind: boolean; onPress: () => void}) {
           width: 8,
           height: 8,
           borderRadius: 4,
-          backgroundColor: props.behind ? 'rgba(255,255,255,0.54)' : '#FF2D2D',
+          backgroundColor: props.behind ? tint('on-video', 0.54) : tint('live'),
         }}
       />
       <Text

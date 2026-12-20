@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "చిత్రం లేకుండా ధ్వనిని మాత్రమే పంపండి",
   "Play on {0} speakers": "{0} స్పీకర్‌లలో ప్లే చేయండి",
   "All speakers": "అన్ని స్పీకర్‌లు",
-  "{0} could not play: {1}": "{0} ప్లే చేయలేకపోయింది: {1}"
+  "{0} could not play: {1}": "{0} ప్లే చేయలేకపోయింది: {1}",
+  "Skin": "థీమ్",
+  "Starts in {0}": "{0}లో ప్రారంభమవుతుంది",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} వీడియోలు",
+  "{0} reply": "{0} ప్రత్యుత్తరాలు",
+  "Heard in {0} video": "{0} వీడియోలలో విన్నారు"
 }

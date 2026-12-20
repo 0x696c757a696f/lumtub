@@ -33,6 +33,8 @@ fuzz_target!(|data: &[u8]| {
     }
     if let Some(board) = resolved::storyboard(&value) {
         assert!(board.width > 0 && board.interval > 0 && !board.sheets.is_empty());
+        assert!(board.sheets.len() <= 100 && board.rows * board.columns <= 100);
+        assert!(board.sheets.iter().all(|(url, _)| url.starts_with("https://")));
     }
     if let Some(heat) = resolved::heatmap(&value) {
         assert!(heat.iter().all(|v| (0.0..=1.0).contains(v)));

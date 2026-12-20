@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Адпраўляць толькі гук, без відарыса",
   "Play on {0} speakers": "Прайграць на {0} дынаміках",
   "All speakers": "Усе дынамікі",
-  "{0} could not play: {1}": "Не ўдалося прайграць на {0}: {1}"
+  "{0} could not play: {1}": "Не ўдалося прайграць на {0}: {1}",
+  "Skin": "Скін",
+  "Starts in {0}": "Пачнецца праз {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "Відэа: {0}",
+  "{0} reply": "Адказаў: {0}",
+  "Heard in {0} video": "Чулі ў {0} відэа"
 }

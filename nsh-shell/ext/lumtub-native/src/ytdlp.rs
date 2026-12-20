@@ -42,6 +42,8 @@ const STALLED_LINES: usize = 8;
 const MAX_ANSWER: u64 = 32 * 1024 * 1024;
 /// How deep a version folder is searched for the program.
 const MAX_DEPTH: usize = 4;
+/// The most of yt-dlp's error output kept; the rest is read and dropped.
+const MAX_ERRORS: u64 = 64 * 1024;
 /// A version folder an install gave up on (lib/tool_manager.dart).
 pub(crate) const FAILED_MARKER: &str = "failed";
 
@@ -55,9 +57,15 @@ fn portable_in(program_folder: &Path) -> Option<PathBuf> {
     }
     let data = program_folder.join("userdata");
     std::fs::create_dir_all(&data).ok()?;
-    let probe = data.join(".write-test");
-    let writable = std::fs::write(&probe, b"").is_ok();
-    let _ = std::fs::remove_file(probe);
+    let probe = data.join(format!(".write-test-{}", std::process::id()));
+    let writable = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .is_ok();
+    if writable {
+        let _ = std::fs::remove_file(probe);
+    }
     writable.then_some(data)
 }
 
@@ -525,8 +533,10 @@ pub(crate) async fn output(
     let run = async {
         let mut answer = Vec::new();
         let mut out = (&mut stdout).take(MAX_ANSWER);
-        let mut err = (&mut stderr).take(64 * 1024);
-        let (read, _) = tokio::join!(out.read_to_end(&mut answer), err.read_to_end(&mut errors));
+        let (read, _) = tokio::join!(
+            out.read_to_end(&mut answer),
+            keep_head(&mut stderr, MAX_ERRORS, &mut errors)
+        );
         read.map_err(|_| missing())?;
         let status = child.wait().await.map_err(|_| missing())?;
         Ok::<_, String>((status, answer))
@@ -543,6 +553,19 @@ pub(crate) async fn output(
             Err(stalled_in(timeout))
         }
     }
+}
+
+/// Reads [reader] to its end, keeping the first [limit] bytes in [kept]
+/// and dropping the rest, so the process never blocks on a full pipe.
+async fn keep_head(
+    reader: &mut (impl AsyncReadExt + Unpin),
+    limit: u64,
+    kept: &mut Vec<u8>,
+) -> std::io::Result<()> {
+    let mut head = reader.take(limit);
+    head.read_to_end(kept).await?;
+    tokio::io::copy(head.get_mut(), &mut tokio::io::sink()).await?;
+    Ok(())
 }
 
 /// The sentence for a run stopped at [TIMEOUT]; its words are ones the
@@ -565,8 +588,10 @@ fn last_lines(errors: &[u8]) -> String {
     let lines: Vec<&str> = text
         .lines()
         .filter(|line| {
+            // Addresses and paths (`--verbose` prints both) may name an
+            // account, a folder or a proxy's password.
             let line = line.to_ascii_lowercase();
-            !line.contains("command-line config") && !line.contains("proxy")
+            !line.contains("proxy") && !line.contains(['/', '\\'])
         })
         .collect();
     let last = lines[lines.len().saturating_sub(STALLED_LINES)..].join("\n");
@@ -612,6 +637,27 @@ pub(crate) fn reason(errors: &[u8]) -> String {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn a_run_that_writes_much_error_output_still_ends() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "head -c 300000 /dev/zero >&2; echo '{}'"]);
+        let (status, answer, errors) = lumtub_core::http::runtime()
+            .block_on(output(command, Duration::from_secs(20)))
+            .unwrap();
+        assert!(status.success());
+        assert_eq!(answer, b"{}\n");
+        assert_eq!(errors.len(), MAX_ERRORS as usize);
+    }
+
+    #[test]
+    fn the_last_lines_leave_out_addresses_paths_and_proxies() {
+        let errors = b"[debug] Command-line config: ['--proxy']\n[debug] cache /home/me/.cache\n\
+            [debug] GET https://x.example/a\n[debug] C:\\Users\\me\n[youtube] abc: Downloading\n";
+        assert_eq!(last_lines(errors), "[youtube] abc: Downloading");
+        assert_eq!(last_lines(b"https://x.example\n"), "(none)");
+    }
+
     #[test]
     fn portable_mode_needs_portable_txt_and_a_writable_folder() {
         let folder = std::env::temp_dir().join(format!("lumtub-portable-{}", std::process::id()));
@@ -620,7 +666,10 @@ mod tests {
         std::fs::write(folder.join("portable.txt"), b"").unwrap();
         assert_eq!(portable_in(&folder), Some(folder.join("userdata")));
         assert!(folder.join("userdata").is_dir());
-        assert!(!folder.join("userdata").join(".write-test").exists());
+        let left: Vec<_> = std::fs::read_dir(folder.join("userdata"))
+            .unwrap()
+            .collect();
+        assert!(left.is_empty());
         let _ = std::fs::remove_dir_all(folder);
     }
 

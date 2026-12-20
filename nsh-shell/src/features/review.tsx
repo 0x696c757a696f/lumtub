@@ -113,7 +113,7 @@ function Line(props: {card: BookCard; gap?: boolean}) {
   return (
     <Text
       class="text-foreground"
-      style={{fontSize: type.title, lineHeight: 26}}
+      style={{fontSize: type.title, lineHeight: type.title * 1.6}}
     >
       <If when={at() >= 0} else={card().sentence}>
         {card().sentence.slice(0, at())}

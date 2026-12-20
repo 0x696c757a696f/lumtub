@@ -8,6 +8,10 @@
 //! compiled to QuickJS bytecode once, kept beside it on disk, and loaded on
 //! a thread that stays a little while for the next video.
 
+// The two engines would bind each other's C symbols (see Cargo.toml).
+#[cfg(all(feature = "quickjs", feature = "quickjs-jit"))]
+compile_error!("the features `quickjs` and `quickjs-jit` cannot both be on");
+
 use std::ffi::c_char;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};

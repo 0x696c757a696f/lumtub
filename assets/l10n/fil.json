@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Tunog lang ang ipadala, walang larawan",
   "Play on {0} speakers": "I-play sa {0} speaker",
   "All speakers": "Lahat ng speaker",
-  "{0} could not play: {1}": "Hindi nakapag-play ang {0}: {1}"
+  "{0} could not play: {1}": "Hindi nakapag-play ang {0}: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Magsisimula sa loob ng {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} video",
+  "{0} reply": "{0} sagot",
+  "Heard in {0} video": "Narinig sa {0} na video"
 }

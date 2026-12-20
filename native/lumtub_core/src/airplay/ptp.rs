@@ -488,8 +488,22 @@ fn respond(
 ) {
     let mut packet = [0u8; 256];
     while !stop.load(Ordering::Relaxed) {
-        let Ok((n, from)) = event.recv_from(&mut packet) else {
-            continue;
+        let (n, from) = match event.recv_from(&mut packet) {
+            Ok(received) => received,
+            // The 100 ms read timeout, to look at [stop]; an error that
+            // comes at once, as a closed socket's, must not spin.
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) =>
+            {
+                continue;
+            }
+            Err(_) => {
+                std::thread::sleep(Duration::from_millis(100));
+                continue;
+            }
         };
         let came = time_at(Instant::now());
         if !peers

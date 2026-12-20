@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Envia només el so, sense la imatge",
   "Play on {0} speakers": "Reprodueix en {0} altaveus",
   "All speakers": "Tots els altaveus",
-  "{0} could not play: {1}": "{0} no ha pogut reproduir: {1}"
+  "{0} could not play: {1}": "{0} no ha pogut reproduir: {1}",
+  "Skin": "Pell",
+  "Starts in {0}": "Comença d'aquí a {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} vídeos",
+  "{0} reply": "{0} respostes",
+  "Heard in {0} video": "Escoltada en {0} vídeos"
 }

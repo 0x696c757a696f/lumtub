@@ -831,8 +831,9 @@ impl WordCards {
             if !std::fs::metadata(&file).is_ok_and(|m| m.len() > 0) {
                 match cloud_voice(&voice, &text, &language).await {
                     Ok(sound) => {
-                        let _ = std::fs::create_dir_all(&folder);
-                        let _ = std::fs::write(&file, sound);
+                        // Written whole, so a stop half way never leaves a
+                        // file the check above would take for a sound.
+                        let _ = lumtub_core::learning_backup::write_atomic(&file, &sound, None);
                     }
                     Err(problem) => return problem,
                 }

@@ -486,7 +486,7 @@ async fn install_unpacked(components: &Path) -> Result<(), String> {
             &|_, _| {},
         )
         .await?;
-        crate::zip::extract(&archive, &partial)?;
+        crate::zip::extract(&archive, &partial, crate::zip::Budget::LARGE)?;
         let _ = std::fs::remove_file(&archive);
         if !cfg!(windows) {
             let _ = std::fs::rename(partial.join(ytdlp_in_archive()), partial.join("yt-dlp"));
@@ -549,7 +549,7 @@ async fn install_deno(components: &Path) -> Result<(), String> {
     let partial = PathBuf::from(format!("{}.partial", dest.display()));
     let _ = std::fs::remove_dir_all(&partial);
     let unpacked = (|| {
-        crate::zip::extract(&archive, &partial)?;
+        crate::zip::extract(&archive, &partial, crate::zip::Budget::LARGE)?;
         let program = partial.join(exe("deno"));
         if !program.exists() {
             return Err(format!("Deno release did not contain {}", exe("deno")));

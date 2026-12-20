@@ -96,7 +96,10 @@ The yt-dlp zip app in the Android APK is a nightly build of yt-dlp (the
 Unlicense, public domain), checked against its signed SHA2-256SUMS.
 QuickJS for YouTube's JavaScript challenges runs inside Lumtub's core (the
 rquickjs crate with QuickJS, MIT License); no separate QuickJS program is
-included. Polyfills for what QuickJS lacks, when there are any, come from
+included. In the NSH shell it is NSH's own build, quickjs-jit (Longbridge's
+distribution of rquickjs with QuickJS-NG, https://github.com/longbridge/quickjs-jit,
+MIT License, Copyright (c) 2020 Mees Delzenne, Copyright (c) 2025 Rquickjs
+Contributors), used as an interpreter: the core links no JIT runtime crate. Polyfills for what QuickJS lacks, when there are any, come from
 core-js (https://github.com/zloirock/core-js, MIT License, Copyright (c)
 2013-2025 Denis Pushkarev and core-js contributors), in
 native/lumtub_core/src/js_polyfills.js.
@@ -145,3 +148,11 @@ Material 3 Expressive module for NSH, with its dependencies material-colors
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
+
+The NSH shell is built on NSH (https://github.com/longbridge/nsh, the nsh-*
+crates, including nsh-extra, unmodified), Copyright 2026 Longbridge
+(https://longbridge.com), under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Its system font list
+(nsh-shell/ext/lumtub-native/src/system_fonts.rs) reads the installed fonts
+with fontdb 0.24 (https://github.com/RazrFalcon/fontdb, unmodified), MIT
+License, Copyright (c) 2020 Yevhenii Reizner.

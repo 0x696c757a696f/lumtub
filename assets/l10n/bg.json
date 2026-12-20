@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Изпращане само на звука, без картина",
   "Play on {0} speakers": "Пускане на {0} високоговорителя",
   "All speakers": "Всички високоговорители",
-  "{0} could not play: {1}": "{0} не можа да възпроизвежда: {1}"
+  "{0} could not play: {1}": "{0} не можа да възпроизвежда: {1}",
+  "Skin": "Скин",
+  "Starts in {0}": "Започва след {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} видеа",
+  "{0} reply": "{0} отговора",
+  "Heard in {0} video": "Чута в {0} видеоклипа"
 }

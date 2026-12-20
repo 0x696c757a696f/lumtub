@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Yalnızca sesi gönder, görüntüsüz",
   "Play on {0} speakers": "{0} hoparlörde çal",
   "All speakers": "Tüm hoparlörler",
-  "{0} could not play: {1}": "{0} çalamadı: {1}"
+  "{0} could not play: {1}": "{0} çalamadı: {1}",
+  "Skin": "Tema",
+  "Starts in {0}": "{0} sonra başlıyor",
+  "Move up": "Yukarı taşı",
+  "Move down": "Aşağı taşı",
+  "Undo": "Geri al",
+  "Removed from the play queue": "Oynatma kuyruğundan kaldırıldı",
+  "Cleared the play queue": "Oynatma kuyruğu temizlendi",
+  "{0} video": "{0} video",
+  "{0} reply": "{0} yanıt",
+  "Heard in {0} video": "{0} videoda duyuldu"
 }

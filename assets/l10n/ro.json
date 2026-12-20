@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Trimite doar sunetul, fără imagine",
   "Play on {0} speakers": "Redă pe {0} difuzoare",
   "All speakers": "Toate difuzoarele",
-  "{0} could not play: {1}": "{0} nu a putut reda: {1}"
+  "{0} could not play: {1}": "{0} nu a putut reda: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Începe peste {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} videoclipuri",
+  "{0} reply": "{0} răspunsuri",
+  "Heard in {0} video": "Auzit în {0} videoclipuri"
 }

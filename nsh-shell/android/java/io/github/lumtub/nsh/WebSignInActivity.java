@@ -23,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Google's sign-in to YouTube in a page of Lumtub's own, for the cookies members-only videos need: on Android no other
- * app's cookies can be read (android/.../WebSignInActivity.kt). Only the sign-in is shown here; nothing is played in it.
+ * app's cookies can be read, as in the Flutter app's WebSignInActivity.kt. Only the sign-in is shown here; nothing is played in it.
  * Once YouTube shows signed in, the youtube.com cookies go to a file only this app can read (ext/lumtub-native's
  * account sign-in takes them and wipes it), and every cookie and bit of storage the page left is deleted. Started for a
  * result by ext/lumtub-native/src/android_phone.rs: {@link #PATH} of the result's intent is that file.
@@ -60,8 +60,9 @@ public final class WebSignInActivity extends Activity {
         view.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
-                // Every page of the sign-in is https; nothing else opens here.
-                return !"https".equals(request.getUrl().getScheme());
+                // The sign-in is Google's, YouTube's and their static files' https pages; nothing else opens here.
+                Uri uri = request.getUrl();
+                return !("https".equals(uri.getScheme()) && signInHost(uri.getHost()));
             }
 
             @Override
@@ -93,6 +94,15 @@ public final class WebSignInActivity extends Activity {
         forget(() -> {
             if (!isDestroyed() && web == view) view.loadUrl(SIGN_IN);
         });
+    }
+
+    /** Whether {@code host} is google.com, youtube.com or gstatic.com, or a subdomain of one. */
+    private static boolean signInHost(String host) {
+        if (host == null) return false;
+        for (String name : new String[] {"google.com", "youtube.com", "gstatic.com"}) {
+            if (host.equals(name) || host.endsWith("." + name)) return true;
+        }
+        return false;
     }
 
     /** Takes the cookies once YouTube shows the account signed in. */

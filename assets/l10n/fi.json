@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Lähetä vain ääni ilman kuvaa",
   "Play on {0} speakers": "Toista {0} kaiuttimella",
   "All speakers": "Kaikki kaiuttimet",
-  "{0} could not play: {1}": "{0} ei voinut toistaa: {1}"
+  "{0} could not play: {1}": "{0} ei voinut toistaa: {1}",
+  "Skin": "Teema",
+  "Starts in {0}": "Alkaa {0} kuluttua",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} videota",
+  "{0} reply": "{0} vastausta",
+  "Heard in {0} video": "Kuultu {0} videossa"
 }

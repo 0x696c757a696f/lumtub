@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Тек дыбысты жіберу, суретсіз",
   "Play on {0} speakers": "{0} динамикте ойнату",
   "All speakers": "Барлық динамиктер",
-  "{0} could not play: {1}": "{0} ойната алмады: {1}"
+  "{0} could not play: {1}": "{0} ойната алмады: {1}",
+  "Skin": "Мәнер",
+  "Starts in {0}": "{0} кейін басталады",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "Бейнелер: {0}",
+  "{0} reply": "Жауаптар: {0}",
+  "Heard in {0} video": "{0} бейнеде естілді"
 }

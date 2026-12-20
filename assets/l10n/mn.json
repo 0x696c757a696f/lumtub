@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Зураггүйгээр зөвхөн дууг илгээх",
   "Play on {0} speakers": "{0} чанга яригч дээр тоглуулах",
   "All speakers": "Бүх чанга яригч",
-  "{0} could not play: {1}": "{0} тоглуулж чадсангүй: {1}"
+  "{0} could not play: {1}": "{0} тоглуулж чадсангүй: {1}",
+  "Skin": "Загвар",
+  "Starts in {0}": "{0}-ын дараа эхэлнэ",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} видео",
+  "{0} reply": "{0} хариу",
+  "Heard in {0} video": "{0} бичлэгт сонсогдсон"
 }

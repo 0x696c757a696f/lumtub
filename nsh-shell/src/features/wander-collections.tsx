@@ -16,7 +16,7 @@ import {
   type WanderPreview,
   Wander,
 } from 'lumtub-native';
-import {language, tr, trMessage} from '../app/l10n';
+import {language, tr, trMessage, trn} from '../app/l10n';
 import {FAVORITES, playlists} from '../app/playlists';
 import {say} from '../app/say';
 import {
@@ -543,7 +543,7 @@ function Preview(props: {
                   class="text-popover-foreground"
                   style={{fontWeight: '600'}}
                 >
-                  {tr('{0} videos', preview().videos)}
+                  {trn(preview().videos, '{0} video', '{0} videos')}
                 </Text>
                 <If when={preview().host}>
                   <Text class="text-popover-foreground">

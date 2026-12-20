@@ -205,20 +205,47 @@ fn micros(seconds: f64) -> Option<i64> {
     (us.is_finite() && us.abs() < 9.2e18).then_some(us as i64)
 }
 
+/// The most sheets and the most frames on one sheet taken from a storyboard.
+const MAX_SHEETS: usize = 100;
+const MAX_FRAMES_PER_SHEET: f64 = 100.0;
+
+/// Whether [url] is an https address on one of YouTube's image hosts: the
+/// seek bar only draws pictures from there.
+fn image_address(url: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(url) else {
+        return false;
+    };
+    url.scheme() == "https"
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.host_str().is_some_and(|host| {
+            [".ytimg.com", ".ggpht.com", ".googleusercontent.com"]
+                .iter()
+                .any(|suffix| host.ends_with(suffix))
+        })
+}
+
+/// A storyboard format as yt-dlp prints it; none when a sheet is not on an
+/// image host of YouTube or the board is bigger than the seek bar needs.
 fn storyboard_of(format: &Value) -> Option<Storyboard> {
     let width = positive(format.get("width"))?;
     let height = positive(format.get("height"))?;
     let rows = positive(format.get("rows"))?;
     let columns = positive(format.get("columns"))?;
-    let sheets: Vec<(String, i64)> = format
-        .get("fragments")?
-        .as_array()?
+    let fragments = format.get("fragments")?.as_array()?;
+    if fragments.len() > MAX_SHEETS || rows * columns > MAX_FRAMES_PER_SHEET {
+        return None;
+    }
+    let sheets: Vec<(String, i64)> = fragments
         .iter()
         .filter_map(|f| {
             let url = f.get("url")?.as_str()?;
             Some((url.to_owned(), micros(positive(f.get("duration"))?)?))
         })
         .collect();
+    if sheets.iter().any(|(url, _)| !image_address(url)) {
+        return None;
+    }
     let first = sheets.first()?.1;
     // yt-dlp's fps is frames a second; without it every sheet but the last
     // holds rows × columns frames.
@@ -869,5 +896,34 @@ mod tests {
             ]),
             "edl://!new_stream;!no_clip;!no_chapters;%12%https://a/é;!new_stream;!no_clip;!no_chapters;%9%https://b"
         );
+    }
+
+    #[test]
+    fn a_storyboard_only_comes_from_youtubes_image_hosts() {
+        let board = |url: &str, rows: u32, sheets: usize| {
+            json!({"formats": [{
+                "format_id": "sb1", "format_note": "storyboard", "width": 160, "height": 90,
+                "rows": rows, "columns": 5, "fps": 0.1,
+                "fragments": (0..sheets).map(|_| json!({"url": url, "duration": 250.0})).collect::<Vec<_>>(),
+            }]})
+        };
+        let ok = "https://i.ytimg.com/sb/x/storyboard3_L1/M0.jpg?sigh=a";
+        assert!(storyboard(&board(ok, 5, 3)).is_some());
+        assert!(storyboard(&board("https://yt3.ggpht.com/a", 5, 1)).is_some());
+        assert!(storyboard(&board("https://lh3.googleusercontent.com/a", 5, 1)).is_some());
+        for url in [
+            "http://i.ytimg.com/a",
+            "https://evil.example/a",
+            "https://ytimg.com.evil.example/a",
+            "https://i.ytimg.com:8443/a",
+            "https://user@i.ytimg.com/a",
+            "file:///etc/passwd",
+            "x",
+        ] {
+            assert!(storyboard(&board(url, 5, 1)).is_none(), "{url}");
+        }
+        assert!(storyboard(&board(ok, 21, 1)).is_none());
+        assert!(storyboard(&board(ok, 5, 101)).is_none());
+        assert!(storyboard(&board(ok, 5, 100)).is_some());
     }
 }

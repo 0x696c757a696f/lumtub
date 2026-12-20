@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Faqat ovozni yuborish, tasvirsiz",
   "Play on {0} speakers": "{0} ta karnayda ijro etish",
   "All speakers": "Barcha karnaylar",
-  "{0} could not play: {1}": "{0} ijro eta olmadi: {1}"
+  "{0} could not play: {1}": "{0} ijro eta olmadi: {1}",
+  "Skin": "Mavzu",
+  "Starts in {0}": "{0}dan so'ng boshlanadi",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} ta video",
+  "{0} reply": "{0} ta javob",
+  "Heard in {0} video": "{0} ta videoda eshitilgan"
 }

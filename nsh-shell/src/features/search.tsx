@@ -4,7 +4,7 @@ import {Button, Choice, Notice, space, type, VideoGrid} from '../ui';
 import {ChannelRow} from './channel';
 import {PagedList} from './feed';
 import {DURATIONS} from '../app/durations';
-import {language, tr} from '../app/l10n';
+import {language, tr, trn} from '../app/l10n';
 import {back} from '../app/nav';
 
 /** The search filters (lib/search_options.dart), each with "any" first. */
@@ -41,7 +41,7 @@ function counted(found: VideoSummary[]): string {
     of('playlist'),
   ];
   return [
-    videos ? tr('{0} videos', videos) : '',
+    videos ? trn(videos, '{0} video', '{0} videos') : '',
     channels ? tr('{0} channels', channels) : '',
     playlists ? tr('{0} playlists', playlists) : '',
   ]

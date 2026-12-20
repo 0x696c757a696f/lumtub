@@ -61,15 +61,17 @@ impl SystemFonts {
     /// has no list to read (phones). The first call reads the folders and
     /// takes a moment.
     pub async fn installed() -> Vec<String> {
-        static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-        if let Some(names) = NAMES.get() {
-            return names.clone();
-        }
-        let names = lumtub_core::http::runtime()
-            .spawn_blocking(read)
+        // Calls that come while the folders are read wait for that read.
+        static NAMES: tokio::sync::OnceCell<Vec<String>> = tokio::sync::OnceCell::const_new();
+        NAMES
+            .get_or_init(|| async {
+                lumtub_core::http::runtime()
+                    .spawn_blocking(read)
+                    .await
+                    .unwrap_or_default()
+            })
             .await
-            .unwrap_or_default();
-        NAMES.get_or_init(|| names).clone()
+            .clone()
     }
 }
 

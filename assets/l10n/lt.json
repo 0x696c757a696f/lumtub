@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Siųsti tik garsą, be vaizdo",
   "Play on {0} speakers": "Leisti {0} garsiakalbiuose",
   "All speakers": "Visi garsiakalbiai",
-  "{0} could not play: {1}": "{0} nepavyko groti: {1}"
+  "{0} could not play: {1}": "{0} nepavyko groti: {1}",
+  "Skin": "Dizainas",
+  "Starts in {0}": "Prasidės po {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "Vaizdo įrašų: {0}",
+  "{0} reply": "Atsakymų: {0}",
+  "Heard in {0} video": "Girdėta {0} vaizdo įrašuose"
 }

@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Envoyer uniquement le son, sans l'image",
   "Play on {0} speakers": "Lire sur {0} enceintes",
   "All speakers": "Toutes les enceintes",
-  "{0} could not play: {1}": "{0} n'a pas pu lire : {1}"
+  "{0} could not play: {1}": "{0} n'a pas pu lire : {1}",
+  "Skin": "Thème",
+  "Starts in {0}": "Commence dans {0}",
+  "Move up": "Monter",
+  "Move down": "Descendre",
+  "Undo": "Annuler",
+  "Removed from the play queue": "Retiré de la file de lecture",
+  "Cleared the play queue": "File de lecture vidée",
+  "{0} video": "{0} vidéo",
+  "{0} reply": "{0} réponse",
+  "Heard in {0} video": "Entendu dans {0} vidéos"
 }

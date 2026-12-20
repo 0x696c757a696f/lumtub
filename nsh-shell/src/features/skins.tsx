@@ -32,7 +32,7 @@ import {
   useSkin,
 } from '../app/appearance';
 import {glassOn, glassState} from '../app/glass';
-import {language, tr} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {useSkinBackground, useSkinGlass} from '../app/looks';
 import {back} from '../app/nav';
 import {say} from '../app/say';
@@ -367,7 +367,7 @@ export function SkinsPage() {
         ),
       );
     } catch (error) {
-      say(tr('Could not make the skin: {0}', String(error)));
+      say(tr('Could not make the skin: {0}', trMessage(error)));
     }
   };
   // A phone has no skins folder to drop a skin into (`_importSkin`).
@@ -385,14 +385,14 @@ export function SkinsPage() {
     const file = picked[0]?.file;
     if (!file) return;
     try {
-      const id = Skins.import(
+      const id = await Skins.import(
         new Uint8Array(await file.arrayBuffer()),
         file.name,
       );
       reloadSkins();
       say(tr('Added {0}', Skins.name(id, language())));
     } catch (error) {
-      say(tr('This is not a skin: {0}', String(error)));
+      say(tr('This is not a skin: {0}', trMessage(error)));
     }
   };
   return (

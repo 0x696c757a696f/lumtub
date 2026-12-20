@@ -101,6 +101,37 @@ fn can_install() -> bool {
     here && !PACKAGE.is_empty() && BUILT.is_some_and(|b| update::unix_seconds(b).is_some())
 }
 
+/// [path] with [suffix] after its last component, as an OS string, so a
+/// name that is not UTF-8 stays whole.
+fn beside(path: impl AsRef<Path>, suffix: &str) -> PathBuf {
+    let mut name = path.as_ref().as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+/// The shell text that waits for the process in `$1` to end, at most 60 s,
+/// and then runs [then].
+fn after_exit(then: &str) -> String {
+    format!(
+        r#"n=0; while kill -0 "$1" 2>/dev/null && [ "$n" -lt 300 ]; do sleep 0.2; n=$((n+1)); done; {then}"#
+    )
+}
+
+/// Makes a file of its own in [folder] and removes it: whether Lumtub may
+/// write there.
+fn writable(folder: &Path) -> bool {
+    let probe = folder.join(format!(".lumtub-write-test-{}", std::process::id()));
+    let made = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .is_ok();
+    if made {
+        let _ = std::fs::remove_file(probe);
+    }
+    made
+}
+
 /// The file name ending of [package]'s update: the Mac's disk image, the
 /// Linux AppImage, the Android APK, else the zip.
 fn package_ending(package: &str) -> &'static str {
@@ -118,13 +149,7 @@ fn package_ending(package: &str) -> &'static str {
 /// Whether the folder holding [file] can be written, so that [file] can be
 /// replaced (`canReplace`).
 fn can_replace(file: &Path) -> bool {
-    let Some(folder) = file.parent() else {
-        return false;
-    };
-    let probe = folder.join(format!(".lumtub-write-test-{}", std::process::id()));
-    let written = std::fs::write(&probe, b"").is_ok();
-    let _ = std::fs::remove_file(probe);
-    written
+    file.parent().is_some_and(writable)
 }
 
 /// The AppImage file this Linux build runs from, which an update replaces,
@@ -163,12 +188,7 @@ fn mac_app() -> Option<PathBuf> {
         if app.extension().is_none_or(|e| e != "app") || app.starts_with("/Volumes") {
             return None;
         }
-        let probe = app
-            .parent()?
-            .join(format!(".lumtub-write-test-{}", std::process::id()));
-        std::fs::write(&probe, b"").ok()?;
-        let _ = std::fs::remove_file(&probe);
-        Some(app)
+        writable(app.parent()?).then_some(app)
     })
     .clone()
 }
@@ -349,8 +369,8 @@ fn verify(file: &Path, name: &str, version: &str, current: &str) -> Result<(), S
     {
         update::check_package(name, version, current)?;
     }
-    let signature = format!("{}.sig", file.display());
-    signing::verify_file(&file.to_string_lossy(), name, &signature)
+    let signature = beside(file, ".sig");
+    signing::verify_file(&file.to_string_lossy(), name, &signature.to_string_lossy())
 }
 
 async fn verified(file: PathBuf, name: String, version: String) -> Result<(), String> {
@@ -361,10 +381,7 @@ async fn verified(file: PathBuf, name: String, version: String) -> Result<(), St
 }
 
 fn discard(file: &Path) {
-    for path in [
-        file.to_owned(),
-        PathBuf::from(format!("{}.sig", file.display())),
-    ] {
+    for path in [file.to_owned(), beside(file, ".sig")] {
         let _ = std::fs::remove_file(path);
     }
 }
@@ -529,7 +546,7 @@ async fn adopt(offer: &Release) {
     };
     // Only plain files: a link could point the check at one file and the
     // install at another.
-    if !plain(&file) || !plain(Path::new(&format!("{}.sig", file.display()))) {
+    if !plain(&file) || !plain(&beside(&file, ".sig")) {
         return;
     }
     if let Err(error) = verified(file.clone(), asset.name.clone(), offer.version.clone()).await {
@@ -700,7 +717,7 @@ async fn verify_signature(file: &Path, release: &Release) -> Result<(), (bool, S
         let bytes = http::read_capped(response)
             .await
             .ok_or("The signature was cut off")?;
-        std::fs::write(format!("{}.sig", file.display()), bytes).map_err(|e| e.to_string())
+        std::fs::write(beside(file, ".sig"), bytes).map_err(|e| e.to_string())
     }
     .await;
     // A signature that does not hold is final; a failed fetch may be tried
@@ -914,16 +931,13 @@ fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
     let version = version_of(&name).unwrap_or_default().to_owned();
     let held = temporary("image")?;
     let mount = temporary("mount")?;
-    let next = PathBuf::from(format!("{}.update", app.display()));
-    let old = PathBuf::from(format!("{}.old", app.display()));
+    let next = beside(&app, ".update");
+    let old = beside(&app, ".old");
     let result = (|| {
         let image = held.join(&name);
         std::fs::copy(package, &image).map_err(|e| e.to_string())?;
-        std::fs::copy(
-            format!("{}.sig", package.display()),
-            format!("{}.sig", image.display()),
-        )
-        .map_err(|e| e.to_string())?;
+        std::fs::copy(beside(&package, ".sig"), beside(&image, ".sig"))
+            .map_err(|e| e.to_string())?;
         verify(&image, &name, &version, VERSION)?;
         run(
             "/usr/bin/hdiutil",
@@ -983,7 +997,7 @@ fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
         Command::new("/bin/sh")
             .args([
                 "-c",
-                r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open -n "$2""#,
+                after_exit(r#"exec /usr/bin/open -n "$2""#).as_str(),
                 "lumtub-relaunch",
             ])
             .arg(std::process::id().to_string())
@@ -1007,15 +1021,14 @@ fn replace_app_image(
     image: &Path,
     check: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Result<(), String> {
-    let next = PathBuf::from(format!("{}.update", image.display()));
-    let next_signature = PathBuf::from(format!("{}.sig", next.display()));
+    let next = beside(image, ".update");
+    let next_signature = beside(&next, ".sig");
     let copied = (|| {
         // A link left at the copy's name would send the copy elsewhere.
         let _ = std::fs::remove_file(&next);
         let _ = std::fs::remove_file(&next_signature);
         std::fs::copy(update, &next).map_err(|e| e.to_string())?;
-        std::fs::copy(format!("{}.sig", update.display()), &next_signature)
-            .map_err(|e| e.to_string())?;
+        std::fs::copy(beside(update, ".sig"), &next_signature).map_err(|e| e.to_string())?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;
@@ -1023,6 +1036,10 @@ fn replace_app_image(
                 .map_err(|e| e.to_string())?;
         }
         check(&next)?;
+        // On the disk before the name points at it.
+        std::fs::File::open(&next)
+            .and_then(|file| file.sync_all())
+            .map_err(|e| e.to_string())?;
         std::fs::rename(&next, image).map_err(|e| e.to_string())
     })();
     let _ = std::fs::remove_file(&next_signature);
@@ -1049,11 +1066,7 @@ fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
     crate::app_info!("Installed Lumtub {version} to {}", image.display());
     if relaunch {
         Command::new("/bin/sh")
-            .args([
-                "-c",
-                r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec "$2""#,
-                "lumtub-relaunch",
-            ])
+            .args(["-c", after_exit(r#"exec "$2""#).as_str(), "lumtub-relaunch"])
             .arg(std::process::id().to_string())
             .arg(&image)
             .stdin(Stdio::null())
@@ -1468,7 +1481,7 @@ mod tests {
         std::fs::write(&file, b"not a zip").unwrap();
         // No signature file.
         assert!(verify(&file, &name_of(&file), "9.9.9", "0.2.92-c57bce2").is_err());
-        std::fs::write(format!("{}.sig", file.display()), vec![0u8; 100]).unwrap();
+        std::fs::write(beside(&file, ".sig"), vec![0u8; 100]).unwrap();
         assert!(verify(&file, &name_of(&file), "9.9.9", "0.2.92-c57bce2").is_err());
         // Another version than the one offered, or not newer.
         assert!(verify(&file, &name_of(&file), "9.9.8", "0.2.92-c57bce2").is_err());
@@ -1543,7 +1556,7 @@ mod tests {
         let update = folder.join("Lumtub_9.9.9_nsh-linux-x64.AppImage");
         std::fs::write(&image, b"old").unwrap();
         std::fs::write(&update, b"new").unwrap();
-        std::fs::write(format!("{}.sig", update.display()), b"sig").unwrap();
+        std::fs::write(beside(&update, ".sig"), b"sig").unwrap();
         // A copy that fails its check leaves the old file and no leftovers.
         let refused = replace_app_image(&update, &image, |_| Err("bad".to_owned()));
         assert_eq!(refused, Err("bad".to_owned()));
@@ -1554,10 +1567,7 @@ mod tests {
         // The check reads the copy with its signature beside it.
         replace_app_image(&update, &image, |copy| {
             assert_eq!(std::fs::read(copy).unwrap(), b"new");
-            assert_eq!(
-                std::fs::read(format!("{}.sig", copy.display())).unwrap(),
-                b"sig"
-            );
+            assert_eq!(std::fs::read(beside(copy, ".sig")).unwrap(), b"sig");
             Ok(())
         })
         .unwrap();
@@ -1573,5 +1583,37 @@ mod tests {
         }
         assert!(can_replace(&image));
         let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn an_appimage_swap_that_fails_leaves_the_old_file_and_no_copy() {
+        let folder =
+            std::env::temp_dir().join(format!("lumtub-appimage-fail-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let image = folder.join("Lumtub.AppImage");
+        let update = folder.join("Lumtub_9.9.9_nsh-linux-x64.AppImage");
+        std::fs::write(&image, b"old").unwrap();
+        std::fs::write(&update, b"new").unwrap();
+        // No signature beside the update: the copy cannot be made.
+        assert!(replace_app_image(&update, &image, |_| Ok(())).is_err());
+        assert_eq!(std::fs::read(&image).unwrap(), b"old");
+        assert!(!folder.join("Lumtub.AppImage.update").exists());
+        // A name that cannot be replaced by a file: the rename fails.
+        std::fs::write(beside(&update, ".sig"), b"sig").unwrap();
+        let blocked = folder.join("Blocked.AppImage");
+        std::fs::create_dir_all(blocked.join("inside")).unwrap();
+        assert!(replace_app_image(&update, &blocked, |_| Ok(())).is_err());
+        assert!(blocked.join("inside").is_dir() && update.exists());
+        assert!(!folder.join("Blocked.AppImage.update").exists());
+        assert!(!folder.join("Blocked.AppImage.update.sig").exists());
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn a_name_that_is_not_utf8_keeps_its_suffix() {
+        assert_eq!(
+            beside(Path::new("/a/b.zip"), ".sig"),
+            Path::new("/a/b.zip.sig")
+        );
     }
 }

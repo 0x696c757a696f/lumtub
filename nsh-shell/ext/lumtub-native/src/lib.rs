@@ -142,6 +142,7 @@ mod reminder;
     target_os = "macos"
 ))]
 mod rendering;
+mod schedule;
 mod screenshots;
 mod scrobble;
 mod search;
@@ -264,6 +265,7 @@ pub use crate::playback_test::PlaybackSample;
 pub use crate::power::Power;
 pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::reminder::Reminder;
+pub use crate::schedule::{Schedule, Span};
 pub use crate::screenshots::Screenshots;
 pub use crate::scrobble::{Scrobble, ScrobbleStatus};
 pub use crate::search::{SearchPage, VideoSummary};
@@ -337,6 +339,7 @@ fn native(registry: &mut Registry) {
         .module::<PlayerTuning>()
         .module::<AudioOutput>()
         .module::<WarmLight>()
+        .module::<Schedule>()
         .module::<Sun>()
         .module::<WatchTime>()
         .module::<Accent>()

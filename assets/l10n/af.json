@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Stuur net die klank, sonder die beeld",
   "Play on {0} speakers": "Speel op {0} luidsprekers",
   "All speakers": "Alle luidsprekers",
-  "{0} could not play: {1}": "{0} kon nie speel nie: {1}"
+  "{0} could not play: {1}": "{0} kon nie speel nie: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Begin oor {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} video's",
+  "{0} reply": "{0} antwoorde",
+  "Heard in {0} video": "In {0} video's gehoor"
 }

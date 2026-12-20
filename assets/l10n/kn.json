@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "ಚಿತ್ರವಿಲ್ಲದೆ ಕೇವಲ ಧ್ವನಿಯನ್ನು ಕಳುಹಿಸಿ",
   "Play on {0} speakers": "{0} ಸ್ಪೀಕರ್‌ಗಳಲ್ಲಿ ಪ್ಲೇ ಮಾಡಿ",
   "All speakers": "ಎಲ್ಲಾ ಸ್ಪೀಕರ್‌ಗಳು",
-  "{0} could not play: {1}": "{0} ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ: {1}"
+  "{0} could not play: {1}": "{0} ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ: {1}",
+  "Skin": "ಸ್ಕಿನ್",
+  "Starts in {0}": "{0}ನಲ್ಲಿ ಪ್ರಾರಂಭ",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} ವೀಡಿಯೊಗಳು",
+  "{0} reply": "{0} ಪ್ರತ್ಯುತ್ತರಗಳು",
+  "Heard in {0} video": "{0} ವೀಡಿಯೊಗಳಲ್ಲಿ ಕೇಳಿದೆ"
 }

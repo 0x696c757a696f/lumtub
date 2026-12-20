@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "只傳送聲音，不傳送畫面",
   "Play on {0} speakers": "在 {0} 部喇叭上播放",
   "All speakers": "所有喇叭",
-  "{0} could not play: {1}": "{0} 無法播放：{1}"
+  "{0} could not play: {1}": "{0} 無法播放：{1}",
+  "Skin": "皮膚",
+  "Starts in {0}": "{0}後開始",
+  "Move up": "上移",
+  "Move down": "下移",
+  "Undo": "復原",
+  "Removed from the play queue": "已從播放隊列移除",
+  "Cleared the play queue": "已清空播放隊列",
+  "{0} video": "{0} 個影片",
+  "{0} reply": "{0} 條回覆",
+  "Heard in {0} video": "喺 {0} 條片入面聽過"
 }

@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Bidali soinua soilik, irudirik gabe",
   "Play on {0} speakers": "Erreproduzitu {0} bozgorailutan",
   "All speakers": "Bozgorailu guztiak",
-  "{0} could not play: {1}": "{0}(e)k ezin izan du erreproduzitu: {1}"
+  "{0} could not play: {1}": "{0}(e)k ezin izan du erreproduzitu: {1}",
+  "Skin": "Azala",
+  "Starts in {0}": "{0} barru hasiko da",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} bideo",
+  "{0} reply": "{0} erantzun",
+  "Heard in {0} video": "{0} bideotan entzuna"
 }

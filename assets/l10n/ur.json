@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "تصویر کے بغیر صرف آواز بھیجیں",
   "Play on {0} speakers": "{0} اسپیکرز پر چلائیں",
   "All speakers": "تمام اسپیکرز",
-  "{0} could not play: {1}": "{0} نہیں چلا سکا: {1}"
+  "{0} could not play: {1}": "{0} نہیں چلا سکا: {1}",
+  "Skin": "تھیم",
+  "Starts in {0}": "{0} بعد شروع ہوگی",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} ویڈیوز",
+  "{0} reply": "{0} جوابات",
+  "Heard in {0} video": "{0} ویڈیوز میں سنا گیا"
 }

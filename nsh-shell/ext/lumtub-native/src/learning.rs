@@ -831,7 +831,7 @@ async fn download_segmenter(at: usize, name: &str) -> Result<(), String> {
         std::fs::create_dir_all(folder.parent().unwrap_or(&folder)).map_err(|e| e.to_string())?;
         fetch_to(&format!("{RELEASE}/{name}"), &archive, &expected, None).await?;
         let _ = std::fs::remove_dir_all(&unpacked);
-        crate::zip::extract(&archive, &unpacked)?;
+        crate::zip::extract(&archive, &unpacked, crate::zip::Budget::LARGE)?;
         core(
             lumtub_core::words::lumtub_words_close,
             &json!({"language": language}),

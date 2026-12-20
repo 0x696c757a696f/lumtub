@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Send kun lyden, uden billedet",
   "Play on {0} speakers": "Afspil på {0} højttalere",
   "All speakers": "Alle højttalere",
-  "{0} could not play: {1}": "{0} kunne ikke afspille: {1}"
+  "{0} could not play: {1}": "{0} kunne ikke afspille: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Starter om {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} videoer",
+  "{0} reply": "{0} svar",
+  "Heard in {0} video": "Hørt i {0} videoer"
 }

@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Kirim suara saja, tanpa gambar",
   "Play on {0} speakers": "Putar di {0} speaker",
   "All speakers": "Semua speaker",
-  "{0} could not play: {1}": "{0} tidak dapat memutar: {1}"
+  "{0} could not play: {1}": "{0} tidak dapat memutar: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Dimulai dalam {0}",
+  "Move up": "Naik",
+  "Move down": "Turun",
+  "Undo": "Urungkan",
+  "Removed from the play queue": "Dihapus dari antrean putar",
+  "Cleared the play queue": "Antrean putar dikosongkan",
+  "{0} video": "{0} video",
+  "{0} reply": "{0} balasan",
+  "Heard in {0} video": "Terdengar di {0} video"
 }

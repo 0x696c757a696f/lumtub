@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "ድምፁን ብቻ ያለ ምስል ላክ",
   "Play on {0} speakers": "በ{0} ድምጽ ማጉያዎች አጫውት",
   "All speakers": "ሁሉም ድምጽ ማጉያዎች",
-  "{0} could not play: {1}": "{0} ማጫወት አልቻለም፦ {1}"
+  "{0} could not play: {1}": "{0} ማጫወት አልቻለም፦ {1}",
+  "Skin": "ስኪን",
+  "Starts in {0}": "በ{0} ውስጥ ይጀምራል",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} ቪዲዮዎች",
+  "{0} reply": "{0} ምላሾች",
+  "Heard in {0} video": "በ{0} ቪዲዮዎች ውስጥ ተሰምቷል"
 }

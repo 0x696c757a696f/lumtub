@@ -12,7 +12,7 @@ import {
   youtubePlaylistsLoading,
 } from '../app/account';
 import {orderPlaylists, orderVideos} from '../app/list-order';
-import {language, tr} from '../app/l10n';
+import {language, tr, trn} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {openList} from '../app/queue';
 import {
@@ -270,7 +270,7 @@ export function PlaylistsPage() {
           title={tr('Arrange playlists')}
           items={ordered().slice(2)}
           labelOf={list => list.name}
-          detailOf={list => tr('{0} videos', list.items.length)}
+          detailOf={list => trn(list.items.length, '{0} video', '{0} videos')}
           onDone={order => {
             arranging.set(false);
             if (!order) return;
@@ -398,7 +398,7 @@ function ListCard(props: {
   return (
     <Pressable
       look="card"
-      accessibilityLabel={`${props.name}, ${tr('{0} videos', props.count)}`}
+      accessibilityLabel={`${props.name}, ${trn(props.count, '{0} video', '{0} videos')}`}
       onPress={props.onOpen}
       style={{width: props.width, gap: space.sm, paddingBottom: space.sm}}
     >
@@ -455,7 +455,7 @@ function ListCard(props: {
           {props.name}
         </Text>
         <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr('{0} videos', props.count)}
+          {trn(props.count, '{0} video', '{0} videos')}
         </Text>
       </View>
     </Pressable>
@@ -545,7 +545,7 @@ export function PlaylistView(props: {
           {listName(l)}
         </Text>
         <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr('{0} videos', l.items.length)}
+          {trn(l.items.length, '{0} video', '{0} videos')}
         </Text>
       </View>
       <If when={l.items.length > 1}>
@@ -678,7 +678,9 @@ export function YouTubePlaylistView(props: {
   const about = () =>
     [
       props.playlist.channel,
-      props.playlist.count ? tr('{0} videos', props.playlist.count) : '',
+      props.playlist.count
+        ? trn(props.playlist.count, '{0} video', '{0} videos')
+        : '',
       tr('YouTube playlists'),
     ]
       .filter(part => part)

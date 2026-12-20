@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Chỉ gửi âm thanh, không gửi hình ảnh",
   "Play on {0} speakers": "Phát trên {0} loa",
   "All speakers": "Tất cả loa",
-  "{0} could not play: {1}": "{0} không phát được: {1}"
+  "{0} could not play: {1}": "{0} không phát được: {1}",
+  "Skin": "Chủ đề",
+  "Starts in {0}": "Bắt đầu sau {0}",
+  "Move up": "Di chuyển lên",
+  "Move down": "Di chuyển xuống",
+  "Undo": "Hoàn tác",
+  "Removed from the play queue": "Đã xóa khỏi hàng đợi phát",
+  "Cleared the play queue": "Đã xóa hàng đợi phát",
+  "{0} video": "{0} video",
+  "{0} reply": "{0} phản hồi",
+  "Heard in {0} video": "Đã nghe trong {0} video"
 }

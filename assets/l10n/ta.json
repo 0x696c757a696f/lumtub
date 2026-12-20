@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "படம் இல்லாமல் ஒலியை மட்டும் அனுப்பு",
   "Play on {0} speakers": "{0} ஸ்பீக்கர்களில் இயக்கு",
   "All speakers": "எல்லா ஸ்பீக்கர்களும்",
-  "{0} could not play: {1}": "{0} இயக்க முடியவில்லை: {1}"
+  "{0} could not play: {1}": "{0} இயக்க முடியவில்லை: {1}",
+  "Skin": "தீம்",
+  "Starts in {0}": "{0} நேரத்தில் தொடங்கும்",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} வீடியோக்கள்",
+  "{0} reply": "{0} பதில்கள்",
+  "Heard in {0} video": "{0} வீடியோக்களில் கேட்டது"
 }

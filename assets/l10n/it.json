@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Invia solo l'audio, senza l'immagine",
   "Play on {0} speakers": "Riproduci su {0} altoparlanti",
   "All speakers": "Tutti gli altoparlanti",
-  "{0} could not play: {1}": "{0} non è riuscito a riprodurre: {1}"
+  "{0} could not play: {1}": "{0} non è riuscito a riprodurre: {1}",
+  "Skin": "Tema",
+  "Starts in {0}": "Inizia tra {0}",
+  "Move up": "Sposta su",
+  "Move down": "Sposta giù",
+  "Undo": "Annulla",
+  "Removed from the play queue": "Rimosso dalla coda di riproduzione",
+  "Cleared the play queue": "Coda di riproduzione svuotata",
+  "{0} video": "{0} video",
+  "{0} reply": "{0} risposta",
+  "Heard in {0} video": "Sentita in {0} video"
 }

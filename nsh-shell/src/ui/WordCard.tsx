@@ -3,7 +3,7 @@
 // things to do with it. Dark glass over the picture.
 import {Scroll, signal, Text, View} from 'nsh';
 import type {CardEntry, WordCard as Card} from 'lumtub-native';
-import {tr} from '../app/l10n';
+import {tr, trn} from '../app/l10n';
 import {Button} from './Button';
 import {
   cardInk,
@@ -264,7 +264,7 @@ export function WordCard(props: WordCardProps) {
         </If>
         <If when={c().heard >= 2}>
           <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-            {tr('Heard in {0} videos', c().heard)}
+            {trn(c().heard, 'Heard in {0} video', 'Heard in {0} videos')}
           </Text>
         </If>
         <If when={props.note}>

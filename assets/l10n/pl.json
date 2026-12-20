@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Wyślij tylko dźwięk, bez obrazu",
   "Play on {0} speakers": "Odtwarzaj na {0} głośnikach",
   "All speakers": "Wszystkie głośniki",
-  "{0} could not play: {1}": "{0} nie mógł odtwarzać: {1}"
+  "{0} could not play: {1}": "{0} nie mógł odtwarzać: {1}",
+  "Skin": "Skórka",
+  "Starts in {0}": "Start za {0}",
+  "Move up": "W górę",
+  "Move down": "W dół",
+  "Undo": "Cofnij",
+  "Removed from the play queue": "Usunięto z kolejki odtwarzania",
+  "Cleared the play queue": "Wyczyszczono kolejkę odtwarzania",
+  "{0} video": "Filmy: {0}",
+  "{0} reply": "Odpowiedzi: {0}",
+  "Heard in {0} video": "Słyszane w {0} filmach"
 }

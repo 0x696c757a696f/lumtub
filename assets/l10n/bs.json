@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Pošalji samo zvuk, bez slike",
   "Play on {0} speakers": "Reproduciraj na {0} zvučnika",
   "All speakers": "Svi zvučnici",
-  "{0} could not play: {1}": "{0} nije mogao reproducirati: {1}"
+  "{0} could not play: {1}": "{0} nije mogao reproducirati: {1}",
+  "Skin": "Skin",
+  "Starts in {0}": "Počinje za {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "Videa: {0}",
+  "{0} reply": "Odgovora: {0}",
+  "Heard in {0} video": "Čuto u {0} videa"
 }

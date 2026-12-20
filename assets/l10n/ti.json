@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "ድምጺ ጥራይ ብዘይ ስእሊ ልኣኽ",
   "Play on {0} speakers": "ኣብ {0} ድምጺ ማጉልሒታት ኣጻውት",
   "All speakers": "ኩሎም ድምጺ ማጉልሒታት",
-  "{0} could not play: {1}": "{0} ክጻወት ኣይከኣለን፦ {1}"
+  "{0} could not play: {1}": "{0} ክጻወት ኣይከኣለን፦ {1}",
+  "Skin": "ቅዲ",
+  "Starts in {0}": "ድሕሪ {0} ይጅምር",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} ቪዲዮታት",
+  "{0} reply": "{0} መልሲታት",
+  "Heard in {0} video": "ኣብ {0} ቪድዮታት ተሰሚዑ"
 }

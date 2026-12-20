@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "只发送声音，不发送画面",
   "Play on {0} speakers": "在 {0} 个音箱上播放",
   "All speakers": "所有音箱",
-  "{0} could not play: {1}": "{0} 无法播放：{1}"
+  "{0} could not play: {1}": "{0} 无法播放：{1}",
+  "Skin": "皮肤",
+  "Starts in {0}": "{0}后开始",
+  "Move up": "上移",
+  "Move down": "下移",
+  "Undo": "撤销",
+  "Removed from the play queue": "已从播放队列移除",
+  "Cleared the play queue": "已清空播放队列",
+  "{0} video": "{0} 个视频",
+  "{0} reply": "{0} 条回复",
+  "Heard in {0} video": "在 {0} 个视频里听到过"
 }

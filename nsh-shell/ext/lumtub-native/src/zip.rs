@@ -7,10 +7,23 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-/// The most files, the most one file unpacks to, and the most all do.
-const MAX_ENTRIES: usize = 20_000;
-const MAX_ENTRY_BYTES: u64 = 1 << 30;
-const MAX_TOTAL_BYTES: u64 = 3 << 30;
+/// The most files an archive may hold, the most one file unpacks to, and
+/// the most all do.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Budget {
+    pub entries: usize,
+    pub entry_bytes: u64,
+    pub total_bytes: u64,
+}
+
+impl Budget {
+    /// For tool and data archives we download from our own sources.
+    pub(crate) const LARGE: Budget = Budget {
+        entries: 20_000,
+        entry_bytes: 1 << 30,
+        total_bytes: 3 << 30,
+    };
+}
 
 fn u16_at(data: &[u8], at: usize) -> usize {
     usize::from(u16::from_le_bytes([data[at], data[at + 1]]))
@@ -24,8 +37,8 @@ fn damaged() -> String {
     "Damaged zip directory".to_owned()
 }
 
-/// Writes the files of [archive] into [into].
-pub(crate) fn extract(archive: &Path, into: &Path) -> Result<(), String> {
+/// Writes the files of [archive] into [into], within [budget].
+pub(crate) fn extract(archive: &Path, into: &Path, budget: Budget) -> Result<(), String> {
     let mut file = File::open(archive).map_err(|e| e.to_string())?;
     let length = file.metadata().map_err(|e| e.to_string())?.len();
     let tail_start = length.saturating_sub(65_557);
@@ -42,7 +55,7 @@ pub(crate) fn extract(archive: &Path, into: &Path) -> Result<(), String> {
     if count == 0xffff || dir_size == u32::MAX || dir_offset == u32::MAX {
         return Err("Zip64 is not supported".into());
     }
-    if count > MAX_ENTRIES {
+    if count > budget.entries {
         return Err("Too many files in the zip".into());
     }
     let (dir_size, dir_offset) = (dir_size as usize, u64::from(dir_offset));
@@ -90,7 +103,7 @@ pub(crate) fn extract(archive: &Path, into: &Path) -> Result<(), String> {
             continue;
         }
         unpacked += size;
-        if size > MAX_ENTRY_BYTES || unpacked > MAX_TOTAL_BYTES {
+        if size > budget.entry_bytes || unpacked > budget.total_bytes {
             return Err("The zip unpacks to too much".into());
         }
         let mut header = [0; 30];
@@ -160,16 +173,16 @@ fn write_checked(reader: &mut dyn Read, target: &Path, size: u64, crc: u32) -> R
     Ok(())
 }
 
+/// A zip of stored files, for tests.
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A zip of one stored file [name] holding [data].
-    fn stored(name: &str, data: &[u8]) -> Vec<u8> {
+pub(crate) fn stored_all(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut zip = Vec::new();
+    let mut directory = Vec::new();
+    for (name, data) in files {
         let mut crc = flate2::Crc::new();
         crc.update(data);
         let (crc, size, n) = (crc.sum(), data.len() as u32, name.len() as u16);
-        let mut zip = Vec::new();
+        let offset = zip.len() as u32;
         zip.extend(0x0403_4b50u32.to_le_bytes());
         zip.extend([20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         zip.extend(crc.to_le_bytes());
@@ -178,25 +191,37 @@ mod tests {
         zip.extend(n.to_le_bytes());
         zip.extend(0u16.to_le_bytes());
         zip.extend(name.as_bytes());
-        zip.extend(data);
-        let dir = zip.len() as u32;
-        zip.extend(0x0201_4b50u32.to_le_bytes());
-        zip.extend([20, 3, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        zip.extend(crc.to_le_bytes());
-        zip.extend(size.to_le_bytes());
-        zip.extend(size.to_le_bytes());
-        zip.extend(n.to_le_bytes());
-        zip.extend([0, 0, 0, 0, 0, 0, 0, 0]);
-        zip.extend((0o100_755u32 << 16).to_le_bytes());
-        zip.extend(0u32.to_le_bytes());
-        zip.extend(name.as_bytes());
-        let dir_size = zip.len() as u32 - dir;
-        zip.extend(0x0605_4b50u32.to_le_bytes());
-        zip.extend([0, 0, 0, 0, 1, 0, 1, 0]);
-        zip.extend(dir_size.to_le_bytes());
-        zip.extend(dir.to_le_bytes());
-        zip.extend(0u16.to_le_bytes());
-        zip
+        zip.extend(*data);
+        directory.extend(0x0201_4b50u32.to_le_bytes());
+        directory.extend([20, 3, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        directory.extend(crc.to_le_bytes());
+        directory.extend(size.to_le_bytes());
+        directory.extend(size.to_le_bytes());
+        directory.extend(n.to_le_bytes());
+        directory.extend([0, 0, 0, 0, 0, 0, 0, 0]);
+        directory.extend((0o100_755u32 << 16).to_le_bytes());
+        directory.extend(offset.to_le_bytes());
+        directory.extend(name.as_bytes());
+    }
+    let (start, dir_size, count) = (zip.len() as u32, directory.len() as u32, files.len() as u16);
+    zip.extend(directory);
+    zip.extend(0x0605_4b50u32.to_le_bytes());
+    zip.extend([0, 0, 0, 0]);
+    zip.extend(count.to_le_bytes());
+    zip.extend(count.to_le_bytes());
+    zip.extend(dir_size.to_le_bytes());
+    zip.extend(start.to_le_bytes());
+    zip.extend(0u16.to_le_bytes());
+    zip
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A zip of one stored file [name] holding [data].
+    fn stored(name: &str, data: &[u8]) -> Vec<u8> {
+        stored_all(&[(name, data)])
     }
 
     #[test]
@@ -204,15 +229,33 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("lumtub-zip-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.zip"), stored("bin/tool", b"hello")).unwrap();
-        extract(&dir.join("a.zip"), &dir.join("out")).unwrap();
+        extract(&dir.join("a.zip"), &dir.join("out"), Budget::LARGE).unwrap();
         assert_eq!(std::fs::read(dir.join("out/bin/tool")).unwrap(), b"hello");
         std::fs::write(dir.join("b.zip"), stored("../evil", b"x")).unwrap();
-        extract(&dir.join("b.zip"), &dir.join("out2")).unwrap();
+        extract(&dir.join("b.zip"), &dir.join("out2"), Budget::LARGE).unwrap();
         assert!(!dir.join("evil").exists());
         let mut bad = stored("c", b"abc");
         bad[30 + 1] = b'X';
         std::fs::write(dir.join("c.zip"), bad).unwrap();
-        assert!(extract(&dir.join("c.zip"), &dir.join("out3")).is_err());
+        assert!(extract(&dir.join("c.zip"), &dir.join("out3"), Budget::LARGE).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_zip_over_its_budget_is_refused() {
+        let dir = std::env::temp_dir().join(format!("lumtub-zip-budget-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let archive = dir.join("a.zip");
+        std::fs::write(&archive, stored_all(&[("a", b"12345"), ("b", b"12345")])).unwrap();
+        let budget = |entries, entry_bytes, total_bytes| Budget {
+            entries,
+            entry_bytes,
+            total_bytes,
+        };
+        assert!(extract(&archive, &dir.join("ok"), budget(2, 5, 10)).is_ok());
+        assert!(extract(&archive, &dir.join("many"), budget(1, 5, 10)).is_err());
+        assert!(extract(&archive, &dir.join("big"), budget(2, 4, 10)).is_err());
+        assert!(extract(&archive, &dir.join("all"), budget(2, 5, 9)).is_err());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

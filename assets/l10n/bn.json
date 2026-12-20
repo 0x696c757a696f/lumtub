@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "ছবি ছাড়া শুধু শব্দ পাঠান",
   "Play on {0} speakers": "{0}টি স্পিকারে চালান",
   "All speakers": "সব স্পিকার",
-  "{0} could not play: {1}": "{0} চালাতে পারেনি: {1}"
+  "{0} could not play: {1}": "{0} চালাতে পারেনি: {1}",
+  "Skin": "স্কিন",
+  "Starts in {0}": "শুরু হবে {0} পরে",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0}টি ভিডিও",
+  "{0} reply": "{0}টি উত্তর",
+  "Heard in {0} video": "{0}টি ভিডিওতে শোনা গেছে"
 }

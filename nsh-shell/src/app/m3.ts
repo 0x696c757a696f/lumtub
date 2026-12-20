@@ -74,8 +74,7 @@ export function m3Scheme(seed: number, style: string, black = false): M3Scheme {
 /** The accent of [seed] in [style] on a light or [dark] page, 0xRRGGBB. */
 export function m3Primary(seed: number, style: string, dark: boolean): number {
   const scheme = m3Scheme(seed, style);
-  return parseInt(
-    (dark ? scheme.dark : scheme.light)['m3-primary']!.slice(1),
-    16,
-  );
+  const primary =
+    (dark ? scheme.dark : scheme.light)['m3-primary'] ?? '#000000';
+  return parseInt(primary.slice(1), 16);
 }

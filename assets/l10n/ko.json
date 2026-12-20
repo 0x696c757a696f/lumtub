@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "화면 없이 소리만 보냅니다",
   "Play on {0} speakers": "스피커 {0}대에서 재생",
   "All speakers": "모든 스피커",
-  "{0} could not play: {1}": "{0}에서 재생하지 못했습니다: {1}"
+  "{0} could not play: {1}": "{0}에서 재생하지 못했습니다: {1}",
+  "Skin": "스킨",
+  "Starts in {0}": "{0} 후 시작",
+  "Move up": "위로 이동",
+  "Move down": "아래로 이동",
+  "Undo": "실행 취소",
+  "Removed from the play queue": "재생 대기열에서 삭제했습니다",
+  "Cleared the play queue": "재생 대기열을 비웠습니다",
+  "{0} video": "동영상 {0}개",
+  "{0} reply": "답글 {0}개",
+  "Heard in {0} video": "동영상 {0}개에서 들음"
 }

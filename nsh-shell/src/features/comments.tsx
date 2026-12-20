@@ -17,7 +17,7 @@ import {
   type CommentRow,
 } from 'lumtub-native';
 import {account, postComment} from '../app/account';
-import {language, tr, trMessage} from '../app/l10n';
+import {language, tr, trMessage, trn} from '../app/l10n';
 import {
   Button,
   EmojiButton,
@@ -115,7 +115,16 @@ export function Comments(props: {
     return posted;
   };
 
-  async function loadMore() {
+  /** The page being read, so a second ask waits for it. */
+  let reading: Promise<void> | undefined;
+  function loadMore(): Promise<void> {
+    reading ??= readMore().finally(() => {
+      reading = undefined;
+    });
+    return reading;
+  }
+
+  async function readMore() {
     const token = continuation();
     const asked = first();
     if (!token || loadingMore() || first.loading()) return;
@@ -152,10 +161,7 @@ export function Comments(props: {
         moreFailed() === undefined &&
         comments().length < LOAD_ALL_MOST
       ) {
-        if (loadingMore() || first.loading()) {
-          await new Promise(done => setTimeout(done, 100));
-          continue;
-        }
+        if (first.loading()) break;
         await loadMore();
       }
     } finally {
@@ -517,7 +523,7 @@ function CommentView(props: {
               accessibilityLabel={
                 open()
                   ? tr('Hide replies')
-                  : tr('{0} replies', props.comment.replies)
+                  : trn(props.comment.replies, '{0} reply', '{0} replies')
               }
               onPress={toggle}
               style={{paddingHorizontal: space.sm, paddingVertical: space.xs}}
@@ -528,7 +534,7 @@ function CommentView(props: {
               >
                 {open()
                   ? tr('Hide replies')
-                  : tr('{0} replies', props.comment.replies)}
+                  : trn(props.comment.replies, '{0} reply', '{0} replies')}
               </Text>
             </Pressable>
           </View>

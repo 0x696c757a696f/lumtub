@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Αποστολή μόνο του ήχου, χωρίς εικόνα",
   "Play on {0} speakers": "Αναπαραγωγή σε {0} ηχεία",
   "All speakers": "Όλα τα ηχεία",
-  "{0} could not play: {1}": "Το {0} δεν μπόρεσε να αναπαράγει: {1}"
+  "{0} could not play: {1}": "Το {0} δεν μπόρεσε να αναπαράγει: {1}",
+  "Skin": "Θέμα",
+  "Starts in {0}": "Ξεκινά σε {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "{0} βίντεο",
+  "{0} reply": "{0} απαντήσεις",
+  "Heard in {0} video": "Ακούστηκε σε {0} βίντεο"
 }

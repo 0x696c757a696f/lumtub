@@ -4832,5 +4832,15 @@
   "Send only the sound, without the picture": "Tuma sauti tu, bila picha",
   "Play on {0} speakers": "Cheza kwenye spika {0}",
   "All speakers": "Spika zote",
-  "{0} could not play: {1}": "{0} haikuweza kucheza: {1}"
+  "{0} could not play: {1}": "{0} haikuweza kucheza: {1}",
+  "Skin": "Mandhari",
+  "Starts in {0}": "Inaanza baada ya {0}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Undo": "Undo",
+  "Removed from the play queue": "Removed from the play queue",
+  "Cleared the play queue": "Cleared the play queue",
+  "{0} video": "Video {0}",
+  "{0} reply": "Majibu {0}",
+  "Heard in {0} video": "Imesikika katika video {0}"
 }

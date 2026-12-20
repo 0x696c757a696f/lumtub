@@ -11,6 +11,7 @@ import {
   type JSX,
   type KeyEvent,
   keymap,
+  locale,
   reduceMotion,
   Scroll,
   signal,
@@ -112,6 +113,7 @@ import {
   languages,
   tr,
   trMessage,
+  trn,
   useLanguage,
 } from '../app/l10n';
 import {clearNotInterested, notInterested} from '../app/not-interested';
@@ -2439,7 +2441,7 @@ export function subtitleStyleEntries(): Entry[] {
         <SettingRow
           icon="textAa"
           title={tr('Size')}
-          subtitle={`${look().scale.toFixed(1)}×`}
+          subtitle={`${new Intl.NumberFormat(locale(), {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(look().scale)}×`}
         >
           <Picker
             label={tr('Subtitle size')}
@@ -3674,7 +3676,11 @@ function entries(id: string): Entry[] {
             <SettingRow
               icon="thumbsDown"
               title={tr('Clear "Not interested" list')}
-              subtitle={tr('{0} videos', notInterested().videos.length)}
+              subtitle={trn(
+                notInterested().videos.length,
+                '{0} video',
+                '{0} videos',
+              )}
               onPress={async () => {
                 const answer = await AlertDialog.show({
                   title: tr('Clear "Not interested" list?'),

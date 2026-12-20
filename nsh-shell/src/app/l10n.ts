@@ -6,7 +6,7 @@
 // each one's own name, come from the Rust side (`Languages`).
 import {locale, signal, Storage} from 'nsh';
 import {setLocale} from 'nsh/i18n';
-import {Church, Languages, type LanguageName} from 'lumtub-native';
+import {Church, Languages, Schedule, type LanguageName} from 'lumtub-native';
 import {keysFile, translationFiles} from './l10n-files';
 
 const STORAGE_KEY = 'language';
@@ -15,6 +15,15 @@ const offered = Object.keys(translationFiles);
 const strings = signal<Record<string, string>>({});
 /** The tag of the language shown. */
 export const language = signal('en');
+/** The languages written right to left among those offered. */
+const RIGHT_TO_LEFT = new Set(['ar', 'fa', 'he', 'ur']);
+
+/** Whether the language shown is written right to left, so the layout is
+ * mirrored (a swipe to go back goes the other way). */
+export function rtl(): boolean {
+  return RIGHT_TO_LEFT.has(language().split('-')[0] ?? '');
+}
+
 /** What Settings has chosen: a tag, or `"system"`. */
 export const languageChoice = signal('system');
 
@@ -26,6 +35,27 @@ export function languages(): LanguageName[] {
 /** `text` in the language shown, with `{0}`, `{1}` filled from `args`. */
 export function tr(text: string, ...args: (string | number)[]): string {
   return fill(strings()[text] ?? text, args);
+}
+
+/** The text for [count] of something, with `{0}` the count in the language's
+ * digits: [one] or [other] in English, else the translation of whichever of
+ * them the language's plural form for [count] has (a count that is text, such
+ * as `1.2K`, is shown as it is) (a form its file lacks
+ * is [other]'s translation, as before). A language's few, many, two and zero
+ * forms are the translations of `<other>|few` and so on. */
+export function trn(
+  count: number | string,
+  one: string,
+  other: string,
+): string {
+  const form = Schedule.plural(language(), Number(count) || 0);
+  const found = strings();
+  let text: string | undefined;
+  if (language() === 'en') text = form === 'one' ? one : other;
+  else text = found[form === 'one' ? one : `${other}|${form}`] ?? found[other];
+  return fill(text ?? other, [
+    typeof count === 'number' ? count.toLocaleString() : count,
+  ]);
 }
 
 function fill(text: string, args: (string | number)[]): string {

@@ -447,6 +447,7 @@ class ToolManager {
     }
     _ytDlpCheckedAt = DateTime.now();
     final errors = <String>[];
+    var offline = true;
     for (final task in <(String, Future<void> Function())>[
       ('yt-dlp', _installYtDlp),
       if (!_zipApp) ('Deno', _installDeno),
@@ -457,6 +458,7 @@ class ToolManager {
         await task.$2();
       } catch (e) {
         errors.add('${task.$1}: $e');
+        offline = offline && (e is http.ClientException || e is SocketException);
       }
     }
     _announceYtDlp();
@@ -465,8 +467,14 @@ class ToolManager {
       status('Update check complete. New versions take effect after restarting the app.');
     } else {
       await stamp.writeAsString('${DateTime.now().toIso8601String()} failed');
-      status('Some components failed to update; current versions are unaffected: {0}',
-          [errors.join(' / ')]);
+      if (offline) {
+        // The full errors are for the log; the status bar says it plainly.
+        logWarn('Components were not checked for updates: ${errors.join(' / ')}');
+        status("Couldn't connect. Check your network or proxy.");
+      } else {
+        status('Some components failed to update; current versions are unaffected: {0}',
+            [errors.join(' / ')]);
+      }
     }
   }
 

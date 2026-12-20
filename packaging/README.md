@@ -2,7 +2,7 @@
 
 Manifests for WinGet, Scoop, the AUR and Flatpak, filled in for the latest release.
 
-After each release, the **Packages** workflow (`.github/workflows/packages.yml`) fills them in for that release and:
+After each release, Build's release job starts the **Packages** workflow (`.github/workflows/packages.yml`) with the new tag. It fills the manifests in for that release and:
 
 - builds a Flatpak bundle for x86_64 and aarch64 and adds `Lumtub_<version>_linux-<arch>.flatpak` with its `.sig` and `.sig3` (signed like every other package) to the release;
 - opens a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) for the new version;
@@ -21,7 +21,7 @@ To send a release again, run **Packages** by hand with its tag. A pull request t
 
 | Where | State |
 |---|---|
-| WinGet (`Lumtub.Lumtub`) | First version sent 2026-11-17 ([winget-pkgs#482133](https://github.com/microsoft/winget-pkgs/pull/482133)); each release sends a new one. |
+| WinGet (`Lumtub.Lumtub`) | **Not yet.** The first request ([winget-pkgs#482133](https://github.com/microsoft/winget-pkgs/pull/482133), 0.2.49) waited a month for a moderator and was closed on 2026-12-16 because that release's installers had been deleted by then. Each release sends a new request until one is merged. |
 | Scoop Extras (`extras/lumtub`) | **Not yet.** The first request ([Extras#19396](https://github.com/ScoopInstaller/Extras/pull/19396)) was closed on 2026-11-17: Extras takes projects that are reasonably well known (on GitHub, at least 100 stars or 50 forks). Once Lumtub is there, open a package request issue first, and send the manifest only after a maintainer agrees. Until then, Scoop users can install the manifest straight from this repository (see Scoop below). |
 | Flatpak bundles | On every release since 0.2.49. |
 | AUR (`lumtub-bin`) | **Not yet.** AUR sign-ups were closed on 2026-11-17. To do: register at aur.archlinux.org, add the public key of `ssh-keygen -t mldsa44-ed25519` (or ed25519 if the AUR refuses it) to the account, save the private key as the `AUR_SSH_KEY` secret, then run **Packages** by hand. |

@@ -77,9 +77,27 @@ case $target in
       echo "A pull request for Lumtub $version is already open."
       exit 0
     fi
-    body="Lumtub $version: https://github.com/0x696c757a696f/lumtub/releases/tag/v$full
+    # Laid out like winget-pkgs' pull request template.
+    body="## Description
 
-Three manifests (version, default locale, installer) for one package version, schema 1.6.0. The installer is a per-user Inno Setup program (\`Scope: user\`) that WinGet runs silently."
+$title: https://github.com/0x696c757a696f/lumtub/releases/tag/v$full
+
+Three manifests (version, default locale, installer), schema 1.28.0. The installer is a per-user Inno Setup program (\`Scope: user\`) that WinGet runs silently.
+
+## Checklist
+
+- [x] Signed the [Contributor License Agreement](https://cla.opensource.microsoft.com)
+- [ ] Linked to an issue (if applicable)
+
+## Manifest Checklist
+
+- [x] Checked that there aren't other open [pull requests](https://github.com/microsoft/winget-pkgs/pulls) for the same manifest update/change
+- [x] This PR only modifies one (1) manifest
+- [ ] Validated manifest locally with \`winget validate --manifest <path>\`
+- [ ] Tested manifest locally with \`winget install --manifest <path>\`
+- [x] Manifest conforms to the [1.28 schema](https://github.com/microsoft/winget-pkgs/tree/master/doc/manifest/schema/1.28.0)
+
+The manifests are filled in by the release workflow, which runs on Linux, so \`winget validate\` and \`winget install\` were not run; the validation pipeline here checks both."
     pull_request "$repo" "lumtub-$version" "$title" "$body" \
       "$folder/Lumtub.Lumtub.yaml" "$here/winget/Lumtub.Lumtub.yaml" \
       "$folder/Lumtub.Lumtub.locale.en-US.yaml" "$here/winget/Lumtub.Lumtub.locale.en-US.yaml" \

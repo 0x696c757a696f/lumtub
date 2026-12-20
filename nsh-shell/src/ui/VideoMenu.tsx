@@ -24,7 +24,7 @@ export const SELECT_LOOK = {
     ? 'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
     : 'bg-popover border border-border rounded-(--radius-lg) p-1 max-h-130',
   backdropClass: 'bg-scrim/40',
-  itemClass: `text-popover-foreground rounded-(--radius) px-3 ${touchFirst ? 'h-11' : 'h-8'} justify-center hover:bg-accent focus:bg-accent selected:bg-selected selected:text-selected-foreground`,
+  itemClass: `text-popover-foreground rounded-(--radius) px-3 ${touchFirst ? 'py-3' : 'py-1.5'} justify-center hover:bg-accent focus:bg-accent selected:bg-selected selected:text-selected-foreground`,
   searchClass: `text-foreground bg-card border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
 } as const;
 

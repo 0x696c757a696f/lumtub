@@ -74,10 +74,13 @@ oo7 = { version = "0.7.0", default-features = false, features = ["tokio", "nativ
 # `quickjs`: QuickJS in the core (js.rs). An embedder that links a QuickJS
 # of its own (the NSH shell) leaves it out: two QuickJS builds in one
 # program share C symbol names, and the linker binds one engine's calls to
-# the other's code.
+# the other's code. `quickjs-jit` runs js.rs on that embedder's own
+# engine instead (NSH's quickjs-jit, the same API under another name), for
+# the phones whose yt-dlp has no Deno.
 [features]
 default = ["quickjs"]
 quickjs = ["dep:rquickjs"]
+quickjs-jit = ["dep:quickjs_jit"]
 
 [profile.dev]
 debug = "line-tables-only"
@@ -146,6 +149,8 @@ lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }
 memmap2 = "0.9"
 # QuickJS inside the core, for yt-dlp's challenge solver (js.rs).
 rquickjs = { version = "0.15", default-features = false, features = ["std"], optional = true }
+# NSH's own QuickJS for js.rs, at the exact version the NSH checkout pins.
+quickjs_jit = { package = "quickjs-jit", version = "=0.15.1", default-features = false, features = ["std"], optional = true }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
 sevenz-rust2 = { version = "0.27", default-features = false }

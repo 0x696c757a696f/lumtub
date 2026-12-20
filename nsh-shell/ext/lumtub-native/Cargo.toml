@@ -51,7 +51,7 @@ libc = "0.2"
 nsh_android = { package = "nsh-platform-android", path = "../../.nsh-src/crates/nsh-platform-android", default-features = false }
 # QuickJS in this library: yt-dlp's challenge plugin calls it from the
 # APK's Python (android_python.rs), as no Deno runs on Android.
-lumtub_core = { path = "../../../native/lumtub_core", default-features = false, features = ["quickjs"] }
+lumtub_core = { path = "../../../native/lumtub_core", default-features = false, features = ["quickjs-jit"] }
 ndk-context = "0.1.1"
 libc = "0.2"
 
@@ -61,7 +61,7 @@ libc = "0.2"
 # (ios_python.rs), whose challenge plugin calls the core's QuickJS here.
 [target.'cfg(target_os = "ios")'.dependencies]
 nsh-platform-ios = { path = "../../.nsh-src/crates/nsh-platform-ios", default-features = false }
-lumtub_core = { path = "../../../native/lumtub_core", default-features = false, features = ["quickjs"] }
+lumtub_core = { path = "../../../native/lumtub_core", default-features = false, features = ["quickjs-jit"] }
 objc2 = "0.6.5"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSDictionary", "NSValue", "NSObject", "NSArray"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }

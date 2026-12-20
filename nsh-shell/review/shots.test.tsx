@@ -30,11 +30,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.press('text:Mint');
     await app.press('label:Settings');
     let picker = 'Interface language';
-    for (const [tag, name, next] of [
-      ['zh-Hans', '简体中文', '界面语言'],
-      ['ja', '日本語', '表示言語'],
+    for (const [tag, name, next, search] of [
+      ['zh-Hans', '简体中文', '界面语言', 'Search'],
+      ['ja', '日本語', '表示言語', '搜索'],
     ]) {
       await app.press(`role:combobox[${picker}]`);
+      await app.type(`label:${search}`, name);
       await app.waitFor(`role:option[${name}]`);
       await app.press(`role:option[${name}]`);
       await app.wait(500);

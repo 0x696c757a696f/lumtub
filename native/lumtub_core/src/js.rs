@@ -15,6 +15,8 @@ use std::sync::mpsc::{self, RecvTimeoutError, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[cfg(all(feature = "quickjs-jit", not(feature = "quickjs")))]
+use quickjs_jit as rquickjs;
 use rquickjs::function::Rest;
 use rquickjs::{CatchResultExt, Coerced, Context, Function, Object, Runtime, qjs};
 use serde::{Deserialize, Serialize};

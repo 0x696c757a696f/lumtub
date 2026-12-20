@@ -25,19 +25,21 @@ tag="libmpv-ios-$release-$(cat mpvkit.lock build_libmpv.sh patch/*.patch | shasu
 case "$tag" in
   *[!A-Za-z0-9._-]*) echo "Unexpected release name: $tag" >&2; exit 1 ;;
 esac
-if [ "$tag" = "$IOS_LIBMPV_RELEASE" ]; then
-  work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT
-  curl -fsSL --retry 10 --retry-delay 10 --retry-all-errors -o "$work/libmpv.tar.gz" \
-    "https://github.com/0x696c757a696f/lumtub-media-builds/releases/download/$tag/$tag.tar.gz"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+# The pinned build, while lumtub-media-builds still has it (older releases
+# are pruned there); else the one built before, else built here.
+if [ "$tag" = "$IOS_LIBMPV_RELEASE" ] &&
+  curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors -o "$work/libmpv.tar.gz" \
+    "https://github.com/0x696c757a696f/lumtub-media-builds/releases/download/$tag/$tag.tar.gz"; then
   echo "$IOS_LIBMPV_SHA256  $work/libmpv.tar.gz" | shasum -a 256 -c -
   rm -rf .libmpv
   mkdir -p .libmpv
   tar -xzf "$work/libmpv.tar.gz" -C .libmpv
 elif [ -f .libmpv/libmpv.a ]; then
-  echo "This recipe is $tag; pins.env has $IOS_LIBMPV_RELEASE. Using the one built before."
+  echo "No $IOS_LIBMPV_RELEASE to download for recipe $tag. Using the one built before."
 else
-  echo "This recipe is $tag; pins.env has $IOS_LIBMPV_RELEASE. Building it here."
+  echo "No $IOS_LIBMPV_RELEASE to download for recipe $tag. Building it here."
   make .libmpv/libmpv.a
 fi
 # Newer than the recipe, so make keeps it.

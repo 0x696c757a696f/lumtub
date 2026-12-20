@@ -45,6 +45,11 @@ esac
 # (ci/nsh-cargo-target-dir.patch; DESIGN.md "Cargo"). Applied everywhere:
 # --ignore-whitespace lets it match Windows' CRLF line ends.
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-cargo-target-dir.patch"
+# `activity::start_for_result`'s future borrows nothing it was given, but
+# under the 2024 edition its `impl Future` captures the arguments'
+# lifetimes, so no caller could keep it past the JNI call
+# (ci/nsh-activity-result.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-activity-result.patch"
 mkdir -p "$here/fonts"
 cp "$here"/../assets/fonts/*.ttf "$here"/../assets/fonts/phosphor/*.ttf "$here"/../skins/fonts/*.ttf "$here/fonts/"
 # The Chinese face is not shipped: the system's own draws Chinese (Microsoft

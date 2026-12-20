@@ -7,7 +7,7 @@
 
 use nsh_android::activity::{self, RESULT_OK};
 use nsh_android::jni::JNIEnv;
-use nsh_android::jni::errors::{Error, Result};
+use nsh_android::jni::errors::Error;
 use nsh_android::jni::objects::{JObject, JValue};
 use nsh_core::element::run_on_main_thread;
 
@@ -114,7 +114,7 @@ pub(crate) async fn lock_orientation(mode: &str) -> bool {
     matches!(done, Ok(Ok(true)))
 }
 
-fn set_orientation(env: &mut JNIEnv<'_>, activity: &JObject<'_>, wanted: i32) -> Result<()> {
+fn set_orientation(env: &mut JNIEnv<'_>, activity: &JObject<'_>, wanted: i32) -> Result<(), Error> {
     env.call_method(
         activity,
         "setRequestedOrientation",

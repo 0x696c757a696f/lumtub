@@ -182,6 +182,12 @@ extension PlaybackOpening on AppController {
       ResolvedVideo? video;
       if (resolved) {
         try {
+          // A computer that was offline at its first start has no yt-dlp
+          // yet: one play is worth a try to install it.
+          if (_tools?.ytDlpMissing ?? false) {
+            await _tools!.refreshYtDlp();
+            if (serial != _playSerial) return false;
+          }
           final streams = _repository!.streams;
           // Phones ask the core first: yt-dlp runs in Python there (on iOS
           // inside the app's own process), which costs a phone seconds of

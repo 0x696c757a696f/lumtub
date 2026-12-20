@@ -116,4 +116,30 @@ void main() {
         tools.downloadVerified(asset, temp, (a, b) {}), throwsA(isA<HttpException>()));
     expect(asked, 1);
   });
+
+  test('a first start offline opens without yt-dlp and uses it once it comes', () async {
+    final temp = await Directory.systemTemp.createTemp('lumtub-offline');
+    addTearDown(() => temp.delete(recursive: true));
+    var asked = 0;
+    final tools = ToolManager(AppDirectories.at(temp), (a, b) {}, client: MockClient((_) async {
+      asked++;
+      throw http.ClientException('Failed host lookup: api.github.com');
+    }))
+      ..missingYtDlpWaits = List.filled(3, const Duration(milliseconds: 20));
+    addTearDown(tools.dispose);
+    await tools.initialize();
+    final paths = await tools.ensureReady();
+    expect(paths.ytDlp, isEmpty);
+    expect(tools.ytDlpMissing, isTrue);
+    final came = Completer<String>();
+    tools.onYtDlp = came.complete;
+    // The network is back and a yt-dlp is in place, as an install leaves it.
+    final folder = Directory('${tools.root.path}/yt-dlp/2026.12.01.000000')
+      ..createSync(recursive: true);
+    File('${folder.path}/yt-dlp').writeAsStringSync('');
+    expect(await came.future.timeout(const Duration(seconds: 20)), '${folder.path}/yt-dlp');
+    expect(tools.ytDlpMissing, isFalse);
+    // The yt-dlp first asked for, then Deno, then the try in the background.
+    expect(asked, greaterThanOrEqualTo(3));
+  }, skip: Platform.isWindows ? 'Windows needs the bundled libmpv-2.dll' : null);
 }

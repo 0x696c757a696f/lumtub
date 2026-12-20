@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart' show Utf8;
@@ -127,13 +128,15 @@ class ToolManager {
     final running = _refreshing;
     if (running != null) return running;
     final last = _ytDlpCheckedAt;
-    if (last != null && DateTime.now().difference(last) < refreshEvery) {
+    if (!ytDlpMissing && last != null && DateTime.now().difference(last) < refreshEvery) {
       return Future.value(false);
     }
     _ytDlpCheckedAt = DateTime.now();
     return _refreshing = () async {
       try {
-        logInfo('YouTube refused the yt-dlp in use; looking for a newer one');
+        logInfo(ytDlpMissing
+            ? 'No yt-dlp yet; installing it'
+            : 'YouTube refused the yt-dlp in use; looking for a newer one');
         await _installYtDlp();
         return _announceYtDlp();
       } catch (e) {
@@ -187,7 +190,13 @@ class ToolManager {
     }
     if (discover()?.ytDlp.isNotEmpty != true) {
       status('First launch: installing yt-dlp…');
-      await _installYtDlp();
+      try {
+        await _installYtDlp();
+      } catch (e) {
+        // Offline on the first start: the app opens anyway, quick start
+        // plays what it can, and yt-dlp is fetched once the network is back.
+        logWarn('yt-dlp could not be installed yet: $e');
+      }
     }
     // Deno is needed by some YouTube JavaScript challenge paths. Optional at startup.
     // After a failed try, launches within six hours start without waiting
@@ -210,10 +219,51 @@ class ToolManager {
       }
     }
     final ready = discover();
-    if (ready == null || ready.ytDlp.isEmpty) {
-      throw StateError('Required components could not be installed.');
+    final ytDlp = ready?.ytDlp ?? '';
+    if (ytDlp.isEmpty) {
+      // Not null, so the one installed later is handed to [onYtDlp].
+      _ytDlpInUse = '';
+      _installMissingYtDlp();
     }
-    return _inUse(ToolPaths(mpv: mpv, ytDlp: ready.ytDlp, deno: ready.deno));
+    return _inUse(ToolPaths(mpv: mpv, ytDlp: ytDlp, deno: ready?.deno));
+  }
+
+  /// Waits between the tries of [_installMissingYtDlp]; a jitter of up to
+  /// a fifth is added to each.
+  @visibleForTesting
+  List<Duration> missingYtDlpWaits = const [
+    Duration(seconds: 30),
+    Duration(minutes: 1),
+    Duration(minutes: 2),
+    Duration(minutes: 4),
+    Duration(minutes: 8),
+    Duration(minutes: 15),
+    Duration(minutes: 15),
+    Duration(minutes: 15),
+  ];
+
+  Timer? _missingTimer;
+  bool _disposed = false;
+
+  /// True while no yt-dlp could be installed yet.
+  bool get ytDlpMissing => _ytDlpInUse?.isEmpty ?? false;
+
+  /// Tries again to install the yt-dlp the first start could not, with
+  /// growing waits; after [missingYtDlpWaits] runs out, only a play
+  /// ([refreshYtDlp]) or the update check tries again.
+  void _installMissingYtDlp([int attempt = 0]) {
+    _missingTimer?.cancel();
+    if (_disposed || attempt >= missingYtDlpWaits.length) return;
+    final wait = missingYtDlpWaits[attempt];
+    final jitter = Duration(microseconds: Random().nextInt(wait.inMicroseconds ~/ 5 + 1));
+    _missingTimer = Timer(wait + jitter, () async {
+      if (_disposed || !ytDlpMissing) return;
+      _ytDlpCheckedAt = null;
+      await refreshYtDlp();
+      // One that came another way, such as the update check, is used too.
+      _announceYtDlp();
+      if (!_disposed && ytDlpMissing) _installMissingYtDlp(attempt + 1);
+    });
   }
 
   ToolPaths _inUse(ToolPaths paths) {
@@ -397,6 +447,7 @@ class ToolManager {
     }
     _ytDlpCheckedAt = DateTime.now();
     final errors = <String>[];
+    var offline = true;
     for (final task in <(String, Future<void> Function())>[
       ('yt-dlp', _installYtDlp),
       if (!_zipApp) ('Deno', _installDeno),
@@ -407,6 +458,7 @@ class ToolManager {
         await task.$2();
       } catch (e) {
         errors.add('${task.$1}: $e');
+        offline = offline && (e is http.ClientException || e is SocketException);
       }
     }
     _announceYtDlp();
@@ -415,8 +467,14 @@ class ToolManager {
       status('Update check complete. New versions take effect after restarting the app.');
     } else {
       await stamp.writeAsString('${DateTime.now().toIso8601String()} failed');
-      status('Some components failed to update; current versions are unaffected: {0}',
-          [errors.join(' / ')]);
+      if (offline) {
+        // The full errors are for the log; the status bar says it plainly.
+        logWarn('Components were not checked for updates: ${errors.join(' / ')}');
+        status("Couldn't connect. Check your network or proxy.");
+      } else {
+        status('Some components failed to update; current versions are unaffected: {0}',
+            [errors.join(' / ')]);
+      }
     }
   }
 
@@ -939,5 +997,9 @@ class ToolManager {
   static String get _userAgent =>
       Platform.isWindows ? 'Lumtub-Windows/0.1' : 'Lumtub-${Platform.operatingSystem}/0.1';
 
-  void dispose() => _client.close();
+  void dispose() {
+    _disposed = true;
+    _missingTimer?.cancel();
+    _client.close();
+  }
 }

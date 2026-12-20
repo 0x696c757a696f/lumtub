@@ -237,6 +237,7 @@ class YoutubeListing {
   static Stream<String> orElse(Stream<String> Function() web, Stream<String> Function() fallback,
       {bool videos = false}) async* {
     var any = false, lines = 0;
+    (Object, StackTrace)? failed;
     try {
       await for (final line in web()) {
         lines++;
@@ -249,13 +250,26 @@ class YoutubeListing {
     } on MissingChannelSort {
       // yt-dlp cannot order a tab; the caller orders it.
       rethrow;
-    } catch (e) {
+    } catch (e, stack) {
       if (any) rethrow;
+      failed = (e, stack);
       logWarn('YouTube listing failed, using yt-dlp: $e');
     }
     if (!any) {
       logInfo('YouTube listing gave no videos ($lines entries), using yt-dlp');
-      yield* fallback();
+      var given = false;
+      try {
+        await for (final line in fallback()) {
+          given = true;
+          yield line;
+        }
+      } on ProcessException catch (e) {
+        // No yt-dlp to start (not installed yet, as on a first start
+        // offline): YouTube's own failure says what went wrong.
+        if (failed == null || given) rethrow;
+        logWarn('yt-dlp could not be started: $e');
+        Error.throwWithStackTrace(failed.$1, failed.$2);
+      }
     }
   }
 }

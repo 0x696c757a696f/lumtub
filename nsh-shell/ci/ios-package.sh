@@ -7,16 +7,19 @@
 # fonts libmpv draws subtitles in. The core is linked into the app's
 # executable, so there is no LumtubCore.framework.
 #
-#   ios-package.sh <Lumtub.app> <Mpv.framework> <work folder> <ipa>
+#   ios-package.sh <Lumtub.app> <Mpv.framework> <work folder> <ipa> [tipa]
 #
 # Without an Apple developer account the app is signed ad hoc only:
 # SideStore, AltStore and Sideloadly sign it again with the user's own
-# Apple ID.
+# Apple ID. With [tipa] the same app is packed once more for TrollStore,
+# signed with ios/packaging/trollstore.entitlements (VideoToolbox's VP9
+# and AV1 decoders before iOS 26.2), as the Flutter app's .tipa is.
 set -euo pipefail
 app=$1
 mpv=$2
 work=$3
 ipa=$4
+tipa=${5:-}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
@@ -54,11 +57,22 @@ done
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 
-stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
-mkdir "$stage/Payload"
-cp -R "$app" "$stage/Payload/"
-rm -f "$ipa"
-ipa_path=$(cd "$(dirname "$ipa")" && pwd)/$(basename "$ipa")
-(cd "$stage" && zip -qry "$ipa_path" Payload)
-ls -l "$ipa"
+# Packs the app as it is now signed into [1].
+pack() {
+  local stage out
+  stage=$(mktemp -d)
+  mkdir "$stage/Payload"
+  cp -R "$app" "$stage/Payload/"
+  rm -f "$1"
+  out=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+  (cd "$stage" && zip -qry "$out" Payload)
+  rm -rf "$stage"
+  ls -l "$1"
+}
+pack "$ipa"
+
+if [ -n "$tipa" ]; then
+  codesign --force --sign - --entitlements "$root/ios/packaging/trollstore.entitlements" "$app"
+  codesign --verify --deep --strict "$app"
+  pack "$tipa"
+fi

@@ -7,9 +7,9 @@
 //! for each processor, `Lumtub_<version>_nsh-macos-arm64.dmg` and
 //! `-x64.dmg`, on Linux as an AppImage, `Lumtub_<version>_nsh-linux-x64.AppImage`,
 //! and on Android as an APK for each processor, `Lumtub_<version>_nsh-android.apk`
-//! (arm64-v8a) and `-x86_64.apk`, each with its `.sig` beside it, built with
+//! (arm64-v8a), `-armeabi-v7a.apk` and `-x86_64.apk`, each with its `.sig` beside it, built with
 //! `LUMTUB_PACKAGE` (`nsh-windows-x64`, `nsh-macos` for both Mac packages,
-//! `nsh-linux-x64`, `nsh-android` or `nsh-android-x86_64`),
+//! `nsh-linux-x64`, `nsh-android` or `nsh-android-<abi>`),
 //! `LUMTUB_VERSION` and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A
 //! build made without them is never offered an update it could install. The
 //! zip is unpacked over the folder by a script that waits for Lumtub to end,

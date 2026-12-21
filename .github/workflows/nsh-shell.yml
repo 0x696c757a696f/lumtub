@@ -540,7 +540,7 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 
       - name: libmpv for Android
-        run: nsh-shell/ci/android-libmpv.sh arm64-v8a x86_64
+        run: nsh-shell/ci/android-libmpv.sh arm64-v8a armeabi-v7a x86_64
 
       # The Flutter app's Python and yt-dlp, from the same pins.
       - name: Read the pinned downloads
@@ -550,11 +550,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/android-python/downloads
-          key: nsh-android-python-${{ env.PYTHON_ANDROID_VERSION }}-${{ env.PYTHON_ANDROID_SHA256_ARM64 }}-${{ env.PYTHON_ANDROID_SHA256_X86_64 }}-${{ env.YTDLP_VERSION }}-${{ env.YTDLP_SHA256 }}
+          key: nsh-android-python-${{ env.PYTHON_ANDROID_VERSION }}-${{ env.PYTHON_ANDROID_SHA256_ARM64 }}-${{ env.PYTHON_ANDROID_SHA256_X86_64 }}-${{ env.PYTHON_ANDROID_SHA256_ARM32 }}-${{ env.YTDLP_VERSION }}-${{ env.YTDLP_SHA256 }}
           restore-keys: nsh-android-python-
 
       - name: Python and yt-dlp for Android
-        run: nsh-shell/ci/android-python.sh "$RUNNER_TEMP/android-python" arm64-v8a x86_64
+        run: nsh-shell/ci/android-python.sh "$RUNNER_TEMP/android-python" arm64-v8a armeabi-v7a x86_64
 
       # The media notification, its service, picture in picture and
       # Python's setup (nsh-shell/android/java).
@@ -583,16 +583,16 @@ jobs:
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
           echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
 
-      # One APK for each processor, as the Flutter app ships them: phones
-      # take Lumtub_<version>_nsh-android.apk (arm64-v8a), the emulator
-      # and x86_64 Chromebooks Lumtub_<version>_nsh-android-x86_64.apk,
+      # One APK for each processor, as the Flutter app ships them: most
+      # phones take Lumtub_<version>_nsh-android.apk (arm64-v8a), older ones
+      # -armeabi-v7a.apk, the emulator and x86_64 Chromebooks -x86_64.apk,
       # named by the prerelease job; the build's package name makes the
       # self-updater (updater.rs) look for its own.
       - name: Package
         working-directory: nsh-shell
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
-          for abi in arm64-v8a x86_64; do
+          for abi in arm64-v8a armeabi-v7a x86_64; do
             package=nsh-android
             [[ "$abi" == arm64-v8a ]] || package="nsh-android-$abi"
             LUMTUB_PACKAGE="$package" nsh package --target android --abi "$abi" --id "$APP_ID" --out "dist/$abi"
@@ -747,13 +747,15 @@ jobs:
         run: |
           nsh package --target ios --id "$APP_ID" --out dist
           ipa="$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-ios.ipa"
-          ci/ios-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" "$RUNNER_TEMP/python" "$ipa"
-          echo "LUMTUB_IPA=$ipa" >> "$GITHUB_ENV"
+          ci/ios-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" "$RUNNER_TEMP/python" "$ipa" \
+            "$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-ios-trollstore.tipa"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-ios
-          path: ${{ env.LUMTUB_IPA }}
+          path: |
+            nsh-shell/dist/Lumtub_*_nsh-ios.ipa
+            nsh-shell/dist/Lumtub_*_nsh-ios-trollstore.tipa
           if-no-files-found: error
           retention-days: 14
 

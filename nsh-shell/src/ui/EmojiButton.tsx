@@ -82,7 +82,7 @@ function Cell(props: {
         height: 36,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: props.disabled ? 0.35 : 1,
+        opacity: props.disabled ? 0.38 : 1,
       }}
     >
       {props.children}

@@ -13,9 +13,9 @@ export const videoMenu = signal<
 
 /** The menu's popup, as the app's other menus. */
 export const MENU_POPUP =
-  'bg-popover border border-border rounded-(--radius-lg) p-1 min-w-55 max-h-130';
+  'bg-popover border border-border rounded-(--radius-lg) p-1 min-w-55 max-h-130 shadow-lg';
 export const MENU_ITEM =
-  'text-popover-foreground rounded-(--radius) px-2 h-8 flex-row items-center gap-2 hover:bg-accent focus:bg-accent';
+  'text-popover-foreground rounded-(--radius) px-2 h-8 flex-row items-center gap-2 hover:bg-accent focus:bg-accent active:bg-accent/80 disabled:opacity-38';
 
 /** The look of every select's list: a popup at the trigger on the
  * desktops, a sheet at the bottom on touch screens, whose rows are tall
@@ -23,11 +23,21 @@ export const MENU_ITEM =
 export const SELECT_LOOK = {
   popupClass: touchFirst
     ? 'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
-    : 'bg-popover border border-border rounded-(--radius-lg) p-1 max-h-130',
+    : 'bg-popover border border-border rounded-(--radius-lg) p-1 max-h-130 shadow-lg',
   backdropClass: 'bg-scrim/40',
   popupStyle: touchFirst ? {} : {minWidth: 160},
-  itemClass: `text-popover-foreground rounded-(--radius) px-3 ${touchFirst ? 'py-3' : 'py-1.5'} justify-center hover:bg-accent focus:bg-accent selected:bg-selected selected:text-selected-foreground`,
+  itemClass: `text-popover-foreground rounded-(--radius) px-3 ${touchFirst ? 'py-3' : 'py-1.5'} justify-center hover:bg-accent focus:bg-accent active:bg-accent/80 disabled:opacity-38 selected:bg-selected selected:text-selected-foreground`,
   searchClass: `text-foreground bg-card border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
+} as const;
+
+/** The list of a pick: a popup at its trigger on a phone too, as Flutter's
+ * `PopupMenuButton`, its rows as tall as a finger needs. */
+export const POPOVER_LOOK = {
+  ...SELECT_LOOK,
+  presentation: 'popover',
+  popupClass:
+    'bg-popover border border-border rounded-(--radius-lg) p-1 max-h-130 shadow-lg',
+  popupStyle: {minWidth: 160, maxWidth: 360},
 } as const;
 
 /** [children] with the video's context menu (a right click, Shift+F10 or

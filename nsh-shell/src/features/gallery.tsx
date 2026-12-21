@@ -1,7 +1,16 @@
-import {type JSX, Scroll, signal, Text, View} from 'nsh';
+import {type JSX, type ScrollRef, Scroll, signal, Text, View} from 'nsh';
 import {
   Button,
   ButtonRow,
+  Chips,
+  Choice,
+  FittingTabs,
+  MenuItem,
+  OnOff,
+  Picker,
+  ChipMenu,
+  Tick,
+  ValueSlider,
   EmojiText,
   Notice,
   SearchField,
@@ -33,8 +42,89 @@ const sample = {
 export function GalleryPage() {
   const query = signal('');
   const position = signal(120);
+  const on = signal(true);
+  const level = signal(40);
+  const pick = signal('b');
+  const tab = signal('a');
+  let scroll: ScrollRef | undefined;
+  const items = ['a', 'b', 'c'].map(value => ({value, title: `Item ${value}`}));
   return (
-    <Scroll style={{flex: 1}} contentStyle={{padding: space.xl, gap: space.xl}}>
+    <Scroll
+      ref={r => (scroll = r)}
+      style={{flex: 1}}
+      contentStyle={{padding: space.xl, gap: space.xl}}
+    >
+      <Section title="Controls">
+        <ButtonRow>
+          <Button
+            label="Jump to the end"
+            onPress={() => scroll?.scrollToEnd()}
+          />
+          <Tick label="Checked" checked={on()} onChange={v => on.set(v)} />
+          <Tick label="Unchecked" checked={false} onChange={() => {}} />
+          <Tick label="Disabled" checked disabled onChange={() => {}} />
+        </ButtonRow>
+        <ButtonRow>
+          <OnOff label="On" checked={on()} onChange={v => on.set(v)} />
+          <OnOff label="Off" checked={false} onChange={() => {}} />
+          <OnOff label="Disabled" checked disabled onChange={() => {}} />
+        </ButtonRow>
+        <ValueSlider
+          label="Level"
+          value={level()}
+          min={0}
+          max={100}
+          step={1}
+          onChange={v => level.set(v)}
+          onChangeEnd={v => level.set(v)}
+        />
+        <ValueSlider
+          label="Disabled level"
+          value={30}
+          min={0}
+          max={100}
+          step={1}
+          disabled
+          onChangeEnd={() => {}}
+        />
+        <Chips
+          items={items}
+          label={i => i.title}
+          selected={i => i.value === pick()}
+          disabled={i => i.value === 'c'}
+          onPick={i => pick.set(i.value)}
+        />
+        <FittingTabs
+          label="Tabs"
+          tabs={items.map(i => ({id: i.value, label: i.title}))}
+          value={tab()}
+          onChange={id => tab.set(id)}
+        />
+        <ButtonRow>
+          <Choice
+            label="Choice"
+            items={items}
+            value={pick()}
+            onChange={v => pick.set(v)}
+          />
+          <Picker
+            label="Picker"
+            searchLabel="Search"
+            icon="clock"
+            items={items}
+            value={pick()}
+            onChange={v => pick.set(v)}
+          />
+          <ChipMenu label="Menu" icon="plus">
+            <MenuItem>
+              <Text style={{fontSize: type.body}}>Item a</Text>
+            </MenuItem>
+            <MenuItem disabled>
+              <Text style={{fontSize: type.body}}>Disabled item</Text>
+            </MenuItem>
+          </ChipMenu>
+        </ButtonRow>
+      </Section>
       <Section title="Buttons">
         <ButtonRow>
           <Button label="Primary" variant="primary" />

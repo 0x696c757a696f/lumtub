@@ -23,7 +23,7 @@ export function Tick(props: {
           disabled={props.disabled}
           accessibilityLabel={props.label}
           onChange={e => props.onChange(e.checked)}
-          class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-38"
           style={{
             flexDirection: 'row',
             alignItems: 'center',

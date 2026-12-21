@@ -334,6 +334,7 @@ import {
   Modal,
   OnOff,
   Picker,
+  ValueSlider,
   PickMenu,
   type PickerItem,
   Pressable,
@@ -2253,7 +2254,7 @@ export function SettingRow(props: {
       paddingHorizontal: space.lg,
       paddingVertical: compact() ? space.xs : space.sm,
       minHeight: rowHeight(subtitle().length > 0),
-      opacity: props.disabled ? 0.5 : 1,
+      opacity: props.disabled ? 0.38 : 1,
     }) as const;
   const body = () => (
     <>
@@ -5194,40 +5195,7 @@ function entries(id: string): Entry[] {
         {
           title: tr('App font'),
           words: tr('Font size text size'),
-          row: () => (
-            <SettingRow
-              icon="textbox"
-              title={tr('App font')}
-              subtitle={tr(
-                '{0} · font size {1}%',
-                fontChoices().find(f => f.value === font())?.title ??
-                  (font() === 'auto' || !font()
-                    ? tr('System default')
-                    : font()),
-                Math.round(textScale() * 100),
-              )}
-            >
-              <Picker
-                label={tr('Font')}
-                searchLabel={tr('Search')}
-                icon="textAa"
-                items={fontChoices()}
-                value={font()}
-                onChange={useFont}
-              />
-              <Picker
-                label={tr('Font size')}
-                searchLabel={tr('Search')}
-                icon="textAa"
-                items={TEXT_SCALES.map(t => ({
-                  value: String(t),
-                  title: `${Math.round(t * 100)}%`,
-                }))}
-                value={String(textScale())}
-                onChange={v => useTextScale(Number(v))}
-              />
-            </SettingRow>
-          ),
+          row: () => <FontRow />,
         },
         ...(windowFrame
           ? [
@@ -6899,6 +6867,126 @@ export const hoursLabel = (start: number, end: number) =>
 /** The warmths offered, as colour temperatures. */
 const WARMTHS = steps(0.1, 1, 0.1).map(w => Math.round(w * 10) / 10);
 
+/** The span of hours a warm light is on: the row opens the two hours to
+ * pick (`_pickHours`). */
+function WarmHoursRow() {
+  const open = signal(false);
+  const now = () => warmChoice();
+  const hours = steps(0, 23, 1).map(h => ({
+    value: String(h),
+    title: `${h}:00`,
+  }));
+  return (
+    <>
+      <SettingRow
+        icon="clock"
+        title={tr('Warm light hours')}
+        subtitle={hoursLabel(now().eyeCareStart, now().eyeCareEnd)}
+        onPress={() => open.set(true)}
+      />
+      <Modal
+        open={open()}
+        title={tr('Warm light hours')}
+        onClose={() => open.set(false)}
+        actions={<Button label={tr('OK')} onPress={() => open.set(false)} />}
+      >
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+        >
+          <Text class="text-foreground" style={{fontSize: type.body}}>
+            {tr('From')}
+          </Text>
+          <Picker
+            label={`${tr('Warm light hours')} · ${tr('From')}`}
+            searchLabel={tr('Search')}
+            icon="clock"
+            items={hours}
+            value={String(now().eyeCareStart)}
+            onChange={v => useWarm({eyeCareStart: Number(v)})}
+          />
+          <Text class="text-foreground" style={{fontSize: type.body}}>
+            {tr('to')}
+          </Text>
+          <Picker
+            label={`${tr('Warm light hours')} · ${tr('to')}`}
+            searchLabel={tr('Search')}
+            icon="clock"
+            items={hours}
+            value={String(now().eyeCareEnd)}
+            onChange={v => useWarm({eyeCareEnd: Number(v)})}
+          />
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+/** The app's font and text size: the row opens the font list and a size
+ * slider (`openFontSettings`). */
+function FontRow() {
+  const open = signal(false);
+  return (
+    <>
+      <SettingRow
+        icon="textbox"
+        title={tr('App font')}
+        subtitle={tr(
+          '{0} · font size {1}%',
+          fontChoices().find(f => f.value === font())?.title ??
+            (font() === 'auto' || !font() ? tr('System default') : font()),
+          Math.round(textScale() * 100),
+        )}
+        onPress={() => open.set(true)}
+      />
+      <Modal
+        open={open()}
+        title={tr('App font')}
+        onClose={() => open.set(false)}
+        actions={
+          <>
+            <Button
+              label={tr('Reset')}
+              variant="ghost"
+              onPress={() => {
+                useFont('auto');
+                useTextScale(1);
+              }}
+            />
+            <Button label={tr('OK')} onPress={() => open.set(false)} />
+          </>
+        }
+      >
+        <View style={{gap: space.md}}>
+          <Picker
+            label={tr('Font')}
+            searchLabel={tr('Search')}
+            icon="textAa"
+            items={fontChoices()}
+            value={font()}
+            onChange={useFont}
+          />
+          <View
+            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+          >
+            <ValueSlider
+              label={tr('Font size')}
+              value={textScale()}
+              min={TEXT_SCALES[0]}
+              max={TEXT_SCALES[TEXT_SCALES.length - 1]}
+              step={0.05}
+              onChange={v => useTextScale(Math.round(v * 100) / 100)}
+              onChangeEnd={v => useTextScale(Math.round(v * 100) / 100)}
+            />
+            <Text class="text-foreground" style={{fontSize: type.body}}>
+              {Math.round(textScale() * 100)}%
+            </Text>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
 /** The warm light: when, on which hours, and how warm. */
 function WarmRows() {
   const now = () => warmChoice();
@@ -6908,10 +6996,6 @@ function WarmRows() {
       : now().eyeCare === 'sun'
         ? tr('Sunset to sunrise ({0})', sunLabel())
         : eyeCareNames()[now().eyeCare];
-  const hours = steps(0, 23, 1).map(h => ({
-    value: String(h),
-    title: `${h}:00`,
-  }));
   return (
     <View>
       <SettingRow
@@ -6928,30 +7012,7 @@ function WarmRows() {
         }}
       />
       <If when={now().eyeCare === 'hours'}>
-        <SettingRow
-          icon="clock"
-          title={tr('Warm light hours')}
-          subtitle={hoursLabel(now().eyeCareStart, now().eyeCareEnd)}
-        >
-          <View style={{flexDirection: 'row', gap: space.sm}}>
-            <Picker
-              label={`${tr('Warm light hours')} · ${tr('From')}`}
-              searchLabel={tr('Search')}
-              icon="clock"
-              items={hours}
-              value={String(now().eyeCareStart)}
-              onChange={v => useWarm({eyeCareStart: Number(v)})}
-            />
-            <Picker
-              label={`${tr('Warm light hours')} · ${tr('to')}`}
-              searchLabel={tr('Search')}
-              icon="clock"
-              items={hours}
-              value={String(now().eyeCareEnd)}
-              onChange={v => useWarm({eyeCareEnd: Number(v)})}
-            />
-          </View>
-        </SettingRow>
+        <WarmHoursRow />
       </If>
       <If when={now().eyeCare !== 'off'}>
         <SettingRow

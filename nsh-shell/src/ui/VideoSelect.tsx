@@ -1,7 +1,7 @@
 import {type JSX, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
 import {space} from './tokens';
-import {SELECT_LOOK} from './VideoMenu';
+import {POPOVER_LOOK} from './VideoMenu';
 
 /** A choice among [items] from the player's bar (quality, subtitles,
  * speed, chapters): its trigger is [children], a white label or icon on
@@ -26,7 +26,7 @@ export function VideoSelect(props: {
       }
       offset={6}
       placement="top"
-      {...SELECT_LOOK}
+      {...POPOVER_LOOK}
       trigger={
         <View
           class="rounded-(--radius) hover:bg-on-video/15"

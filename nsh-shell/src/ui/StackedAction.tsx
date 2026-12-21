@@ -31,7 +31,7 @@ export function StackedAction(props: {
         minWidth: 64,
         paddingHorizontal: space.sm,
         paddingVertical: space.xs,
-        opacity: props.disabled ? 0.5 : 1,
+        opacity: props.disabled ? 0.38 : 1,
       }}
     >
       <Icon

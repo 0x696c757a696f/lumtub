@@ -199,7 +199,7 @@ function SkinButton(props: ButtonProps) {
       onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
+      class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         height: height(),
         minWidth: props.width ?? height(),

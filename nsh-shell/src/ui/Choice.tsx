@@ -15,9 +15,15 @@ export function Choice(props: {
   value: string;
   onChange: (value: string) => void;
   icon?: IconName;
+  /** An icon before the title, as the Flutter app's `OptionChip`: the
+   * first item is the "any" one, and the chip is filled while another is
+   * chosen. */
+  lead?: IconName;
 }) {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.label;
+  const changed = () =>
+    props.lead !== undefined && props.value !== props.items[0]?.value;
   return (
     <Select
       accessibilityLabel={props.label}
@@ -32,7 +38,11 @@ export function Choice(props: {
       {...SELECT_LOOK}
       trigger={
         <View
-          class="bg-card border border-input rounded-(--radius) hover:bg-accent"
+          class={
+            changed()
+              ? 'bg-primary border border-primary rounded-(--radius) hover:bg-primary/90'
+              : 'bg-card border border-input rounded-(--radius) hover:bg-accent'
+          }
           style={{
             height: control.sm,
             flexDirection: 'row',
@@ -50,11 +60,22 @@ export function Choice(props: {
               : {}),
           }}
         >
+          <If when={props.lead}>
+            {lead => (
+              <Icon
+                name={lead()}
+                size={16}
+                tone={changed() ? 'primary-foreground' : 'foreground'}
+              />
+            )}
+          </If>
           <If
             when={props.icon}
             else={
               <Text
-                class="text-foreground"
+                class={
+                  changed() ? 'text-primary-foreground' : 'text-foreground'
+                }
                 style={{fontSize: type.body, numberOfLines: 1}}
               >
                 {title()}
@@ -64,7 +85,11 @@ export function Choice(props: {
             {icon => <Icon name={icon()} size={16} />}
           </If>
           <If when={!props.icon}>
-            <Icon name="caretDown" size={14} />
+            <Icon
+              name="caretDown"
+              size={14}
+              tone={changed() ? 'primary-foreground' : 'foreground'}
+            />
           </If>
         </View>
       }

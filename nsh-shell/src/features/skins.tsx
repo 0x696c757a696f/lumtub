@@ -97,16 +97,12 @@ function ThemeModeRows() {
         icon="sunHorizon"
         title={tr('Theme mode')}
         subtitle={darkLabel()}
-      >
-        <Picker
-          label={tr('Theme mode')}
-          searchLabel={tr('Search')}
-          icon="sunHorizon"
-          items={THEME_MODES.map(m => ({value: m, title: themeModeNames()[m]}))}
-          value={darkChoice().mode}
-          onChange={v => useDark({mode: v as ThemeMode})}
-        />
-      </SettingRow>
+        pick={{
+          items: THEME_MODES.map(m => ({value: m, title: themeModeNames()[m]})),
+          value: darkChoice().mode,
+          onChange: v => useDark({mode: v as ThemeMode}),
+        }}
+      />
       <If when={darkChoice().mode === 'hours'}>
         <SettingRow
           icon="clock"
@@ -427,24 +423,20 @@ export function SkinsPage() {
             icon="drop"
             title={tr('Glass')}
             subtitle={tr('{0}% solid', Math.round(skinGlass() * 100))}
-          >
-            <Picker
-              label={tr('Glass')}
-              searchLabel={tr('Search')}
-              icon="drop"
-              items={GLASS_STEPS.map(p => ({
+            pick={{
+              items: GLASS_STEPS.map(p => ({
                 value: String(p),
                 title: tr('{0}% solid', p),
-              }))}
-              value={String(
+              })),
+              value: String(
                 Math.max(
                   SKIN_GLASS_MIN * 100,
                   Math.round(skinGlass() * 10) * 10,
                 ),
-              )}
-              onChange={v => useSkinGlass(Number(v) / 100)}
-            />
-          </SettingRow>
+              ),
+              onChange: v => useSkinGlass(Number(v) / 100),
+            }}
+          />
         </If>
         <If when={Skins.hasBackground(skin(), dark())}>
           <SwitchRow

@@ -129,3 +129,112 @@ test('a playlist, its dialog and another skin', async () => {
   await app.wait(2000);
   await app.screenshot(`shots/audit-${tag}-home-skin.png`);
 });
+
+const video = (id: string, title: string) => ({
+  id,
+  title,
+  channel: 'Channel',
+  channelId: 'UCaaaaaaaaaaaaaaaaaaaaaa',
+  seconds: 600,
+  views: 1200,
+  live: false,
+  members: false,
+  length: '10:00',
+  count: '',
+  thumbnail: '',
+});
+
+const seeded = {
+  history: JSON.stringify([
+    {video: video('aaaaaaaaaaa', 'Half seen'), at: Date.now() - 60000},
+    {video: video('bbbbbbbbbbb', 'Seen to the end'), at: Date.now() - 86400000},
+  ]),
+  progress: JSON.stringify([
+    ['aaaaaaaaaaa', [300, 600]],
+    ['bbbbbbbbbbb', [600, 600]],
+  ]),
+  follows: JSON.stringify(
+    ['One', 'Two'].map((name, i) => ({
+      id: `UC${String(i).repeat(22)}`,
+      name,
+      avatar: '',
+      subscribers: '',
+      handle: '',
+    })),
+  ),
+};
+
+test('seeded pages and a video menu', async () => {
+  const app = await open('../App.tsx', {...size, storage: seeded});
+  await app.setViewport(size.width, size.height);
+  await app.wait(2500);
+  await app.screenshot(`shots/audit-${tag}-home-seeded.png`);
+  await tab(app, 'Subscriptions');
+  await app.screenshot(`shots/audit-${tag}-subs-seeded.png`);
+  if (phone) {
+    await tab(app, 'Library');
+    await app.press('role:button[History]');
+  } else {
+    await tab(app, 'History');
+  }
+  await app.wait(800);
+  await app.screenshot(`shots/audit-${tag}-history-seeded.png`);
+  await app.rightClick('text:Half seen');
+  await app.wait(600);
+  await app.screenshot(`shots/audit-${tag}-video-menu.png`);
+  await app.press('text:Downloads >> nth=1');
+  await app.wait(1500);
+  await app.screenshot(`shots/audit-${tag}-download-dialog.png`);
+});
+
+test('postcard and mini player', async () => {
+  const app = await start();
+  await app.wait(1500);
+  await tab(app, 'Explore');
+  await app.press('role:button[Wander]');
+  await app.press('role:button[Take me somewhere]');
+  await app.waitFor('role:button[Postcard]');
+  await app.press('role:button[Postcard]');
+  await app.waitFor('text:Write a postcard');
+  await app.screenshot(`shots/audit-${tag}-postcard.png`);
+});
+
+test('search filters and the channel card', async () => {
+  const app = await start();
+  await app.waitFor('label:Search YouTube');
+  await app.type('label:Search YouTube', 'nasa');
+  await app.submit('label:Search YouTube');
+  await app.wait(2500);
+  await app.press('role:button[Channel]');
+  await app.wait(2500);
+  await app.screenshot(`shots/audit-${tag}-search-channels.png`);
+  await app.press('role:button[Playlist]');
+  await app.wait(2000);
+  await app.press('role:button[All]');
+  await app.wait(2000);
+  await app.press('label:Sort');
+  await app.wait(600);
+  await app.screenshot(`shots/audit-${tag}-search-sort-menu.png`);
+  await app.press('text:By Views');
+  await app.wait(2000);
+  await app.screenshot(`shots/audit-${tag}-search-sorted.png`);
+});
+
+test('a settings choice', async () => {
+  const app = await start();
+  await app.press('label:Settings');
+  await app.wait(500);
+  await app.press(phone ? 'text:Picture' : 'role:tab[Picture]');
+  await app.wait(600);
+  await app.press('label:Video sync');
+  await app.wait(600);
+  await app.screenshot(`shots/audit-${tag}-settings-choice.png`);
+});
+
+test('learning pages', async () => {
+  const app = await start();
+  await tab(app, 'Learning');
+  await app.press('label:Start the test · 2 min');
+  await app.wait(5000);
+  await app.screenshot(`shots/audit-${tag}-level-test.png`);
+});

@@ -11,7 +11,7 @@ export {Notice} from './Notice';
 export {SearchField} from './SearchField';
 export {SeekBar} from './SeekBar';
 export {ValueSlider} from './ValueSlider';
-export {Picker, type PickerItem} from './Picker';
+export {PickMenu, Picker, type PickerItem} from './Picker';
 export {Snack} from './Snack';
 export {Spinner} from './Spinner';
 export {m3Look} from './m3';

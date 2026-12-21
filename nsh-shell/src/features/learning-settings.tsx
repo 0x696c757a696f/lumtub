@@ -17,7 +17,6 @@ import {
   Button,
   Icon,
   Modal,
-  Picker,
   space,
   Spinner,
   TextInput,
@@ -478,16 +477,12 @@ function PickRow(props: {
   onChange: (value: string) => void;
 }) {
   return (
-    <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle}>
-      <Picker
-        label={props.title}
-        searchLabel={tr('Search')}
-        icon={props.icon}
-        items={props.items}
-        value={props.value}
-        onChange={props.onChange}
-      />
-    </SettingRow>
+    <SettingRow
+      icon={props.icon}
+      title={props.title}
+      subtitle={props.subtitle}
+      pick={{items: props.items, value: props.value, onChange: props.onChange}}
+    />
   );
 }
 

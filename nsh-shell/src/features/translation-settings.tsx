@@ -32,7 +32,6 @@ import {
   Icon,
   type IconName,
   Modal,
-  Picker,
   Pressable,
   space,
   TextInput,
@@ -94,16 +93,12 @@ export function translationEntries(): Entry[] {
         ]
           .filter(Boolean)
           .join('\n')}
-      >
-        <Picker
-          label={tr('Translation service')}
-          searchLabel={tr('Search')}
-          icon="translate"
-          items={SERVICES.map(s => ({value: s.id, title: tr(s.label)}))}
-          value={service()}
-          onChange={v => useTranslationConfig({service: v})}
-        />
-      </SettingRow>
+        pick={{
+          items: SERVICES.map(s => ({value: s.id, title: tr(s.label)})),
+          value: service(),
+          onChange: v => useTranslationConfig({service: v}),
+        }}
+      />
     )),
     entry(tr('Translation target language'), () => (
       <SettingRow
@@ -117,12 +112,8 @@ export function translationEntries(): Entry[] {
                 languageLabel(Translate.ofTag(language())),
               )
         }
-      >
-        <Picker
-          label={tr('Translation target language')}
-          searchLabel={tr('Search')}
-          icon="translate"
-          items={[
+        pick={{
+          items: [
             {
               value: '',
               title: tr(
@@ -131,11 +122,11 @@ export function translationEntries(): Entry[] {
               ),
             },
             ...languageItems(),
-          ]}
-          value={translateLanguage()}
-          onChange={v => useTranslationChoice({target: v})}
-        />
-      </SettingRow>
+          ],
+          value: translateLanguage(),
+          onChange: v => useTranslationChoice({target: v}),
+        }}
+      />
     )),
     entry(tr('Translate subtitles with this service too'), () => (
       <SwitchRow
@@ -169,18 +160,13 @@ export function translationEntries(): Entry[] {
         icon="graph"
         title={tr('Provider')}
         subtitle={tr(aiPreset().label)}
-      >
-        <Picker
-          label={tr('Provider')}
-          searchLabel={tr('Search')}
-          icon="graph"
-          items={AI_PRESETS.map(p => ({value: p.id, title: tr(p.label)}))}
-          value={aiPreset().id}
-          onChange={v =>
-            useTranslationConfig({aiPreset: v, aiBaseUrl: '', aiModel: ''})
-          }
-        />
-      </SettingRow>
+        pick={{
+          items: AI_PRESETS.map(p => ({value: p.id, title: tr(p.label)})),
+          value: aiPreset().id,
+          onChange: v =>
+            useTranslationConfig({aiPreset: v, aiBaseUrl: '', aiModel: ''}),
+        }}
+      />
     )),
     entry(tr('Endpoint'), () => (
       <TextRow
@@ -217,22 +203,17 @@ export function translationEntries(): Entry[] {
         icon="waveform"
         title={tr('Speech recognition service')}
         subtitle={tr(speechPreset().label)}
-      >
-        <Picker
-          label={tr('Speech recognition service')}
-          searchLabel={tr('Search')}
-          icon="waveform"
-          items={SPEECH_PRESETS.map(p => ({value: p.id, title: tr(p.label)}))}
-          value={speechPreset().id}
-          onChange={v =>
+        pick={{
+          items: SPEECH_PRESETS.map(p => ({value: p.id, title: tr(p.label)})),
+          value: speechPreset().id,
+          onChange: v =>
             useTranslationConfig({
               speechPreset: v,
               speechBaseUrl: '',
               speechModel: '',
-            })
-          }
-        />
-      </SettingRow>
+            }),
+        }}
+      />
     )),
     entry(tr('Speech recognition'), () => <SpeechRows />),
     entry(tr('Immersive translation'), () => (
@@ -242,12 +223,8 @@ export function translationEntries(): Entry[] {
         subtitle={tr(
           'When on, comments, posts and live chat in other languages are translated as you set under Translation layout; text already in the target language, or in one listed under Languages never translated, is left alone.',
         )}
-      >
-        <Picker
-          label={tr('Immersive translation')}
-          searchLabel={tr('Search')}
-          icon="translate"
-          items={[
+        pick={{
+          items: [
             {value: 'off', title: tr('Close')},
             {
               value: '',
@@ -260,11 +237,11 @@ export function translationEntries(): Entry[] {
               value: l.value,
               title: tr('Into {0}', l.title),
             })),
-          ]}
-          value={immersiveTranslation() ? immersiveLanguage() : 'off'}
-          onChange={v => useTranslationChoice({immersive: v})}
-        />
-      </SettingRow>
+          ],
+          value: immersiveTranslation() ? immersiveLanguage() : 'off',
+          onChange: v => useTranslationChoice({immersive: v}),
+        }}
+      />
     )),
     entry(tr('Translate titles in lists'), () => (
       <SettingRow
@@ -273,19 +250,15 @@ export function translationEntries(): Entry[] {
         subtitle={tr(
           'Video and playlist titles on Home, Explore, Subscriptions, History, search, channel and playlist pages are translated into the same language as immersive translation. Only titles that stay on screen for a moment are sent, and only the title text; titles already in that language, or in one never translated, are left alone. Translations are kept on this computer.',
         )}
-      >
-        <Picker
-          label={tr('Translate titles in lists')}
-          searchLabel={tr('Search')}
-          icon="listNumbers"
-          items={TITLE_TRANSLATIONS.map(t => ({
+        pick={{
+          items: TITLE_TRANSLATIONS.map(t => ({
             value: t.id,
             title: tr(t.name),
-          }))}
-          value={titleTranslation()}
-          onChange={v => useChoice(titleTranslation, TITLE_TRANSLATIONS, v)}
-        />
-      </SettingRow>
+          })),
+          value: titleTranslation(),
+          onChange: v => useChoice(titleTranslation, TITLE_TRANSLATIONS, v),
+        }}
+      />
     )),
     entry(tr('Languages never translated'), () => <NeverTranslateRow />),
     entry(tr('Translation layout'), () => {
@@ -296,26 +269,25 @@ export function translationEntries(): Entry[] {
             ? 'above'
             : 'below';
       return (
-        <SettingRow icon="columns" title={tr('Translation layout')}>
-          <Picker
-            label={tr('Translation layout')}
-            searchLabel={tr('Search')}
-            icon="columns"
-            items={[
+        <SettingRow
+          icon="columns"
+          title={tr('Translation layout')}
+          pick={{
+            items: [
               {value: 'below', title: tr('Original above, translation below')},
               {value: 'above', title: tr('Translation above, original below')},
               {
                 value: 'replace',
                 title: tr('Translation replaces the original'),
               },
-            ]}
-            value={layout()}
-            onChange={v => (
+            ],
+            value: layout(),
+            onChange: v => (
               useSwitch(bilingualTranslation, v !== 'replace'),
               useSwitch(translationFirst, v === 'above')
-            )}
-          />
-        </SettingRow>
+            ),
+          }}
+        />
       );
     }),
     entry(tr('Translation look'), () => (
@@ -323,20 +295,15 @@ export function translationEntries(): Entry[] {
         icon="paintRoller"
         title={tr('Translation look')}
         disabled={!bilingualTranslation()}
-      >
-        <Picker
-          label={tr('Translation look')}
-          searchLabel={tr('Search')}
-          icon="paintRoller"
-          disabled={!bilingualTranslation()}
-          items={TRANSLATION_STYLES.map(t => ({
+        pick={{
+          items: TRANSLATION_STYLES.map(t => ({
             value: t.id,
             title: tr(t.name),
-          }))}
-          value={translationStyle()}
-          onChange={v => useChoice(translationStyle, TRANSLATION_STYLES, v)}
-        />
-      </SettingRow>
+          })),
+          value: translationStyle(),
+          onChange: v => useChoice(translationStyle, TRANSLATION_STYLES, v),
+        }}
+      />
     )),
     entry(tr('Skip text already in the target language'), () => (
       <SwitchRow
@@ -541,19 +508,18 @@ function AiTranslationRows() {
       }
     >
       <View>
-        <SettingRow icon="notePencil" title={tr('Prompt')}>
-          <Picker
-            label={tr('Prompt')}
-            searchLabel={tr('Search')}
-            icon="notePencil"
-            items={[
+        <SettingRow
+          icon="notePencil"
+          title={tr('Prompt')}
+          pick={{
+            items: [
               ...PROMPTS.map(p => ({value: p.id, title: tr(p.label)})),
               {value: 'custom', title: tr('Custom')},
-            ]}
-            value={text('promptPreset')}
-            onChange={v => useTranslationConfig({promptPreset: v})}
-          />
-        </SettingRow>
+            ],
+            value: text('promptPreset'),
+            onChange: v => useTranslationConfig({promptPreset: v}),
+          }}
+        />
         <If when={text('promptPreset') === 'custom'}>
           <TextRow
             icon="notepad"
@@ -568,16 +534,15 @@ function AiTranslationRows() {
             onSave={v => useTranslationConfig({customPrompt: v})}
           />
         </If>
-        <SettingRow icon="cards" title={tr('Translation style')}>
-          <Picker
-            label={tr('Translation style')}
-            searchLabel={tr('Search')}
-            icon="cards"
-            items={TONES.map(t => ({value: t.id, title: tr(t.label)}))}
-            value={(TONES.find(t => t.id === text('aiTone')) ?? TONES[0]).id}
-            onChange={v => useTranslationConfig({aiTone: v})}
-          />
-        </SettingRow>
+        <SettingRow
+          icon="cards"
+          title={tr('Translation style')}
+          pick={{
+            items: TONES.map(t => ({value: t.id, title: tr(t.label)})),
+            value: (TONES.find(t => t.id === text('aiTone')) ?? TONES[0]).id,
+            onChange: v => useTranslationConfig({aiTone: v}),
+          }}
+        />
         <TextRow
           icon="bookOpen"
           title={tr('Glossary')}
@@ -603,19 +568,15 @@ function AiTranslationRows() {
             '{0} (lower is steadier, higher is freer)',
             temperature().toFixed(1),
           )}
-        >
-          <Picker
-            label={tr('Temperature')}
-            searchLabel={tr('Search')}
-            icon="thermometer"
-            items={Array.from({length: 16}, (_, i) => ({
+          pick={{
+            items: Array.from({length: 16}, (_, i) => ({
               value: (i / 10).toFixed(1),
               title: (i / 10).toFixed(1),
-            }))}
-            value={temperature().toFixed(1)}
-            onChange={v => useTranslationConfig({aiTemperature: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: temperature().toFixed(1),
+            onChange: v => useTranslationConfig({aiTemperature: Number(v)}),
+          }}
+        />
         <SettingRow
           icon="listNumbers"
           title={tr('Subtitle context')}
@@ -627,19 +588,15 @@ function AiTranslationRows() {
                   context(),
                 )
           }
-        >
-          <Picker
-            label={tr('Subtitle context')}
-            searchLabel={tr('Search')}
-            icon="listNumbers"
-            items={Array.from({length: 11}, (_, i) => ({
+          pick={{
+            items: Array.from({length: 11}, (_, i) => ({
               value: String(i),
               title: i === 0 ? tr('Close') : `${i}${tr(' lines')}`,
-            }))}
-            value={String(context())}
-            onChange={v => useTranslationConfig({aiContext: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: String(context()),
+            onChange: v => useTranslationConfig({aiContext: Number(v)}),
+          }}
+        />
         <Note
           text={tr(
             'Uses an OpenAI-compatible /chat/completions endpoint. In the prompt, {target} becomes the target language and {lines} the number of lines. Subtitles are translated line by line, and a reply with the wrong number of lines is retried once.',

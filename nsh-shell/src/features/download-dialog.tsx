@@ -37,6 +37,7 @@ import {
   Icon,
   MenuItem,
   Modal,
+  Pressable,
   space,
   Spinner,
   type,
@@ -453,14 +454,22 @@ function DownloadDialog(props: {video: VideoSummary; onClose: () => void}) {
               key={(q: (typeof QUALITIES)[number]) => q.value}
             >
               {q => (
-                <Button
-                  label={tr(q().label)}
-                  variant="ghost"
+                <Pressable
+                  accessibilityLabel={tr(q().label)}
+                  style={{
+                    height: 48,
+                    justifyContent: 'center',
+                    paddingHorizontal: space.lg,
+                  }}
                   onPress={() => (
                     download(props.video, q().value),
                     props.onClose()
                   )}
-                />
+                >
+                  <Text class="text-foreground" style={{fontSize: type.body}}>
+                    {tr(q().label)}
+                  </Text>
+                </Pressable>
               )}
             </Each>
           </If>

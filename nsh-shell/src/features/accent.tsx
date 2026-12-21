@@ -14,7 +14,6 @@ import {
   Modal,
   OnOff,
   Panel,
-  Picker,
   space,
   Swatch,
   TextField,
@@ -134,19 +133,18 @@ export function ColorSelect(props: {onClose: () => void}) {
       >
         <Scroll style={{maxHeight: 460}}>
           <View style={{gap: space.md}}>
-            <SettingRow icon="palette" title={tr('Palette style')}>
-              <Picker
-                label={tr('Palette style')}
-                searchLabel={tr('Palette style')}
-                icon="palette"
-                items={ACCENT_STYLES.map(s => ({
+            <SettingRow
+              icon="palette"
+              title={tr('Palette style')}
+              pick={{
+                items: ACCENT_STYLES.map(s => ({
                   value: s.id,
                   title: tr(s.name),
-                }))}
-                value={accent().variant}
-                onChange={variant => useAccent({variant})}
-              />
-            </SettingRow>
+                })),
+                value: accent().variant,
+                onChange: variant => useAccent({variant}),
+              }}
+            />
             <SettingRow
               icon="monitorPlay"
               title={tr('Follow Windows accent color')}

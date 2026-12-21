@@ -246,6 +246,8 @@ pub(crate) fn today() -> String {
     target_os = "ios",
     target_os = "macos"
 ))]
+// A C long, 32 bits on armeabi-v7a.
+#[allow(clippy::useless_conversion, reason = "tm_gmtoff is i32 on 32-bit Android")]
 fn local_offset() -> i64 {
     // SAFETY: `tm` is written by `localtime_r` for a valid time, and read
     // only after it succeeds.
@@ -255,8 +257,6 @@ fn local_offset() -> i64 {
         if libc::localtime_r(&now, &mut tm).is_null() {
             return 0;
         }
-        // A C long: 32 bits on armeabi-v7a.
-        #[allow(clippy::useless_conversion, reason = "i32 on 32-bit Android")]
         i64::from(tm.tm_gmtoff)
     }
 }

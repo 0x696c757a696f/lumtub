@@ -9,15 +9,15 @@ import {
 } from 'nsh/base';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {MENU_ITEM, MENU_POPUP} from './VideoMenu';
-import {space, type} from './tokens';
+import {menuItem, menuPopup, popupSurface} from './VideoMenu';
+import {space, STATE_LAYER, type} from './tokens';
 
 /** An item of one of the app's menus, in their look; its children are its
  * icon and words. */
 export function MenuItem(props: Omit<MenuItemProps, 'class' | 'classList'>) {
   const [own, rest] = split(props, ['children']);
   return (
-    <BaseMenuItem {...rest} class={MENU_ITEM}>
+    <BaseMenuItem {...rest} class={menuItem()}>
       {own.children}
     </BaseMenuItem>
   );
@@ -41,10 +41,10 @@ export function ChipMenu(props: {
       placement="bottom"
       align="end"
       offset={6}
-      popupClass={MENU_POPUP}
+      popupClass={menuPopup()}
       trigger={
         <View
-          class="bg-muted hover:bg-accent rounded-full"
+          class={`bg-muted ${STATE_LAYER} rounded-full`}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -65,11 +65,8 @@ export function ChipMenu(props: {
   );
 }
 
-/** The app's popup surface, as its menus have it. */
-const POPOVER = 'bg-popover border border-border rounded-(--radius-lg) p-1';
-
 /** A popup anchored to a view (recent searches under the search box, the
  * account's menu), on the app's popup surface. */
 export function Popover(props: Omit<PopoverProps, 'popupClass'>) {
-  return <BasePopover {...props} popupClass={POPOVER} />;
+  return <BasePopover {...props} popupClass={popupSurface('p-1')} />;
 }

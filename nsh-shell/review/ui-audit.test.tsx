@@ -90,7 +90,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.keyboard.press('ctrl+shift+g');
     await app.wait(500);
     await app.screenshot(`shots/audit-${tag}-gallery-${scheme}.png`);
-    await app.keyboard.press('pagedown');
+    await app.press('label:Jump to the end');
     await app.wait(400);
     await app.screenshot(`shots/audit-${tag}-gallery-${scheme}-2.png`);
   });
@@ -237,4 +237,142 @@ test('learning pages', async () => {
   await app.press('label:Start the test · 2 min');
   await app.wait(5000);
   await app.screenshot(`shots/audit-${tag}-level-test.png`);
+});
+
+test('control states', async () => {
+  const app = await start();
+  await app.wait(1000);
+  await app.keyboard.press('ctrl+shift+g');
+  await app.wait(500);
+  await app.hover('label:Secondary');
+  await app.screenshot(`shots/audit-${tag}-state-hover.png`);
+  await app.keyboard.press('tab');
+  await app.keyboard.press('tab');
+  await app.screenshot(`shots/audit-${tag}-state-focus.png`);
+  await app.press('label:Choice');
+  await app.wait(400);
+  await app.screenshot(`shots/audit-${tag}-state-choice.png`);
+  await app.keyboard.press('escape');
+  await app.press('text:Menu');
+  await app.wait(400);
+  await app.screenshot(`shots/audit-${tag}-state-menu.png`);
+});
+
+test('settings dialogs', async () => {
+  const app = await start();
+  await app.press('label:Settings');
+  await app.wait(500);
+  if (phone) await app.press('text:Appearance');
+  await app.press('label:App font');
+  await app.wait(600);
+  await app.screenshot(`shots/audit-${tag}-settings-font.png`);
+});
+
+test('the Legacy look: controls and a settings dialog', async () => {
+  const app = await open('../App.tsx', {...size, storage: {skin: ''}});
+  await app.setViewport(size.width, size.height);
+  await app.wait(1500);
+  await app.keyboard.press('ctrl+shift+g');
+  await app.wait(500);
+  await app.hover('label:Secondary');
+  await app.screenshot(`shots/audit-${tag}-m3-controls.png`);
+  await app.press('label:Choice');
+  await app.wait(400);
+  await app.screenshot(`shots/audit-${tag}-m3-choice.png`);
+  await app.keyboard.press('escape');
+  await app.press('text:Menu');
+  await app.wait(400);
+  await app.screenshot(`shots/audit-${tag}-m3-menu.png`);
+});
+
+test('playlists with items and a channel page', async () => {
+  const items = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc'].map((id, i) =>
+    video(id, `Saved video number ${i + 1}`),
+  );
+  const storage = {
+    ...seeded,
+    playlists: JSON.stringify([
+      {id: 'favorites', name: '', items},
+      {id: 'watch-later', name: '', items: items.slice(0, 1)},
+      {id: 'p1', name: 'Cooking', items: items.slice(1)},
+    ]),
+  };
+  const app = await open('../App.tsx', {...size, storage});
+  await app.setViewport(size.width, size.height);
+  await app.wait(1500);
+  if (phone) {
+    await tab(app, 'Library');
+    await app.press('role:button[Playlist]');
+  } else {
+    await tab(app, 'Playlist');
+  }
+  await app.wait(600);
+  await app.screenshot(`shots/audit-${tag}-playlists-items.png`);
+  await app.press('text:Cooking');
+  await app.wait(800);
+  await app.screenshot(`shots/audit-${tag}-playlist-open.png`);
+  await tab(app, 'Subscriptions');
+  await app.press('text:One');
+  await app.wait(2500);
+  await app.screenshot(`shots/audit-${tag}-channel.png`);
+});
+
+test('keyboard focus', async () => {
+  for (const [name, storage] of [
+    ['skin', {}],
+    ['m3', {skin: ''}],
+  ] as const) {
+    const app = await open('../App.tsx', {...size, storage});
+    await app.setViewport(size.width, size.height);
+    await app.wait(1500);
+    await app.keyboard.press('ctrl+shift+g');
+    await app.wait(500);
+    for (let i = 1; i <= 6; i++) {
+      await app.keyboard.press('tab');
+      await app.wait(200);
+      if (i >= 3) {
+        await app.screenshot(`shots/audit-${tag}-tab-${name}-${i}.png`);
+      }
+    }
+  }
+});
+
+test('vocabulary and review', async () => {
+  const app = await start();
+  await app.wait(1000);
+  await tab(app, 'Learning');
+  await app.screenshot(`shots/audit-${tag}-learning-words.png`);
+  await app.press('label:Vocabulary book');
+  await app.waitFor('text:Word states');
+  await app.wait(800);
+  await app.screenshot(`shots/audit-${tag}-vocabulary.png`);
+  await app.keyboard.press('escape');
+  await app.wait(500);
+  await app.press('label:Start review');
+  await app.waitFor('label:Show the answer');
+  await app.screenshot(`shots/audit-${tag}-review.png`);
+  await app.keyboard.press('space');
+  await app.wait(600);
+  await app.screenshot(`shots/audit-${tag}-review-answer.png`);
+});
+
+test('downloads with items', async () => {
+  const app = await start();
+  await app.wait(1000);
+  await tab(app, 'Downloads');
+  await app.screenshot(`shots/audit-${tag}-downloads-empty.png`);
+});
+
+test('a TV', async () => {
+  const tvSize = {width: 1920, height: 1080} as const;
+  const app = await open('../App.tsx', {
+    ...tvSize,
+    storage: {...seeded, tv: 'on'},
+  });
+  await app.setViewport(tvSize.width, tvSize.height);
+  await app.wait(2500);
+  await app.screenshot(`shots/audit-${tag}-tv-home.png`);
+  await app.keyboard.press('left');
+  await app.wait(500);
+  await app.screenshot(`shots/audit-${tag}-tv-menu.png`);
 });

@@ -9,13 +9,20 @@ export function Panel(props: {
   title?: string;
   trailing?: JSX.Element;
   width?: number;
+  /** Fills the height its parent gives (a card holding a scroll). */
+  fill?: boolean;
   children?: JSX.Element;
 }) {
   return (
     <Surface
       part="card"
       class="rounded-(--radius-lg) border border-border"
-      style={{width: props.width, padding: space.lg, gap: space.md}}
+      style={{
+        width: props.width,
+        flex: props.fill ? 1 : undefined,
+        padding: space.lg,
+        gap: space.md,
+      }}
     >
       <If when={props.title}>
         {title => (

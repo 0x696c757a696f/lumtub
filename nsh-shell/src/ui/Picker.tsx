@@ -1,10 +1,10 @@
 import {type JSX, Text, View, windowSize} from 'nsh';
 import {Select} from 'nsh/base';
-import {PHONE_BELOW, touchFirst} from '../app/form';
+import {PHONE_BELOW} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {control, space, type} from './tokens';
-import {SELECT_LOOK} from './VideoMenu';
+import {control, space, STATE_LAYER, type} from './tokens';
+import {POPOVER_LOOK} from './VideoMenu';
 
 export interface PickerItem {
   value: string;
@@ -33,8 +33,7 @@ export function PickMenu(props: {
       searchPlaceholder={props.searchLabel}
       onChange={e => e.value && props.onChange(e.value)}
       align="start"
-      {...SELECT_LOOK}
-      popupStyle={touchFirst ? {} : {minWidth: 160, maxWidth: 360}}
+      {...POPOVER_LOOK}
       trigger={props.children}
     />
   );
@@ -63,10 +62,10 @@ export function Picker(props: {
       searchPlaceholder={props.searchLabel}
       onChange={e => e.value && props.onChange(e.value)}
       offset={4}
-      {...SELECT_LOOK}
+      {...POPOVER_LOOK}
       trigger={
         <View
-          class="bg-card border border-input rounded-(--radius) hover:bg-accent disabled:opacity-50"
+          class={`bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`}
           style={{
             height: control.sm,
             // A phone's row keeps room for the setting's name.

@@ -549,13 +549,14 @@ export function PlaylistView(props: {
     <View
       style={{
         flexDirection: 'row',
+        flexWrap: 'wrap',
         alignItems: 'center',
         gap: space.md,
         paddingTop: space.lg,
         paddingBottom: space.lg,
       }}
     >
-      <View style={{flex: 1, gap: 2}}>
+      <View style={{flex: 1, gap: 2, minWidth: 160}}>
         <Text
           role="header"
           class="text-foreground font-display"
@@ -613,12 +614,14 @@ export function PlaylistView(props: {
         <Button
           label={tr('Rename')}
           icon="pencilSimple"
+          iconOnly
           variant="ghost"
           onPress={() => renaming.set(true)}
         />
         <Button
           label={tr('Delete playlist')}
           icon="trashSimple"
+          iconOnly
           variant="ghost"
           onPress={() => void drop(l)}
         />

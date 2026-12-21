@@ -36,6 +36,7 @@ import {
   Pressable,
   SearchField,
   space,
+  STATE_LAYER,
   Spinner,
   StateChip,
   type,
@@ -479,7 +480,7 @@ function Line(props: {
       class={
         props.playing
           ? 'bg-selected rounded-(--radius)'
-          : 'rounded-(--radius) hover:bg-accent'
+          : `rounded-(--radius) ${STATE_LAYER}`
       }
       style={{
         flexDirection: 'row',

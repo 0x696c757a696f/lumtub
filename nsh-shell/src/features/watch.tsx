@@ -2358,6 +2358,7 @@ function Playing(props: {
                 onExpand={props.onExpand}
                 onClose={props.onClose}
               />
+              <MiniLine played={length() > 0 ? position() / length() : 0} />
             </If>
           }
         >
@@ -3032,7 +3033,6 @@ function MiniControls(props: {
         right: 0,
         bottom: 0,
         opacity: props.shown ? 1 : 0,
-        backgroundColor: tint('video', 0.35),
         pointerEvents: props.shown ? 'auto' : 'none',
       }}
     >
@@ -3042,17 +3042,9 @@ function MiniControls(props: {
           alignItems: 'center',
           padding: space.xs,
           gap: space.xs,
+          backgroundImage: `linear-gradient(to bottom, ${tint('video', 0.7)}, transparent)`,
         }}
       >
-        <Button
-          label={tr('Back to the watch page')}
-          icon="arrowsOutSimple"
-          iconOnly
-          variant="video"
-          width={32}
-          iconSize={18}
-          onPress={props.onExpand}
-        />
         <Text
           style={{
             color: tint('on-video'),
@@ -3064,6 +3056,15 @@ function MiniControls(props: {
         >
           {props.title}
         </Text>
+        <Button
+          label={tr('Back to the watch page')}
+          icon="arrowsOutSimple"
+          iconOnly
+          variant="video"
+          width={32}
+          iconSize={18}
+          onPress={props.onExpand}
+        />
         <Button
           label={tr('Close the mini player and stop playback')}
           icon="x"
@@ -3084,14 +3085,42 @@ function MiniControls(props: {
       >
         <Button
           label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
-          icon={props.playing ? 'pauseFill' : 'playFill'}
+          icon={props.playing ? 'pauseCircle' : 'playCircle'}
           iconOnly
+          fill={!props.playing}
           variant="video"
-          width={48}
-          iconSize={30}
+          width={52}
+          iconSize={40}
           onPress={props.onToggle}
         />
       </View>
+    </View>
+  );
+}
+
+/** How far the desktop mini player has played, as a 2-point line along its
+ * bottom (lib/ui/mini_player.dart `_progressLine`). */
+function MiniLine(props: {played: number}) {
+  return (
+    <View
+      accessible={false}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 2,
+        backgroundColor: tint('on-video', 0.24),
+        pointerEvents: 'none',
+      }}
+    >
+      <View
+        style={{
+          width: `${Math.min(1, Math.max(0, props.played)) * 100}%`,
+          height: '100%',
+          backgroundColor: tint('primary'),
+        }}
+      />
     </View>
   );
 }

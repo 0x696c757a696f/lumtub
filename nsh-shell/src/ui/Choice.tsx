@@ -3,8 +3,8 @@ import {Text, View} from 'nsh';
 import {Select} from 'nsh/base';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {control, space, type} from './tokens';
-import {SELECT_LOOK} from './VideoMenu';
+import {control, space, STATE_LAYER, type} from './tokens';
+import {POPOVER_LOOK} from './VideoMenu';
 
 /** A small menu of a few choices, its trigger showing the one chosen (the
  * Flutter app's search and explore filter menus), or only [icon] for a
@@ -35,13 +35,13 @@ export function Choice(props: {
         props.onChange(e.value);
       }}
       offset={4}
-      {...SELECT_LOOK}
+      {...POPOVER_LOOK}
       trigger={
         <View
           class={
             changed()
               ? 'bg-primary border border-primary rounded-(--radius) hover:bg-primary/90'
-              : 'bg-card border border-input rounded-(--radius) hover:bg-accent'
+              : `bg-card border border-input rounded-(--radius) ${STATE_LAYER}`
           }
           style={{
             height: control.sm,

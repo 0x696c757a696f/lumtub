@@ -49,11 +49,12 @@ import {
   SearchField,
   SideRail,
   space,
+  STATE_LAYER,
   Spinner,
   type,
   VideoGrid,
 } from '../ui';
-import {MENU_POPUP} from '../ui/VideoMenu';
+import {menuPopup} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
@@ -80,10 +81,10 @@ export function ChannelMenu(props: {channel: ChannelSummary}) {
       placement="bottom"
       align="end"
       offset={6}
-      popupClass={MENU_POPUP}
+      popupClass={menuPopup()}
       trigger={
         <View
-          class="hover:bg-accent rounded-full"
+          class={`${STATE_LAYER} rounded-full`}
           style={{
             width: 32,
             height: 32,

@@ -7,6 +7,7 @@ import {
   Popover,
   Pressable,
   space,
+  STATE_LAYER,
   Surface,
   TextInput,
   type,
@@ -198,7 +199,7 @@ export function TopBar() {
               <Each of={options()}>
                 {q => (
                   <View
-                    class="hover:bg-accent rounded-(--radius)"
+                    class={`${STATE_LAYER} rounded-(--radius)`}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',

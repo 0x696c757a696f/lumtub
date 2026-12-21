@@ -1,5 +1,7 @@
 import {type JSX, signal} from 'nsh';
 import {ContextMenu} from 'nsh/base';
+import {m3Look} from './m3';
+import {STATE_LAYER} from './tokens';
 import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
 import type {VideoSummary} from 'lumtub-native';
@@ -11,24 +13,57 @@ export const videoMenu = signal<
   ((video: VideoSummary, open?: () => void) => JSX.Element) | null
 >(null);
 
+/** A menu's popup surface: nsh-m3's (its surface container, a 16-point
+ * corner) in the Legacy look, else the app's; [size] its width and height
+ * limits and shadow. */
+export function popupSurface(size: string): string {
+  return m3Look()
+    ? `bg-m3-surface-container border border-border rounded-2xl ${size}`
+    : `bg-popover border border-border rounded-(--radius-lg) ${size}`;
+}
+
 /** The menu's popup, as the app's other menus. */
-export const MENU_POPUP =
-  'bg-popover border border-border rounded-(--radius-lg) p-1 min-w-55 max-h-130';
-export const MENU_ITEM =
-  'text-popover-foreground rounded-(--radius) px-2 h-8 flex-row items-center gap-2 hover:bg-accent focus:bg-accent';
+export const menuPopup = () => popupSurface('p-1 min-w-55 max-h-130 shadow-lg');
+
+/** An item of a menu: nsh-m3's in the Legacy look has a 12-point corner. */
+export const menuItem = () =>
+  `text-popover-foreground ${m3Look() ? 'rounded-xl' : 'rounded-(--radius)'} px-2 h-8 flex-row items-center gap-2 ${STATE_LAYER} focus:bg-foreground/8 disabled:opacity-38`;
+
+/** The class of a select's item, [pad] its padding. */
+const selectItem = (pad: string) =>
+  `text-popover-foreground ${m3Look() ? 'rounded-xl' : 'rounded-(--radius)'} px-3 ${pad} justify-center ${STATE_LAYER} focus:bg-foreground/8 disabled:opacity-38 selected:bg-selected selected:text-selected-foreground`;
 
 /** The look of every select's list: a popup at the trigger on the
  * desktops, a sheet at the bottom on touch screens, whose rows are tall
- * enough for a finger. */
+ * enough for a finger. Its classes follow the look as a page reads them. */
 export const SELECT_LOOK = {
-  popupClass: touchFirst
-    ? 'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
-    : 'bg-popover border border-border rounded-(--radius-lg) p-1 max-h-130',
+  get popupClass() {
+    return touchFirst
+      ? 'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
+      : popupSurface('p-1 max-h-130 shadow-lg');
+  },
   backdropClass: 'bg-scrim/40',
   popupStyle: touchFirst ? {} : {minWidth: 160},
-  itemClass: `text-popover-foreground rounded-(--radius) px-3 ${touchFirst ? 'py-3' : 'py-1.5'} justify-center hover:bg-accent focus:bg-accent selected:bg-selected selected:text-selected-foreground`,
+  get itemClass() {
+    return selectItem(touchFirst ? 'py-3' : 'py-1.5');
+  },
   searchClass: `text-foreground bg-card border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
-} as const;
+};
+
+/** The list of a pick: a popup at its trigger on a phone too, as Flutter's
+ * `PopupMenuButton`, its rows as tall as a finger needs. */
+export const POPOVER_LOOK = {
+  presentation: 'popover' as const,
+  get popupClass() {
+    return popupSurface('p-1 max-h-130 shadow-lg');
+  },
+  backdropClass: SELECT_LOOK.backdropClass,
+  popupStyle: {minWidth: 160, maxWidth: 360},
+  get itemClass() {
+    return SELECT_LOOK.itemClass;
+  },
+  searchClass: SELECT_LOOK.searchClass,
+};
 
 /** [children] with the video's context menu (a right click, Shift+F10 or
  * the Menu key), as the Flutter app's video cards
@@ -50,7 +85,7 @@ export function WithVideoMenu(props: {
         <ContextMenu
           trigger={props.children}
           style={props.width ? {width: props.width} : undefined}
-          popupClass={MENU_POPUP}
+          popupClass={menuPopup()}
           {...(props.onOpenChange ? {open: props.open ?? false} : {})}
           onOpenChange={e => {
             // A firmer knock as a held finger opens it (`Haptics.menu`).

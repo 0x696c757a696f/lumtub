@@ -7,10 +7,10 @@ import {
 } from 'nsh-m3';
 import {Icon, type IconTone} from './Icon';
 import {Spinner} from './Spinner';
-import {m3Look} from './m3';
+import {M3_RING, m3Look} from './m3';
 import {skinSurface} from './Surface';
 import type {IconName} from './icons';
-import {control, moving, slopFor, space, type} from './tokens';
+import {control, moving, slopFor, space, STATE_LAYER, type} from './tokens';
 import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
@@ -57,9 +57,8 @@ export interface ButtonProps {
 
 const surface: Record<ButtonVariant, string> = {
   primary: 'bg-primary hover:bg-primary/90 active:bg-primary/80',
-  secondary:
-    'bg-secondary border border-border hover:bg-accent active:bg-accent/80',
-  ghost: 'bg-transparent hover:bg-accent active:bg-accent/80',
+  secondary: `bg-secondary border border-border ${STATE_LAYER}`,
+  ghost: `bg-transparent ${STATE_LAYER}`,
   video: 'bg-transparent hover:bg-on-video/15 active:bg-on-video/25',
   learn: 'bg-learn hover:bg-learn-hover active:bg-learn-active',
   soft: 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25',
@@ -141,6 +140,7 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
           label={props.label}
           accessibilityLabel={props.accessibilityLabel ?? props.label}
           variant={props.kind.variant}
+          class={M3_RING}
           size={props.size === 'sm' ? 'extraSmall' : 'small'}
           disabled={props.disabled}
           loading={props.busy}
@@ -152,6 +152,7 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
       <M3IconButton
         accessibilityLabel={props.accessibilityLabel ?? props.label}
         variant={props.kind.variant}
+        class={M3_RING}
         size={props.size === 'sm' ? 'extraSmall' : 'small'}
         selected={props.active}
         disabled={props.disabled}
@@ -199,7 +200,7 @@ function SkinButton(props: ButtonProps) {
       onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
+      class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         height: height(),
         minWidth: props.width ?? height(),

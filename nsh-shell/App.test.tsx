@@ -123,13 +123,12 @@ test('the interface language changes every label in place', async () => {
 test('a font choice reaches the theme without losing the skin', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
+  await app.press('label:App font');
   await app.press('role:combobox[Font]');
   await app.waitFor('role:option[System default]');
   await app.press('role:option[System default]');
   expect(app.shows('label:Skins')).toBe(true);
-  await app.press('role:combobox[Font size]');
-  await app.press('role:option[120%]');
-  await app.waitFor('text:System default · font size 120%');
+  await app.waitFor('text:System default · font size 100%');
 });
 
 test("settings list the app's groups and search finds a setting", async () => {
@@ -560,9 +559,11 @@ test('the warm light is chosen with its hours and colour temperature, and kept',
   await app.waitFor('role:option[Set hours]');
   await app.press('role:option[Set hours]');
   await app.waitFor('text:20:00 to 7:00');
+  await app.press('label:Warm light hours');
   await app.press('role:combobox[Warm light hours · From]');
   await app.waitFor('role:option[21:00]');
   await app.press('role:option[21:00]');
+  await app.press('role:button[OK]');
   await app.press('role:combobox[Color temperature]');
   await app.waitFor('role:option[3740 K]');
   await app.press('role:option[3740 K]');

@@ -59,6 +59,12 @@ export function rowHeight(twoLines = false): number {
 export const pressTarget =
   platform.os === 'android' || platform.os === 'ios' ? 48 : 40;
 
+/** The state layer of content that can be pressed: its own colour over it at
+ * 8% on hover and keyboard focus and 18% pressed (`overlayColor` of
+ * lib/ui/theme.dart). */
+export const STATE_LAYER =
+  'hover:bg-foreground/8 focus-visible:bg-foreground/8 active:bg-foreground/18';
+
 /** Durations, in milliseconds (the Flutter app's `Motion` tokens). */
 export const motion = {fast: 120, normal: 200, slow: 320} as const;
 

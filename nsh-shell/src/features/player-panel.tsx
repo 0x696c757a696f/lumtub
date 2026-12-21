@@ -669,7 +669,7 @@ function Check(props: {
         gap: space.sm,
         paddingHorizontal: space.xs,
         paddingVertical: space.sm,
-        opacity: props.disabled ? 0.5 : 1,
+        opacity: props.disabled ? 0.38 : 1,
       }}
     >
       <View style={{flex: 1, gap: 2}}>

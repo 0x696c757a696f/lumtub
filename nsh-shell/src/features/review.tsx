@@ -225,7 +225,7 @@ function WordFace(props: {
     </View>
   );
   return (
-    <Panel>
+    <Panel fill>
       <Scroll style={{flex: 1}} contentStyle={{gap: space.md}}>
         <If
           when={props.shown}

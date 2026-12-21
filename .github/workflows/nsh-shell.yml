@@ -266,10 +266,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/targets
-          key: nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          key: nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
           restore-keys: |
-            nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
-            nsh-windows-cargo-targets-
+            nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
 
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
@@ -401,9 +400,11 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: nsh-shell
         # The tests expect a machine without video decoding, whatever the
-        # runner's graphics decode.
+        # runner's graphics decode. A test build without debug info stays
+        # under the linker's program database limit (LNK1140).
         env:
           LUMTUB_NSH_NO_HARDWARE: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
         run: nsh test App.test.tsx
 
       - name: Watch page tests (headless)
@@ -413,6 +414,7 @@ jobs:
         # As the app tests: no first-run component screen, no video decoding.
         env:
           LUMTUB_NSH_NO_HARDWARE: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
         run: |
           $env:LUMTUB_NSH_BENCH_VIDEO = Join-Path $env:RUNNER_TEMP 'video/test.mp4'
           nsh test review/watch.test.tsx
@@ -559,10 +561,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/targets
-          key: nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          key: nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
           restore-keys: |
-            nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
-            nsh-android-cargo-targets-
+            nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
 
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
@@ -707,10 +708,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/targets
-          key: nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          key: nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
           restore-keys: |
-            nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
-            nsh-ios-cargo-targets-
+            nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
 
       # The version and the commit's time, as build.yml makes them; the
       # package's name says which packs suit it (packs.rs).
@@ -836,10 +836,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/targets
-          key: nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          key: nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
           restore-keys: |
-            nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
-            nsh-macos-cargo-targets-
+            nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
 
       # The version and the commit's time, as build.yml makes them.
       - name: Package version

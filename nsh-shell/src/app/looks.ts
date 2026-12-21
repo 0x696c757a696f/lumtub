@@ -11,7 +11,7 @@ import {
   Storage,
   untracked,
 } from 'nsh';
-import {SystemSettings} from 'lumtub-native';
+import {Looks, SystemSettings} from 'lumtub-native';
 import {tv, TV} from './tv';
 import {
   compact,
@@ -134,83 +134,41 @@ function applyMotion(): void {
 
 const KEY = 'looks';
 
-interface Kept {
-  railIconsOnly?: boolean;
-  watchHidesRail?: boolean;
-  cardWidth?: number;
-  startPage?: string;
-  systemTitleBar?: boolean;
-  hideTitleBar?: boolean;
-  hideMenuBar?: boolean;
-  showStatusBar?: boolean;
-  lowResource?: boolean;
-  motion?: string;
-  thumbnailQuality?: string;
-  skinBackground?: boolean;
-  glassOpacity?: number;
-  layout?: string;
-  pureBlack?: boolean;
-  darkWatchPage?: boolean;
-  compact?: boolean;
-  textScale?: number;
-  transition?: string;
-  navigation?: string;
-}
+/** The signals kept across runs, by their stored names. */
+const slots = () =>
+  ({
+    railIconsOnly,
+    watchHidesRail,
+    cardWidth: minCardWidth,
+    startPage,
+    systemTitleBar,
+    hideTitleBar,
+    hideMenuBar,
+    showStatusBar,
+    lowResource,
+    motion: motionPreference,
+    thumbnailQuality,
+    skinBackground: skinBackdrop,
+    glassOpacity: skinGlass,
+    layout: videoLayout,
+    pureBlack,
+    darkWatchPage,
+    compact,
+    textScale,
+    transition: pageTransition,
+    navigation: navigationStyle,
+  }) as unknown as Record<string, Signal<unknown>>;
 
 function save(): void {
-  const kept: Kept = {
-    railIconsOnly: railIconsOnly(),
-    watchHidesRail: watchHidesRail(),
-    cardWidth: minCardWidth(),
-    startPage: startPage(),
-    systemTitleBar: systemTitleBar(),
-    hideTitleBar: hideTitleBar(),
-    hideMenuBar: hideMenuBar(),
-    showStatusBar: showStatusBar(),
-    lowResource: lowResource(),
-    motion: motionPreference(),
-    thumbnailQuality: thumbnailQuality(),
-    skinBackground: skinBackdrop(),
-    glassOpacity: skinGlass(),
-    layout: videoLayout(),
-    pureBlack: pureBlack(),
-    darkWatchPage: darkWatchPage(),
-    compact: compact(),
-    textScale: textScale(),
-    transition: pageTransition(),
-    navigation: navigationStyle(),
-  };
-  void Storage.setItem(KEY, JSON.stringify(kept));
+  const kept = Object.entries(slots()).map(([key, slot]) => [key, slot()]);
+  void Storage.setItem(KEY, JSON.stringify(Object.fromEntries(kept)));
 }
 
 /** Reads the kept looks and opens the start page. */
 export async function startLooks(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
-  let kept: Kept = {};
-  try {
-    kept = raw ? (JSON.parse(raw) as Kept) : {};
-  } catch {
-    kept = {};
-  }
-  if (typeof kept.railIconsOnly === 'boolean')
-    railIconsOnly.set(kept.railIconsOnly);
-  if (typeof kept.watchHidesRail === 'boolean')
-    watchHidesRail.set(kept.watchHidesRail);
-  for (const [setting, value] of [
-    [systemTitleBar, kept.systemTitleBar],
-    [hideTitleBar, kept.hideTitleBar],
-    [hideMenuBar, kept.hideMenuBar],
-    [showStatusBar, kept.showStatusBar],
-    [lowResource, kept.lowResource],
-    [skinBackdrop, kept.skinBackground],
-    [pureBlack, kept.pureBlack],
-    [darkWatchPage, kept.darkWatchPage],
-    [compact, kept.compact],
-  ] as const) {
-    if (typeof value === 'boolean') setting.set(value);
-  }
-  if (TEXT_SCALES.includes(kept.textScale ?? -1))
-    textScale.set(kept.textScale!);
+  const values = JSON.parse(Looks.read(raw ?? '')) as Record<string, unknown>;
+  for (const [key, slot] of Object.entries(slots())) slot.set(values[key]);
   // On a TV the theme's sizes times the TV's text factor, then the
   // system's text scale (docs/TV.md section 3).
   const system = untracked(fontScale);
@@ -223,26 +181,9 @@ export async function startLooks(): Promise<void> {
           : textScale(),
     ),
   );
-  const layout = VIDEO_LAYOUTS.find(l => l.id === kept.layout);
-  if (layout) videoLayout.set(layout.id);
-  const transition = PAGE_TRANSITIONS.find(t => t.id === kept.transition);
-  if (transition) pageTransition.set(transition.id);
-  const navigation = NAVIGATION_STYLES.find(n => n.id === kept.navigation);
-  if (navigation) navigationStyle.set(navigation.id);
-  const motion = MOTIONS.find(m => m.id === kept.motion);
-  if (motion) motionPreference.set(motion.id);
-  const quality = THUMBNAIL_QUALITIES.find(q => q.id === kept.thumbnailQuality);
-  if (quality) thumbnailQuality.set(quality.id);
-  if (typeof kept.glassOpacity === 'number')
-    skinGlass.set(Math.min(1, Math.max(SKIN_GLASS_MIN, kept.glassOpacity)));
   applyMotion();
-  if (CARD_WIDTHS.includes(kept.cardWidth ?? -1))
-    minCardWidth.set(kept.cardWidth!);
-  const start = START_PAGES.find(p => p.id === kept.startPage);
-  if (start) {
-    startPage.set(start.id);
-    if (start.id !== 'home') navigate({name: start.id});
-  }
+  const start = untracked(startPage);
+  if (start !== 'home') navigate({name: start});
 }
 
 /** Sets one of the looks' switches and keeps it. */

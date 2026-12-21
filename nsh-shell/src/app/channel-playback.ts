@@ -3,7 +3,8 @@
 // channel": the newest MAX_CHANNELS channels, by id (else "name:" and the
 // channel's name). Written a few seconds after a change.
 import {Storage} from 'nsh';
-import {rememberChannelPlayback, usableSpeed} from './preferences';
+import {Preferences} from 'lumtub-native';
+import {rememberChannelPlayback} from './preferences';
 
 /** The most channels remembered (`_most`). */
 const MAX_CHANNELS = 1000;
@@ -78,7 +79,8 @@ export async function startChannelPlayback(): Promise<void> {
       continue;
     const {rate, volume} = value as Record<string, unknown>;
     const choice: ChannelChoice = {};
-    if (typeof rate === 'number' && usableSpeed(rate)) choice.rate = rate;
+    if (typeof rate === 'number' && Preferences.usableSpeed(rate))
+      choice.rate = rate;
     if (
       typeof volume === 'number' &&
       Number.isInteger(volume) &&

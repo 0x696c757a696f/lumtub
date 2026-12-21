@@ -125,8 +125,10 @@ pub(crate) fn shader_file(warmth: f64) -> Option<String> {
 
 /// Whether [hour] is from [start] until [end], over midnight when [end]
 /// comes first (`inHours`).
-fn in_hours(hour: f64, start: f64, end: f64) -> bool {
-    if start <= end {
+pub(crate) fn in_hours(hour: f64, start: f64, end: f64) -> bool {
+    if start == end {
+        true
+    } else if start < end {
         (start..end).contains(&hour)
     } else {
         hour >= start || hour < end

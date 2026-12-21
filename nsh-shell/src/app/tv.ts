@@ -1,7 +1,7 @@
 // The TV layout (docs/TV.md): whether this is a TV, its sizes (the Flutter
 // app's `TvLayout`), and the remote's focus. The arrows move the focus
 // between the stops the TV's parts mark (`tvStop`), to the nearest one that
-// way (`Tv.next`), as Flutter's directional traversal does; a row gives the
+// way (`Tv.step`), as Flutter's directional traversal does; a row gives the
 // focus back to the card it was left on, and the side menu takes it on the
 // page shown. Elsewhere the focus is the platform's own, whose arrows move
 // it as Android does.
@@ -18,7 +18,7 @@ import {
   untracked,
   type ViewRef,
 } from 'nsh';
-import {Skins, Tv, type TvBox} from 'lumtub-native';
+import {Skins, Tv, type TvBox, type TvStop} from 'lumtub-native';
 
 /** The TV's sizes, in points of its 960 × 540 page (`TvLayout`). */
 export const TV = {
@@ -166,11 +166,18 @@ async function boxOf(stop: Stop): Promise<TvBox> {
   };
 }
 
-/** The stops of the layer shown, with where they are. */
-async function shown(): Promise<{pool: Stop[]; boxes: TvBox[]}> {
+/** The stops of the layer shown, and each as the Rust side sees it. */
+async function shown(): Promise<{pool: Stop[]; seen: TvStop[]}> {
   const layer = untracked(tvLayer);
   const pool = [...stops].filter(s => s.layer === layer && s.ref);
-  return {pool, boxes: await Promise.all(pool.map(boxOf))};
+  const boxes = await Promise.all(pool.map(boxOf));
+  const seen = pool.map((s, i) => ({
+    at: boxes[i],
+    group: s.group ?? '',
+    home: s.group === 'nav' && !!s.home?.(),
+    left: !!s.key && lastIn.get(s.group ?? '') === s.key,
+  }));
+  return {pool, seen};
 }
 
 /** Moves the focus one stop [direction] from the stop it is on. */
@@ -180,47 +187,20 @@ async function move(direction: 'up' | 'down' | 'left' | 'right') {
   const from =
     untracked(at) ?? [...stops].find(s => s.key && s.key === untracked(lost));
   if (!from) return;
-  const {pool, boxes} = await shown();
+  const {pool, seen} = await shown();
   const index = pool.indexOf(from);
   if (index < 0) return;
-  let start = boxes[index];
-  // The opened menu lies over the page: from it, the page starts where
-  // the closed menu ends.
-  if (from.group === 'nav')
-    start = {...start, width: Math.min(start.width, TV.navClosed - start.x)};
-  const next = Tv.next(start, boxes, direction);
+  const next = Tv.step(index, seen, direction, TV.navClosed);
   // Nothing of the TV's that way: the next arrow is the platform's, which
   // finds the page's other controls.
-  if (next < 0) {
-    released.set(true);
-    return;
-  }
-  let to = pool[next];
-  if (to.group && to.group !== from.group) {
-    const left = lastIn.get(to.group);
-    const back = pool.find(s =>
-      to.group === 'nav'
-        ? s.group === 'nav' && s.home?.()
-        : s.group === to.group && s.key === left,
-    );
-    if (back) to = back;
-  }
-  to.ref?.focus();
+  if (next < 0) released.set(true);
+  else pool[next].ref?.focus();
 }
 
-/** Puts the focus on the first stop of the page (the top left one), or on
- * the menu's page shown when the page has none (`focusFirstOnTv`). */
+/** Puts the focus on the first stop of the page (`focusFirstOnTv`). */
 export async function focusPage(): Promise<void> {
-  const {pool, boxes} = await shown();
-  let first = -1;
-  pool.forEach((s, i) => {
-    const b = boxes[i];
-    if (s.group === 'nav' || b.width === 0) return;
-    const best = boxes[first];
-    if (first < 0 || b.y < best.y - 1 || (b.y <= best.y + 1 && b.x < best.x))
-      first = i;
-  });
-  (first >= 0 ? pool[first] : pool.find(s => s.home?.()))?.ref?.focus();
+  const {pool, seen} = await shown();
+  pool[Tv.first(seen)]?.ref?.focus();
 }
 
 /** Puts the focus on the side menu, on the page shown (Back on a page). */

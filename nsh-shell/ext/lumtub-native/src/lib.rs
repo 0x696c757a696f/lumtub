@@ -26,6 +26,7 @@ mod android_phone;
 #[cfg(target_os = "android")]
 mod android_python;
 mod app_log;
+mod appearance;
 #[cfg(any(target_os = "ios", target_os = "macos"))]
 mod apple_media;
 mod audio_output;
@@ -107,6 +108,7 @@ mod learning_video;
 mod link;
 mod list_order;
 mod local_files;
+mod looks;
 #[cfg(windows)]
 mod memory_trim;
 #[cfg(target_os = "linux")]
@@ -148,6 +150,7 @@ mod playlists;
 mod po_token;
 mod portrait;
 mod power;
+mod preferences;
 mod proxy;
 mod queue;
 mod recording;
@@ -167,6 +170,7 @@ mod screenshots;
 mod scrobble;
 mod search;
 mod search_history;
+mod settings_rules;
 mod shortcuts;
 mod silence;
 mod skin_paint;
@@ -237,6 +241,7 @@ pub use crate::account::{
 };
 pub use crate::ai_filter::AiFilter;
 pub use crate::app_log::Logs;
+pub use crate::appearance::Appearance;
 pub use crate::audio_output::AudioOutput;
 pub use crate::backup_zip::{BackupImported, BackupWrite, BackupZip};
 pub use crate::bell::{BellCount, BellStep, NoticeBell};
@@ -293,6 +298,7 @@ pub use crate::learning_video::{
 };
 pub use crate::list_order::{ListOrder, PlaylistLength};
 pub use crate::local_files::{CacheCleared, LocalFiles};
+pub use crate::looks::Looks;
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
 pub use crate::packs::{PackInfo, PackList, Packs};
@@ -302,6 +308,7 @@ pub use crate::playback::Playback;
 pub use crate::playback_test::PlaybackSample;
 pub use crate::playlists::{NewList, Playlist, Playlists};
 pub use crate::power::Power;
+pub use crate::preferences::Preferences;
 pub use crate::queue::{Enqueued, Queue};
 pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::reminder::Reminder;
@@ -328,7 +335,7 @@ pub use crate::translate::{
     PresetRow, ServiceRow, SpeechPresetRow, Translate, TranslationLanguageRow,
 };
 pub use crate::tuning::PlayerTuning;
-pub use crate::tv::{Tv, TvBox};
+pub use crate::tv::{Tv, TvBox, TvStop};
 pub use crate::updater::{UpdateStatus, Updater};
 pub use crate::upscale::Upscale;
 pub use crate::wander::{
@@ -368,6 +375,9 @@ fn native(registry: &mut Registry) {
         .module::<AiFilter>()
         .module::<LocalFiles>()
         .module::<Power>()
+        .module::<Preferences>()
+        .module::<Looks>()
+        .module::<Appearance>()
         .module::<Components>()
         .module::<Packs>()
         .module::<Updater>()

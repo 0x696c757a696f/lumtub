@@ -25,6 +25,21 @@ impl TvBox {
     }
 }
 
+/// The side menu's group.
+const MENU: &str = "nav";
+
+/// A stop of the remote as the arrows see it.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct TvStop {
+    pub at: TvBox,
+    /// The row or menu (`nav`) it is in; empty for none.
+    pub group: String,
+    /// The page shown, in the menu.
+    pub home: bool,
+    /// The stop left last in its group.
+    pub left: bool,
+}
+
 /// The TV layout.
 #[module]
 pub struct Tv;
@@ -37,12 +52,55 @@ impl Tv {
         is_tv()
     }
 
-    /// The stop of [boxes] the arrow [direction] (`"up"`, `"down"`,
-    /// `"left"`, `"right"`) moves the focus to from [from], by its index;
-    /// -1 when none lies that way, and the focus stays.
-    pub fn next(from: TvBox, boxes: Vec<TvBox>, direction: String) -> i32 {
-        next_index(&from, &boxes, &direction).map_or(-1, |i| i as i32)
+    /// The stop the arrow [direction] (`"up"`, `"down"`, `"left"`,
+    /// `"right"`) moves the focus to from [stops]' one at [from], by its
+    /// index; -1 when none lies that way, and the focus stays. A menu
+    /// [menu] wide when closed counts no wider from inside it, as it opens
+    /// over the page; coming into a row or the menu from outside lands on
+    /// the stop left last in it, or on the menu's page shown.
+    pub fn step(from: f64, stops: Vec<TvStop>, direction: String, menu: f64) -> i32 {
+        step(from as usize, &stops, &direction, menu).map_or(-1, |i| i as i32)
     }
+
+    /// The stop the focus starts on in [stops], by its index: the page's top
+    /// left one, or the menu's page shown when the page has none
+    /// (`focusFirstOnTv`); -1 for neither.
+    pub fn first(stops: Vec<TvStop>) -> i32 {
+        first(&stops).map_or(-1, |i| i as i32)
+    }
+}
+
+fn step(from: usize, stops: &[TvStop], direction: &str, menu: f64) -> Option<usize> {
+    let here = stops.get(from)?;
+    let boxes: Vec<TvBox> = stops.iter().map(|s| s.at).collect();
+    let mut start = here.at;
+    if here.group == MENU {
+        start.width = start.width.min(menu - start.x);
+    }
+    let next = next_index(&start, &boxes, direction)?;
+    let group = &stops[next].group;
+    if group.is_empty() || *group == here.group {
+        return Some(next);
+    }
+    let back = stops
+        .iter()
+        .position(|s| s.group == *group && if s.group == MENU { s.home } else { s.left });
+    Some(back.unwrap_or(next))
+}
+
+fn first(stops: &[TvStop]) -> Option<usize> {
+    let mut best: Option<(usize, TvBox)> = None;
+    for (i, stop) in stops.iter().enumerate() {
+        let b = stop.at;
+        if stop.group == MENU || b.width == 0.0 {
+            continue;
+        }
+        if best.is_none_or(|(_, a)| b.y < a.y - 1.0 || (b.y <= a.y + 1.0 && b.x < a.x)) {
+            best = Some((i, b));
+        }
+    }
+    best.map(|(i, _)| i)
+        .or_else(|| stops.iter().position(|s| s.home))
 }
 
 /// How far [to] is from [from] going [direction]: none when it is not past
@@ -152,6 +210,34 @@ mod tests {
         }
     }
 
+    fn next(from: TvBox, boxes: &[TvBox], direction: &str) -> i32 {
+        next_index(&from, boxes, direction).map_or(-1, |i| i as i32)
+    }
+
+    fn stop(at: TvBox, group: &str, home: bool, left: bool) -> TvStop {
+        TvStop {
+            at,
+            group: group.into(),
+            home,
+            left,
+        }
+    }
+
+    #[test]
+    fn a_group_is_entered_where_it_was_left() {
+        let stops = [
+            stop(at(0.0, 0.0, 48.0, 56.0), MENU, false, false),
+            stop(at(0.0, 60.0, 48.0, 56.0), MENU, true, false),
+            stop(at(100.0, 0.0, 100.0, 56.0), "row", false, false),
+            stop(at(300.0, 0.0, 100.0, 56.0), "row", false, true),
+        ];
+        assert_eq!(Tv::step(0.0, stops.to_vec(), "right".into(), 64.0), 3);
+        assert_eq!(Tv::step(2.0, stops.to_vec(), "left".into(), 64.0), 1);
+        assert_eq!(Tv::step(9.0, stops.to_vec(), "left".into(), 64.0), -1);
+        assert_eq!(Tv::first(stops.to_vec()), 2);
+        assert_eq!(Tv::first(stops[..2].to_vec()), 1);
+    }
+
     #[test]
     fn the_arrows_move_along_a_row_and_between_rows() {
         // A menu of three rows at the left, two rows of three cards.
@@ -166,7 +252,7 @@ mod tests {
             at(300.0, 300.0, 180.0, 150.0),
             at(500.0, 300.0, 180.0, 150.0),
         ];
-        let go = |from: usize, way: &str| Tv::next(boxes[from], boxes.clone(), way.into());
+        let go = |from: usize, way: &str| next(boxes[from], &boxes, way);
         assert_eq!(go(3, "right"), 4);
         assert_eq!(go(4, "down"), 7);
         assert_eq!(go(7, "up"), 4);
@@ -184,21 +270,15 @@ mod tests {
     fn a_stop_in_line_wins_over_a_nearer_one_aside() {
         let from = at(0.0, 0.0, 100.0, 56.0);
         let boxes = vec![at(120.0, 70.0, 50.0, 56.0), at(400.0, 10.0, 50.0, 56.0)];
-        assert_eq!(Tv::next(from, boxes, "right".into()), 1);
+        assert_eq!(next(from, &boxes, "right"), 1);
     }
 
     #[test]
     fn nothing_moves_without_stops_or_with_an_unknown_key() {
         let from = at(0.0, 0.0, 10.0, 10.0);
-        assert_eq!(Tv::next(from, vec![], "down".into()), -1);
-        assert_eq!(
-            Tv::next(from, vec![at(0.0, 20.0, 10.0, 10.0)], "in".into()),
-            -1
-        );
+        assert_eq!(next(from, &[], "down"), -1);
+        assert_eq!(next(from, &[at(0.0, 20.0, 10.0, 10.0)], "in"), -1);
         // A stop not laid out yet is no target.
-        assert_eq!(
-            Tv::next(from, vec![at(0.0, 20.0, 0.0, 0.0)], "down".into()),
-            -1
-        );
+        assert_eq!(next(from, &[at(0.0, 20.0, 0.0, 0.0)], "down"), -1);
     }
 }

@@ -1,5 +1,5 @@
-// The Flutter app's fonts (pubspec.yaml `fonts`), copied into fonts/ by
-// fetch-nsh.sh and registered before the first frame under the families
+// The Flutter app's fonts (pubspec.yaml `fonts`), written into fonts/ as WOFF2
+// by tools/fonts.py and registered before the first frame under the families
 // their files name, which the theme's stacks list (ext/lumtub-native/src/fonts.rs).
 import '../fonts/InterVariable.woff2';
 import '../fonts/LumtubQuotes-Regular.woff2';

@@ -8,7 +8,14 @@ import {
   Storage,
   untracked,
 } from 'nsh';
-import {Accent, Skins, Sun, type SunToday, WarmLight} from 'lumtub-native';
+import {
+  Accent,
+  Appearance,
+  Skins,
+  Sun,
+  type SunToday,
+  WarmLight,
+} from 'lumtub-native';
 import {language, tr} from './l10n';
 import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
 import {m3Scheme} from './m3';
@@ -46,13 +53,7 @@ export interface WarmChoice {
   eyeCareStart: number;
   eyeCareEnd: number;
 }
-export const DEFAULT_WARM: WarmChoice = {
-  eyeCare: 'off',
-  warmth: 0.4,
-  eyeCareStart: 20,
-  eyeCareEnd: 7,
-};
-export const warmChoice = signal<WarmChoice>({...DEFAULT_WARM});
+export const warmChoice = signal(readWarm(''));
 /** The ids of the user's own skins (`SkinLibrary.user`). */
 export const ownSkins = signal<string[]>([]);
 /** The Skins page is open: the user's skins are watched while it is, and
@@ -80,12 +81,19 @@ export interface DarkChoice {
   darkStart: number;
   darkEnd: number;
 }
-export const DEFAULT_DARK: DarkChoice = {
-  mode: 'system',
-  darkStart: 19,
-  darkEnd: 7,
-};
-export const darkChoice = signal<DarkChoice>({...DEFAULT_DARK});
+export const darkChoice = signal(readDark(''));
+
+function readDark(raw: string): DarkChoice {
+  return JSON.parse(Appearance.dark(raw)) as DarkChoice;
+}
+
+function readWarm(raw: string): WarmChoice {
+  return JSON.parse(Appearance.warm(raw)) as WarmChoice;
+}
+
+function readAccent(raw: string): AccentChoice {
+  return JSON.parse(Appearance.accent(raw)) as AccentChoice;
+}
 
 /** Today's sunrise and sunset here (`SunTimes.here`). */
 export function sunToday(): SunToday {
@@ -109,28 +117,18 @@ export function sunLabel(): string {
   );
 }
 
-/** Whether [hour] falls between [start] and [end] o'clock, through
- * midnight when [end] is earlier (`inHours`). */
-export function inHours(hour: number, start: number, end: number): boolean {
-  if (start === end) return true;
-  return start < end
-    ? hour >= start && hour < end
-    : hour >= start || hour < end;
-}
-
 /** Light or dark for the time now, or the system's (`themeModeAt`). */
 function applyDark(): void {
   const choice = darkChoice();
-  if (forcedDark()) return setColorScheme('dark');
-  if (choice.mode === 'sun')
-    setColorScheme(sunToday().night ? 'dark' : 'light');
-  else if (choice.mode === 'hours')
-    setColorScheme(
-      inHours(new Date().getHours(), choice.darkStart, choice.darkEnd)
-        ? 'dark'
-        : 'light',
-    );
-  else setColorScheme(choice.mode);
+  const scheme = Appearance.colorScheme(
+    choice.mode,
+    forcedDark(),
+    choice.darkStart,
+    choice.darkEnd,
+    new Date().getHours(),
+    choice.mode === 'sun' && sunToday().night,
+  );
+  setColorScheme(scheme as Parameters<typeof setColorScheme>[0]);
 }
 
 /** The page shown is dark whatever the theme mode says (the watch page's
@@ -142,31 +140,6 @@ export function useDark(change: Partial<DarkChoice>): void {
   darkChoice.set({...darkChoice(), ...change});
   applyDark();
   void Storage.setItem(DARK_KEY, JSON.stringify(darkChoice()));
-}
-
-/** A kept theme mode, or none when it is not one. */
-function readDark(raw: string | null): DarkChoice | null {
-  if (!raw) return null;
-  try {
-    const kept = JSON.parse(raw) as Partial<DarkChoice>;
-    if (
-      !(THEME_MODES as readonly unknown[]).includes(kept.mode) ||
-      !isHour(kept.darkStart) ||
-      !isHour(kept.darkEnd)
-    )
-      return null;
-    return {
-      mode: kept.mode as ThemeMode,
-      darkStart: kept.darkStart,
-      darkEnd: kept.darkEnd,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function isHour(h: unknown): h is number {
-  return typeof h === 'number' && Number.isInteger(h) && h >= 0 && h <= 23;
 }
 
 /** Hands the warm light to the Rust side for the time now. */
@@ -184,29 +157,6 @@ function applyWarm(): void {
       now.getHours() + now.getMinutes() / 60,
     ),
   );
-}
-
-/** A kept warm light, or none when it is not one. */
-function readWarm(raw: string | null): WarmChoice | null {
-  if (!raw) return null;
-  try {
-    const kept = JSON.parse(raw) as Partial<WarmChoice>;
-    if (
-      !(EYE_CARE as readonly unknown[]).includes(kept.eyeCare) ||
-      typeof kept.warmth !== 'number' ||
-      !isHour(kept.eyeCareStart) ||
-      !isHour(kept.eyeCareEnd)
-    )
-      return null;
-    return {
-      eyeCare: kept.eyeCare as EyeCare,
-      warmth: Math.min(1, Math.max(0.1, kept.warmth)),
-      eyeCareStart: kept.eyeCareStart,
-      eyeCareEnd: kept.eyeCareEnd,
-    };
-  } catch {
-    return null;
-  }
 }
 
 /** Uses the warm light [change] from now on, the video included. */
@@ -278,14 +228,7 @@ export interface AccentChoice {
   variant: string;
   system: boolean;
 }
-export const DEFAULT_ACCENT: AccentChoice = {
-  on: false,
-  index: 0,
-  custom: 0xe53935,
-  variant: 'tonalSpot',
-  system: false,
-};
-export const accent = signal<AccentChoice>({...DEFAULT_ACCENT});
+export const accent = signal(readAccent(''));
 /** The accent Windows is set to, or -1 (`windowsAccent`). */
 export const systemAccent = signal(-1);
 
@@ -340,33 +283,6 @@ export function usePreset(index: number): void {
   useLookSwitch(pureBlack, preset.black);
 }
 
-/** A kept accent, or none when it is not one. */
-function readAccent(raw: string | null): AccentChoice | null {
-  if (!raw) return null;
-  try {
-    const kept = JSON.parse(raw) as Partial<AccentChoice>;
-    if (
-      typeof kept.on !== 'boolean' ||
-      typeof kept.system !== 'boolean' ||
-      !Number.isInteger(kept.index) ||
-      kept.index! < -1 ||
-      kept.index! >= ACCENTS.length ||
-      !Number.isInteger(kept.custom) ||
-      !ACCENT_STYLES.some(s => s.id === kept.variant)
-    )
-      return null;
-    return {
-      on: kept.on,
-      system: kept.system,
-      index: kept.index!,
-      custom: kept.custom! & 0xffffff,
-      variant: kept.variant!,
-    };
-  } catch {
-    return null;
-  }
-}
-
 /** The fonts Settings offers (lib/appearance_settings.dart `fontChoices`). */
 export function fontChoices(): {value: string; title: string}[] {
   loadInstalledFonts();
@@ -406,12 +322,9 @@ export async function startAppearance(): Promise<void> {
     ]);
   if (keptSkin != null) skin.set(keptSkin);
   if (keptFont) font.set(keptFont);
-  const warm = readWarm(keptWarm);
-  if (warm) warmChoice.set(warm);
-  const dark = readDark(keptDark);
-  if (dark) darkChoice.set(dark);
-  const kept = readAccent(keptAccent);
-  if (kept) accent.set(kept);
+  warmChoice.set(readWarm(keptWarm ?? ''));
+  darkChoice.set(readDark(keptDark ?? ''));
+  accent.set(readAccent(keptAccent ?? ''));
   systemAccent.set(Accent.system());
   applyDark();
   applyWarm();

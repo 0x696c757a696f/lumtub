@@ -59,7 +59,7 @@ impl Default for Style {
             border: 3.0,
             background: false,
             bold: false,
-            second_scale: 0.8,
+            second_scale: 0.9,
         }
     }
 }

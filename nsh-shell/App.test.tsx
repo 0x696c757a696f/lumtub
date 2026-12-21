@@ -459,7 +459,7 @@ test('speeds are added, made the default and deleted, and playback switches kept
     kept.rememberChannelPlayback,
     kept.pauseOnMinimize,
     kept.lightsOffDim,
-  ]).toEqual([1.1, true, true, true, 95]);
+  ]).toEqual([1.1, true, false, true, 95]);
   // Resetting the speeds asks first.
   let asked = '';
   app.onDialog(dialog => ((asked = dialog.message ?? ''), 'Cancel'));

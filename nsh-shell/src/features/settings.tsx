@@ -6868,10 +6868,15 @@ export const hoursLabel = (start: number, end: number) =>
 /** The warmths offered, as colour temperatures. */
 const WARMTHS = steps(0.1, 1, 0.1).map(w => Math.round(w * 10) / 10);
 
+/** Whether the warm light's hours are open. Kept outside the row: picking
+ * an hour can switch the warm light on or off, which builds the page
+ * again, and the dialog stays open through that. */
+const warmHoursOpen = signal(false);
+
 /** The span of hours a warm light is on: the row opens the two hours to
  * pick (`_pickHours`). */
 function WarmHoursRow() {
-  const open = signal(false);
+  const open = warmHoursOpen;
   const now = () => warmChoice();
   const hours = steps(0, 23, 1).map(h => ({
     value: String(h),

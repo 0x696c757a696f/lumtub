@@ -291,7 +291,15 @@ jobs:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
           LUMTUB_PACKAGE: nsh-windows-x64
-        run: nsh package --target windows --out dist
+        # A restored ~/.cargo/targets can miss an rlib that the fork's
+        # collector removed while its fingerprint stayed (E0463): built
+        # again from nothing once.
+        run: |
+          nsh package --target windows --out dist
+          if ($LASTEXITCODE -ne 0) {
+            Remove-Item -Recurse -Force "$HOME\.cargo\targets" -ErrorAction SilentlyContinue
+            nsh package --target windows --out dist
+          }
 
       # Pictures need a real window: the platform draws them.
       - name: Pictures

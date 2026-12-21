@@ -19,11 +19,19 @@ export const exploreLanguage = signal(0);
 
 const KEY = 'exploreFilters';
 
+/** The last write: each waits for the one before, so two quick picks
+ * can't land out of order and leave the older choice kept. */
+let saved: Promise<unknown> = Promise.resolve();
+
 function save(): void {
-  void Storage.setItem(
-    KEY,
-    JSON.stringify({region: exploreRegion(), language: exploreLanguage()}),
-  );
+  saved = saved
+    .catch(() => undefined)
+    .then(() =>
+      Storage.setItem(
+        KEY,
+        JSON.stringify({region: exploreRegion(), language: exploreLanguage()}),
+      ),
+    );
 }
 
 /** Picks the region ([gl], empty for any) and keeps it. */

@@ -46,6 +46,12 @@ impl ListOrder {
         (found.total > 0.0).then_some(found)
     }
 
+    /// Whether a video of `seconds` fits the length filter `length`
+    /// (`short`, `medium`, `long`; any other passes everything).
+    pub fn admits(length: String, seconds: Option<f64>) -> bool {
+        crate::channel_order::admits(&length, seconds)
+    }
+
     /// The channels of the feed's videos (`channel_ids`, newest video
     /// first), each once, newest first: a channel's place is its rank, 0
     /// for the newest. Videos that name no channel are left out.

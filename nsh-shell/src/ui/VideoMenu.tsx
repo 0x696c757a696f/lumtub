@@ -1,9 +1,11 @@
-import {type JSX, signal} from 'nsh';
-import {ContextMenu} from 'nsh/base';
+import {type JSX, signal, View} from 'nsh';
+import {ContextMenu, Menu} from 'nsh/base';
 import {m3Look} from './m3';
 import {fingers, STATE_LAYER} from './tokens';
 import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
+import {tr} from '../app/l10n';
+import {Icon} from './Icon';
 import type {VideoSummary} from 'lumtub-native';
 
 /** The items of a video's context menu, which the app gives (Play, the
@@ -64,6 +66,45 @@ export const POPOVER_LOOK = {
   },
   searchClass: SELECT_LOOK.searchClass,
 };
+
+/** The ⋮ at a card's foot that opens its menu (`CardMenuDots`), wider
+ * for a finger. */
+export function VideoMenuButton(props: {
+  video: VideoSummary;
+  onOpen: () => void;
+}) {
+  return (
+    <If when={videoMenu()}>
+      {menu => (
+        <Menu
+          accessibilityLabel={tr('More (Menu key)')}
+          placement="bottom"
+          align="end"
+          popupClass={menuPopup()}
+          trigger={
+            <View
+              class={`rounded-full ${STATE_LAYER}`}
+              style={{
+                width: fingers() ? 40 : 24,
+                height: 24,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon
+                name="dotsThreeVertical"
+                size={fingers() ? 18 : 16}
+                tone="muted-foreground"
+              />
+            </View>
+          }
+        >
+          {menu()(props.video, props.onOpen)}
+        </Menu>
+      )}
+    </If>
+  );
+}
 
 /** [children] with the video's context menu (a right click, Shift+F10 or
  * the Menu key), as the Flutter app's video cards

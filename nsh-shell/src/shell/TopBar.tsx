@@ -2,6 +2,7 @@ import {signal, Text, View, type ViewRef} from 'nsh';
 import {openLink} from '../app/links';
 import {navigate, page} from '../app/nav';
 import {
+  Avatar,
   Button,
   Icon,
   Popover,
@@ -37,6 +38,49 @@ const RECENT_EMPTY = 10;
 const OPTIONS_MOST = 12;
 const SUGGEST_WAIT = 200;
 
+/** The account's round picture, its initial while signed in without one,
+ * else a person (the Flutter app's `AccountButton`). */
+function AccountButton(props: {onPress: () => void}) {
+  const name = () => (account().active && account().name) || '';
+  const label = () => name() || tr('Account');
+  return (
+    <Pressable
+      look="round"
+      accessibilityLabel={label()}
+      tooltip={label()}
+      onPress={props.onPress}
+      style={{
+        width: 40,
+        height: 40,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <If
+        when={name()}
+        else={
+          <View
+            class="bg-muted rounded-full"
+            style={{
+              width: 32,
+              height: 32,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="user" size={20} tone="muted-foreground" />
+          </View>
+        }
+      >
+        <Avatar
+          channel={{name: name(), avatar: account().avatar ?? ''}}
+          size={32}
+        />
+      </If>
+    </Pressable>
+  );
+}
+
 /** The bar across the window's top, as the Flutter app's (lib/ui/app_shell.dart
  * `_topBar`): the logo going home, the search box, and the page buttons. */
 export function TopBar() {
@@ -46,10 +90,6 @@ export function TopBar() {
   let box: ViewRef | undefined;
   let accountButton: ViewRef | undefined;
   const menu = signal(false);
-  const onAccountPage = () => {
-    const now = page();
-    return now.name === 'settings' && now.category === 'account';
-  };
   /** The searches under the box: those made before and YouTube's
    * suggestions. */
   const options = useSearchOptions(
@@ -146,7 +186,7 @@ export function TopBar() {
           onFocusIn={() => focused.set(true)}
           onFocusOut={() => focused.set(false)}
           testID="top-search"
-          class="bg-card border border-input rounded-(--radius-lg) focus-within:border-ring"
+          class="bg-card border border-border rounded-(--radius-lg) focus-within:border-ring"
           style={{
             width: '100%',
             maxWidth: 640,
@@ -172,7 +212,7 @@ export function TopBar() {
             maxLength={500}
             onChange={e => text.set(e.value)}
             onSubmit={e => submit(e.text)}
-            style={{flex: 1}}
+            style={{flex: 1, fontSize: type.title}}
           />
           <If when={!touchFirst}>
             <Text class="text-muted-foreground" style={{fontSize: type.small}}>
@@ -270,6 +310,7 @@ export function TopBar() {
           }
           icon="eyeSlash"
           iconOnly
+          fill={incognito()}
           variant={incognito() ? 'secondary' : 'ghost'}
           onPress={() => toggleIncognito()}
         />
@@ -286,19 +327,12 @@ export function TopBar() {
           label={tr('Settings')}
           icon="gear"
           iconOnly
-          variant={page().name === 'settings' ? 'secondary' : 'ghost'}
+          fill={page().name === 'settings'}
+          variant="ghost"
           onPress={() => navigate({name: 'settings'})}
         />
         <View ref={node => (accountButton = node)}>
-          <Button
-            label={
-              account().active && account().name
-                ? (account().name ?? tr('Account'))
-                : tr('Account')
-            }
-            icon="userCircle"
-            iconOnly
-            variant={onAccountPage() ? 'secondary' : 'ghost'}
+          <AccountButton
             onPress={() =>
               account().active
                 ? menu.set(!menu())

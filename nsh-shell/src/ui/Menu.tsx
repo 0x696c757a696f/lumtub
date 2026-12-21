@@ -10,7 +10,7 @@ import {
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {menuItem, menuPopup, popupSurface} from './VideoMenu';
-import {fingerMargin, space, STATE_LAYER, type} from './tokens';
+import {control, fingerMargin, space, STATE_LAYER, type} from './tokens';
 
 /** An item of one of the app's menus, in their look; its children are its
  * icon and words. */
@@ -33,6 +33,8 @@ export function MenuSeparator() {
 export function ChipMenu(props: {
   label: string;
   icon: IconName;
+  /** Shows the icon alone, as a toolbar's buttons (`label` is read out). */
+  iconOnly?: boolean;
   children: JSX.Element;
 }) {
   return (
@@ -44,20 +46,24 @@ export function ChipMenu(props: {
       popupClass={menuPopup()}
       trigger={
         <View
-          class={`bg-muted ${STATE_LAYER} rounded-full`}
+          class={`${props.iconOnly ? '' : 'bg-muted'} ${STATE_LAYER} rounded-full`}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: space.xs,
-            paddingHorizontal: space.md,
-            height: 32,
-            marginVertical: fingerMargin(32),
+            paddingHorizontal: props.iconOnly ? 0 : space.md,
+            width: props.iconOnly ? control.md : undefined,
+            height: props.iconOnly ? control.md : 32,
+            marginVertical: fingerMargin(props.iconOnly ? control.md : 32),
           }}
         >
-          <Icon name={props.icon} size={16} />
-          <Text class="text-foreground" style={{fontSize: type.body}}>
-            {props.label}
-          </Text>
+          <Icon name={props.icon} size={props.iconOnly ? 24 : 16} />
+          <If when={!props.iconOnly}>
+            <Text class="text-foreground" style={{fontSize: type.body}}>
+              {props.label}
+            </Text>
+          </If>
         </View>
       }
     >

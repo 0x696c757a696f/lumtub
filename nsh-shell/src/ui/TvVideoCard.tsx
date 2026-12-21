@@ -9,7 +9,7 @@ import {tr} from '../app/l10n';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {tvStop, TV} from '../app/tv';
-import {readReason} from './VideoCard';
+import {age, readReason} from './VideoCard';
 import {spokenTitle, TitleText} from './TitleText';
 import {tint} from './colors';
 
@@ -79,6 +79,7 @@ export function TvVideoCard(props: {
           spokenTitle(titleFor(props.video), translation()),
           readReason(props.reason)?.text ?? '',
           props.video.channel,
+          age(props.video),
           badge(),
           props.video.members ? tr('Members only') : '',
           props.watched ? tr('Watched {0}', props.watched) : '',
@@ -137,7 +138,7 @@ export function TvVideoCard(props: {
           />
           <WatchedBar id={props.video.id} />
           <If when={props.video.members}>
-            <MembersBadge />
+            <MembersBadge top />
           </If>
           <If when={badge()}>
             <View

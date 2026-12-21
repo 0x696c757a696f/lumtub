@@ -111,7 +111,7 @@ fn chapters(answer: &Value) -> Vec<Chapter> {
 }
 
 /// A related video as a row of the lists.
-fn summary(video: &Video, language: &str) -> Option<VideoSummary> {
+fn summary(video: &Video, language: &str, now: u64) -> Option<VideoSummary> {
     if !is_video_id(&video.id) || video.members_only {
         return None;
     }
@@ -120,6 +120,13 @@ fn summary(video: &Video, language: &str) -> Option<VideoSummary> {
     Some(VideoSummary {
         members: false,
         starts: None,
+        published: video
+            .age
+            .as_deref()
+            .filter(|_| !video.live)
+            .and_then(lumtub_core::listing::ago)
+            .and_then(|ago| now.checked_sub(ago))
+            .map(|at| at as f64),
         id: video.id.clone(),
         kind: "video".to_owned(),
         title: cut(&video.title, MAX_TEXT),
@@ -149,7 +156,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
         }
         if video.id != id
             && related.iter().all(|r| r.id != video.id)
-            && let Some(row) = summary(video, language)
+            && let Some(row) = summary(video, language, now)
             && crate::filters::keep(&row)
         {
             related.push(row);

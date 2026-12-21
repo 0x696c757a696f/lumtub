@@ -5,6 +5,7 @@
 // ticks.
 import {Scroll, signal, Text, View} from 'nsh';
 import type {ChannelSummary} from 'lumtub-native';
+import {DURATIONS} from '../app/durations';
 import {feedRank} from '../app/feed';
 import {follows} from '../app/follows';
 import {
@@ -21,9 +22,11 @@ import {tr} from '../app/l10n';
 import {
   CHANNEL_ORDERS,
   channelOrder,
+  feedLength,
   GROUP_ORDERS,
   groupOrder,
   useChoice,
+  useFeedLength,
 } from '../app/preferences';
 import {
   Arrange,
@@ -34,6 +37,7 @@ import {
   SearchField,
   SortMenu,
   space,
+  TextMenu,
   Tick,
   type,
 } from '../ui';
@@ -94,11 +98,20 @@ export function GroupChips(props: {
         size="sm"
         onPress={props.onManage}
       />
-      <SortMenu
+      <TextMenu
         label={tr('Channel order')}
-        orders={CHANNEL_ORDERS}
+        icon="sortAscending"
+        plain
+        items={CHANNEL_ORDERS.map(o => ({value: o.id, title: tr(o.name)}))}
         value={channelOrder()}
         onChange={order => useChoice(channelOrder, CHANNEL_ORDERS, order)}
+      />
+      <TextMenu
+        label={tr('Duration')}
+        icon="timer"
+        items={DURATIONS.map(d => ({value: d.value, title: tr(d.label)}))}
+        value={feedLength()}
+        onChange={useFeedLength}
       />
     </View>
   );

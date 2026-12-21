@@ -48,6 +48,9 @@ pub struct VideoSummary {
     /// Seconds since 1970 a live stream or premiere that has not started is
     /// scheduled to; none otherwise.
     pub starts: Option<f64>,
+    /// Seconds since 1970 it was published, about so where the list says
+    /// only how long ago; none when unsaid, as for a live stream.
+    pub published: Option<f64>,
     /// Only the channel's members can watch it.
     pub members: bool,
     /// The length as a clock ("4:05"); empty for a live stream or when not
@@ -369,6 +372,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
             return Some(VideoSummary {
                 members: false,
                 starts: None,
+                published: None,
                 id: id.to_owned(),
                 kind: "channel".to_owned(),
                 title: text("title"),
@@ -388,6 +392,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
             return Some(VideoSummary {
                 members: false,
                 starts: None,
+                published: None,
                 id: id.to_owned(),
                 kind: "playlist".to_owned(),
                 title: text("title"),
@@ -421,6 +426,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         starts: (entry.get("live_status").and_then(Value::as_str) == Some("is_upcoming"))
             .then(|| entry.get("release_timestamp").and_then(Value::as_f64))
             .flatten(),
+        published: entry.get("timestamp").and_then(Value::as_f64),
         id: id.to_owned(),
         kind: "video".to_owned(),
         title: text("title"),
@@ -585,11 +591,20 @@ mod tests {
         assert!(!video.live);
         assert_eq!(video.length, "4:05");
         assert_eq!(video.count, "1.2K");
+        assert_eq!(video.published, None);
         assert_eq!(
             video.thumbnail,
             "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"
         );
         assert_eq!(read.continuation.as_deref(), Some("next-page"));
+    }
+
+    #[test]
+    fn a_row_says_when_it_was_published() {
+        let mut row = renderer("dQw4w9WgXcQ", "Old");
+        row["videoRenderer"]["publishedTimeText"] = json!({"simpleText": "3 days ago"});
+        let read = page(&answer(vec![row]), "en");
+        assert!(read.videos[0].published.is_some());
     }
 
     #[test]

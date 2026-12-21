@@ -27,11 +27,15 @@ export function Choice(props: {
    * first item is the "any" one, and the chip is filled while another is
    * chosen. */
   lead?: IconName;
+  /** Fills a [lead] chip or not, where the first item is not the "any"
+   * one. */
+  changed?: boolean;
 }) {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.label;
   const changed = () =>
-    props.lead !== undefined && props.value !== props.items[0]?.value;
+    props.changed ??
+    (props.lead !== undefined && props.value !== props.items[0]?.value);
   return (
     <Select
       accessibilityLabel={props.label}
@@ -49,7 +53,7 @@ export function Choice(props: {
           class={
             changed()
               ? 'bg-primary border border-primary rounded-(--radius) hover:bg-primary/90'
-              : `bg-card border border-input rounded-(--radius) ${STATE_LAYER}`
+              : `bg-card border border-border rounded-(--radius) ${STATE_LAYER}`
           }
           style={{
             height: control.sm,

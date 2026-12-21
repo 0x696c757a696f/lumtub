@@ -13,8 +13,9 @@ export const space = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32} as const;
 
 /** Text sizes, in points (the Flutter app's `TextTheme` on desktop):
  * `small` for badges and key hints, `menu` for the menu bar's items (as
- * Windows draws its menus), `large` for a stat's figure, `logo` for the
- * top bar's name. */
+ * Windows draws its menus), `large` for a stat's figure, `titleLarge` for a
+ * page's bar, `heading` for a page's title (`headlineSmall`; a TV's is
+ * `titleLarge`), `logo` for the top bar's name. */
 export const type = {
   small: 11,
   caption: 12,
@@ -22,7 +23,10 @@ export const type = {
   body: 14,
   title: 16,
   large: 18,
-  heading: 20,
+  titleLarge: 20,
+  get heading(): number {
+    return tv() ? 20 : 24;
+  },
   logo: 22,
 } as const;
 

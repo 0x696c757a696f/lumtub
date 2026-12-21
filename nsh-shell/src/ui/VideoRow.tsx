@@ -7,7 +7,7 @@ import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {tr} from '../app/l10n';
-import {audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
+import {age, audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {spokenTitle, TitleText} from './TitleText';
@@ -39,7 +39,12 @@ export function VideoRow(props: {
   const why = () => readReason(props.reason);
   const status = () => statusOf(props.video);
   const details = () =>
-    [status() || (props.text ? props.video.length : ''), audience(props.video)]
+    [
+      status(),
+      audience(props.video),
+      age(props.video),
+      props.text && !status() ? props.video.length : '',
+    ]
       .filter(part => part)
       .join(' · ');
   return (

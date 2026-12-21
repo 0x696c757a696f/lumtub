@@ -672,7 +672,9 @@ export function GlassRows() {
 
 export function SettingsPage(props: {category?: string}) {
   const width = signal(0);
-  const chosen = signal('style');
+  // The account first (Flutter's `initial`); a TV's focus starts on the
+  // first group.
+  const chosen = signal(tv() ? 'play' : 'account');
   /** In a narrow window, the group opened, or none for the list. */
   const opened = signal<string | null>(null);
   const query = signal('');
@@ -5123,6 +5125,23 @@ function entries(id: string): Entry[] {
     case 'style':
       return [
         {
+          title: tr('Interface language'),
+          row: () => (
+            <SettingRow
+              icon="globe"
+              title={tr('Interface language')}
+              pick={{
+                items: [
+                  {value: 'system', title: tr('Follow system')},
+                  ...languages().map(l => ({value: l.tag, title: l.name})),
+                ],
+                value: languageChoice(),
+                onChange: tag => void useLanguage(tag),
+              }}
+            />
+          ),
+        },
+        {
           title: tr('Skins'),
           row: () => (
             <SettingRow
@@ -5168,35 +5187,6 @@ function entries(id: string): Entry[] {
               },
             ]
           : []),
-        {
-          title: tr('Warm light'),
-          words: tr(
-            'eye care warm blue light night mode night light color temperature',
-          ),
-          row: () => <WarmRows />,
-        },
-        {
-          title: tr('Interface language'),
-          row: () => (
-            <SettingRow
-              icon="globe"
-              title={tr('Interface language')}
-              pick={{
-                items: [
-                  {value: 'system', title: tr('Follow system')},
-                  ...languages().map(l => ({value: l.tag, title: l.name})),
-                ],
-                value: languageChoice(),
-                onChange: tag => void useLanguage(tag),
-              }}
-            />
-          ),
-        },
-        {
-          title: tr('App font'),
-          words: tr('Font size text size'),
-          row: () => <FontRow />,
-        },
         ...(windowFrame
           ? [
               {
@@ -5252,24 +5242,45 @@ function entries(id: string): Entry[] {
                 ),
               },
             ]),
-        ...(!touchFirst
+        ...(platform.os !== 'ios'
           ? [
               {
-                title: tr('Show bottom status bar'),
+                title: tr('App icon'),
+                words: tr('logo launcher dock taskbar tray icon'),
                 row: () => (
-                  <SwitchRow
-                    icon="lineSegment"
-                    title={tr('Show bottom status bar')}
+                  <SettingRow
+                    icon="image"
+                    leading={
+                      <Image
+                        src={appIconImage()}
+                        style={{width: 24, height: 24, borderRadius: 5}}
+                      />
+                    }
+                    title={tr('App icon')}
                     subtitle={tr(
-                      'libmpv version and status at the bottom of the window',
+                      'Current: {0}',
+                      tr(APP_ICONS.find(i => i.id === appIcon())!.name),
                     )}
-                    checked={showStatusBar()}
-                    onChange={on => useWindowBar('status', on)}
+                    pick={{
+                      items: APP_ICONS.map(i => ({
+                        value: i.id,
+                        title: tr(i.name),
+                      })),
+                      value: appIcon(),
+                      onChange: useAppIcon,
+                    }}
                   />
                 ),
               },
             ]
           : []),
+        {
+          title: tr('Warm light'),
+          words: tr(
+            'eye care warm blue light night mode night light color temperature',
+          ),
+          row: () => <WarmRows />,
+        },
         {
           title: tr('Low resource mode'),
           words: tr('battery performance low end memory smooth'),
@@ -5282,21 +5293,6 @@ function entries(id: string): Entry[] {
               )}
               checked={lowResource()}
               onChange={useLowResource}
-            />
-          ),
-        },
-        {
-          title: tr('Compact mode'),
-          words: tr('spacing density'),
-          row: () => (
-            <SwitchRow
-              icon="rows"
-              title={tr('Compact mode')}
-              subtitle={tr(
-                'Tighter lists, menus and settings rows, so more fits on screen',
-              )}
-              checked={compact()}
-              onChange={on => useLookSwitch(compact, on)}
             />
           ),
         },
@@ -5331,38 +5327,26 @@ function entries(id: string): Entry[] {
             />
           ),
         },
-        ...(platform.os !== 'ios'
-          ? [
-              {
-                title: tr('App icon'),
-                words: tr('logo launcher dock taskbar tray icon'),
-                row: () => (
-                  <SettingRow
-                    icon="image"
-                    leading={
-                      <Image
-                        src={appIconImage()}
-                        style={{width: 24, height: 24, borderRadius: 5}}
-                      />
-                    }
-                    title={tr('App icon')}
-                    subtitle={tr(
-                      'Current: {0}',
-                      tr(APP_ICONS.find(i => i.id === appIcon())!.name),
-                    )}
-                    pick={{
-                      items: APP_ICONS.map(i => ({
-                        value: i.id,
-                        title: tr(i.name),
-                      })),
-                      value: appIcon(),
-                      onChange: useAppIcon,
-                    }}
-                  />
-                ),
-              },
-            ]
-          : []),
+        {
+          title: tr('Compact mode'),
+          words: tr('spacing density'),
+          row: () => (
+            <SwitchRow
+              icon="rows"
+              title={tr('Compact mode')}
+              subtitle={tr(
+                'Tighter lists, menus and settings rows, so more fits on screen',
+              )}
+              checked={compact()}
+              onChange={on => useLookSwitch(compact, on)}
+            />
+          ),
+        },
+        {
+          title: tr('App font'),
+          words: tr('Font size text size'),
+          row: () => <FontRow />,
+        },
         {
           title: tr('Page transitions'),
           row: () => (
@@ -5490,6 +5474,28 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr('Minimum video card width'),
+          words: tr('column width columns'),
+          row: () => (
+            <SettingRow
+              icon="gridFour"
+              title={tr('Minimum video card width')}
+              subtitle={tr(
+                'Current: {0} px. Smaller fits more videos per row',
+                minCardWidth(),
+              )}
+              pick={{
+                items: CARD_WIDTHS.map(w => ({
+                  value: String(w),
+                  title: `${w}${tr(' px')}`,
+                })),
+                value: String(minCardWidth()),
+                onChange: v => useCardWidth(Number(v)),
+              }}
+            />
+          ),
+        },
+        {
           title: tr('Thumbnail quality'),
           words: tr('Thumbnail'),
           row: () => (
@@ -5520,6 +5526,35 @@ function entries(id: string): Entry[] {
             />
           ),
         },
+        {
+          title: tr('Use dark theme on the video page'),
+          row: () => (
+            <SwitchRow
+              icon="circleHalf"
+              title={tr('Use dark theme on the video page')}
+              checked={darkWatchPage()}
+              onChange={on => useLookSwitch(darkWatchPage, on)}
+            />
+          ),
+        },
+        ...(!touchFirst
+          ? [
+              {
+                title: tr('Show bottom status bar'),
+                row: () => (
+                  <SwitchRow
+                    icon="lineSegment"
+                    title={tr('Show bottom status bar')}
+                    subtitle={tr(
+                      'libmpv version and status at the bottom of the window',
+                    )}
+                    checked={showStatusBar()}
+                    onChange={on => useWindowBar('status', on)}
+                  />
+                ),
+              },
+            ]
+          : []),
         ...(windowFrame
           ? [
               {
@@ -5567,39 +5602,6 @@ function entries(id: string): Entry[] {
               },
             ]
           : []),
-        {
-          title: tr('Use dark theme on the video page'),
-          row: () => (
-            <SwitchRow
-              icon="circleHalf"
-              title={tr('Use dark theme on the video page')}
-              checked={darkWatchPage()}
-              onChange={on => useLookSwitch(darkWatchPage, on)}
-            />
-          ),
-        },
-        {
-          title: tr('Minimum video card width'),
-          words: tr('column width columns'),
-          row: () => (
-            <SettingRow
-              icon="gridFour"
-              title={tr('Minimum video card width')}
-              subtitle={tr(
-                'Current: {0} px. Smaller fits more videos per row',
-                minCardWidth(),
-              )}
-              pick={{
-                items: CARD_WIDTHS.map(w => ({
-                  value: String(w),
-                  title: `${w}${tr(' px')}`,
-                })),
-                value: String(minCardWidth()),
-                onChange: v => useCardWidth(Number(v)),
-              }}
-            />
-          ),
-        },
       ];
     default:
       return [];

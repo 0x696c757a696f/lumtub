@@ -269,6 +269,7 @@ fn post(post: posts::Post) -> PostSummary {
             VideoSummary {
                 members: false,
                 starts: None,
+                published: None,
                 thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", v.id),
                 id: v.id,
                 kind: "video".to_owned(),
@@ -408,6 +409,11 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
             let summary = VideoSummary {
                 members: false,
                 starts: None,
+                published: video
+                    .published
+                    .as_deref()
+                    .and_then(lumtub_core::wander::parse_time)
+                    .map(|at| at as f64),
                 id: video.id.clone(),
                 kind: "video".to_owned(),
                 title: cut(&video.title),

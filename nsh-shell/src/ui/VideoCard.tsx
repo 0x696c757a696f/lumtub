@@ -6,12 +6,14 @@ import {Choice} from './Choice';
 import {Icon} from './Icon';
 import {DifficultyBadge} from './DifficultyBadge';
 import {Surface} from './Surface';
-import {moving, space, type} from './tokens';
-import {WithVideoMenu} from './VideoMenu';
+import {compact, fingers, moving, space, type} from './tokens';
+import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {watched as fractionWatched} from '../app/progress';
 import {tr, trMessage, trn} from '../app/l10n';
+import {formatAgo} from '../app/ago';
+import {startOf} from '../app/schedule';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {spokenTitle, TitleText} from './TitleText';
@@ -28,6 +30,17 @@ export function audience(video: VideoSummary): string {
     return trn(video.count, '{0} video', '{0} videos');
   return tr(video.live ? '{0} watching' : '{0} views', video.count);
 }
+
+/** How long ago [video] was uploaded; empty for lives, upcoming ones and
+ * where unsaid (`MetaLine.ageOf`). */
+export function age(video: VideoSummary): string {
+  if (video.live || video.starts != null || video.published == null) return '';
+  return formatAgo(video.published * 1000);
+}
+
+/** A card's text narrower than this puts the channel and the age on two
+ * lines (`channelOwnLine`). */
+const OWN_LINE_BELOW = 220;
 
 /** The word for each kind of home feed reason (lib/feed_reason.dart
  * `ReasonKind`). */
@@ -61,9 +74,10 @@ export function isPlaylist(video: VideoSummary): boolean {
 }
 
 /** A video in a grid, as the Flutter app's `VideoCard`
- * (lib/ui/video_card.dart): the picture with its length, the title on two
- * lines, then the channel and views. A playlist (`PlaylistCard`) has its
- * videos over the picture's end and no video menu. */
+ * (lib/ui/video_card.dart): the picture with its views and length, the
+ * title on two lines, why the home feed shows it, then the channel, age
+ * and menu. A playlist (`PlaylistCard`) has its videos over the picture's
+ * end and no video menu. */
 export function VideoCard(props: {
   video: VideoSummary;
   width: number;
@@ -91,20 +105,31 @@ export function VideoCard(props: {
     const share = fractionWatched(props.video.id) ?? 0;
     return share >= 0.02 ? tr('{0}% watched', Math.round(share * 100)) : '';
   };
-  const meta = () =>
-    playlist()
-      ? props.video.channel
+  const channel = () => {
+    if (playlist())
+      return props.video.channel
         ? tr('{0} · Playlist', props.video.channel)
-        : tr('Playlist')
-      : [props.video.channel, audience(props.video)]
-          .filter(part => part)
-          .join(' · ');
+        : tr('Playlist');
+    const starts =
+      props.video.starts == null
+        ? ''
+        : tr('Starts {0}', startOf(props.video.starts));
+    return (
+      [starts, props.video.channel].filter(part => part).join(' · ') ||
+      tr('YouTube')
+    );
+  };
+  const views = () => (playlist() ? '' : audience(props.video));
   const badge = () => statusOf(props.video) || props.video.length;
   /** The skin's card surface round the card leaves this much room. */
   const pad = () => token('card-padding');
   /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
   const missing = signal(false);
   const inner = () => Math.max(0, props.width - pad() * 2);
+  const ownLine = () => inner() - 4 < OWN_LINE_BELOW;
+  const metaHeight = () => (ownLine() ? 44 : 24);
+  /** The room the menu's button takes at the channel line's end. */
+  const menuWidth = () => (playlist() ? 0 : fingers() ? 40 : 24);
   return (
     <WithVideoMenu
       video={props.video}
@@ -126,6 +151,7 @@ export function VideoCard(props: {
             ...(playlist() ? [] : spokenFacts(props.video)),
             props.video.channel,
             audience(props.video),
+            age(props.video),
             percentWatched(),
             props.watched ? tr('Watched {0}', props.watched) : '',
           ]
@@ -133,11 +159,7 @@ export function VideoCard(props: {
             .join(', ')}
           onPress={() => props.onOpen(props.video)}
           class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
-          style={{
-            width: inner(),
-            gap: space.sm,
-            paddingBottom: pad() > 0 ? 0 : space.sm,
-          }}
+          style={{width: inner()}}
         >
           <View
             class="bg-muted rounded-(--radius-thumbnail)"
@@ -186,23 +208,57 @@ export function VideoCard(props: {
               </View>
             </If>
             <If when={!playlist()}>
-              <DifficultyBadge id={props.video.id} />
+              <DifficultyBadge
+                id={props.video.id}
+                below={props.video.members}
+              />
             </If>
             <If when={props.video.members && !playlist()}>
-              <MembersBadge />
+              <MembersBadge top />
+            </If>
+            <If when={views()}>
+              <View
+                accessible={false}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 48,
+                  backgroundImage: `linear-gradient(to bottom, transparent, ${tint('video', 0.55)} 60%, ${tint('video', 0.75)})`,
+                }}
+              />
+              <Text
+                style={{
+                  position: 'absolute',
+                  left: 8,
+                  right: 80,
+                  bottom: 7,
+                  color: tint('on-video'),
+                  fontSize: type.caption,
+                  fontWeight: '500',
+                  numberOfLines: 1,
+                }}
+              >
+                {views()}
+              </Text>
+              <WatchedBar id={props.video.id} />
             </If>
             <If when={badge()}>
               <View
                 style={{
                   position: 'absolute',
-                  right: 6,
+                  right: 8,
                   bottom: 6,
                   borderRadius: 4,
                   paddingHorizontal: 4,
                   paddingVertical: 1,
+                  // Over the views' shade the length needs no box.
                   backgroundColor: props.video.live
                     ? LIVE_RED()
-                    : tint('video', 0.8),
+                    : views() && !statusOf(props.video)
+                      ? 'transparent'
+                      : tint('video', 0.72),
                 }}
               >
                 <Text
@@ -210,7 +266,7 @@ export function VideoCard(props: {
                   style={{
                     color: tint('on-video'),
                     fontSize: type.caption,
-                    fontWeight: '600',
+                    fontWeight: '500',
                     fontVariant: ['tabular-nums'],
                   }}
                 >
@@ -219,32 +275,70 @@ export function VideoCard(props: {
               </View>
             </If>
           </View>
-          <View style={{paddingHorizontal: 2, gap: space.xs}}>
-            <TitleText
-              text={titleFor(props.video)}
-              translation={translation()}
-              lines={2}
-              look={{fontSize: type.body, lineHeight: 19, fontWeight: '500'}}
-            />
+          <View
+            style={{
+              paddingHorizontal: 2,
+              paddingTop: compact() ? 6 : 10,
+              paddingBottom: 4,
+            }}
+          >
+            <View style={{minHeight: 38}}>
+              <TitleText
+                text={titleFor(props.video)}
+                translation={translation()}
+                lines={2}
+                look={{
+                  fontSize: compact() ? type.menu : type.body,
+                  lineHeight: 19,
+                  fontWeight: '500',
+                }}
+              />
+            </View>
+            <If when={why()}>
+              {reason => (
+                <View
+                  style={{
+                    height: 20,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                  }}
+                >
+                  <ReasonTag label={reason().text} wide />
+                </View>
+              )}
+            </If>
             <View
               style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.xs,
+                height: metaHeight(),
+                paddingRight: menuWidth(),
+                flexDirection: ownLine() ? 'column' : 'row',
+                alignItems: ownLine() ? 'flex-start' : 'center',
+                justifyContent: ownLine() ? 'center' : 'flex-start',
               }}
             >
-              <If when={why()}>
-                {reason => <ReasonTag label={reason().label} />}
-              </If>
+              <Text
+                class="text-foreground"
+                style={{
+                  flexShrink: 1,
+                  maxWidth: '100%',
+                  fontSize: type.caption,
+                  opacity: 0.75,
+                  numberOfLines: 1,
+                }}
+              >
+                {channel()}
+              </Text>
               <Text
                 class="text-muted-foreground"
                 style={{
-                  flexShrink: 1,
+                  flexShrink: 0,
                   fontSize: type.caption,
                   numberOfLines: 1,
                 }}
               >
-                {meta()}
+                {ownLine() || !age(props.video)
+                  ? age(props.video)
+                  : ` · ${age(props.video)}`}
               </Text>
             </View>
             <If when={props.watched}>
@@ -252,6 +346,21 @@ export function VideoCard(props: {
             </If>
           </View>
         </BaseButton>
+        <If when={!playlist()}>
+          <View
+            style={{
+              position: 'absolute',
+              right: pad(),
+              bottom:
+                pad() + 4 + (props.watched ? 18 : 0) + (metaHeight() - 24) / 2,
+            }}
+          >
+            <VideoMenuButton
+              video={props.video}
+              onOpen={() => props.onOpen(props.video)}
+            />
+          </View>
+        </If>
         <If when={props.onRemove}>
           {remove => (
             <View
@@ -299,14 +408,16 @@ export function VideoCard(props: {
   );
 }
 
-/** Why the home feed shows a video, in a word (`ReasonTag`). */
-export function ReasonTag(props: {label: string}) {
+/** Why the home feed shows a video (`ReasonTag`): a word for its kind,
+ * or [wide] the whole reason. */
+export function ReasonTag(props: {label: string; wide?: boolean}) {
   return (
     <Text
       class="bg-primary/15 text-primary rounded-sm"
       style={{
-        maxWidth: 120,
+        maxWidth: props.wide ? '100%' : 120,
         paddingHorizontal: 5,
+        paddingVertical: 1,
         fontSize: type.small,
         fontWeight: '500',
         numberOfLines: 1,

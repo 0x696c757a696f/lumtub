@@ -12,6 +12,7 @@ import {
   Text,
   untracked,
   View,
+  windowSize,
 } from 'nsh';
 import {
   Church,
@@ -36,6 +37,7 @@ import {
   ChipMenu,
   Chips,
   Icon,
+  type IconName,
   MenuItem,
   MenuSeparator,
   FittingTabs,
@@ -56,7 +58,7 @@ import {PlayQueuePanel} from './play-queue';
 import {playOrderNames} from './player-panel';
 import {save, SaveItems} from './playlists';
 import {contains, FAVORITES, playlist, WATCH_LATER} from '../app/playlists';
-import {watchesLikePhone} from '../app/form';
+import {PHONE_BELOW, touchFirst, watchesLikePhone} from '../app/form';
 import {say} from '../app/say';
 import {startOf} from '../app/schedule';
 import {
@@ -70,6 +72,8 @@ import {ChannelMenu, FollowButton, openChannel} from './channel';
 import {Comments} from './comments';
 import {type SubtitleListSource, SubtitleListPanel} from './subtitle-list';
 import {titleFor} from '../app/dearrow';
+import {feedVideos} from '../app/feed';
+import {shortcutHelpOpen} from './shortcut-help';
 import {SummaryDialog} from './summary-dialog';
 import {Translatable} from './translatable';
 
@@ -100,8 +104,13 @@ function day(seconds: number): string {
 }
 
 /** The channel's avatar, name and subscribers, which open its page, with
- * Follow; the name alone while the details have not arrived. */
-function ChannelRow(props: {channel: string; details?: WatchDetails}) {
+ * Follow; the name alone while the details have not arrived. With [wide],
+ * "View channel" follows the name and Follow sits at the right edge. */
+function ChannelRow(props: {
+  channel: string;
+  details?: WatchDetails;
+  wide?: boolean;
+}) {
   return (
     <If
       when={props.details?.channel}
@@ -126,6 +135,7 @@ function ChannelRow(props: {channel: string; details?: WatchDetails}) {
             alignItems: 'center',
             gap: space.md,
             flexShrink: 1,
+            flexGrow: props.wide ? 1 : 0,
           }}
         >
           <Pressable
@@ -176,7 +186,20 @@ function ChannelRow(props: {channel: string; details?: WatchDetails}) {
               </If>
             </View>
           </Pressable>
-          <FollowButton channel={channel()} />
+          <If when={props.wide}>
+            <Button
+              label={tr('View channel')}
+              variant="ghost"
+              size="sm"
+              onPress={() => openChannel(channel())}
+            />
+            <View style={{flex: 1}} />
+          </If>
+          <FollowButton
+            channel={channel()}
+            groups
+            compact={!props.wide && windowSize().width < PHONE_BELOW}
+          />
           <ChannelMenu channel={channel()} />
         </View>
       )}
@@ -196,17 +219,144 @@ interface DetailsProps {
   onSeek: (seconds: number) => void;
 }
 
-/** Under the picture: the title, the channel, views, likes and day, and the
- * description folded to a few lines (lib/ui/pages/watch_page.dart `_Details`). */
-function DesktopDetails(props: DetailsProps) {
-  const open = signal(expandDescription());
+/** The play orders as a menu's items, the chosen one ticked. */
+function PlayOrderItems() {
+  return (
+    <Each of={PLAY_ORDERS}>
+      {order => (
+        <MenuItem onSelect={() => usePlayOrder(order())}>
+          <View style={{width: 16}}>
+            <If when={order() === playOrder()}>
+              <Icon name="check" size={16} />
+            </If>
+          </View>
+          <Text style={{fontSize: type.body}}>{playOrderNames()[order()]}</Text>
+        </MenuItem>
+      )}
+    </Each>
+  );
+}
+
+/** The row under a wide page's picture, in the Flutter app's order
+ * (`_Toolbar`): the play order, the ratings, then what keeps, fetches and
+ * shares the video. */
+function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
   const summaryOpen = signal(false);
   // Return YouTube Dislike's estimate, asked only with Settings' switch on.
   const dislikes = resource(
-    () =>
-      showDislikes() && props.video ? `${props.video.id} ${language()}` : '',
+    () => (showDislikes() ? `${props.video.id} ${language()}` : ''),
     async key => (key ? Extras.dislikes(key.split(' ')[0], language()) : null),
   );
+  const link = () => watchUrl(props.video.id);
+  const action = (
+    label: string,
+    icon: IconName,
+    onPress: () => void,
+    on?: () => boolean,
+  ) => (
+    <Button
+      label={label}
+      icon={icon}
+      iconOnly
+      variant="ghost"
+      iconSize={24}
+      fill={on?.()}
+      active={on?.()}
+      onPress={onPress}
+    />
+  );
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: space.sm,
+      }}
+    >
+      <ChipMenu label={playOrderNames()[playOrder()]} icon="repeat">
+        <PlayOrderItems />
+      </ChipMenu>
+      <RatingButton
+        video={props.video}
+        rating="like"
+        count={props.details.details?.likes}
+      />
+      <RatingButton
+        video={props.video}
+        rating="dislike"
+        count={dislikes()}
+        note={
+          dislikes()
+            ? tr("The dislike count is Return YouTube Dislike's estimate")
+            : undefined
+        }
+      />
+      {action(
+        tr('Favorites'),
+        'heart',
+        () => saveIn(FAVORITES, props.video),
+        () => contains(FAVORITES, props.video.id),
+      )}
+      {action(
+        tr('Watch later'),
+        'clock',
+        () => saveIn(WATCH_LATER, props.video),
+        () => contains(WATCH_LATER, props.video.id),
+      )}
+      <ChipMenu label={tr('Add to playlist')} icon="listPlus" iconOnly>
+        <SaveItems video={props.video} />
+      </ChipMenu>
+      <If when={account().active}>
+        <SaveToYouTube video={props.video} />
+      </If>
+      <If
+        when={props.video.live}
+        else={action(tr('Downloads'), 'downloadSimple', () =>
+          askDownload(props.video),
+        )}
+      >
+        {action(tr('Record the live stream'), 'radioButton', () =>
+          recordLive(props.video),
+        )}
+      </If>
+      <If when={!props.video.live}>
+        {action(tr('AI summary'), 'sparkle', () => summaryOpen.set(true))}
+      </If>
+      {action(tr('Copy link'), 'link', () => copy(link()))}
+      <If when={!props.video.live && playingAt() >= 1}>
+        {action(tr('Copy link at current time'), 'timer', () =>
+          copy(timestampLink(props.video.id, playingAt(), false) ?? link()),
+        )}
+      </If>
+      {action(
+        tr('Open in browser'),
+        'arrowSquareOut',
+        () => void openUrl(link()),
+      )}
+      <If when={!touchFirst}>
+        {action(tr('Keyboard shortcuts'), 'keyboard', () =>
+          shortcutHelpOpen.set(true),
+        )}
+      </If>
+      <If when={summaryOpen()}>
+        <SummaryDialog
+          video={props.video}
+          playable={props.details.playable}
+          details={props.details.details}
+          onSeek={props.details.onSeek}
+          onClose={() => summaryOpen.set(false)}
+        />
+      </If>
+    </View>
+  );
+}
+
+/** Under the picture: the actions, the title, the channel, views and day,
+ * and the description folded to a few lines (lib/ui/pages/watch_page.dart
+ * `_Details`). */
+function DesktopDetails(props: DetailsProps) {
+  const open = signal(expandDescription());
   // DeArrow's title, when Settings turned it on, as the cards show it.
   const title = () =>
     titleFor({
@@ -222,7 +372,22 @@ function DesktopDetails(props: DetailsProps) {
       .join(' · ');
   const description = () => props.details?.description ?? '';
   return (
-    <View style={{padding: space.lg, gap: space.sm}}>
+    <View
+      style={{
+        paddingHorizontal: space.xl,
+        paddingTop: space.md,
+        paddingBottom: space.lg,
+        gap: space.sm,
+      }}
+    >
+      <If when={props.video}>
+        {video => <Toolbar video={video()} details={props} />}
+      </If>
+      <If when={decodingLine()}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {decodingLine()}
+        </Text>
+      </If>
       <Translatable
         text={title()}
         rite={() => Church.playing()}
@@ -230,7 +395,7 @@ function DesktopDetails(props: DetailsProps) {
           <Text
             class={`${look || 'text-foreground'} font-display select-text`}
             style={{
-              fontSize: type.heading,
+              fontSize: type.titleLarge,
               fontWeight: '700',
               numberOfLines: 2,
             }}
@@ -239,106 +404,9 @@ function DesktopDetails(props: DetailsProps) {
           </Text>
         )}
       />
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
-        <ChannelRow channel={props.channel} details={props.details} />
-        <View style={{flex: 1}} />
-        <If when={props.video}>
-          {video => (
-            <ChipMenu label={tr('Save')} icon="bookmarkSimple">
-              <SaveItems video={video()} />
-            </ChipMenu>
-          )}
-        </If>
-        <If when={props.video}>
-          {video => (
-            <Pressable
-              look="pill"
-              accessibilityLabel={
-                video().live ? tr('Record the live stream') : tr('Downloads')
-              }
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.xs,
-                paddingHorizontal: space.md,
-                height: 32,
-              }}
-              onPress={() =>
-                video().live ? recordLive(video()) : askDownload(video())
-              }
-            >
-              <Icon
-                name={video().live ? 'radioButton' : 'downloadSimple'}
-                size={16}
-              />
-              <Text class="text-foreground" style={{fontSize: type.body}}>
-                {video().live ? tr('Record the live stream') : tr('Download')}
-              </Text>
-            </Pressable>
-          )}
-        </If>
-        <If when={props.video && !props.video.live}>
-          <Pressable
-            look="pill"
-            accessibilityLabel={tr('AI summary')}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.xs,
-              paddingHorizontal: space.md,
-              height: 32,
-            }}
-            onPress={() => summaryOpen.set(true)}
-          >
-            <Icon name="sparkle" size={16} />
-            <Text class="text-foreground" style={{fontSize: type.body}}>
-              {tr('AI summary')}
-            </Text>
-          </Pressable>
-        </If>
-        <If when={props.video}>
-          {video => (
-            <>
-              <RatingButton
-                video={video()}
-                rating="like"
-                count={props.details?.likes}
-              />
-              <RatingButton
-                video={video()}
-                rating="dislike"
-                count={dislikes()}
-                note={
-                  dislikes()
-                    ? tr(
-                        "The dislike count is Return YouTube Dislike's estimate",
-                      )
-                    : undefined
-                }
-              />
-              <If when={account().active}>
-                <SaveToYouTube video={video()} />
-              </If>
-            </>
-          )}
-        </If>
+      <View style={{flexDirection: 'row', alignItems: 'center'}}>
+        <ChannelRow channel={props.channel} details={props.details} wide />
       </View>
-      <If when={decodingLine()}>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {decodingLine()}
-        </Text>
-      </If>
-      <If when={summaryOpen() ? props.video : undefined}>
-        {video => (
-          <SummaryDialog
-            video={video()}
-            playable={props.playable}
-            details={props.details}
-            onSeek={props.onSeek}
-            onClose={() => summaryOpen.set(false)}
-          />
-        )}
-      </If>
       <If when={facts() || description()}>
         <View
           class="bg-muted rounded-(--radius-lg)"
@@ -551,20 +619,7 @@ function PhoneDetails(props: DetailsProps) {
                   </Text>
                 </MenuItem>
                 <MenuSeparator />
-                <Each of={PLAY_ORDERS}>
-                  {order => (
-                    <MenuItem onSelect={() => usePlayOrder(order())}>
-                      <View style={{width: 16}}>
-                        <If when={order() === playOrder()}>
-                          <Icon name="check" size={16} />
-                        </If>
-                      </View>
-                      <Text style={{fontSize: type.body}}>
-                        {playOrderNames()[order()]}
-                      </Text>
-                    </MenuItem>
-                  )}
-                </Each>
+                <PlayOrderItems />
               </StackedAction>
             </View>
           </Scroll>
@@ -629,7 +684,16 @@ export function VideoDetails(props: DetailsProps) {
 }
 
 /** How the related videos are narrowed (`_Related`). */
-type Related = 'all' | 'live' | 'channel' | 'others' | 'watched';
+type Related =
+  | 'all'
+  | 'live'
+  | 'channel'
+  | 'others'
+  | 'forYou'
+  | 'recent'
+  | 'watched';
+/** How new a related video is to be Recently uploaded. */
+const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** One line of the Up next list. */
 type UpNextEntry =
@@ -698,6 +762,18 @@ export function UpNext(props: {
         videos: all.filter(v => !own(v)),
       },
       {
+        id: 'forYou' as const,
+        label: tr('For you'),
+        videos: feedVideos().filter(v => v.id !== video?.id),
+      },
+      {
+        id: 'recent' as const,
+        label: tr('Recently uploaded'),
+        videos: all.filter(
+          v => (v.published ?? 0) * 1000 > Date.now() - RECENT_MS,
+        ),
+      },
+      {
         id: 'watched' as const,
         label: tr('Watched'),
         videos: all.filter(v => watched(v.id) !== undefined),
@@ -708,7 +784,7 @@ export function UpNext(props: {
       c =>
         c.id === 'all' ||
         (c.videos.length > 0 &&
-          c.videos.length < all.length &&
+          (c.videos.length < all.length || c.id === 'forYou') &&
           (c.id !== 'channel' || Boolean(video?.channel))),
     );
   };

@@ -15,9 +15,9 @@ test('pictures of explore, playlists and downloads', async () => {
   await app.wait(2500);
   await app.screenshot('shots/explore-faith.png');
   await app.press('role:tab[Playlist]');
-  await app.clear('label:New playlist');
-  await app.type('label:New playlist', 'Cooking');
   await app.press('role:button[New]');
+  await app.type('label:Playlist name', 'Cooking');
+  await app.press('role:button[Create]');
   await app.wait(300);
   await app.screenshot('shots/playlists.png');
   await app.press('role:tab[Downloads]');

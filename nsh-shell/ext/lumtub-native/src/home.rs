@@ -436,6 +436,7 @@ mod tests {
         VideoSummary {
             members: false,
             starts: None,
+            published: None,
             id: id.into(),
             kind: "video".into(),
             title: title.into(),

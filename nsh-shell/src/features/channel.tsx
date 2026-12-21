@@ -11,6 +11,7 @@ import {
 } from 'nsh';
 import {
   Church,
+  ListOrder,
   YouTube,
   type ChannelSummary,
   type PostSummary,
@@ -19,13 +20,18 @@ import {
 import {channelSort, keepChannelSort} from '../app/channel-sorts';
 import {DURATIONS} from '../app/durations';
 import {account, setSubscribed} from '../app/account';
+import {tick} from '../app/haptics';
 import {follow, follows, isFollowing, unfollow} from '../app/follows';
 import {history} from '../app/history';
 import {orderChannels} from '../app/list-order';
 import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
-import {navigate} from '../app/nav';
-import {channelOrder, syncFollowToYoutube} from '../app/preferences';
+import {back, navigate} from '../app/nav';
+import {
+  channelOrder,
+  feedLength,
+  syncFollowToYoutube,
+} from '../app/preferences';
 import {Menu} from 'nsh/base';
 import {
   feedError,
@@ -41,6 +47,7 @@ import {
   Button,
   Chips,
   Choice,
+  display,
   Icon,
   MenuItem,
   Modal,
@@ -68,12 +75,21 @@ import {Translatable} from './translatable';
 const SIDE_BY_SIDE = 960;
 const COMMENTS_PANEL = 440;
 
-/** The size of a channel's picture in its page's header, in points. */
-const AVATAR = 72;
+/** The size of a channel's picture in its page's header, in points, on a
+ * phone and elsewhere. */
+const AVATAR = 56;
+const AVATAR_NARROW = 44;
+/** Below this width Follow goes under the name and the browser button moves
+ * into the menu (`ChannelHeader`). */
+const NARROW_HEADER = 480;
 
 /** The menu beside Follow (`ChannelMenuButton`): stop recommending or block
  * the channel, or join it as a member on YouTube. */
-export function ChannelMenu(props: {channel: ChannelSummary}) {
+export function ChannelMenu(props: {
+  channel: ChannelSummary;
+  /** Offers the channel's page in the browser too. */
+  browser?: boolean;
+}) {
   const blocked = () => isBlocked(props.channel.id);
   return (
     <Menu
@@ -96,6 +112,12 @@ export function ChannelMenu(props: {channel: ChannelSummary}) {
         </View>
       }
     >
+      <If when={props.browser}>
+        <MenuItem onSelect={() => openInBrowser(props.channel.id)}>
+          <Icon name="arrowSquareOut" size={16} />
+          <Text style={{fontSize: type.body}}>{tr('Open in browser')}</Text>
+        </MenuItem>
+      </If>
       <RecommendItem id={props.channel.id} name={props.channel.name} />
       <MenuItem
         onSelect={() =>
@@ -125,11 +147,17 @@ export function ChannelMenu(props: {channel: ChannelSummary}) {
   );
 }
 
+function openInBrowser(id: string): void {
+  void openUrl(`https://www.youtube.com/channel/${id}`);
+}
+
 /** Follow or Following for [channel], kept on this device. */
 export function FollowButton(props: {
   channel: ChannelSummary;
   /** Offers the subscription groups of the channel while it is followed. */
   groups?: boolean;
+  /** The icon alone, as beside the name on a narrow phone. */
+  compact?: boolean;
 }) {
   const status = signal('');
   const picking = signal(false);
@@ -160,7 +188,8 @@ export function FollowButton(props: {
       <Button
         label={isFollowing(props.channel.id) ? tr('Following') : tr('Follow')}
         icon={isFollowing(props.channel.id) ? 'check' : 'plus'}
-        variant={isFollowing(props.channel.id) ? 'secondary' : 'primary'}
+        iconOnly={props.compact}
+        variant="primary"
         onPress={toggle}
       />
       <If when={props.groups && isFollowing(props.channel.id)}>
@@ -234,8 +263,8 @@ const READ_POLL = 400;
 const tabsByChannel = new Map<string, ChannelTab[]>();
 const TABS_KEPT = 200;
 
-/** The search field's widest, in points, and its share of a narrow page. */
-const SEARCH_WIDTH = 240;
+/** The search field's width beside the tabs, in points. */
+const SEARCH_WIDTH = 280;
 
 /** A channel's page (lib/ui/pages/channel_page.dart): its picture, name and
  * subscribers, Follow, its tabs (only those it has) with their orders, and
@@ -387,162 +416,198 @@ export function ChannelView(props: {
       videos.map(v => v.title),
     );
   };
-  const header = (shown: () => unknown[], loading: () => boolean) => (
-    <View
-      style={{paddingTop: space.lg, paddingBottom: space.md, gap: space.md}}
-      onLayout={e => width.set(e.bounds.size.width)}
-    >
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.lg}}>
-        <Avatar channel={known()} size={AVATAR} />
-        <View style={{flex: 1, gap: space.xs}}>
-          <If
-            when={known().name}
-            else={
-              <Text
-                role="header"
-                class="text-foreground font-display"
-                style={{
-                  fontSize: type.heading,
-                  fontWeight: '700',
-                  numberOfLines: 1,
-                }}
-              >
-                {tr('YouTube')}
-              </Text>
-            }
-          >
-            <Translatable
-              text={known().name}
-              rite={() => channelRite(shown())}
-              render={(text, look) => (
-                <Text
-                  role="header"
-                  class={`${look || 'text-foreground'} font-display`}
-                  style={{
-                    fontSize: type.heading,
-                    fontWeight: '700',
-                    numberOfLines: 1,
-                  }}
-                >
-                  {text}
-                </Text>
-              )}
-            />
-          </If>
-          <If when={known().subscribers}>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              {tr('{0} subscribers', known().subscribers)}
-            </Text>
-          </If>
-          <FollowButton channel={known()} groups />
-        </View>
-        <Button
-          label={tr('Open in browser')}
-          icon="arrowSquareOut"
-          iconOnly
-          variant="ghost"
-          onPress={() =>
-            void openUrl(`https://www.youtube.com/channel/${props.channel.id}`)
-          }
-        />
-        <ChannelMenu channel={known()} />
-      </View>
-      <View
-        style={{flexDirection: 'row', alignItems: 'flex-start', gap: space.md}}
+  const narrow = () => width() > 0 && width() < NARROW_HEADER;
+  const header = (shown: () => unknown[], loading: () => boolean) => {
+    const nameText = (text: () => string, look: () => string) => (
+      <Text
+        role="header"
+        class={`${look() || 'text-foreground'} font-display`}
+        style={{
+          fontSize: narrow() ? type.heading : display.sm,
+          fontWeight: '700',
+          numberOfLines: narrow() ? 2 : 1,
+        }}
       >
-        <View style={{flex: 1}}>
-          <If
-            when={query()}
-            else={
-              <Chips
-                items={shownTabs()}
-                label={t => tr(TAB_LABELS[t])}
-                selected={t => t === tab()}
-                onPick={pickTab}
-              />
-            }
-          >
-            {q => (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: space.sm,
-                }}
-              >
-                <Text
-                  class="text-foreground"
-                  style={{fontSize: type.title, fontWeight: '600'}}
-                >
-                  {tr('Search "{0}"', q())}
-                </Text>
-                <Chips<ChannelTab | null>
-                  items={[null, ...shownTabs()]}
-                  label={t => (t ? tr(TAB_LABELS[t]) : tr('All'))}
-                  selected={t => t === within()}
-                  onPick={t => search(q(), t)}
-                />
-              </View>
-            )}
-          </If>
-        </View>
-        <View style={{width: Math.min(SEARCH_WIDTH, width() * 0.4)}}>
-          <SearchField
-            value={typed()}
-            placeholder={
-              tab() === 'posts'
-                ? tr("Search this channel's posts")
-                : tr('Search videos in this channel')
-            }
-            onChange={text => {
-              typed.set(text);
-              if (!text) search('', null);
-            }}
-            onSubmit={text => search(text, tab() === 'posts' ? 'posts' : null)}
-          />
-        </View>
-      </View>
-      <If when={sorts().length > 1}>
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: space.sm,
-          }}
+        {text()}
+      </Text>
+    );
+    const names = () => (
+      <View style={{flex: 1, gap: 2}}>
+        <If
+          when={known().name}
+          else={nameText(
+            () => tr('YouTube'),
+            () => '',
+          )}
         >
-          <Chips
-            items={sorts()}
-            label={s => tr(s)}
-            selected={s => s === sort()}
-            onPick={pickSort}
+          <Translatable
+            text={known().name}
+            rite={() => channelRite(shown())}
+            render={(text, look) =>
+              nameText(
+                () => text,
+                () => look,
+              )
+            }
           />
-          <If when={byLength()}>
-            <Choice
-              label={tr('Duration')}
-              items={DURATIONS.map(d => ({value: d.value, title: tr(d.label)}))}
-              value={length()}
-              onChange={v => length.set(v)}
+        </If>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, numberOfLines: 1}}
+        >
+          {known().subscribers
+            ? tr('{0} subscribers', known().subscribers)
+            : tr('YouTube channels')}
+        </Text>
+      </View>
+    );
+    // One row that scrolls sideways: `Chips` wraps.
+    const tabChips = () => (
+      <Scroll horizontal>
+        <View style={{flexDirection: 'row', gap: space.sm}}>
+          <Each of={shownTabs()}>
+            {t => (
+              <Button
+                label={tr(TAB_LABELS[t()])}
+                size="sm"
+                variant={t() === tab() ? 'chosen' : 'chip'}
+                active={t() === tab()}
+                onPress={() => {
+                  tick();
+                  pickTab(t());
+                }}
+              />
+            )}
+          </Each>
+        </View>
+      </Scroll>
+    );
+    const searched = (q: string) => (
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: space.sm,
+        }}
+      >
+        <Text
+          class="text-foreground"
+          style={{fontSize: type.title, fontWeight: '600'}}
+        >
+          {tr('Search "{0}"', q)}
+        </Text>
+        <Chips<ChannelTab | null>
+          items={[null, ...shownTabs()]}
+          label={t => (t ? tr(TAB_LABELS[t]) : tr('All'))}
+          selected={t => t === within()}
+          onPick={t => search(q, t)}
+        />
+      </View>
+    );
+    return (
+      <View
+        style={{paddingTop: space.sm, paddingBottom: space.md, gap: space.md}}
+        onLayout={e => width.set(e.bounds.size.width)}
+      >
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+        >
+          <Button
+            label={tr('Back')}
+            icon="arrowLeft"
+            iconOnly
+            variant="ghost"
+            onPress={() => back()}
+          />
+          <Avatar channel={known()} size={narrow() ? AVATAR_NARROW : AVATAR} />
+          {names()}
+          <If when={!narrow()}>
+            <FollowButton channel={known()} groups />
+            <Button
+              label={tr('Open in browser')}
+              icon="arrowSquareOut"
+              iconOnly
+              variant="ghost"
+              onPress={() => openInBrowser(id)}
             />
           </If>
+          <ChannelMenu channel={known()} browser={narrow()} />
         </View>
-      </If>
-      <If when={ordered() && loading() && shown().length === 0 && read() > 0}>
-        <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-          {BY_LENGTH.includes(sort())
-            ? tr(
-                'Reading all videos to sort them by length: {0} so far',
-                read(),
-              )
-            : tr('Reading all videos to sort them: {0} so far', read())}
-        </Text>
-      </If>
-    </View>
-  );
+        <If when={narrow()}>
+          <FollowButton channel={known()} groups />
+        </If>
+        <View
+          style={
+            narrow()
+              ? {gap: space.sm}
+              : {flexDirection: 'row', alignItems: 'center', gap: space.md}
+          }
+        >
+          <View style={narrow() ? {} : {flex: 1, minWidth: 0}}>
+            <If when={query()} else={tabChips()}>
+              {q => searched(q())}
+            </If>
+          </View>
+          <View style={narrow() ? {} : {width: SEARCH_WIDTH}}>
+            <SearchField
+              value={typed()}
+              placeholder={
+                tab() === 'posts'
+                  ? tr("Search this channel's posts")
+                  : tr('Search videos in this channel')
+              }
+              onChange={text => {
+                typed.set(text);
+                if (!text) search('', null);
+              }}
+              onSubmit={text =>
+                search(text, tab() === 'posts' ? 'posts' : null)
+              }
+            />
+          </View>
+        </View>
+        <If when={sorts().length > 1}>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: space.sm,
+            }}
+          >
+            <Chips
+              items={sorts()}
+              label={s => tr(s)}
+              selected={s => s === sort()}
+              onPick={pickSort}
+            />
+            <If when={byLength()}>
+              <Choice
+                label={tr('Duration')}
+                items={DURATIONS.map(d => ({
+                  value: d.value,
+                  title: tr(d.label),
+                }))}
+                value={length()}
+                onChange={v => length.set(v)}
+              />
+            </If>
+          </View>
+        </If>
+        <If when={ordered() && loading() && shown().length === 0 && read() > 0}>
+          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+            {BY_LENGTH.includes(sort())
+              ? tr(
+                  'Reading all videos to sort them by length: {0} so far',
+                  read(),
+                )
+              : tr('Reading all videos to sort them: {0} so far', read())}
+          </Text>
+        </If>
+      </View>
+    );
+  };
   const empty = () => {
     if (query() !== null) {
       return posts() ? (
@@ -637,6 +702,8 @@ const RAIL_MAX = 360;
 const SHOWN = 60;
 /** The rail's width, kept while the app runs (`PageMemory`). */
 const railWidth = signal(RAIL_MIN);
+/** How new a video is, in seconds, for its channel to carry the dot. */
+const FRESH = 2 * 86400;
 /** The channel the feed is narrowed to. */
 const narrowed = signal<ChannelSummary | null>(null);
 
@@ -711,6 +778,8 @@ function StripItem(props: {
   width: number;
   selected: boolean;
   live?: boolean;
+  /** Has a video of the last two days: a dot on the picture. */
+  fresh?: boolean;
   picture: JSX.Element;
   onPress: () => void;
 }) {
@@ -733,6 +802,19 @@ function StripItem(props: {
         style={{padding: 2}}
       >
         {props.picture}
+        <If when={props.fresh && !props.live}>
+          <View
+            testID="unseen"
+            class="bg-primary border-2 border-background rounded-full"
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              width: 12,
+              height: 12,
+            }}
+          />
+        </If>
       </View>
       <If when={props.live}>
         <Text
@@ -770,6 +852,8 @@ function ChannelStrip(props: {
   vertical: boolean;
   itemWidth: number;
   live: Set<string>;
+  /** Channels with a video of the last two days. */
+  fresh: Set<string>;
   onShowAll: () => void;
 }) {
   const ordered = () => {
@@ -813,6 +897,7 @@ function ChannelStrip(props: {
             width={props.itemWidth}
             selected={narrowed()?.id === c().id}
             live={props.live.has(c().id)}
+            fresh={props.fresh.has(c().id)}
             picture={<Avatar channel={c()} size={44} />}
             onPress={() => narrowed.set(narrowed()?.id === c().id ? null : c())}
           />
@@ -961,6 +1046,14 @@ export function SubscriptionsPage(props: {
         .filter(v => v.live)
         .map(v => v.channelId),
     );
+  const fresh = () => {
+    const since = Date.now() / 1000 - FRESH;
+    return new Set(
+      feedVideos()
+        .filter(v => (v.published ?? 0) > since)
+        .map(v => v.channelId),
+    );
+  };
   const channels = () => {
     const g = group();
     const order = channelOrder();
@@ -980,11 +1073,12 @@ export function SubscriptionsPage(props: {
   const videos = () => {
     const c = picked();
     const g = group();
-    const chosen = c
-      ? feedVideos().filter(v => v.channelId === c.id)
-      : g
-        ? feedVideos().filter(v => g.channels.includes(v.channelId))
-        : feedVideos();
+    const length = feedLength();
+    const chosen = feedVideos().filter(
+      v =>
+        (c ? v.channelId === c.id : !g || g.channels.includes(v.channelId)) &&
+        (length === 'any' || ListOrder.admits(length, v.seconds)),
+    );
     return [...chosen.filter(v => v.live), ...chosen.filter(v => !v.live)];
   };
   const strip = (vertical: boolean) => (
@@ -993,6 +1087,7 @@ export function SubscriptionsPage(props: {
       vertical={vertical}
       itemWidth={vertical ? railWidth() - 12 : 72}
       live={live()}
+      fresh={fresh()}
       onShowAll={() => listing.set(true)}
     />
   );

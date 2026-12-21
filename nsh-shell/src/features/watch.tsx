@@ -138,6 +138,7 @@ import {lightsOff} from '../app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from '../app/form';
 import {tv, tvArrows} from '../app/tv';
 import {TvBars} from './player-tv';
+import {WaitingBars} from './waiting-bars';
 import {type TouchPlayer, TouchSurface} from './player-touch';
 import {likeFromPlayer} from './youtube-actions';
 import {bindShortcuts} from '../app/shortcuts';
@@ -303,6 +304,8 @@ const RECORD_EVERY = 5000;
 const READ_AFTER = 4000;
 /** The controls' gradient, transparent to 75 % black. */
 const SHADE = () => tint('video', 0.75);
+/** The room at the sides of a framed picture (`AppStyle.pagePadding`). */
+const PICTURE_MARGIN = space.xl;
 /** Where the mini player sits over the page: 320 wide, 16:9, in the
  * bottom right corner (`MiniPlayer.width`, `margin`). */
 const MINI_PLACE = {
@@ -570,6 +573,9 @@ export function WatchPage(props: {
                 else={
                   <PlayerFrame
                     mini={props.mini ?? false}
+                    title={title()}
+                    channel={channel()}
+                    failed
                     picture={
                       <View style={{alignItems: 'center', gap: space.sm}}>
                         <Text
@@ -605,6 +611,14 @@ export function WatchPage(props: {
                   else={
                     <PlayerFrame
                       mini={props.mini ?? false}
+                      title={title()}
+                      channel={channel()}
+                      live={live()}
+                      hasNext={hasNext(related())}
+                      onNext={() => {
+                        const next = nextVideo(related());
+                        if (next) props.onOpen(next);
+                      }}
                       picture={<OpeningStill thumbnail={thumbnail()} />}
                     >
                       <If when={!props.mini}>
@@ -775,18 +789,66 @@ function OpeningStill(props: {thumbnail: string}) {
   );
 }
 
+/** The picture is framed on a wide page: a way back over it, room round
+ * it and rounded corners. A phone's player spans the screen, and theater
+ * mode's the page (lib/ui/pages/watch_page.dart `_page`, `_BackRow`). */
+const framedNow = () =>
+  !watchesLikePhone() && !tv() && playerLayout() === 'normal';
+
+/** The 16:9 picture's size in a page of [box]: at most most of its
+ * height, and [framed] with room at the sides. */
+function pictureSize(
+  box: {width: number; height: number},
+  framed: boolean,
+): {width: number; height: number} {
+  const room = Math.max(0, box.width - (framed ? PICTURE_MARGIN * 2 : 0));
+  const height = Math.min((room * 9) / 16, Math.max(240, box.height * 0.72));
+  return {width: framed ? (height * 16) / 9 : box.width, height};
+}
+
+/** The way back over a framed picture. */
+function BackRow() {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        paddingHorizontal: PICTURE_MARGIN - space.md,
+        paddingVertical: space.xs,
+      }}
+    >
+      <Button
+        label={tr('Back')}
+        icon="arrowLeft"
+        variant="ghost"
+        onPress={() => back()}
+      />
+    </View>
+  );
+}
+
 /** The black 16:9 frame the player's picture takes, shown while the video
- * is fetched (or failed) with [picture] centered in it and the page's
- * [children] under it, where they stay when the player is there
- * (`_Player._box`): the page does not move when it arrives. */
+ * is fetched (or [failed]) with [picture] centered in it, the player's
+ * controls over it and the page's [children] under it, where they stay when
+ * the player is there (`_Player._box`): the page does not move when it
+ * arrives. A TV's fills the screen, as its player does. */
 function PlayerFrame(props: {
   mini: boolean;
+  title: string;
+  channel: string;
+  live?: boolean;
+  failed?: boolean;
+  hasNext?: boolean;
+  onNext?: () => void;
   picture: JSX.Element;
   children?: JSX.Element;
 }) {
   const box = signal({width: 0, height: 0});
-  const height = () =>
-    Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72));
+  const framed = () => !props.mini && framedNow();
+  const filled = () => !props.mini && (tv() || playerLayout() === 'fill');
+  effect(() => {
+    if (tv() && !props.mini) untracked(() => playerLayout.set('fill'));
+  });
+  const size = () => pictureSize(box(), framed());
   return (
     <View
       style={{flex: 1}}
@@ -794,18 +856,36 @@ function PlayerFrame(props: {
         box.set({width: e.bounds.size.width, height: e.bounds.size.height})
       }
     >
+      <If when={framed()}>
+        <BackRow />
+      </If>
       <View
         testID="picture"
+        class={framed() ? 'rounded-(--radius-lg)' : ''}
         style={{
-          ...(props.mini ? {flex: 1} : {height: height()}),
+          ...(props.mini || filled()
+            ? {flex: 1}
+            : framed()
+              ? {...size(), alignSelf: 'center', overflow: 'hidden'}
+              : {height: size().height}),
           backgroundColor: tint('video'),
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
         {props.picture}
+        <If when={!props.mini}>
+          <WaitingBars
+            title={props.title}
+            channel={props.channel}
+            live={props.live ?? false}
+            failed={props.failed ?? false}
+            hasNext={props.hasNext ?? false}
+            onNext={() => props.onNext?.()}
+          />
+        </If>
       </View>
-      {props.children}
+      <If when={!filled()}>{props.children}</If>
     </View>
   );
 }
@@ -1037,7 +1117,7 @@ function Playing(props: {
     if (mode === 'off' || e.delta.y === 0) return;
     if (
       mode === 'brightness' ||
-      (mode === 'split' && e.position.x < box().width / 2)
+      (mode === 'split' && e.position.x < pictureWidth() / 2)
     ) {
       const value = Math.max(-50, Math.min(50, picture()[0] + (up ? 5 : -5)));
       useAdjustment({index: 0, value});
@@ -1236,7 +1316,7 @@ function Playing(props: {
   const applyFit = () =>
     player?.command('fit', {
       fit: panel().fit,
-      boxAspect: box().width / Math.max(1, pictureHeight()),
+      boxAspect: pictureWidth() / Math.max(1, pictureHeight()),
     });
   /** Marks point A, then B, then clears (`markLoop`); B before A swaps
    * them, so the loop still runs forwards. */
@@ -1909,16 +1989,26 @@ function Playing(props: {
   });
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */
+  const framed = () => !props.mini && framedNow();
   const pictureHeight = () =>
     filling() || props.mini
       ? box().height
-      : Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72));
+      : pictureSize(box(), framed()).height;
+  const pictureWidth = () =>
+    framed() ? pictureSize(box(), true).width : box().width;
   const pictureStyle = () =>
     bar()
       ? {width: ((MINI_BAR - 2) * 16) / 9, height: MINI_BAR - 2, marginTop: 2}
       : filling() || props.mini
         ? {flex: 1}
-        : {height: pictureHeight()};
+        : framed()
+          ? {
+              width: pictureWidth(),
+              height: pictureHeight(),
+              alignSelf: 'center' as const,
+              overflow: 'hidden' as const,
+            }
+          : {height: pictureHeight()};
   // A fit that depends on the box's shape follows it.
   effect(() => {
     box();
@@ -1996,8 +2086,12 @@ function Playing(props: {
         box.set({width: e.bounds.size.width, height: e.bounds.size.height})
       }
     >
+      <If when={framed()}>
+        <BackRow />
+      </If>
       <View
         testID="picture"
+        class={framed() ? 'rounded-(--radius-lg)' : ''}
         style={{
           ...pictureStyle(),
           backgroundColor: tint('video'),
@@ -2239,7 +2333,7 @@ function Playing(props: {
             around={around}
             id={props.id}
             title={props.title}
-            width={box().width}
+            width={pictureWidth()}
             height={pictureHeight()}
             bars={shown()}
             playing={playing()}
@@ -2447,20 +2541,31 @@ function Playing(props: {
                     pointerEvents: shown() ? 'box-none' : 'none',
                   }}
                 >
-                  <If when={isPhone()}>
+                  <Button
+                    label={fullscreenNow() ? tr('Exit fullscreen') : tr('Back')}
+                    icon="arrowLeft"
+                    iconOnly
+                    variant="video"
+                    width={bw()}
+                    iconSize={20}
+                    onPress={() => (
+                      showBars(),
+                      fullscreenNow() ? fullScreen() : back()
+                    )}
+                  />
+                  <If when={!isPhone() || fullscreenNow()}>
                     <Button
-                      label={
-                        fullscreenNow() ? tr('Exit fullscreen') : tr('Back')
-                      }
-                      icon="arrowLeft"
+                      label={tr('Home')}
+                      icon="house"
                       iconOnly
+                      fill
                       variant="video"
                       width={bw()}
                       iconSize={20}
-                      onPress={() => (
-                        showBars(),
-                        fullscreenNow() ? fullScreen() : back()
-                      )}
+                      onPress={() => {
+                        if (fullscreenNow()) fullScreen();
+                        navigate({name: 'home'});
+                      }}
                     />
                   </If>
                   <Text
@@ -2871,7 +2976,11 @@ function Playing(props: {
           </View>
         </If>
         <If when={learningMode() && !props.mini && !pip() && !props.live}>
-          <StudyBar study={study} position={position()} width={box().width} />
+          <StudyBar
+            study={study}
+            position={position()}
+            width={pictureWidth()}
+          />
         </If>
         <If
           when={

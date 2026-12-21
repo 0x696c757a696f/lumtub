@@ -34,6 +34,9 @@ const sections = [
   'Learning',
 ];
 
+/** The preferences that show Home's rows of watched videos. */
+const HOME_ROWS = {homeShowContinue: true, homeShowRecent: true};
+
 test('starts on the home page with the top bar and the rail', async () => {
   const app = await open('./App.tsx', desktop);
   expect(app.texts()).toContain('Lumtub');
@@ -76,6 +79,7 @@ test('a skin recolours the window in place', async () => {
   await app.type('label:Search YouTube', 'kept');
   const before = app.viewStyle('id:top-search')?.backgroundColor;
   await app.press('label:Settings');
+  await app.press('role:tab[Appearance]');
   await app.press('label:Skins');
   await app.waitFor('text:Built-in skins');
   await app.press('label:Night Voyage');
@@ -111,6 +115,7 @@ test('controls are big enough to press and named', async () => {
 test('the interface language changes every label in place', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
+  await app.press('role:tab[Appearance]');
   await app.press('role:combobox[Interface language]');
   await app.waitFor('role:option[简体中文]');
   await app.press('role:option[简体中文]');
@@ -123,6 +128,7 @@ test('the interface language changes every label in place', async () => {
 test('a font choice reaches the theme without losing the skin', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
+  await app.press('role:tab[Appearance]');
   await app.press('label:App font');
   await app.press('role:combobox[Font]');
   await app.waitFor('role:option[System default]');
@@ -761,6 +767,7 @@ test('home shows unfinished and recent videos above the feed', async () => {
   const app = await open('./App.tsx', {
     ...desktop,
     storage: {
+      preferences: JSON.stringify(HOME_ROWS),
       history: JSON.stringify([
         {video: video('aaaaaaaaaaa', 'Half seen'), at: 2},
         {video: video('bbbbbbbbbbb', 'Seen to the end'), at: 1},
@@ -834,9 +841,9 @@ test('a new playlist is made, opened and deleted', async () => {
   await app.press('role:tab[Playlist]');
   await app.waitFor('text:Favorites');
   expect(app.shows('text:Watch later')).toBe(true);
-  await app.clear('label:New playlist');
-  await app.type('label:New playlist', 'Cooking');
   await app.press('role:button[New]');
+  await app.type('label:Playlist name', 'Cooking');
+  await app.press('role:button[Create]');
   await app.waitFor('text:Cooking');
   await app.press('role:button[Cooking, 0 videos]');
   await app.waitFor('text:This playlist is empty');
@@ -867,10 +874,10 @@ test('explore offers the zones of videos and of live streams', async () => {
   await app.press('role:tab[Explore]');
   await app.waitFor('role:button[Education]');
   expect(app.shows('role:button[Popular]')).toBe(true);
-  expect(app.shows('role:button[This week]')).toBe(true);
+  expect(app.shows('role:combobox[Upload date]')).toBe(true);
   await app.press('role:button[Live]');
   await app.waitFor('role:button[Gaming live streams]');
-  expect(app.shows('role:button[This week]')).toBe(false);
+  expect(app.shows('role:combobox[Upload date]')).toBe(false);
 });
 
 test("a wide explore page lists the zones down the left and keeps the user's own", async () => {
@@ -923,15 +930,19 @@ test('explore offers every mode, the duration, region and language filters, and 
   ])
     expect(app.shows(`role:combobox[${filter}]`)).toBe(true);
   // Before generative AI joins the time list, which Popular counts over.
-  expect(app.shows('role:button[Before generative AI]')).toBe(true);
-  await app.press('role:button[Before generative AI]');
-  expect(app.accessibility('role:button[Before generative AI]')?.selected).toBe(
-    true,
-  );
+  const offered = async () => {
+    await app.press('role:combobox[Upload date]');
+    const found = app.shows('role:option[Before generative AI]');
+    await app.keyboard.press('escape');
+    return found;
+  };
+  await app.press('role:combobox[Upload date]');
+  await app.press('role:option[Before generative AI]');
+  await app.waitFor('text:Before generative AI');
   await app.press('role:button[Latest]');
-  expect(app.shows('role:button[Before generative AI]')).toBe(true);
+  expect(await offered()).toBe(true);
   await app.press('role:button[New creators]');
-  expect(app.shows('role:button[Before generative AI]')).toBe(false);
+  expect(app.shows('role:combobox[Upload date]')).toBe(false);
   await app.press('role:button[Long videos]');
   expect(app.shows('role:combobox[Duration]')).toBe(false);
   await app.press('role:combobox[Region]');
@@ -1162,6 +1173,7 @@ test('the playback test asks before it stops the video and plays the test video'
 test('a custom accent colour is chosen from the palette and recolours the window', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
+  await app.press('role:tab[Appearance]');
   await app.press('label:Skins');
   await app.waitFor('text:Built-in skins');
   const before = app.viewStyle('id:top-search')?.backgroundColor;
@@ -1190,6 +1202,7 @@ function m3Of(seed: string, style: 'tonalSpot' | 'vibrant') {
 test("the Legacy look and a chosen accent take nsh-m3's Material 3 scheme", async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
+  await app.press('role:tab[Appearance]');
   await app.press('label:Skins');
   await app.waitFor('text:Built-in skins');
   // The skin's own colours first.
@@ -2666,6 +2679,7 @@ function tvHistory() {
   });
   return {
     ...onTv,
+    preferences: JSON.stringify(HOME_ROWS),
     history: JSON.stringify([
       {video: video('aaaaaaaaaaa', 'Half seen'), at: 2},
       {video: video('bbbbbbbbbbb', 'Seen to the end'), at: 1},

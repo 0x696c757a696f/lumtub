@@ -94,6 +94,13 @@ export function GalleryPage() {
           disabled={i => i.value === 'c'}
           onPick={i => pick.set(i.value)}
         />
+        <Chips
+          segmented
+          items={items}
+          label={i => i.title}
+          selected={i => i.value === pick()}
+          onPick={i => pick.set(i.value)}
+        />
         <FittingTabs
           label="Tabs"
           tabs={items.map(i => ({id: i.value, label: i.title}))}

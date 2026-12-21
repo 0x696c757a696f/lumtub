@@ -9,6 +9,7 @@ import {
   savedShortcuts,
   setShortcut,
 } from './shortcuts';
+import {DURATIONS} from './durations';
 import {tr} from './l10n';
 import {say} from './say';
 import {tv} from './tv';
@@ -643,8 +644,8 @@ export const aiFilter = signal<string>('off');
 /** Whether "For you" is gathered again at launch and once it is half an
  * hour old (`homeAutoRefresh`). */
 export const homeAutoRefresh = signal(true);
-export const homeContinue = signal(true);
-export const homeRecent = signal(true);
+export const homeContinue = signal(false);
+export const homeRecent = signal(false);
 /** Focus mode: no videos on Home, only search. */
 export const focusHome = signal(false);
 /** The watch page shows what plays next and the comments. */
@@ -690,6 +691,9 @@ export const feedAutoRefresh = signal(true);
 /** Minutes before the feed is read again on opening Subscriptions. */
 export const feedRefreshMinutes = signal(10);
 export const FEED_INTERVALS = [5, 10, 30, 60, 180];
+/** The length of videos Subscriptions shows (`AppPreferences.feedLength`),
+ * one of `DURATIONS`. */
+export const feedLength = signal('any');
 /** Watched videos and searches are written down. */
 export const recordHistory = signal(true);
 /** The text typed in a search box is sent to YouTube for suggestions. */
@@ -927,6 +931,7 @@ interface Kept {
   miniPlayer?: boolean;
   feedAutoRefresh?: boolean;
   feedRefreshMinutes?: number;
+  feedLength?: string;
   recordHistory?: boolean;
   searchSuggestions?: boolean;
   deArrowThumbnails?: boolean;
@@ -1090,6 +1095,7 @@ function keptNow(): Kept {
     miniPlayer: miniPlayer(),
     feedAutoRefresh: feedAutoRefresh(),
     feedRefreshMinutes: feedRefreshMinutes(),
+    feedLength: feedLength(),
     recordHistory: recordHistory(),
     searchSuggestions: searchSuggestions(),
     deArrowThumbnails: deArrowThumbnails(),
@@ -1437,6 +1443,8 @@ function applyKept(kept: Kept): void {
     feedAutoRefresh.set(kept.feedAutoRefresh);
   if (whole(kept.feedRefreshMinutes, 1, 1440))
     feedRefreshMinutes.set(kept.feedRefreshMinutes);
+  if (DURATIONS.some(d => d.value === kept.feedLength))
+    feedLength.set(kept.feedLength!);
   if (typeof kept.recordHistory === 'boolean')
     recordHistory.set(kept.recordHistory);
   if (typeof kept.searchSuggestions === 'boolean')
@@ -2233,6 +2241,11 @@ export function removeSpeed(value: number): void {
 export function resetSpeeds(): void {
   speeds.set([...SPEEDS]);
   defaultSpeed.set(1);
+  save();
+}
+
+export function useFeedLength(length: string): void {
+  feedLength.set(length);
   save();
 }
 

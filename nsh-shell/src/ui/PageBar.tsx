@@ -32,7 +32,7 @@ export function PageBar(props: {
         class="text-foreground"
         style={{
           flex: 1,
-          fontSize: type.title,
+          fontSize: type.titleLarge,
           fontWeight: '600',
           numberOfLines: 1,
         }}

@@ -26,15 +26,15 @@ export function spokenFacts(video: VideoSummary): string[] {
 }
 
 /** The mark on a members-only video, in the green YouTube gives it
- * (`MembersOnlyBadge`), at the picture's lower left. */
-export function MembersBadge() {
+ * (`MembersOnlyBadge`), at the picture's lower left, or its [top] left. */
+export function MembersBadge(props: {top?: boolean}) {
   return (
     <View
       accessible={false}
       style={{
         position: 'absolute',
-        left: 4,
-        bottom: 4,
+        left: props.top ? 8 : 4,
+        ...(props.top ? {top: 8} : {bottom: 4}),
         borderRadius: 4,
         paddingHorizontal: 4,
         paddingVertical: 1,

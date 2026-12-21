@@ -1,4 +1,12 @@
-import {type ScrollRef, computed, Scroll, signal, Text, View} from 'nsh';
+import {
+  type JSX,
+  type ScrollRef,
+  computed,
+  Scroll,
+  signal,
+  Text,
+  View,
+} from 'nsh';
 import {YouTube, type VideoSummary} from 'lumtub-native';
 import {
   SECTION_LABELS,
@@ -41,6 +49,7 @@ import {
 } from '../app/explore-filters';
 import {forYouAsk} from '../app/for-you';
 import {language, tr} from '../app/l10n';
+import {tv} from '../app/tv';
 import {
   Button,
   Choice,
@@ -119,6 +128,8 @@ const MIX_ZONES = 6;
 /** The page width from which the zones are a column down the left
  * (`ExplorePage.wideLayout`). */
 export const WIDE_LAYOUT = 960;
+/** Narrower than this, the filters wait in a dialog. */
+const PHONE_LAYOUT = 600;
 /** A zone tile's width in the strip across the top, in points. */
 const TILE_WIDTH = 84;
 
@@ -147,6 +158,18 @@ function mixQueries(section: ExploreSectionId): string[] {
 /** A zone's name: the user's own as typed, the others translated. */
 function nameOf(zone: ExploreSub & {custom?: boolean}): string {
   return zone.custom ? zone.label : tr(zone.label);
+}
+
+/** A row of choices that scrolls sideways rather than wrapping
+ * (`ChipStrip`). */
+function Strip(props: {children?: JSX.Element}) {
+  return (
+    <Scroll horizontal style={{flexShrink: 1}}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+        {props.children}
+      </View>
+    </Scroll>
+  );
 }
 
 /** One zone in the left column: a bar marks the one shown (`_RailTile`). */
@@ -588,7 +611,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const period = signal('any');
   const duration = signal('any');
   const width = signal(0);
-  const dialog = signal<'add' | 'manage' | 'all' | null>(null);
+  const dialog = signal<'add' | 'manage' | 'all' | 'filters' | null>(null);
   /** How many times "All" was opened: each time mixes other zones. */
   const mixRound = signal(0);
 
@@ -626,8 +649,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const defaultMode = (of: ExploreSectionId) =>
     isLive(of) ? 'liveViewers' : tabsOf(of) ? 'curated' : 'popular';
   const counted = () => mode() === 'popular' || mode() === 'long';
-  const queries = () => {
+  /** The searches of the mixed "All", kept until it is opened or shuffled
+   * again: they are part of the list's key. */
+  const mix = computed(() => {
     mixRound();
+    return mixQueries(section());
+  });
+  const queries = () => {
     const words = [
       wordsOf(formatsOf(faith()), exploreFormat()),
       wordsOf(viewsOf(faith()), exploreView()),
@@ -635,9 +663,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       .filter(w => w)
       .join(' ');
     return (
-      zone().mix
-        ? mixQueries(section())
-        : [inner()?.query ?? sub()?.query ?? zone().query]
+      zone().mix ? mix() : [inner()?.query ?? sub()?.query ?? zone().query]
     ).map(q => (words ? `${q} ${words}` : q));
   };
   const faith = () => section().startsWith('faith');
@@ -747,6 +773,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
 
   const Halves = () => (
     <Chips<'popular' | 'live' | 'wander'>
+      segmented
       items={['popular', 'live', 'wander']}
       label={s =>
         tr(s === 'live' ? 'Live' : s === 'wander' ? 'Wander' : 'Videos')
@@ -796,6 +823,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     return mode() === 'long' ? `${text} · ${tr('Over 20 minutes')}` : text;
   };
   const wide = () => width() >= WIDE_LAYOUT;
+  /** A phone's page: one line of orders, the filters in a dialog. */
+  const narrow = () => !tv() && width() > 0 && width() < PHONE_LAYOUT;
   const zoneList = (
     from: ExploreSectionId,
     list: ExploreZone[],
@@ -807,9 +836,144 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     onExtra: extra,
     onRemove: remove,
   });
+  const Modes = () => (
+    <Chips
+      items={modes()}
+      label={m => tr(m.label)}
+      selected={m => m.value === mode()}
+      onPick={m => mode.set(m.value)}
+    />
+  );
+  /** The period and the other filters, each a menu (`_filters`). */
+  const Filters = () => (
+    <>
+      <If when={counted() || hasBeforeAi()}>
+        <Choice
+          label={tr('Upload date')}
+          lead="calendar"
+          changed={!counted() && beforeAi()}
+          items={whens().map(p => ({value: p.value, title: tr(p.label)}))}
+          value={beforeAi() ? BEFORE_AI : period()}
+          onChange={pickWhen}
+        />
+      </If>
+      <Choice
+        label={tr('Type')}
+        lead="shapes"
+        items={formatsOf(faith()).map((f, i) => ({
+          value: f.label,
+          title: tr(i === 0 ? 'Type' : f.label),
+        }))}
+        value={
+          wordsOf(formatsOf(faith()), exploreFormat()) ? exploreFormat() : 'Any'
+        }
+        onChange={v => exploreFormat.set(v)}
+      />
+      <Choice
+        label={tr('Viewpoint')}
+        lead="eye"
+        items={viewsOf(faith()).map((f, i) => ({
+          value: f.label,
+          title: tr(i === 0 ? 'Viewpoint' : f.label),
+        }))}
+        value={wordsOf(viewsOf(faith()), exploreView()) ? exploreView() : 'Any'}
+        onChange={v => exploreView.set(v)}
+      />
+      <If when={!isLive(section()) && mode() !== 'long'}>
+        <Choice
+          label={tr('Duration')}
+          lead="timer"
+          items={DURATIONS.map((d, i) => ({
+            value: d.value,
+            title: tr(i === 0 ? 'Duration' : d.label),
+          }))}
+          value={duration()}
+          onChange={v => duration.set(v)}
+        />
+      </If>
+      <Choice
+        label={tr('Region')}
+        lead="globe"
+        items={regionItems()}
+        value={exploreRegion() || ANY}
+        onChange={v => pickRegion(v === ANY ? '' : v)}
+      />
+      <Choice
+        label={tr('Language')}
+        lead="translate"
+        items={languageItems()}
+        value={String(exploreLanguage())}
+        onChange={v => pickLanguage(Number(v))}
+      />
+      <Choice
+        label={tr('Quality')}
+        lead="highDefinition"
+        items={QUALITIES.map((q, i) => ({
+          value: q.value,
+          title: tr(i === 0 ? 'Quality' : q.label),
+        }))}
+        value={exploreQuality()}
+        onChange={v => exploreQuality.set(v)}
+      />
+      <If when={zone().mix}>
+        <Button
+          label={tr('Shuffle')}
+          icon="arrowsClockwise"
+          variant="secondary"
+          size="sm"
+          onPress={() => mixRound.set(mixRound() + 1)}
+        />
+      </If>
+    </>
+  );
   const header = () => (
     <View style={{paddingBottom: space.lg, gap: space.md}}>
       {title(subtitle())}
+      <If when={tabsOf(section())}>
+        {tabs => (
+          <>
+            <If when={tabs().length > 1}>
+              <Strip>
+                <Chips
+                  items={tabs()}
+                  label={s => tr(SECTION_LABELS[s])}
+                  selected={s => s === section()}
+                  onPick={showSection}
+                />
+              </Strip>
+            </If>
+            <Strip>
+              <Chips
+                items={zones()}
+                label={nameOf}
+                icon={z => z.icon}
+                selected={z => z === zone()}
+                onPick={z => pickZone(section(), zones().indexOf(z))}
+                trailing={
+                  <>
+                    <Button
+                      label={tr('Add')}
+                      icon="plus"
+                      iconOnly
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => extra('add')}
+                    />
+                    <Button
+                      label={tr('Manage')}
+                      icon="slidersHorizontal"
+                      iconOnly
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => extra('manage')}
+                    />
+                  </>
+                }
+              />
+            </Strip>
+          </>
+        )}
+      </If>
       <If when={!wide()}>
         <ZoneStrip
           {...zoneList(half(), halfZones(), halfIndex())}
@@ -819,162 +983,85 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           }}
         />
       </If>
-      <If when={tabsOf(section())}>
-        {tabs => (
-          <>
-            <If when={tabs().length > 1}>
-              <Chips
-                items={tabs()}
-                label={s => tr(SECTION_LABELS[s])}
-                selected={s => s === section()}
-                onPick={showSection}
-              />
-            </If>
-            <Chips
-              items={zones()}
-              label={nameOf}
-              icon={z => z.icon}
-              selected={z => z === zone()}
-              onPick={z => pickZone(section(), zones().indexOf(z))}
-              trailing={
-                <>
-                  <Button
-                    label={tr('Add')}
-                    icon="plus"
-                    iconOnly
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => extra('add')}
-                  />
-                  <Button
-                    label={tr('Manage')}
-                    icon="slidersHorizontal"
-                    iconOnly
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => extra('manage')}
-                  />
-                </>
-              }
-            />
-          </>
-        )}
-      </If>
       <If when={shown(zone().subs).length > 0}>
-        <Chips<ExploreSub | null>
-          items={[null, ...shown(zone().subs)]}
-          label={s => (s ? tr(s.label) : tr('All'))}
-          selected={s => s === sub()}
-          onPick={s => {
-            sub.set(s);
-            inner.set(null);
-          }}
-        />
+        <Strip>
+          <Chips<ExploreSub | null>
+            items={[null, ...shown(zone().subs)]}
+            label={s => (s ? tr(s.label) : tr('All'))}
+            selected={s => s === sub()}
+            onPick={s => {
+              sub.set(s);
+              inner.set(null);
+            }}
+          />
+        </Strip>
       </If>
       <If when={shown(sub()?.subs).length > 0}>
-        <Chips<ExploreSub | null>
-          items={[null, ...shown(sub()?.subs)]}
-          label={s => (s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? '')))}
-          selected={s => s === inner()}
-          onPick={s => inner.set(s)}
-        />
-      </If>
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          gap: space.lg,
-          alignItems: 'center',
-        }}
-      >
-        <Chips
-          items={modes()}
-          label={m => tr(m.label)}
-          selected={m => m.value === mode()}
-          onPick={m => mode.set(m.value)}
-        />
-        <If when={counted() || hasBeforeAi()}>
-          <Chips
-            items={whens()}
-            label={p => tr(p.label)}
-            selected={p =>
-              beforeAi() ? p.value === BEFORE_AI : p.value === period()
+        <Strip>
+          <Chips<ExploreSub | null>
+            items={[null, ...shown(sub()?.subs)]}
+            label={s =>
+              s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? ''))
             }
-            onPick={p => pickWhen(p.value)}
+            selected={s => s === inner()}
+            onPick={s => inner.set(s)}
           />
-        </If>
-        <If when={!isLive(section()) && mode() !== 'long'}>
-          <Choice
-            label={tr('Duration')}
-            lead="timer"
-            items={DURATIONS.map((d, i) => ({
-              value: d.value,
-              title: tr(i === 0 ? 'Duration' : d.label),
-            }))}
-            value={duration()}
-            onChange={v => duration.set(v)}
-          />
-        </If>
-        <Choice
-          label={tr('Type')}
-          lead="shapes"
-          items={formatsOf(faith()).map((f, i) => ({
-            value: f.label,
-            title: tr(i === 0 ? 'Type' : f.label),
-          }))}
-          value={
-            wordsOf(formatsOf(faith()), exploreFormat())
-              ? exploreFormat()
-              : 'Any'
+        </Strip>
+      </If>
+      <If
+        when={!narrow()}
+        else={
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+            }}
+          >
+            <View style={{flex: 1}}>
+              <Strip>
+                <Modes />
+              </Strip>
+            </View>
+            <Choice
+              icon="caretDown"
+              label={tr('Show all')}
+              items={modes().map(m => ({value: m.value, title: tr(m.label)}))}
+              value={mode()}
+              onChange={v => mode.set(v)}
+            />
+            <Button
+              label={tr('Filters')}
+              icon="funnel"
+              iconOnly
+              variant={loosen().length > 0 ? 'primary' : 'ghost'}
+              onPress={() => dialog.set('filters')}
+            />
+          </View>
+        }
+      >
+        <If
+          when={tv()}
+          else={
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: space.sm,
+                alignItems: 'center',
+              }}
+            >
+              <Modes />
+              <Filters />
+            </View>
           }
-          onChange={v => exploreFormat.set(v)}
-        />
-        <Choice
-          label={tr('Viewpoint')}
-          lead="eye"
-          items={viewsOf(faith()).map((f, i) => ({
-            value: f.label,
-            title: tr(i === 0 ? 'Viewpoint' : f.label),
-          }))}
-          value={
-            wordsOf(viewsOf(faith()), exploreView()) ? exploreView() : 'Any'
-          }
-          onChange={v => exploreView.set(v)}
-        />
-        <Choice
-          label={tr('Region')}
-          lead="globe"
-          items={regionItems()}
-          value={exploreRegion() || ANY}
-          onChange={v => pickRegion(v === ANY ? '' : v)}
-        />
-        <Choice
-          label={tr('Language')}
-          lead="translate"
-          items={languageItems()}
-          value={String(exploreLanguage())}
-          onChange={v => pickLanguage(Number(v))}
-        />
-        <Choice
-          label={tr('Quality')}
-          lead="highDefinition"
-          items={QUALITIES.map((q, i) => ({
-            value: q.value,
-            title: tr(i === 0 ? 'Quality' : q.label),
-          }))}
-          value={exploreQuality()}
-          onChange={v => exploreQuality.set(v)}
-        />
-        <If when={zone().mix}>
-          <Button
-            label={tr('Shuffle')}
-            icon="arrowsClockwise"
-            variant="secondary"
-            size="sm"
-            onPress={() => mixRound.set(mixRound() + 1)}
-          />
+        >
+          <Strip>
+            <Modes />
+            <Filters />
+          </Strip>
         </If>
-      </View>
+      </If>
     </View>
   );
   /** The load ran out of time with more to read: scrolling reads no
@@ -1103,6 +1190,24 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             if (added) picked.set({...picked(), [arranged()]: added});
           }}
         />
+      </If>
+      <If when={dialog() === 'filters'}>
+        <Modal
+          open
+          title={tr('Filters')}
+          onClose={() => dialog.set(null)}
+          actions={
+            <Button
+              label={tr('Close')}
+              variant="ghost"
+              onPress={() => dialog.set(null)}
+            />
+          }
+        >
+          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+            <Filters />
+          </View>
+        </Modal>
       </If>
       <If when={dialog() === 'manage'}>
         <ManageZones section={arranged()} onClose={() => dialog.set(null)} />

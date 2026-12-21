@@ -171,6 +171,11 @@ pub(crate) fn read_playlist_item(item: &Value) -> Option<VideoSummary> {
     Some(VideoSummary {
         members: false,
         starts: None,
+        published: item
+            .pointer("/contentDetails/videoPublishedAt")
+            .and_then(Value::as_str)
+            .and_then(lumtub_core::wander::parse_time)
+            .map(|at| at as f64),
         id: id.to_owned(),
         kind: "video".to_owned(),
         title: text(snippet, "title"),

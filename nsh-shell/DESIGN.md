@@ -13,7 +13,7 @@ runs.
 | Colour roles (`background`, `foreground`, `card`, `primary`, `muted`, `accent`, `selected`, `border`, `input`, `ring`, ...) | The skin's `colors` (`page`, `text`, `accent`, `card`, `selected`, `muted`, `border`), with the Flutter app's derivations (`lib/ui/palettes.dart`: text over page, black or white on the accent by contrast) in `ext/lumtub-native/src/skin_theme.rs` |
 | `radius`, `radius-lg`, `radius-thumbnail` | The skin's `shape.controlRadius`, `cardRadius`, `thumbnailRadius` (6, 8, 8 when left out) |
 | `space` | The Flutter app's 4-point grid |
-| `type` | The Flutter app's desktop text sizes |
+| `type` | The Flutter app's desktop text sizes (`heading` 24 for page titles, 20 on a TV; `titleLarge` 20 for a page's bar) |
 | `control` | Button and field heights, 28 and 36 points |
 | `motion` | The Flutter app's motion durations: 120, 200, 320 ms |
 
@@ -30,6 +30,15 @@ embedded at build time and converted on request (`Skins.theme`).
   theme must hold every role in both appearances, with text at 4.5:1 or more.
 - **Small component interfaces.** At most eight props; appearance only
   through `variant` and `size`; booleans only for states (`disabled`, `busy`).
+- **Flat controls**, as the Flutter app's theme (lib/ui/theme.dart): no
+  button, chip or menu casts a shadow. A button keeps the skin's fill and
+  border; a skin that draws no `primaryButton` gets the text colour filled.
+  Chips are a hairline on `card`, the chosen one on the skin's
+  `navSelected` colour (the text colour filled without one). `Chips
+  segmented` joins them into one control, the chosen part on `selected`.
+- **Navigation.** The rail and the bottom bar draw the page shown as a
+  solid block (the skin's `navSelected` fill and border, else `selected`);
+  the bottom bar adds a line in the accent over it.
 - **Press targets.** On desktops, controls smaller than 40 points widen their
   target with `hitSlop` and keep their drawn size. On phones and tablets every
   control takes a 48-point place (Material's, as the Flutter app): icon buttons

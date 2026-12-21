@@ -74,6 +74,7 @@ export {Dark} from './Dark';
 export {Arrange} from './Arrange';
 export {Modal} from './Modal';
 export {SortMenu} from './SortMenu';
+export {TextMenu} from './TextMenu';
 export {confirm} from './confirm';
 export {Prompt} from './Prompt';
 export {SideRail} from './SideRail';

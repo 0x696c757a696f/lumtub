@@ -219,6 +219,7 @@ mod tests {
             views: None,
             live: false,
             starts: None,
+            published: None,
             members: false,
             length: String::new(),
             count: String::new(),

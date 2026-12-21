@@ -24,7 +24,6 @@ import {
   create,
   deleteList,
   FAVORITES,
-  MAX_NAME,
   playlist,
   playlists,
   REMOTE,
@@ -63,7 +62,6 @@ import {
   SortMenu,
   Spinner,
   space,
-  TextInput,
   tint,
   type,
   VideoGrid,
@@ -151,10 +149,13 @@ export function SaveItems(props: {video: VideoSummary}) {
   );
 }
 
+/** The widest the shaded column over a list's picture is, in points. */
+const SIDE_SHADE = 96;
+
 /** The Playlist page (lib/ui/pages/library_pages.dart `PlaylistsPage`):
  * Favorites, Watch later and the user's own lists as cards, and New. */
 export function PlaylistsPage() {
-  const naming = signal('');
+  const naming = signal(false);
   const width = signal(0);
   const arranging = signal(false);
   /** Favorites and Watch later, then the user's own in the order chosen. */
@@ -164,9 +165,6 @@ export function PlaylistsPage() {
       ...all.slice(0, 2),
       ...orderPlaylists(all.slice(2), playlistOrder()),
     ];
-  };
-  const make = () => {
-    if (create(naming())) naming.set('');
   };
   const columns = () =>
     Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
@@ -210,21 +208,11 @@ export function PlaylistsPage() {
           onArrange={() => arranging.set(true)}
         />
       </If>
-      <TextInput
-        value={naming()}
-        placeholder={tr('Playlist name')}
-        accessibilityLabel={tr('New playlist')}
-        maxLength={MAX_NAME}
-        onChange={e => naming.set(e.value)}
-        onSubmit={make}
-        style={{width: 220}}
-      />
       <Button
         label={tr('New')}
         icon="plus"
-        variant="secondary"
-        disabled={!naming().trim()}
-        onPress={make}
+        variant="primary"
+        onPress={() => naming.set(true)}
       />
     </View>
   );
@@ -267,6 +255,17 @@ export function PlaylistsPage() {
           </View>
         )}
       </List>
+      <If when={naming()}>
+        <Prompt
+          title={tr('New playlist')}
+          label={tr('Playlist name')}
+          confirm={tr('Create')}
+          onDone={name => {
+            naming.set(false);
+            if (name !== undefined) create(name);
+          }}
+        />
+      </If>
       <If when={arranging()}>
         <Arrange
           title={tr('Arrange playlists')}
@@ -388,7 +387,9 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
   );
 }
 
-/** A list's card: its picture or icon, name and number of videos. */
+/** A list's card (`_PlaylistCard`): its picture or icon with a shaded
+ * column on the right that holds the list's icon and count, then its name
+ * and number of videos, in a frame. */
 function ListCard(props: {
   name: string;
   count: number;
@@ -397,68 +398,84 @@ function ListCard(props: {
   width: number;
   onOpen: () => void;
 }) {
+  /** The picture's width inside the frame's 1-point line. */
+  const inner = () => Math.max(0, props.width - 2);
   return (
     <Pressable
       look="card"
       accessibilityLabel={`${props.name}, ${trn(props.count, '{0} video', '{0} videos')}`}
       onPress={props.onOpen}
-      style={{width: props.width, gap: space.sm, paddingBottom: space.sm}}
+      style={{width: props.width}}
     >
       <View
-        class="bg-muted rounded-(--radius-thumbnail)"
-        style={{
-          width: props.width,
-          height: (props.width * 9) / 16,
-          overflow: 'hidden',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+        class="bg-card border border-border rounded-(--radius-lg)"
+        style={{overflow: 'hidden'}}
       >
-        <If when={props.thumbnail} else={<Icon name={props.icon} size={40} />}>
-          {src => (
-            <Image
-              src={src()}
-              accessible={false}
-              style={{width: '100%', height: '100%', objectFit: 'cover'}}
-            />
-          )}
-        </If>
         <View
+          class="bg-muted rounded-(--radius-thumbnail)"
           style={{
-            position: 'absolute',
-            right: 6,
-            bottom: 6,
-            borderRadius: 4,
-            paddingHorizontal: 6,
-            height: 22,
-            flexDirection: 'row',
+            width: inner(),
+            height: (inner() * 9) / 16,
+            overflow: 'hidden',
             alignItems: 'center',
-            gap: 4,
-            backgroundColor: tint('video', 0.75),
+            justifyContent: 'center',
           }}
         >
-          <Icon name={props.icon} size={14} tone="on-video" />
-          <Text
+          <If
+            when={props.thumbnail}
+            else={<Icon name={props.icon} size={40} />}
+          >
+            {src => (
+              <Image
+                src={src()}
+                accessible={false}
+                style={{width: '100%', height: '100%', objectFit: 'cover'}}
+              />
+            )}
+          </If>
+          <View
             style={{
-              color: tint('on-video'),
-              fontSize: type.caption,
-              fontWeight: '600',
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: Math.min(SIDE_SHADE, inner() * 0.4),
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: space.xs,
+              backgroundColor: tint('video', 0.62),
             }}
           >
-            {String(props.count)}
+            <Icon name={props.icon} size={24} fill tone="on-video" />
+            <Text
+              style={{
+                color: tint('on-video'),
+                fontSize: type.body,
+                fontWeight: '600',
+              }}
+            >
+              {String(props.count)}
+            </Text>
+          </View>
+        </View>
+        <View
+          style={{
+            height: 76,
+            paddingHorizontal: space.md,
+            paddingVertical: space.sm,
+            justifyContent: 'space-between',
+          }}
+        >
+          <Text
+            class="text-foreground"
+            style={{fontSize: type.body, fontWeight: '600', numberOfLines: 2}}
+          >
+            {props.name}
+          </Text>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {trn(props.count, '{0} video', '{0} videos')}
           </Text>
         </View>
-      </View>
-      <View style={{paddingHorizontal: 2, gap: space.xs}}>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '500', numberOfLines: 1}}
-        >
-          {props.name}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {trn(props.count, '{0} video', '{0} videos')}
-        </Text>
       </View>
     </Pressable>
   );

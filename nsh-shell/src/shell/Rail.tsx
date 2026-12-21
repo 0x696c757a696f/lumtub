@@ -6,6 +6,7 @@ import {
   type IconName,
   moving,
   Pressable,
+  skinSurface,
   space,
   Surface,
   type,
@@ -49,8 +50,8 @@ const BOTTOM_ENTRIES: RailEntry[] = [
 let lastLibrary: Section = 'history';
 
 /** The width of the rail, in points, with the page names and without. */
-export const RAIL_WIDTH = 94;
-const NARROW_RAIL_WIDTH = 72;
+export const RAIL_WIDTH = 84;
+const NARROW_RAIL_WIDTH = 56;
 
 function isLibrary(section: Section | null): boolean {
   return section !== null && LIBRARY.includes(section);
@@ -73,6 +74,16 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
         : props.entry.section,
     });
   };
+  // The chosen page sits on the skin's plate, flat, as the Flutter app's
+  // (`SkinRail`, `SkinTabBar`); without one, on the selected colour.
+  const plate = skinSurface(() => (selected() ? 'navSelected' : ''));
+  const plated = () => selected() && plate.has();
+  const tone = () =>
+    plated()
+      ? 'nav-selected-foreground'
+      : selected()
+        ? 'selected-foreground'
+        : 'nav-foreground';
   return (
     <Pressable
       look="card"
@@ -82,40 +93,67 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       selected={selected()}
       onPress={go}
       style={{
-        width: props.bottom ? undefined : railIconsOnly() ? 64 : 86,
+        // The rail's width less its sides' padding.
+        width: props.bottom
+          ? undefined
+          : (railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH) - 2 * space.sm,
         flex: props.bottom ? 1 : undefined,
-        paddingVertical: space.xs,
-        alignItems: 'center',
-        gap: 4,
+        paddingHorizontal: props.bottom ? 3 : 0,
+        height: props.bottom ? '100%' : undefined,
+        paddingVertical: props.bottom ? 3 : 0,
       }}
     >
       <View
-        class={`rounded-full ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-foreground/8'}`}
+        class={`rounded-(--radius-lg) ${moving('transition-colors')} ${selected() ? (plated() ? 'bg-nav-selected' : 'bg-selected') : 'group-hover:bg-foreground/8'}`}
+        onLayout={e => plate.measure(e.bounds.size.width, e.bounds.size.height)}
         style={{
-          width: 56,
-          height: 32,
+          ...plate.style(),
+          boxShadow: undefined,
+          flex: props.bottom ? 1 : undefined,
+          paddingVertical: props.bottom ? 0 : space.sm,
           alignItems: 'center',
           justifyContent: 'center',
+          gap: 2,
         }}
       >
+        {plate.layer()}
         <Icon
           name={props.entry.icon}
-          size={24}
+          size={props.bottom ? 24 : 22}
           fill={selected()}
-          tone={selected() ? 'selected-foreground' : 'foreground'}
+          tone={tone()}
         />
+        <If when={named()}>
+          <Text
+            class={
+              plated()
+                ? 'text-nav-selected-foreground'
+                : selected()
+                  ? 'text-selected-foreground'
+                  : 'text-nav-foreground'
+            }
+            style={{
+              fontSize: props.bottom ? type.small : type.caption,
+              fontWeight: selected() ? '700' : '400',
+              numberOfLines: 1,
+            }}
+          >
+            {tr(props.entry.label)}
+          </Text>
+        </If>
       </View>
-      <If when={named()}>
-        <Text
-          class={selected() ? 'text-foreground' : 'text-muted-foreground'}
+      <If when={props.bottom && selected()}>
+        <View
+          accessible={false}
+          class="bg-primary"
           style={{
-            fontSize: type.caption,
-            fontWeight: selected() ? '600' : '400',
-            numberOfLines: 1,
+            position: 'absolute',
+            left: 14,
+            right: 14,
+            top: 0,
+            height: 3,
           }}
-        >
-          {tr(props.entry.label)}
-        </Text>
+        />
       </If>
     </Pressable>
   );
@@ -130,7 +168,7 @@ export function Rail() {
         style={{
           width: railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH,
           paddingTop: space.md,
-          gap: space.sm,
+          gap: space.xs,
           alignItems: 'center',
         }}
       >
@@ -151,7 +189,7 @@ export function BottomBar() {
         style={{
           height: 64,
           flexDirection: 'row',
-          alignItems: 'center',
+          alignItems: 'stretch',
           paddingHorizontal: space.sm,
         }}
       >
@@ -171,6 +209,7 @@ export function LibraryTabs() {
       <View style={{paddingHorizontal: space.lg, paddingTop: space.sm}}>
         <Chips
           items={LIBRARY}
+          segmented
           label={s => tr(RAIL_ENTRIES.find(e => e.section === s)!.label)}
           selected={s => sectionOf(page()) === s}
           onPick={s => {

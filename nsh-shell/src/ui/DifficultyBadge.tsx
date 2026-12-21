@@ -19,7 +19,7 @@ const LEVELS: [string, ColorRole][] = [
 /** How hard video [id] is for the learner, from the last time its
  * subtitles were read: shown with learning on and the pack unlocked
  * (`DifficultyBadge`). */
-export function DifficultyBadge(props: {id: string}) {
+export function DifficultyBadge(props: {id: string; below?: boolean}) {
   const known = () => {
     difficultyRevision();
     return learningMode() && learningState().unlocked
@@ -36,7 +36,8 @@ export function DifficultyBadge(props: {id: string}) {
             style={{
               position: 'absolute',
               left: 6,
-              top: 6,
+              // Under the members badge, where there is one.
+              top: props.below ? 34 : 6,
               borderRadius: 4,
               paddingHorizontal: 4,
               paddingVertical: 1,

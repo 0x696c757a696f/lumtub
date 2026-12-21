@@ -123,6 +123,9 @@ fn entry(video: &VideoSummary) -> Value {
     if video.live {
         entry["live_status"] = json!("is_live");
     }
+    if let Some(published) = video.published {
+        entry["timestamp"] = json!(published);
+    }
     entry
 }
 
@@ -151,6 +154,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
     Some(VideoSummary {
         members: false,
         starts: None,
+        published: entry.get("timestamp").and_then(Value::as_f64),
         thumbnail: format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg"),
         id,
         kind: "video".to_owned(),
@@ -241,6 +245,7 @@ mod tests {
         let video = VideoSummary {
             members: false,
             starts: None,
+            published: None,
             id: "abcdefghijk".to_owned(),
             kind: "video".to_owned(),
             title: "t".to_owned(),
@@ -261,6 +266,7 @@ mod tests {
         let video = |id: &str, seconds: f64| VideoSummary {
             members: false,
             starts: None,
+            published: None,
             id: id.to_owned(),
             kind: "video".to_owned(),
             title: String::new(),

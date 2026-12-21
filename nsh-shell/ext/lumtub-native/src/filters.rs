@@ -196,6 +196,7 @@ mod tests {
         VideoSummary {
             members: false,
             starts: None,
+            published: None,
             id: "dQw4w9WgXcQ".into(),
             kind: "video".into(),
             title: title.into(),
@@ -267,6 +268,7 @@ mod tests {
         let members = VideoSummary {
             members: true,
             starts: None,
+            published: None,
             ..video("Talk", "c", "UC1", Some(900.0))
         };
         assert!(allowed(&rules, &members));

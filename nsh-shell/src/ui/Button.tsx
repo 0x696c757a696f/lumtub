@@ -26,7 +26,8 @@ import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
  * `secondary` for the others, `ghost` inside toolbars and rows, `video`
- * over a playing video (white, named by a tooltip). On the learning pack's
+ * over a playing video (white, named by a tooltip), `chip` and `chosen` a
+ * choice chip and the one picked. On the learning pack's
  * dark glass: `learn` the one main action (green), `soft` the others
  * (a faint wash) and `stop` what ends a recording (red). */
 export type ButtonVariant =
@@ -34,6 +35,8 @@ export type ButtonVariant =
   | 'secondary'
   | 'ghost'
   | 'video'
+  | 'chip'
+  | 'chosen'
   | 'learn'
   | 'soft'
   | 'stop';
@@ -62,8 +65,6 @@ export interface ButtonProps {
   width?: number;
   iconSize?: number;
   onPress?: () => void;
-  /** The skin surface it is drawn as, over its kind's (`chip`). */
-  part?: string;
 }
 
 const surface: Record<ButtonVariant, string> = {
@@ -71,6 +72,8 @@ const surface: Record<ButtonVariant, string> = {
   secondary: `bg-secondary border border-border ${STATE_LAYER}`,
   ghost: `bg-transparent ${STATE_LAYER}`,
   video: 'bg-transparent hover:bg-on-video/15 active:bg-on-video/25',
+  chip: `bg-card border border-border ${STATE_LAYER}`,
+  chosen: 'bg-nav-selected hover:bg-nav-selected/90',
   learn: 'bg-learn hover:bg-learn-hover active:bg-learn-active',
   soft: 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25',
   stop: 'bg-stop hover:bg-stop-hover active:bg-stop-active',
@@ -81,6 +84,11 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   secondary: {text: 'text-secondary-foreground', icon: 'foreground'},
   ghost: {text: 'text-foreground', icon: 'foreground'},
   video: {text: 'text-on-video', icon: 'on-video'},
+  chip: {text: 'text-card-foreground', icon: 'foreground'},
+  chosen: {
+    text: 'text-nav-selected-foreground',
+    icon: 'nav-selected-foreground',
+  },
   learn: {text: 'text-learn-foreground', icon: 'learn-foreground'},
   soft: {text: 'text-on-video', icon: 'on-video'},
   stop: {text: 'text-on-video', icon: 'on-video'},
@@ -93,11 +101,14 @@ const SKIN_INK: Record<string, {text: string; icon: IconTone}> = {
     text: 'text-primary-button-foreground',
     icon: 'primary-button-foreground',
   },
-  chip: {text: 'text-chip-foreground', icon: 'chip-foreground'},
-  chipSelected: {
-    text: 'text-chip-selected-foreground',
-    icon: 'chip-selected-foreground',
-  },
+};
+
+/** The filled button of a skin that draws none, and its chosen chip where
+ * it plates no page either: the text colour filled, as the Flutter app's. */
+const INVERSE = 'bg-foreground hover:bg-foreground/90 active:bg-foreground/80';
+const INVERSE_INK: {text: string; icon: IconTone} = {
+  text: 'text-background',
+  icon: 'background',
 };
 
 /** An nsh-m3 button's variant and the colour its icon is drawn in. */
@@ -119,7 +130,7 @@ const M3_KINDS: Partial<Record<ButtonVariant, M3Kind>> = {
  * button (focus, keys, screen readers) drawn in the skin's colours. */
 export function Button(props: ButtonProps) {
   const kind = () =>
-    m3Look() && !tv() && !props.part && !props.width
+    m3Look() && !tv() && !props.width
       ? M3_KINDS[props.variant ?? 'secondary']
       : undefined;
   return (
@@ -131,14 +142,14 @@ export function Button(props: ButtonProps) {
 
 /** [props] as an nsh-m3 button of [kind]. */
 function M3Content(props: ButtonProps & {kind: M3Kind}) {
-  // A finger's button: 48 points, its icon alone 24 (Flutter's IconButton).
+  // A finger's button is 48 points (Flutter's IconButton).
   const look = () => `${M3_RING} ${fingerSize()}`;
   const icon = () => (
     <If when={props.icon}>
       {name => (
         <Icon
           name={name() as IconName}
-          size={props.iconSize ?? (props.iconOnly && fingers() ? 24 : 18)}
+          size={props.iconSize ?? (bigIcon(props) ? 24 : 18)}
           fill={props.fill}
           tone={props.kind.tone}
         />
@@ -178,22 +189,33 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
   );
 }
 
+/** An icon alone is 24 points, as Flutter's `IconButton`; a small one keeps
+ * its size under a pointer. */
+function bigIcon(props: ButtonProps): boolean {
+  return !!props.iconOnly && (props.size !== 'sm' || fingers());
+}
+
 function SkinButton(props: ButtonProps) {
   const variant = () => props.variant ?? 'secondary';
   const hovered = signal(false);
   /** The skin's button surface (`controls.button`, `primaryButton`) over
-   * the theme's colours, for the raised kinds. */
+   * the theme's colours, for the raised kinds. Its shadows are left off:
+   * controls are flat. */
   const part = () =>
-    props.part ??
-    (variant() === 'primary'
+    variant() === 'primary'
       ? 'primaryButton'
       : variant() === 'secondary'
         ? 'button'
-        : '');
+        : '';
   const look = skinSurface(() =>
     part() && hovered() ? `${part()}:hover` : part(),
   );
-  const words = () => SKIN_INK[part()] ?? ink[variant()];
+  const plate = skinSurface(() => 'navSelected');
+  const inverse = () =>
+    (variant() === 'primary' && !look.has()) ||
+    (variant() === 'chosen' && !plate.has());
+  const words = () =>
+    inverse() ? INVERSE_INK : (SKIN_INK[part()] ?? ink[variant()]);
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
   // An icon alone is a finger's square on a phone; words keep their drawn
@@ -209,7 +231,7 @@ function SkinButton(props: ButtonProps) {
   };
   const iconSize = () => {
     if (props.iconSize !== undefined) return props.iconSize;
-    if (props.iconOnly && fingers()) return 24;
+    if (bigIcon(props)) return 24;
     return props.size === 'sm' ? 16 : 18;
   };
   return (
@@ -227,7 +249,7 @@ function SkinButton(props: ButtonProps) {
       onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
+      class={`${inverse() ? INVERSE : surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         height: height(),
         minWidth: width(),
@@ -242,6 +264,7 @@ function SkinButton(props: ButtonProps) {
         justifyContent: 'center',
         gap: space.sm,
         ...look.style(),
+        boxShadow: undefined,
       }}
     >
       {look.layer()}
@@ -263,7 +286,11 @@ function SkinButton(props: ButtonProps) {
       <If when={!props.iconOnly}>
         <Text
           class={words().text}
-          style={{fontSize: type.body, fontWeight: '600', numberOfLines: 1}}
+          style={{
+            fontSize: type.body,
+            fontWeight: variant() === 'chip' ? '400' : '600',
+            numberOfLines: 1,
+          }}
         >
           {props.label}
         </Text>

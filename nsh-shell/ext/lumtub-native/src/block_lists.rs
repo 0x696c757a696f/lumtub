@@ -375,6 +375,7 @@ mod tests {
         VideoSummary {
             members: false,
             starts: None,
+            published: None,
             id: "dQw4w9WgXcQ".into(),
             kind: "video".into(),
             title: String::new(),

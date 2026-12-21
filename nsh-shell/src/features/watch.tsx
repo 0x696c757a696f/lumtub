@@ -4,6 +4,7 @@ import {
   Clipboard,
   computed,
   effect,
+  Image,
   type JSX,
   lifecycle,
   type MouseEvent,
@@ -170,6 +171,7 @@ import {
   Notice,
   Pressable,
   pressTarget,
+  ProgressBar,
   space,
   slopFor,
   Spinner,
@@ -603,9 +605,7 @@ export function WatchPage(props: {
                   else={
                     <PlayerFrame
                       mini={props.mini ?? false}
-                      picture={
-                        <Spinner label={tr('Loading…')} size={32} onPrimary />
-                      }
+                      picture={<OpeningStill thumbnail={thumbnail()} />}
                     >
                       <If when={!props.mini}>
                         <View style={{flex: 1}}>{below()}</View>
@@ -743,6 +743,36 @@ function LearningHandle(props: {onPress: () => void}) {
   );
 }
 
+/** What stands in for the picture while a video opens: its thumbnail and
+ * a thin moving line along the bottom, so the player looks ready at once
+ * instead of showing a wait circle (lib/ui/video_box.dart
+ * `NoPictureStill`). */
+function OpeningStill(props: {thumbnail: string}) {
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        pointerEvents: 'none',
+      }}
+    >
+      <If when={props.thumbnail}>
+        <Image
+          src={props.thumbnail}
+          accessible={false}
+          style={{width: '100%', height: '100%', objectFit: 'contain'}}
+        />
+      </If>
+      <View style={{position: 'absolute', left: 0, right: 0, bottom: 0}}>
+        <ProgressBar value={0} indeterminate label={tr('Loading…')} />
+      </View>
+    </View>
+  );
+}
+
 /** The black 16:9 frame the player's picture takes, shown while the video
  * is fetched (or failed) with [picture] centered in it and the page's
  * [children] under it, where they stay when the player is there
@@ -827,6 +857,10 @@ function Playing(props: {
   let player: NativeComponentRef | undefined;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
   const state = signal<PlayerState>('loading');
+  /** Whether this video showed its picture yet: until then the thumbnail
+   * stands in for it, and only a later wait brings the circle. */
+  const pictureFor = signal<number | null>(null);
+  const pictureUp = () => pictureFor() === props.playable.source;
   const failure = signal('');
   const position = signal(0);
   const buffered = signal(0);
@@ -2016,6 +2050,12 @@ function Playing(props: {
             }
             state.set(e.state);
             if (
+              e.state === 'playing' ||
+              e.state === 'paused' ||
+              e.state === 'ended'
+            )
+              pictureFor.set(props.playable.source);
+            if (
               e.state === 'playing' &&
               startedFor() !== props.playable.source
             ) {
@@ -2150,6 +2190,9 @@ function Playing(props: {
           }}
           style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
         />
+        <If when={!pictureUp() && state() !== 'error'}>
+          <OpeningStill thumbnail={props.thumbnail} />
+        </If>
         <If when={!pip() && !(touchFirst && !props.mini)}>
           <View
             accessible={false}
@@ -2203,7 +2246,11 @@ function Playing(props: {
             onToggle={toggle}
           />
         </If>
-        <If when={state() === 'loading' || state() === 'buffering'}>
+        <If
+          when={
+            pictureUp() && (state() === 'loading' || state() === 'buffering')
+          }
+        >
           <View
             style={{
               position: 'absolute',

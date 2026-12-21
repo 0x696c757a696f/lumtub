@@ -40,6 +40,13 @@ elif [ -f .libmpv/libmpv.a ]; then
   echo "No $IOS_LIBMPV_RELEASE to download for recipe $tag. Using the one built before."
 else
   echo "No $IOS_LIBMPV_RELEASE to download for recipe $tag. Building it here."
+  # Meson and Ninja from PyPI, pinned: Homebrew's meson drags in a new
+  # Python whose link step fails on the runners.
+  if ! command -v meson >/dev/null || ! command -v ninja >/dev/null; then
+    python3 -m pip install --user --break-system-packages meson==1.8.2 ninja==1.13.0
+    PATH="$(python3 -m site --user-base)/bin:$PATH"
+    export PATH
+  fi
   make .libmpv/libmpv.a
 fi
 # Newer than the recipe, so make keeps it.

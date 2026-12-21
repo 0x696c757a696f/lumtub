@@ -102,14 +102,18 @@ impl Phone {
 }
 
 /// Google's sign-in to YouTube in a page of Lumtub's own, where there is
-/// one (Android): the file the youtube.com cookies are in, none when it
+/// one (Android, iOS): the file the youtube.com cookies are in, none when it
 /// was closed first.
 pub(crate) async fn sign_in_page() -> Option<String> {
     #[cfg(target_os = "android")]
     {
         crate::android_phone::web_sign_in().await
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "ios")]
+    {
+        crate::ios_web_sign_in::web_sign_in().await
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         None
     }

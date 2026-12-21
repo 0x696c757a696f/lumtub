@@ -279,8 +279,12 @@ pub fn runtime() -> &'static Runtime {
 
 /// The body of [response], or None when it fails or passes
 /// [crate::taste::MAX_BODY].
-pub async fn read_capped(mut response: reqwest::Response) -> Option<Vec<u8>> {
-    let most = crate::taste::MAX_BODY;
+pub async fn read_capped(response: reqwest::Response) -> Option<Vec<u8>> {
+    read_capped_to(response, crate::taste::MAX_BODY).await
+}
+
+/// [read_capped] with a limit of its own, for an answer known to be small.
+pub async fn read_capped_to(mut response: reqwest::Response, most: usize) -> Option<Vec<u8>> {
     if response.content_length().is_some_and(|n| n > most as u64) {
         return None;
     }

@@ -327,6 +327,7 @@ import {
   AlertDialog,
   Button,
   compact,
+  confirm,
   Icon,
   type IconName,
   minCardWidth,
@@ -358,7 +359,7 @@ import {
 } from './subtitle-style';
 import {exportFollows, importFollows} from './follow-import';
 import {updateBell} from '../app/account';
-import {AccountSettings} from './account-settings';
+import {AccountSettings, SignOutRow} from './account-settings';
 import {installedFonts, loadInstalledFonts} from '../app/system-fonts';
 import {KnownLanguagesRow, SubtitleModeRow} from './subtitle-auto';
 import {PlaybackTestRow} from './playback-test';
@@ -731,17 +732,22 @@ export function SettingsPage(props: {category?: string}) {
         <View role="tablist" accessibilityLabel={tr('Settings')}>
           <Each of={CATEGORIES}>
             {c => (
-              <CategoryTile
-                title={tr(c().title)}
-                subtitle={
-                  c().id === 'account' || c().id === 'about'
-                    ? ''
-                    : tr(c().subtitle)
-                }
-                icon={c().icon}
-                selected={wide() && !searching() && chosen() === c().id}
-                onPress={() => choose(c().id)}
-              />
+              <>
+                <CategoryTile
+                  title={tr(c().title)}
+                  subtitle={
+                    c().id === 'account' || c().id === 'about'
+                      ? ''
+                      : tr(c().subtitle)
+                  }
+                  icon={c().icon}
+                  selected={wide() && !searching() && chosen() === c().id}
+                  onPress={() => choose(c().id)}
+                />
+                <If when={c().id === 'account'}>
+                  <SignOutRow />
+                </If>
+              </>
             )}
           </Each>
         </View>
@@ -6453,7 +6459,20 @@ function SpeedSettings() {
           speeds().length,
         )}
       >
-        <Button label={tr('Reset')} onPress={resetSpeeds} />
+        <Button
+          label={tr('Reset')}
+          onPress={async () => {
+            const sure = await confirm(
+              tr('Reset speed?'),
+              tr(
+                'Restores the default speed list and sets the default speed back to 1x.',
+              ),
+              tr('Reset'),
+              false,
+            );
+            if (sure) resetSpeeds();
+          }}
+        />
       </SettingRow>
       <View
         style={{

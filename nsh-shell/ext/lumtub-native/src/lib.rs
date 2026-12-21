@@ -47,6 +47,8 @@ mod church;
 mod comments;
 mod components;
 mod cooldowns;
+#[cfg(windows)]
+mod crash_dump;
 mod danmaku;
 mod danmaku_pictures;
 mod details;
@@ -68,7 +70,10 @@ mod gpu;
 mod home;
 #[cfg(target_os = "ios")]
 mod ios_python;
+#[cfg(target_os = "ios")]
+mod ios_web_sign_in;
 mod ip_family;
+mod kwin_keep_above;
 mod languages;
 mod learning;
 mod learning_anki_card;
@@ -129,6 +134,7 @@ mod player_linux;
 mod player_macos;
 #[cfg(windows)]
 mod player_windows;
+mod po_token;
 mod portrait;
 mod power;
 mod proxy;
@@ -239,6 +245,7 @@ pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
 pub use crate::gpu::GraphicsCard;
+pub use crate::kwin_keep_above::KeepAbove;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::learning::{DeviceRow, Learning, LearningState, LevelChoice, PackRow};
 pub use crate::learning_buy::{Claimed, LearningBuy};
@@ -362,6 +369,7 @@ fn native(registry: &mut Registry) {
         .module::<Tv>()
         .module::<Upscale>()
         .module::<X11Mode>()
+        .module::<KeepAbove>()
         .module::<Learning>()
         .module::<LearningBuy>()
         .module::<LearningExport>()

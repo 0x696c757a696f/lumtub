@@ -1,5 +1,6 @@
 import {type Bounds, cleanup, effect, Text, untracked, View} from 'nsh';
 import {displays, type WindowPlacement, type WindowRef} from 'nsh/desktop';
+import {keepAboveOnKde} from '../app/keep-above';
 import {tr} from '../app/l10n';
 import {longSeekSeconds} from '../app/preferences';
 import {Button, moving, space, tint, type, VideoSeekBar} from '../ui';
@@ -70,6 +71,7 @@ export function usePipWindow(
         aspectRatio: a,
         minSize: sizeFor(a, PIP_LEAST),
       });
+      keepAboveOnKde(true);
       const area = (state?.display ?? displays().find(d => d.primary))
         ?.visibleBounds;
       if (!area) return win.setBounds({size});
@@ -91,6 +93,7 @@ export function usePipWindow(
     });
     cleanup(() => {
       lastPip = win.state()?.bounds ?? lastPip;
+      keepAboveOnKde(untracked(pinned));
       win.set({
         level: untracked(pinned) ? 'floating' : 'normal',
         maximizable: true,

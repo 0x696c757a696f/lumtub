@@ -185,6 +185,23 @@ test('the account page offers both sign-ins while signed out', async () => {
     await app.waitFor(`text:${text}`);
   }
   expect(app.shows('label:Sync now')).toBe(false);
+  // Settings' own Sign out row is there only while signed in.
+  expect(app.shows('role:button[Sign out]')).toBe(false);
+});
+
+test('importing a cookies.txt offers to wipe the file afterwards', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Account');
+  await app.press('label:Import a cookies.txt instead');
+  await app.waitFor('text:Import cookies.txt?');
+  await app.waitFor(
+    'text:Wipe and delete the file after importing (recommended)',
+  );
+  await app.press(
+    'role:checkbox[Wipe and delete the file after importing (recommended)]',
+  );
+  await app.press('label:Cancel');
+  expect(app.shows('text:Import cookies.txt?')).toBe(false);
 });
 
 test('a proxy address that is not one is refused', async () => {
@@ -438,6 +455,17 @@ test('speeds are added, made the default and deleted, and playback switches kept
     kept.pauseOnMinimize,
     kept.lightsOffDim,
   ]).toEqual([1.1, true, true, true, 95]);
+  // Resetting the speeds asks first.
+  let asked = '';
+  app.onDialog(dialog => ((asked = dialog.message ?? ''), 'Cancel'));
+  await app.press('role:button[Reset]');
+  expect(asked).toBe(
+    'Restores the default speed list and sets the default speed back to 1x.',
+  );
+  expect(app.shows('text:Default 1.1x, 8 presets available')).toBe(true);
+  app.onDialog(() => 'Reset');
+  await app.press('role:button[Reset]');
+  await app.waitFor('text:Default 1x, 8 presets available');
 });
 
 test("a shortcut's keys are added, taken from another action, kept and reset", async () => {

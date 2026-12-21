@@ -22,6 +22,7 @@ use lumtub_core::failure::{FailureKind, classify};
 use lumtub_core::format_policy::Settings;
 use lumtub_core::http;
 use lumtub_core::live_chat;
+use nsh_core::file_dialog::{FileFilter, OpenDialog};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 
@@ -660,6 +661,10 @@ pub(crate) async fn info(
     if first && let Some(answer) = signed_info(id, settings, proxy).await {
         return answer;
     }
+    if let Some(answer) = token_info(id, settings, proxy, true, "").await {
+        answered();
+        return Ok(answer);
+    }
     let error = match crate::ytdlp::info(id, settings, proxy).await {
         Ok(answer) => {
             answered();
@@ -682,7 +687,46 @@ pub(crate) async fn info(
             return Ok(answer);
         }
     }
+    if let Some(answer) = token_info(id, settings, proxy, false, &error).await {
+        return Ok(answer);
+    }
     Err(error)
+}
+
+/// Video [id] asked with a PO token (`PoTokens`), when one can be had: from
+/// the start while the last runs only played with one ([first]), else after
+/// YouTube refused every client asked without one ([error]). A token that
+/// does not get through is dropped.
+async fn token_info(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+    first: bool,
+    error: &str,
+) -> Option<Value> {
+    let folder = crate::ytdlp::app_root()?;
+    let route = proxy.unwrap_or_default();
+    let token = if first {
+        crate::po_token::first(&folder, route)?
+    } else if crate::po_token::wanted(error) {
+        crate::po_token::get(folder.clone(), route.to_owned()).await?
+    } else {
+        return None;
+    };
+    crate::app_warn!("Asking for {id} with a PO token");
+    match crate::ytdlp::info_with_token(id, settings, proxy, &token.extractor_args()).await {
+        Ok(answer) => {
+            crate::po_token::played();
+            Some(answer)
+        }
+        Err(error) => {
+            crate::app_warn!("The PO token did not help {id} ({})", plain(&error));
+            if crate::po_token::wanted(&error) {
+                crate::po_token::forget(&folder);
+            }
+            None
+        }
+    }
 }
 
 /// Whether yt-dlp's [error] is YouTube taking this network for a bot.
@@ -981,27 +1025,24 @@ impl Account {
         });
     }
 
-    /// Keeps the cookies of the cookies.txt [file] holds, which are wiped
-    /// from the disk as soon as they are read.
-    pub fn web_import(file: Vec<u8>, presence: bool) {
-        let path = cookie_dir().map(|dir| {
-            dir.join(format!(
-                "import-{}.cookies.txt",
-                COOKIE_FILES.fetch_add(1, Ordering::Relaxed)
-            ))
-        });
-        let written = path.as_ref().is_some_and(|path| {
-            path.parent()
-                .is_some_and(|dir| std::fs::create_dir_all(dir).is_ok())
-                && lumtub_core::vault::write_private(path, &file).is_ok()
-        });
-        let Some(path) = path.filter(|_| written) else {
-            state().web_error = Some(web_failure("did not start"));
-            return;
-        };
+    /// Shows the system's open dialog for a cookies.txt, its file type shown
+    /// as [name]; the path picked, none when cancelled. On phones the path
+    /// is the app's own copy.
+    pub async fn pick_cookie_file(name: String) -> Result<Option<String>, String> {
+        let dialog = OpenDialog::files().filter(FileFilter::new(name, ["txt"]));
+        let picked = nsh_core::element::pick_paths(dialog).await?;
+        Ok(picked
+            .and_then(|paths| paths.into_iter().next())
+            .map(|path| path.to_string_lossy().into_owned()))
+    }
+
+    /// Keeps the cookies of the cookies.txt at [path]; when [wipe], the
+    /// file is wiped and deleted after the import (the Flutter app's "Wipe
+    /// and delete the file after importing").
+    pub fn web_import_file(path: String, presence: bool, wipe: bool) {
         web_start(|on| {
             Box::pin(async move {
-                session::import(&path.to_string_lossy(), presence, true, on).await;
+                session::import(&path, presence, wipe, on).await;
             })
         });
     }

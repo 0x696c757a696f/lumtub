@@ -107,9 +107,12 @@ fn prepare() -> Result<Python, String> {
     std::fs::create_dir_all(&temporary).map_err(|e| e.to_string())?;
     let text = |path: &Path| path.to_string_lossy().into_owned();
     // The runner and the plugin call back into the app's executable, where
-    // the core is linked, at the addresses given.
+    // the core is linked, at the addresses given. They still open the
+    // library `LUMTUB_CORE` names, which no call goes through, so it is the
+    // Python framework: dyld has no reason to refuse that one, as it may
+    // the app's own executable, and a refusal there stops every run.
     let mut environment = HashMap::from([
-        ("LUMTUB_CORE".to_owned(), text(&executable)),
+        ("LUMTUB_CORE".to_owned(), text(&library)),
         ("LUMTUB_CORE_ADDRESSES".to_owned(), core_addresses()),
         ("LUMTUB_EXECUTABLE".to_owned(), text(&executable)),
         ("SSL_CERT_FILE".to_owned(), text(&home.join("cacert.pem"))),

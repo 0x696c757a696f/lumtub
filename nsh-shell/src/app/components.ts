@@ -4,7 +4,9 @@
 // missing.
 import {signal} from 'nsh';
 import {Components, type ComponentStatus} from 'lumtub-native';
+import {tr} from './l10n';
 import {autoCheckUpdates} from './preferences';
+import {say} from './say';
 
 /** How long after the start the first check runs. */
 const FIRST_CHECK_MS = 8000;
@@ -34,5 +36,7 @@ export function startComponents(): void {
 
 /** Stops using the newest yt-dlp from the next start. */
 export function rollBackYtDlp(): void {
-  if (Components.rollBack()) componentStatus.set(Components.status());
+  if (!Components.rollBack()) return;
+  componentStatus.set(Components.status());
+  say(tr('Reverted to the previous yt-dlp. Restart Lumtub to apply.'));
 }

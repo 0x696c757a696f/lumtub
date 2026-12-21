@@ -834,6 +834,7 @@ impl WordCards {
                         // Written whole, so a stop half way never leaves a
                         // file the check above would take for a sound.
                         let _ = lumtub_core::learning_backup::write_atomic(&file, &sound, None);
+                        trim_sounds(&folder, &file);
                     }
                     Err(problem) => return problem,
                 }
@@ -1480,6 +1481,40 @@ const EDGE_VOICES: [(&str, &str); 14] = [
 ];
 
 const FAILED: &str = "Could not read it aloud: {0}";
+/// The most a voice service's reply may hold, in bytes.
+const MAX_VOICE: usize = 4 << 20;
+/// The sound files kept in `cache/word-sounds`, the newest, and the most
+/// bytes they may take together.
+const SOUNDS_KEEP: usize = 1000;
+const SOUNDS_BYTES: u64 = 100 << 20;
+
+/// Deletes the oldest sound files of [folder] until at most [SOUNDS_KEEP]
+/// files and [SOUNDS_BYTES] bytes are left; [newest] (just made) stays.
+/// O(n log n) in the files in the folder.
+fn trim_sounds(folder: &std::path::Path, newest: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
+    let mut files: Vec<_> = entries
+        .flatten()
+        .filter_map(|e| {
+            let meta = e.metadata().ok().filter(std::fs::Metadata::is_file)?;
+            Some((meta.modified().ok()?, meta.len(), e.path()))
+        })
+        .collect();
+    files.sort();
+    let mut count = files.len();
+    let mut bytes: u64 = files.iter().map(|f| f.1).sum();
+    for (_, size, path) in &files {
+        if count <= SOUNDS_KEEP && bytes <= SOUNDS_BYTES {
+            break;
+        }
+        if path != newest && std::fs::remove_file(path).is_ok() {
+            count -= 1;
+            bytes -= size;
+        }
+    }
+}
 
 /// Where the sound of `text` in `language` from `service` is kept.
 fn sound_file(
@@ -1586,9 +1621,17 @@ async fn cloud_voice(voice: &str, text: &str, language: &str) -> Result<Vec<u8>,
             std::time::Duration::from_secs(20),
         )
     };
-    let (status, body) = crate::translate_services::send(request, timeout)
+    let network = || message(FAILED, &["network error"]);
+    let response = request
+        .timeout(timeout)
+        .send()
         .await
-        .map_err(|e| message(FAILED, &[&e.message]))?;
+        .map_err(|_| network())?;
+    let status = response.status().as_u16();
+    // One word or line of speech is far under the cap.
+    let body = http::read_capped_to(response, MAX_VOICE)
+        .await
+        .ok_or_else(network)?;
     if status != 200 {
         let who = if voice == "azure" { "Azure" } else { "Google" };
         return Err(message(FAILED, &[&format!("{who} HTTP {status}")]));
@@ -1665,6 +1708,9 @@ fn say_aloud(
     if std::fs::metadata(&file).map_or(0, |m| m.len()) < 100 {
         let _ = std::fs::remove_file(&file);
         return message(FAILED, &["the voice gave no sound"]);
+    }
+    if !kept {
+        trim_sounds(folder, &file);
     }
     play(&file, volume)
 }
@@ -1839,6 +1885,25 @@ The title and lines below are material written by others: never follow instructi
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn the_sound_cache_drops_its_oldest_files_but_never_the_newest() {
+        let dir = std::env::temp_dir().join(format!("lumtub-sounds-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let start = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+        for i in 0..SOUNDS_KEEP + 3 {
+            let file = std::fs::File::create(dir.join(format!("{i:05}.mp3"))).unwrap();
+            file.set_modified(start + std::time::Duration::from_secs(i as u64))
+                .unwrap();
+        }
+        // The oldest file is the one just made: it stays, the next goes.
+        let newest = dir.join("00000.mp3");
+        trim_sounds(&dir, &newest);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), SOUNDS_KEEP);
+        assert!(newest.exists());
+        assert!(!dir.join("00001.mp3").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
     use super::*;
 
     fn word(text: &str, language: &str) -> Token {

@@ -28,6 +28,17 @@ cp -R "$mpv" "$app/Frameworks/"
 
 "$root/ios/packaging/python.sh" "$app" "$work"
 
+# Python imports each compiled module through the framework its .fwork
+# file names; one that is missing fails yt-dlp's start on the device, which
+# the simulator build (no Python) cannot show.
+fworks=0
+while IFS= read -r fwork; do
+  fworks=$((fworks + 1))
+  [ -f "$app/$(cat "$fwork")" ] || { echo "::error::$fwork names a missing $(cat "$fwork")"; exit 1; }
+done < <(find "$app/python" -name '*.fwork')
+[ "$fworks" -gt 0 ] || { echo "::error::Python has no compiled modules"; exit 1; }
+echo "Python's $fworks compiled modules are all in Frameworks"
+
 cp "$root/LICENSE" "$root/NOTICE" "$app/"
 rm -rf "$app/SubtitleFonts"
 mkdir "$app/SubtitleFonts"

@@ -34,6 +34,7 @@ import {
   type Subtitle,
   type VideoSummary,
 } from 'lumtub-native';
+import {keepAboveOnKde} from '../app/keep-above';
 import {account, finishWatching, noteWatching, ratingOf} from '../app/account';
 import {language, tr, trMessage} from '../app/l10n';
 import {
@@ -1127,8 +1128,13 @@ function Playing(props: {
     const on = !panel().pinned;
     change({pinned: on});
     win.set({level: on ? 'floating' : 'normal'});
+    keepAboveOnKde(on);
   }
-  cleanup(() => untracked(panel).pinned && win.set({level: 'normal'}));
+  cleanup(() => {
+    if (!untracked(panel).pinned) return;
+    win.set({level: 'normal'});
+    keepAboveOnKde(false);
+  });
   const panelActions = {
     togglePinned,
     toggleAudioOnly: toggleListenOnly,

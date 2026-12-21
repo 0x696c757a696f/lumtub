@@ -8,7 +8,7 @@
 use nsh_android::activity::{self, RESULT_OK};
 use nsh_android::jni::JNIEnv;
 use nsh_android::jni::errors::Error;
-use nsh_android::jni::objects::{JObject, JValue};
+use nsh_android::jni::objects::{JObject, JString, JValue};
 use nsh_core::element::run_on_main_thread;
 
 use crate::android_java::{app_context, class};
@@ -16,6 +16,7 @@ use crate::android_media::string_extra;
 
 const SIGN_IN: &str = "io.github.lumtub.nsh.WebSignInActivity";
 const INSTALLER: &str = "io.github.lumtub.nsh.ApkInstaller";
+const BOT_GUARD: &str = "io.github.lumtub.nsh.BotGuardPage";
 
 /// `ActivityInfo.SCREEN_ORIENTATION_*`: unspecified (rotate with the
 /// phone), landscape and portrait, each either way up.
@@ -122,4 +123,50 @@ fn set_orientation(env: &mut JNIEnv<'_>, activity: &JObject<'_>, wanted: i32) ->
         &[JValue::Int(wanted)],
     )?;
     Ok(())
+}
+
+/// Runs the async function body [script] in the hidden BotGuard page
+/// (`io.github.lumtub.nsh.BotGuardPage`) and answers
+/// the string it returns. Blocks until the page answers, at most about 30 s:
+/// call it from a blocking thread, never NSH's main one.
+pub(crate) fn run_botguard(script: &str) -> Result<String, String> {
+    nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let page = class(env, BOT_GUARD)?;
+        let script = env.new_string(script)?;
+        let answer = env.call_static_method(
+            &page,
+            "run",
+            "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
+            &[JValue::Object(&context), JValue::Object(&script)],
+        );
+        if answer.is_err() && env.exception_check().unwrap_or(false) {
+            // The page's reason is the exception's message.
+            let thrown = JObject::from(env.exception_occurred()?);
+            env.exception_clear()?;
+            let message = env
+                .call_method(&thrown, "getMessage", "()Ljava/lang/String;", &[])?
+                .l()?;
+            if message.is_null() {
+                return Ok(Err("The BotGuard page failed".to_owned()));
+            }
+            let message = JString::from(message);
+            return Ok(Err(String::from(env.get_string(&message)?)));
+        }
+        let text = JString::from(answer?.l()?);
+        Ok(Ok(String::from(env.get_string(&text)?)))
+    })
+    .map_err(|err| err.to_string())?
+}
+
+/// Destroys the BotGuard page, if one is open.
+pub(crate) fn close_botguard() {
+    let _ = nsh_android::with_env(|env| {
+        let page = class(env, BOT_GUARD)?;
+        let done = env.call_static_method(&page, "close", "()V", &[]);
+        if done.is_err() && env.exception_check().unwrap_or(false) {
+            let _ = env.exception_clear();
+        }
+        done.map(|_| ())
+    });
 }

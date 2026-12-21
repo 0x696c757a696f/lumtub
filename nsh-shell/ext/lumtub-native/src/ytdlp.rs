@@ -249,6 +249,7 @@ fn arguments(
     cache: &Path,
     live: Option<Live>,
     cookies: Option<&Path>,
+    token: Option<&str>,
 ) -> Vec<String> {
     let mut args = vec![
         "--cache-dir".to_owned(),
@@ -261,6 +262,10 @@ fn arguments(
     if let Some(deno) = deno {
         args.push("--js-runtimes".to_owned());
         args.push(format!("deno:{}", deno.display()));
+    }
+    if let Some(token) = token {
+        args.push("--extractor-args".to_owned());
+        args.push(token.to_owned());
     }
     if let Some(live) = live {
         // Its steps go to the error output, so a live that stalls tells where.
@@ -425,7 +430,7 @@ pub(crate) async fn info(
     settings: &Settings,
     proxy: Option<&str>,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, None, None).await
+    asked(id, settings, proxy, None, None, None).await
 }
 
 /// Video `id` as yt-dlp's JSON answer, asked with the signed-in cookies in
@@ -436,7 +441,18 @@ pub(crate) async fn info_with_cookies(
     proxy: Option<&str>,
     cookies: &Path,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, None, Some(cookies)).await
+    asked(id, settings, proxy, None, Some(cookies), None).await
+}
+
+/// Video `id` as yt-dlp's JSON answer, asked as mobile web with a PO token
+/// (`extractor_args` is its `--extractor-args` value, `po_token.rs`).
+pub(crate) async fn info_with_token(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+    extractor_args: &str,
+) -> Result<Value, String> {
+    asked(id, settings, proxy, None, None, Some(extractor_args)).await
 }
 
 /// Live `id` as yt-dlp's JSON answer, with its separate picture and sound
@@ -449,7 +465,7 @@ pub(crate) async fn live_info(
 ) -> Result<Value, String> {
     let first = cfg!(not(any(target_os = "android", target_os = "ios")));
     if first {
-        match asked(id, settings, proxy, Some(Live::First), None).await {
+        match asked(id, settings, proxy, Some(Live::First), None, None).await {
             Ok(answer) => return Ok(answer),
             Err(error) => crate::app_warn!(
                 "Live {id} as {LIVE_FIRST_CLIENT} failed ({}); asking yt-dlp's default clients",
@@ -457,7 +473,7 @@ pub(crate) async fn live_info(
             ),
         }
     }
-    asked(id, settings, proxy, Some(Live::Defaults), None).await
+    asked(id, settings, proxy, Some(Live::Defaults), None, None).await
 }
 
 /// One yt-dlp run; a video (not a live) that stalled is asked once more,
@@ -468,11 +484,12 @@ async fn asked(
     proxy: Option<&str>,
     live: Option<Live>,
     cookies: Option<&Path>,
+    token: Option<&str>,
 ) -> Result<Value, String> {
     let stalled = stalled();
-    let answer = run(id, settings, proxy, live, cookies).await;
+    let answer = run(id, settings, proxy, live, cookies, token).await;
     if live.is_none() && answer.as_ref().err() == Some(&stalled) {
-        return run(id, settings, proxy, live, cookies).await;
+        return run(id, settings, proxy, live, cookies, token).await;
     }
     answer
 }
@@ -483,6 +500,7 @@ async fn run(
     proxy: Option<&str>,
     live: Option<Live>,
     cookies: Option<&Path>,
+    token: Option<&str>,
 ) -> Result<Value, String> {
     let tools = tools().await?;
     let mut command = tools.command(proxy);
@@ -493,6 +511,7 @@ async fn run(
         &tools.cache,
         live,
         cookies,
+        token,
     ));
     let (status, answer, errors) = output(command, TIMEOUT).await?;
     let errors = if live.is_some() {
@@ -717,6 +736,7 @@ mod tests {
             Path::new("/c"),
             None,
             None,
+            None,
         );
         assert!(!args.contains(&"--extractor-args".to_owned()));
         assert!(!args.contains(&"--verbose".to_owned()));
@@ -744,6 +764,7 @@ mod tests {
                 None,
                 Path::new("/c"),
                 Some(live),
+                None,
                 None,
             )
         };

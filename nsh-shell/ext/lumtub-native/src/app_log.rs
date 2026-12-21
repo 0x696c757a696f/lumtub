@@ -28,6 +28,12 @@ const NAMES: [&str; 2] = ["lumtub.old.log", "lumtub.log"];
 static LEVEL: AtomicU8 = AtomicU8::new(3);
 static WRITING: Mutex<()> = Mutex::new(());
 
+/// Whether Lumtub's log is on, which a crash dump follows.
+#[cfg(windows)]
+pub(crate) fn logging() -> bool {
+    LEVEL.load(Ordering::Relaxed) > 0
+}
+
 fn folder() -> Option<PathBuf> {
     Some(app_root()?.join("logs"))
 }
@@ -214,6 +220,8 @@ impl Logs {
         };
         LEVEL.store(value, Ordering::Relaxed);
         keep_panics();
+        #[cfg(windows)]
+        crate::crash_dump::install();
     }
 
     /// A line from the app's TypeScript (`console` has its own place).

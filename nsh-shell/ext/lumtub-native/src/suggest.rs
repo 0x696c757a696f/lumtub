@@ -3,11 +3,12 @@
 //! `SearchSuggestions`); the core reads the answer.
 
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use lumtub_core::{http, suggestions};
 use reqwest::{StatusCode, Url};
+use tokio::sync::watch;
 
 /// How many texts' answers are kept, the least recently asked out first.
 const CACHE: usize = 200;
@@ -28,6 +29,10 @@ static KEPT: Mutex<Kept> = Mutex::new(Kept {
     answers: VecDeque::new(),
     quiet_until: None,
 });
+
+/// The number of the newest request: asking again ends the request still
+/// waiting, so at most one is on the way, and it is for the newest text.
+static NEWEST: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0).0);
 
 fn kept() -> std::sync::MutexGuard<'static, Kept> {
     KEPT.lock().unwrap_or_else(|e| e.into_inner())
@@ -77,7 +82,12 @@ fn address(text: &str, language: &str) -> Option<Url> {
 
 /// The suggestions for [query]; none when it is empty or the service does
 /// not answer.
+///
+/// A newer call (for any text, an empty one too) supersedes this one while
+/// it waits: it gives none and its request is dropped.
 pub(crate) async fn for_query(query: &str, language: &str) -> Vec<String> {
+    NEWEST.send_modify(|number| *number += 1);
+    let mut newer = NEWEST.subscribe();
     let text = query.trim();
     let key = format!("{language}\u{1f}{text}");
     if text.is_empty() {
@@ -106,7 +116,11 @@ pub(crate) async fn for_query(query: &str, language: &str) -> Vec<String> {
         }
         http::read_capped(response).await
     };
-    let Ok(Some(body)) = tokio::time::timeout(WAIT, asked).await else {
+    let body = tokio::select! {
+        answer = tokio::time::timeout(WAIT, asked) => answer,
+        _ = newer.changed() => return Vec::new(),
+    };
+    let Ok(Some(body)) = body else {
         return Vec::new();
     };
     let list = suggestions::suggestions(&body);

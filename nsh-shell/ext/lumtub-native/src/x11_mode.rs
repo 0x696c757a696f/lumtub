@@ -13,7 +13,7 @@ fn marker() -> Option<PathBuf> {
 
 /// Whether this is a Linux Wayland desktop, whichever way the window draws
 /// on it (`AppWindow.waylandDesktop`).
-fn wayland_desktop() -> bool {
+pub(crate) fn wayland_desktop() -> bool {
     cfg!(target_os = "linux")
         && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
 }

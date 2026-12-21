@@ -102,10 +102,12 @@ function failed(what: string, error: unknown): void {
 // Signing in and out.
 
 /** Opens the browser window of its own; the cookies are kept once it is closed.
- * On Android no other app's cookies can be read, so Google's sign-in opens in
- * a page of Lumtub's own (WebSignInActivity) that hands the cookies over. */
+ * On Android and iOS no other app's cookies can be read, so Google's sign-in
+ * opens in a page of Lumtub's own (WebSignInActivity, ios_web_sign_in.rs)
+ * that hands the cookies over. */
 export function webSignIn(presence: boolean): void {
-  if (platform.os === 'android') Account.webPageSignIn(presence);
+  if (platform.os === 'android' || platform.os === 'ios')
+    Account.webPageSignIn(presence);
   else Account.webBrowserSignIn(presence);
   refresh();
 }

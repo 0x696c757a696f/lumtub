@@ -5,7 +5,6 @@ import {
   type JSX,
   openUrl,
   type Signal,
-  Picker,
   platform,
   signal,
   Text,
@@ -31,6 +30,7 @@ import {
   Button,
   Icon,
   Modal,
+  Pressable,
   space,
   Spinner,
   TextInput,
@@ -39,7 +39,6 @@ import {
 } from '../ui';
 import {SettingRow, SwitchRow} from './settings';
 
-const MAX_FILE = 4 << 20;
 const ENABLE_API_URL =
   'https://console.cloud.google.com/apis/library/youtube.googleapis.com';
 const API_NOT_ENABLED =
@@ -273,30 +272,31 @@ function SignOutDialog(props: {
   );
 }
 
-/** The bytes of the cookies.txt picked, until the user confirms. */
-const pending = signal<Uint8Array | null>(null);
+/** Whether the dialog before picking a cookies.txt is open. */
+const importing = signal(false);
+/** Whether the picked file is wiped and deleted once imported; on, as in the Flutter app. */
+const wipe = signal(true);
 
-/** Takes the youtube.com cookies of a cookies.txt the user picks, once confirmed. */
+/** Takes the youtube.com cookies of a cookies.txt the user picks. */
 async function pickCookies(): Promise<void> {
-  let picked;
+  let path;
   try {
-    picked = await Picker.pickFiles({
-      filters: [{name: tr('Cookie file'), extensions: ['txt']}],
-      maxSize: MAX_FILE,
-    });
+    path = await Account.pickCookieFile(tr('Cookie file'));
   } catch {
     say(tr('Could not open the file'));
     return;
   }
-  const file = picked[0]?.file;
-  if (file) pending.set(new Uint8Array(await file.arrayBuffer()));
+  if (path) {
+    Account.webImportFile(path, presence(), wipe());
+    refresh();
+  }
 }
 
 function ImportDialog() {
-  const close = () => pending.set(null);
+  const close = () => importing.set(false);
   return (
     <Modal
-      open={pending() !== null}
+      open={importing()}
       title={tr('Import cookies.txt?')}
       onClose={close}
       actions={
@@ -306,12 +306,8 @@ function ImportDialog() {
             label={tr('Import')}
             variant="primary"
             onPress={() => {
-              const file = pending();
               close();
-              if (file) {
-                Account.webImport(file, presence());
-                refresh();
-              }
+              void pickCookies();
             }}
           />
         </>
@@ -322,7 +318,68 @@ function ImportDialog() {
           'Only the youtube.com cookies are taken and kept encrypted on this device.',
         )}
       </Text>
+      <Tick
+        label={tr('Wipe and delete the file after importing (recommended)')}
+        checked={wipe()}
+        onChange={on => wipe.set(on)}
+      >
+        <View style={{flex: 1}}>
+          <Text class="text-foreground" style={{fontSize: type.body}}>
+            {tr('Wipe and delete the file after importing (recommended)')}
+          </Text>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {tr(
+              'A cookies.txt left on disk is plain text: anyone who gets it can use your account.',
+            )}
+          </Text>
+        </View>
+      </Tick>
     </Modal>
+  );
+}
+
+const allOut = signal(false);
+
+/** Settings' own "Sign out" row while any sign-in is there: it ends both, as the Flutter app's (settings_page.dart). */
+export function SignOutRow() {
+  return (
+    <If when={account().webSignedIn || account().googleState === 'signedIn'}>
+      <Pressable
+        look="band"
+        role="button"
+        accessibilityLabel={tr('Sign out')}
+        onPress={() => allOut.set(true)}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.lg,
+          paddingHorizontal: space.lg,
+          paddingVertical: space.sm,
+          minHeight: 56,
+        }}
+      >
+        <Icon name="signOut" size={24} tone="foreground" />
+        <Text
+          class="text-foreground"
+          style={{fontSize: type.title, fontWeight: '500'}}
+        >
+          {tr('Sign out')}
+        </Text>
+      </Pressable>
+      <SignOutDialog
+        open={allOut}
+        title={tr('Sign out?')}
+        content={tr(
+          'The sign-ins saved on this device will be deleted. Subscriptions and playlists stay on this device.',
+        )}
+        onConfirm={forget => {
+          const web = account().webSignedIn;
+          if (web) webSignOut(forget);
+          if (account().googleState === 'signedIn')
+            void googleSignOut(forget && !web);
+        }}
+      />
+    </If>
   );
 }
 
@@ -410,7 +467,7 @@ function CookieSignIn() {
               <SettingRow
                 icon="fileText"
                 title={tr('Import a cookies.txt instead')}
-                onPress={() => void pickCookies()}
+                onPress={() => importing.set(true)}
               />
             </>
           }

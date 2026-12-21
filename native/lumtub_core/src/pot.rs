@@ -354,32 +354,41 @@ pub unsafe extern "C" fn lumtub_pot(
     // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's
     // `# Safety`.
     let json = unsafe { text(json, length) };
+    answer(run_step(step, json))
+}
+
+/// [lumtub_pot] for Rust callers: the step's answer, or its error. The
+/// `challenge` and `integrity` steps block on the network.
+pub fn run_step(step: &str, json: &str) -> Result<Value, String> {
     match step {
-        "cached" => answer(ask(json).map(|ask| {
+        "cached" => ask(json).map(|ask| {
             cached(Path::new(&ask.folder), &ask.proxy, now()).map_or(
                 serde_json::json!({}),
                 |kept| serde_json::json!({"visitor": kept.visitor, "token": kept.token}),
             )
-        })),
-        "challenge" => answer(challenge().map(|(challenge, visitor)| {
+        }),
+        "challenge" => challenge().map(|(challenge, visitor)| {
             serde_json::json!({
                 "script": challenge.script,
                 "program": challenge.program,
                 "globalName": challenge.global_name,
                 "visitor": visitor,
             })
-        })),
-        "integrity" => answer(ask(json).and_then(|ask| {
+        }),
+        "integrity" => ask(json).and_then(|ask| {
             if ask.answer.is_empty() || ask.answer.len() > MAX_ANSWER {
                 return Err("no BotGuard answer".into());
             }
             runtime().block_on(async {
-                read_integrity(
-                    &waa("GenerateIT", &serde_json::json!([REQUEST_KEY, ask.answer])).await?,
-                )
+                let body = waa("GenerateIT", &serde_json::json!([REQUEST_KEY, ask.answer])).await?;
+                let integrity = read_integrity(&body)?;
+                Ok(serde_json::json!({
+                    "integrityToken": integrity.integrity_token,
+                    "seconds": integrity.seconds,
+                }))
             })
-        })),
-        "keep" => answer(ask(json).and_then(|ask| {
+        }),
+        "keep" => ask(json).and_then(|ask| {
             let fine = |s: &str| {
                 !s.is_empty()
                     && s.len() < 4096
@@ -400,12 +409,12 @@ pub unsafe extern "C" fn lumtub_pot(
                 },
             )
             .map(|()| serde_json::json!({}))
-        })),
-        "forget" => answer(ask(json).map(|ask| {
+        }),
+        "forget" => ask(json).map(|ask| {
             forget(Path::new(&ask.folder));
             serde_json::json!({})
-        })),
-        _ => answer::<Value>(Err(format!("unknown step {step}"))),
+        }),
+        _ => Err(format!("unknown step {step}")),
     }
 }
 

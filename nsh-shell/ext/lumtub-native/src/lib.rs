@@ -29,6 +29,7 @@ mod app_log;
 #[cfg(any(target_os = "ios", target_os = "macos"))]
 mod apple_media;
 mod audio_output;
+mod backup_merge;
 mod backup_zip;
 mod bench;
 mod block_lists;
@@ -228,7 +229,7 @@ pub use crate::account::{Account, AccountState, ChatBox, RemoteList, SyncResult,
 pub use crate::ai_filter::AiFilter;
 pub use crate::app_log::Logs;
 pub use crate::audio_output::AudioOutput;
-pub use crate::backup_zip::{BackupImported, BackupZip};
+pub use crate::backup_zip::{BackupImported, BackupWrite, BackupZip};
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
 pub use crate::cast::{

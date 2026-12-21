@@ -4,29 +4,40 @@
 //! learnt (the vocabulary book with its pictures and sounds, reviews, known
 //! words, AI explanations, where each study stopped), written and merged by
 //! the core (`lumtub_core::learning_backup`). Accounts and keys stay out.
+//! The JSON file of older versions is read too; what the settings document
+//! adds here is worked out in backup_merge.rs.
 
 use std::path::PathBuf;
 
 use lumtub_core::learning_backup::{self, Export};
 use nsh_core::prelude::*;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
+use crate::backup_merge;
 use crate::learning_sync::{absorb, folders, snapshots};
 use crate::wander::blocking;
 
 /// The largest backup read, in bytes.
 const MAX_BACKUP: usize = 512 << 20;
 
+/// A storage key and the text to keep under it.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct BackupWrite {
+    pub key: String,
+    pub value: String,
+}
+
 /// What a backup brought in.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct BackupImported {
-    /// The settings document the backup holds, as JSON text; empty when it
-    /// holds none.
-    pub settings: String,
+    /// The storage to write, settings and merged lists.
+    pub writes: Vec<BackupWrite>,
+    /// How many followed channels, videos and playlists that adds.
+    pub channels: f64,
+    pub videos: f64,
+    pub playlists: f64,
     /// How many learning entries were added.
     pub learnt: f64,
-    /// How many pictures, sounds and explanations were added.
-    pub media: f64,
 }
 
 /// The backup files.
@@ -59,43 +70,72 @@ impl BackupZip {
         .unwrap_or_else(|| Err("stopped".to_owned()))
     }
 
-    /// Reads the backup [file] (the bytes of a zip), adds what it learnt that
-    /// this device lacks and answers its settings; the reason when it is
-    /// not a backup.
-    pub async fn import(file: Vec<u8>) -> Result<BackupImported, String> {
+    /// Reads the backup [file] (the bytes of a zip, or of the JSON file of
+    /// older versions), adds what it learnt that this device lacks and
+    /// answers the storage to write; the reason when it is not a backup.
+    /// [here] holds this device's `follows`, `playlists` and `groups` (a
+    /// JSON object of the stored texts), [kept] the settings keys taken
+    /// whole, [untitled] the name of a playlist that has none.
+    pub async fn import(
+        file: Vec<u8>,
+        here: String,
+        kept: Vec<String>,
+        untitled: String,
+    ) -> Result<BackupImported, String> {
         if file.len() > MAX_BACKUP {
             return Err("too big".to_owned());
         }
         blocking(move || {
-            // The app's own folder, not the shared temporary one, where others
-            // could read the learning data or plant a link.
-            let folder = crate::ytdlp::app_root()
-                .ok_or("No data folder.")?
-                .join("cache")
-                .join("temp");
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-            let path = folder.join(format!("import-{}.zip", std::process::id()));
-            lumtub_core::vault::write_private(&path, &file).map_err(|e| e.to_string())?;
-            let taken = snapshots();
-            let read = learning_backup::import(&path, &taken, &folders());
-            let _ = std::fs::remove_file(&path);
-            let imported = read?;
-            absorb(&imported.stores, &taken);
-            let learnt: usize = imported
-                .stores
-                .values()
-                .filter_map(|entry| entry["changed"].as_array())
-                .map(Vec::len)
-                .sum();
+            let (document, learnt) = if file.starts_with(b"PK") {
+                let (settings, learnt) = unzip(&file)?;
+                (settings.and_then(backup_merge::document), learnt)
+            } else {
+                let document = backup_merge::parse(&file).ok_or("not a Lumtub backup")?;
+                (Some(document), 0)
+            };
+            let here: Map<String, Value> = serde_json::from_str(&here).unwrap_or_default();
+            let merged = document.map_or_else(Default::default, |document| {
+                backup_merge::merge(document, &here, &kept, &untitled)
+            });
             Ok(BackupImported {
-                settings: imported
-                    .settings
-                    .map_or_else(String::new, |settings| settings.to_string()),
+                writes: merged
+                    .writes
+                    .into_iter()
+                    .map(|(key, value)| BackupWrite { key, value })
+                    .collect(),
+                channels: merged.channels as f64,
+                videos: merged.videos as f64,
+                playlists: merged.playlists as f64,
                 learnt: learnt as f64,
-                media: imported.media as f64,
             })
         })
         .await
         .unwrap_or_else(|| Err("stopped".to_owned()))
     }
+}
+
+/// Takes in the learning data of the zip [file]; its settings document and
+/// how many entries were added.
+fn unzip(file: &[u8]) -> Result<(Option<Value>, usize), String> {
+    // The app's own folder, not the shared temporary one, where others could
+    // read the learning data or plant a link.
+    let folder = crate::ytdlp::app_root()
+        .ok_or("No data folder.")?
+        .join("cache")
+        .join("temp");
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let path = folder.join(format!("import-{}.zip", std::process::id()));
+    lumtub_core::vault::write_private(&path, file).map_err(|e| e.to_string())?;
+    let taken = snapshots();
+    let read = learning_backup::import(&path, &taken, &folders());
+    let _ = std::fs::remove_file(&path);
+    let imported = read?;
+    absorb(&imported.stores, &taken);
+    let learnt = imported
+        .stores
+        .values()
+        .filter_map(|entry| entry["changed"].as_array())
+        .map(Vec::len)
+        .sum();
+    Ok((imported.settings, learnt))
 }

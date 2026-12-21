@@ -1,8 +1,8 @@
 // Export settings and Import settings (lib/app/settings_actions.dart
 // `exportBackup`, `importBackup`): a zip in the download folder with the
 // settings, the followed channels and the videos of the playlists, and
-// everything learnt (the Rust side, `BackupZip`), without watch history.
-// A backup is merged with what is here, so nothing on this device is lost.
+// everything learnt, without watch history. The Rust side (`BackupZip`) reads
+// and merges a picked file, so nothing on this device is lost.
 import {Picker, Storage} from 'nsh';
 import {Application} from 'nsh/desktop';
 import {BackupZip} from 'lumtub-native';
@@ -13,7 +13,7 @@ import {SETTINGS_KEYS} from './local-data';
 const MAX_FILE = 512 << 20;
 /** How long the message stays before Lumtub starts again. */
 const RESTART_AFTER_MS = 3000;
-/** The keys kept whole; followed channels and playlists are merged. */
+/** The keys kept whole; followed channels, playlists and groups are merged. */
 const KEPT = [
   ...SETTINGS_KEYS,
   'channelPlayback',
@@ -22,17 +22,12 @@ const KEPT = [
 ];
 const FOLLOWS = 'follows';
 const PLAYLISTS = 'playlists';
+const GROUPS = 'groups';
+const MERGED = [FOLLOWS, PLAYLISTS, GROUPS];
 
 interface Listed {
   id: string;
   items?: {id: string}[];
-}
-
-/** What a backup added: channels, videos and playlists. */
-interface Added {
-  channels: number;
-  videos: number;
-  playlists: number;
 }
 
 /** The followed channels, the videos and the lists as the Flutter app's
@@ -63,6 +58,7 @@ function libraryOf(storage: Record<string, string>) {
       name: c.name,
       ...(c.avatar ? {avatar: c.avatar} : {}),
     })),
+    groups: array(storage[GROUPS]),
     favorites: items('favorites'),
     watchLater: items('watch-later'),
     playlists: list(storage[PLAYLISTS])
@@ -83,10 +79,7 @@ function libraryOf(storage: Record<string, string>) {
 /** Saves the backup and says where, or why not. */
 export async function exportBackup(): Promise<string> {
   const storage: Record<string, string> = {};
-  for (const key of [...KEPT, FOLLOWS, PLAYLISTS]) {
-    const value = await Storage.getItem(key).catch(() => null);
-    if (value != null) storage[key] = value;
-  }
+  await read([...KEPT, ...MERGED], storage);
   const document = {
     app: 'Lumtub',
     version: 2,
@@ -101,102 +94,29 @@ export async function exportBackup(): Promise<string> {
   }
 }
 
-/** [mine] with the entries of [theirs] whose ids it lacks, each list's
- * items merged the same way. */
-function merged(mine: Listed[], theirs: Listed[]): Listed[] {
-  const known = new Set(mine.map(l => l.id));
-  const others = new Map(theirs.map(t => [t.id, t]));
-  const lists = mine.map(l => {
-    const other = others.get(l.id);
-    if (!other?.items || !l.items) return l;
-    const have = new Set(l.items.map(v => v.id));
-    return {
-      ...l,
-      items: [...l.items, ...other.items.filter(v => !have.has(v.id))],
-    };
-  });
-  return [...lists, ...theirs.filter(t => !known.has(t.id))];
-}
-
-function list(text: string | null | undefined): Listed[] {
+function array(text: string | undefined): unknown[] {
   try {
     const parsed: unknown = JSON.parse(text ?? '[]');
-    return Array.isArray(parsed)
-      ? parsed.filter((l): l is Listed => typeof (l as Listed)?.id === 'string')
-      : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
-/** What [theirs] adds to [mine]: the lists new to it, and the videos of the
- * others it lacks. */
-function additions(
-  mine: Listed[],
-  theirs: Listed[],
-): {lists: number; videos: number} {
-  const known = new Map(
-    mine.map(l => [l.id, new Set(l.items?.map(v => v.id))]),
+function list(text: string | undefined): Listed[] {
+  return array(text).filter(
+    (l): l is Listed => typeof (l as Listed)?.id === 'string',
   );
-  let videos = 0;
-  let lists = 0;
-  for (const l of theirs) {
-    const have = known.get(l.id);
-    if (!have) lists++;
-    for (const v of l.items ?? []) if (!have?.has(v.id)) videos++;
-  }
-  return {lists, videos};
 }
 
-/** A Flutter backup's `library` as the lists and channels kept here. */
-function storageOfLibrary(
-  library: Record<string, unknown>,
-): Record<string, string> {
-  const array = (value: unknown): Record<string, unknown>[] =>
-    Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
-  const video = (v: Record<string, unknown>) =>
-    typeof v.id === 'string'
-      ? [
-          {
-            id: v.id,
-            kind: 'video',
-            title: String(v.title ?? ''),
-            channel: String(v.channel ?? ''),
-            channelId: String(v.channel_id ?? ''),
-            seconds: typeof v.duration === 'number' ? v.duration : undefined,
-            views: typeof v.view_count === 'number' ? v.view_count : undefined,
-            live: false,
-            members: false,
-            length: '',
-            count: '',
-            thumbnail: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`,
-          },
-        ]
-      : [];
-  const named = (id: string, name: string, from: unknown) => ({
-    id,
-    name,
-    items: array(from).flatMap(video),
-  });
-  return {
-    [FOLLOWS]: JSON.stringify(
-      array(library.channels)
-        .filter(c => typeof c.id === 'string')
-        .map(c => ({
-          id: c.id,
-          name: String(c.name ?? ''),
-          avatar: String(c.avatar ?? ''),
-          subscribers: '',
-        })),
-    ),
-    [PLAYLISTS]: JSON.stringify([
-      named('favorites', '', library.favorites),
-      named('watch-later', '', library.watchLater),
-      ...array(library.playlists)
-        .filter(l => typeof l.id === 'string')
-        .map(l => named(String(l.id), String(l.name ?? ''), l.items)),
-    ]),
-  };
+async function read(
+  keys: string[],
+  into: Record<string, string>,
+): Promise<void> {
+  for (const key of keys) {
+    const value = await Storage.getItem(key).catch(() => null);
+    if (value != null) into[key] = value;
+  }
 }
 
 /** Asks for a backup and brings it in; Lumtub then starts again with it.
@@ -214,63 +134,29 @@ export async function importBackup(): Promise<string | null> {
   const file = picked[0];
   if (!file) return null;
   if (!file.file) return tr("This isn't a backup exported by Lumtub");
-  const bytes = new Uint8Array(await file.file.arrayBuffer());
-  let learnt = 0;
-  let text: string;
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
-    try {
-      const got = await BackupZip.import(bytes);
-      learnt = got.learnt;
-      text = got.settings;
-    } catch {
-      return tr("This isn't a backup exported by Lumtub");
-    }
-  } else {
-    text = new TextDecoder().decode(bytes);
-  }
-  let backup: {app?: unknown; storage?: unknown; library?: unknown};
+  const here: Record<string, string> = {};
+  await read(MERGED, here);
+  let got;
   try {
-    backup = text ? (JSON.parse(text) as typeof backup) : {};
+    got = await BackupZip.import(
+      new Uint8Array(await file.file.arrayBuffer()),
+      JSON.stringify(here),
+      KEPT,
+      tr('Playlist'),
+    );
   } catch {
     return tr("This isn't a backup exported by Lumtub");
   }
-  if (text && backup.app !== 'Lumtub' && backup.app !== 'YTPlus')
-    return tr("This isn't a backup exported by Lumtub");
-  const storage: Record<string, unknown> =
-    typeof backup.storage === 'object' && backup.storage !== null
-      ? (backup.storage as Record<string, unknown>)
-      : typeof backup.library === 'object' && backup.library !== null
-        ? storageOfLibrary(backup.library as Record<string, unknown>)
-        : {};
-  if (!text && learnt === 0)
-    return tr("This isn't a backup exported by Lumtub");
-  const added: Added = {channels: 0, videos: 0, playlists: 0};
-  for (const key of KEPT) {
-    if (typeof storage[key] === 'string')
-      await Storage.setItem(key, storage[key]);
-  }
-  for (const key of [FOLLOWS, PLAYLISTS]) {
-    if (typeof storage[key] !== 'string') continue;
-    const mine = list(await Storage.getItem(key).catch(() => null));
-    const theirs = list(storage[key]);
-    if (key === FOLLOWS) {
-      const have = new Set(mine.map(c => c.id));
-      added.channels = theirs.filter(c => !have.has(c.id)).length;
-    } else {
-      const more = additions(mine, theirs);
-      added.videos = more.videos;
-      added.playlists = more.lists;
-    }
-    await Storage.setItem(key, JSON.stringify(merged(mine, theirs)));
-  }
+  for (const {key, value} of got.writes) await Storage.setItem(key, value);
   // Lumtub starts again with what was brought in, after the message shows.
   setTimeout(() => Application.restart(), RESTART_AFTER_MS);
-  return added.channels + added.videos + added.playlists + learnt > 0
+  const {channels, videos, playlists, learnt} = got;
+  return channels + videos + playlists + learnt > 0
     ? tr(
         'Backup imported; added {0} channels, {1} videos, {2} playlists and {3} learning entries',
-        added.channels,
-        added.videos,
-        added.playlists,
+        channels,
+        videos,
+        playlists,
         learnt,
       )
     : tr('Settings imported');

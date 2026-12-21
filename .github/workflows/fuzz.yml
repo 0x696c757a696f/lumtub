@@ -4,7 +4,7 @@ name: Fuzz
 # (MP4 and WebM streams, downloaded and recorded sound and video files,
 # YouTube and yt-dlp answers, AirPlay property lists, PAC scripts,
 # subtitles and what the subtitle list and study mode (精学) make of them, update signatures,
-# imported subscription files) for five minutes each, every night. A crash fails the
+# imported subscription files and backups) for five minutes each, every night. A crash fails the
 # run, keeps the input that caused it as an artifact, and Retry and report
 # opens an issue. The corpus grows from night to night through the cache.
 on:
@@ -12,7 +12,7 @@ on:
     - cron: '23 2 * * *'
   workflow_dispatch:
   pull_request:
-    paths: ['native/lumtub_core/fuzz/**', '.github/workflows/fuzz.yml']
+    paths: ['native/lumtub_core/fuzz/**', 'nsh-shell/ext/lumtub-native/src/backup_merge.rs', '.github/workflows/fuzz.yml']
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [mp4_head, webm, bplist, pac, subtitles, update_signature, cast_lan, packs, cut, record, youtube, cast_fragment, ytdlp_signature, vtt, answers, word_import, sentence_explanation, learning_backup, learning_merge, wander, pins, ct, trust_policy, seven_zip, subscription_import, subtitle_list, minidump, airplay_audio]
+        target: [mp4_head, webm, bplist, pac, subtitles, update_signature, cast_lan, packs, cut, record, youtube, cast_fragment, ytdlp_signature, vtt, answers, word_import, sentence_explanation, learning_backup, learning_merge, wander, pins, ct, trust_policy, seven_zip, subscription_import, subtitle_list, minidump, airplay_audio, backup_merge]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

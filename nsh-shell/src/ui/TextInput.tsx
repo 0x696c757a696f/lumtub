@@ -43,9 +43,9 @@ export function TextInput(
           : look() === 'bare'
             ? {fontSize: type.body, borderWidth: 0}
             : {
-                height: control.md,
-                paddingHorizontal: space.sm,
-                fontSize: type.body,
+                height: control.field,
+                paddingHorizontal: space.md,
+                fontSize: type.title,
               },
         own.code ? {fontFamily: 'monospace'} : null,
         own.style,

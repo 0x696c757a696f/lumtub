@@ -11,6 +11,8 @@ export interface SearchFieldProps {
   onChange: (value: string) => void;
   onSubmit?: (value: string) => void;
   autoFocus?: boolean;
+  /** A rounded, filled box with no line round it (a settings list's). */
+  pill?: boolean;
 }
 
 /** A one-line search box with its icon and a clear button. */
@@ -18,16 +20,20 @@ export function SearchField(props: SearchFieldProps) {
   return (
     <View
       testID="search-box"
-      class="bg-card border border-input rounded-(--radius) focus-within:border-ring"
+      class={
+        props.pill
+          ? 'bg-muted rounded-full focus-within:ring-2 focus-within:ring-ring'
+          : 'bg-card border border-input rounded-(--radius) focus-within:border-ring'
+      }
       style={{
-        height: control.md,
+        height: control.field,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingLeft: space.sm,
-        gap: space.xs,
+        paddingLeft: space.md,
+        gap: space.sm,
       }}
     >
-      <Icon name="magnifyingGlass" size={16} tone="muted-foreground" />
+      <Icon name="magnifyingGlass" size={20} tone="muted-foreground" />
       <Input
         value={props.value}
         placeholder={props.placeholder}
@@ -38,7 +44,7 @@ export function SearchField(props: SearchFieldProps) {
         onChange={e => props.onChange(e.value)}
         onSubmit={e => props.onSubmit?.(e.text)}
         class="text-foreground placeholder:text-muted-foreground bg-transparent"
-        style={{flex: 1, fontSize: type.body, borderWidth: 0}}
+        style={{flex: 1, fontSize: type.title, borderWidth: 0}}
       />
       <If when={props.value.length > 0}>
         <Button

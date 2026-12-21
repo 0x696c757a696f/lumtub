@@ -36,9 +36,9 @@ export function TextField(props: {
         onSubmit={() => props.onSubmit?.()}
         class={`bg-card border rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring ${props.error ? 'border-destructive' : 'border-input'}`}
         style={{
-          height: control.md * (props.lines ?? 1),
-          paddingHorizontal: space.sm,
-          fontSize: type.body,
+          height: control.field + 24 * ((props.lines ?? 1) - 1),
+          paddingHorizontal: space.md,
+          fontSize: type.title,
         }}
       />
       <If when={props.error}>

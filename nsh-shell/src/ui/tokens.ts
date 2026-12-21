@@ -31,19 +31,26 @@ export const display = {sm: 24, md: 28, lg: 32, xl: 48} as const;
 /** 紧凑模式 (`compact`): tighter controls and rows, so more fits. */
 export const compact = signal(false);
 
-/** Control heights, in points; smaller in compact mode. */
+/** Control heights, in points; smaller in compact mode: a button is
+ * Material's 40 (32 compact), a chip or a drop-down 32 (28), a field 48. */
 export const control = {
+  /** A text field: Material's, 12 points over and under a 24-point line
+   * (8 compact). */
+  get field(): number {
+    return compact() ? 40 : 48;
+  },
   get sm(): number {
-    return compact() ? 24 : 28;
+    return compact() ? 28 : 32;
   },
   get md(): number {
-    return compact() ? 32 : 36;
+    return compact() ? 32 : 40;
   },
 };
 
-/** A list row's least height (a settings row's), in points. */
-export function rowHeight(): number {
-  return compact() ? 48 : 56;
+/** A list row's least height (a settings row's), in points: Material's
+ * `ListTile`, 56 with a line, 72 with a second one (48 and 64 dense). */
+export function rowHeight(twoLines = false): number {
+  return (twoLines ? 72 : 56) - (compact() ? 8 : 0);
 }
 
 /** The smallest press target, in points; a smaller control widens its

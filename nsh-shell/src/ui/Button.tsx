@@ -203,7 +203,11 @@ function SkinButton(props: ButtonProps) {
       style={{
         height: height(),
         minWidth: props.width ?? height(),
-        paddingHorizontal: props.iconOnly ? 0 : space.md,
+        paddingHorizontal: props.iconOnly
+          ? 0
+          : props.size === 'sm' || variant() === 'ghost'
+            ? space.md
+            : space.lg,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',

@@ -724,6 +724,7 @@ export function SettingsPage(props: {category?: string}) {
         <SearchField
           value={query()}
           placeholder={tr('Search settings')}
+          pill
           onChange={v => query.set(v)}
           onSubmit={() => {}}
         />
@@ -848,14 +849,14 @@ function CategoryTile(props: {
         gap: space.lg,
         paddingHorizontal: space.lg,
         paddingVertical: space.sm,
-        minHeight: 56,
+        minHeight: rowHeight(props.subtitle.length > 0),
       }}
     >
       <Icon name={props.icon} size={24} tone="foreground" />
       <View style={{flex: 1, gap: 2}}>
         <Text
           class="text-foreground"
-          style={{fontSize: type.title, fontWeight: '500'}}
+          style={{fontSize: type.title, fontWeight: '600'}}
         >
           {props.title}
         </Text>
@@ -2254,7 +2255,7 @@ export function SettingRow(props: {
       gap: space.lg,
       paddingHorizontal: space.lg,
       paddingVertical: compact() ? space.xs : space.sm,
-      minHeight: rowHeight(),
+      minHeight: rowHeight((props.subtitle ?? '').length > 0),
       opacity: props.disabled ? 0.5 : 1,
     }) as const;
   const body = () => (
@@ -2263,7 +2264,7 @@ export function SettingRow(props: {
       <View style={{flex: 1, gap: 2, minWidth: narrow() ? 120 : undefined}}>
         <Text
           class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '500'}}
+          style={{fontSize: type.title, fontWeight: '600'}}
         >
           {props.title}
         </Text>

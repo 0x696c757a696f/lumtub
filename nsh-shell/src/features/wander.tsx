@@ -8,6 +8,7 @@ import {
   signal,
   Text,
   View,
+  windowSize,
 } from 'nsh';
 import {
   Languages,
@@ -31,6 +32,10 @@ import {
   Spinner,
   type,
 } from '../ui';
+
+/** The width from which the ways stand in a rail beside the stage, in
+ * points (`useSideRail`); under it they are a strip over it. */
+const SIDE_RAIL_FROM = 900;
 
 /** The ways to set out (lib/wander/wander_models.dart `WanderWay`). */
 type Way =
@@ -629,205 +634,265 @@ export function WanderView(props: {
     }
   };
 
+  /** The links under the ways: collections, pool and rules, postcards. */
+  const links = () => (
+    <>
+      <Button
+        label={tr('Manage my collections')}
+        icon="stack"
+        variant="ghost"
+        onPress={() => inner.set('collections')}
+      />
+      <Button
+        label={tr('Pool and rules')}
+        icon="chartBar"
+        variant="ghost"
+        onPress={() => inner.set('pool')}
+      />
+      <Button
+        label={tr('Open a postcard')}
+        icon="paperPlaneRight"
+        variant="ghost"
+        onPress={() => asking.set('postcard')}
+      />
+    </>
+  );
+
+  const footer = () => (
+    <Text
+      class="text-muted-foreground"
+      style={{fontSize: type.caption, paddingTop: space.md}}
+    >
+      {tr('No trending · No rankings · No endless scrolling')}
+    </Text>
+  );
+
+  /** The stage: the way's name (in the rail layout), its filters and the
+   * encounter. */
+  const stage = (heading: boolean) => (
+    <View style={{flex: 1, gap: space.lg}}>
+      <View style={{gap: space.xs}}>
+        <If when={heading}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+            }}
+          >
+            <Icon name={current().icon} size={22} tone="primary" />
+            <Text
+              role="header"
+              class="text-foreground font-display"
+              style={{fontSize: type.heading, fontWeight: '700'}}
+            >
+              {tr(current().label)}
+            </Text>
+          </View>
+        </If>
+        <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+          {tr(current().description)}
+        </Text>
+      </View>
+      <If when={showsFilters()}>
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+          <Picker
+            label={tr('Topic')}
+            searchLabel={tr('Topic')}
+            icon="bookmarkSimple"
+            items={[
+              {value: '*', title: tr('All topics')},
+              ...(collections()?.topics ?? []).map(t => ({
+                value: t,
+                title: topicLabel(t),
+              })),
+            ]}
+            value={topic() || '*'}
+            onChange={narrow(v => topic.set(v))}
+          />
+          <Picker
+            label={tr('Language')}
+            searchLabel={tr('Language')}
+            icon="translate"
+            items={languageItems()}
+            value={lang() || '*'}
+            onChange={narrow(v => lang.set(v))}
+          />
+          <If when={!fixedSource()}>
+            <Picker
+              label={tr('Collection')}
+              searchLabel={tr('Collection')}
+              icon="stack"
+              items={[
+                {value: '*', title: tr('All collections')},
+                ...(collections()?.sources ?? []).map(s => ({
+                  value: s.id,
+                  title: s.title,
+                })),
+              ]}
+              value={source() || '*'}
+              onChange={narrow(v => source.set(v))}
+            />
+          </If>
+          <Button
+            label={modeLabel(mode())}
+            icon="shuffle"
+            size="sm"
+            variant="secondary"
+            onPress={() => asking.set('rule')}
+          />
+        </View>
+      </If>
+      <If when={way() === 'daily'}>
+        <DayPicks
+          kinds={[
+            {kind: 'poem', label: tr('A poem'), icon: 'bookOpen'},
+            {kind: 'music', label: tr('Some music'), icon: 'musicNote'},
+            {
+              kind: 'curiosity',
+              label: tr('Something worth knowing'),
+              icon: 'lightbulb',
+            },
+          ]}
+          empty={tr('Nothing matches these choices')}
+          onOpen={props.onOpen}
+        />
+      </If>
+      <If when={way() === 'cinema'}>
+        <DayPicks
+          kinds={[
+            {
+              kind: 'cinema',
+              label: tr('This week’s film'),
+              icon: 'filmSlate',
+            },
+          ]}
+          empty={tr(
+            'No film this week: the cinema collection is empty or turned off.',
+          )}
+          onOpen={props.onOpen}
+        />
+      </If>
+      <If when={showsFilters()}>{encounter()}</If>
+    </View>
+  );
+
   const wanderPage = () => (
     <Scroll
       style={{flex: 1}}
       contentStyle={{paddingHorizontal: space.xl, paddingBottom: space.xxl}}
     >
       {props.header}
-      <View
-        style={{flexDirection: 'row', gap: space.xxl, alignItems: 'flex-start'}}
-      >
-        <View
-          role="tablist"
-          accessibilityLabel={tr('Ways to wander')}
-          style={{width: 220, gap: space.xs}}
-        >
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, paddingBottom: space.xs}}
-          >
-            {tr('Find good things you would never have searched for.')}
-          </Text>
-          <Each of={WAYS}>
-            {item => {
-              const selected = () => way() === item().way;
-              return (
-                <Pressable
-                  look="row"
-                  role="tab"
-                  selected={selected()}
-                  accessibilityLabel={tr(item().label)}
-                  onPress={() => pickWay(item().way)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.sm,
-                    paddingHorizontal: space.md,
-                    height: 36,
-                  }}
-                >
-                  <Icon
-                    name={item().icon}
-                    size={18}
-                    fill={selected()}
-                    tone={selected() ? 'primary' : 'muted-foreground'}
-                  />
-                  <Text
-                    class={
-                      selected() ? 'text-foreground' : 'text-muted-foreground'
-                    }
-                    style={{
-                      fontSize: type.body,
-                      fontWeight: selected() ? '600' : '400',
-                    }}
-                  >
-                    {tr(item().label)}
-                  </Text>
-                </Pressable>
-              );
-            }}
-          </Each>
-          <View
-            class="border-t border-border"
-            style={{
-              paddingTop: space.md,
-              gap: space.xs,
-              alignItems: 'flex-start',
-            }}
-          >
-            <Button
-              label={tr('Manage my collections')}
-              icon="stack"
-              variant="ghost"
-              onPress={() => inner.set('collections')}
-            />
-            <Button
-              label={tr('Pool and rules')}
-              icon="chartBar"
-              variant="ghost"
-              onPress={() => inner.set('pool')}
-            />
-            <Button
-              label={tr('Open a postcard')}
-              icon="paperPlaneRight"
-              variant="ghost"
-              onPress={() => asking.set('postcard')}
-            />
-          </View>
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, paddingTop: space.md}}
-          >
-            {tr('No trending · No rankings · No endless scrolling')}
-          </Text>
-        </View>
-        <View style={{flex: 1, gap: space.lg}}>
-          <View style={{gap: space.xs}}>
+      <If
+        when={windowSize().width >= SIDE_RAIL_FROM}
+        else={
+          <View style={{gap: space.md}}>
+            <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+              {tr('Find good things you would never have searched for.')}
+            </Text>
+            <Scroll horizontal accessibilityLabel={tr('Ways to wander')}>
+              <View style={{flexDirection: 'row', gap: space.sm}}>
+                <Each of={WAYS}>
+                  {item => (
+                    <Button
+                      label={tr(item().label)}
+                      icon={item().icon}
+                      variant={way() === item().way ? 'primary' : 'secondary'}
+                      active={way() === item().way}
+                      onPress={() => pickWay(item().way)}
+                    />
+                  )}
+                </Each>
+              </View>
+            </Scroll>
+            {stage(false)}
             <View
+              class="border-t border-border"
               style={{
+                paddingTop: space.md,
                 flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
+                flexWrap: 'wrap',
+                gap: space.xs,
               }}
             >
-              <Icon name={current().icon} size={22} tone="primary" />
-              <Text
-                role="header"
-                class="text-foreground font-display"
-                style={{fontSize: type.heading, fontWeight: '700'}}
-              >
-                {tr(current().label)}
-              </Text>
+              {links()}
             </View>
-            <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-              {tr(current().description)}
-            </Text>
+            {footer()}
           </View>
-          <If when={showsFilters()}>
-            <View
-              style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}
+        }
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: space.xxl,
+            alignItems: 'flex-start',
+          }}
+        >
+          <View
+            role="tablist"
+            accessibilityLabel={tr('Ways to wander')}
+            style={{width: 220, gap: space.xs}}
+          >
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption, paddingBottom: space.xs}}
             >
-              <Picker
-                label={tr('Topic')}
-                searchLabel={tr('Topic')}
-                icon="bookmarkSimple"
-                items={[
-                  {value: '*', title: tr('All topics')},
-                  ...(collections()?.topics ?? []).map(t => ({
-                    value: t,
-                    title: topicLabel(t),
-                  })),
-                ]}
-                value={topic() || '*'}
-                onChange={narrow(v => topic.set(v))}
-              />
-              <Picker
-                label={tr('Language')}
-                searchLabel={tr('Language')}
-                icon="translate"
-                items={languageItems()}
-                value={lang() || '*'}
-                onChange={narrow(v => lang.set(v))}
-              />
-              <If when={!fixedSource()}>
-                <Picker
-                  label={tr('Collection')}
-                  searchLabel={tr('Collection')}
-                  icon="stack"
-                  items={[
-                    {value: '*', title: tr('All collections')},
-                    ...(collections()?.sources ?? []).map(s => ({
-                      value: s.id,
-                      title: s.title,
-                    })),
-                  ]}
-                  value={source() || '*'}
-                  onChange={narrow(v => source.set(v))}
-                />
-              </If>
-              <Button
-                label={modeLabel(mode())}
-                icon="shuffle"
-                size="sm"
-                variant="secondary"
-                onPress={() => asking.set('rule')}
-              />
+              {tr('Find good things you would never have searched for.')}
+            </Text>
+            <Each of={WAYS}>
+              {item => {
+                const selected = () => way() === item().way;
+                return (
+                  <Pressable
+                    look="row"
+                    role="tab"
+                    selected={selected()}
+                    accessibilityLabel={tr(item().label)}
+                    onPress={() => pickWay(item().way)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: space.sm,
+                      paddingHorizontal: space.md,
+                      height: 36,
+                    }}
+                  >
+                    <Icon
+                      name={item().icon}
+                      size={18}
+                      fill={selected()}
+                      tone={selected() ? 'primary' : 'muted-foreground'}
+                    />
+                    <Text
+                      class={
+                        selected() ? 'text-foreground' : 'text-muted-foreground'
+                      }
+                      style={{
+                        fontSize: type.body,
+                        fontWeight: selected() ? '600' : '400',
+                      }}
+                    >
+                      {tr(item().label)}
+                    </Text>
+                  </Pressable>
+                );
+              }}
+            </Each>
+            <View
+              class="border-t border-border"
+              style={{
+                paddingTop: space.md,
+                gap: space.xs,
+                alignItems: 'flex-start',
+              }}
+            >
+              {links()}
             </View>
-          </If>
-          <If when={way() === 'daily'}>
-            <DayPicks
-              kinds={[
-                {kind: 'poem', label: tr('A poem'), icon: 'bookOpen'},
-                {kind: 'music', label: tr('Some music'), icon: 'musicNote'},
-                {
-                  kind: 'curiosity',
-                  label: tr('Something worth knowing'),
-                  icon: 'lightbulb',
-                },
-              ]}
-              empty={tr('Nothing matches these choices')}
-              onOpen={props.onOpen}
-            />
-          </If>
-          <If when={way() === 'cinema'}>
-            <DayPicks
-              kinds={[
-                {
-                  kind: 'cinema',
-                  label: tr('This week’s film'),
-                  icon: 'filmSlate',
-                },
-              ]}
-              empty={tr(
-                'No film this week: the cinema collection is empty or turned off.',
-              )}
-              onOpen={props.onOpen}
-            />
-          </If>
-          <If when={showsFilters()}>{encounter()}</If>
+            {footer()}
+          </View>
+          {stage(true)}
         </View>
-      </View>
+      </If>
     </Scroll>
   );
 

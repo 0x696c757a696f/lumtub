@@ -1,11 +1,11 @@
-import {type JSX, Text, View} from 'nsh';
+import {type JSX, Scroll, Text, View} from 'nsh';
 import {Dialog} from 'nsh/base';
-import {space, type} from './tokens';
+import {display, space} from './tokens';
 import {TvLayer} from '../app/tv';
 
-/** A dialog over the page (`showAppDialog`'s AlertDialog): a title, the
- * content and the actions at its end. Escape and a press beside it close
- * it through [onClose]. */
+/** A dialog over the page (`showAppDialog`'s AlertDialog): a title in
+ * Material's 24-point headline, the content and the actions at its end.
+ * Escape and a press beside it close it through [onClose]. */
 export function Modal(props: {
   open: boolean;
   title: string;
@@ -37,12 +37,12 @@ export function Modal(props: {
       <Text
         role="header"
         class="text-popover-foreground"
-        style={{fontSize: type.title, fontWeight: '600'}}
+        style={{fontSize: display.sm}}
       >
         {props.title}
       </Text>
       <TvLayer.Provider value="none">
-        {props.children}
+        <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
         <View
           style={{
             flexDirection: 'row',

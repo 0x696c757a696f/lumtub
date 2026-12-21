@@ -1,0 +1,62 @@
+# Flatpak of the NSH Linux package, as packaging/flatpak/ does for the
+# Flutter app: the AppImage's files under /app/lumtub, started through its
+# AppRun. The runtime is GNOME's, for the GTK 4 NSH draws with. Lumtub's own
+# updater stays off here (it only replaces an AppImage).
+# ci/linux-flatpak.sh puts lumtub.AppImage and libmpv/ beside this file.
+app-id: io.github.lumtub.nsh
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: Lumtub
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Downloads, and screenshots of the video
+  - --filesystem=xdg-download
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-pictures
+  # Media keys and the desktop's media controls (MPRIS)
+  - --own-name=org.mpris.MediaPlayer2.lumtub.*
+  # Keeping the window on top on KDE Plasma
+  - --talk-name=org.kde.KWin
+  # The sign-in is kept in the desktop's keyring
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: lumtub
+    buildsystem: simple
+    # Prebuilt and already stripped: left as the AppImage has them.
+    build-options:
+      no-debuginfo: true
+      strip: false
+    build-commands:
+      - chmod +x lumtub.AppImage
+      - ./lumtub.AppImage --appimage-extract > /dev/null
+      - mkdir -p /app/lumtub /app/share
+      - cp -a squashfs-root/usr squashfs-root/AppRun /app/lumtub/
+      # The AppImage leaves out the libraries its build machine had; those
+      # of libmpv's that the runtime lacks are added here.
+      - |
+        for file in libmpv-libs/*.so*; do
+          base=$(basename "$file")
+          [ -e "/app/lumtub/usr/lib/libmpv/$base" ] || [ -e "/usr/lib/$(uname -m)-linux-gnu/$base" ] ||
+            cp -a "$file" /app/lumtub/usr/lib/libmpv/
+        done
+      - chmod -R u=rwX,go=rX /app/lumtub
+      - install -Dm755 lumtub.sh /app/bin/Lumtub
+      - cp -a squashfs-root/usr/share/applications squashfs-root/usr/share/icons squashfs-root/usr/share/metainfo /app/share/
+    sources:
+      - type: file
+        path: lumtub.AppImage
+      - type: dir
+        path: libmpv
+        dest: libmpv-libs
+      - type: script
+        dest-filename: lumtub.sh
+        commands:
+          # An APPIMAGE left over from the desktop must not turn the updater on.
+          - unset APPIMAGE
+          - exec /app/lumtub/AppRun "$@"

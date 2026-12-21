@@ -5,17 +5,29 @@
 # has too old (Wayland's client). The system keeps its own GTK stack: the
 # copies of GLib, HarfBuzz and the like built for Ubuntu 22.04 would break
 # NSH's GTK 4 if they were found first.
+#
+#   linux-libmpv.sh <folder> [x86_64|x86_64-v3|aarch64]
+# The second argument is the libmpv build, this machine's baseline one by
+# default. With LUMTUB_LIBMPV_ALL set to a folder, every library of the
+# download is also put there, for the Flatpak (ci/linux-flatpak.sh).
 set -euo pipefail
 out=$1
+flavor=${2:-$(uname -m)}
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=/dev/null
 . "$here/../../.github/pins.env"
-name="libmpv-linux-x86_64-$MPV_RELEASE"
+case $flavor in
+  x86_64) sum=$MPV_SHA256_X86_64 ;;
+  x86_64-v3) sum=$MPV_SHA256_X86_64_V3 ;;
+  aarch64) sum=$MPV_SHA256_AARCH64 ;;
+  *) echo "No libmpv pinned for $flavor" >&2; exit 1 ;;
+esac
+name="libmpv-linux-$flavor-$MPV_RELEASE"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$work/mpv.tar.gz" \
   "https://github.com/0x696c757a696f/lumtub-media-builds/releases/download/$MPV_RELEASE/$name.tar.gz"
-echo "$MPV_SHA256_X86_64  $work/mpv.tar.gz" | sha256sum -c -
+echo "$sum  $work/mpv.tar.gz" | sha256sum -c -
 tar -xzf "$work/mpv.tar.gz" -C "$work"
 mkdir -p "$out"
 for file in "$work/$name"/lib/*.so*; do
@@ -25,4 +37,8 @@ for file in "$work/$name"/lib/*.so*; do
     *) [ -e "/usr/lib/$(uname -m)-linux-gnu/$base" ] || cp -a "$file" "$out/" ;;
   esac
 done
+if [ -n "${LUMTUB_LIBMPV_ALL:-}" ]; then
+  mkdir -p "$LUMTUB_LIBMPV_ALL"
+  cp -a "$work/$name"/lib/*.so* "$LUMTUB_LIBMPV_ALL/"
+fi
 ls "$out"

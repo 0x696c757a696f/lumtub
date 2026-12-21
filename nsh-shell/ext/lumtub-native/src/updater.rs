@@ -2,18 +2,22 @@
 //! the package for this build, its download and the three signatures the
 //! core checks, then the install once Lumtub has closed.
 //!
-//! The NSH build ships on Windows as a zip of its package folder,
-//! `Lumtub_<version>_nsh-windows-x64.zip`, on the Mac as a disk image
+//! The NSH build ships on Windows as a zip of its package folder and an
+//! installer of it for each of x64, x64-v3 and Arm,
+//! `Lumtub_<version>_nsh-windows-x64.zip` and `-setup.exe` (`-x64-v3`,
+//! `-arm64`), on the Mac as a disk image
 //! for each processor, `Lumtub_<version>_nsh-macos-arm64.dmg` and
 //! `-x64.dmg`, on Linux as an AppImage, `Lumtub_<version>_nsh-linux-x64.AppImage`,
 //! and on Android as an APK for each processor, `Lumtub_<version>_nsh-android.apk`
 //! (arm64-v8a), `-armeabi-v7a.apk` and `-x86_64.apk`, each with its `.sig` beside it, built with
-//! `LUMTUB_PACKAGE` (`nsh-windows-x64`, `nsh-macos` for both Mac packages,
+//! `LUMTUB_PACKAGE` (`nsh-windows-x64` and so on, `nsh-macos` for both Mac packages,
 //! `nsh-linux-x64`, `nsh-android` or `nsh-android-<abi>`),
 //! `LUMTUB_VERSION` and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A
 //! build made without them is never offered an update it could install. The
 //! zip is unpacked over the folder by a script that waits for Lumtub to end,
-//! as the Flutter app's portable package is; the disk image's app takes the
+//! as the Flutter app's portable package is; a copy the installer put there
+//! downloads the newer installer and runs it, as the Flutter app's does; the
+//! disk image's app takes the
 //! place of the running one's bundle, as the Flutter app's Mac build does
 //! (`replaceMacApp`), and Lumtub opens again once this one has ended; the
 //! AppImage takes the place of the running one's file by a rename
@@ -21,10 +25,16 @@
 //! goes to Android's installer, which asks the user, and stays ready until
 //! it is installed, across launches.
 
+#[cfg(any(windows, test))]
+use std::ffi::CStr;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+#[cfg(any(windows, test))]
+use lumtub_core::taste::lumtub_string_free;
+#[cfg(any(windows, test))]
+use lumtub_core::update::lumtub_update_launch;
 use lumtub_core::{feed, http, signing, update};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
@@ -60,6 +70,28 @@ pub(crate) const PACKAGE: &str = if same(BUILT_PACKAGE, "nsh-macos") {
 } else {
     BUILT_PACKAGE
 };
+
+/// The package whose file updates this copy: [PACKAGE], or for a Windows
+/// copy the installer put in [folder] (its uninstaller is there) the
+/// installer, `<package>-setup`. The installer and the zip hold one build.
+fn package_in(package: &str, folder: Option<&Path>) -> String {
+    let installed = package.starts_with("nsh-windows-")
+        && folder.is_some_and(|f| f.join("unins000.exe").is_file());
+    if installed {
+        format!("{package}-setup")
+    } else {
+        package.to_owned()
+    }
+}
+
+/// [package_in] for the running program, found once.
+fn update_package() -> &'static str {
+    static FOUND: LazyLock<String> = LazyLock::new(|| {
+        let exe = std::env::current_exe().ok();
+        package_in(PACKAGE, exe.as_deref().and_then(Path::parent))
+    });
+    &FOUND
+}
 
 /// Whether [a] and [b] are the same text, in a constant.
 const fn same(a: &str, b: &str) -> bool {
@@ -134,9 +166,11 @@ fn writable(folder: &Path) -> bool {
 }
 
 /// The file name ending of [package]'s update: the Mac's disk image, the
-/// Linux AppImage, the Android APK, else the zip.
+/// Linux AppImage, the Android APK, the Windows installer, else the zip.
 fn package_ending(package: &str) -> &'static str {
-    if package.starts_with("nsh-macos-") {
+    if package.ends_with("-setup") {
+        ".exe"
+    } else if package.starts_with("nsh-macos-") {
         ".dmg"
     } else if package.starts_with("nsh-linux-") {
         ".AppImage"
@@ -313,8 +347,8 @@ fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
 
 /// The update [release] (GitHub's JSON) offers a build of [current] made
 /// at [built]: newer, with the zip or the disk image for [package]. The
-/// core decides, and finds the zip; the disk image of the release's version
-/// is found here.
+/// core decides, and finds the zip; the other files of the release's version
+/// are found here.
 fn offer_of(release: &Value, current: &str, built: Option<i64>, package: &str) -> Option<Release> {
     let offer = update::offer(release, current, built, package, true)?;
     let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
@@ -426,7 +460,7 @@ async fn release_from_pages() -> Result<Value, String> {
         return Ok(json!({}));
     };
     let published = feed::release_updated(&atom, tag);
-    Ok(release_of_tag(tag, PACKAGE, published.as_deref()))
+    Ok(release_of_tag(tag, update_package(), published.as_deref()))
 }
 
 /// The newest NSH tag a github.com releases feed links to.
@@ -645,7 +679,7 @@ async fn check_now(download: bool, automatic: bool) {
     let result = async {
         let release = latest_release().await?;
         let built = BUILT.and_then(update::unix_seconds);
-        let offer = offer_of(&release, VERSION, built, PACKAGE);
+        let offer = offer_of(&release, VERSION, built, update_package());
         let stale = {
             let mut s = state();
             s.available = offer.clone();
@@ -843,14 +877,51 @@ async fn download_now() {
     }
 }
 
-/// Starts the script that unpacks the ready package over Lumtub's folder
-/// once this process has ended, and starts Lumtub again when [relaunch].
+/// Has the core start the installer [package] into [folder]: it checks the
+/// signatures again through a handle it holds, asks for administrator rights
+/// when the folder needs them, and the installer waits for this process to
+/// end (`lumtub_update_launch`).
+#[cfg(any(windows, test))]
+fn launch_setup(package: &Path, folder: &Path, relaunch: bool) -> Result<(), String> {
+    let ask = json!({
+        "package": package.to_string_lossy(),
+        "folder": folder.to_string_lossy(),
+        "processId": std::process::id(),
+        "relaunch": relaunch,
+        "name": name_of(package),
+        "signature": beside(package, ".sig").to_string_lossy(),
+    })
+    .to_string();
+    // SAFETY: `ask` is that many readable bytes of UTF-8 for the call.
+    let answer = unsafe { lumtub_update_launch(ask.as_ptr(), ask.len()) };
+    if answer.is_null() {
+        return Err("The installer was not started".to_owned());
+    }
+    // SAFETY: a non-null answer is a NUL-terminated string the core made
+    // with `CString::into_raw`; it stays valid until freed below.
+    let read = serde_json::from_slice::<Value>(unsafe { CStr::from_ptr(answer) }.to_bytes());
+    // SAFETY: `answer` came from the core and is freed once, here.
+    unsafe { lumtub_string_free(answer) };
+    let read = read.map_err(|e| e.to_string())?;
+    match read.get("error").and_then(Value::as_str) {
+        Some(error) => Err(error.to_owned()),
+        None => Ok(()),
+    }
+}
+
+/// Runs the ready installer, or starts the script that unpacks the ready zip
+/// over Lumtub's folder once this process has ended, and starts Lumtub again
+/// when [relaunch].
 #[cfg(windows)]
 fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     /// DETACHED_PROCESS | CREATE_NO_WINDOW.
     const DETACHED: u32 = 0x0000_0008 | 0x0800_0000;
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    if name_of(package).ends_with("-setup.exe") {
+        let folder = executable.parent().ok_or("Lumtub has no folder")?;
+        return launch_setup(package, folder, relaunch);
+    }
     let script = update::script(&update::Install {
         package: package.to_string_lossy().into_owned(),
         process_id: std::process::id(),
@@ -1368,6 +1439,52 @@ mod tests {
             None
         );
         assert_eq!(offer_of(&release, "dev", None, "nsh-windows-x64"), None);
+    }
+
+    #[test]
+    fn an_installed_windows_copy_is_offered_the_installer() {
+        let folder = std::env::temp_dir().join(format!("lumtub-setup-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let asked = |package| package_in(package, Some(&folder));
+        assert_eq!(asked("nsh-windows-x64"), "nsh-windows-x64");
+        std::fs::write(folder.join("unins000.exe"), b"").unwrap();
+        assert_eq!(asked("nsh-windows-x64-v3"), "nsh-windows-x64-v3-setup");
+        assert_eq!(asked("nsh-linux-x64"), "nsh-linux-x64");
+        let _ = std::fs::remove_dir_all(&folder);
+
+        let release = json!({
+            "tag_name": "v0.2.93-abc1234",
+            "assets": [
+                {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64.zip", "browser_download_url": "https://github.com/z"},
+                {"name": "Lumtub_0.2.93-abc1234_windows-x64-setup.exe", "browser_download_url": "https://github.com/f"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64-v3-setup.exe", "browser_download_url": "https://github.com/v"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64-setup.exe", "browser_download_url": "https://github.com/s"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64-setup.exe.sig", "browser_download_url": "https://github.com/s.sig"},
+            ],
+        });
+        let offer = offer_of(&release, "0.2.92-c57bce2", None, "nsh-windows-x64-setup").unwrap();
+        assert_eq!(
+            offer.asset.map(|a| a.name).as_deref(),
+            Some("Lumtub_0.2.93-abc1234_nsh-windows-x64-setup.exe")
+        );
+        assert_eq!(offer.signature.as_deref(), Some("https://github.com/s.sig"));
+        let pages = release_of_tag("v0.2.93-abc1234", "nsh-windows-arm64-setup", None);
+        assert_eq!(
+            pages["assets"][0]["name"],
+            "Lumtub_0.2.93-abc1234_nsh-windows-arm64-setup.exe"
+        );
+    }
+
+    #[test]
+    fn an_installer_without_a_good_signature_is_not_started() {
+        let folder =
+            std::env::temp_dir().join(format!("lumtub-setup-launch-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("Lumtub_9.9.9_nsh-windows-x64-setup.exe");
+        std::fs::write(&file, b"not a program").unwrap();
+        std::fs::write(beside(&file, ".sig"), vec![0u8; 100]).unwrap();
+        assert!(launch_setup(&file, &folder, false).is_err());
+        let _ = std::fs::remove_dir_all(folder);
     }
 
     #[test]

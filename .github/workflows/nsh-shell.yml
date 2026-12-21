@@ -99,10 +99,26 @@ jobs:
           retention-days: 3
 
   linux:
-    name: Linux playback with gpu-next
+    name: Linux ${{ matrix.package_arch }}
     needs: rust
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # The Linux packages the Flutter app ships (build.yml): an AppImage with
+    # its .zsync for x64, x64-v3 (the Rust and libmpv built for AVX2) and
+    # arm64, and a Flatpak for x64 and arm64.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package_arch: x64
+            runner: ubuntu-24.04
+            mpv_arch: x86_64
+          - package_arch: x64-v3
+            runner: ubuntu-24.04
+            mpv_arch: x86_64-v3
+          - package_arch: arm64
+            runner: ubuntu-24.04-arm
+            mpv_arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -123,7 +139,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+          key: nsh-cli-target-linux-${{ runner.arch == 'ARM64' && 'arm64-' || '' }}${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: GTK 4 and a virtual screen
         run: |
@@ -141,9 +157,10 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+          key: nsh-cli-target-linux-${{ runner.arch == 'ARM64' && 'arm64-' || '' }}${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: matrix.package_arch == 'x64'
         with:
           name: nsh-test-video
           path: ${{ runner.temp }}
@@ -152,9 +169,12 @@ jobs:
       # libplacebo (gpu-next); the system's libmpv draws with the old gpu
       # renderer.
       - name: libmpv
-        run: nsh-shell/ci/linux-libmpv.sh "$RUNNER_TEMP/libmpv"
+        env:
+          LUMTUB_LIBMPV_ALL: ${{ runner.temp }}/libmpv-all
+        run: nsh-shell/ci/linux-libmpv.sh "$RUNNER_TEMP/libmpv" "${{ matrix.mpv_arch }}"
 
       - name: Play with gpu-next
+        if: matrix.package_arch == 'x64'
         working-directory: nsh-shell
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
@@ -170,7 +190,7 @@ jobs:
           echo "Drawn with gpu-next (libplacebo through the render API)"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.package_arch == 'x64' }}
         with:
           name: nsh-shell-linux-playing
           path: |
@@ -188,28 +208,221 @@ jobs:
           echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
 
       # The AppImage the self-updater (updater.rs) replaces itself with:
-      # Lumtub_<version>_nsh-linux-x64.AppImage, with the Flutter app's
-      # libmpv inside (nsh-shell/ci/linux-appimage.sh).
+      # Lumtub_<version>_nsh-linux-<arch>.AppImage, with the Flutter app's
+      # libmpv inside (nsh-shell/ci/linux-appimage.sh); the package name
+      # compiled in makes each build look for its own.
       - name: AppImage
         working-directory: nsh-shell
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
-          LUMTUB_PACKAGE: nsh-linux-x64
+          LUMTUB_PACKAGE: nsh-linux-${{ matrix.package_arch }}
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
+          # As build.yml: the x64-v3 package's Rust is built for AVX2 CPUs.
+          if [ "$LUMTUB_PACKAGE" = nsh-linux-x64-v3 ]; then export RUSTFLAGS='-C target-cpu=x86-64-v3'; fi
           ci/linux-appimage.sh "$RUNNER_TEMP/libmpv" "$RUNNER_TEMP/appimage" "$LUMTUB_VERSION"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Lumtub-nsh-linux-appimage
-          path: ${{ runner.temp }}/appimage/Lumtub_*_nsh-linux-x64.AppImage
+          name: Lumtub-nsh-linux-${{ matrix.package_arch }}-appimage
+          path: |
+            ${{ runner.temp }}/appimage/Lumtub_*.AppImage
+            ${{ runner.temp }}/appimage/Lumtub_*.AppImage.zsync
           if-no-files-found: error
           retention-days: 14
 
+      # On the runner itself, as packages.yml builds the Flutter app's.
+      - name: Flatpak tools
+        if: matrix.package_arch != 'x64-v3'
+        run: |
+          # bubblewrap needs user namespaces, which Ubuntu's AppArmor restricts.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - name: Flatpak
+        if: matrix.package_arch != 'x64-v3'
+        run: |
+          nsh-shell/ci/linux-flatpak.sh "$RUNNER_TEMP"/appimage/Lumtub_*.AppImage "$RUNNER_TEMP/libmpv-all" \
+            "$RUNNER_TEMP/Lumtub_${LUMTUB_VERSION}_nsh-linux-${{ matrix.package_arch }}.flatpak"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.package_arch != 'x64-v3'
+        with:
+          name: Lumtub-nsh-linux-${{ matrix.package_arch }}-flatpak
+          path: ${{ runner.temp }}/Lumtub_*.flatpak
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  # The Windows packages of the other processors the Flutter app ships for,
+  # x64-v3 and Arm: packaged only, the x64 job below runs the tests. Arm is
+  # built on an Arm runner, as build.yml builds the Flutter app's.
+  windows-packages:
+    name: Windows ${{ matrix.package_arch }} packages
+    needs: rust
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package_arch: x64-v3
+            runner: windows-2025
+            cli_cache: ''
+          - package_arch: arm64
+            runner: windows-11-arm
+            cli_cache: -arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    env:
+      PACKAGE_ARCH: ${{ matrix.package_arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Read the pinned downloads
+        shell: bash
+        run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
+
+      # The Cargo fork, newest release, as ~/.cargo/bin/cargo (nsh-shell/DESIGN.md
+      # "Cargo"). It has no Windows on Arm release: that build uses rustup's
+      # own cargo.
+      - name: Cargo fork
+        if: matrix.package_arch != 'arm64'
+        shell: bash
+        run: nsh-shell/ci/cargo-fork.sh
+
+      - name: Rust toolchain (Arm)
+        if: matrix.package_arch == 'arm64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
+            $init = Join-Path $env:RUNNER_TEMP 'rustup-init.exe'
+            Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri "https://static.rust-lang.org/rustup/archive/$env:RUSTUP_VERSION/aarch64-pc-windows-msvc/rustup-init.exe" -OutFile $init
+            $sum = (Get-FileHash -LiteralPath $init -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sum -ne $env:RUSTUP_SHA256_AARCH64_WINDOWS) { throw "rustup-init has SHA-256 $sum; pins.env has $env:RUSTUP_SHA256_AARCH64_WINDOWS." }
+            & $init -y --profile minimal --no-modify-path
+            if ($LASTEXITCODE -ne 0) { throw 'rustup-init failed.' }
+            $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+            $env:PATH = "$cargoBin;$env:PATH"
+            $cargoBin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          }
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+
+      # ring and aws-lc are built with clang on Windows on Arm.
+      - name: Find clang (Arm)
+        if: matrix.package_arch == 'arm64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command clang -ErrorAction SilentlyContinue)) {
+            $llvm = 'C:\Program Files\LLVM\bin'
+            if (-not (Test-Path (Join-Path $llvm 'clang.exe'))) {
+              choco install llvm -y --no-progress
+              if ($LASTEXITCODE -ne 0) { throw 'Installing LLVM failed.' }
+            }
+            $env:PATH = "$llvm;$env:PATH"
+            $llvm | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          }
+          clang --version
+
+      - name: NSH source
+        shell: bash
+        run: nsh-shell/fetch-nsh.sh
+
+      # The CLI as the x64 job keeps it (x64-v3 shares that one).
+      - name: Restore the nsh CLI
+        id: cli
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh.exe
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-windows${{ matrix.cli_cache }}-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        shell: bash
+        run: nsh-shell/fetch-nsh.sh --cli
+
+      - name: Save the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh.exe
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-windows${{ matrix.cli_cache }}-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+
+      - name: Put the CLI on the path
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\nsh-shell\.nsh-src\target\release"
+
+      # The fork builds in ~/.cargo/targets, rustup's cargo in the app's target.
+      - name: Cache the Windows build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/targets
+            nsh-shell/target
+          key: nsh-windows-${{ matrix.package_arch }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
+          restore-keys: |
+            nsh-windows-${{ matrix.package_arch }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
+
+      - name: Package version
+        shell: bash
+        run: |
+          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
+          [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
+          echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
+          echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
+
+      # As the x64 job's package; x64-v3 is compiled for that CPU level, as
+      # its libmpv is.
+      - name: Package
+        working-directory: nsh-shell
+        shell: pwsh
+        env:
+          LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
+          LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_PACKAGE: nsh-windows-${{ matrix.package_arch }}
+        run: |
+          if ($env:PACKAGE_ARCH -eq 'x64-v3') { $env:RUSTFLAGS = '-C target-cpu=x86-64-v3' }
+          nsh package --target windows --out dist
+          if ($LASTEXITCODE -ne 0) {
+            Remove-Item -Recurse -Force "$HOME\.cargo\targets" -ErrorAction SilentlyContinue
+            nsh package --target windows --out dist
+            if ($LASTEXITCODE -ne 0) { throw 'nsh package failed.' }
+          }
+
+      - name: Zip and installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem -LiteralPath 'nsh-shell/dist' -Recurse -File -Filter 'Lumtub.exe' |
+            Where-Object { Test-Path (Join-Path $_.DirectoryName 'nsh') } | Select-Object -First 1
+          if (-not $exe) { throw 'The package has no Lumtub.exe beside an nsh folder.' }
+          ./nsh-shell/ci/windows-package.ps1 -Package "nsh-windows-$env:PACKAGE_ARCH" -Folder $exe.DirectoryName `
+            -Out (Join-Path $env:RUNNER_TEMP 'release')
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Lumtub-nsh-windows-${{ matrix.package_arch }}-release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 14
+
+  # Waits for the other processors' packages, so the tag job, which waits
+  # for this one, publishes them all; their failing does not stop the tests.
   windows:
     name: Windows package and measurement
     needs: rust
+    if: ${{ !cancelled() && needs.rust.result == 'success' }}
     runs-on: windows-2025
     timeout-minutes: 150
     steps:
@@ -428,16 +641,14 @@ jobs:
           $env:LUMTUB_NSH_BENCH_VIDEO = Join-Path $env:RUNNER_TEMP 'video/test.mp4'
           nsh test review/watch.test.tsx
 
-      # The zip the self-updater unpacks over the install folder: the
-      # package folder's files at its top, signed and published with a
-      # release like the Flutter app's packages.
-      - name: Update package
+      # The zip the self-updater unpacks over the install folder (the package
+      # folder's files at its top) and the installer, signed and published
+      # with a release like the Flutter app's packages.
+      - name: Zip and installer
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $zip = Join-Path $env:RUNNER_TEMP "Lumtub_$($env:LUMTUB_VERSION)_nsh-windows-x64.zip"
-          Compress-Archive -Path (Join-Path $env:LUMTUB_NSH_PACKAGE '*') -DestinationPath $zip
-          "LUMTUB_NSH_ZIP=$zip" | Add-Content -LiteralPath $env:GITHUB_ENV
+          ./nsh-shell/ci/windows-package.ps1 -Package nsh-windows-x64 -Folder $env:LUMTUB_NSH_PACKAGE `
+            -Out (Join-Path $env:RUNNER_TEMP 'release') -Libmpv (Join-Path $env:RUNNER_TEMP 'libmpv')
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -447,8 +658,9 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Lumtub-nsh-update-zip
-          path: ${{ env.LUMTUB_NSH_ZIP }}
+          name: Lumtub-nsh-windows-x64-release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
           retention-days: 14
 
   # The APK for phones (arm64-v8a) and x86-64 emulators, with the Flutter
@@ -929,8 +1141,8 @@ jobs:
   # job signs (as build.yml's Release does) and publishes.
   tag:
     name: Tag the prerelease
-    needs: [windows, linux, macos, ios, android]
-    if: ${{ !cancelled() && needs.windows.result == 'success' && github.event_name == 'push' }}
+    needs: [windows, windows-packages, linux, macos, ios, android]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.windows-packages.result == 'success' && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -972,7 +1184,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
-          pattern: Lumtub-nsh-{update-zip,linux-appimage,macos-*-dmg,ios,android}
+          pattern: Lumtub-nsh-{windows-*-release,linux-*,macos-*-dmg,ios,android}
           merge-multiple: true
           run-id: ${{ inputs.packages_run }}
           github-token: ${{ github.token }}
@@ -983,7 +1195,11 @@ jobs:
         run: |
           version="${TAG#v}"
           version="${version%-nsh}"
-          [[ -f "dist/Lumtub_${version}_nsh-windows-x64.zip" ]] || { echo "::error::No Windows package for $version"; exit 1; }
+          for package in nsh-windows-x64 nsh-windows-x64-v3 nsh-windows-arm64; do
+            for file in "dist/Lumtub_${version}_$package.zip" "dist/Lumtub_${version}_$package-setup.exe"; do
+              [[ -f "$file" ]] || { echo "::error::No Windows package $(basename "$file")"; exit 1; }
+            done
+          done
           [[ -f "dist/Lumtub_${version}_nsh-linux-x64.AppImage" ]] || echo "::warning::No Linux AppImage for $version"
           # The APKs carry the version in their names too.
           for apk in dist/Lumtub-nsh-android*.apk; do

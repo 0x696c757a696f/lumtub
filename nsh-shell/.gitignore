@@ -5,6 +5,7 @@
 /ext/*/target/
 /dist/
 /shots/
+/review/shots/
 /fonts/
 /l10n/
 /.android/

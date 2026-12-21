@@ -16,6 +16,7 @@ import {
   type WanderPick,
 } from 'lumtub-native';
 import {language, tr} from '../app/l10n';
+import {contains, FAVORITES, toggle} from '../app/playlists';
 import {CollectionsPage, PoolPage} from './wander-collections';
 import {PostcardOpener, PostcardWriter} from './wander-postcard';
 import {modeLabel, modeText, RulePanel} from './wander-rule';
@@ -255,28 +256,47 @@ function Postcard(props: {
           </Text>
         </View>
       </If>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <Icon
-          name={props.pick.official ? 'sealCheck' : 'link'}
-          size={15}
-          tone="muted-foreground"
-        />
-        <Text
-          class="text-muted-foreground"
-          style={{flex: 1, fontSize: type.caption}}
-        >
-          {props.pick.official
-            ? tr(
-                'From the collection “{0}” · reviewed in Lumtub’s repository',
-                props.pick.sourceTitle,
-              )
-            : tr(
-                'From “{0}” by {1} · added by you, not reviewed by Lumtub',
-                props.pick.sourceTitle,
-                props.pick.author,
-              )}
+      <Each of={props.pick.references}>
+        {reference => (
+          <View
+            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+          >
+            <Icon
+              name={
+                reference().official
+                  ? 'sealCheck'
+                  : reference().found
+                    ? 'compass'
+                    : 'link'
+              }
+              size={15}
+              tone="muted-foreground"
+            />
+            <Text
+              class="text-muted-foreground"
+              style={{flex: 1, fontSize: type.caption}}
+            >
+              {reference().official
+                ? tr(
+                    'From the collection “{0}” · reviewed in Lumtub’s repository',
+                    reference().sourceTitle,
+                  )
+                : reference().found
+                  ? tr('Found by Lumtub’s own search, not chosen by a person')
+                  : tr(
+                      'From “{0}” by {1} · added by you, not reviewed by Lumtub',
+                      reference().sourceTitle,
+                      reference().author,
+                    )}
+            </Text>
+          </View>
+        )}
+      </Each>
+      <If when={props.pick.more > 0}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {tr('{0} more collections chose it too', props.pick.more)}
         </Text>
-      </View>
+      </If>
       <View style={{flexDirection: 'row', gap: space.sm, paddingTop: space.sm}}>
         <Button
           label={tr('Play')}
@@ -291,6 +311,15 @@ function Postcard(props: {
             onPress={() => props.onAnother?.()}
           />
         </If>
+        <Button
+          label={
+            contains(FAVORITES, props.pick.id)
+              ? tr('In favorites')
+              : tr('Add to favorites')
+          }
+          icon="heart"
+          onPress={() => toggle(FAVORITES, asVideo(props.pick))}
+        />
         <Button
           label={tr('Postcard')}
           icon="paperPlaneRight"

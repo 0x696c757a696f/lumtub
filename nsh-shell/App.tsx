@@ -78,7 +78,9 @@ import {startFilters} from './src/app/filters';
 import {follows, startFollows} from './src/app/follows';
 import {startAccount} from './src/app/account';
 import {startGroups} from './src/app/groups';
-import {startComponents} from './src/app/components';
+import {startBatteryNote} from './src/app/battery-note';
+import {settingUp, startComponents} from './src/app/components';
+import {ComponentSetup} from './src/features/component-setup';
 import {startUpdates} from './src/app/updates';
 import {watchDownloads} from './src/app/download-toast';
 import {UpdateNotice} from './src/features/update-settings';
@@ -193,6 +195,7 @@ function App() {
   );
   if (!bench) void startLooks();
   if (!bench) startComponents();
+  if (!bench) startBatteryNote();
   if (!bench) startUpdates();
   // Downloads left running from the last start toast when they end.
   if (!bench) setTimeout(watchDownloads, 5000);
@@ -219,7 +222,10 @@ function App() {
     'ctrl+shift+g': () =>
       navigate(page().name === 'gallery' ? {name: 'home'} : {name: 'gallery'}),
   });
-  bindShortcuts({back: () => back()});
+  bindShortcuts({
+    back: () => back(),
+    help: () => navigate({name: 'settings', category: 'controls'}),
+  });
 
   const watching = (): WatchTarget | undefined => {
     const current = page();
@@ -528,6 +534,9 @@ function App() {
       <SkinDecorations above />
       <ResizeEdges />
       <EdgeSwipe />
+      <If when={settingUp()}>
+        <ComponentSetup />
+      </If>
       <DownloadDialogHost />
       <SaveToYouTubeDialogs />
       <CastDialogHost />

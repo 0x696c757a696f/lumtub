@@ -199,6 +199,20 @@ pub struct WanderStart {
     pub error: String,
 }
 
+/// One curator's word on a video, for the line saying where it came from.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct WanderReference {
+    pub source_title: String,
+    pub author: String,
+    /// Built into Lumtub and reviewed in its repository.
+    pub official: bool,
+    /// Found by Lumtub's own search, not chosen by a person.
+    pub found: bool,
+}
+
+/// How many references a pick lists; the rest are counted.
+const LISTED_REFERENCES: usize = 3;
+
 /// A video picked, with the first curator's word on it.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 pub struct WanderPick {
@@ -221,6 +235,10 @@ pub struct WanderPick {
     pub thumbnail: String,
     /// Videos not yet picked in the session.
     pub left: f64,
+    /// The first three collections that chose it.
+    pub references: Vec<WanderReference>,
+    /// How many more collections chose it too.
+    pub more: f64,
 }
 
 fn view(answer: &Value) -> WanderView {
@@ -264,6 +282,10 @@ fn pick(answer: &Value) -> WanderPick {
             .unwrap_or_default()
             .to_owned()
     };
+    let listed = answer
+        .get("references")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
     let id = answer
         .get("video_id")
         .and_then(Value::as_str)
@@ -299,6 +321,17 @@ fn pick(answer: &Value) -> WanderPick {
             .unwrap_or(false),
         languages: strings(first.pointer("/entry/languages")),
         left,
+        references: listed
+            .iter()
+            .take(LISTED_REFERENCES)
+            .map(|r| WanderReference {
+                source_title: r["source_title"].as_str().unwrap_or_default().to_owned(),
+                author: r["author"].as_str().unwrap_or_default().to_owned(),
+                official: r["official"].as_bool().unwrap_or(false),
+                found: r["source"].as_str() == Some("found"),
+            })
+            .collect(),
+        more: listed.len().saturating_sub(LISTED_REFERENCES) as f64,
     }
 }
 

@@ -22,6 +22,9 @@ use crate::mpv::{self, Mpv};
 use crate::player::Emit;
 use crate::wander::core;
 
+/// What [Shadow::start] says when the microphone was refused.
+#[cfg(target_os = "android")]
+const DENIED: &str = "denied";
 /// Shorter than this, a take is a slip of the key and is not kept.
 const SHORTEST: f64 = 0.1;
 /// Lines whose video sound is kept without a take.
@@ -270,8 +273,13 @@ pub struct Shadow;
 #[module]
 impl Shadow {
     /// Starts recording the line starting at `start` seconds; the reason when
-    /// it could not.
+    /// it could not, `denied` when the system's microphone permission was
+    /// refused.
     pub async fn start(start: f64) -> Option<String> {
+        #[cfg(target_os = "android")]
+        if !crate::android_phone::microphone_allowed().await {
+            return Some(DENIED.to_owned());
+        }
         let line = (start * 1000.0).round() as i64;
         let done = http::runtime().spawn_blocking(mic::start).await;
         match done {

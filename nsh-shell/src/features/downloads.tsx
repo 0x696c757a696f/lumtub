@@ -5,7 +5,8 @@ import {
   type DownloadList,
   type VideoSummary,
 } from 'lumtub-native';
-import {tr} from '../app/l10n';
+import {Failures} from 'lumtub-native';
+import {tr, trMessage} from '../app/l10n';
 import {watchDownloads} from '../app/download-toast';
 import {say} from '../app/say';
 import {clock} from '../app/clock';
@@ -60,7 +61,10 @@ function status(item: DownloadItem): string {
     case 'done':
       return `${tr('Completed')} · ${qualityLabel(item.quality)}`;
     case 'failed':
-      return tr('Download failed: {0}', item.error ?? '');
+      return tr(
+        'Download failed: {0}',
+        trMessage(Failures.download(item.error ?? '')),
+      );
     default:
       return tr('Canceled');
   }

@@ -36,11 +36,13 @@ import {
   Icon,
   MenuItem,
   MenuSeparator,
+  FittingTabs,
   OnOff,
   Pressable,
   space,
   Spinner,
   StackedAction,
+  type TabItem,
   type,
   VideoRow,
 } from '../ui';
@@ -63,6 +65,7 @@ import {askDownload} from './download-dialog';
 import {recordLive} from './downloads';
 import {ChannelMenu, FollowButton, openChannel} from './channel';
 import {Comments} from './comments';
+import {type SubtitleListSource, SubtitleListPanel} from './subtitle-list';
 import {titleFor} from '../app/dearrow';
 import {SummaryDialog} from './summary-dialog';
 import {Translatable} from './translatable';
@@ -575,7 +578,21 @@ function PhoneDetails(props: DetailsProps) {
 }
 
 /** The tab the player asks the details to show; the details take it. */
-export const sideTab = signal<'next' | 'comments' | 'chat' | null>(null);
+export const sideTab = signal<
+  'next' | 'comments' | 'chat' | 'subtitles' | null
+>(null);
+
+/** What the Subtitles tab lists: the player publishes it while it plays,
+ * so the tab shows only for a video with subtitles to read. */
+export interface SubtitlesTabSource {
+  of: () => SubtitleListSource;
+  position: () => number;
+  onSeek: (seconds: number) => void;
+  offer: () =>
+    | {playable: Playable; onDone: (index: number) => void}
+    | undefined;
+}
+export const subtitlesTab = signal<SubtitlesTabSource | null>(null);
 
 /** Copies [text], saying so. */
 export function copy(text: string): void {
@@ -853,8 +870,11 @@ export function UpNext(props: {
 }
 
 /** The tabs beside or under the video (lib/ui/pages/watch_page.dart
- * `_SidePanel`): what plays next, and the comments when the video is one
- * of YouTube's. [header] goes above the tabs in the same scrolling list. */
+ * `_SidePanel`): what plays next, the comments when the video is one of
+ * YouTube's, the chat and the subtitle list. On a phone-shaped page
+ * ([intro] given) the first tab is the Overview, [intro] over what plays
+ * next, and the tabs sit right under the picture; else [header] goes above
+ * the tabs in the same scrolling list. */
 export function WatchPanel(props: {
   id: string;
   related: VideoSummary[];
@@ -863,6 +883,8 @@ export function WatchPanel(props: {
   onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   onRetry: () => void;
   header?: JSX.Element;
+  /** A phone's details and actions, the Overview tab's top. */
+  intro?: JSX.Element;
   /** The chat panel, given the tab bar to put over it; none without a
    * chat. */
   chat?: (header: JSX.Element) => JSX.Element;
@@ -871,100 +893,110 @@ export function WatchPanel(props: {
   /** At the end of the tab row. */
   trailing?: JSX.Element;
 }) {
-  type Tab = {id: 'next' | 'comments' | 'chat'; label: string};
-  const tab = signal<Tab['id']>('next');
-  // The player's Comments button asks for the comments (`sidePanelTab`).
+  type Id = 'intro' | 'next' | 'comments' | 'chat' | 'subtitles';
+  const tab = signal<Id>(props.intro ? 'intro' : 'next');
+  // The player's Comments and subtitle list buttons ask for a tab
+  // (`sidePanelTab`).
   effect(() => {
     const asked = sideTab();
     if (!asked) return;
-    tab.set(asked);
+    tab.set(asked === 'next' && props.intro ? 'intro' : asked);
     untracked(() => sideTab.set(null));
   });
   // Focus mode leaves out what plays next, the comments, or both.
-  const tabs = (): Tab[] => {
-    const chat: Tab[] = props.chat ? [{id: 'chat', label: tr('Chat')}] : [];
+  const tabs = (): TabItem[] => {
+    const chat: TabItem[] = props.chat ? [{id: 'chat', label: tr('Chat')}] : [];
     return [
+      ...(props.intro ? [{id: 'intro', label: tr('Overview')}] : []),
       ...(props.chatFirst ? chat : []),
-      ...(showRelated() ? [{id: 'next' as const, label: tr('Up next')}] : []),
+      ...(!props.intro && showRelated()
+        ? [{id: 'next', label: tr('Up next')}]
+        : []),
       ...(props.id && showComments()
-        ? [{id: 'comments' as const, label: tr('Comments')}]
+        ? [{id: 'comments', label: tr('Comments')}]
         : []),
       ...(props.chatFirst ? [] : chat),
+      ...(subtitlesTab() ? [{id: 'subtitles', label: tr('Subtitles')}] : []),
     ];
   };
-  const shown = () =>
-    tabs().some(t => t.id === tab()) ? tab() : tabs()[0]?.id;
+  const shown = (): Id | undefined =>
+    (tabs().find(t => t.id === tab())?.id ?? tabs()[0]?.id) as Id | undefined;
   const bar = (
     <View>
-      {props.header}
-      <View
-        role="tablist"
-        class="border-b border-border"
-        style={{
-          flexDirection: 'row',
-          paddingHorizontal: space.md,
-          gap: space.xs,
-        }}
-      >
-        <Each of={tabs()} key={(t: Tab) => t.id}>
-          {entry => (
-            <Pressable
-              look="row"
-              role="tab"
-              accessibilityLabel={entry().label}
-              selected={shown() === entry().id}
-              onPress={() => tab.set(entry().id)}
-              style={{paddingHorizontal: space.md, paddingVertical: space.sm}}
-            >
-              <Text
-                class={
-                  shown() === entry().id
-                    ? 'text-foreground'
-                    : 'text-muted-foreground'
-                }
-                style={{
-                  fontSize: type.body,
-                  fontWeight: shown() === entry().id ? '600' : '400',
-                }}
-              >
-                {entry().label}
-              </Text>
-            </Pressable>
-          )}
-        </Each>
-        <View style={{flex: 1}} />
+      <If when={!props.intro}>{props.header}</If>
+      <View style={{flexDirection: 'row', alignItems: 'center'}}>
+        <View style={{flex: 1, minWidth: 0}}>
+          <FittingTabs
+            label={tr('Video')}
+            tabs={tabs()}
+            value={shown()}
+            height={props.intro ? 48 : 40}
+            onChange={id => tab.set(id as Id)}
+          />
+        </View>
         {props.trailing}
       </View>
     </View>
   );
+  /** What plays next, with [top] above it in the same list. */
+  const next = (top?: JSX.Element) => (
+    <UpNext
+      id={props.id}
+      related={props.related}
+      loading={props.loading}
+      error={props.error}
+      onOpen={props.onOpen}
+      onRetry={props.onRetry}
+      header={top}
+    />
+  );
+  /** A phone's Overview: the details and actions, a divider, then what
+   * plays next. */
+  const overview = () => {
+    const top = (
+      <View>
+        {props.intro}
+        <View
+          accessible={false}
+          class="bg-border"
+          style={{height: 1, marginVertical: space.md}}
+        />
+      </View>
+    );
+    return (
+      <If when={showRelated()} else={<Scroll style={{flex: 1}}>{top}</Scroll>}>
+        {next(top)}
+      </If>
+    );
+  };
   return (
     <If
       when={shown() !== undefined}
       else={<Scroll style={{flex: 1}}>{props.header}</Scroll>}
     >
-      <If
-        when={shown() === 'chat' ? props.chat : undefined}
-        else={
-          <If
-            when={shown() === 'comments' && props.id}
-            else={
-              <UpNext
-                id={props.id}
-                related={props.related}
-                loading={props.loading}
-                error={props.error}
-                onOpen={props.onOpen}
-                onRetry={props.onRetry}
-                header={bar}
-              />
-            }
-          >
-            <Comments id={props.id} header={bar} />
-          </If>
-        }
-      >
-        {chat => chat()(bar)}
-      </If>
+      <View style={{flex: 1}}>
+        <If when={props.intro}>{bar}</If>
+        <If when={shown() === 'intro'}>{overview()}</If>
+        <If when={shown() === 'next'}>{next(bar)}</If>
+        <If when={shown() === 'comments'}>
+          <Comments id={props.id} header={props.intro ? undefined : bar} />
+        </If>
+        <If when={shown() === 'chat' ? props.chat : undefined}>
+          {chat => chat()(props.intro ? <View /> : bar)}
+        </If>
+        <If when={shown() === 'subtitles' ? subtitlesTab() : undefined}>
+          {source => (
+            <SubtitleListPanel
+              inline
+              of={source().of()}
+              position={source().position()}
+              onSeek={source().onSeek}
+              onClose={() => undefined}
+              offer={source().offer()}
+            />
+          )}
+        </If>
+      </View>
     </If>
   );
 }

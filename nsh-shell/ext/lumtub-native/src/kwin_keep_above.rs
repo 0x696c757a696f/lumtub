@@ -13,9 +13,9 @@ fn kde() -> bool {
 }
 
 /// Whether the window is drawn through Wayland itself (`AppWindow.onWayland`).
-fn on_wayland() -> bool {
+pub(crate) fn on_wayland() -> bool {
     crate::x11_mode::wayland_desktop()
-        && std::env::var("LUMTUB_X11").is_ok_and(|x11| x11 != "1")
+        && !std::env::var("LUMTUB_X11").is_ok_and(|x11| x11 == "1")
         && !std::env::var("GDK_BACKEND").is_ok_and(|backend| backend.starts_with("x11"))
 }
 

@@ -24,12 +24,20 @@ import {
 } from '../app/explore-zones';
 import {DURATIONS} from '../app/durations';
 import {
+  exploreBeforeAi,
+  exploreFormat,
   exploreLanguage,
+  exploreQuality,
   exploreRegion,
+  exploreView,
+  formatsOf,
   LANGUAGES,
   pickLanguage,
   pickRegion,
+  QUALITIES,
   REGIONS,
+  viewsOf,
+  wordsOf,
 } from '../app/explore-filters';
 import {forYouAsk} from '../app/for-you';
 import {language, tr} from '../app/l10n';
@@ -99,6 +107,9 @@ const PERIODS = [
   {value: 'year', label: 'This year'},
   {value: 'any', label: 'Any time'},
 ];
+/** The time list's choice for videos from before generative AI, which
+ * bounds every period but all time, so the two are one list. */
+const BEFORE_AI = 'beforeAi';
 /** The menu value of "All regions", which a menu cannot take empty. */
 const ANY = 'any';
 /** How many result pages a zone reads at most. */
@@ -617,10 +628,85 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const counted = () => mode() === 'popular' || mode() === 'long';
   const queries = () => {
     mixRound();
-    return zone().mix
-      ? mixQueries(section())
-      : [inner()?.query ?? sub()?.query ?? zone().query];
+    const words = [
+      wordsOf(formatsOf(faith()), exploreFormat()),
+      wordsOf(viewsOf(faith()), exploreView()),
+    ]
+      .filter(w => w)
+      .join(' ');
+    return (
+      zone().mix
+        ? mixQueries(section())
+        : [inner()?.query ?? sub()?.query ?? zone().query]
+    ).map(q => (words ? `${q} ${words}` : q));
   };
+  const faith = () => section().startsWith('faith');
+  /** Whether "before generative AI" applies: not to streams, nor to New
+   * creators (`ExploreMode.hasBeforeAi`). */
+  const hasBeforeAi = () => !isLive(section()) && mode() !== 'fresh';
+  const beforeAi = () => exploreBeforeAi() && hasBeforeAi();
+  const whens = () => [
+    ...(counted() ? PERIODS : PERIODS.slice(-1)),
+    ...(hasBeforeAi()
+      ? [{value: BEFORE_AI, label: 'Before generative AI'}]
+      : []),
+  ];
+  const pickWhen = (value: string) => {
+    exploreBeforeAi.set(value === BEFORE_AI);
+    period.set(value === BEFORE_AI ? 'any' : value);
+  };
+  /** The filters that are set, the narrowest first, each with what takes
+   * it off (`_loosen`). */
+  const loosen = (): {label: string; take: () => void}[] => [
+    ...(exploreQuality() !== 'any'
+      ? [
+          {
+            label: tr(
+              QUALITIES.find(q => q.value === exploreQuality())?.label ?? '',
+            ),
+            take: () => exploreQuality.set('any'),
+          },
+        ]
+      : []),
+    ...(beforeAi()
+      ? [
+          {
+            label: tr('Before generative AI'),
+            take: () => exploreBeforeAi.set(false),
+          },
+        ]
+      : []),
+    ...(wordsOf(viewsOf(faith()), exploreView())
+      ? [{label: tr(exploreView()), take: () => exploreView.set('Any')}]
+      : []),
+    ...(wordsOf(formatsOf(faith()), exploreFormat())
+      ? [{label: tr(exploreFormat()), take: () => exploreFormat.set('Any')}]
+      : []),
+    ...(!isLive(section()) && mode() !== 'long' && duration() !== 'any'
+      ? [
+          {
+            label: tr(DURATIONS.find(d => d.value === duration())?.label ?? ''),
+            take: () => duration.set('any'),
+          },
+        ]
+      : []),
+    ...(exploreRegion()
+      ? [
+          {
+            label: tr(REGIONS.find(r => r.gl === exploreRegion())?.label ?? ''),
+            take: () => pickRegion(''),
+          },
+        ]
+      : []),
+    ...(exploreLanguage() > 0
+      ? [
+          {
+            label: tr(LANGUAGES[exploreLanguage()] ?? ''),
+            take: () => pickLanguage(0),
+          },
+        ]
+      : []),
+  ];
   /** The faith tradition the zone shown keeps to: the narrowest
    * sub-category's that names one (`exploreTraditionNow`); none for the
    * mixed All. */
@@ -807,12 +893,14 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           selected={m => m.value === mode()}
           onPick={m => mode.set(m.value)}
         />
-        <If when={counted()}>
+        <If when={counted() || hasBeforeAi()}>
           <Chips
-            items={PERIODS}
+            items={whens()}
             label={p => tr(p.label)}
-            selected={p => p.value === period()}
-            onPick={p => period.set(p.value)}
+            selected={p =>
+              beforeAi() ? p.value === BEFORE_AI : p.value === period()
+            }
+            onPick={p => pickWhen(p.value)}
           />
         </If>
         <If when={!isLive(section()) && mode() !== 'long'}>
@@ -823,6 +911,30 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             onChange={v => duration.set(v)}
           />
         </If>
+        <Choice
+          label={tr('Type')}
+          items={formatsOf(faith()).map((f, i) => ({
+            value: f.label,
+            title: tr(i === 0 ? 'Type' : f.label),
+          }))}
+          value={
+            wordsOf(formatsOf(faith()), exploreFormat())
+              ? exploreFormat()
+              : 'Any'
+          }
+          onChange={v => exploreFormat.set(v)}
+        />
+        <Choice
+          label={tr('Viewpoint')}
+          items={viewsOf(faith()).map((f, i) => ({
+            value: f.label,
+            title: tr(i === 0 ? 'Viewpoint' : f.label),
+          }))}
+          value={
+            wordsOf(viewsOf(faith()), exploreView()) ? exploreView() : 'Any'
+          }
+          onChange={v => exploreView.set(v)}
+        />
         <Choice
           label={tr('Region')}
           items={regionItems()}
@@ -835,6 +947,24 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           value={String(exploreLanguage())}
           onChange={v => pickLanguage(Number(v))}
         />
+        <Choice
+          label={tr('Quality')}
+          items={QUALITIES.map((q, i) => ({
+            value: q.value,
+            title: tr(i === 0 ? 'Quality' : q.label),
+          }))}
+          value={exploreQuality()}
+          onChange={v => exploreQuality.set(v)}
+        />
+        <If when={zone().mix}>
+          <Button
+            label={tr('Shuffle')}
+            icon="arrowsClockwise"
+            variant="secondary"
+            size="sm"
+            onPress={() => mixRound.set(mixRound() + 1)}
+          />
+        </If>
       </View>
     </View>
   );
@@ -851,6 +981,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         duration: isLive(section()) || mode() === 'long' ? 'any' : duration(),
         region: exploreRegion(),
         spoken: exploreLanguage(),
+        quality: exploreQuality(),
+        beforeAi: beforeAi(),
         ask: mode() === 'forYou' || mode() === 'fresh' ? forYouAsk() : null,
       },
     );
@@ -867,7 +999,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       }
     >
       <Feed
-        key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${language()}:${tradition()}`}
+        key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${exploreQuality()}:${beforeAi()}:${language()}:${tradition()}`}
         first={() => explore(null)}
         next={(page, continuation) =>
           continuation && page < MAX_PAGES ? explore(continuation) : null
@@ -877,6 +1009,15 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         empty={
           <Notice
             icon="compass"
+            extra={
+              <Chips
+                items={loosen()}
+                label={l => tr('Without {0}', l.label)}
+                icon={() => 'x'}
+                selected={() => false}
+                onPick={l => l.take()}
+              />
+            }
             title={
               MODE_EMPTY[mode()]
                 ? tr(MODE_EMPTY[mode()] ?? '')

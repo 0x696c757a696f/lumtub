@@ -12,6 +12,8 @@ import {
 } from 'nsh';
 import {YouTube, type ForYou, type VideoSummary} from 'lumtub-native';
 import {forYouAsk} from '../app/for-you';
+import {touchFirst} from '../app/form';
+import {focusSearch} from '../shell/TopBar';
 import {forget, history} from '../app/history';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
@@ -283,6 +285,29 @@ function TvHero(props: {first: VideoSummary}) {
   );
 }
 
+/** What a first start shows in place of videos (`_Welcome`): what to do,
+ * and the button that goes to the search box. */
+function Welcome() {
+  return (
+    <Notice
+      icon="magnifyingGlass"
+      title={tr('What do you want to watch?')}
+      detail={
+        touchFirst
+          ? tr('Search YouTube, or paste a video link')
+          : tr(
+              'Search YouTube, or paste a video link to play it. Press Ctrl+K to search anytime.',
+            )
+      }
+      action={{
+        label: tr('Start searching'),
+        icon: 'magnifyingGlass',
+        onPress: focusSearch,
+      }}
+    />
+  );
+}
+
 /** The home page (lib/ui/pages/video_pages.dart `HomeFeedPage`): videos
  * left unfinished, then the last ones watched, then the feed; before there
  * is any history, the Flutter app's start topics
@@ -350,7 +375,7 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
         else={
           <If
             when={unfinished().length > 0 || recent().length > 0}
-            else={<Notice icon="house" title={tr('Nothing found')} />}
+            else={<Welcome />}
           >
             <Scroll
               style={{flex: 1}}

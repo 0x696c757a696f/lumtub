@@ -2,6 +2,7 @@ import {type JSX, Scroll, signal, Text, View} from 'nsh';
 import {KnownImport, Learning, type PackRow} from 'lumtub-native';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
+import {navigate} from '../app/nav';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
 import {
@@ -762,6 +763,18 @@ export function learningEntries(): Entry[] {
         '英语水平 难词 CEFR level',
       ),
       entry(
+        tr('Find your level in 2 minutes'),
+        () => (
+          <SettingRow
+            icon="chartBar"
+            title={tr('Find your level in 2 minutes')}
+            subtitle={tr('A quick yes/no word test that sets your level')}
+            onPress={() => navigate({name: 'levelTest'})}
+          />
+        ),
+        '水平测试 测试 定级 level test placement',
+      ),
+      entry(
         tr('My level in other languages'),
         () => (
           <Each
@@ -812,9 +825,11 @@ export function learningEntries(): Entry[] {
                               'Levels come from your own list ({0} words) first, then the estimate.',
                               KnownImport.ownLevels(p().language),
                             )
-                          : tr(
+                          : `${tr(
+                              'Estimated from how often words are used: a guide, not an official CEFR list.',
+                            )}\n${tr(
                               'A text or CSV file: the word, then its level (A1 to C2)',
-                            )
+                            )}`
                       }
                       onPress={() => void ownList(p().language)}
                     />

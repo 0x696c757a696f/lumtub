@@ -1128,6 +1128,13 @@ function LinesTab(props: Inner) {
             />
           }
         >
+          <Text style={{color: cardQuiet(), fontSize: type.caption}}>
+            {keys().length > 0
+              ? tr(
+                  'Picked for you: one new word among words you know, in a line short enough to say along.',
+                )
+              : tr('No line stands out yet.')}
+          </Text>
           <Each of={keys()}>
             {i => (
               <KeyLine

@@ -61,6 +61,9 @@ const EMPTY_BUDGET: Duration = Duration::from_secs(40);
 const MIX_PER_CHANNEL: usize = 2;
 
 /// The separator between a message and what fills its `{0}`, `{1}`.
+/// What a search adds to its words to be answered only with videos
+/// published before generative AI (`beforeAiOperator`).
+const BEFORE_AI: &str = "before:2022-11-30";
 const ARGUMENT: char = '\u{1f}';
 
 /// A message to show, as the TSX side reads a rejection (`trMessage` in
@@ -397,6 +400,7 @@ impl YouTube {
                 "medium" => 3,
                 _ => 0,
             },
+            ..search::Filters::default()
         };
         let params = filters.params();
         on_core(async move {
@@ -439,8 +443,15 @@ impl YouTube {
             .map(|q| q.trim().chars().take(MAX_QUERY).collect())
             .collect();
         let plan = explore::Plan::new(mode, &options);
-        let params =
-            search::Filters::of(mode, search::period_code(&period), plan.duration()).params();
+        let mut filters = search::Filters::of(mode, search::period_code(&period), plan.duration())
+            .with_quality(&options.quality);
+        let queries = if plan.before_ai() {
+            filters.date = 0;
+            queries.iter().map(|q| format!("{q} {BEFORE_AI}")).collect()
+        } else {
+            queries
+        };
+        let params = filters.params();
         let tradition = faith::find(&tradition).filter(|_| queries.len() == 1);
         let strict = tradition.is_some_and(faith::is_strict) && !mode.is_live();
         let (hl, gl) = (plan.hl(), plan.region());
@@ -767,6 +778,7 @@ impl YouTube {
                         sort: 3,
                         date: 3,
                         duration: 0,
+                        quality: 0,
                     }
                     .params();
                     let reads: Vec<_> = jobs

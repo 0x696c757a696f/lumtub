@@ -48,7 +48,7 @@ import {
   type Page,
 } from '../app/nav';
 import {contains, toggle, WATCH_LATER} from '../app/playlists';
-import {incognito} from '../app/preferences';
+import {incognito, toggleIncognito} from '../app/preferences';
 import {say} from '../app/say';
 import {actionOf, keysOf} from '../app/shortcuts';
 import {openChannel} from '../features/channel';
@@ -184,7 +184,7 @@ function menus(appMenu: boolean): SkinMenu[] {
         'divider',
         {
           label: '&Incognito mode',
-          run: () => incognito.set(!incognito()),
+          run: () => toggleIncognito(),
           keys: 'incognito',
           checked: incognito(),
         },

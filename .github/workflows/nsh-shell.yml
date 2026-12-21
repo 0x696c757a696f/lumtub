@@ -298,6 +298,8 @@ jobs:
         continue-on-error: true
         working-directory: nsh-shell
         shell: bash
+        env:
+          LUMTUB_NSH_NO_HARDWARE: '1'
         run: |
           mkdir -p shots
           nsh test review/shots.test.tsx --target windows
@@ -408,6 +410,9 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: nsh-shell
         shell: pwsh
+        # As the app tests: no first-run component screen, no video decoding.
+        env:
+          LUMTUB_NSH_NO_HARDWARE: '1'
         run: |
           $env:LUMTUB_NSH_BENCH_VIDEO = Join-Path $env:RUNNER_TEMP 'video/test.mp4'
           nsh test review/watch.test.tsx

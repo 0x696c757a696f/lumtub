@@ -43,6 +43,46 @@ impl Power {
     pub fn ask_unrestricted() -> bool {
         ask_unrestricted()
     }
+
+    /// Android: whether Lumtub may already run without battery limits
+    /// (`batteryUnrestricted`); true where there is no such limit or it
+    /// cannot be asked.
+    pub fn unrestricted() -> bool {
+        unrestricted()
+    }
+}
+
+#[cfg(target_os = "android")]
+fn unrestricted() -> bool {
+    nsh_android::with_env(|env| {
+        let context = crate::android_java::app_context()
+            .ok_or(nsh_android::jni::errors::Error::NullPtr("context"))?;
+        let name = env
+            .call_method(&context, "getPackageName", "()Ljava/lang/String;", &[])?
+            .l()?;
+        let service = env.new_string("power")?;
+        let manager = env
+            .call_method(
+                &context,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[nsh_android::jni::objects::JValue::Object(&service)],
+            )?
+            .l()?;
+        env.call_method(
+            &manager,
+            "isIgnoringBatteryOptimizations",
+            "(Ljava/lang/String;)Z",
+            &[nsh_android::jni::objects::JValue::Object(&name)],
+        )?
+        .z()
+    })
+    .unwrap_or(true)
+}
+
+#[cfg(not(target_os = "android"))]
+fn unrestricted() -> bool {
+    true
 }
 
 #[cfg(target_os = "android")]
@@ -195,9 +235,11 @@ fn read() -> (bool, bool) {
     )
 }
 
-#[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
+/// A phone has a battery; it saves power in Low Power Mode or Battery
+/// saver, or when it is hot enough to slow down.
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn read() -> (bool, bool) {
-    (true, false)
+    (true, crate::system_access::power_saving())
 }
 
 #[cfg(test)]

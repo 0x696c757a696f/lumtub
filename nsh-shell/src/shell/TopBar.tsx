@@ -13,7 +13,7 @@ import {
 } from '../ui';
 import {account, syncAccount, syncing} from '../app/account';
 import {tr} from '../app/l10n';
-import {incognito} from '../app/preferences';
+import {incognito, toggleIncognito} from '../app/preferences';
 import {touchFirst} from '../app/form';
 import {forgetSearch, rememberSearch, useSearchOptions} from '../app/searches';
 import {bindShortcuts} from '../app/shortcuts';
@@ -60,7 +60,7 @@ export function TopBar() {
   // Settings' keys for Search and Incognito mode (Controls & shortcuts).
   bindShortcuts({
     search: focusSearch,
-    incognito: () => incognito.set(!incognito()),
+    incognito: () => toggleIncognito(),
   });
 
   /** A phone's search hands the field the whole bar, so its recent
@@ -270,7 +270,7 @@ export function TopBar() {
           icon="eyeSlash"
           iconOnly
           variant={incognito() ? 'secondary' : 'ghost'}
-          onPress={() => incognito.set(!incognito())}
+          onPress={() => toggleIncognito()}
         />
         <If when={!touchFirst}>
           <Button

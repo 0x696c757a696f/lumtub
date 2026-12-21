@@ -61,6 +61,7 @@ export {type SeekPreview, VideoSeekBar} from './VideoSeekBar';
 export {MENU_ITEM, MENU_POPUP, videoMenu, WithVideoMenu} from './VideoMenu';
 export {Choice} from './Choice';
 export {Chips} from './Chips';
+export {FittingTabs, type TabItem} from './FittingTabs';
 export {inkOf, type Ink, Meter, Panel} from './Panel';
 export {Tap} from './Tap';
 export {StackedAction} from './StackedAction';

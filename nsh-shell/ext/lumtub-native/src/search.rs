@@ -131,13 +131,14 @@ pub(crate) fn period_code(period: &str) -> u8 {
 /// [kind] 0 all, 1 videos, 2 live, 3 Shorts, 4 channels, 5 playlists;
 /// [sort] 0 relevance, 1 rating, 2 upload
 /// date, 3 views; [date] a [period_code]; [duration] 0 any, 1 under 4
-/// minutes, 2 over 20, 3 4–20.
+/// minutes, 2 over 20, 3 4–20; [quality] 0 any, 1 HD, 2 4K, 3 HDR.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(crate) struct Filters {
     pub(crate) kind: u8,
     pub(crate) sort: u8,
     pub(crate) date: u8,
     pub(crate) duration: u8,
+    pub(crate) quality: u8,
 }
 
 impl Filters {
@@ -163,7 +164,19 @@ impl Filters {
             sort,
             date,
             duration,
+            quality: 0,
         }
+    }
+
+    /// These filters narrowed to videos of [quality] (`SearchQuality`).
+    pub(crate) fn with_quality(self, quality: &str) -> Filters {
+        let quality = match quality {
+            "hd" => 1,
+            "uhd" => 2,
+            "hdr" => 3,
+            _ => 0,
+        };
+        Filters { quality, ..self }
     }
 
     /// YouTube's search `params` (`searchParams`): a protobuf message, the
@@ -185,6 +198,12 @@ impl Filters {
         }
         if self.duration != 0 {
             filters.extend([0x18, self.duration]);
+        }
+        match self.quality {
+            1 => filters.extend([0x20, 1]),
+            2 => filters.extend([0x70, 1]),
+            3 => filters.extend([0xc8, 0x01, 1]),
+            _ => {}
         }
         let mut bytes = Vec::new();
         if self.sort != 0 {
@@ -507,6 +526,12 @@ mod tests {
         };
         assert_eq!(videos.params().as_deref(), Some("EgIQAQ=="));
         assert_eq!(Filters::default().params(), None);
+        // HD adds field 4 (0x20) to the filters, 4K field 14 (0x70).
+        assert_eq!(
+            videos.with_quality("hd").params().as_deref(),
+            Some("EgQQASAB")
+        );
+        assert_eq!(videos.with_quality("any"), videos);
     }
 
     use super::*;

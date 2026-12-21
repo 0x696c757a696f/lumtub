@@ -6,7 +6,13 @@
 // each one's own name, come from the Rust side (`Languages`).
 import {locale, signal, Storage} from 'nsh';
 import {setLocale} from 'nsh/i18n';
-import {Church, Languages, Schedule, type LanguageName} from 'lumtub-native';
+import {
+  Church,
+  Failures,
+  Languages,
+  Schedule,
+  type LanguageName,
+} from 'lumtub-native';
 import {keysFile, translationFiles} from './l10n-files';
 
 const STORAGE_KEY = 'language';
@@ -119,8 +125,9 @@ export async function startLanguage(): Promise<void> {
  * its English text, then what fills its `{0}`, `{1}`, each after U+001F,
  * shown in the language shown. */
 export function trMessage(error: unknown): string {
-  const [text, ...args] = String(
-    error instanceof Error ? error.message : error,
+  const raw = String(error instanceof Error ? error.message : error);
+  const [text, ...args] = (
+    raw.includes('\u001f') ? raw : Failures.request(raw)
   ).split('\u001f');
   return tr(plainError(text ?? ''), ...args);
 }

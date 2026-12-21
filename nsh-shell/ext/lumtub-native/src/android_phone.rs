@@ -50,6 +50,14 @@ pub(crate) async fn web_sign_in() -> Option<String> {
         .flatten()
 }
 
+/// Whether the app may record from the microphone, asking the user the first
+/// time (`MainActivity.askMicrophone`); false when it was refused.
+pub(crate) async fn microphone_allowed() -> bool {
+    use nsh_android::permissions::{self, Permission};
+    let answer = permissions::request(&["android.permission.RECORD_AUDIO"]).await;
+    matches!(answer.as_deref(), Ok([Permission::Granted]))
+}
+
 /// Hands the verified APK at [path] to Android's package installer, which
 /// asks the user and then replaces the running app
 /// (`io.github.lumtub.nsh.ApkInstaller`, `ApkInstaller.kt`).

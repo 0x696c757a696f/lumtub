@@ -1,4 +1,4 @@
-import {Text, View} from 'nsh';
+import {type JSX, Text, View} from 'nsh';
 import {Button} from './Button';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
@@ -11,6 +11,8 @@ export interface NoticeProps {
   detail?: string;
   /** The one thing to do about it. */
   action?: {label: string; icon?: IconName; onPress: () => void};
+  /** More content after [action], such as chips. */
+  extra?: JSX.Element;
 }
 
 /** An empty, failed or not-yet-available state, in place of content. */
@@ -51,6 +53,7 @@ export function Notice(props: NoticeProps) {
           />
         )}
       </If>
+      {props.extra}
     </View>
   );
 }

@@ -903,8 +903,25 @@ test('explore offers every mode, the duration, region and language filters, and 
     expect(app.shows(`role:button[${mode}]`)).toBe(true);
   // Selected belongs to the tabs of Religion & faith and Academia.
   expect(app.shows('role:button[Selected]')).toBe(false);
-  for (const filter of ['Duration', 'Region', 'Language'])
+  for (const filter of [
+    'Duration',
+    'Type',
+    'Viewpoint',
+    'Region',
+    'Language',
+    'Quality',
+  ])
     expect(app.shows(`role:combobox[${filter}]`)).toBe(true);
+  // Before generative AI joins the time list, which Popular counts over.
+  expect(app.shows('role:button[Before generative AI]')).toBe(true);
+  await app.press('role:button[Before generative AI]');
+  expect(app.accessibility('role:button[Before generative AI]')?.selected).toBe(
+    true,
+  );
+  await app.press('role:button[Latest]');
+  expect(app.shows('role:button[Before generative AI]')).toBe(true);
+  await app.press('role:button[New creators]');
+  expect(app.shows('role:button[Before generative AI]')).toBe(false);
   await app.press('role:button[Long videos]');
   expect(app.shows('role:combobox[Duration]')).toBe(false);
   await app.press('role:combobox[Region]');
@@ -1860,6 +1877,9 @@ test('a settings backup is merged in: followed channels added, settings taken', 
     () => (JSON.parse(app.storage().follows ?? '[]') as unknown[]).length === 2,
   );
   expect(JSON.parse(app.storage().preferences ?? '{}').sponsorBlock).toBe(true);
+  await app.waitFor(
+    'text:Backup imported; added 1 channels, 0 videos, 0 playlists and 0 learning entries',
+  );
 });
 
 test('reading subtitles aloud and audio description are kept', async () => {
@@ -1876,6 +1896,7 @@ test('the learning settings are kept, the pack offers its trial and a wrong lice
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Learning] >> nth=1');
+  expect(app.shows('label:Find your level in 2 minutes')).toBe(true);
   await app.press('role:switch[Pause after each line]');
   await app.press('role:switch[Show pinyin and kana above subtitles]');
   await app.press('role:switch[Show pinyin and kana above subtitles]');

@@ -135,7 +135,7 @@ export function SearchResults(props: {
           onChange={v => sort.set(v)}
         />
         <Choice
-          label={tr('Upload date')}
+          label={tr('Upload time')}
           items={translated(DATES)}
           value={date()}
           onChange={v => date.set(v)}

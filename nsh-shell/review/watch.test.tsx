@@ -406,6 +406,61 @@ test('on a phone the video lies across the top, a finger drives it and back leav
   expect(app.shows('id:touch-surface')).toBe(false);
 });
 
+test("an iPhone's bar is the compact one: play, the seek bar, the time and fullscreen, the rest in the top bar", async () => {
+  const app = await open('../App.tsx', {
+    platform: 'ios',
+    width: 393,
+    height: 852,
+  });
+  await app.waitFor('id:touch-surface');
+  await app.waitFor('label:Fullscreen (F)');
+  for (const label of [
+    'Mute (M)',
+    'Speed',
+    'Quality',
+    'Fill the window (W)',
+    'Theater mode (T)',
+    'Lights off (B)',
+  ]) {
+    expect(app.shows(`label:${label}`)).toBe(false);
+  }
+  const picture = app.layout('id:picture')!;
+  const play =
+    app.layout('label:Play (Space)') ?? app.layout('label:Pause (Space)');
+  const full = app.layout('label:Fullscreen (F)')!;
+  expect(play).not.toBeNull();
+  expect(Math.abs(play!.y - full.y)).toBeLessThan(8);
+  for (const label of ['Cast', 'More settings']) {
+    const box = app.layout(`label:${label}`)!;
+    expect(box.y + box.height).toBeLessThanOrEqual(
+      picture.y + picture.height / 2,
+    );
+  }
+  // The Learning handle is a narrow tab on the picture's edge, not a
+  // button of words.
+  const handle = app.layout('label:Learning')!;
+  expect(handle.width).toBeLessThanOrEqual(48);
+  expect(handle.x + handle.width).toBeGreaterThanOrEqual(393 - 1);
+});
+
+test('on an iPhone the tabs sit right under the picture, the Overview first', async () => {
+  const app = await open('../App.tsx', {
+    platform: 'ios',
+    width: 393,
+    height: 852,
+  });
+  await app.waitFor('id:touch-surface');
+  await app.waitFor('role:tab[Overview]');
+  expect(app.shows('role:tab[Up next]')).toBe(false);
+  const picture = app.layout('id:picture')!;
+  const tab = app.layout('role:tab[Overview]')!;
+  expect(tab.y).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
+  expect(tab.y - (picture.y + picture.height)).toBeLessThan(4);
+  expect(tab.height).toBe(48);
+  // What plays next is in the Overview, under the details.
+  expect(app.shows('text:Up next')).toBe(true);
+});
+
 test('on an iPhone the details put the channel row above the title', async () => {
   const app = await open('../App.tsx', {
     platform: 'ios',

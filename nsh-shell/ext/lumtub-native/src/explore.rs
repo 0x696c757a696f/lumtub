@@ -32,6 +32,11 @@ pub struct ExploreOptions {
     /// The language the videos are in, by its place in the languages list
     /// (0 for any).
     pub spoken: f64,
+    /// How sharp the videos are: `hd`, `uhd`, `hdr`; else any.
+    pub quality: String,
+    /// Only videos published before generative AI, where the mode has
+    /// them.
+    pub before_ai: bool,
     /// What For you and New creators read the history from; none for the
     /// other modes.
     pub ask: Option<ForYouAsk>,
@@ -40,6 +45,7 @@ pub struct ExploreOptions {
 /// One Explore load's choices.
 pub(crate) struct Plan {
     mode: Mode,
+    before_ai: bool,
     spoken: Language,
     region: String,
     duration: u8,
@@ -60,6 +66,7 @@ impl Plan {
         let ask = options.ask.as_ref();
         Plan {
             mode,
+            before_ai: options.before_ai && !mode.is_live() && mode != Mode::Fresh,
             spoken,
             region,
             duration: match options.duration.as_str() {
@@ -84,6 +91,11 @@ impl Plan {
                 })
                 .unwrap_or_default(),
         }
+    }
+
+    /// Whether only videos from before generative AI are searched for.
+    pub(crate) fn before_ai(&self) -> bool {
+        self.before_ai
     }
 
     /// The length filter's code (`SearchDuration`), 0 for any.

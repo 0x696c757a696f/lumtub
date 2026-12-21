@@ -7,12 +7,45 @@ use std::collections::{HashMap, HashSet};
 
 use nsh_core::prelude::*;
 
+/// How long a playlist's videos run (lib/ui/playlist_length.dart).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct PlaylistLength {
+    /// Seconds in all the videos whose length is known.
+    pub total: f64,
+    /// Seconds left to watch of them.
+    pub left: f64,
+    /// Some length is not known, or more of the list is still to load.
+    pub unknown: bool,
+}
+
 /// The channels' orders.
 #[module]
 pub struct ListOrder;
 
 #[module]
 impl ListOrder {
+    /// The length of videos `seconds` long (0 or less for not known) that
+    /// were watched as far as `watched` says (0 to 1 each, 1 for finished;
+    /// one per video); none when no length is known. [partial] says more of
+    /// the list is still to load.
+    pub fn length(seconds: Vec<f64>, watched: Vec<f64>, partial: bool) -> Option<PlaylistLength> {
+        let mut found = PlaylistLength {
+            total: 0.0,
+            left: 0.0,
+            unknown: partial,
+        };
+        for (at, length) in seconds.iter().enumerate() {
+            if !length.is_finite() || *length <= 0.0 {
+                found.unknown = true;
+                continue;
+            }
+            let share = watched.get(at).copied().unwrap_or(0.0).clamp(0.0, 1.0);
+            found.total += length;
+            found.left += length * (1.0 - share);
+        }
+        (found.total > 0.0).then_some(found)
+    }
+
     /// The channels of the feed's videos (`channel_ids`, newest video
     /// first), each once, newest first: a channel's place is its rank, 0
     /// for the newest. Videos that name no channel are left out.
@@ -137,6 +170,17 @@ fn compare_names(x: &[char], y: &[char]) -> Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_length_counts_what_is_left() {
+        let found = ListOrder::length(vec![600.0, 0.0, 300.0], vec![0.5, 0.0, 1.0], false)
+            .expect("two lengths are known");
+        assert_eq!(
+            (found.total, found.left, found.unknown),
+            (900.0, 300.0, true)
+        );
+        assert_eq!(ListOrder::length(vec![0.0], vec![], false), None);
+    }
 
     fn list(items: &[&str]) -> Vec<String> {
         items.iter().map(|s| (*s).to_owned()).collect()

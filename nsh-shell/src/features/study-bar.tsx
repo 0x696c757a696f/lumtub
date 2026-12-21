@@ -387,6 +387,9 @@ export interface LineControlsProps {
   onStep: (skip: number) => void;
   onLoop: () => void;
   onReveal: () => void;
+  /** Few buttons, for a narrow bar: replaying the line, saying it and the
+   * translation, not stepping or looping (`few`). */
+  few?: boolean;
 }
 
 /** The player bar's buttons for learning a line: to the one before, this
@@ -425,12 +428,21 @@ export function LineControls(props: LineControlsProps) {
   ];
   return (
     <>
-      {button(tr('Previous line'), 'skipBackFill', () => props.onStep(-1))}
+      <If when={!props.few}>
+        {button(tr('Previous line'), 'skipBackFill', () => props.onStep(-1))}
+      </If>
       {button(tr('Replay this line'), 'arrowCounterClockwise', () =>
         props.onStep(0),
       )}
-      {button(tr('Next line'), 'skipForward', () => props.onStep(1))}
-      {button(tr('Loop this line'), 'repeatOnce', props.onLoop, props.looping)}
+      <If when={!props.few}>
+        {button(tr('Next line'), 'skipForward', () => props.onStep(1))}
+        {button(
+          tr('Loop this line'),
+          'repeatOnce',
+          props.onLoop,
+          props.looping,
+        )}
+      </If>
       {button(
         recording()
           ? tr('Stop recording')

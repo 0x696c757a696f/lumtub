@@ -211,7 +211,14 @@ export function createStudy(host: StudyHost) {
     if (!line) return say(tr('Turn on a subtitle first'));
     if (host.playing()) host.command('pause', {on: true});
     const failed = await Shadow.start(line.start);
-    if (failed) return say(tr('Could not start recording: {0}', failed));
+    if (failed)
+      return say(
+        failed === 'denied'
+          ? tr(
+              "Lumtub can't use the microphone. Allow it in the system settings.",
+            )
+          : tr('Could not start recording: {0}', failed),
+      );
     recorded = line;
     stage.set('recording');
     limit = setTimeout(() => void stopRecording(), LONGEST);

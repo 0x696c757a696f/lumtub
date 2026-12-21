@@ -601,6 +601,16 @@ pub struct Components;
 
 #[module]
 impl Components {
+    /// Whether yt-dlp is still to be installed and the app should wait for
+    /// it on a screen of its own (`_SetupView`). Never in the app tests,
+    /// which have no network, nor on a phone, whose yt-dlp comes with its
+    /// Python.
+    pub fn first_run() -> bool {
+        !cfg!(any(target_os = "android", target_os = "ios"))
+            && std::env::var_os("LUMTUB_NSH_NO_HARDWARE").is_none()
+            && Self::status().yt_dlp.is_none()
+    }
+
     /// The versions in use.
     pub fn status() -> ComponentStatus {
         let Some(components) = app_root().map(|r| r.join("components")) else {

@@ -79,8 +79,11 @@ export function SubtitleListPanel(props: {
   /** Set for a video without subtitles, to offer 语音识别 in place of the
    * list; [onDone] gets the place of the subtitle made. */
   offer?: {playable: Playable; onDone: (index: number) => void};
+  /** In a tab of the watch page: no title or close button, and it fills
+   * the room it is given in place of laying over the picture. */
+  inline?: boolean;
 }) {
-  cleanup(keymap.bind({escape: props.onClose}));
+  if (!props.inline) cleanup(keymap.bind({escape: props.onClose}));
   const lines = resource(
     () =>
       [
@@ -262,44 +265,52 @@ export function SubtitleListPanel(props: {
   return (
     <View
       class={
-        watchesLikePhone()
-          ? 'bg-popover border-t border-border'
-          : 'bg-popover border-l border-border'
+        props.inline
+          ? ''
+          : watchesLikePhone()
+            ? 'bg-popover border-t border-border'
+            : 'bg-popover border-l border-border'
       }
-      style={{
-        position: 'absolute',
-        top: 0,
-        right: 0,
-        bottom: 0,
-        width: watchesLikePhone() ? '100%' : WIDTH,
-        maxWidth: '100%',
-      }}
-      onPress={() => undefined}
+      style={
+        props.inline
+          ? {flex: 1}
+          : {
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: watchesLikePhone() ? '100%' : WIDTH,
+              maxWidth: '100%',
+            }
+      }
+      onPress={props.inline ? undefined : () => undefined}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingLeft: space.lg,
-          paddingRight: space.xs,
-          paddingVertical: space.xs,
-        }}
-      >
-        <Text
-          role="header"
-          class="text-popover-foreground"
-          style={{fontSize: type.title, fontWeight: '600', flex: 1}}
+      <If when={!props.inline}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingLeft: space.lg,
+            paddingRight: space.xs,
+            paddingVertical: space.xs,
+          }}
         >
-          {tr('Subtitle list')}
-        </Text>
-        <Button
-          label={tr('Close (Esc)')}
-          icon="x"
-          iconOnly
-          variant="ghost"
-          onPress={props.onClose}
-        />
-      </View>
+          <Text
+            role="header"
+            class="text-popover-foreground"
+            style={{fontSize: type.title, fontWeight: '600', flex: 1}}
+          >
+            {tr('Subtitle list')}
+          </Text>
+          <Button
+            label={tr('Close (Esc)')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            onPress={props.onClose}
+          />
+        </View>
+      </If>
       {header}
       <View class="border-t border-border" style={{flex: 1}}>
         <If

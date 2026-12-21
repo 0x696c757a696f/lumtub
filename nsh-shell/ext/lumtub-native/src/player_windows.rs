@@ -320,5 +320,6 @@ impl Drop for Player {
             let _ = unsafe { visuals.inner.SetContent(None::<&IUnknown>) };
         }
         self.swap = None;
+        crate::memory_trim::release_freed_memory();
     }
 }

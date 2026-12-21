@@ -29,6 +29,7 @@ mod app_log;
 #[cfg(any(target_os = "ios", target_os = "macos"))]
 mod apple_media;
 mod audio_output;
+mod backup_zip;
 mod bench;
 mod block_lists;
 mod cast;
@@ -59,6 +60,7 @@ mod downloads;
 mod emoji_pictures;
 mod explore;
 mod extras;
+mod failures;
 mod faith;
 mod filters;
 mod fonts;
@@ -100,6 +102,8 @@ mod learning_video;
 mod link;
 mod list_order;
 mod local_files;
+#[cfg(windows)]
+mod memory_trim;
 #[cfg(target_os = "linux")]
 mod mpris;
 #[cfg(any(
@@ -182,6 +186,7 @@ mod subtitles;
 mod suggest;
 mod summary;
 mod sun;
+mod system_access;
 mod system_fonts;
 mod titles;
 mod translate;
@@ -221,6 +226,7 @@ pub use crate::account::{Account, AccountState, ChatBox, RemoteList, SyncResult,
 pub use crate::ai_filter::AiFilter;
 pub use crate::app_log::Logs;
 pub use crate::audio_output::AudioOutput;
+pub use crate::backup_zip::{BackupImported, BackupZip};
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
 pub use crate::cast::{
@@ -240,6 +246,7 @@ pub use crate::downloads::{DownloadItem, DownloadList, Downloads, FinishedDownlo
 pub use crate::emoji_pictures::ChatPart;
 pub use crate::explore::{Explore, ExploreRegion};
 pub use crate::extras::{Extras, SkipSegment};
+pub use crate::failures::{Failures, PlaybackFailure};
 pub use crate::filters::Filters;
 pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
@@ -266,7 +273,7 @@ pub use crate::learning_test::{LevelTest, TestView};
 pub use crate::learning_video::{
     LearningLog, LogEntry, OftenWord, StudyResume, VideoDetail, VideoWords, VideoWordsView,
 };
-pub use crate::list_order::ListOrder;
+pub use crate::list_order::{ListOrder, PlaylistLength};
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
@@ -293,6 +300,7 @@ pub use crate::subtitle_list::SubtitleList;
 pub use crate::subtitles::Subtitles;
 pub use crate::summary::{Overview, OverviewChapter, OverviewQuote, Summary};
 pub use crate::sun::{Sun, SunToday};
+pub use crate::system_access::{SystemAccess, SystemSettings};
 pub use crate::system_fonts::SystemFonts;
 pub use crate::titles::Titles;
 pub use crate::translate::{
@@ -302,7 +310,9 @@ pub use crate::tuning::PlayerTuning;
 pub use crate::tv::{Tv, TvBox};
 pub use crate::updater::{UpdateStatus, Updater};
 pub use crate::upscale::Upscale;
-pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
+pub use crate::wander::{
+    Wander, WanderPick, WanderReference, WanderSource, WanderStart, WanderView,
+};
 pub use crate::wander_pages::{
     WanderAdded, WanderBuiltIn, WanderCard, WanderCollections, WanderGroup, WanderPool,
     WanderPreview, WanderRefreshed, WanderRelated, WanderRule, WanderShare,
@@ -346,6 +356,7 @@ fn native(registry: &mut Registry) {
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()
+        .module::<Failures>()
         .module::<Wander>()
         .module::<Subtitles>()
         .module::<Storyboards>()
@@ -353,6 +364,7 @@ fn native(registry: &mut Registry) {
         .module::<SystemFonts>()
         .module::<PlayerTuning>()
         .module::<AudioOutput>()
+        .module::<BackupZip>()
         .module::<WarmLight>()
         .module::<Schedule>()
         .module::<Sun>()
@@ -366,6 +378,7 @@ fn native(registry: &mut Registry) {
         .module::<Notes>()
         .module::<Shortcuts>()
         .module::<Phone>()
+        .module::<SystemSettings>()
         .module::<Tv>()
         .module::<Upscale>()
         .module::<X11Mode>()

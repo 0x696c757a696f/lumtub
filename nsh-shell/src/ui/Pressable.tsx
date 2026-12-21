@@ -8,7 +8,8 @@ import {moving} from './tokens';
  * edge (a settings section), `tile` a larger rounded block (the logo, a
  * statistic), `card` and `thumbnail` a card whose picture answers the
  * hover itself (`group-hover:`), `pill` a rounded chip on a muted fill,
- * `round` a circle (an avatar), `bar` an item of the window's menu bar,
+ * `round` a circle (an avatar), `edge` a handle on the edge of a picture (rounded on the side away from the edge), `tab` a tab of a row of tabs (a wash on
+ * hover; the tab draws its own underline), `bar` an item of the window's menu bar,
  * `video` a control over a playing video, `blurred` content kept blurred
  * until hovered, focused or pressed (a hidden translation), `plain` no
  * fill of its own. */
@@ -21,6 +22,8 @@ export type PressableLook =
   | 'pill'
   | 'round'
   | 'bar'
+  | 'tab'
+  | 'edge'
   | 'video'
   | 'blurred'
   | 'plain';
@@ -35,6 +38,8 @@ const LOOK: Record<PressableLook, string> = {
   thumbnail: 'group rounded-(--radius-thumbnail)',
   pill: 'bg-muted hover:bg-accent rounded-full',
   round: 'rounded-full',
+  tab: 'hover:bg-accent',
+  edge: 'rounded-l-(--radius-lg) hover:bg-on-video/15',
   bar: 'rounded-(--radius) hover:bg-menubar-highlight',
   video: 'rounded-(--radius) hover:bg-on-video/15',
   blurred: 'rounded-(--radius) blur-xs hover:blur-none focus-visible:blur-none',

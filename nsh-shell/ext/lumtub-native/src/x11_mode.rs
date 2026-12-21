@@ -49,6 +49,15 @@ impl X11Mode {
         wayland_desktop() && marker().is_some()
     }
 
+    /// Whether the window is on a Wayland desktop that lets no app keep it
+    /// on top (not KDE Plasma, whose KWin script does), where this mode
+    /// would (`AppWindow.onWayland` and not `keepsAboveOnWayland`).
+    pub fn top_refused() -> bool {
+        crate::kwin_keep_above::on_wayland()
+            && !crate::kwin_keep_above::KeepAbove::needed()
+            && marker().is_some()
+    }
+
     /// Whether the mode is on, for the next start.
     pub fn enabled() -> bool {
         marker().is_some_and(|m| m.exists())

@@ -183,7 +183,7 @@ fn remote_of(link: &Link, secret: &Map<String, Value>) -> Option<Value> {
     (now_ms() < expires - 60_000).then(|| json!({"kind": link.storage, "token": secret.get("access").and_then(Value::as_str).unwrap_or("")}))
 }
 
-fn folders() -> HashMap<String, PathBuf> {
+pub(crate) fn folders() -> HashMap<String, PathBuf> {
     HashMap::from([
         (
             "vocabulary-frames".to_owned(),
@@ -201,7 +201,7 @@ fn folders() -> HashMap<String, PathBuf> {
 }
 
 /// The stores as their files hold them now.
-fn snapshots() -> Map<String, Value> {
+pub(crate) fn snapshots() -> Map<String, Value> {
     STORES
         .iter()
         .filter_map(|(kind, file)| {
@@ -214,7 +214,7 @@ fn snapshots() -> Map<String, Value> {
 
 /// Takes the merged stores in: each that changed is written and read
 /// again; one that changed here while the sync ran is merged once more.
-fn absorb(merged: &Map<String, Value>, taken: &Map<String, Value>) {
+pub(crate) fn absorb(merged: &Map<String, Value>, taken: &Map<String, Value>) {
     let mut changed = false;
     for (kind, file) in STORES {
         let Some(entry) = merged.get(kind) else {

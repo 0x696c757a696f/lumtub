@@ -9,6 +9,8 @@ import {
   savedShortcuts,
   setShortcut,
 } from './shortcuts';
+import {tr} from './l10n';
+import {say} from './say';
 import {tv} from './tv';
 import {
   Account,
@@ -513,6 +515,19 @@ export const subtitleListMode = signal<SubtitleListMode>('firstOver');
 /** Incognito: nothing is added to the watch history. Not kept: it ends
  * when Lumtub closes. */
 export const incognito = signal(false);
+
+/** Flips incognito mode and says what it now does, as the Flutter app does. */
+export function toggleIncognito() {
+  const on = !incognito();
+  incognito.set(on);
+  say(
+    on
+      ? tr(
+          'Incognito mode is on: nothing you watch or search now will be remembered',
+        )
+      : tr('Incognito mode is off'),
+  );
+}
 /** How long the player's controls stay after the mouse stops, in
  * seconds; 0 never hides them (`_hideTimes`). */
 export const HIDE_TIMES = [2, 3, 5, 10, 30, 0];

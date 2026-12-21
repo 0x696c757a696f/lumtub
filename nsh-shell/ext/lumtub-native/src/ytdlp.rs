@@ -418,8 +418,14 @@ impl Tools {
             .env("PYTHONIOENCODING", "utf-8")
             .env("TMP", &self.temp)
             .env("TEMP", &self.temp);
+        // Below normal priority, so that yt-dlp parsing pages in the
+        // background never competes with the interface or playback
+        // (lib/process_priority.dart); what it starts inherits it.
         #[cfg(windows)]
-        command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
+        command.creation_flags(
+            windows_sys::Win32::System::Threading::CREATE_NO_WINDOW
+                | windows_sys::Win32::System::Threading::BELOW_NORMAL_PRIORITY_CLASS,
+        );
         command
     }
 }

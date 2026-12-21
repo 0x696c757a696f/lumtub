@@ -1163,6 +1163,22 @@ export function SubscriptionsPage(props: {
               icon: 'downloadSimple',
               onPress: () => void importFollows().then(s => s && say(s)),
             }}
+            extra={
+              <If
+                when={
+                  !account().webSignedIn && account().googleState !== 'signedIn'
+                }
+              >
+                <Button
+                  label={tr('Sign in and import subscriptions')}
+                  icon="signIn"
+                  variant="secondary"
+                  onPress={() =>
+                    navigate({name: 'settings', category: 'account'})
+                  }
+                />
+              </If>
+            }
           />
         }
       >

@@ -2,7 +2,7 @@
 // `checkUpdates`): checked a few seconds after the start once a day with
 // "Check for component updates automatically", and always when one is
 // missing.
-import {signal} from 'nsh';
+import {signal, untracked} from 'nsh';
 import {Components, type ComponentStatus} from 'lumtub-native';
 import {tr} from './l10n';
 import {autoCheckUpdates} from './preferences';
@@ -12,6 +12,11 @@ import {say} from './say';
 const FIRST_CHECK_MS = 8000;
 
 export const componentStatus = signal<ComponentStatus>(Components.status());
+/** Whether the first start still waits for yt-dlp (`_SetupView`). */
+export const settingUp = signal(Components.firstRun());
+/** What went wrong installing the components for the first time, a
+ * message; empty while nothing did. */
+export const setupError = signal('');
 /** What the last check said. */
 export const componentsSaid = signal('');
 
@@ -24,14 +29,29 @@ export async function checkComponents(force: boolean): Promise<void> {
   try {
     const said = await Components.check(force);
     if (said) componentsSaid.set(said);
+  } catch (error) {
+    componentsSaid.set(error instanceof Error ? error.message : String(error));
   } finally {
     componentStatus.set(Components.status());
+    if (untracked(settingUp)) {
+      setupError.set(componentStatus().ytDlp ? '' : componentsSaid());
+      settingUp.set(!componentStatus().ytDlp);
+    }
   }
 }
 
 /** Starts the daily check. */
 export function startComponents(): void {
-  setTimeout(() => void checkComponents(false), FIRST_CHECK_MS);
+  setTimeout(
+    () => void checkComponents(false),
+    settingUp() ? 0 : FIRST_CHECK_MS,
+  );
+}
+
+/** Tries the first installation again. */
+export function retrySetup(): void {
+  setupError.set('');
+  void checkComponents(true);
 }
 
 /** Stops using the newest yt-dlp from the next start. */

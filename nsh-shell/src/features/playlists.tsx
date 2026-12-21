@@ -1,5 +1,5 @@
 import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
-import {Account, YouTube, type VideoSummary} from 'lumtub-native';
+import {Account, ListOrder, YouTube, type VideoSummary} from 'lumtub-native';
 import {
   account,
   canReorder,
@@ -45,6 +45,8 @@ import {
   videoOrders,
 } from '../app/preferences';
 import {say} from '../app/say';
+import {watched} from '../app/progress';
+import {watchDuration} from './watch-stats';
 import {Feed} from './feed';
 import {
   Arrange,
@@ -526,6 +528,23 @@ export function PlaylistView(props: {
   /** Plays the list as shown, from [start] or its first video. */
   const play = (l: Playlist, start?: VideoSummary) =>
     openList({id: props.id, title: listName(l), items: shown(l)}, start);
+  /** How long the list runs and what is left to watch
+   * (`playlistLength`); empty when no length is known. */
+  const length = (l: Playlist) => {
+    const found = ListOrder.length(
+      l.items.map(v => v.seconds ?? 0),
+      l.items.map(v => watched(v.id) ?? 0),
+      false,
+    );
+    if (!found) return '';
+    const total = found.unknown
+      ? tr('At least {0}', watchDuration(found.total))
+      : tr('{0} in total', watchDuration(found.total));
+    if (found.left === found.total) return total;
+    return found.left === 0
+      ? tr('{0} · all watched', total)
+      : tr('{0} · {1} left', total, watchDuration(found.left));
+  };
   const header = (l: Playlist): JSX.Element => (
     <View
       style={{
@@ -545,7 +564,9 @@ export function PlaylistView(props: {
           {listName(l)}
         </Text>
         <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {trn(l.items.length, '{0} video', '{0} videos')}
+          {[trn(l.items.length, '{0} video', '{0} videos'), length(l)]
+            .filter(part => part)
+            .join(' · ')}
         </Text>
       </View>
       <If when={l.items.length > 1}>

@@ -34,6 +34,7 @@
       "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
       "POST_NOTIFICATIONS",
       "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+      "RECORD_AUDIO",
       "REQUEST_INSTALL_PACKAGES"
     ],
     "application": [
@@ -44,11 +45,14 @@
   },
   "ios": {
     "infoPlist": {
+      "CADisableMinimumFrameDurationOnPhone": true,
+      "CFBundleLocalizations": ["en", "af", "am", "ar", "as", "az", "be", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "eo", "es", "et", "eu", "fa", "fi", "fil", "fr", "gl", "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "jv", "ka", "kk", "km", "kn", "ko", "ky", "la", "lo", "lt", "lv", "mk", "ml", "mn", "mr", "ms", "my", "nb", "ne", "nl", "or", "pa", "pl", "pt", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sr-Latn", "su", "sv", "sw", "ta", "te", "th", "ti", "tk", "tr", "uk", "ur", "uz", "vi", "zh-HK", "zh-Hans", "zh-Hant", "zu"],
       "ITSAppUsesNonExemptEncryption": false,
       "LSSupportsOpeningDocumentsInPlace": true,
       "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
       "NSBonjourServices": ["_googlecast._tcp", "_airplay._tcp", "_raop._tcp"],
       "NSLocalNetworkUsageDescription": "Lumtub looks for TVs and speakers on your network to cast videos to.",
+      "NSMicrophoneUsageDescription": "Lumtub records you saying a subtitle line, only when you ask, so you can compare it with the video. The recording stays on this device.",
       "UIBackgroundModes": ["audio"],
       "UIFileSharingEnabled": true
     }

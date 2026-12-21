@@ -583,25 +583,32 @@ jobs:
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
           echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
 
-      # Lumtub_<version>_nsh-android.apk, named by the prerelease job; the
-      # build's package name makes the self-updater (updater.rs) look for it.
+      # One APK for each processor, as the Flutter app ships them: phones
+      # take Lumtub_<version>_nsh-android.apk (arm64-v8a), the emulator
+      # and x86_64 Chromebooks Lumtub_<version>_nsh-android-x86_64.apk,
+      # named by the prerelease job; the build's package name makes the
+      # self-updater (updater.rs) look for its own.
       - name: Package
         working-directory: nsh-shell
-        env:
-          LUMTUB_PACKAGE: nsh-android
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
-          nsh package --target android --abi arm64-v8a,x86_64 --id "$APP_ID" --out dist
-          apk=$(ls dist/*.apk | head -1)
-          echo "$(basename "$apk"): $(stat -c %s "$apk") bytes"
-          unzip -l "$apk" | grep -E 'lib/.*\.so$'
-          "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS#build-tools;}/zipalign" -c -P 16 -v 4 "$apk" | grep -E '\.so|Verification' | tail -8
-          echo "LUMTUB_APK=$PWD/$apk" >> "$GITHUB_ENV"
+          for abi in arm64-v8a x86_64; do
+            package=nsh-android
+            [[ "$abi" == arm64-v8a ]] || package="nsh-android-$abi"
+            LUMTUB_PACKAGE="$package" nsh package --target android --abi "$abi" --id "$APP_ID" --out "dist/$abi"
+            built=$(ls "dist/$abi"/*.apk | head -1)
+            apk="$PWD/dist/Lumtub-$package.apk"
+            mv "$built" "$apk"
+            echo "$(basename "$apk"): $(stat -c %s "$apk") bytes"
+            unzip -l "$apk" | grep -E 'lib/.*\.so$'
+            "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS#build-tools;}/zipalign" -c -P 16 -v 4 "$apk" | grep -E '\.so|Verification' | tail -8
+          done
+          echo "LUMTUB_APK=$PWD/dist/Lumtub-nsh-android-x86_64.apk" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-android
-          path: ${{ env.LUMTUB_APK }}
+          path: nsh-shell/dist/Lumtub-nsh-android*.apk
           retention-days: 14
 
       - name: Emulator access
@@ -976,9 +983,11 @@ jobs:
           version="${version%-nsh}"
           [[ -f "dist/Lumtub_${version}_nsh-windows-x64.zip" ]] || { echo "::error::No Windows package for $version"; exit 1; }
           [[ -f "dist/Lumtub_${version}_nsh-linux-x64.AppImage" ]] || echo "::warning::No Linux AppImage for $version"
-          # The APK carries the version in its name too.
-          for apk in dist/*.apk; do
-            [[ -f "$apk" ]] && mv "$apk" "dist/Lumtub_${version}_nsh-android.apk"
+          # The APKs carry the version in their names too.
+          for apk in dist/Lumtub-nsh-android*.apk; do
+            [[ -f "$apk" ]] || continue
+            package=$(basename "$apk" .apk)
+            mv "$apk" "dist/Lumtub_${version}_${package#Lumtub-}.apk"
           done
           ls -l dist
 

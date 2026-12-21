@@ -6,9 +6,10 @@
 //! `Lumtub_<version>_nsh-windows-x64.zip`, on the Mac as a disk image
 //! for each processor, `Lumtub_<version>_nsh-macos-arm64.dmg` and
 //! `-x64.dmg`, on Linux as an AppImage, `Lumtub_<version>_nsh-linux-x64.AppImage`,
-//! and on Android as an APK, `Lumtub_<version>_nsh-android.apk`, each with
-//! its `.sig` beside it, built with `LUMTUB_PACKAGE` (`nsh-windows-x64`,
-//! `nsh-macos` for both Mac packages, `nsh-linux-x64` or `nsh-android`),
+//! and on Android as an APK for each processor, `Lumtub_<version>_nsh-android.apk`
+//! (arm64-v8a) and `-x86_64.apk`, each with its `.sig` beside it, built with
+//! `LUMTUB_PACKAGE` (`nsh-windows-x64`, `nsh-macos` for both Mac packages,
+//! `nsh-linux-x64`, `nsh-android` or `nsh-android-x86_64`),
 //! `LUMTUB_VERSION` and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A
 //! build made without them is never offered an update it could install. The
 //! zip is unpacked over the folder by a script that waits for Lumtub to end,
@@ -139,7 +140,7 @@ fn package_ending(package: &str) -> &'static str {
         ".dmg"
     } else if package.starts_with("nsh-linux-") {
         ".AppImage"
-    } else if package == "nsh-android" {
+    } else if package == "nsh-android" || package.starts_with("nsh-android-") {
         ".apk"
     } else {
         ".zip"
@@ -1515,6 +1516,8 @@ mod tests {
                 {"name": "Lumtub_0.2.93-abc1234_nsh-linux-x64.AppImage.sig", "browser_download_url": "https://github.com/l.sig"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-android.apk", "browser_download_url": "https://github.com/a"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-android.apk.sig", "browser_download_url": "https://github.com/a.sig"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-android-x86_64.apk", "browser_download_url": "https://github.com/x"},
+                {"name": "Lumtub_0.2.93-abc1234_nsh-android-x86_64.apk.sig", "browser_download_url": "https://github.com/x.sig"},
                 {"name": "Lumtub_0.2.90-0000000_nsh-android.apk", "browser_download_url": "https://github.com/o"},
             ],
         });
@@ -1533,6 +1536,12 @@ mod tests {
             android.signature.as_deref(),
             Some("https://github.com/a.sig")
         );
+        let x86 = offer_of(&release, "0.2.92-c57bce2", None, "nsh-android-x86_64").unwrap();
+        assert_eq!(
+            x86.asset.map(|a| a.name).as_deref(),
+            Some("Lumtub_0.2.93-abc1234_nsh-android-x86_64.apk")
+        );
+        assert_eq!(x86.signature.as_deref(), Some("https://github.com/x.sig"));
         // Read from github.com's pages, the release lists the same names.
         for (package, name) in [
             (

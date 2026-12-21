@@ -116,7 +116,11 @@ async fn run(
         match engine.translate(text, target, from, scope).await {
             Ok(done) => return Ok(done),
             Err(e) => {
-                crate::app_debug!("a translation service passed on: {}", e.message);
+                crate::app_info!(
+                    "{} could not translate, passing on: {}",
+                    engine.kind(),
+                    e.message
+                );
                 last = Some(e);
             }
         }

@@ -176,13 +176,17 @@ impl Player {
                         );
                         if output.surface.is_none() {
                             if let Some(surface) = surface_of(env, args) {
+                                crate::app_info!("player: video output made");
                                 output.attach(&mpv, surface, size);
                             }
                         } else {
                             output.resize(&mpv, size);
                         }
                     }
-                    "surfaceDestroyed" => output.detach(&mpv),
+                    "surfaceDestroyed" => {
+                        crate::app_info!("player: video output released");
+                        output.detach(&mpv);
+                    }
                     _ => {}
                 }
                 Ok(None)

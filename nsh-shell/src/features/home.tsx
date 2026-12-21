@@ -222,7 +222,7 @@ function ForYouFeed(props: {
 }
 
 /** Why "For you" picked each video, for the TV's details above the rows. */
-const heroReasons = signal(new Map<string, string>());
+export const heroReasons = signal(new Map<string, string>());
 
 /** What the focused card is about, above a TV's rows (`TvHero`): its
  * picture large at the right, faded into the page, and its whole title,

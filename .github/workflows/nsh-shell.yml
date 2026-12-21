@@ -22,9 +22,13 @@ on:
         description: 'Publish the packages of this earlier run as a prerelease (the tag job starts it on the v<version>-nsh tag) instead of building'
         type: string
         default: ''
+      late_assets:
+        description: 'Add these packages of packages_run (ios or macos) to the prerelease of this tag once it exists'
+        type: string
+        default: ''
 
 concurrency:
-  group: nsh-shell-${{ github.ref }}
+  group: nsh-shell-${{ github.ref }}-${{ inputs.late_assets }}
   cancel-in-progress: true
 
 permissions:
@@ -1141,7 +1145,7 @@ jobs:
   # job signs (as build.yml's Release does) and publishes.
   tag:
     name: Tag the prerelease
-    needs: [windows, windows-packages, linux, macos, ios, android]
+    needs: [windows, windows-packages, linux, android]
     if: ${{ !cancelled() && needs.windows.result == 'success' && needs.windows-packages.result == 'success' && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     permissions:
@@ -1168,7 +1172,7 @@ jobs:
 
   prerelease:
     name: Prerelease
-    if: ${{ inputs.packages_run != '' && startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref, '-nsh') }}
+    if: ${{ inputs.packages_run != '' && inputs.late_assets == '' && startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref, '-nsh') }}
     # The update signing key lives in the "release" environment (v* tags).
     environment: release
     runs-on: ubuntu-24.04
@@ -1184,7 +1188,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
-          pattern: Lumtub-nsh-{windows-*-release,linux-*,macos-*-dmg,ios,android}
+          pattern: Lumtub-nsh-{windows-*-release,linux-*,android}
           merge-multiple: true
           run-id: ${{ inputs.packages_run }}
           github-token: ${{ github.token }}
@@ -1234,3 +1238,78 @@ jobs:
             --title "Lumtub NSH test build $version" \
             --notes "Test build of the NSH shell (branch nsh-shell). It updates itself from the next NSH prerelease; the Flutter app never sees it." \
             dist/*
+
+  # The Apple builds are the slowest, so the prerelease does not wait for
+  # them: each, once built, adds its packages to the same prerelease.
+  late-release:
+    name: Add ${{ matrix.platform }} to the prerelease
+    needs: [ios, macos, tag]
+    if: ${{ !cancelled() && needs.tag.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs[matrix.platform].result == 'success'
+        with:
+          persist-credentials: false
+          sparse-checkout: pubspec.yaml
+          sparse-checkout-cone-mode: false
+
+      - name: Start adding the packages
+        if: needs[matrix.platform].result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          tag="v$base-$(git rev-parse --short=7 "HEAD^{tree}")-nsh"
+          [[ "$tag" =~ ^v[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
+          gh workflow run nsh-shell.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f packages_run="$GITHUB_RUN_ID" -f late_assets="$PLATFORM"
+
+  late-assets:
+    name: Late prerelease packages
+    if: ${{ inputs.packages_run != '' && (inputs.late_assets == 'ios' || inputs.late_assets == 'macos') && startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref, '-nsh') }}
+    environment: release
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: native/lumtub_core
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: dist
+          pattern: ${{ inputs.late_assets == 'ios' && 'Lumtub-nsh-ios' || 'Lumtub-nsh-macos-*-dmg' }}
+          merge-multiple: true
+          run-id: ${{ inputs.packages_run }}
+          github-token: ${{ github.token }}
+
+      - name: Sign the packages
+        env:
+          LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
+          LUMTUB_UPDATE_SLH_KEY: ${{ secrets.LUMTUB_UPDATE_SLH_KEY }}
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: |
+          rustup update stable
+          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*
+
+      - name: Add them once the prerelease is out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          for _ in $(seq 120); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            sleep 30
+          done
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*

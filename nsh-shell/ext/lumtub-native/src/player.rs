@@ -318,6 +318,7 @@ pub(crate) fn start(
     mpv.observe(LOOP_A, "ab-loop-a", mpv::FORMAT_NONE);
     mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
     mpv.observe(ASPECT, "video-params/aspect", mpv::FORMAT_DOUBLE);
+    mpv.log_messages("warn");
     let mpv = Arc::new(mpv);
     PROGRESS_QUIET.store(false, Ordering::Relaxed);
     let lighten = measured.is_empty() && chosen.lightenable();
@@ -921,6 +922,61 @@ impl Lightening {
     }
 }
 
+/// The most of mpv's lines logged for one video.
+const MPV_LINES: usize = 200;
+
+/// mpv's own warnings and errors in the log, a repeated line once.
+#[derive(Default)]
+struct MpvLines {
+    last: String,
+    count: usize,
+}
+
+impl MpvLines {
+    fn log(&mut self, event: &mpv::Event) {
+        let Some((prefix, level, text)) = mpv::log_message(event) else {
+            return;
+        };
+        let text = without_paths(text.trim());
+        if text == self.last || self.count >= MPV_LINES {
+            return;
+        }
+        self.count += 1;
+        let line = format!("mpv [{prefix}] {level}: {text}");
+        self.last = text;
+        if level == "warn" {
+            crate::app_warn!("{line}");
+        } else {
+            crate::app_error!("{line}");
+        }
+    }
+}
+
+/// [text] with every address cut to its host: paths and queries may be
+/// signed stream addresses.
+fn without_paths(text: &str) -> String {
+    let mut rest = text;
+    let mut out = String::new();
+    while let Some(at) = rest.find("://") {
+        let (before, address) = rest.split_at(at + 3);
+        out.push_str(before);
+        let end = address
+            .find(|c: char| c.is_whitespace() || matches!(c, '\'' | '"'))
+            .unwrap_or(address.len());
+        let (address, after) = address.split_at(end);
+        let (host, cut) = match address.split_once(['/', '?']) {
+            Some((host, _)) => (host, "/…"),
+            None => (address, ""),
+        };
+        // A proxy's address may hold its password before the host.
+        out.push_str(host.rsplit('@').next().unwrap_or_default());
+        out.push_str(cut);
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
 /// What the event thread reads of the file playing: its generation, and
 /// the parts of it to skip.
 struct Playing<'a> {
@@ -947,6 +1003,7 @@ fn events(
     } = file;
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
+    let mut said = MpvLines::default();
     let mut light = Lightening {
         allowed: lighten,
         next: Instant::now() + DRAW_CHECK_AFTER,
@@ -960,6 +1017,7 @@ fn events(
                 generation: now,
                 ..Seen::default()
             };
+            said = MpvLines::default();
         }
         match event.event_id {
             mpv::EVENT_SHUTDOWN => break,
@@ -967,11 +1025,16 @@ fn events(
                 reconfigured(mpv);
                 continue;
             }
+            mpv::EVENT_LOG_MESSAGE if !event.data.is_null() => {
+                said.log(event);
+                continue;
+            }
             mpv::EVENT_FILE_LOADED => seen.loaded = true,
             mpv::EVENT_END_FILE if !event.data.is_null() => {
                 // SAFETY: an END_FILE event carries an mpv_event_end_file.
                 let end = unsafe { &*(event.data as *const mpv::EventEndFile) };
                 if end.reason == mpv::END_FILE_ERROR {
+                    crate::app_error!("player: the video stopped with mpv error {}", end.error);
                     emit(
                         "state",
                         json!({"state": "error", "message": "The video stopped with an error. Try again."}),

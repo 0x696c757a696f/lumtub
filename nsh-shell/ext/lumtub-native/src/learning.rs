@@ -247,7 +247,10 @@ pub(crate) fn today() -> String {
     target_os = "macos"
 ))]
 // A C long, 32 bits on armeabi-v7a.
-#[allow(clippy::useless_conversion, reason = "tm_gmtoff is i32 on 32-bit Android")]
+#[allow(
+    clippy::useless_conversion,
+    reason = "tm_gmtoff is i32 on 32-bit Android"
+)]
 fn local_offset() -> i64 {
     // SAFETY: `tm` is written by `localtime_r` for a valid time, and read
     // only after it succeeds.
@@ -760,6 +763,7 @@ fn load(at: usize) {
             if previous.exists() {
                 let _ = std::fs::remove_file(format!("{}.sha256", file.display()));
                 if std::fs::rename(&previous, &file).is_ok() {
+                    crate::app_warn!("Went back to the previous {language} dictionary");
                     s.packs[at].state = PackState::Downloaded;
                     drop(s);
                     load_in_background(at);

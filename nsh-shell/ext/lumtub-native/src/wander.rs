@@ -88,6 +88,12 @@ pub(crate) fn open() -> Value {
         wander_store::lumtub_wander_open,
         &json!({ "folder": folder.to_string_lossy(), "built_in": built_in }),
     );
+    if let Some(e) = view["error"].as_str() {
+        crate::app_warn!("Wander: the collections were not read: {e}");
+    }
+    for problem in strings(view.get("problems")) {
+        crate::app_warn!("Wander: {problem}");
+    }
     *opened = view.get("error").is_none() && !view.is_null();
     view
 }

@@ -678,7 +678,7 @@ pub(crate) enum Engine {
 }
 
 impl Engine {
-    fn kind(&self) -> &'static str {
+    pub(crate) fn kind(&self) -> &'static str {
         match self {
             Engine::Google => "google",
             Engine::Microsoft { .. } => "microsoft",

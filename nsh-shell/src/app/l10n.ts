@@ -10,6 +10,7 @@ import {
   Church,
   Failures,
   Languages,
+  Logs,
   Schedule,
   type LanguageName,
 } from 'lumtub-native';
@@ -121,10 +122,23 @@ export async function startLanguage(): Promise<void> {
   await useLanguage(kept ?? 'system', false);
 }
 
+/** The errors already logged, so a page drawn again says each once. */
+const logged = new WeakSet<Error>();
+
+function logShown(error: Error): void {
+  if (logged.has(error)) return;
+  logged.add(error);
+  Logs.write(
+    'warn',
+    `Shown as an error: ${error.message.split('\u001f').join(' ')}`,
+  );
+}
+
 /** A message from the Rust side (`message` in ext/lumtub-native/src/youtube.rs):
  * its English text, then what fills its `{0}`, `{1}`, each after U+001F,
  * shown in the language shown. */
 export function trMessage(error: unknown): string {
+  if (error instanceof Error) logShown(error);
   const raw = String(error instanceof Error ? error.message : error);
   const [text, ...args] = (
     raw.includes('\u001f') ? raw : Failures.request(raw)
@@ -134,6 +148,7 @@ export function trMessage(error: unknown): string {
 
 /** [trMessage] for a file or folder that could not be used. */
 export function trFileMessage(error: unknown): string {
+  if (error instanceof Error) logShown(error);
   return trMessage(
     Failures.file(String(error instanceof Error ? error.message : error)),
   );

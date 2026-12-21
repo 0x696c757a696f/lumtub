@@ -3,7 +3,7 @@
 // "Check for component updates automatically", and always when one is
 // missing.
 import {signal, untracked} from 'nsh';
-import {Components, type ComponentStatus} from 'lumtub-native';
+import {Components, Logs, type ComponentStatus} from 'lumtub-native';
 import {tr} from './l10n';
 import {autoCheckUpdates} from './preferences';
 import {say} from './say';
@@ -20,6 +20,16 @@ export const setupError = signal('');
 /** What the last check said. */
 export const componentsSaid = signal('');
 
+let readySaid = false;
+
+/** Logs once that yt-dlp is there to play with. */
+function sayReady(): void {
+  const {ytDlp} = Components.status();
+  if (readySaid || ytDlp == null) return;
+  readySaid = true;
+  Logs.write('info', `Components ready · yt-dlp ${ytDlp}`);
+}
+
 /** Checks now with [force], else when due. */
 export async function checkComponents(force: boolean): Promise<void> {
   const now = Components.status();
@@ -33,7 +43,10 @@ export async function checkComponents(force: boolean): Promise<void> {
     componentsSaid.set(error instanceof Error ? error.message : String(error));
   } finally {
     componentStatus.set(Components.status());
+    sayReady();
     if (untracked(settingUp)) {
+      if (!componentStatus().ytDlp)
+        Logs.write('error', `Initialization failed: ${componentsSaid()}`);
       setupError.set(componentStatus().ytDlp ? '' : componentsSaid());
       settingUp.set(!componentStatus().ytDlp);
     }
@@ -42,6 +55,7 @@ export async function checkComponents(force: boolean): Promise<void> {
 
 /** Starts the daily check. */
 export function startComponents(): void {
+  sayReady();
   setTimeout(
     () => void checkComponents(false),
     settingUp() ? 0 : FIRST_CHECK_MS,

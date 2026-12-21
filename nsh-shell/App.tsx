@@ -6,6 +6,7 @@ import './src/fonts';
 import {
   effect,
   keymap,
+  lifecycle,
   mount,
   platform,
   signal,
@@ -29,7 +30,7 @@ import {forcedDark, startAppearance} from './src/app/appearance';
 import {useTray} from './src/app/tray';
 import {startAppIcon} from './src/app/app-icon';
 import {usePageMotion} from './src/app/page-motion';
-import {startHistory} from './src/app/history';
+import {history, startHistory} from './src/app/history';
 import {
   aiFilter,
   audioDescription,
@@ -55,7 +56,7 @@ import {NoteHost} from './src/features/video-notes';
 import {ShortcutHelp, shortcutHelpOpen} from './src/features/shortcut-help';
 import {scrollPage} from './src/app/page-scroll';
 import {GalleryPage} from './src/features/gallery';
-import {HomePage} from './src/features/home';
+import {heroReasons, HomePage} from './src/features/home';
 import {SearchResults} from './src/features/search';
 import {NotificationsDialog} from './src/features/notifications';
 import {MINI_BAR, WatchPage, type WatchTarget} from './src/features/watch';
@@ -146,6 +147,9 @@ import {
   tvSearchOpen,
 } from './src/features/tv-search';
 
+/** When the app's code first ran. */
+const startedAt = Date.now();
+
 function App() {
   // The line the Android, iOS and Mac builds' start checks
   // (ci/android-start.sh, ci/ios-start.sh, ci/macos-start.sh) wait for in
@@ -153,7 +157,13 @@ function App() {
   if (['android', 'ios', 'macos'].includes(platform.os)) {
     console.info('Lumtub started');
   }
-  Logs.write('info', `Lumtub ${appVersion()} started on ${platform.os}`);
+  Logs.write('info', `Lumtub ${appVersion()} started · ${platform.os}`);
+  requestAnimationFrame(() =>
+    Logs.write(
+      'info',
+      `First frame shown ${Date.now() - startedAt} ms after start`,
+    ),
+  );
   const win = currentWindow();
   if (win) useTray(win);
   const bench = Bench.video();
@@ -207,6 +217,15 @@ function App() {
     <VideoMenuItems video={video} open={open} />
   ));
   const open = openVideo;
+  if (['android', 'ios'].includes(platform.os)) {
+    let was = untracked(lifecycle);
+    effect(() => {
+      const now = lifecycle();
+      if (now === was) return;
+      was = now;
+      Logs.write('info', `App ${now}`);
+    });
+  }
 
   keymap.bind({
     'ctrl+shift+g': () =>
@@ -313,6 +332,18 @@ function App() {
   });
   const pageMotion = usePageMotion();
   const windowWidth = signal(RAIL_MIN_WIDTH);
+  // What the home page had three seconds in, so one that looks empty after
+  // an update can be told apart from one still loading.
+  setTimeout(
+    () =>
+      untracked(() =>
+        Logs.write(
+          'info',
+          `Home 3 s after ready: ${page().name}, ${heroReasons().size} recommended, ${history().length} watched, window ${Math.round(windowWidth())} wide, ${lifecycle()}`,
+        ),
+      ),
+    3000,
+  );
   /** The rail at the left, or the bottom bar under the pages. */
   const railed = () =>
     navigationStyle() === 'rail' ||

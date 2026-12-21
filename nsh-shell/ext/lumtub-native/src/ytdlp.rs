@@ -495,6 +495,7 @@ async fn asked(
     let stalled = stalled();
     let answer = run(id, settings, proxy, live, cookies, token).await;
     if live.is_none() && answer.as_ref().err() == Some(&stalled) {
+        crate::app_warn!("Resolving {id} hit a network error, retrying once");
         return run(id, settings, proxy, live, cookies, token).await;
     }
     answer
@@ -520,6 +521,10 @@ async fn run(
         token,
     ));
     let (status, answer, errors) = output(command, TIMEOUT).await?;
+    let warnings = warnings(&errors);
+    if !warnings.is_empty() {
+        crate::app_warn!("yt-dlp warnings for {id}:\n{warnings}");
+    }
     let errors = if live.is_some() {
         without_steps(&errors)
     } else {
@@ -529,6 +534,23 @@ async fn run(
         return Err(message("yt-dlp failed: {0}", &[&reason(&errors)]));
     }
     serde_json::from_slice(&answer).map_err(|_| message("yt-dlp's answer could not be read.", &[]))
+}
+
+/// The first warnings of yt-dlp's error output, without the ones that may
+/// name the proxy and its password, and without addresses.
+fn warnings(errors: &[u8]) -> String {
+    String::from_utf8_lossy(errors)
+        .lines()
+        .filter(|l| l.starts_with("WARNING:") && !l.to_ascii_lowercase().contains("proxy"))
+        .take(STALLED_LINES)
+        .map(|l| {
+            l.split_whitespace()
+                .filter(|w| !w.contains("://"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Runs [command] (yt-dlp's, from [Tools::command], its arguments given)

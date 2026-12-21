@@ -41,6 +41,7 @@ pub(crate) const FORMAT_DOUBLE: c_int = 5;
 
 /// `mpv_event_id` values used here.
 pub(crate) const EVENT_SHUTDOWN: c_int = 1;
+pub(crate) const EVENT_LOG_MESSAGE: c_int = 2;
 pub(crate) const EVENT_END_FILE: c_int = 7;
 pub(crate) const EVENT_FILE_LOADED: c_int = 8;
 pub(crate) const EVENT_VIDEO_RECONFIG: c_int = 17;
@@ -64,6 +65,38 @@ pub(crate) struct EventProperty {
     pub(crate) name: *const c_char,
     pub(crate) format: c_int,
     pub(crate) data: *mut c_void,
+}
+
+/// `mpv_event_log_message`.
+#[repr(C)]
+struct EventLogMessage {
+    prefix: *const c_char,
+    level: *const c_char,
+    text: *const c_char,
+    log_level: c_int,
+}
+
+/// The module, level and text of a log message [event].
+pub(crate) fn log_message(event: &Event) -> Option<(String, String, String)> {
+    if event.event_id != EVENT_LOG_MESSAGE {
+        return None;
+    }
+    // SAFETY: a LOG_MESSAGE event carries an mpv_event_log_message, valid
+    // until the next wait, and the event is borrowed no longer than that.
+    let message = unsafe { (event.data as *const EventLogMessage).as_ref() }?;
+    let read = |text: *const c_char| {
+        (!text.is_null()).then(|| {
+            // SAFETY: libmpv's NUL-terminated strings, valid as the message is.
+            unsafe { std::ffi::CStr::from_ptr(text) }
+                .to_string_lossy()
+                .into_owned()
+        })
+    };
+    Some((
+        read(message.prefix)?,
+        read(message.level)?,
+        read(message.text)?,
+    ))
 }
 
 /// `mpv_event_end_file`.
@@ -133,6 +166,7 @@ type GetPropertyFn =
     unsafe extern "C" fn(*mut mpv_handle, *const c_char, c_int, *mut c_void) -> c_int;
 type CommandFn = unsafe extern "C" fn(*mut mpv_handle, *mut *const c_char) -> c_int;
 type ObservePropertyFn = unsafe extern "C" fn(*mut mpv_handle, u64, *const c_char, c_int) -> c_int;
+type RequestLogFn = unsafe extern "C" fn(*mut mpv_handle, *const c_char) -> c_int;
 type WaitEventFn = unsafe extern "C" fn(*mut mpv_handle, f64) -> *mut Event;
 type FreeFn = unsafe extern "C" fn(*mut c_void);
 type WakeupFn = unsafe extern "C" fn(*mut mpv_handle);
@@ -160,6 +194,7 @@ struct Api {
     command: CommandFn,
     observe_property: ObservePropertyFn,
     wait_event: WaitEventFn,
+    request_log_messages: RequestLogFn,
     wakeup: WakeupFn,
     terminate_destroy: TerminateDestroyFn,
     #[cfg(target_os = "linux")]
@@ -322,6 +357,7 @@ fn load() -> Option<Api> {
         command: symbol!("mpv_command", CommandFn),
         observe_property: symbol!("mpv_observe_property", ObservePropertyFn),
         wait_event: symbol!("mpv_wait_event", WaitEventFn),
+        request_log_messages: symbol!("mpv_request_log_messages", RequestLogFn),
         wakeup: symbol!("mpv_wakeup", WakeupFn),
         terminate_destroy: symbol!("mpv_terminate_destroy", TerminateDestroyFn),
         #[cfg(target_os = "linux")]
@@ -473,6 +509,15 @@ impl Mpv {
         let Ok(name) = CString::new(name) else { return };
         // SAFETY: a live handle and a NUL-terminated name libmpv copies.
         unsafe { (self.api.observe_property)(self.handle, tag, name.as_ptr(), format) };
+    }
+
+    /// Reports mpv's log lines of [level] and worse as events.
+    pub(crate) fn log_messages(&self, level: &str) {
+        let Ok(level) = CString::new(level) else {
+            return;
+        };
+        // SAFETY: a live handle and a NUL-terminated level libmpv reads.
+        unsafe { (self.api.request_log_messages)(self.handle, level.as_ptr()) };
     }
 
     /// The next event, waiting at most [timeout] seconds. The event lives

@@ -514,10 +514,15 @@ pub(crate) async fn follow() -> f64 {
         if open().is_null() {
             return 0.0;
         }
-        number(
-            &core(wander_store::lumtub_wander_follow, &json!({})),
-            "/read",
-        )
+        let answer = core(wander_store::lumtub_wander_follow, &json!({}));
+        if let Some(e) = answer["error"].as_str() {
+            crate::app_warn!("Wander: the followed channels were not read: {e}");
+        }
+        let failed = strings(answer.get("failed")).len();
+        if failed > 0 {
+            crate::app_info!("Wander: {failed} channel feeds did not answer");
+        }
+        number(&answer, "/read")
     };
     blocking(work).await.unwrap_or(0.0)
 }

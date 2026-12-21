@@ -860,10 +860,6 @@ fn bell_failure(answer: &Bell) -> String {
             &[],
         )
     } else {
-        crate::app_warn!(
-            "Could not read the YouTube notifications: {}",
-            answer.status
-        );
         message("Couldn't load your notifications. Try again.", &[])
     }
 }
@@ -875,6 +871,11 @@ async fn ask_bell(ask: Value, language: &str, user_asked: bool) -> Result<Bell, 
     if !state().via_web() {
         return Err(message("Sign in to YouTube to see your notifications", &[]));
     }
+    let failed = match ask["action"].as_str() {
+        Some("unseen") => "Could not count the YouTube notifications",
+        Some("read") => "Could not mark a YouTube notification read",
+        _ => "Could not read the YouTube notifications",
+    };
     let request = session::bell_request(ask, language, user_asked);
     let answer = session::bell(&request).await;
     if !state().web.unlocked {
@@ -883,11 +884,17 @@ async fn ask_bell(ask: Value, language: &str, user_asked: bool) -> Result<Bell, 
     }
     match answer {
         Ok(answer) if (200..300).contains(&answer.status) => Ok(answer),
-        Ok(answer) => Err(bell_failure(&answer)),
+        Ok(answer) => {
+            crate::app_warn!("{failed}: {}", answer.status);
+            Err(bell_failure(&answer))
+        }
         Err(Unsent::SignedOut | Unsent::Declined) => {
             Err(message("Sign in to YouTube to see your notifications", &[]))
         }
-        Err(Unsent::Broken(why)) => Err(why),
+        Err(Unsent::Broken(why)) => {
+            crate::app_warn!("{failed}: {}", plain(&why));
+            Err(why)
+        }
     }
 }
 
@@ -1207,7 +1214,7 @@ impl Account {
             let mut s = state();
             s.google.signing_in = false;
             if let Err(why) = signed {
-                crate::app_error!("Google sign-in failed");
+                crate::app_error!("Google sign-in failed: {}", plain(&why));
                 s.google.refresh = None;
                 s.google.tokens = None;
                 s.error = Some(why);
@@ -1285,7 +1292,7 @@ impl Account {
         match result {
             Ok(done) => Ok(done),
             Err(why) => {
-                crate::app_error!("YouTube sync failed");
+                crate::app_error!("YouTube sync failed: {}", plain(&why));
                 s.error = Some(why);
                 Ok(SyncResult::default())
             }

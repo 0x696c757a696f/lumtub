@@ -188,6 +188,16 @@ pub(crate) async fn innertube(
     headers: &[(String, String)],
     body: &Value,
 ) -> Result<Value, String> {
+    post_innertube(name, headers, body)
+        .await
+        .inspect_err(|e| crate::app_warn!("YouTube {name} failed: {}", plain(e)))
+}
+
+async fn post_innertube(
+    name: &str,
+    headers: &[(String, String)],
+    body: &Value,
+) -> Result<Value, String> {
     let mut request = http::client()
         .post(format!(
             "https://www.youtube.com/youtubei/v1/{name}?prettyPrint=false"
@@ -798,11 +808,17 @@ impl YouTube {
                     for read in reads {
                         match read.await {
                             Ok(Ok(found)) => candidates.extend(found),
-                            Ok(Err(e)) => failure = Some(e),
-                            Err(_) => {}
+                            Ok(Err(e)) => {
+                                crate::app_warn!("Recommendation source failed: {}", plain(&e));
+                                failure = Some(e);
+                            }
+                            Err(e) => crate::app_warn!("Recommendation source failed: {e}"),
                         }
                     }
                     if candidates.is_empty() {
+                        if failure.is_some() {
+                            crate::app_info!("Every recommendation source failed");
+                        }
                         return Err(failure.unwrap_or_else(|| message("Nothing found", &[])));
                     }
                     *gathered().lock().expect("lock poisoned by a panic") =
@@ -1036,10 +1052,24 @@ impl YouTube {
             0
         };
         let settings = stream::settings(width, height, chosen);
-        let (mut playable, addresses) = found(id, settings, subtitles).await?;
+        crate::app_info!("Opening {id}");
+        let (mut playable, addresses) = found(id.clone(), settings, subtitles)
+            .await
+            .inspect_err(|e| resolve_failed(&id, e))?;
         playable.source = stream::keep(addresses) as f64;
         Ok(playable)
     }
+}
+
+/// Why video [id] did not resolve, in the log.
+fn resolve_failed(id: &str, error: &str) {
+    if error == message(NOT_STARTED, &[]) {
+        crate::app_info!("{id} has not started");
+        return;
+    }
+    let detail = plain(error);
+    let kind = lumtub_core::failure::classify(&[detail.as_str()]).kind;
+    crate::app_error!("Playback failed {id} ({kind:?}): {detail}");
 }
 
 /// The addresses of video [id] under [settings], from the relay or YouTube
@@ -1075,7 +1105,9 @@ pub(crate) async fn found(
                     .into_iter()
                     .filter(|k| !first.contains(k))
                     .collect();
-                crate::app_warn!("YouTube would not play {id}; trying Piped and Invidious");
+                crate::app_warn!(
+                    "YouTube would not play {id} ({kind:?}); trying Piped and Invidious"
+                );
                 relay::resolve(rest, &id, &settings).await.ok_or(e)?
             }
         };
@@ -1127,6 +1159,9 @@ pub(crate) async fn from_youtube(
     match player(id).await {
         Ok(player) => {
             if let Some(found) = stream::from_player(&player, settings) {
+                if let Some(info) = quick::info(&player, settings) {
+                    stream::log_range(id, &info, settings);
+                }
                 crate::app_info!(
                     "quick start of {id} in {} ms",
                     started.elapsed().as_millis()
@@ -1139,6 +1174,7 @@ pub(crate) async fn from_youtube(
         Err(e) => crate::app_info!("quick start of {id} left to yt-dlp ({e})"),
     }
     let info = crate::account::info(id, settings, proxy).await?;
+    stream::log_range(id, &info, settings);
     stream::pick(&info, settings)
         .ok_or_else(|| message("This video has no format this player can play.", &[]))
 }

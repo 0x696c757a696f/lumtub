@@ -23,6 +23,7 @@ import {currentWindow} from 'nsh/desktop';
 import {
   Church,
   Extras,
+  Logs,
   Phone,
   PictureHealth,
   Screenshots,
@@ -1618,12 +1619,15 @@ function Playing(props: {
         player?.command('pause', {on: true});
       }
     } else if (on && (audioOnlyInBackground() || ANDROID)) {
+      Logs.write('info', 'Picture off while Lumtub is in the background');
       audioOnly = true;
       player?.command('audioOnly', {on: true});
     } else if (!on) {
       if (pausedByMinimize) player?.command('pause', {on: false});
-      if (audioOnly && !panel().audioOnly)
+      if (audioOnly && !panel().audioOnly) {
+        Logs.write('info', 'Picture back after the background');
         player?.command('audioOnly', {on: false});
+      }
       pausedByMinimize = false;
       audioOnly = false;
     }
@@ -2234,6 +2238,8 @@ function Playing(props: {
               seek(props.resume);
               props.onResumed();
             }
+            if (e.state === 'error')
+              Logs.write('error', `Playback failed ${props.id}: ${e.message}`);
             failure.set(e.message ?? '');
             if (e.state !== 'playing') shown.set(true);
             else showBars();

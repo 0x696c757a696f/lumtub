@@ -312,10 +312,11 @@ async fn sync_once() -> (Option<Duration>, String) {
             }
             absorb(&done.stores, &taken);
             crate::app_info!(
-                "Learning sync: {} sent, {} fetched, {} removed",
+                "Learning sync: {} sent, {} fetched, {} removed{}",
                 done.sent,
                 done.fetched,
-                done.removed
+                done.removed,
+                if done.wrote { ", folder written" } else { "" }
             );
             (done.more.then_some(MORE), String::new())
         }

@@ -354,6 +354,7 @@ fn pump(state: &mut State) {
         task.set("status", Some("downloading"));
         task.set("error", None);
         let (id, saved) = (task.id(), task.saved.clone());
+        crate::app_info!("Downloading {id}");
         http::runtime().spawn(async move {
             let result =
                 if saved["item"].get("live_status").and_then(Value::as_str) == Some("is_live") {
@@ -390,6 +391,7 @@ fn finished(id: &str, result: Result<String, String>) {
         if task.status() == "downloading" {
             match result {
                 Ok(file) => {
+                    crate::app_info!("Downloaded {id}");
                     task.set("status", Some("done"));
                     task.set("file", Some(&file));
                     if state.finished.len() < MAX_FINISHED {
@@ -407,6 +409,7 @@ fn finished(id: &str, result: Result<String, String>) {
                     }
                 }
                 Err(error) => {
+                    crate::app_warn!("Download failed: {id}: {}", plain(&error));
                     task.set("status", Some("failed"));
                     task.set("error", Some(&plain(&error)));
                 }

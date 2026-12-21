@@ -11,7 +11,7 @@ use std::collections::VecDeque;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use lumtub_core::format_policy::Settings;
+use lumtub_core::format_policy::{Hdr, Settings};
 use lumtub_core::{quick, resolved};
 use nsh_core::prelude::*;
 use serde_json::Value;
@@ -238,6 +238,40 @@ pub(crate) fn settings(width: u32, height: u32, chosen: u32) -> Settings {
         settings.display_height()
     };
     settings
+}
+
+/// Logs which dynamic range [info] plays for video [id] and which HDR
+/// versions it offered (lib/dynamic_range.dart `rangeChoice`).
+pub(crate) fn log_range(id: &str, info: &Value, settings: &Settings) {
+    let listed = |key: &str| {
+        info.get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+    };
+    let picture = |f: &&Value| f["vcodec"].as_str().is_some_and(|c| c != "none");
+    let hdr = |f: &&Value| f["dynamic_range"].as_str().is_some_and(|r| r != "SDR");
+    let named = |f: &Value| {
+        format!(
+            "{} {}p {} {}",
+            f["format_id"].as_str().unwrap_or("?"),
+            f["height"].as_u64().unwrap_or(0),
+            f["vcodec"].as_str().unwrap_or("?"),
+            f["dynamic_range"].as_str().unwrap_or("range unknown")
+        )
+    };
+    let picked = listed("requested_formats").find(picture).map(named);
+    let offered = listed("formats").filter(picture).filter(hdr).count();
+    let setting = match settings.hdr {
+        Hdr::Auto => "auto",
+        Hdr::Sdr => "sdr",
+        Hdr::Hdr => "hdr",
+    };
+    crate::app_info!(
+        "Range of {id}: picked {}; {offered} HDR versions offered; setting {setting}, height cap {}p",
+        picked.as_deref().unwrap_or("no picture"),
+        settings.max_height
+    );
 }
 
 /// The two formats [info] (the core's yt-dlp-shaped answer) asks for, as a

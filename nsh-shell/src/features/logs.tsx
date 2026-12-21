@@ -1,5 +1,6 @@
 import {Clipboard, openUrl, platform, Scroll, signal, Text, View} from 'nsh';
 import {Logs} from 'lumtub-native';
+import {Share} from 'nsh-extra';
 import {touchFirst} from '../app/form';
 import {tr, trFileMessage} from '../app/l10n';
 import {say} from '../app/say';
@@ -48,9 +49,14 @@ export function LogsPage() {
     entriesOf(text() ?? '')
       .filter(e => LEVELS.indexOf(e.level) <= LEVELS.indexOf(shown()))
       .reverse();
-  /** Saves the logs as a text file in the download folder (`_export`). */
+  /** Saves the logs as a text file: the share sheet on phones (Save to
+   * Files and the rest), the download folder elsewhere (`_export`). */
   const exportLog = async () => {
     try {
+      if (platform.os === 'ios' || platform.os === 'android') {
+        await Share.show({files: [await Logs.exportToShare()]});
+        return;
+      }
       say(`${tr('Log exported')}\n${await Logs.export()}`);
     } catch (error) {
       say(tr('Export failed: {0}', trFileMessage(error)));

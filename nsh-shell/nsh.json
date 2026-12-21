@@ -74,6 +74,7 @@
     "picker": true,
     "clipboard": true,
     "share": true,
+    "fs": { "read": ["${dataDir}/exports"] },
     "webview": {
       "hosts": [
         "accounts.google.com",

@@ -274,6 +274,35 @@ impl Logs {
             .map_err(|_| "The export was stopped.".to_owned())?
     }
 
+    /// Writes the logs as a text file under the app's data folder, for the
+    /// share sheet (phones: `saveFile`); the file's path, or why not.
+    pub async fn export_to_share() -> Result<String, String> {
+        let folder = nsh_core::data_dir()
+            .ok_or("No data folder.")?
+            .join("exports");
+        let mut text = Self::read().await;
+        if text.len() > MAX_EXPORT {
+            let from = text.ceil_char_boundary(text.len() - MAX_EXPORT);
+            text.drain(..from);
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        lumtub_core::http::runtime()
+            .spawn_blocking(move || {
+                if let Ok(old) = std::fs::read_dir(&folder) {
+                    for entry in old.flatten() {
+                        let _ = std::fs::remove_file(entry.path());
+                    }
+                }
+                std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+                let path = write_new(&folder, &export_name(now), &text)?;
+                Ok(path.to_string_lossy().into_owned())
+            })
+            .await
+            .map_err(|_| "The export was stopped.".to_owned())?
+    }
+
     /// Empties both logs.
     pub fn clear() {
         let Some(folder) = folder() else {

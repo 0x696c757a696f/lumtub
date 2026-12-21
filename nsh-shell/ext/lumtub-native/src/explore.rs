@@ -545,6 +545,113 @@ const LANGUAGES: [(Language, &str); 71] = [
     (Language::Uz, "Uzbek"),
 ];
 
+/// Type for every zone but Religion & faith (`ContentFormat`); the first
+/// choice is "any".
+const FORMATS: &[(&str, &str)] = &[
+    ("Any", ""),
+    ("Tutorials", "tutorial 教程"),
+    ("Lectures and courses", "lecture course 课程"),
+    ("Documentary", "documentary 纪录片"),
+    ("Interviews and podcasts", "interview podcast 访谈"),
+    ("Reviews", "review 评测"),
+    ("Explainers", "explained analysis 解析"),
+    ("News", "news 新闻"),
+    ("Vlog", "vlog"),
+    ("Compilations", "compilation 合集"),
+];
+
+/// Viewpoint for every zone but Religion & faith (`ContentView`).
+const VIEWS: &[(&str, &str)] = &[
+    ("Any", ""),
+    ("Beginner-friendly", "beginner explained 入门"),
+    ("In depth", "in-depth expert 深度"),
+    ("Critical", "critique criticism 批评"),
+    ("Comparisons and debates", "debate versus 对比"),
+    ("First-hand", "my experience 亲身经历"),
+];
+
+/// Type for Religion & faith (`FaithFormat`).
+const FAITH_FORMATS: &[(&str, &str)] = &[
+    ("Any", ""),
+    ("Lecture", "lecture 讲座"),
+    ("Documentary", "documentary 纪录片"),
+    ("Liturgy", "liturgy 礼仪"),
+    ("Interview", "interview 访谈"),
+    ("Debate", "debate 辩论"),
+    ("Music", "music 音乐"),
+    ("News", "news 新闻"),
+];
+
+/// Viewpoint for Religion & faith (`FaithView`).
+const FAITH_VIEWS: &[(&str, &str)] = &[
+    ("Any", ""),
+    ("From within a faith", "sermon testimony 信仰分享"),
+    ("Neutral scholarship", "academic lecture university"),
+    ("Critical discussion", "critique criticism"),
+    ("Interfaith dialogue", "interfaith dialogue"),
+];
+
+/// How sharp the videos are, by the value [ExploreOptions] takes
+/// (`SearchQuality`).
+const QUALITIES: [(&str, &str); 4] = [
+    ("any", "Any quality"),
+    ("hd", "HD 1080p"),
+    ("uhd", "4K"),
+    ("hdr", "HDR"),
+];
+
+fn formats_of(faith: bool) -> &'static [(&'static str, &'static str)] {
+    if faith { FAITH_FORMATS } else { FORMATS }
+}
+
+fn views_of(faith: bool) -> &'static [(&'static str, &'static str)] {
+    if faith { FAITH_VIEWS } else { VIEWS }
+}
+
+/// The words of the choice called `label`, none when it is not offered
+/// there (a zone of another kind kept the choice).
+fn words(choices: &[(&str, &'static str)], label: &str) -> &'static str {
+    let found = choices.iter().find(|(name, _)| *name == label);
+    found.map_or("", |(_, words)| words)
+}
+
+fn choices(list: &[(&str, &str)]) -> Vec<WordChoice> {
+    list.iter()
+        .map(|(label, words)| WordChoice {
+            label: (*label).to_owned(),
+            words: (*words).to_owned(),
+        })
+        .collect()
+}
+
+/// A Type or Viewpoint choice: words added to the zone's search, so it
+/// leans the results rather than sorting them (`WordFilter`).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct WordChoice {
+    /// Its name in English.
+    pub label: String,
+    /// The words it adds; empty for any.
+    pub words: String,
+}
+
+/// A Quality choice.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct QualityChoice {
+    /// What the load is asked for.
+    pub value: String,
+    /// Its name in English.
+    pub label: String,
+}
+
+/// The Region and Language filters kept across runs.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct ExploreKept {
+    /// The region's `gl`; empty for any.
+    pub region: String,
+    /// The language's place in the languages list; 0 for any.
+    pub language: f64,
+}
+
 /// A country Explore ranks for.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct ExploreRegion {
@@ -554,7 +661,7 @@ pub struct ExploreRegion {
     pub gl: String,
 }
 
-/// The tables the Explore page's Region and Language filters list.
+/// The tables of the Explore page's filters, and what they make of a search.
 #[module]
 pub struct Explore;
 
@@ -578,6 +685,107 @@ impl Explore {
             .iter()
             .map(|(_, name)| (*name).to_owned())
             .collect()
+    }
+
+    /// The types a zone offers: its own list in Religion & faith.
+    pub fn formats(faith: bool) -> Vec<WordChoice> {
+        choices(formats_of(faith))
+    }
+
+    /// The viewpoints a zone offers: its own list in Religion & faith.
+    pub fn views(faith: bool) -> Vec<WordChoice> {
+        choices(views_of(faith))
+    }
+
+    /// The qualities offered, "any" first.
+    pub fn qualities() -> Vec<QualityChoice> {
+        QUALITIES
+            .iter()
+            .map(|(value, label)| QualityChoice {
+                value: (*value).to_owned(),
+                label: (*label).to_owned(),
+            })
+            .collect()
+    }
+
+    /// The words the type called `label` adds; empty for any.
+    pub fn format_words(faith: bool, label: String) -> String {
+        words(formats_of(faith), &label).to_owned()
+    }
+
+    /// The words the viewpoint called `label` adds; empty for any.
+    pub fn view_words(faith: bool, label: String) -> String {
+        words(views_of(faith), &label).to_owned()
+    }
+
+    /// `queries` with the words of the type and viewpoint picked.
+    pub fn queries(queries: Vec<String>, faith: bool, format: String, view: String) -> Vec<String> {
+        let added = [
+            words(formats_of(faith), &format),
+            words(views_of(faith), &view),
+        ];
+        queries
+            .into_iter()
+            .map(|mut query| {
+                for words in added.iter().filter(|w| !w.is_empty()) {
+                    query.push(' ');
+                    query.push_str(words);
+                }
+                query
+            })
+            .collect()
+    }
+
+    /// What a sub-category searches for: its own words, or for a `local`
+    /// one the news of the reader's country (`exploreSubQuery`,
+    /// `localNewsQuery`): the region `gl` picked, else the home country of
+    /// the language picked (`spoken`), else of `ui_language`'s; its own
+    /// words when none of those names a country.
+    pub fn sub_query(
+        query: String,
+        local: bool,
+        gl: String,
+        spoken: f64,
+        ui_language: String,
+    ) -> String {
+        if !local {
+            return query;
+        }
+        let country = Some(gl.as_str())
+            .filter(|gl| !gl.is_empty())
+            .or_else(|| {
+                let spoken = filter::language_at(spoken.max(0.0) as u32)?;
+                home_country(spoken)
+            })
+            .or_else(|| {
+                let code = ui_language.split('-').next().unwrap_or_default();
+                let mut same = LANGUAGES.iter().filter(|(l, _)| hl(*l) == code);
+                same.find_map(|(l, _)| home_country(*l))
+            });
+        REGIONS
+            .iter()
+            .find(|(_, gl)| !gl.is_empty() && Some(*gl) == country)
+            .map_or(query, |(name, _)| format!("{name} news"))
+    }
+
+    /// The stored Region and Language; what is not offered is left off.
+    pub fn kept(raw: String) -> ExploreKept {
+        let value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        let region = value["region"].as_str().unwrap_or_default();
+        let language = value["language"].as_f64().unwrap_or(0.0);
+        let listed = language.fract() == 0.0 && (0.0..LANGUAGES.len() as f64).contains(&language);
+        ExploreKept {
+            region: REGIONS
+                .iter()
+                .find(|(_, gl)| *gl == region)
+                .map_or_else(String::new, |(_, gl)| (*gl).to_owned()),
+            language: if listed { language } else { 0.0 },
+        }
+    }
+
+    /// The text that keeps the Region and Language.
+    pub fn stored(region: String, language: f64) -> String {
+        serde_json::json!({"region": region, "language": language as u32}).to_string()
     }
 }
 
@@ -686,6 +894,47 @@ mod tests {
         assert_eq!(hl(Language::Zh), "zh");
         assert_eq!(hl(Language::He), "iw");
         assert_eq!(hl(Language::Any), "en");
+    }
+
+    #[test]
+    fn filter_words_follow_the_search() {
+        let queries = Explore::queries(
+            vec!["chant".into()],
+            true,
+            "Music".into(),
+            "Critical".into(),
+        );
+        // "Critical" is not a viewpoint of Religion & faith.
+        assert_eq!(queries, ["chant music 音乐"]);
+        assert_eq!(Explore::format_words(false, "Liturgy".into()), "");
+    }
+
+    #[test]
+    fn local_news_names_the_readers_country() {
+        let ask = |gl: &str, spoken: Language, ui: &str| {
+            Explore::sub_query(
+                "news".into(),
+                true,
+                gl.into(),
+                f64::from(spoken as u32),
+                ui.into(),
+            )
+        };
+        assert_eq!(ask("FR", Language::Ja, "de"), "France news");
+        assert_eq!(ask("", Language::Ja, "de"), "Japan news");
+        assert_eq!(ask("", Language::Any, "de-AT"), "Germany news");
+        assert_eq!(ask("", Language::Any, "en"), "news");
+        let other = Explore::sub_query("科普".into(), false, "FR".into(), 0.0, "en".into());
+        assert_eq!(other, "科普");
+    }
+
+    #[test]
+    fn kept_filters_leave_out_what_is_not_offered() {
+        let kept = Explore::kept(Explore::stored("JP".into(), 2.0));
+        assert_eq!((kept.region.as_str(), kept.language), ("JP", 2.0));
+        let kept = Explore::kept(r#"{"region":"XX","language":900}"#.into());
+        assert_eq!(kept, ExploreKept::default());
+        assert_eq!(Explore::kept("[".into()), ExploreKept::default());
     }
 
     #[test]

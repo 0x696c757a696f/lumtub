@@ -1,6 +1,6 @@
-//! The order of the followed channels (lib/list_order.dart
-//! `orderChannels`, lib/library_controller.dart `rankInFeed`): the list
-//! kept newest followed first, in the order chosen.
+//! The orders of the playlists, a list's videos, the subscription groups
+//! and the followed channels (lib/list_order.dart): the lists kept as made
+//! or arranged, in the order chosen. Entries that tie keep their places.
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -18,7 +18,8 @@ pub struct PlaylistLength {
     pub unknown: bool,
 }
 
-/// The channels' orders.
+/// The lists' orders. Each returns the places of the entries in the order
+/// chosen.
 #[module]
 pub struct ListOrder;
 
@@ -80,26 +81,12 @@ impl ListOrder {
         let mut places: Vec<usize> = (0..ids.len()).collect();
         match order.as_str() {
             "name" => {
-                let keys: Vec<Vec<char>> = ids
+                let shown: Vec<&str> = ids
                     .iter()
                     .zip(&names)
-                    .map(|(id, name)| {
-                        let shown = if name.is_empty() { id } else { name };
-                        shown.chars().flat_map(char::to_lowercase).collect()
-                    })
+                    .map(|(id, name)| if name.is_empty() { id } else { name }.as_str())
                     .collect();
-                places.sort_by(|&a, &b| {
-                    compare_names(&keys[a], &keys[b]).then_with(|| {
-                        let shown = |at: usize| {
-                            if names[at].is_empty() {
-                                &ids[at]
-                            } else {
-                                &names[at]
-                            }
-                        };
-                        shown(a).cmp(shown(b))
-                    })
-                });
+                sort_by_name(&mut places, &shown);
             }
             "watched" => {
                 let mut counts: HashMap<&str, usize> = HashMap::new();
@@ -127,17 +114,129 @@ impl ListOrder {
                         rank
                     }
                 };
-                places.sort_by(|&a, &b| match (key(a), key(b)) {
-                    (Some(x), Some(y)) => x.cmp(&y),
-                    (Some(_), None) => Ordering::Less,
-                    (None, Some(_)) => Ordering::Greater,
-                    (None, None) => Ordering::Equal,
+                sort_by_key(&mut places, key);
+            }
+            _ => {}
+        }
+        answer(places)
+    }
+
+    /// The playlists with `ids`, called `names`, holding `sizes` videos, in
+    /// `order`: `name`, `created` (newest first; copies of YouTube's lists,
+    /// whose ids start with `remote`, say no time and go last), `size`;
+    /// any other keeps the list as it is.
+    pub fn playlists(
+        ids: Vec<String>,
+        names: Vec<String>,
+        sizes: Vec<f64>,
+        order: String,
+        remote: String,
+    ) -> Vec<f64> {
+        let mut places: Vec<usize> = (0..ids.len()).collect();
+        match order.as_str() {
+            "name" => sort_by_name(&mut places, &names),
+            "created" => sort_by_key(&mut places, |at| {
+                made(&ids[at], &remote).map(std::cmp::Reverse)
+            }),
+            "size" => sort_by_key(&mut places, |at| {
+                sizes.get(at).map(|&n| std::cmp::Reverse(n as i64))
+            }),
+            _ => {}
+        }
+        answer(places)
+    }
+
+    /// The videos called `titles`, `seconds` long, in `order`: `duration`
+    /// (longest first, unknown lengths last) or `title`; any other keeps
+    /// the list as it is.
+    pub fn videos(titles: Vec<String>, seconds: Vec<Option<f64>>, order: String) -> Vec<f64> {
+        let mut places: Vec<usize> = (0..titles.len()).collect();
+        match order.as_str() {
+            "title" => sort_by_name(&mut places, &titles),
+            "duration" => sort_by_key(&mut places, |at| {
+                let length = seconds.get(at).copied().flatten()?;
+                Some(std::cmp::Reverse(length as i64))
+            }),
+            _ => {}
+        }
+        answer(places)
+    }
+
+    /// The subscription groups called `names`, of the channels `members`,
+    /// in `order`: `name`, `size` (most channels) or `recent` (newest video
+    /// first, `ranked` being the feed's channels, newest first); any other
+    /// keeps the list as it is.
+    pub fn groups(
+        names: Vec<String>,
+        members: Vec<Vec<String>>,
+        order: String,
+        ranked: Vec<String>,
+    ) -> Vec<f64> {
+        let mut places: Vec<usize> = (0..names.len()).collect();
+        match order.as_str() {
+            "name" => sort_by_name(&mut places, &names),
+            "size" => sort_by_key(&mut places, |at| {
+                members.get(at).map(|m| std::cmp::Reverse(m.len()))
+            }),
+            "recent" => {
+                let rank: HashMap<&str, usize> = ranked
+                    .iter()
+                    .enumerate()
+                    .map(|(at, id)| (id.as_str(), at))
+                    .collect();
+                sort_by_key(&mut places, |at| {
+                    let channels = members.get(at)?.iter();
+                    channels
+                        .filter_map(|id| rank.get(id.as_str()))
+                        .min()
+                        .copied()
                 });
             }
             _ => {}
         }
-        places.into_iter().map(|at| at as f64).collect()
+        answer(places)
     }
+}
+
+/// When the list with `id` was made, in milliseconds: this app's ids are
+/// `list-<time in base 36>-<random>`, the Flutter app's (brought in from a
+/// backup) the time in microseconds alone.
+fn made(id: &str, remote: &str) -> Option<i64> {
+    if !remote.is_empty() && id.starts_with(remote) {
+        return None;
+    }
+    match id.strip_prefix("list-") {
+        Some(rest) => i64::from_str_radix(rest.split('-').next()?, 36).ok(),
+        None => i64::from_str_radix(id, 36).ok().map(|t| t / 1000),
+    }
+}
+
+fn answer(places: Vec<usize>) -> Vec<f64> {
+    places.into_iter().map(|at| at as f64).collect()
+}
+
+/// Sorts `places` by the key each has, those without one last.
+fn sort_by_key<K: Ord>(places: &mut [usize], key: impl Fn(usize) -> Option<K>) {
+    places.sort_by_cached_key(|&at| {
+        let key = key(at);
+        (key.is_none(), key)
+    });
+}
+
+/// Sorts `places` by their names as people sort them (`NameKey`): letter
+/// case aside, each name lower-cased once.
+fn sort_by_name<T: AsRef<str>>(places: &mut [usize], names: &[T]) {
+    let name = |at: usize| names.get(at).map_or("", AsRef::as_ref);
+    let keys: Vec<Vec<char>> = (0..names.len())
+        .map(|at| name(at).chars().flat_map(char::to_lowercase).collect())
+        .collect();
+    places.sort_by(|&a, &b| {
+        let (x, y) = (keys.get(a), keys.get(b));
+        let order = x.zip(y).map(|(x, y)| compare_names(x, y));
+        order
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| name(a).cmp(name(b)))
+    });
 }
 
 /// [x] and [y], lower-cased names, as people sort them: runs of digits by
@@ -271,6 +370,52 @@ mod tests {
             order(&names, "recent", &feed, &[], &["C", "D"]),
             [2, 3, 0, 1]
         );
+    }
+
+    #[test]
+    fn playlists_go_by_name_time_and_size() {
+        let ids = list(&["list-a-zz", "yt:x", "list-b-1", "list-9-q"]);
+        let names = list(&["b 10", "a", "B 2", "c"]);
+        let order = |order: &str| {
+            ListOrder::playlists(
+                ids.clone(),
+                names.clone(),
+                vec![1.0, 5.0, 3.0, 3.0],
+                order.into(),
+                "yt:".into(),
+            )
+        };
+        assert_eq!(order("name"), [1.0, 2.0, 0.0, 3.0]);
+        assert_eq!(order("created"), [2.0, 0.0, 3.0, 1.0]);
+        assert_eq!(order("size"), [1.0, 2.0, 3.0, 0.0]);
+        assert_eq!(order("manual"), [0.0, 1.0, 2.0, 3.0]);
+    }
+
+    #[test]
+    fn videos_go_by_length_or_title() {
+        let titles = list(&["b", "A", "c"]);
+        let seconds = vec![None, Some(10.0), Some(20.0)];
+        let order = |order: &str| ListOrder::videos(titles.clone(), seconds.clone(), order.into());
+        assert_eq!(order("duration"), [2.0, 1.0, 0.0]);
+        assert_eq!(order("title"), [1.0, 0.0, 2.0]);
+        assert_eq!(order("added"), [0.0, 1.0, 2.0]);
+    }
+
+    #[test]
+    fn groups_go_by_their_newest_channel() {
+        let members = vec![list(&[]), list(&["c"]), list(&["b", "a"])];
+        let order = |order: &str| {
+            ListOrder::groups(
+                list(&["z", "y", "x"]),
+                members.clone(),
+                order.into(),
+                list(&["a", "c"]),
+            )
+        };
+        assert_eq!(order("recent"), [2.0, 1.0, 0.0]);
+        assert_eq!(order("size"), [2.0, 1.0, 0.0]);
+        assert_eq!(order("name"), [2.0, 1.0, 0.0]);
+        assert_eq!(order("manual"), [0.0, 1.0, 2.0]);
     }
 
     #[test]

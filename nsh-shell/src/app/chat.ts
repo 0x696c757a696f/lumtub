@@ -2,22 +2,13 @@
 // read on the Rust side and taken here once a second: the messages for the
 // panel beside the video, and each new batch for 弹幕.
 import {cleanup, effect, signal, untracked, type Signal} from 'nsh';
-import {Chat, type ChatLine} from 'lumtub-native';
+import {Chat, type ChatLine, type Pinned} from 'lumtub-native';
 import {chatView} from './preferences';
+
+export type {Pinned};
 
 /** How often what came in is taken. */
 const TAKE_EVERY = 1000;
-/** The most messages of a live chat kept; a replay keeps all it reads. */
-const MAX_LIVE = 5000;
-
-/** A Super Chat pinned until a time, in milliseconds since 1970. */
-export interface Pinned {
-  line: ChatLine;
-  until: number;
-}
-
-/** Most pinned Super Chats kept. */
-const MAX_PINNED = 50;
 
 export interface ChatFeed {
   messages: Signal<ChatLine[]>;
@@ -82,32 +73,17 @@ export function followChat(id: () => string | undefined): ChatFeed {
       feed.none.set(update.none);
       if (update.error) feed.error.set(update.error);
       if (update.messages.length > 0 || update.done) feed.loading.set(false);
-      const gone = new Set(update.removed);
-      const goneAuthors = new Set(update.removedAuthors);
-      const kept = (m: ChatLine) =>
-        !gone.has(m.id) && !goneAuthors.has(m.authorId);
+      if (update.repinned) feed.ticker.set(update.pinned);
       if (
         update.messages.length === 0 &&
-        gone.size === 0 &&
-        goneAuthors.size === 0
+        update.gone.length === 0 &&
+        update.dropped === 0
       )
         return;
-      const all = [
-        ...feed.messages().filter(kept),
-        ...update.messages.filter(kept),
-      ];
-      if (!update.replay) {
-        const now = Date.now();
-        const pinned: Pinned[] = [
-          ...update.messages
-            .filter(m => kept(m) && m.tickerSeconds != null)
-            .reverse()
-            .map(line => ({line, until: now + line.tickerSeconds! * 1000})),
-          ...feed.ticker().filter(p => p.until > now && kept(p.line)),
-        ];
-        feed.ticker.set(pinned.slice(0, MAX_PINNED));
-      }
-      feed.messages.set(update.replay ? all : all.slice(-MAX_LIVE));
+      const gone = new Set(update.gone);
+      const all = [...feed.messages(), ...update.messages];
+      const kept = gone.size > 0 ? all.filter((_, i) => !gone.has(i)) : all;
+      feed.messages.set(kept.slice(update.dropped));
       if (update.messages.length > 0)
         feed.fresh.set({
           serial: feed.fresh().serial + 1,

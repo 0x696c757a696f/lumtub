@@ -12,6 +12,7 @@
 //! cannot call the page, which polls [Account::state] while a sign-in or a
 //! sync is going on.
 
+use std::collections::HashSet;
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -89,6 +90,8 @@ pub struct AccountState {
     /// When the last sync was, as ISO 8601.
     pub last_sync: Option<String>,
     pub syncing: bool,
+    /// A sign-in or a sync is going on: the page reads the state again.
+    pub busy: bool,
     /// A sign-in is new: the page syncs it.
     pub sync_wanted: bool,
     /// Why the Google sign-in or the sync failed, as a message.
@@ -116,6 +119,8 @@ pub struct SyncResult {
     pub likes: Option<String>,
     /// The playlists could not be listed: the copies of earlier syncs stay.
     pub unlisted: bool,
+    /// The channels of those to replace that the account no longer has.
+    pub left: Vec<String>,
 }
 
 /// A channel the Google account can act as.
@@ -152,6 +157,21 @@ pub struct ChatEmoji {
 /// The emoji ids of the chat box opened last, by shortcut, that a message
 /// sent through it may hold.
 static CHAT_EMOJIS: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// The video being watched and how far it got.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Watching {
+    pub id: String,
+    pub position: f64,
+    pub duration: f64,
+}
+
+static WATCHING: Mutex<Option<Watching>> = Mutex::new(None);
+
+/// The notifications YouTube was told were opened.
+static OPENED: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
+/// A long session opens a few hundred at most.
+const MAX_OPENED: usize = 500;
 
 /// One of the account's YouTube notifications (`YoutubeNotice`).
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
@@ -298,6 +318,11 @@ impl State {
             can_act: self.via_web() || self.can_write(),
             last_sync: google.last_sync.clone(),
             syncing: self.syncing,
+            busy: self.waiting
+                || self.resealing
+                || google.signing_in
+                || self.syncing
+                || self.sync_wanted,
             sync_wanted: self.sync_wanted,
             error: self.error.clone(),
         }
@@ -846,6 +871,22 @@ fn read_page(json: &str) -> NoticePage {
     }
 }
 
+/// [page] without the notifications in [shown] or twice in it; a page
+/// after the first with nothing new is the last.
+fn unshown(mut page: NoticePage, shown: &[String], first: bool) -> NoticePage {
+    let mut seen: HashSet<String> = if first {
+        HashSet::new()
+    } else {
+        shown.iter().cloned().collect()
+    };
+    page.notices
+        .retain(|n| n.id.is_empty() || seen.insert(n.id.clone()));
+    if !first && page.notices.is_empty() {
+        page.more = None;
+    }
+    page
+}
+
 /// The count of new notifications in [json].
 fn read_unseen(json: &str) -> Option<u32> {
     let count = serde_json::from_str::<Value>(json).ok()?["unseen"].as_u64()?;
@@ -1013,15 +1054,15 @@ impl Account {
 
     /// Opens a browser window of its own at Google's sign-in and keeps the
     /// cookies once the user has signed in and closed it. [presence] asks
-    /// for Windows Hello to open them later.
-    pub fn web_browser_sign_in(presence: bool) {
-        web_start(|on| Box::pin(session::browser_sign_in(presence, on)));
-    }
-
-    /// Android: Google's sign-in in a page of Lumtub's own, as no other
-    /// app's cookies can be read there (WebSignInActivity.kt); its cookies
-    /// are kept and the file they came in wiped.
-    pub fn web_page_sign_in(presence: bool) {
+    /// for Windows Hello to open them later. On Android and iOS no other
+    /// app's cookies can be read, so the sign-in opens in a page of
+    /// Lumtub's own (WebSignInActivity.kt, ios_web_sign_in.rs), whose
+    /// cookies are kept and the file they came in wiped.
+    pub fn web_sign_in(presence: bool) {
+        if cfg!(not(any(target_os = "android", target_os = "ios"))) {
+            web_start(|on| Box::pin(session::browser_sign_in(presence, on)));
+            return;
+        }
         web_start(|mut on| {
             Box::pin(async move {
                 match crate::phone::sign_in_page().await {
@@ -1276,7 +1317,7 @@ impl Account {
 
     /// Copies the account's subscriptions and playlists, Liked videos
     /// among them, for the page to keep; [now] is the time, as ISO 8601.
-    pub async fn sync(now: String) -> Result<SyncResult, String> {
+    pub async fn sync(now: String, replacing: Vec<String>) -> Result<SyncResult, String> {
         {
             let mut s = state();
             if !(s.via_web() || s.google_in()) || s.syncing {
@@ -1290,7 +1331,10 @@ impl Account {
         let mut s = state();
         s.syncing = false;
         match result {
-            Ok(done) => Ok(done),
+            Ok(mut done) => {
+                done.left = left(replacing, &done.channels);
+                Ok(done)
+            }
             Err(why) => {
                 crate::app_error!("YouTube sync failed: {}", plain(&why));
                 s.error = Some(why);
@@ -1512,7 +1556,14 @@ impl Account {
 
     /// The first page of the bell's list, or the page [more] names. YouTube
     /// counts the notifications as seen once the first page is read.
-    pub async fn web_notices(more: Option<String>, language: String) -> Result<NoticePage, String> {
+    /// Notifications of a page whose ids are in [shown], or twice in it,
+    /// are left out, and a later page with nothing new ends the list, so
+    /// scrolling to its end never asks for the same page over and over.
+    pub async fn web_notices(
+        more: Option<String>,
+        language: String,
+        shown: Vec<String>,
+    ) -> Result<NoticePage, String> {
         let language = short_tag(language);
         on_core(async move {
             let first = more.is_none();
@@ -1522,15 +1573,24 @@ impl Account {
             };
             let answer = ask_bell(ask, &language, first).await?;
             match answer.json.as_deref() {
-                Some(json) => Ok(read_page(json)),
+                Some(json) => Ok(unshown(read_page(json), &shown, first)),
                 None => Err(message("Couldn't load your notifications. Try again.", &[])),
             }
         })
         .await
     }
 
-    /// Tells YouTube the notification [record] names was opened.
-    pub async fn web_notice_read(record: String, language: String) -> Result<(), String> {
+    /// Tells YouTube the notification [record] names was opened, once.
+    pub async fn notice_opened(record: String, language: String) -> Result<(), String> {
+        {
+            let mut opened = OPENED.lock().expect("lock poisoned by a panic");
+            if opened.len() >= MAX_OPENED {
+                opened.clear();
+            }
+            if !opened.insert(record.clone()) {
+                return Ok(());
+            }
+        }
         let language = short_tag(language);
         on_core(async move {
             ask_bell(
@@ -1542,6 +1602,47 @@ impl Account {
             .map(drop)
         })
         .await
+    }
+
+    /// Video [id] is at [position] of [duration] seconds; the video watched
+    /// before it, when that is another one, which this ends.
+    pub fn note_watching(id: String, position: f64, duration: f64) -> Option<Watching> {
+        let mut watching = WATCHING.lock().expect("lock poisoned by a panic");
+        let left = watching.take().filter(|w| w.id != id);
+        *watching = Some(Watching {
+            id,
+            position,
+            duration,
+        });
+        left
+    }
+
+    /// The video watched is left: what [Account::web_watched] reports.
+    pub fn leave_watching() -> Option<Watching> {
+        WATCHING.lock().expect("lock poisoned by a panic").take()
+    }
+
+    /// The rating after [pressed] on a video rated [previous]: taken back
+    /// when it was rated so.
+    pub fn next_rating(previous: String, pressed: String) -> String {
+        if previous == pressed {
+            "none".into()
+        } else {
+            pressed
+        }
+    }
+
+    /// Whether the account's playlist [id] can be put in order from here:
+    /// with the browser sign-in, and not Liked videos, whose order is the
+    /// order of the likes (`canReorder`).
+    pub fn can_reorder(id: String, web_signed_in: bool, likes: Option<String>) -> bool {
+        web_signed_in && id != web::LIKED && Some(id) != likes
+    }
+
+    /// Whether [id] is the account's own playlist, read signed in, [own]
+    /// being those listed.
+    pub fn is_account_playlist(id: String, web_signed_in: bool, own: Vec<String>) -> bool {
+        web_signed_in && (id == "WL" || id == web::LIKED || own.contains(&id))
     }
 
     /// Adds video [video], watched until second [position] of [length], to
@@ -1829,12 +1930,59 @@ async fn sync_account(now: String) -> Result<SyncResult, String> {
         playlists,
         likes,
         unlisted: remote.is_none(),
+        left: Vec::new(),
     })
+}
+
+/// Those of `replacing` not among `channels`.
+fn left(mut replacing: Vec<String>, channels: &[ChannelSummary]) -> Vec<String> {
+    let kept: HashSet<&str> = channels.iter().map(|c| c.id.as_str()).collect();
+    replacing.retain(|id| !kept.contains(id.as_str()));
+    replacing
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pages_add_only_what_is_new() {
+        let notice = |id: &str| Notice {
+            id: id.into(),
+            ..Notice::default()
+        };
+        let page = |ids: &[&str]| NoticePage {
+            notices: ids.iter().map(|id| notice(id)).collect(),
+            more: Some("m".into()),
+        };
+        let first = unshown(page(&["a", "a", "", ""]), &["a".into()], true);
+        assert_eq!(first.notices.len(), 3);
+        let next = unshown(page(&["a", "b"]), &["a".into()], false);
+        assert_eq!((next.notices.len(), next.more.is_some()), (1, true));
+        assert_eq!(unshown(page(&["a"]), &["a".into()], false).more, None);
+    }
+
+    #[test]
+    fn a_replaced_channel_loses_what_the_new_one_lacks() {
+        let new = [ChannelSummary {
+            id: "a".into(),
+            ..ChannelSummary::default()
+        }];
+        assert_eq!(left(vec!["a".into(), "b".into()], &new), ["b"]);
+    }
+
+    #[test]
+    fn watching_ends_when_another_video_starts() {
+        assert_eq!(Account::note_watching("a".into(), 1.0, 9.0), None);
+        assert_eq!(Account::note_watching("a".into(), 2.0, 9.0), None);
+        let left = Account::note_watching("b".into(), 0.0, 9.0).unwrap();
+        assert_eq!((left.id.as_str(), left.position), ("a", 2.0));
+        assert_eq!(Account::leave_watching().unwrap().id, "b");
+        assert_eq!(Account::leave_watching(), None);
+        assert_eq!(Account::next_rating("like".into(), "like".into()), "none");
+        assert!(!Account::can_reorder("LL".into(), true, None));
+        assert!(Account::can_reorder("x".into(), true, Some("y".into())));
+    }
 
     #[test]
     fn the_google_sign_in_is_kept_as_the_flutter_app_keeps_it() {

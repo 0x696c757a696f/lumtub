@@ -1,156 +1,131 @@
-// The Explore page's zones as the user arranged them, kept across runs as
-// the Flutter app keeps them (lib/app/explore_controller.dart,
-// `exploreOrder`, `exploreHidden`, `exploreCustomTopics`,
-// `exploreRailWidth`).
+// The Explore page's zones as the user arranged them; the table, the
+// arrangement and what is kept of it are the Rust side's (ExploreZones).
 import {signal, Storage} from 'nsh';
 import {
-  SECTION_ZONES,
-  type ExploreSectionId,
-  type ExploreZone,
-} from './explore-topics';
+  type ExploreSub,
+  type ExploreZone as NativeZone,
+  ExploreZones,
+} from 'lumtub-native';
+import type {IconName} from '../ui';
+import {exploreLanguage, exploreRegion} from './explore-filters';
+import {language} from './l10n';
 
-/** A zone the user added: its name, the words searched and its section
- * (`CustomTopic`). */
-export interface CustomZone {
-  label: string;
-  query: string;
-  section: ExploreSectionId;
-}
+/** A part of the Explore page (`ExploreSection`). */
+export type ExploreSectionId =
+  | 'popular'
+  | 'live'
+  | 'faith'
+  | 'faithStudy'
+  | 'faithArts'
+  | 'faithLive'
+  | 'humanities'
+  | 'socialSciences'
+  | 'naturalSciences'
+  | 'engineering'
+  | 'medicine'
+  | 'frontier'
+  | 'academicLive';
 
-type PerSection = Partial<Record<ExploreSectionId, string[]>>;
+export type {ExploreSub};
 
-interface Kept {
-  railWidth?: number;
-  order?: PerSection;
-  hidden?: PerSection;
-  custom?: CustomZone[];
-}
+export type ExploreZone = Omit<NativeZone, 'icon' | 'opens'> & {
+  icon: IconName;
+  opens: ExploreSectionId | '';
+};
 
-/** The zone column's narrowest and widest, in points (`TopicStrip.railWidth`). */
-export const RAIL_MIN = 128;
-export const RAIL_MAX = 360;
-/** The longest name a zone of the user's may have. */
-export const MAX_ZONE_NAME = 24;
+export const {
+  railMin: RAIL_MIN,
+  railMax: RAIL_MAX,
+  maxName: MAX_ZONE_NAME,
+} = ExploreZones.limits();
 
-/** The zone column's width (`exploreRailWidth`, 220 at first). */
-export const railWidth = signal(220);
-const order = signal<PerSection>({});
-const hidden = signal<PerSection>({});
-const custom = signal<CustomZone[]>([]);
+const TABS = ExploreZones.tabGroups() as ExploreSectionId[][];
 
 const KEY = 'exploreZones';
-const FAITH_VIDEOS: ExploreSectionId[] = ['faith', 'faithStudy', 'faithArts'];
-const ACADEMIC_VIDEOS: ExploreSectionId[] = [
-  'humanities',
-  'socialSciences',
-  'naturalSciences',
-  'engineering',
-  'medicine',
-  'frontier',
-];
+
+/** The zone column's width. */
+export const railWidth = signal(ExploreZones.railWidth());
+
+/** Changes with the arrangement; the lists read are kept until then, so a
+ * zone stays the same object. */
+const arranged = signal(0);
+const lists = new Map<string, ExploreZone[]>();
+
+function changed(stored: string): void {
+  void Storage.setItem(KEY, stored);
+  lists.clear();
+  arranged.set(arranged() + 1);
+}
+
+const chinese = () => language().startsWith('zh');
+
+export function sectionLabel(section: ExploreSectionId): string {
+  return ExploreZones.sectionLabel(section);
+}
 
 /** Shows streams rather than videos. */
 export function isLive(section: ExploreSectionId): boolean {
-  return (
-    section === 'live' || section === 'faithLive' || section === 'academicLive'
-  );
+  return ExploreZones.isLive(section);
 }
 
 /** The tabs [section] is one of, shown as a row above its zones; null for
- * the video and live halves (`ExploreSection.tabs`). */
+ * the video and live halves. */
 export function tabsOf(section: ExploreSectionId): ExploreSectionId[] | null {
-  if (section === 'faithLive' || section === 'academicLive') return [section];
-  if (FAITH_VIDEOS.includes(section)) return FAITH_VIDEOS;
-  if (ACADEMIC_VIDEOS.includes(section)) return ACADEMIC_VIDEOS;
-  return null;
+  return TABS.find(group => group.includes(section)) ?? null;
 }
 
-/** Names a zone in the saved order and hidden lists (`ExploreTopic.key`). */
-export function zoneKey(zone: ExploreZone): string {
-  return zone.custom ? `custom:${zone.label}` : zone.label;
-}
-
-/** [section]'s built-in zones, then the user's own, in their first order. */
-export function allZones(section: ExploreSectionId): ExploreZone[] {
-  const own = custom()
-    .filter(c => c.section === section)
-    .map(
-      (c): ExploreZone => ({
-        label: c.label,
-        query: c.query,
-        icon: 'bookmarkSimple',
-        custom: true,
-      }),
-    );
-  return [...SECTION_ZONES[section], ...own];
-}
-
-/** [section]'s zones in the user's order, the hidden ones left out, never
- * none (`arrangeTopics`). */
+/** [section]'s zones in the user's order, the hidden ones left out unless
+ * [keepHidden]. */
 export function zonesFor(
   section: ExploreSectionId,
   keepHidden = false,
 ): ExploreZone[] {
-  const all = allZones(section);
-  const rank = new Map((order()[section] ?? []).map((key, i) => [key, i]));
-  const sorted = all
-    .map((zone, i) => ({zone, at: rank.get(zoneKey(zone)) ?? all.length + i}))
-    .sort((a, b) => a.at - b.at)
-    .map(z => z.zone);
-  if (keepHidden) return sorted;
-  const hide = new Set(hidden()[section] ?? []);
-  const shown = sorted.filter(z => !hide.has(zoneKey(z)));
-  return shown.length > 0 ? shown : sorted.slice(0, 1);
+  arranged();
+  const key = `${section} ${chinese()} ${keepHidden}`;
+  let list = lists.get(key);
+  if (!list) {
+    list = ExploreZones.zones(section, chinese(), keepHidden) as ExploreZone[];
+    lists.set(key, list);
+  }
+  return list;
 }
 
-/** Whether [zone] of [section] is hidden. */
+/** [section]'s zones in their first order. */
+export function defaultZones(section: ExploreSectionId): ExploreZone[] {
+  return ExploreZones.defaults(section, chinese()) as ExploreZone[];
+}
+
 export function isHidden(
   section: ExploreSectionId,
   zone: ExploreZone,
 ): boolean {
-  return (hidden()[section] ?? []).includes(zoneKey(zone));
+  return ExploreZones.isHidden(section, zone.key);
 }
 
-function save(): void {
-  const kept: Kept = {
-    railWidth: railWidth(),
-    order: order(),
-    hidden: hidden(),
-    custom: custom(),
-  };
-  void Storage.setItem(KEY, JSON.stringify(kept));
+/** The searches of the mixed "All", in a random order. */
+export function mixQueries(section: ExploreSectionId): string[] {
+  arranged();
+  return ExploreZones.mix(
+    section,
+    chinese(),
+    exploreRegion(),
+    exploreLanguage(),
+    language(),
+  );
 }
 
-const without = (
-  lists: PerSection,
-  section: ExploreSectionId,
-  key: string,
-): PerSection => ({
-  ...lists,
-  [section]: (lists[section] ?? []).filter(k => k !== key),
-});
-
-/** Adds a zone of the user's own, shown even if one of its name was hidden. */
-export function addZone(zone: CustomZone): void {
-  custom.set([
-    ...custom().filter(
-      c => !(c.section === zone.section && c.label === zone.label),
-    ),
-    zone,
-  ]);
-  hidden.set(without(hidden(), zone.section, `custom:${zone.label}`));
-  save();
+/** Adds a zone of the user's own. */
+export function addZone(zone: {
+  label: string;
+  query: string;
+  section: ExploreSectionId;
+}): void {
+  changed(ExploreZones.add(zone.section, zone.label, zone.query));
 }
 
 /** Deletes the user's zone [label] of [section]. */
 export function removeZone(section: ExploreSectionId, label: string): void {
-  const key = `custom:${label}`;
-  custom.set(
-    custom().filter(c => !(c.section === section && c.label === label)),
-  );
-  order.set(without(order(), section, key));
-  hidden.set(without(hidden(), section, key));
-  save();
+  changed(ExploreZones.remove(section, label));
 }
 
 /** Keeps [section]'s zones in [keys]' order with [hide] hidden. */
@@ -159,38 +134,20 @@ export function arrangeZones(
   keys: string[],
   hide: string[],
 ): void {
-  order.set({...order(), [section]: keys});
-  hidden.set({...hidden(), [section]: hide});
-  save();
+  changed(ExploreZones.arrange(section, keys, hide));
 }
 
 export function useRailWidth(width: number): void {
-  railWidth.set(Math.round(Math.min(RAIL_MAX, Math.max(RAIL_MIN, width))));
-  save();
+  const stored = ExploreZones.setRailWidth(width);
+  railWidth.set(ExploreZones.railWidth());
+  void Storage.setItem(KEY, stored);
 }
 
 /** Reads the kept zones. */
 export async function startExploreZones(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
-  let kept: Kept = {};
-  try {
-    kept = raw ? (JSON.parse(raw) as Kept) : {};
-  } catch {
-    kept = {};
-  }
-  if (typeof kept.railWidth === 'number')
-    railWidth.set(Math.min(RAIL_MAX, Math.max(RAIL_MIN, kept.railWidth)));
-  if (kept.order && typeof kept.order === 'object') order.set(kept.order);
-  if (kept.hidden && typeof kept.hidden === 'object') hidden.set(kept.hidden);
-  if (Array.isArray(kept.custom)) {
-    custom.set(
-      kept.custom.filter(
-        c =>
-          typeof c.label === 'string' &&
-          c.label.trim() &&
-          typeof c.query === 'string' &&
-          c.section in SECTION_ZONES,
-      ),
-    );
-  }
+  ExploreZones.start(raw ?? '');
+  railWidth.set(ExploreZones.railWidth());
+  lists.clear();
+  arranged.set(arranged() + 1);
 }

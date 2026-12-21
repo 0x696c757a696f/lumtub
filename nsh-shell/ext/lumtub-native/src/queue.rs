@@ -4,7 +4,8 @@
 //! over ids and counts. A list that changes comes back as the places in the
 //! old one its new entries came from.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
+use std::sync::Mutex;
 
 use nsh_core::prelude::*;
 
@@ -12,6 +13,11 @@ use crate::search::VideoSummary;
 
 /// The most videos the play queue holds; the Flutter app has no limit.
 const MOST_QUEUED: usize = 500;
+/// How many videos played before the playing one are kept.
+const PLAYED: usize = 50;
+
+/// The videos played before the playing one, the latest last.
+static HISTORY: Mutex<VecDeque<VideoSummary>> = Mutex::new(VecDeque::new());
 
 /// A play queue with one more video, or without room for it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -29,6 +35,26 @@ pub struct Queue;
 
 #[module]
 impl Queue {
+    /// Keeps `video`, left for another one, for [Queue::previous].
+    pub fn played(video: VideoSummary) {
+        let mut history = HISTORY.lock().expect("lock poisoned by a panic");
+        history.push_back(video);
+        if history.len() > PLAYED {
+            history.pop_front();
+        }
+    }
+
+    /// Takes back the video played before this one (`playPrevious`).
+    pub fn previous() -> Option<VideoSummary> {
+        HISTORY.lock().expect("lock poisoned by a panic").pop_back()
+    }
+
+    /// The place before `current` in `ids`, the list it came from.
+    pub fn before(ids: Vec<String>, current: String) -> Option<f64> {
+        let at = ids.iter().position(|id| *id == current)?;
+        at.checked_sub(1).map(|at| at as f64)
+    }
+
     /// Where Up next starts in `ids`, the list the playing video `current`
     /// (empty for none) came from: after it, or at the first when it is not
     /// in the list; nothing plays next when none plays.
@@ -190,6 +216,34 @@ mod tests {
 
     fn places(order: &[f64]) -> Vec<usize> {
         order.iter().map(|&at| at as usize).collect()
+    }
+
+    #[test]
+    fn the_last_videos_played_come_back_latest_first() {
+        let video = |id: usize| VideoSummary {
+            id: id.to_string(),
+            kind: "video".into(),
+            title: String::new(),
+            channel: String::new(),
+            channel_id: String::new(),
+            seconds: None,
+            views: None,
+            live: false,
+            starts: None,
+            published: None,
+            members: false,
+            length: String::new(),
+            count: String::new(),
+            thumbnail: String::new(),
+        };
+        for id in 0..PLAYED + 1 {
+            Queue::played(video(id));
+        }
+        let back: Vec<String> = std::iter::from_fn(Queue::previous).map(|v| v.id).collect();
+        assert_eq!((back.len(), back[0].as_str()), (PLAYED, "50"));
+        assert_eq!(Queue::before(ids("a b"), "b".into()), Some(0.0));
+        assert_eq!(Queue::before(ids("a b"), "a".into()), None);
+        assert_eq!(Queue::before(ids("a b"), "z".into()), None);
     }
 
     #[test]

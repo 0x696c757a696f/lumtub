@@ -2,50 +2,38 @@
 // them (lib/search_suggestions.dart `SearchHistory`): shown below the search
 // box and counted as interests by "For you".
 import {cleanup, effect, signal, Storage} from 'nsh';
-import {YouTube} from 'lumtub-native';
+import {type SearchOption, Searches, YouTube} from 'lumtub-native';
 import {language} from './l10n';
 import {incognito, recordHistory, searchSuggestions} from './preferences';
 
-/** The most searches kept (`SearchHistory.limit`). */
-const LIMIT = 50;
 const KEY = 'searches';
+
+export type {SearchOption};
 
 export const searches = signal<string[]>([]);
 
 function write(): void {
-  void Storage.setItem(KEY, JSON.stringify(searches()));
+  void Storage.setItem(KEY, Searches.stored(searches()));
 }
 
-/** Reads the kept searches; entries of the wrong shape are dropped. */
+/** Reads the kept searches. */
 export async function startSearches(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
-  try {
-    const kept: unknown = raw ? JSON.parse(raw) : [];
-    searches.set(
-      Array.isArray(kept)
-        ? kept
-            .filter(
-              (q): q is string => typeof q === 'string' && q.trim() !== '',
-            )
-            .slice(0, LIMIT)
-        : [],
-    );
-  } catch {
-    searches.set([]);
-  }
+  searches.set(Searches.parse(raw ?? ''));
 }
 
 /** Puts [query] first; nothing in incognito or with "Save watch history" off. */
 export function rememberSearch(query: string): void {
-  const text = query.trim();
-  if (!text || incognito() || !recordHistory()) return;
-  searches.set([text, ...searches().filter(q => q !== text)].slice(0, LIMIT));
+  if (incognito() || !recordHistory()) return;
+  const next = Searches.remember(searches(), query);
+  if (!next) return;
+  searches.set(next);
   write();
 }
 
 /** Forgets [query]. */
 export function forgetSearch(query: string): void {
-  searches.set(searches().filter(q => q !== query));
+  searches.set(Searches.forget(searches(), query));
   write();
 }
 
@@ -54,16 +42,6 @@ export function forgetSearches(): void {
   searches.set([]);
   write();
 }
-
-/** One line under a search box: a search made before, or YouTube's
- * suggestion. */
-export interface SearchOption {
-  text: string;
-  recent: boolean;
-}
-
-/** How many of the searches made before show while typing. */
-const RECENT_TYPING = 3;
 
 /** What the search box offers for [typed] (`_SearchFieldState._options`):
  * the last [empty] searches with nothing typed; else the first few that
@@ -95,22 +73,12 @@ export function useSearchOptions(
     asked++;
     clearTimeout(pause);
   });
-  return () => {
-    const text = typed().trim();
-    if (!text) {
-      return searches()
-        .slice(0, empty)
-        .map(q => ({text: q, recent: true}));
-    }
-    const lower = text.toLowerCase();
-    const mine = searches()
-      .filter(q => q !== text && q.toLowerCase().startsWith(lower))
-      .slice(0, RECENT_TYPING);
-    return [
-      ...mine.map(q => ({text: q, recent: true})),
-      ...(searchSuggestions() ? theirs() : [])
-        .filter(q => !mine.includes(q))
-        .map(q => ({text: q, recent: false})),
-    ].slice(0, most);
-  };
+  return () =>
+    Searches.options(
+      searches(),
+      typed(),
+      searchSuggestions() ? theirs() : [],
+      empty,
+      most,
+    );
 }

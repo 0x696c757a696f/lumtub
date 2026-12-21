@@ -1,19 +1,14 @@
 // Where each video stopped, as the Flutter app keeps it (lib/library_store.dart
-// `WatchProgress`): seconds in and seconds long, for the last MAX_PROGRESS
-// videos. A video watched to the credits is kept as finished and starts
-// from the beginning. Written at most twice a minute, and when a video ends.
+// `WatchProgress`); what is kept and where a video resumes is worked out in
+// Rust (`WatchProgress`). Written at most twice a minute, and when a video
+// ends.
 import {signal, Storage} from 'nsh';
+import {WatchProgress} from 'lumtub-native';
 import {incognito, recordProgress} from './preferences';
 
-/** The most videos remembered (`_maxProgress`). */
-const MAX_PROGRESS = 500;
 const KEY = 'progress';
 /** How long after a change the positions are written, in milliseconds. */
 const WRITE_AFTER = 30_000;
-/** Past this share of a video it counts as watched to the end. */
-const FINISHED = 0.95;
-/** Earlier than this, in seconds, a video starts from the beginning. */
-const RESUME_FROM = 10;
 
 /** Video id to [seconds in, seconds long], oldest first. */
 export const progress = signal<Map<string, [number, number]>>(new Map());
@@ -31,59 +26,43 @@ export function flush(): void {
   void Storage.setItem(KEY, JSON.stringify([...progress()]));
 }
 
-/** Reads the kept positions; entries of the wrong shape are dropped. */
+/** Reads the kept positions. */
 export async function startProgress(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
-  try {
-    const kept: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(kept)) return;
-    const valid = kept.filter(
-      (e): e is [string, [number, number]] =>
-        Array.isArray(e) &&
-        typeof e[0] === 'string' &&
-        Array.isArray(e[1]) &&
-        Number.isFinite(e[1][0]) &&
-        Number.isFinite(e[1][1]),
-    );
-    progress.set(new Map(valid.slice(-MAX_PROGRESS)));
-  } catch {
-    progress.set(new Map());
-  }
+  progress.set(
+    new Map(
+      WatchProgress.parse(raw ?? '').map(s => [s.id, [s.at, s.long]] as const),
+    ),
+  );
 }
 
 /** The share of video [id] watched, 0 to 1; none when it was never played. */
 export function watched(id: string): number | undefined {
   const entry = progress().get(id);
-  return entry && entry[1] > 0 ? Math.min(1, entry[0] / entry[1]) : undefined;
+  return entry && (WatchProgress.share(...entry) ?? undefined);
 }
 
 /** Whether video [id] was watched to the end. */
 export function finished(id: string): boolean {
-  return (watched(id) ?? 0) >= FINISHED;
+  const entry = progress().get(id);
+  return entry !== undefined && WatchProgress.finished(...entry);
 }
 
 /** Where video [id] resumes, in seconds; 0 for the beginning. */
 export function resumeAt(id: string): number {
   const entry = progress().get(id);
-  if (!entry || entry[1] <= 0) return 0;
-  return entry[0] >= RESUME_FROM && entry[0] / entry[1] < FINISHED
-    ? entry[0]
-    : 0;
+  return entry ? WatchProgress.resumeAt(...entry) : 0;
 }
-
-let moment: [string, number] | undefined;
 
 /** Opens video [id] at [seconds] the next time it starts playing, as a
  * saved word's moment does. */
 export function playFrom(id: string, seconds: number): void {
-  moment = [id, seconds];
+  WatchProgress.playFrom(id, seconds);
 }
 
 /** Where [id] was asked to open at by `playFrom`, once. */
 export function takeMoment(id: string): number | undefined {
-  const at = moment?.[0] === id ? moment[1] : undefined;
-  if (at !== undefined) moment = undefined;
-  return at;
+  return WatchProgress.takeMoment(id) ?? undefined;
 }
 
 /** Remembers that video [id] of [duration] seconds is at [position];
@@ -92,13 +71,11 @@ export function record(id: string, position: number, duration: number): void {
   if (!id || duration <= 0 || incognito() || !recordProgress()) return;
   const next = new Map(progress());
   next.delete(id);
-  const finished = position / duration >= FINISHED;
-  next.set(id, [
-    Math.round(finished ? duration : position),
-    Math.round(duration),
-  ]);
+  const {at, long, drop} = WatchProgress.stopped(position, duration, next.size);
+  next.set(id, [at, long]);
+  let over = drop;
   for (const oldest of next.keys()) {
-    if (next.size <= MAX_PROGRESS) break;
+    if (over-- <= 0) break;
     next.delete(oldest);
   }
   progress.set(next);

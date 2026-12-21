@@ -3,17 +3,19 @@
 // likes, comments, saves and subscriptions the user asks for. The sign-ins
 // and everything made with them are on the Rust side (`Account`); this reads
 // its state while a sign-in or a sync is going on.
-import {openUrl, platform, signal} from 'nsh';
+import {openUrl, signal} from 'nsh';
 import {
   Account,
   type AccountState,
   type Notice,
+  NoticeBell,
   type RemotePlaylist,
   type VideoSummary,
+  type Watching,
 } from 'lumtub-native';
 import {followAll, unfollowAll} from './follows';
 import {language, tr, trMessage} from './l10n';
-import {mirrorRemote, playlist, REMOTE} from './playlists';
+import {mirrorRemote, playlist, REMOTE, withVideo} from './playlists';
 import {
   bellCount,
   incognito,
@@ -30,24 +32,10 @@ export const account = signal<AccountState>(Account.state());
 export const syncing = signal(false);
 /** How the account rated the videos asked about, by id (`ratingOf`). */
 const ratings = signal<Record<string, string>>({});
-/** What the ratings were when read, to tell the count how it changed. */
-const loaded: Record<string, string> = {};
 /** Videos whose uploader turned rating off, learned when rating failed. */
 const ratingOffFor = signal<string[]>([]);
 let timer: ReturnType<typeof setInterval> | undefined;
 let wasSigningIn = false;
-
-/** Whether something is going on that the state is read for. */
-function busy(now: AccountState): boolean {
-  return (
-    now.webWaiting ||
-    now.webResealing ||
-    now.googleState === 'signingIn' ||
-    now.syncing ||
-    now.syncWanted ||
-    syncing()
-  );
-}
 
 /** Reads the state again; a new sign-in is synced, and the poll runs while something is going on. */
 export function refresh(): void {
@@ -64,9 +52,9 @@ export function refresh(): void {
     say(tr('Signed in as {0}', now.googleName ?? tr('YouTube account')));
   wasSigningIn = now.googleState === 'signingIn';
   if (now.syncWanted && !syncing()) void syncAccount();
-  if (busy(now) && timer === undefined)
-    timer = setInterval(refresh, POLL_EVERY);
-  if (!busy(now) && timer !== undefined) {
+  const busy = now.busy || syncing();
+  if (busy && timer === undefined) timer = setInterval(refresh, POLL_EVERY);
+  if (!busy && timer !== undefined) {
     clearInterval(timer);
     timer = undefined;
   }
@@ -101,14 +89,9 @@ function failed(what: string, error: unknown): void {
 
 // Signing in and out.
 
-/** Opens the browser window of its own; the cookies are kept once it is closed.
- * On Android and iOS no other app's cookies can be read, so Google's sign-in
- * opens in a page of Lumtub's own (WebSignInActivity, ios_web_sign_in.rs)
- * that hands the cookies over. */
+/** Opens Google's sign-in for the browser cookies. */
 export function webSignIn(presence: boolean): void {
-  if (platform.os === 'android' || platform.os === 'ios')
-    Account.webPageSignIn(presence);
-  else Account.webBrowserSignIn(presence);
+  Account.webSignIn(presence);
   refresh();
 }
 
@@ -193,16 +176,13 @@ export async function switchChannel(
 export async function syncAccount(replacing?: string[]): Promise<void> {
   if (syncing() || !account().active) return;
   syncing.set(true);
-  const asked = Account.sync(new Date().toISOString());
+  const asked = Account.sync(new Date().toISOString(), replacing ?? []);
   refresh();
   try {
     const result = await asked;
     if (!result.ran) return;
     const {added} = followAll(result.channels);
-    if (replacing) {
-      const kept = new Set(result.channels.map(c => c.id));
-      unfollowAll(replacing.filter(id => !kept.has(id)));
-    }
+    if (result.left.length > 0) unfollowAll(result.left);
     mirrorRemote(
       result.playlists.map(l => ({
         id: l.id,
@@ -237,7 +217,6 @@ export function forgetSynced(): void {
 
 function clearRatings(): void {
   ratings.set({});
-  for (const id of Object.keys(loaded)) delete loaded[id];
 }
 
 /** How the account rated [id], once [loadRating] has asked; none before. */
@@ -253,7 +232,6 @@ export async function loadRating(id: string): Promise<void> {
   if (!account().canAct || id in ratings()) return;
   try {
     const rating = await Account.rating(id);
-    loaded[id] = rating;
     ratings.set({...ratings(), [id]: rating});
   } catch {
     // Not read: the buttons show it unrated.
@@ -265,11 +243,10 @@ function mirrorLike(video: VideoSummary, liked: boolean): void {
   const id = account().likes;
   const copy = id ? playlist(`${REMOTE}${id}`) : undefined;
   if (!id || !copy) return;
-  const others = copy.items.filter(v => v.id !== video.id);
-  mirrorRemote(
-    [{id, name: copy.name, items: liked ? [video, ...others] : others}],
-    true,
-  );
+  const items = liked
+    ? withVideo(copy.items, video)
+    : copy.items.filter(v => v.id !== video.id);
+  mirrorRemote([{id, name: copy.name, items}], true);
 }
 
 /** Likes or dislikes [video], or takes the rating back when it already is [rating]. */
@@ -279,7 +256,7 @@ export async function rate(
 ): Promise<void> {
   if (!writable()) return;
   const previous = ratings()[video.id] ?? 'none';
-  const next = previous === rating ? 'none' : rating;
+  const next = Account.nextRating(previous, rating);
   ratings.set({...ratings(), [video.id]: next});
   try {
     await Account.rate(video.id, next);
@@ -364,9 +341,10 @@ export function ensureYoutubePlaylists(): void {
 
 /** Whether [id] is the account's own playlist, read signed in. */
 export function isAccountPlaylist(id: string): boolean {
-  return (
-    account().webSignedIn &&
-    (id === 'WL' || id === 'LL' || youtubePlaylists().some(l => l.id === id))
+  return Account.isAccountPlaylist(
+    id,
+    account().webSignedIn,
+    youtubePlaylists().map(l => l.id),
   );
 }
 
@@ -385,7 +363,7 @@ export async function saveToPlaylist(
         {
           id: target.id,
           name: target.title || copy?.name || '',
-          items: [...(copy?.items.filter(v => v.id !== video.id) ?? []), video],
+          items: withVideo(copy?.items ?? [], video, true),
         },
       ],
       true,
@@ -421,7 +399,7 @@ export async function uploadPlaylist(
  * the browser sign-in, and not Liked videos, whose order is the order of the
  * likes (`canReorder`). */
 export function canReorder(id: string): boolean {
-  return account().webSignedIn && id !== account().likes && id !== 'LL';
+  return Account.canReorder(id, account().webSignedIn, account().likes ?? null);
 }
 
 /** Puts the account's playlist [id] in the order of [items] on YouTube,
@@ -476,9 +454,6 @@ export async function setSubscribed(
 
 // The watch history on YouTube.
 
-/** The video being watched and how far it got, for [finishWatching]. */
-let watching: {id: string; position: number; duration: number} | undefined;
-
 /** Whether what was watched is added to the account's history: with the
  * browser sign-in, the setting on, local history on and not incognito
  * (`_reportWatchedToYoutube`). */
@@ -498,27 +473,24 @@ export function noteWatching(
   position: number,
   duration: number,
 ): void {
-  if (watching && watching.id !== id) finishWatching();
-  watching = {id, position, duration};
+  report(Account.noteWatching(id, position, duration));
 }
 
 /** The video watched is left: its stay is added to the account's YouTube
  * history, as the website does, when the settings say so. */
 export function finishWatching(): void {
-  const left = watching;
-  watching = undefined;
+  report(Account.leaveWatching());
+}
+
+function report(left: Watching | null | undefined): void {
   if (!left || !reportsWatched()) return;
   Account.webWatched(left.id, left.position, left.duration, language()).catch(
     () => undefined,
   );
 }
 
-// The bell: the account's YouTube notifications.
-
-/** How often the count is asked, in milliseconds (PERFORMANCE.md). */
-export const BELL_EVERY = 15 * 60 * 1000;
-/** The longest wait after failures, in milliseconds. */
-const BELL_LONGEST = 2 * 60 * 60 * 1000;
+// The bell: the account's YouTube notifications, counted when `NoticeBell`
+// says.
 
 /** New notifications since the list was last opened. */
 export const unseen = signal(0);
@@ -534,29 +506,10 @@ const more = signal<string | null>(null);
 export const noticesMore = () => more() !== null;
 
 let bellTimer: ReturnType<typeof setTimeout> | undefined;
-/** The window shows: nothing is counted while it is hidden or minimized. */
-let bellVisible = true;
-let bellFailures = 0;
-let bellCounting = false;
-/** Pages read, so a reply for a list opened earlier is dropped. */
-let bellGeneration = 0;
-/** When the count was last asked, in `Date.now()` milliseconds. */
-let bellAsked = 0;
-const recording = new Set<string>();
 
 /** Whether the bell shows: the browser sign-in is there. */
 export function bellAvailable(): boolean {
   return account().webSignedIn;
-}
-
-/** The wait after a count: [BELL_EVERY], doubled for each failure in a row
- * up to [BELL_LONGEST], with a tenth more or less of [jitter] (-1 to 1). */
-export function bellWait(failures: number, jitter: number): number {
-  const base =
-    failures === 0
-      ? BELL_EVERY
-      : Math.min(BELL_EVERY * 2 ** Math.min(failures, 8), BELL_LONGEST);
-  return Math.round(base + base * 0.1 * jitter);
 }
 
 function stopCounting(): void {
@@ -575,98 +528,72 @@ function scheduleCount(after: number): void {
 /** The window shows ([visible]) or is hidden: counting stops while it is
  * hidden and resumes, if it is due, when it shows. */
 export function setBellVisible(visible: boolean): void {
-  if (visible === bellVisible) return;
-  bellVisible = visible;
-  updateBell();
+  if (NoticeBell.setVisible(visible)) updateBell();
 }
 
 /** Starts or stops counting after the sign-in or the setting changed;
  * signed out, everything read is forgotten (`NotificationBell.update`). */
 export function updateBell(): void {
-  if (!bellAvailable()) {
-    stopCounting();
-    bellAsked = 0;
-    bellFailures = 0;
-    bellGeneration++;
-    unseen.set(0);
+  const step = NoticeBell.update(
+    bellAvailable(),
+    bellCount(),
+    bellTimer !== undefined,
+  );
+  if (step.forget) {
     notices.set([]);
     more.set(null);
     noticesLoaded.set(false);
     noticesError.set('');
-    return;
   }
-  if (!bellCount()) {
-    stopCounting();
-    bellAsked = 0;
-    bellFailures = 0;
-    unseen.set(0);
-    return;
-  }
-  if (!bellVisible) {
-    stopCounting();
-    return;
-  }
-  if (bellTimer !== undefined || bellCounting) return;
-  const since = Date.now() - bellAsked;
-  if (bellAsked === 0 || since >= BELL_EVERY) void countNew();
-  else scheduleCount(BELL_EVERY - since);
+  if (step.clearUnseen) unseen.set(0);
+  if (step.stop) stopCounting();
+  if (step.count) void countNew();
+  if (step.wait != null) scheduleCount(step.wait);
 }
 
 /** Asks YouTube how many notifications are new; one count at a time. It
  * waits until the sign-in was opened by something the user did, so the
  * count never brings up Windows Hello on its own. */
 export async function countNew(): Promise<void> {
-  if (bellCounting || !bellAvailable() || !bellVisible || !bellCount()) return;
-  if (!account().webUnlocked) {
-    bellAsked = Date.now();
-    scheduleCount(BELL_EVERY);
-    return;
-  }
-  bellCounting = true;
-  const generation = bellGeneration;
+  const {generation, wait} = NoticeBell.start(
+    bellAvailable(),
+    bellCount(),
+    account().webUnlocked,
+  );
+  if (wait != null) scheduleCount(wait);
+  if (generation == null) return;
   try {
     const found = await Account.webUnseen(language());
-    if (generation !== bellGeneration || !bellCount()) return;
-    bellFailures = 0;
+    if (!NoticeBell.answered(generation, bellCount())) return;
     if (found !== unseen()) unseen.set(found);
   } catch {
-    bellFailures++;
+    NoticeBell.failed();
   } finally {
-    bellCounting = false;
-    bellAsked = Date.now();
-    if (bellAvailable() && bellVisible && bellCount())
-      scheduleCount(bellWait(bellFailures, Math.random() * 2 - 1));
+    const next = NoticeBell.done(bellAvailable(), bellCount());
+    if (next != null) scheduleCount(next);
   }
 }
 
 async function page(first: boolean): Promise<void> {
-  const generation = bellGeneration;
+  const generation = NoticeBell.generation();
   noticesLoading.set(true);
   noticesError.set('');
   try {
-    const read = await Account.webNotices(first ? null : more(), language());
-    if (generation !== bellGeneration) return;
-    const known = new Set(first ? [] : notices().map(n => n.id));
-    const before = first ? 0 : notices().length;
-    const fresh = read.notices.filter(n => !n.id || !known.has(n.id));
-    // A page with the same id twice shows it once.
-    const seen = new Set<string>();
-    const unique = fresh.filter(
-      n => !n.id || (!seen.has(n.id) && seen.add(n.id)),
+    const read = await Account.webNotices(
+      first ? null : more(),
+      language(),
+      first ? [] : notices().map(n => n.id),
     );
-    notices.set(first ? unique : [...notices(), ...unique]);
-    // A later page with nothing new ends the list, so scrolling to its
-    // end never asks for the same page over and over.
-    more.set(
-      !first && notices().length === before ? null : (read.more ?? null),
-    );
+    if (generation !== NoticeBell.generation()) return;
+    notices.set(first ? read.notices : [...notices(), ...read.notices]);
+    more.set(read.more ?? null);
     noticesLoaded.set(true);
     if (first) unseen.set(0);
   } catch (error) {
-    if (generation !== bellGeneration) return;
+    if (generation !== NoticeBell.generation()) return;
     noticesError.set(trMessage(error));
   } finally {
-    if (generation === bellGeneration) noticesLoading.set(false);
+    if (generation === NoticeBell.generation()) noticesLoading.set(false);
   }
 }
 
@@ -674,7 +601,7 @@ async function page(first: boolean): Promise<void> {
  * notifications as seen once the list is read. */
 export async function openBell(): Promise<void> {
   if (!bellAvailable()) return;
-  bellGeneration++;
+  NoticeBell.reopen();
   more.set(null);
   noticesLoaded.set(false);
   await page(true);
@@ -692,9 +619,5 @@ export function noticeOpened(notice: Notice): void {
     notices.set(notices().map(n => (n === notice ? {...n, read: true} : n)));
   const record = notice.record;
   if (notice.read || record == null) return;
-  // Bounded: a long session opens a few hundred at most.
-  if (recording.size >= 500) recording.clear();
-  if (recording.has(record)) return;
-  recording.add(record);
-  Account.webNoticeRead(record, language()).catch(() => undefined);
+  Account.noticeOpened(record, language()).catch(() => undefined);
 }

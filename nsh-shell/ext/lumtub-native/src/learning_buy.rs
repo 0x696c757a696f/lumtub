@@ -4,13 +4,16 @@
 //! card checkout is. The server's address is published on the `learning`
 //! release; payment and sync servers are only ever asked from here.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use lumtub_core::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
+use tokio::sync::OnceCell;
 
-use crate::learning::{Activation, RELEASE, activate, check_in, server, state, take_devices};
+use crate::learning::{
+    Activation, RELEASE, TRIAL_PER_DAY, activate, check_in, server, state, take_devices,
+};
 use crate::learning_license::License;
 
 /// What the buyer agreed to when claiming (`learningConsentVersion`).
@@ -61,6 +64,95 @@ fn claimed(result: &str, consent: &str) -> Claimed {
         consent: consent.into(),
         code: String::new(),
     }
+}
+
+/// Who the contact for orders, refunds and questions is.
+const CONTACT: &str = "7poad30n5@mozmail.com";
+/// The pack as a one-off item on Afdian (Alipay, WeChat).
+const AFDIAN_ITEM: &str = "https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00";
+/// The two-person pack: one order, two codes of their own.
+const AFDIAN_DUO: &str = "https://afdian.com/item/d54d9db8eb7511f1a75152540025c377";
+/// The same on Ko-fi (card, PayPal); while the pre-sale runs, the shop's
+/// discount link, which takes the early bird code to it too.
+const KOFI_DUO: &str = "https://ko-fi.com/0x696c757a696f/link/ACTUAL25";
+/// The price, and the pre-sale price while it runs (`learningPresale`), in
+/// euros and yuan.
+const PRICE: (&str, &str) = ("€16", "¥89");
+const PRESALE: (&str, &str) = ("€12", "¥69");
+const DUO_YUAN: &str = "¥118";
+const DUO_EURO: &str = "€19.50";
+/// The last day of the pre-sale price, 2027-01-03, through the Christmas
+/// and New Year holidays; as days since 1970.
+const PRESALE_ENDS: i64 = 20_821;
+const PRESALE_DAY: (u8, &str) = (3, "January");
+
+/// The card checkout, asked once a run.
+static CHECKOUT: OnceCell<String> = OnceCell::const_new();
+
+/// What the pack costs, as shown in the interface's language.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Offer {
+    pub price: String,
+    pub presale: String,
+    pub duo_yuan: String,
+    pub duo_euro: String,
+    pub contact: String,
+    /// The free lookups a day after the trial.
+    pub trial_per_day: f64,
+}
+
+fn chinese(language: &str) -> bool {
+    language.starts_with("zh")
+}
+
+/// A price: in yuan too for a Chinese interface.
+fn shown((euro, yuan): (&str, &str), language: &str) -> String {
+    if chinese(language) {
+        format!("{yuan} / {euro}")
+    } else {
+        euro.to_owned()
+    }
+}
+
+/// The pre-sale's last day until it has passed ("3 January", in Chinese
+/// "1 月 3 日"), `now` being local time in milliseconds since 1970.
+fn deadline(now: i64, language: &str) -> Option<String> {
+    if now > (PRESALE_ENDS + 1) * 86_400_000 {
+        return None;
+    }
+    let (day, month) = PRESALE_DAY;
+    Some(if chinese(language) {
+        format!("1 月 {day} 日")
+    } else {
+        format!("{day} {month}")
+    })
+}
+
+/// The first card checkout file published with an address on its host.
+async fn published_checkout() -> String {
+    for (file, host) in CHECKOUTS {
+        let answer = http::client()
+            .get(format!("{RELEASE}/{file}"))
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await;
+        let Ok(answer) = answer else {
+            return String::new();
+        };
+        if !answer.status().is_success() {
+            continue;
+        }
+        let text = answer.text().await.unwrap_or_default();
+        if let Ok(url) = reqwest::Url::parse(text.trim())
+            && url.scheme() == "https"
+            && url
+                .host_str()
+                .is_some_and(|h| h == host || h.ends_with(&format!(".{host}")))
+        {
+            return url.to_string();
+        }
+    }
+    String::new()
 }
 
 /// The license server's side of buying.
@@ -146,32 +238,53 @@ impl LearningBuy {
         }
     }
 
+    /// The prices and whom to ask.
+    pub fn offer(language: String) -> Offer {
+        Offer {
+            price: shown(PRICE, &language),
+            presale: shown(PRESALE, &language),
+            duo_yuan: DUO_YUAN.into(),
+            duo_euro: DUO_EURO.into(),
+            contact: CONTACT.into(),
+            trial_per_day: TRIAL_PER_DAY as f64,
+        }
+    }
+
+    /// The pre-sale's last day while it runs; `offset` is the minutes the
+    /// local clock is east of UTC.
+    pub fn presale_deadline(language: String, offset: f64) -> Option<String> {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as i64;
+        deadline(now + offset as i64 * 60_000, &language)
+    }
+
+    /// Where to buy: `card` (the card checkout, or Afdian while there is
+    /// none), `afdian`, `duoAfdian`, `duoKofi`, or `suggested`, which by
+    /// the interface's `language` is Afdian for Chinese and the card shops
+    /// otherwise.
+    pub async fn shop(kind: String, language: String) -> String {
+        match kind.as_str() {
+            "duoAfdian" => AFDIAN_DUO.into(),
+            "duoKofi" => KOFI_DUO.into(),
+            "afdian" => AFDIAN_ITEM.into(),
+            "suggested" if chinese(&language) => AFDIAN_ITEM.into(),
+            _ => {
+                let card = Self::card_checkout().await;
+                if card.is_empty() {
+                    AFDIAN_ITEM.into()
+                } else {
+                    card
+                }
+            }
+        }
+    }
+
     /// The card checkout, published on the `learning` release so it can
     /// change without an app update; empty while card payments are closed.
     pub async fn card_checkout() -> String {
-        for (file, host) in CHECKOUTS {
-            let answer = http::client()
-                .get(format!("{RELEASE}/{file}"))
-                .timeout(Duration::from_secs(15))
-                .send()
-                .await;
-            let Ok(answer) = answer else {
-                return String::new();
-            };
-            if !answer.status().is_success() {
-                continue;
-            }
-            let text = answer.text().await.unwrap_or_default();
-            if let Ok(url) = reqwest::Url::parse(text.trim())
-                && url.scheme() == "https"
-                && url
-                    .host_str()
-                    .is_some_and(|h| h == host || h.ends_with(&format!(".{host}")))
-            {
-                return url.to_string();
-            }
-        }
-        String::new()
+        CHECKOUT.get_or_init(published_checkout).await.clone()
     }
 
     /// Reads the devices `code` (or the kept code, when empty) is active
@@ -257,6 +370,16 @@ impl LearningBuy {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_presale_ends_after_the_third_of_january_2027() {
+        let after = 1_799_020_800_000;
+        assert_eq!(deadline(after, "en").as_deref(), Some("3 January"));
+        assert_eq!(deadline(after, "zh-CN").as_deref(), Some("1 月 3 日"));
+        assert_eq!(deadline(after + 1, "en"), None);
+        assert_eq!(shown(PRICE, "zh"), "¥89 / €16");
+        assert_eq!(shown(PRESALE, "en"), "€12");
+    }
 
     #[test]
     fn referral_codes_are_normalised_and_checked() {

@@ -65,6 +65,18 @@ pub struct LocalFiles;
 
 #[module]
 impl LocalFiles {
+    /// "1.2 MB" (lib/models.dart `formatBytes`).
+    pub fn format_bytes(bytes: f64) -> String {
+        const KB: f64 = 1024.0;
+        if bytes < KB * KB {
+            format!("{:.1} KB", bytes / KB)
+        } else if bytes < KB * KB * KB {
+            format!("{:.1} MB", bytes / (KB * KB))
+        } else {
+            format!("{:.2} GB", bytes / (KB * KB * KB))
+        }
+    }
+
     /// The data folder: settings, watch history, favorites and components.
     pub fn data_root() -> String {
         crate::ytdlp::app_root().map_or_else(String::new, |p| p.display().to_string())
@@ -162,6 +174,13 @@ impl LocalFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sizes_read_as_the_flutter_app_writes_them() {
+        assert_eq!(LocalFiles::format_bytes(1536.0), "1.5 KB");
+        assert_eq!(LocalFiles::format_bytes(3.0 * 1048576.0), "3.0 MB");
+        assert_eq!(LocalFiles::format_bytes(1.5 * 1073741824.0), "1.50 GB");
+    }
 
     #[test]
     fn lists_the_files_under_a_folder_and_its_folders() {

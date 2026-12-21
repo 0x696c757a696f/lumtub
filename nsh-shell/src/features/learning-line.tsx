@@ -12,6 +12,7 @@ import {
   type WordView,
 } from 'lumtub-native';
 import {language, tr, trMessage} from '../app/l10n';
+import {trialPerDay} from '../app/learning-buy';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
 import {secondScale, subtitleLook} from '../app/preferences';
@@ -28,8 +29,6 @@ import {
 const RESUME_AFTER = 350;
 /** How often the pack is asked whether a dictionary finished loading. */
 const POLL = 1000;
-/** The free word lookups a day once the trial is over. */
-const TRIAL_PER_DAY = 3;
 /** The card's widest, in points. */
 const CARD_WIDTH = 460;
 /** mpv's margin under a line, in canvas units of 720 (`sub-margin-y`). */
@@ -180,7 +179,7 @@ export function LearningLine(props: LearningLineProps) {
       props.around(),
     );
     if (opened.blocked === 'trial') {
-      say(tr("Today's {0} free word lookups are used up", TRIAL_PER_DAY));
+      say(tr("Today's {0} free word lookups are used up", trialPerDay()));
       return;
     }
     if (opened.blocked) return;
@@ -371,11 +370,11 @@ function trialNote(): string {
     ? tr(
         'Free trial: everything on for {0} more word lookups, then {1} a day. Buy once to keep it all.',
         s.trialTotalLeft,
-        TRIAL_PER_DAY,
+        trialPerDay(),
       )
     : tr(
         'Trial over. Free today: {0} of {1} word lookups left. Buy once to turn everything back on.',
         s.trialLeft,
-        TRIAL_PER_DAY,
+        trialPerDay(),
       );
 }

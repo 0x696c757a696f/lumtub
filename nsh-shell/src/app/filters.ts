@@ -1,26 +1,26 @@
 // What keeps videos out of lists, kept as the Flutter app keeps it
 // (lib/app_preferences.dart): blocked channels, title keywords, Shorts and a
-// shortest length. The rules are applied on the Rust side (Filters.set), to
-// each list read after a change.
+// shortest length. The Rust side reads, changes and applies them (Filters),
+// to each list read after a change.
 import {type Signal, signal, Storage} from 'nsh';
 import {tr} from './l10n';
 import {dropChannelFromUpNext} from './queue';
 import {say} from './say';
-import {BlockLists, type BlockListVersion, Filters} from 'lumtub-native';
+import {
+  type BlockedChannel,
+  BlockLists,
+  type BlockListVersion,
+  type FilterPrefs,
+  Filters,
+} from 'lumtub-native';
 
-/** The most channels blocked and keywords kept. */
-export const MAX_ITEMS = 5000;
+export type {BlockedChannel};
+
 /** The longest keyword, in characters. */
-export const MAX_KEYWORD = 200;
+export const MAX_KEYWORD = Filters.maxKeyword();
 /** The shortest lengths offered, in minutes (`_durations`). */
-export const MIN_LENGTHS = [0, 1, 3, 5, 10, 20];
+export const MIN_LENGTHS = Filters.minLengths();
 const KEY = 'filters';
-
-/** A channel blocked by its [id], or by the [name] typed in when [id] is empty. */
-export interface BlockedChannel {
-  id: string;
-  name: string;
-}
 
 export const blockedChannels = signal<BlockedChannel[]>([]);
 /** Channels whose videos are not recommended (`unrecommendedChannels`): out
@@ -61,60 +61,17 @@ const LISTS_EVERY_MS = 3 * 60 * 60_000;
 /** Changes each time the block choices do, for views of the lists. */
 export const blockChoices = signal(0);
 
-interface Kept {
-  blockedChannels?: unknown;
-  unrecommendedChannels?: unknown;
-  blockedKeywords?: unknown;
-  hideShorts?: unknown;
-  minDurationMinutes?: unknown;
-  hideWatched?: unknown;
-  filterSubscriptions?: unknown;
-  hideMembersOnly?: unknown;
-  blockGroups?: unknown;
-  blockStateMedia?: unknown;
-  blockOtherLists?: unknown;
-  enabledGroups?: unknown;
-  allowedGroups?: unknown;
-  allowedMedia?: unknown;
-  allowedEntries?: unknown;
-  updateBlockLists?: unknown;
-}
-
-/** Hands the rules to the Rust side and keeps them. */
-function apply(write = true): void {
-  const channels = blockedChannels();
-  const named = channels.filter(c => c.id);
-  Filters.set(
-    named.map(c => c.id),
-    named.map(c => c.name),
-    channels.filter(c => !c.id).map(c => c.name),
-    unrecommendedChannels().map(c => c.id),
-    blockedKeywords(),
-    hideShorts(),
-    hideMembers(),
-    minLength(),
-    filterFollowed(),
-  );
-  BlockLists.set(
-    blockGroups(),
-    blockStateMedia(),
-    blockOtherLists(),
-    enabledGroups(),
-    allowedGroups(),
-    allowedMedia(),
-    allowedEntries(),
-  );
-  blockChoices.set(blockChoices() + 1);
-  if (!write) return;
-  const kept: Kept = {
-    blockedChannels: channels,
+/** The rules as they stand. */
+function current(): FilterPrefs {
+  return {
+    blockedChannels: blockedChannels(),
     unrecommendedChannels: unrecommendedChannels(),
     blockedKeywords: blockedKeywords(),
     hideShorts: hideShorts(),
-    minDurationMinutes: minLength(),
+    minLength: minLength(),
     hideWatched: hideWatched(),
-    filterSubscriptions: filterFollowed(),
-    hideMembersOnly: hideMembers(),
+    filterFollowed: filterFollowed(),
+    hideMembers: hideMembers(),
     blockGroups: blockGroups(),
     blockStateMedia: blockStateMedia(),
     blockOtherLists: blockOtherLists(),
@@ -124,76 +81,35 @@ function apply(write = true): void {
     allowedEntries: allowedEntries(),
     updateBlockLists: updateBlockLists(),
   };
-  void Storage.setItem(KEY, JSON.stringify(kept));
 }
 
-/** Reads the kept rules; values of the wrong kind are left at their default. */
+/** Hands the rules to the Rust side and keeps them. */
+function apply(write = true): void {
+  const stored = Filters.apply(current());
+  blockChoices.set(blockChoices() + 1);
+  if (write) void Storage.setItem(KEY, stored);
+}
+
+/** Reads the kept rules. */
 export async function startFilters(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
-  let kept: Kept = {};
-  try {
-    kept = raw ? (JSON.parse(raw) as Kept) : {};
-  } catch {
-    kept = {};
-  }
-  for (const [setting, value] of [
-    [blockedChannels, kept.blockedChannels],
-    [unrecommendedChannels, kept.unrecommendedChannels],
-  ] as const) {
-    if (Array.isArray(value)) {
-      setting.set(
-        value
-          .filter(
-            (c): c is BlockedChannel =>
-              typeof c?.id === 'string' && typeof c.name === 'string',
-          )
-          .slice(0, MAX_ITEMS),
-      );
-    }
-  }
-  if (Array.isArray(kept.blockedKeywords)) {
-    blockedKeywords.set(
-      kept.blockedKeywords
-        .filter(
-          (k): k is string => typeof k === 'string' && k.length <= MAX_KEYWORD,
-        )
-        .slice(0, MAX_ITEMS),
-    );
-  }
-  if (typeof kept.hideShorts === 'boolean') hideShorts.set(kept.hideShorts);
-  if (
-    typeof kept.minDurationMinutes === 'number' &&
-    MIN_LENGTHS.includes(kept.minDurationMinutes)
-  )
-    minLength.set(kept.minDurationMinutes);
-  if (typeof kept.hideWatched === 'boolean') hideWatched.set(kept.hideWatched);
-  if (typeof kept.filterSubscriptions === 'boolean')
-    filterFollowed.set(kept.filterSubscriptions);
-  for (const [setting, value] of [
-    [hideMembers, kept.hideMembersOnly],
-    [blockGroups, kept.blockGroups],
-    [blockStateMedia, kept.blockStateMedia],
-    [blockOtherLists, kept.blockOtherLists],
-    [updateBlockLists, kept.updateBlockLists],
-  ] as const) {
-    if (typeof value === 'boolean') setting.set(value);
-  }
-  for (const [setting, value] of [
-    [enabledGroups, kept.enabledGroups],
-    [allowedGroups, kept.allowedGroups],
-    [allowedMedia, kept.allowedMedia],
-    [allowedEntries, kept.allowedEntries],
-  ] as const) {
-    if (Array.isArray(value))
-      setting.set(
-        value
-          .filter(
-            (k): k is string =>
-              typeof k === 'string' && k.length <= MAX_KEYWORD,
-          )
-          .slice(0, MAX_ITEMS),
-      );
-  }
+  const kept = Filters.parse(raw ?? '');
+  blockedChannels.set(kept.blockedChannels);
+  unrecommendedChannels.set(kept.unrecommendedChannels);
+  blockedKeywords.set(kept.blockedKeywords);
+  hideShorts.set(kept.hideShorts);
+  minLength.set(kept.minLength);
+  hideWatched.set(kept.hideWatched);
+  filterFollowed.set(kept.filterFollowed);
+  hideMembers.set(kept.hideMembers);
+  blockGroups.set(kept.blockGroups);
+  blockStateMedia.set(kept.blockStateMedia);
+  blockOtherLists.set(kept.blockOtherLists);
+  enabledGroups.set(kept.enabledGroups);
+  allowedGroups.set(kept.allowedGroups);
+  allowedMedia.set(kept.allowedMedia);
+  allowedEntries.set(kept.allowedEntries);
+  updateBlockLists.set(kept.updateBlockLists);
   apply(false);
   blockListVersion.set(BlockLists.version());
   const check = () => {
@@ -204,40 +120,37 @@ export async function startFilters(): Promise<void> {
   setInterval(check, LISTS_EVERY_MS);
 }
 
+/** Reads the blocked list, so bindings that ask follow its changes. */
 export function isBlocked(id: string): boolean {
-  return id !== '' && blockedChannels().some(c => c.id === id);
+  return blockedChannels().length > 0 && Filters.isBlocked(id);
 }
 
 /** Blocks the channel [id] called [name]; false without an id. */
 export function block(id: string, name: string): boolean {
-  if (!id) return false;
-  const rest = blockedChannels().filter(c => c.id !== id);
-  blockedChannels.set(
-    [{id, name: name.slice(0, MAX_KEYWORD)}, ...rest].slice(0, MAX_ITEMS),
-  );
-  apply();
-  dropChannelFromUpNext(id, name);
-  return true;
+  const next = Filters.block(blockedChannels(), id, name);
+  if (next) {
+    blockedChannels.set(next);
+    apply();
+    dropChannelFromUpNext(id, name);
+  }
+  return id !== '';
 }
 
 export function unblock(id: string): void {
-  blockedChannels.set(blockedChannels().filter(c => c.id !== id));
+  blockedChannels.set(Filters.unblock(blockedChannels(), id, ''));
   apply();
 }
 
 export function isUnrecommended(id: string): boolean {
-  return id !== '' && unrecommendedChannels().some(c => c.id === id);
+  return unrecommendedChannels().length > 0 && Filters.isUnrecommended(id);
 }
 
 /** Stops or resumes recommending the channel [id] called [name]
  * (`setRecommendChannel`), and says so. */
 export function setRecommend(id: string, name: string, recommend: boolean) {
   if (!id) return;
-  const rest = unrecommendedChannels().filter(c => c.id !== id);
   unrecommendedChannels.set(
-    recommend
-      ? rest
-      : [...rest, {id, name: name.slice(0, MAX_KEYWORD)}].slice(0, MAX_ITEMS),
+    Filters.recommend(unrecommendedChannels(), id, name, recommend),
   );
   apply();
   if (!recommend) dropChannelFromUpNext(id, name);
@@ -254,7 +167,7 @@ export function setRecommend(id: string, name: string, recommend: boolean) {
 
 /** Stops blocking the name typed in [name]. */
 export function unblockName(name: string): void {
-  blockedChannels.set(blockedChannels().filter(c => c.id || c.name !== name));
+  blockedChannels.set(Filters.unblock(blockedChannels(), '', name));
   apply();
 }
 
@@ -262,43 +175,27 @@ export function unblockName(name: string): void {
  * or text, else a channel by exactly that name. What it blocked, or nothing
  * for empty text. */
 export function blockTyped(text: string): string | undefined {
-  const typed = text.trim();
+  const typed = Filters.blockTyped(blockedChannels(), text);
   if (!typed) return undefined;
-  const id = /UC[\w-]{22}/.exec(typed)?.[0];
-  if (id) {
-    if (!isBlocked(id)) block(id, '');
-    return id;
-  }
-  const lower = typed.toLowerCase();
-  if (!blockedChannels().some(c => !c.id && c.name.toLowerCase() === lower)) {
-    blockedChannels.set(
-      [...blockedChannels(), {id: '', name: typed.slice(0, MAX_KEYWORD)}].slice(
-        0,
-        MAX_ITEMS,
-      ),
-    );
+  if (typed.channels) {
+    blockedChannels.set(typed.channels);
     apply();
+    if (typed.id) dropChannelFromUpNext(typed.id, '');
   }
-  return typed;
+  return typed.blocked;
 }
 
 /** Adds keyword [word]; false when it is empty, too long or there already. */
 export function addKeyword(word: string): boolean {
-  const kept = word.trim();
-  const lower = kept.toLowerCase();
-  if (
-    !kept ||
-    kept.length > MAX_KEYWORD ||
-    blockedKeywords().some(k => k.toLowerCase() === lower)
-  )
-    return false;
-  blockedKeywords.set([...blockedKeywords(), kept].slice(0, MAX_ITEMS));
+  const next = Filters.addKeyword(blockedKeywords(), word);
+  if (!next) return false;
+  blockedKeywords.set(next);
   apply();
   return true;
 }
 
 export function removeKeyword(word: string): void {
-  blockedKeywords.set(blockedKeywords().filter(k => k !== word));
+  blockedKeywords.set(Filters.toggled(blockedKeywords(), word, false));
   apply();
 }
 
@@ -331,17 +228,14 @@ export function useFilterSwitch(setting: Signal<boolean>, on: boolean): void {
 
 /** Ticks list [id] or not, kept as the user's own choice (`withGroup`). */
 export function useGroup(id: string, on: boolean, media: boolean): void {
-  const toggled = (list: string[], add: boolean) =>
-    add ? [...list.filter(n => n !== id), id] : list.filter(n => n !== id);
-  enabledGroups.set(toggled(enabledGroups(), on));
+  enabledGroups.set(Filters.toggled(enabledGroups(), id, on));
   const unticked = media ? allowedMedia : allowedGroups;
-  unticked.set(toggled(unticked(), !on));
+  unticked.set(Filters.toggled(unticked(), id, !on));
   apply();
 }
 
 /** Ticks the entries [keys] or not. */
 export function useEntries(keys: string[], ticked: boolean): void {
-  const rest = allowedEntries().filter(k => !keys.includes(k));
-  allowedEntries.set(ticked ? rest : [...rest, ...keys].slice(0, MAX_ITEMS));
+  allowedEntries.set(Filters.entries(allowedEntries(), keys, ticked));
   apply();
 }

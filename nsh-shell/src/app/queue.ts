@@ -31,21 +31,16 @@ function currentId(): string | undefined {
   return 'video' in now ? now.video.id : undefined;
 }
 
-/** The videos played before the playing one, the latest last. */
-const played: VideoSummary[] = [];
-/** How many are kept. */
-const PLAYED = 50;
-
 /** The video before the playing one in [queue], when it has one. */
 function previousInQueue(): VideoSummary | undefined {
-  const at = queue().findIndex(v => v.id === currentId());
-  return at > 0 ? queue()[at - 1] : undefined;
+  const at = Queue.before(idsOf(queue()), currentId() ?? '');
+  return at == null ? undefined : queue()[at];
 }
 
 /** Plays the video played before this one, else the one before it in the
  * list (`playPrevious`). */
 export function openPrevious(): void {
-  const video = played.pop() ?? previousInQueue();
+  const video = Queue.previous() ?? previousInQueue();
   if (video) openVideo(video, undefined, true);
 }
 
@@ -63,8 +58,7 @@ export function openVideo(
   }
   const now = playing();
   if (!back && now && 'video' in now && now.video.id !== video.id) {
-    played.push(now.video);
-    if (played.length > PLAYED) played.shift();
+    Queue.played(now.video);
   }
   remember(video);
   if (from) {

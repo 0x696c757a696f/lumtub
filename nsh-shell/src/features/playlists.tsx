@@ -110,10 +110,12 @@ export function NewPlaylistHost() {
           label={tr('Playlist name')}
           confirm={tr('Create')}
           onDone={name => {
+            // Gone once the dialog closes.
+            const picked = video();
             naming.set(null);
             const list = name === undefined ? undefined : create(name);
             if (!list) return;
-            add(list.id, video());
+            add(list.id, picked);
             say(tr('Added to "{0}"', list.name));
           }}
         />

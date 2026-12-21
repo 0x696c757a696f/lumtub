@@ -602,6 +602,22 @@ pub struct LevelView {
     pub budget: f64,
 }
 
+/// The languages lessons can be explained in.
+const EXPLAINED: [&str; 10] = ["en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru"];
+
+/// The language lessons are explained in: the one `picked`, else the
+/// interface language's, else English (`interfaceExploreLanguage`).
+fn explained(picked: Option<String>, interface: &str) -> String {
+    picked.unwrap_or_else(|| {
+        let base = interface.split('-').next().unwrap_or_default();
+        if EXPLAINED.contains(&base) {
+            base.to_owned()
+        } else {
+            "en".to_owned()
+        }
+    })
+}
+
 /// 按水平找视频.
 #[module]
 pub struct LevelVideos;
@@ -619,6 +635,17 @@ impl LevelVideos {
             free_left: s.free_left(&today()) as f64,
             budget: BUDGET as f64,
         }
+    }
+
+    /// The languages lessons can be explained in.
+    pub fn explained_languages() -> Vec<String> {
+        EXPLAINED.map(str::to_owned).into()
+    }
+
+    /// The language lessons are explained in, `picked` or else after the
+    /// interface language.
+    pub fn explained_in(picked: Option<String>, interface_language: String) -> String {
+        explained(picked, &interface_language)
     }
 
     /// Remembers the language picked and the lessons' language.
@@ -698,6 +725,13 @@ impl LevelVideos {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lessons_are_explained_in_the_interface_language_when_offered() {
+        assert_eq!(explained(None, "zh-Hant"), "zh");
+        assert_eq!(explained(None, "nl"), "en");
+        assert_eq!(explained(Some("de".into()), "zh"), "de");
+    }
 
     #[test]
     fn a_video_may_stand_in_for_the_band_next_to_it() {

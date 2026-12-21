@@ -3,10 +3,10 @@
 //! `live_chat/get_live_chat` (or `get_live_chat_replay`) is followed answer
 //! by answer, signed out. The page takes what came in since it last asked.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use lumtub_core::live_chat::{self, Answer, Kind};
 use nsh_core::prelude::*;
@@ -19,6 +19,10 @@ use crate::youtube::{innertube, message, web_headers};
 const MAX_REPLAY_MESSAGES: usize = 200_000;
 /// The most messages waiting for the page; older ones go first.
 const MAX_WAITING: usize = 5_000;
+/// The most messages of a live chat the page keeps; a replay keeps all.
+const MAX_LIVE: usize = 5_000;
+/// The most Super Chats pinned over a live chat.
+const MAX_PINNED: usize = 50;
 /// Waits between a live chat's requests, whatever YouTube asks.
 const MIN_WAIT_MS: u64 = 1_000;
 const MAX_WAIT_MS: u64 = 10_000;
@@ -55,13 +59,26 @@ pub struct ChatLine {
     pub parts: Vec<ChatPart>,
 }
 
+/// A Super Chat pinned until a time, in milliseconds since 1970.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Pinned {
+    pub line: ChatLine,
+    pub until: f64,
+}
+
 /// What came in since the page last asked.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct ChatUpdate {
     pub messages: Vec<ChatLine>,
-    /// Messages, and channels' messages, the moderators took down.
-    pub removed: Vec<String>,
-    pub removed_authors: Vec<String>,
+    /// The places the moderators took down, in the messages the page keeps
+    /// followed by [ChatUpdate::messages].
+    pub gone: Vec<f64>,
+    /// How many of the oldest to drop after those.
+    pub dropped: f64,
+    /// The pinned Super Chats changed to [ChatUpdate::pinned].
+    pub repinned: bool,
+    /// Newest first.
+    pub pinned: Vec<Pinned>,
     /// A replay, not a live chat.
     pub replay: bool,
     /// Who may write, when not everyone may.
@@ -92,6 +109,87 @@ struct Follow {
 struct Open {
     stop: Arc<AtomicBool>,
     state: Arc<Mutex<Follow>>,
+    shown: Shown,
+}
+
+/// What the page keeps of a chat.
+#[derive(Default)]
+struct Shown {
+    /// Each message's id and author.
+    messages: VecDeque<(String, String)>,
+    pinned: Vec<Pinned>,
+}
+
+impl Shown {
+    /// Adds `update`'s messages and takes down `removed` and `authors`,
+    /// saying in `update` what the page has to do the same, at `now`.
+    fn take(&mut self, update: &mut ChatUpdate, removed: &[String], authors: &[String], now: f64) {
+        if update.messages.is_empty() && removed.is_empty() && authors.is_empty() {
+            return;
+        }
+        let gone: HashSet<&str> = removed.iter().map(String::as_str).collect();
+        let gone_authors: HashSet<&str> = authors.iter().map(String::as_str).collect();
+        let kept = |id: &str, author: &str| !gone.contains(id) && !gone_authors.contains(author);
+        if !gone.is_empty() || !gone_authors.is_empty() {
+            let mut at = 0;
+            self.messages.retain(|(id, author)| {
+                let keep = kept(id, author);
+                if !keep {
+                    update.gone.push(f64::from(at));
+                }
+                at += 1;
+                keep
+            });
+        }
+        let held = self.messages.len() + update.gone.len();
+        for (at, m) in update.messages.iter().enumerate() {
+            if kept(&m.id, &m.author_id) {
+                self.messages.push_back((m.id.clone(), m.author_id.clone()));
+            } else {
+                update.gone.push((held + at) as f64);
+            }
+        }
+        if update.replay {
+            return;
+        }
+        let over = self.messages.len().saturating_sub(MAX_LIVE);
+        self.messages.drain(..over);
+        update.dropped = over as f64;
+        let new = update.messages.iter().rev().filter_map(|m| {
+            let seconds = m.ticker_seconds?;
+            kept(&m.id, &m.author_id).then(|| Pinned {
+                line: m.clone(),
+                until: now + seconds * 1000.0,
+            })
+        });
+        let pinned: Vec<Pinned> = new
+            .chain(
+                std::mem::take(&mut self.pinned)
+                    .into_iter()
+                    .filter(|p| p.until > now && kept(&p.line.id, &p.line.author_id)),
+            )
+            .take(MAX_PINNED)
+            .collect();
+        self.pinned = pinned;
+        update.repinned = true;
+        update.pinned.clone_from(&self.pinned);
+    }
+}
+
+fn nothing() -> ChatUpdate {
+    ChatUpdate {
+        messages: Vec::new(),
+        gone: Vec::new(),
+        dropped: 0.0,
+        repinned: false,
+        pinned: Vec::new(),
+        replay: false,
+        restricted: None,
+        views: false,
+        done: true,
+        error: None,
+        none: false,
+    }
 }
 
 static OPEN: LazyLock<Mutex<HashMap<u32, Open>>> = LazyLock::new(Mutex::default);
@@ -291,40 +389,43 @@ impl Chat {
         let stop = Arc::new(AtomicBool::new(false));
         let state = Arc::new(Mutex::new(Follow::default()));
         lumtub_core::http::runtime().spawn(follow(id, all, stop.clone(), state.clone()));
-        OPEN.lock()
-            .expect("lock poisoned by a panic")
-            .insert(number, Open { stop, state });
+        OPEN.lock().expect("lock poisoned by a panic").insert(
+            number,
+            Open {
+                stop,
+                state,
+                shown: Shown::default(),
+            },
+        );
         Ok(f64::from(number))
     }
 
     /// What chat [number] brought since the last call.
     pub fn take(number: f64) -> ChatUpdate {
-        let open = OPEN.lock().expect("lock poisoned by a panic");
-        let Some(open) = open.get(&(number as u32)) else {
-            return ChatUpdate {
-                messages: Vec::new(),
-                removed: Vec::new(),
-                removed_authors: Vec::new(),
-                replay: false,
-                restricted: None,
-                views: false,
-                done: true,
-                error: None,
-                none: false,
-            };
+        let mut open = OPEN.lock().expect("lock poisoned by a panic");
+        let Some(open) = open.get_mut(&(number as u32)) else {
+            return nothing();
         };
         let mut f = open.state.lock().expect("lock poisoned by a panic");
-        ChatUpdate {
+        let removed = std::mem::take(&mut f.removed);
+        let authors = std::mem::take(&mut f.removed_authors);
+        let mut update = ChatUpdate {
             messages: std::mem::take(&mut f.messages),
-            removed: std::mem::take(&mut f.removed),
-            removed_authors: std::mem::take(&mut f.removed_authors),
             replay: f.replay,
             restricted: f.restricted.clone(),
             views: f.views,
             done: f.done,
             error: f.error.clone(),
             none: f.none,
-        }
+            ..nothing()
+        };
+        drop(f);
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as f64;
+        open.shown.take(&mut update, &removed, &authors, now);
+        update
     }
 
     /// The lines of video [id]'s first comments that name a moment of it,
@@ -465,6 +566,57 @@ fn timed_comments(comments: &[crate::comments::CommentRow], length: f64) -> Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn said(id: usize, author: &str, pinned: Option<f64>) -> ChatLine {
+        ChatLine {
+            id: id.to_string(),
+            kind: "message".into(),
+            text: String::new(),
+            author: String::new(),
+            author_id: author.into(),
+            avatar: String::new(),
+            offset_ms: None,
+            sent_usec: None,
+            amount: String::new(),
+            color: None,
+            ticker_seconds: pinned,
+            parts: Vec::new(),
+        }
+    }
+
+    fn update(replay: bool, messages: Vec<ChatLine>) -> ChatUpdate {
+        ChatUpdate {
+            messages,
+            replay,
+            ..nothing()
+        }
+    }
+
+    #[test]
+    fn removals_and_the_live_limit_name_places() {
+        let mut shown = Shown::default();
+        let mut first = update(false, vec![said(0, "a", Some(10.0)), said(1, "b", None)]);
+        shown.take(&mut first, &[], &[], 0.0);
+        assert_eq!((first.gone.len(), first.pinned.len()), (0, 1));
+        let mut next = update(false, vec![said(2, "c", Some(1.0)), said(3, "c", None)]);
+        shown.take(&mut next, &["3".into()], &["a".into()], 500.0);
+        assert_eq!(next.gone, [0.0, 3.0]);
+        assert_eq!(next.pinned.len(), 1);
+        assert_eq!(next.pinned[0].line.id, "2");
+        let mut later = update(false, vec![said(4, "d", None)]);
+        shown.take(&mut later, &[], &[], 2000.0);
+        assert!(later.repinned && later.pinned.is_empty());
+        let mut many = update(
+            false,
+            (5..MAX_LIVE + 5).map(|n| said(n, "e", None)).collect(),
+        );
+        shown.take(&mut many, &[], &[], 0.0);
+        assert_eq!(many.dropped, 3.0);
+        assert_eq!(shown.messages.len(), MAX_LIVE);
+        let mut replay = update(true, vec![said(0, "a", None)]);
+        shown.take(&mut replay, &[], &[], 0.0);
+        assert_eq!((replay.dropped, replay.repinned), (0.0, false));
+    }
 
     #[test]
     fn finds_moments_as_the_flutter_app() {

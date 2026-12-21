@@ -13,15 +13,14 @@ import {
   buyDuo,
   buyLearningPack,
   cardCheckout,
-  CONTACT,
-  DUO_EURO,
-  DUO_YUAN,
+  contact,
+  duoEuro,
+  duoYuan,
   learningDialog,
   packFeatures,
   presaleDeadline,
-  PRESALE,
-  PRICE,
-  shown,
+  presalePrice,
+  price,
   soFar,
   trialLine,
 } from '../app/learning-buy';
@@ -55,8 +54,8 @@ export function Price(props: {size?: number}) {
     <PriceTag
       size={props.size}
       pre={tr('Pre-sale')}
-      price={shown(PRESALE)}
-      was={shown(PRICE)}
+      price={presalePrice()}
+      was={price()}
       once={tr('paid once, nothing more to pay after launch')}
       until={presaleDeadline()}
     />
@@ -182,7 +181,10 @@ function PitchIntro() {
           />
         </If>
         <Button
-          label={tr('Two-person pack {0}', afdianFirst() ? DUO_YUAN : DUO_EURO)}
+          label={tr(
+            'Two-person pack {0}',
+            afdianFirst() ? duoYuan() : duoEuro(),
+          )}
           variant="secondary"
           size="md"
           onPress={() => void buyDuo(afdianFirst())}
@@ -559,7 +561,7 @@ function OrdersDialog() {
     tr(
       'The learning pack is digital content: once it is activated, it is not refunded for a change of mind. If a problem in Lumtub keeps it from working and cannot be fixed, or you were charged by mistake, write to us with your order number and we will refund you. A refunded order stops its code; your vocabulary book stays on your computer and can still be exported.',
     ),
-    tr('Orders, refunds and questions: {0}', CONTACT),
+    tr('Orders, refunds and questions: {0}', contact()),
   ].join('\n\n');
   return (
     <NoticeDialog title={tr('Orders and refunds')} text={text} width={540} />
@@ -766,7 +768,7 @@ function ConfirmDialog(props: {
     ),
     tr(
       'Lost the code? Unlock again with the same order. Orders, refunds and questions: {0}',
-      CONTACT,
+      contact(),
     ),
   ].join('\n');
   const kept = LearningBuy.keepRecord(props.order, record);

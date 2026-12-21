@@ -7,27 +7,25 @@ import {
   Text,
   View,
 } from 'nsh';
-import {YouTube, type VideoSummary} from 'lumtub-native';
+import {Explore, YouTube, type VideoSummary} from 'lumtub-native';
 import {
-  SECTION_LABELS,
+  addZone,
+  arrangeZones,
+  defaultZones,
   type ExploreSectionId,
   type ExploreSub,
   type ExploreZone,
-} from '../app/explore-topics';
-import {
-  addZone,
-  allZones,
-  arrangeZones,
   isHidden,
   isLive,
   MAX_ZONE_NAME,
+  mixQueries,
   RAIL_MAX,
   RAIL_MIN,
   railWidth,
   removeZone,
+  sectionLabel,
   tabsOf,
   useRailWidth,
-  zoneKey,
   zonesFor,
 } from '../app/explore-zones';
 import {DURATIONS} from '../app/durations';
@@ -45,7 +43,6 @@ import {
   QUALITIES,
   REGIONS,
   viewsOf,
-  wordsOf,
 } from '../app/explore-filters';
 import {forYouAsk} from '../app/for-you';
 import {language, tr} from '../app/l10n';
@@ -123,8 +120,6 @@ const BEFORE_AI = 'beforeAi';
 const ANY = 'any';
 /** How many result pages a zone reads at most. */
 const MAX_PAGES = 10;
-/** How many zones the mixed "All" searches (`exploreMixQueries`). */
-const MIX_ZONES = 6;
 /** The page width from which the zones are a column down the left
  * (`ExplorePage.wideLayout`). */
 export const WIDE_LAYOUT = 960;
@@ -133,32 +128,14 @@ const PHONE_LAYOUT = 600;
 /** A zone tile's width in the strip across the top, in points. */
 const TILE_WIDTH = 84;
 
-/** Sub-categories offered to the interface shown (`ExploreSub.shownIn`). */
-function shown(subs: ExploreSub[] | undefined): ExploreSub[] {
-  const chinese = language().startsWith('zh');
-  return (subs ?? []).filter(
-    s => !s.audience || (s.audience === 'chinese') === chinese,
-  );
-}
-
-/** The searches of "All": a sub-category of each of [section]'s zones, or
- * the zone itself for streams, in a random order. */
-function mixQueries(section: ExploreSectionId): string[] {
-  const pick = <T,>(items: T[]): T | undefined =>
-    items[Math.floor(Math.random() * items.length)];
-  return zonesFor(section)
-    .filter(z => !z.mix && !z.opens)
-    .map(z =>
-      isLive(section) ? z.query : (pick(shown(z.subs))?.query ?? z.query),
-    )
-    .sort(() => Math.random() - 0.5)
-    .slice(0, MIX_ZONES);
-}
-
 /** A zone's name: the user's own as typed, the others translated. */
-function nameOf(zone: ExploreSub & {custom?: boolean}): string {
-  return zone.custom ? zone.label : tr(zone.label);
+function nameOf(zone: ExploreSub | ExploreZone): string {
+  return 'custom' in zone && zone.custom ? zone.label : tr(zone.label);
 }
+
+/** What a zone's row or tile draws. */
+type Shown = Pick<ExploreZone, 'label' | 'icon'> &
+  Partial<Pick<ExploreZone, 'fill' | 'custom'>>;
 
 /** A row of choices that scrolls sideways rather than wrapping
  * (`ChipStrip`). */
@@ -174,7 +151,7 @@ function Strip(props: {children?: JSX.Element}) {
 
 /** One zone in the left column: a bar marks the one shown (`_RailTile`). */
 function RailItem(props: {
-  zone: ExploreZone;
+  zone: Shown;
   label: string;
   selected: boolean;
   quiet?: boolean;
@@ -235,7 +212,7 @@ function RailItem(props: {
 
 /** One zone in the strip across the top or the grid of all (`_TopicTile`). */
 function TileItem(props: {
-  zone: ExploreZone;
+  zone: Shown;
   label: string;
   selected: boolean;
   opens?: boolean;
@@ -305,9 +282,9 @@ function TileItem(props: {
 }
 
 /** Add and Manage, after the zones of the column, the strip and the grid. */
-const EXTRAS: {id: 'add' | 'manage'; zone: ExploreZone}[] = [
-  {id: 'add', zone: {label: 'Add', icon: 'plus', query: ''}},
-  {id: 'manage', zone: {label: 'Manage', icon: 'slidersHorizontal', query: ''}},
+const EXTRAS: {id: 'add' | 'manage'; zone: Shown}[] = [
+  {id: 'add', zone: {label: 'Add', icon: 'plus'}},
+  {id: 'manage', zone: {label: 'Manage', icon: 'slidersHorizontal'}},
 ];
 
 interface ZoneListProps {
@@ -487,7 +464,7 @@ function AddZone(props: {
       />
       <Chips
         items={tabs}
-        label={s => tr(SECTION_LABELS[s])}
+        label={s => tr(sectionLabel(s))}
         selected={s => s === into()}
         onPick={s => into.set(s)}
       />
@@ -503,25 +480,29 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
     new Set(
       order()
         .filter(z => isHidden(props.section, z))
-        .map(zoneKey),
+        .map(z => z.key),
     ),
   );
   const pin = (at: number) =>
     order.set([order()[at]!, ...order().filter((_, i) => i !== at)]);
   const toggle = (zone: ExploreZone) => {
     const next = new Set(hidden());
-    if (!next.delete(zoneKey(zone))) next.add(zoneKey(zone));
+    if (!next.delete(zone.key)) next.add(zone.key);
     if (next.size < order().length) hidden.set(next);
   };
   const save = () => {
-    arrangeZones(props.section, order().map(zoneKey), [...hidden()]);
+    arrangeZones(
+      props.section,
+      order().map(z => z.key),
+      [...hidden()],
+    );
     props.onClose();
   };
   return (
     <Modal
       open
       width={480}
-      title={tr('Manage {0} categories', tr(SECTION_LABELS[props.section]))}
+      title={tr('Manage {0} categories', tr(sectionLabel(props.section)))}
       onClose={props.onClose}
       actions={
         <>
@@ -529,7 +510,7 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
             label={tr('Restore default')}
             variant="ghost"
             onPress={() => {
-              order.set(allZones(props.section));
+              order.set(defaultZones(props.section));
               hidden.set(new Set());
             }}
           />
@@ -543,11 +524,11 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
       }
     >
       <Scroll style={{height: 360}}>
-        <Each of={order()} key={(z: ExploreZone) => zoneKey(z)}>
+        <Each of={order()} key={(z: ExploreZone) => z.key}>
           {(item, i) => {
             const zone = item();
             const name = nameOf(zone);
-            const on = () => !hidden().has(zoneKey(zone));
+            const on = () => !hidden().has(zone.key);
             return (
               <View
                 style={{
@@ -621,8 +602,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     const all = zones();
     // Every section starts with its "All" zone, so the list is never empty.
     return (
-      all.find(z => zoneKey(z) === picked()[section()]) ??
-      (all[0] as ExploreZone)
+      all.find(z => z.key === picked()[section()]) ?? (all[0] as ExploreZone)
     );
   };
   const halfZones = () => zonesFor(half());
@@ -656,15 +636,21 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     return mixQueries(section());
   });
   const queries = () => {
-    const words = [
-      wordsOf(formatsOf(faith()), exploreFormat()),
-      wordsOf(viewsOf(faith()), exploreView()),
-    ]
-      .filter(w => w)
-      .join(' ');
-    return (
-      zone().mix ? mix() : [inner()?.query ?? sub()?.query ?? zone().query]
-    ).map(q => (words ? `${q} ${words}` : q));
+    const leaf = inner() ?? sub();
+    const searched = zone().mix
+      ? mix()
+      : [
+          leaf
+            ? Explore.subQuery(
+                leaf.query,
+                leaf.local,
+                exploreRegion(),
+                exploreLanguage(),
+                language(),
+              )
+            : zone().query,
+        ];
+    return Explore.queries(searched, faith(), exploreFormat(), exploreView());
   };
   const faith = () => section().startsWith('faith');
   /** Whether "before generative AI" applies: not to streams, nor to New
@@ -702,10 +688,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           },
         ]
       : []),
-    ...(wordsOf(viewsOf(faith()), exploreView())
+    ...(Explore.viewWords(faith(), exploreView())
       ? [{label: tr(exploreView()), take: () => exploreView.set('Any')}]
       : []),
-    ...(wordsOf(formatsOf(faith()), exploreFormat())
+    ...(Explore.formatWords(faith(), exploreFormat())
       ? [{label: tr(exploreFormat()), take: () => exploreFormat.set('Any')}]
       : []),
     ...(!isLive(section()) && mode() !== 'long' && duration() !== 'any'
@@ -739,7 +725,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const tradition = () =>
     zone().mix
       ? ''
-      : (inner()?.tradition ?? sub()?.tradition ?? zone().tradition ?? '');
+      : inner()?.tradition || sub()?.tradition || zone().tradition;
   const what = () =>
     [zone(), sub(), inner()].flatMap(z => (z ? [nameOf(z)] : [])).join(' · ');
 
@@ -755,7 +741,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     if (!next) return;
     if (next.opens) return showSection(next.opens);
     if (next.mix) mixRound.set(mixRound() + 1);
-    picked.set({...picked(), [from]: zoneKey(next)});
+    picked.set({...picked(), [from]: next.key});
     showSection(from);
   };
   const remove = async (zone: ExploreZone) => {
@@ -865,7 +851,9 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           title: tr(i === 0 ? 'Type' : f.label),
         }))}
         value={
-          wordsOf(formatsOf(faith()), exploreFormat()) ? exploreFormat() : 'Any'
+          Explore.formatWords(faith(), exploreFormat())
+            ? exploreFormat()
+            : 'Any'
         }
         onChange={v => exploreFormat.set(v)}
       />
@@ -876,7 +864,9 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           value: f.label,
           title: tr(i === 0 ? 'Viewpoint' : f.label),
         }))}
-        value={wordsOf(viewsOf(faith()), exploreView()) ? exploreView() : 'Any'}
+        value={
+          Explore.viewWords(faith(), exploreView()) ? exploreView() : 'Any'
+        }
         onChange={v => exploreView.set(v)}
       />
       <If when={!isLive(section()) && mode() !== 'long'}>
@@ -936,7 +926,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
               <Strip>
                 <Chips
                   items={tabs()}
-                  label={s => tr(SECTION_LABELS[s])}
+                  label={s => tr(sectionLabel(s))}
                   selected={s => s === section()}
                   onPick={showSection}
                 />
@@ -983,10 +973,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           }}
         />
       </If>
-      <If when={shown(zone().subs).length > 0}>
+      <If when={zone().subs.length > 0}>
         <Strip>
           <Chips<ExploreSub | null>
-            items={[null, ...shown(zone().subs)]}
+            items={[null, ...zone().subs]}
             label={s => (s ? tr(s.label) : tr('All'))}
             selected={s => s === sub()}
             onPick={s => {
@@ -996,10 +986,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           />
         </Strip>
       </If>
-      <If when={shown(sub()?.subs).length > 0}>
+      <If when={(sub()?.subs ?? []).length > 0}>
         <Strip>
           <Chips<ExploreSub | null>
-            items={[null, ...shown(sub()?.subs)]}
+            items={[null, ...(sub()?.subs ?? [])]}
             label={s =>
               s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? ''))
             }

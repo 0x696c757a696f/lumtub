@@ -19,18 +19,7 @@ export const KINDS = ['graded', 'native', 'lessons'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** The languages lessons can be explained in. */
-export const EXPLAINED = [
-  'en',
-  'zh',
-  'ja',
-  'ko',
-  'es',
-  'fr',
-  'de',
-  'it',
-  'pt',
-  'ru',
-];
+export const EXPLAINED = LevelVideos.explainedLanguages();
 
 /** What the page kept: the lessons' language and the free allowance. */
 export const picks = signal<LevelView>(LevelVideos.view());
@@ -43,8 +32,10 @@ export function refreshPicks(): void {
 /** The language lessons are explained in until the learner picks one:
  * the interface language (`interfaceExploreLanguage`). */
 export function explainedIn(): string {
-  const base = interfaceLanguage().split('-')[0];
-  return picks().explainedIn ?? (EXPLAINED.includes(base) ? base : 'en');
+  return LevelVideos.explainedIn(
+    picks().explainedIn ?? null,
+    interfaceLanguage(),
+  );
 }
 
 /** Why videos of [language] cannot be measured now: `learningOff` or

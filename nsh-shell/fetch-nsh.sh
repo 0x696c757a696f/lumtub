@@ -4,9 +4,9 @@
 # in the checkout's own target directory (.nsh-src/target/release): an nsh
 # built anywhere else, as `cargo install` does, takes nsh's released crates
 # from crates.io instead of the checkout's, and the app then links two
-# nsh-cores. Also copies the Flutter app's
-# fonts into fonts/ and packs its translations into l10n/, since an NSH app ships only
-# files inside its folder.
+# nsh-cores. Also packs the Flutter app's translations into l10n/, since an
+# NSH app ships only files inside its folder (its fonts are in fonts/, as
+# WOFF2, written by tools/fonts.py).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 commit="$(tr -d '[:space:]' < "$here/NSH_COMMIT")"
@@ -50,11 +50,6 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-cargo-target-dir.patch"
 # lifetimes, so no caller could keep it past the JNI call
 # (ci/nsh-activity-result.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-activity-result.patch"
-mkdir -p "$here/fonts"
-cp "$here"/../assets/fonts/*.ttf "$here"/../assets/fonts/phosphor/*.ttf "$here"/../skins/fonts/*.ttf "$here/fonts/"
-# The Chinese face is not shipped: the system's own draws Chinese (Microsoft
-# YaHei on Windows), which saves 10 MiB.
-rm -f "$here/fonts/NotoSansSC-Regular.ttf"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

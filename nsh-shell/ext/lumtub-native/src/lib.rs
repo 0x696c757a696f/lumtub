@@ -31,6 +31,7 @@ mod apple_media;
 mod audio_output;
 mod backup_merge;
 mod backup_zip;
+mod bell;
 mod bench;
 mod block_lists;
 mod cast;
@@ -60,6 +61,7 @@ mod download_extras;
 mod downloads;
 mod emoji_pictures;
 mod explore;
+mod explore_zones;
 mod extras;
 mod failures;
 mod faith;
@@ -70,6 +72,7 @@ mod glass;
 mod google_api;
 mod google_auth;
 mod gpu;
+mod groups;
 mod home;
 #[cfg(target_os = "ios")]
 mod ios_python;
@@ -84,6 +87,7 @@ mod learning_buy;
 mod learning_card;
 mod learning_entries;
 mod learning_export;
+mod learning_home;
 mod learning_import;
 mod learning_japanese;
 mod learning_level;
@@ -140,6 +144,7 @@ mod player_linux;
 mod player_macos;
 #[cfg(windows)]
 mod player_windows;
+mod playlists;
 mod po_token;
 mod portrait;
 mod power;
@@ -161,6 +166,7 @@ mod schedule;
 mod screenshots;
 mod scrobble;
 mod search;
+mod search_history;
 mod shortcuts;
 mod silence;
 mod skin_paint;
@@ -207,6 +213,7 @@ mod volume_balance;
 mod wander;
 mod wander_pages;
 mod warm;
+mod watch_progress;
 mod watch_time;
 mod web_session;
 mod windows_video;
@@ -225,18 +232,21 @@ use android_python as phone_python;
 use ios_python as phone_python;
 
 pub use crate::accent::Accent;
-pub use crate::account::{Account, AccountState, ChatBox, RemoteList, SyncResult, WebChannel};
+pub use crate::account::{
+    Account, AccountState, ChatBox, RemoteList, SyncResult, Watching, WebChannel,
+};
 pub use crate::ai_filter::AiFilter;
 pub use crate::app_log::Logs;
 pub use crate::audio_output::AudioOutput;
 pub use crate::backup_zip::{BackupImported, BackupWrite, BackupZip};
+pub use crate::bell::{BellCount, BellStep, NoticeBell};
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
 pub use crate::cast::{
     Cast, CastDevice, CastFound, CastSession, CastSpeaker, CastStarted, CastVolumes,
 };
 pub use crate::channel::{ChannelPage, ChannelSummary};
-pub use crate::chat::{Chat, ChatLine, ChatUpdate};
+pub use crate::chat::{Chat, ChatLine, ChatUpdate, Pinned};
 pub use crate::church::Church;
 pub use crate::comments::{CommentPage, CommentRow, CommentSearch};
 pub use crate::components::{ComponentStatus, Components};
@@ -247,20 +257,25 @@ pub use crate::download_choice::{
 };
 pub use crate::downloads::{DownloadItem, DownloadList, Downloads, FinishedDownload};
 pub use crate::emoji_pictures::ChatPart;
-pub use crate::explore::{Explore, ExplorePage, ExploreRegion};
+pub use crate::explore::{
+    Explore, ExploreKept, ExplorePage, ExploreRegion, QualityChoice, WordChoice,
+};
+pub use crate::explore_zones::{ExploreSub, ExploreZone, ExploreZones, ZoneLimits};
 pub use crate::extras::{Extras, SkipSegment};
 pub use crate::failures::{Failures, PlaybackFailure};
-pub use crate::filters::Filters;
+pub use crate::filters::{BlockedChannel, FilterPrefs, Filters, TypedBlock};
 pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
 pub use crate::gpu::GraphicsCard;
+pub use crate::groups::{Group, Groups};
 pub use crate::kwin_keep_above::KeepAbove;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::learning::{DeviceRow, Learning, LearningState, LevelChoice, PackRow};
-pub use crate::learning_buy::{Claimed, LearningBuy};
+pub use crate::learning_buy::{Claimed, LearningBuy, Offer};
 pub use crate::learning_card::{CardEntry, WordCard, WordCards, WordView};
 pub use crate::learning_export::LearningExport;
+pub use crate::learning_home::{Interval, LearningHome};
 pub use crate::learning_import::{Imported, KnownImport};
 pub use crate::learning_level_videos::{
     LevelCheck, LevelFound, LevelVideo, LevelVideos, LevelView,
@@ -285,6 +300,7 @@ pub use crate::phone::Phone;
 pub use crate::picture_health::PictureHealth;
 pub use crate::playback::Playback;
 pub use crate::playback_test::PlaybackSample;
+pub use crate::playlists::{NewList, Playlist, Playlists};
 pub use crate::power::Power;
 pub use crate::queue::{Enqueued, Queue};
 pub use crate::relay::{RelayList, RelayServer, Relays};
@@ -294,6 +310,7 @@ pub use crate::schedule::{Schedule, Span};
 pub use crate::screenshots::Screenshots;
 pub use crate::scrobble::{Scrobble, ScrobbleStatus};
 pub use crate::search::{SearchPage, VideoSummary};
+pub use crate::search_history::{SearchOption, Searches};
 pub use crate::shortcuts::Shortcuts;
 pub use crate::skins::{SkinName, SkinPicture, SkinProblem, Skins, SurfaceEdges};
 pub use crate::speech::Speech;
@@ -322,6 +339,7 @@ pub use crate::wander_pages::{
     WanderPreview, WanderRefreshed, WanderRelated, WanderRule, WanderShare,
 };
 pub use crate::warm::WarmLight;
+pub use crate::watch_progress::{Position, Stopped, WatchProgress};
 pub use crate::watch_time::{ChannelWatched, DayWatched, WatchStats, WatchTime};
 pub use crate::x11_mode::X11Mode;
 pub use crate::youtube::YouTube;
@@ -332,6 +350,8 @@ fn native(registry: &mut Registry) {
     registry
         .module::<YouTube>()
         .module::<Explore>()
+        .module::<ExploreZones>()
+        .module::<Searches>()
         .module::<Skins>()
         .module::<Glass>()
         .module::<Languages>()
@@ -397,6 +417,11 @@ fn native(registry: &mut Registry) {
         .module::<CommentSearch>()
         .module::<ListOrder>()
         .module::<Queue>()
+        .module::<Playlists>()
+        .module::<Groups>()
+        .module::<WatchProgress>()
+        .module::<NoticeBell>()
+        .module::<LearningHome>()
         .module::<ReviewText>()
         .module::<LevelPicks>()
         .module::<LevelVideos>()

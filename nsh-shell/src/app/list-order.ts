@@ -4,44 +4,23 @@
 import {ListOrder, type VideoSummary} from 'lumtub-native';
 import {REMOTE, type Playlist} from './playlists';
 
-const names = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: 'base',
-});
-
-/** [list] sorted by [key], ascending, those without one last; ties keep
- * their places. */
-function sortedBy<T>(list: T[], key: (item: T) => number | string | null): T[] {
-  const keyed = list.map((item, at) => ({item, at, key: key(item)}));
-  keyed.sort((a, b) => {
-    if (a.key === b.key) return a.at - b.at;
-    if (a.key === null) return 1;
-    if (b.key === null) return -1;
-    if (typeof a.key === 'string' || typeof b.key === 'string')
-      return names.compare(String(a.key), String(b.key)) || a.at - b.at;
-    return a.key - b.key || a.at - b.at;
-  });
-  return keyed.map(k => k.item);
+/** [list] in the order of [places]. */
+function placed<T>(list: T[], places: number[]): T[] {
+  return places.map(at => list[at]!);
 }
 
-/** [lists] in [order] (`orderPlaylists`); a list's id is the time it was
- * made, and copies of YouTube's lists have none. */
+/** [lists] in [order] (`orderPlaylists`). */
 export function orderPlaylists(lists: Playlist[], order: string): Playlist[] {
-  switch (order) {
-    case 'name':
-      return sortedBy(lists, l => l.name);
-    case 'created':
-      return sortedBy(lists, l => {
-        const made = l.id.startsWith(REMOTE)
-          ? NaN
-          : parseInt(l.id.split('-')[1] ?? '', 36);
-        return Number.isNaN(made) ? null : -made;
-      });
-    case 'size':
-      return sortedBy(lists, l => -l.items.length);
-    default:
-      return lists;
-  }
+  return placed(
+    lists,
+    ListOrder.playlists(
+      lists.map(l => l.id),
+      lists.map(l => l.name),
+      lists.map(l => l.items.length),
+      order,
+      REMOTE,
+    ),
+  );
 }
 
 /** [items] in [order] (`orderVideos`): longest first, or by title. */
@@ -49,14 +28,14 @@ export function orderVideos(
   items: VideoSummary[],
   order: string,
 ): VideoSummary[] {
-  switch (order) {
-    case 'duration':
-      return sortedBy(items, v => (v.seconds == null ? null : -v.seconds));
-    case 'title':
-      return sortedBy(items, v => v.title);
-    default:
-      return items;
-  }
+  return placed(
+    items,
+    ListOrder.videos(
+      items.map(v => v.title),
+      items.map(v => v.seconds ?? null),
+      order,
+    ),
+  );
 }
 
 /** A subscription group: a name and the followed channels in it, by id. */
@@ -66,27 +45,21 @@ interface Named {
 }
 
 /** [groups] in [order] (`orderGroups`); [rank] places each channel by its
- * newest video in the feed, 0 for the newest. */
+ * newest video in the feed, its keys newest first. */
 export function orderGroups<T extends Named>(
   groups: T[],
   order: string,
   rank: Map<string, number>,
 ): T[] {
-  switch (order) {
-    case 'name':
-      return sortedBy(groups, g => g.name);
-    case 'size':
-      return sortedBy(groups, g => -g.channels.length);
-    case 'recent':
-      return sortedBy(groups, g => {
-        const ranks = g.channels
-          .map(id => rank.get(id))
-          .filter((at): at is number => at !== undefined);
-        return ranks.length > 0 ? Math.min(...ranks) : null;
-      });
-    default:
-      return groups;
-  }
+  return placed(
+    groups,
+    ListOrder.groups(
+      groups.map(g => g.name),
+      groups.map(g => g.channels),
+      order,
+      [...rank.keys()],
+    ),
+  );
 }
 
 /** [channels] (kept newest followed first) in [order] (`orderChannels`):

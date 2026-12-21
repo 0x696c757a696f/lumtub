@@ -3,7 +3,15 @@ import {Text, View} from 'nsh';
 import {Select} from 'nsh/base';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {control, space, STATE_LAYER, type} from './tokens';
+import {
+  control,
+  fingerMargin,
+  fingers,
+  pressTarget,
+  space,
+  STATE_LAYER,
+  type,
+} from './tokens';
 import {POPOVER_LOOK} from './VideoMenu';
 
 /** A small menu of a few choices, its trigger showing the one chosen (the
@@ -45,6 +53,7 @@ export function Choice(props: {
           }
           style={{
             height: control.sm,
+            marginVertical: fingerMargin(control.sm),
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.xs,
@@ -52,7 +61,9 @@ export function Choice(props: {
             paddingRight: space.xs,
             ...(props.icon
               ? {
-                  width: control.sm,
+                  width: fingers() ? pressTarget : control.sm,
+                  height: fingers() ? pressTarget : control.sm,
+                  marginVertical: 0,
                   justifyContent: 'center',
                   paddingLeft: 0,
                   paddingRight: 0,

@@ -3,7 +3,7 @@ import {Select} from 'nsh/base';
 import {PHONE_BELOW} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {control, space, STATE_LAYER, type} from './tokens';
+import {control, space, STATE_LAYER, type, fingerMargin} from './tokens';
 import {POPOVER_LOOK} from './VideoMenu';
 
 export interface PickerItem {
@@ -68,6 +68,7 @@ export function Picker(props: {
           class={`bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`}
           style={{
             height: control.sm,
+            marginVertical: fingerMargin(control.sm),
             // A phone's row keeps room for the setting's name.
             ...(windowSize().width < PHONE_BELOW
               ? {width: 150}

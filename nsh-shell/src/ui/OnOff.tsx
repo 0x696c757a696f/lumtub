@@ -1,7 +1,7 @@
 import {Switch} from 'nsh/base';
 import {Switch as M3Switch} from 'nsh-m3';
 import {M3_RING, m3Look} from './m3';
-import {moving} from './tokens';
+import {fingers, moving, slopFor} from './tokens';
 
 /** A switch (Flutter's Switch), named [label] for screen readers; nsh-m3's
  * in the Legacy look, which drags its thumb with the pointer. */
@@ -16,6 +16,8 @@ export function OnOff(props: {
       when={m3Look()}
       else={
         <Switch
+          // The 40 by 24 track, pressable as far as a finger needs.
+          hitSlop={fingers() ? slopFor(24) : undefined}
           checked={props.checked}
           disabled={props.disabled}
           accessibilityLabel={props.label}

@@ -3,7 +3,7 @@
 // box, or blurred until pointed at, focused or pressed (listening practice).
 import {type JSX, signal, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
-import {space} from './tokens';
+import {space, fingerSize} from './tokens';
 
 /** The class the translation's own text adds: muted, and underlined in the
  * underline style. */
@@ -41,9 +41,7 @@ export function TranslationView(props: {
     >
       <BaseButton
         accessibilityLabel={props.label}
-        class={
-          revealed() ? '' : 'blur-xs hover:blur-none focus-visible:blur-none'
-        }
+        class={`${fingerSize()} ${revealed() ? '' : 'blur-xs hover:blur-none focus-visible:blur-none'}`}
         style={{alignItems: 'stretch'}}
         onPress={() => revealed.set(!revealed())}
       >

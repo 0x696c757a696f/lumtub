@@ -1,6 +1,6 @@
 import {type JSX, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
-import {space} from './tokens';
+import {fingers, pressTarget, space} from './tokens';
 import {POPOVER_LOOK} from './VideoMenu';
 
 /** A choice among [items] from the player's bar (quality, subtitles,
@@ -31,11 +31,12 @@ export function VideoSelect(props: {
         <View
           class="rounded-(--radius) hover:bg-on-video/15"
           style={{
-            height: 36,
+            height: fingers() ? pressTarget : 36,
             alignItems: 'center',
             justifyContent: 'center',
             paddingHorizontal: space.sm,
             ...props.style,
+            ...(fingers() ? {minWidth: pressTarget} : {}),
           }}
         >
           {props.children}
@@ -62,8 +63,8 @@ export function VideoSlider(props: {
       onChange={e =>
         props.onChange(Array.isArray(e.value) ? e.value[0] : e.value)
       }
-      style={{height: 20}}
-      trackClass="h-5 justify-center px-1.5"
+      style={{height: fingers() ? pressTarget : 20}}
+      trackClass={`${fingers() ? 'h-12' : 'h-5'} justify-center px-1.5`}
       indicatorClass="h-1 rounded-full bg-on-video/30"
       rangeClass="rounded-full bg-on-video"
       thumbClass="w-3 h-3 rounded-full bg-on-video focus-visible:outline-2 focus-visible:outline-on-video"

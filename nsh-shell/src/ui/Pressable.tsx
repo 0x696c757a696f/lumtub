@@ -1,6 +1,6 @@
 import {split} from 'nsh';
 import {Button as BaseButton, type ButtonProps} from 'nsh/base';
-import {moving, STATE_LAYER} from './tokens';
+import {fingerSize, moving, STATE_LAYER} from './tokens';
 
 /** How a block of content that can be pressed looks; each has the
  * keyboard's focus ring. `row` a row of a list or menu-like panel (a wash
@@ -57,7 +57,7 @@ export function Pressable(
   return (
     <BaseButton
       {...rest}
-      class={`${LOOK[own.look ?? 'row']} ${RING} ${moving('transition-colors')}`}
+      class={`${LOOK[own.look ?? 'row']} ${RING} ${fingerSize()} ${moving('transition-colors')}`}
     />
   );
 }

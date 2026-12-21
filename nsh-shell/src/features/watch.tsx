@@ -730,6 +730,8 @@ function LearningHandle(props: {onPress: () => void}) {
       hitSlop={slopFor(space.xl + space.sm)}
       onPress={props.onPress}
       style={{
+        // A narrow tab: its touch area is wider, not its drawing.
+        minWidth: 0,
         alignItems: 'center',
         gap: space.xs,
         paddingHorizontal: space.xs + 2,
@@ -1399,7 +1401,7 @@ function Playing(props: {
   const narrow = () =>
     compact() || (isPhone() && fullscreenNow() && box().width < 600);
   /** The bar's buttons' width: a finger's on a phone. */
-  const bw = () => (isPhone() ? 44 : filling() ? 42 : 35);
+  const bw = () => (isPhone() ? pressTarget : filling() ? 42 : 35);
   const seekBar = () => (
     <VideoSeekBar
       label={tr('Position')}

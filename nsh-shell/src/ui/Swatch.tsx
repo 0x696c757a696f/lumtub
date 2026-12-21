@@ -1,6 +1,6 @@
 import {View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
-import {moving} from './tokens';
+import {fingerSize, moving} from './tokens';
 
 /** A round patch of [rgb] (0xRRGGBB). With [onPress] it is a choice named
  * [label], ringed while [selected]; without, it only shows the colour. */
@@ -29,7 +29,7 @@ export function Swatch(props: {
         <BaseButton
           accessibilityLabel={props.label}
           onPress={press()}
-          class={`rounded-full ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring`}
+          class={`rounded-full items-center justify-center ${fingerSize()} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring`}
         >
           {patch()}
         </BaseButton>

@@ -1,7 +1,7 @@
 import {type JSX, signal} from 'nsh';
 import {ContextMenu} from 'nsh/base';
 import {m3Look} from './m3';
-import {STATE_LAYER} from './tokens';
+import {fingers, STATE_LAYER} from './tokens';
 import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
 import type {VideoSummary} from 'lumtub-native';
@@ -27,7 +27,7 @@ export const menuPopup = () => popupSurface('p-1 min-w-55 max-h-130 shadow-lg');
 
 /** An item of a menu: nsh-m3's in the Legacy look has a 12-point corner. */
 export const menuItem = () =>
-  `text-popover-foreground ${m3Look() ? 'rounded-xl' : 'rounded-(--radius)'} px-2 h-8 flex-row items-center gap-2 ${STATE_LAYER} focus:bg-foreground/8 disabled:opacity-38`;
+  `text-popover-foreground ${m3Look() ? 'rounded-xl' : 'rounded-(--radius)'} px-2 ${fingers() ? 'h-12' : 'h-8'} flex-row items-center gap-2 ${STATE_LAYER} focus:bg-foreground/8 disabled:opacity-38`;
 
 /** The class of a select's item, [pad] its padding. */
 const selectItem = (pad: string) =>
@@ -45,7 +45,7 @@ export const SELECT_LOOK = {
   backdropClass: 'bg-scrim/40',
   popupStyle: touchFirst ? {} : {minWidth: 160},
   get itemClass() {
-    return selectItem(touchFirst ? 'py-3' : 'py-1.5');
+    return selectItem(touchFirst ? 'py-3 min-h-12' : 'py-1.5');
   },
   searchClass: `text-foreground bg-card border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
 };

@@ -30,8 +30,11 @@ embedded at build time and converted on request (`Skins.theme`).
   theme must hold every role in both appearances, with text at 4.5:1 or more.
 - **Small component interfaces.** At most eight props; appearance only
   through `variant` and `size`; booleans only for states (`disabled`, `busy`).
-- **Press targets.** Controls smaller than 40 points widen their target with
-  `hitSlop` and keep their drawn size.
+- **Press targets.** On desktops, controls smaller than 40 points widen their
+  target with `hitSlop` and keep their drawn size. On phones and tablets every
+  control takes a 48-point place (Material's, as the Flutter app): icon buttons
+  are 48 with a 24-point icon (a player's keep the size they give), and worded
+  buttons and chips keep their drawn height with a margin over and under.
 - **Hover only with a pointer**, through `hover:` classes; keyboard focus
   shows as a ring (`focus-visible:`).
 - **Reduced motion.** `duration()` gives 0 and transitions turn off

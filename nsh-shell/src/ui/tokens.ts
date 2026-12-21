@@ -4,7 +4,9 @@
 // (`setTheme`) recolours every view in place. Where each value comes from:
 // DESIGN.md.
 
-import {platform, reduceMotion, signal} from 'nsh';
+import {reduceMotion, signal} from 'nsh';
+import {touchFirst} from '../app/form';
+import {tv} from '../app/tv';
 
 /** Spacing steps, in points (the Flutter app's 4-point grid). */
 export const space = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32} as const;
@@ -54,10 +56,27 @@ export function rowHeight(twoLines = false): number {
 }
 
 /** The smallest press target, in points; a smaller control widens its
- * target with `hitSlop` and keeps its drawn size. A finger's is 48, as
- * Material's `kMinInteractiveDimension` the Flutter app has on phones. */
-export const pressTarget =
-  platform.os === 'android' || platform.os === 'ios' ? 48 : 40;
+ * target and keeps its drawn size. A finger's is 48, as Material's
+ * `kMinInteractiveDimension` the Flutter app has on phones. */
+export const pressTarget = touchFirst ? 48 : 40;
+
+/** Whether controls are pressed with a finger: a phone or a tablet, not a
+ * TV's remote. */
+export function fingers(): boolean {
+  return touchFirst && !tv();
+}
+
+/** The margin over and under a control drawn [height] points tall that
+ * makes its place as tall as a finger needs (Flutter's
+ * `MaterialTapTargetSize.padded`). */
+export function fingerMargin(height: number): number {
+  return fingers() ? Math.max(0, (pressTarget - height) / 2) : 0;
+}
+
+/** The least size of a pressable block under a finger, as classes. */
+export function fingerSize(): string {
+  return fingers() ? 'min-w-12 min-h-12' : '';
+}
 
 /** The state layer of content that can be pressed: its own colour over it at
  * 8% on hover and keyboard focus and 18% pressed (`overlayColor` of

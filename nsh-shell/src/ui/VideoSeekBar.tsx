@@ -1,7 +1,7 @@
 import {Image, type JSX, signal, Text, View} from 'nsh';
 import {Slider} from 'nsh/base';
 import {clock} from '../app/clock';
-import {moving, type} from './tokens';
+import {fingers, moving, pressTarget, type} from './tokens';
 
 /** The inset of the slider's rail in its track, in points: half its thumb. */
 const INSET = 7;
@@ -34,6 +34,8 @@ export function VideoSeekBar(props: {
 }) {
   const share = (value: number) =>
     props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0;
+  /** The bar's height: what is drawn sits round its middle. */
+  const tall = () => (fingers() ? pressTarget : 20);
   /** The pointer's place along the rail, 0 to 1; none while it is away. */
   const pointer = signal<{share: number} | undefined>(undefined);
   const width = signal(0);
@@ -49,7 +51,7 @@ export function VideoSeekBar(props: {
   return (
     <View
       class="group"
-      style={{height: 20, justifyContent: 'center'}}
+      style={{height: tall(), justifyContent: 'center'}}
       onLayout={e => width.set(e.bounds.size.width)}
       onMouseMove={e =>
         pointer.set({
@@ -72,7 +74,7 @@ export function VideoSeekBar(props: {
               position: 'absolute',
               left: left(),
               width: column(),
-              bottom: 24 + (props.heat ? 16 : 0),
+              bottom: tall() + 4 + (props.heat ? 16 : 0),
               alignItems: 'center',
               gap: 4,
               pointerEvents: 'none',
@@ -121,7 +123,7 @@ export function VideoSeekBar(props: {
               position: 'absolute',
               left: INSET,
               right: INSET,
-              bottom: 13,
+              bottom: tall() / 2 + 3,
               height: 16,
               objectFit: 'fill',
               pointerEvents: 'none',
@@ -156,8 +158,8 @@ export function VideoSeekBar(props: {
         onChangeEnd={e =>
           props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)
         }
-        style={{height: 20}}
-        trackClass="h-5 justify-center px-1.75"
+        style={{height: tall()}}
+        trackClass={`${fingers() ? 'h-12' : 'h-5'} justify-center px-1.75`}
         indicatorClass={`h-1 rounded-full bg-on-video/25 group-hover:h-1.5 ${moving('transition-all')}`}
         rangeClass="rounded-full bg-primary"
         thumbClass={`w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-on-video ${moving('transition-transform')}`}
@@ -168,7 +170,7 @@ export function VideoSeekBar(props: {
           position: 'absolute',
           left: INSET,
           right: INSET,
-          top: 7,
+          top: tall() / 2 - 3,
           height: 6,
           pointerEvents: 'none',
         }}

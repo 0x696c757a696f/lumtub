@@ -10,7 +10,18 @@ import {Spinner} from './Spinner';
 import {M3_RING, m3Look} from './m3';
 import {skinSurface} from './Surface';
 import type {IconName} from './icons';
-import {control, moving, slopFor, space, STATE_LAYER, type} from './tokens';
+import {
+  control,
+  fingerMargin,
+  fingers,
+  fingerSize,
+  moving,
+  pressTarget,
+  slopFor,
+  space,
+  STATE_LAYER,
+  type,
+} from './tokens';
 import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
@@ -120,12 +131,14 @@ export function Button(props: ButtonProps) {
 
 /** [props] as an nsh-m3 button of [kind]. */
 function M3Content(props: ButtonProps & {kind: M3Kind}) {
+  // A finger's button: 48 points, its icon alone 24 (Flutter's IconButton).
+  const look = () => `${M3_RING} ${fingerSize()}`;
   const icon = () => (
     <If when={props.icon}>
       {name => (
         <Icon
           name={name() as IconName}
-          size={props.iconSize ?? 18}
+          size={props.iconSize ?? (props.iconOnly && fingers() ? 24 : 18)}
           fill={props.fill}
           tone={props.kind.tone}
         />
@@ -140,7 +153,7 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
           label={props.label}
           accessibilityLabel={props.accessibilityLabel ?? props.label}
           variant={props.kind.variant}
-          class={M3_RING}
+          class={look()}
           size={props.size === 'sm' ? 'extraSmall' : 'small'}
           disabled={props.disabled}
           loading={props.busy}
@@ -152,7 +165,7 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
       <M3IconButton
         accessibilityLabel={props.accessibilityLabel ?? props.label}
         variant={props.kind.variant}
-        class={M3_RING}
+        class={look()}
         size={props.size === 'sm' ? 'extraSmall' : 'small'}
         selected={props.active}
         disabled={props.disabled}
@@ -183,8 +196,22 @@ function SkinButton(props: ButtonProps) {
   const words = () => SKIN_INK[part()] ?? ink[variant()];
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
-  const height = () => (stop ? TV.focusMin : control[props.size ?? 'md']);
-  const iconSize = () => props.iconSize ?? (props.size === 'sm' ? 16 : 18);
+  // An icon alone is a finger's square on a phone; words keep their drawn
+  // height and get the room round it.
+  const height = () => {
+    if (stop) return TV.focusMin;
+    const drawn = control[props.size ?? 'md'];
+    return props.iconOnly && fingers() ? Math.max(drawn, pressTarget) : drawn;
+  };
+  const width = () => {
+    const drawn = props.width ?? height();
+    return fingers() ? Math.max(drawn, pressTarget) : drawn;
+  };
+  const iconSize = () => {
+    if (props.iconSize !== undefined) return props.iconSize;
+    if (props.iconOnly && fingers()) return 24;
+    return props.size === 'sm' ? 16 : 18;
+  };
   return (
     <BaseButton
       {...stop?.props}
@@ -203,7 +230,8 @@ function SkinButton(props: ButtonProps) {
       class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         height: height(),
-        minWidth: props.width ?? height(),
+        minWidth: width(),
+        marginVertical: fingerMargin(height()),
         paddingHorizontal: props.iconOnly
           ? 0
           : props.size === 'sm' || variant() === 'ghost'

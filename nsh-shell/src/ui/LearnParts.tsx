@@ -8,7 +8,7 @@ import {Icon} from './Icon';
 import {Button} from './Button';
 import {OnOff} from './OnOff';
 import {Meter} from './Panel';
-import {moving, space, type} from './tokens';
+import {moving, space, type, fingers, pressTarget} from './tokens';
 import {tint} from './colors';
 
 /** The green of what is learnt, and the wash it is drawn on. */
@@ -41,7 +41,7 @@ export function LearnTabs(props: {
             class={`hover:bg-on-video/10 focus-visible:ring-2 focus-visible:ring-ring ${moving('transition-colors')}`}
             style={{
               flex: 1,
-              minHeight: 40,
+              minHeight: fingers() ? pressTarget : 40,
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: space.xs,

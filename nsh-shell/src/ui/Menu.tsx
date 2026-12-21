@@ -10,7 +10,7 @@ import {
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {menuItem, menuPopup, popupSurface} from './VideoMenu';
-import {space, STATE_LAYER, type} from './tokens';
+import {fingerMargin, space, STATE_LAYER, type} from './tokens';
 
 /** An item of one of the app's menus, in their look; its children are its
  * icon and words. */
@@ -51,6 +51,7 @@ export function ChipMenu(props: {
             gap: space.xs,
             paddingHorizontal: space.md,
             height: 32,
+            marginVertical: fingerMargin(32),
           }}
         >
           <Icon name={props.icon} size={16} />

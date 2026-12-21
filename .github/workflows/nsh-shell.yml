@@ -15,6 +15,7 @@ on:
       - 'native/lumtub_core/**'
       - 'skins/**'
       - '.github/workflows/nsh-shell.yml'
+      - '.github/pins.env'
   workflow_dispatch:
     inputs:
       packages_run:

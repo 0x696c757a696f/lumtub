@@ -1,6 +1,6 @@
 import {Slider} from 'nsh/base';
 import {Slider as M3Slider} from 'nsh-m3';
-import {m3Look} from './m3';
+import {M3_RING, m3Look} from './m3';
 
 /** A slider over [min] to [max] in [step]s: [onChange] while it moves,
  * [onChangeEnd] once it is let go. */
@@ -40,6 +40,7 @@ export function ValueSlider(props: {
       }
     >
       <M3Slider
+        class={M3_RING}
         accessibilityLabel={props.label}
         value={bounded()}
         min={props.min}

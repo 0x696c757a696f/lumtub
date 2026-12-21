@@ -4,7 +4,7 @@ import type {JSX} from 'nsh';
 import {Checkbox} from 'nsh/base';
 import {Checkbox as M3Checkbox} from 'nsh-m3';
 import {Icon} from './Icon';
-import {m3Look} from './m3';
+import {M3_RING, m3Look} from './m3';
 import {space, STATE_LAYER} from './tokens';
 
 export function Tick(props: {
@@ -44,6 +44,7 @@ export function Tick(props: {
       }
     >
       <M3Checkbox
+        class={M3_RING}
         checked={props.checked}
         disabled={props.disabled}
         accessibilityLabel={props.label}

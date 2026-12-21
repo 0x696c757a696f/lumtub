@@ -1,6 +1,6 @@
 import {Switch} from 'nsh/base';
 import {Switch as M3Switch} from 'nsh-m3';
-import {m3Look} from './m3';
+import {M3_RING, m3Look} from './m3';
 import {moving} from './tokens';
 
 /** A switch (Flutter's Switch), named [label] for screen readers; nsh-m3's
@@ -26,6 +26,7 @@ export function OnOff(props: {
       }
     >
       <M3Switch
+        class={M3_RING}
         checked={props.checked}
         disabled={props.disabled}
         accessibilityLabel={props.label}

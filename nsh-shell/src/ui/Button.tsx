@@ -7,7 +7,7 @@ import {
 } from 'nsh-m3';
 import {Icon, type IconTone} from './Icon';
 import {Spinner} from './Spinner';
-import {m3Look} from './m3';
+import {M3_RING, m3Look} from './m3';
 import {skinSurface} from './Surface';
 import type {IconName} from './icons';
 import {control, moving, slopFor, space, STATE_LAYER, type} from './tokens';
@@ -140,6 +140,7 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
           label={props.label}
           accessibilityLabel={props.accessibilityLabel ?? props.label}
           variant={props.kind.variant}
+          class={M3_RING}
           size={props.size === 'sm' ? 'extraSmall' : 'small'}
           disabled={props.disabled}
           loading={props.busy}
@@ -151,6 +152,7 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
       <M3IconButton
         accessibilityLabel={props.accessibilityLabel ?? props.label}
         variant={props.kind.variant}
+        class={M3_RING}
         size={props.size === 'sm' ? 'extraSmall' : 'small'}
         selected={props.active}
         disabled={props.disabled}

@@ -1,7 +1,7 @@
 import {Scroll, signal, Text, View} from 'nsh';
 import {Tab as M3Tab, Tabs as M3Tabs} from 'nsh-m3';
 import {tv} from '../app/tv';
-import {m3Look} from './m3';
+import {M3_RING, m3Look} from './m3';
 import {Pressable} from './Pressable';
 import {moving, space, type} from './tokens';
 
@@ -135,6 +135,7 @@ export function FittingTabs(props: {
           <Each of={props.tabs} key={(t: TabItem) => t.id}>
             {entry => (
               <M3Tab
+                class={M3_RING}
                 label={entry().label}
                 selected={props.value === entry().id}
                 onPress={() => props.onChange(entry().id)}

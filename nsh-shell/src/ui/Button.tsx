@@ -10,7 +10,7 @@ import {Spinner} from './Spinner';
 import {m3Look} from './m3';
 import {skinSurface} from './Surface';
 import type {IconName} from './icons';
-import {control, moving, slopFor, space, type} from './tokens';
+import {control, moving, slopFor, space, STATE_LAYER, type} from './tokens';
 import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
@@ -57,9 +57,8 @@ export interface ButtonProps {
 
 const surface: Record<ButtonVariant, string> = {
   primary: 'bg-primary hover:bg-primary/90 active:bg-primary/80',
-  secondary:
-    'bg-secondary border border-border hover:bg-accent active:bg-accent/80',
-  ghost: 'bg-transparent hover:bg-accent active:bg-accent/80',
+  secondary: `bg-secondary border border-border ${STATE_LAYER}`,
+  ghost: `bg-transparent ${STATE_LAYER}`,
   video: 'bg-transparent hover:bg-on-video/15 active:bg-on-video/25',
   learn: 'bg-learn hover:bg-learn-hover active:bg-learn-active',
   soft: 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25',

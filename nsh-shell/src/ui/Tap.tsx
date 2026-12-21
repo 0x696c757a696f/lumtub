@@ -1,6 +1,6 @@
 import {type JSX} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
-import {moving, space} from './tokens';
+import {moving, space, STATE_LAYER} from './tokens';
 import {tv, tvStop, TV} from '../app/tv';
 
 /** A block of content that can be pressed, named [label] for screen
@@ -21,7 +21,7 @@ export function Tap(props: {
       selected={props.selected}
       accessibilityLabel={props.label}
       onPress={props.onPress}
-      class={`rounded-(--radius) hover:bg-accent ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
+      class={`rounded-(--radius) ${STATE_LAYER} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         minHeight: stop ? TV.focusMin : undefined,
         justifyContent: stop ? 'center' : undefined,

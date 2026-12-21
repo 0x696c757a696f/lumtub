@@ -342,6 +342,7 @@ import {
   rowHeight,
   SearchField,
   space,
+  STATE_LAYER,
   Swatch,
   TextInput,
   Tick,
@@ -2307,7 +2308,7 @@ export function SettingRow(props: {
           onChange={pick().onChange}
         >
           <View
-            class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            class={`${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
             style={style()}
           >
             {body()}

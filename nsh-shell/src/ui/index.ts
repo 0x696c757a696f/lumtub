@@ -45,6 +45,7 @@ export {
   rowHeight,
   slopFor,
   space,
+  STATE_LAYER,
   type,
 } from './tokens';
 export {VideoCard} from './VideoCard';
@@ -58,7 +59,7 @@ export {
 } from './VideoGrid';
 export {VideoRow} from './VideoRow';
 export {type SeekPreview, VideoSeekBar} from './VideoSeekBar';
-export {MENU_ITEM, MENU_POPUP, videoMenu, WithVideoMenu} from './VideoMenu';
+export {menuItem, menuPopup, videoMenu, WithVideoMenu} from './VideoMenu';
 export {Choice} from './Choice';
 export {Chips} from './Chips';
 export {FittingTabs, type TabItem} from './FittingTabs';

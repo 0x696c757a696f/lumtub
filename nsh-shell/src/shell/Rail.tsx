@@ -90,7 +90,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       }}
     >
       <View
-        class={`rounded-full ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-accent'}`}
+        class={`rounded-full ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-foreground/8'}`}
         style={{
           width: 56,
           height: 32,

@@ -2,7 +2,7 @@ import {Image, Text, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
-import {space, type} from './tokens';
+import {space, STATE_LAYER, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
@@ -57,7 +57,7 @@ export function VideoRow(props: {
             .filter(part => part)
             .join(', ')}
           onPress={() => props.onOpen(props.video)}
-          class="rounded-(--radius-lg) hover:bg-accent active:bg-accent/80 focus-visible:ring-2 focus-visible:ring-ring"
+          class={`rounded-(--radius-lg) ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
           style={{
             flex: 1,
             flexDirection: 'row',

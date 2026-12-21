@@ -1,6 +1,6 @@
 import {split} from 'nsh';
 import {Button as BaseButton, type ButtonProps} from 'nsh/base';
-import {moving} from './tokens';
+import {moving, STATE_LAYER} from './tokens';
 
 /** How a block of content that can be pressed looks; each has the
  * keyboard's focus ring. `row` a row of a list or menu-like panel (a wash
@@ -31,14 +31,14 @@ export type PressableLook =
 const RING = 'focus-visible:ring-2 focus-visible:ring-ring';
 
 const LOOK: Record<PressableLook, string> = {
-  row: 'rounded-(--radius) hover:bg-accent selected:bg-selected',
-  band: 'hover:bg-accent selected:bg-accent',
-  tile: 'rounded-(--radius-lg) hover:bg-accent',
+  row: `rounded-(--radius) ${STATE_LAYER} selected:bg-selected`,
+  band: `${STATE_LAYER} selected:bg-accent`,
+  tile: `rounded-(--radius-lg) ${STATE_LAYER}`,
   card: 'group rounded-(--radius-lg)',
   thumbnail: 'group rounded-(--radius-thumbnail)',
-  pill: 'bg-muted hover:bg-accent rounded-full',
+  pill: `bg-muted ${STATE_LAYER} rounded-full`,
   round: 'rounded-full',
-  tab: 'hover:bg-accent',
+  tab: STATE_LAYER,
   edge: 'rounded-l-(--radius-lg) hover:bg-on-video/15',
   bar: 'rounded-(--radius) hover:bg-menubar-highlight',
   video: 'rounded-(--radius) hover:bg-on-video/15',

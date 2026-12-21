@@ -5,7 +5,7 @@ import {Checkbox} from 'nsh/base';
 import {Checkbox as M3Checkbox} from 'nsh-m3';
 import {Icon} from './Icon';
 import {m3Look} from './m3';
-import {space} from './tokens';
+import {space, STATE_LAYER} from './tokens';
 
 export function Tick(props: {
   checked: boolean;
@@ -23,7 +23,7 @@ export function Tick(props: {
           disabled={props.disabled}
           accessibilityLabel={props.label}
           onChange={e => props.onChange(e.checked)}
-          class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-38"
+          class={`rounded-(--radius-lg) ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-38`}
           style={{
             flexDirection: 'row',
             alignItems: 'center',

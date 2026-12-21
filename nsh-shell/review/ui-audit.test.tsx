@@ -316,3 +316,63 @@ test('playlists with items and a channel page', async () => {
   await app.wait(2500);
   await app.screenshot(`shots/audit-${tag}-channel.png`);
 });
+
+test('keyboard focus', async () => {
+  for (const [name, storage] of [
+    ['skin', {}],
+    ['m3', {skin: ''}],
+  ] as const) {
+    const app = await open('../App.tsx', {...size, storage});
+    await app.setViewport(size.width, size.height);
+    await app.wait(1500);
+    await app.keyboard.press('ctrl+shift+g');
+    await app.wait(500);
+    for (let i = 1; i <= 6; i++) {
+      await app.keyboard.press('tab');
+      await app.wait(200);
+      if (i >= 3) {
+        await app.screenshot(`shots/audit-${tag}-tab-${name}-${i}.png`);
+      }
+    }
+  }
+});
+
+test('vocabulary and review', async () => {
+  const app = await start();
+  await app.wait(1000);
+  await tab(app, 'Learning');
+  await app.screenshot(`shots/audit-${tag}-learning-words.png`);
+  await app.press('label:Vocabulary book');
+  await app.waitFor('text:Word states');
+  await app.wait(800);
+  await app.screenshot(`shots/audit-${tag}-vocabulary.png`);
+  await app.keyboard.press('escape');
+  await app.wait(500);
+  await app.press('label:Start review');
+  await app.waitFor('label:Show the answer');
+  await app.screenshot(`shots/audit-${tag}-review.png`);
+  await app.keyboard.press('space');
+  await app.wait(600);
+  await app.screenshot(`shots/audit-${tag}-review-answer.png`);
+});
+
+test('downloads with items', async () => {
+  const app = await start();
+  await app.wait(1000);
+  await tab(app, 'Downloads');
+  await app.screenshot(`shots/audit-${tag}-downloads-empty.png`);
+});
+
+test('a TV', async () => {
+  const tvSize = {width: 1920, height: 1080} as const;
+  const app = await open('../App.tsx', {
+    ...tvSize,
+    storage: {...seeded, tv: 'on'},
+  });
+  await app.setViewport(tvSize.width, tvSize.height);
+  await app.wait(2500);
+  await app.screenshot(`shots/audit-${tag}-tv-home.png`);
+  await app.keyboard.press('left');
+  await app.wait(500);
+  await app.screenshot(`shots/audit-${tag}-tv-menu.png`);
+});

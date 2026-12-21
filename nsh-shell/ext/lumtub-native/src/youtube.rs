@@ -60,10 +60,10 @@ const EMPTY_BUDGET: Duration = Duration::from_secs(40);
 /// The most videos of one channel in the mixed "All".
 const MIX_PER_CHANNEL: usize = 2;
 
-/// The separator between a message and what fills its `{0}`, `{1}`.
 /// What a search adds to its words to be answered only with videos
 /// published before generative AI (`beforeAiOperator`).
 const BEFORE_AI: &str = "before:2022-11-30";
+/// The separator between a message and what fills its `{0}`, `{1}`.
 const ARGUMENT: char = '\u{1f}';
 
 /// A message to show, as the TSX side reads a rejection (`trMessage` in
@@ -1171,7 +1171,7 @@ pub(crate) async fn from_youtube(
             let why = lumtub_core::video_facts::player_why(&player.to_string());
             crate::app_info!("quick start of {id} left to yt-dlp ({why})");
         }
-        Err(e) => crate::app_info!("quick start of {id} left to yt-dlp ({e})"),
+        Err(e) => crate::app_info!("quick start of {id} left to yt-dlp ({})", plain(&e)),
     }
     let info = crate::account::info(id, settings, proxy).await?;
     stream::log_range(id, &info, settings);

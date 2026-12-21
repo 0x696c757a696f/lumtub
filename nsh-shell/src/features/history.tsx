@@ -1,4 +1,13 @@
-import {Image, List, openUrl, resource, signal, Text, View} from 'nsh';
+import {
+  computed,
+  Image,
+  List,
+  openUrl,
+  resource,
+  signal,
+  Text,
+  View,
+} from 'nsh';
 import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
 import {formatAgo} from '../app/ago';
@@ -155,7 +164,7 @@ export function HistoryPage(props: {onOpen: (video: VideoSummary) => void}) {
 function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
   const selecting = signal(false);
   const selected = signal<ReadonlySet<string>>(new Set());
-  const shown = () => {
+  const shown = computed(() => {
     const q = query().trim().toLowerCase();
     const all = history().map(e => e.video);
     if (!q) return all;
@@ -164,9 +173,10 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
         v.title.toLowerCase().includes(q) ||
         v.channel.toLowerCase().includes(q),
     );
-  };
-  const watched = () =>
-    new Map(history().map(e => [e.video.id, formatAgo(e.at)]));
+  });
+  const watched = computed(
+    () => new Map(history().map(e => [e.video.id, formatAgo(e.at)])),
+  );
   const allSelected = () =>
     shown().length > 0 && shown().every(v => selected().has(v.id));
   const toggle = (id: string) => {

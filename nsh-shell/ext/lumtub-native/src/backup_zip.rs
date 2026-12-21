@@ -67,9 +67,15 @@ impl BackupZip {
             return Err("too big".to_owned());
         }
         blocking(move || {
-            let path =
-                std::env::temp_dir().join(format!("lumtub-import-{}.zip", std::process::id()));
-            std::fs::write(&path, &file).map_err(|e| e.to_string())?;
+            // The app's own folder, not the shared temporary one, where others
+            // could read the learning data or plant a link.
+            let folder = crate::ytdlp::app_root()
+                .ok_or("No data folder.")?
+                .join("cache")
+                .join("temp");
+            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+            let path = folder.join(format!("import-{}.zip", std::process::id()));
+            lumtub_core::vault::write_private(&path, &file).map_err(|e| e.to_string())?;
             let taken = snapshots();
             let read = learning_backup::import(&path, &taken, &folders());
             let _ = std::fs::remove_file(&path);

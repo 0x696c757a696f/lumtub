@@ -10,7 +10,14 @@ import {
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {menuItem, menuPopup, popupSurface} from './VideoMenu';
-import {control, fingerMargin, space, STATE_LAYER, type} from './tokens';
+import {
+  control,
+  fingerMargin,
+  slopFor,
+  space,
+  STATE_LAYER,
+  type,
+} from './tokens';
 
 /** An item of one of the app's menus, in their look; its children are its
  * icon and words. */
@@ -47,6 +54,7 @@ export function ChipMenu(props: {
       trigger={
         <View
           class={`${props.iconOnly ? '' : 'bg-muted'} ${STATE_LAYER} rounded-full`}
+          hitSlop={slopFor(props.iconOnly ? control.md : 32)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',

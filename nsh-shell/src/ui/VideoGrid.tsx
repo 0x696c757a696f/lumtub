@@ -1,4 +1,4 @@
-import {type JSX, List, Scroll, signal, Text, View} from 'nsh';
+import {computed, type JSX, List, Scroll, signal, Text, View} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {VideoCard} from './VideoCard';
 import {TvVideoCard} from './TvVideoCard';
@@ -63,6 +63,10 @@ export function VideoGrid(props: {
    * [onRefresh] also answers, comes before it (`_SeenHere`). */
   seenFrom?: string;
 }) {
+  // A caller's expression runs on every read of a prop: keep one result.
+  const videos = computed(() => props.videos);
+  const reasons = computed(() => props.reasons);
+  const watched = computed(() => props.watched);
   const width = signal(0);
   const columns = () => columnsIn(width());
   const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
@@ -71,12 +75,10 @@ export function VideoGrid(props: {
   const rows = () => {
     const out: VideoSummary[][] = [];
     const at = props.seenFrom
-      ? props.videos.findIndex(v => v.id === props.seenFrom)
+      ? videos().findIndex(v => v.id === props.seenFrom)
       : -1;
     const parts =
-      at > 0
-        ? [props.videos.slice(0, at), props.videos.slice(at)]
-        : [props.videos];
+      at > 0 ? [videos().slice(0, at), videos().slice(at)] : [videos()];
     parts.forEach((part, p) => {
       if (p > 0) out.push([]);
       for (let i = 0; i < part.length; i += columns())
@@ -84,7 +86,7 @@ export function VideoGrid(props: {
     });
     return out;
   };
-  const open = (video: VideoSummary) => props.onOpen(video, props.videos);
+  const open = (video: VideoSummary) => props.onOpen(video, videos());
   return (
     <View
       style={{flex: 1}}
@@ -95,7 +97,7 @@ export function VideoGrid(props: {
           when={videoLayout() === 'grid'}
           else={
             <List
-              each={props.videos}
+              each={videos()}
               keyExtractor={v => v.id}
               onLoadMore={props.onEnd}
               header={props.header}
@@ -113,8 +115,8 @@ export function VideoGrid(props: {
                   onOpen={open}
                   onRemove={props.onRemove}
                   removeLabel={props.removeLabel}
-                  reason={props.reasons?.get(video().id)}
-                  watched={props.watched?.get(video().id)}
+                  reason={reasons()?.get(video().id)}
+                  watched={watched()?.get(video().id)}
                 />
               )}
             </List>
@@ -161,8 +163,8 @@ export function VideoGrid(props: {
                         onOpen={open}
                         onRemove={props.onRemove}
                         removeLabel={props.removeLabel}
-                        reason={props.reasons?.get(video().id)}
-                        watched={props.watched?.get(video().id)}
+                        reason={reasons()?.get(video().id)}
+                        watched={watched()?.get(video().id)}
                       />
                     )}
                   </Each>
@@ -191,14 +193,17 @@ function TvGrid(props: {
   header?: JSX.Element;
   footer?: JSX.Element;
 }) {
+  const videos = computed(() => props.videos);
+  const reasons = computed(() => props.reasons);
+  const watched = computed(() => props.watched);
   const width = signal(0);
   const columns = () =>
     Math.max(1, Math.floor((width() + TV.gap) / (TV.cardWidth + TV.gap)));
   const cardWidth = () => (width() - TV.gap * (columns() - 1)) / columns();
   const rows = () => {
     const out: VideoSummary[][] = [];
-    for (let i = 0; i < props.videos.length; i += columns())
-      out.push(props.videos.slice(i, i + columns()));
+    for (let i = 0; i < videos().length; i += columns())
+      out.push(videos().slice(i, i + columns()));
     return out;
   };
   return (
@@ -225,8 +230,8 @@ function TvGrid(props: {
                     width={cardWidth()}
                     group=""
                     onOpen={props.onOpen}
-                    reason={props.reasons?.get(video().id)}
-                    watched={props.watched?.get(video().id)}
+                    reason={reasons()?.get(video().id)}
+                    watched={watched()?.get(video().id)}
                   />
                 )}
               </Each>

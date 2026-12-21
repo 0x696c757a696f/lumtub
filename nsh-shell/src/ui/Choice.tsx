@@ -6,6 +6,7 @@ import type {IconName} from './icons';
 import {
   control,
   fingerMargin,
+  slopFor,
   fingers,
   pressTarget,
   space,
@@ -50,6 +51,7 @@ export function Choice(props: {
       {...POPOVER_LOOK}
       trigger={
         <View
+          hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
           class={
             changed()
               ? 'bg-primary border border-primary rounded-(--radius) hover:bg-primary/90'

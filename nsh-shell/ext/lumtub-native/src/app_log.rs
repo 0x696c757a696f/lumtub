@@ -83,6 +83,13 @@ fn export_name(seconds: u64) -> String {
     )
 }
 
+/// Seconds since 1970 now.
+fn now_seconds() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
 /// Whether a line at [level] is written to Lumtub's log.
 fn kept(level: Level) -> bool {
     level as u8 <= LEVEL.load(Ordering::Relaxed)
@@ -251,24 +258,48 @@ impl Logs {
             .unwrap_or_default()
     }
 
-    /// Saves the previous log and this one as a text file in the download
-    /// folder (`Export log`), off the UI thread; the file's path, or
-    /// rejects with why it could not be written.
-    pub async fn export() -> Result<String, String> {
+    /// The previous log and this one, at most [MAX_EXPORT] bytes of their
+    /// end, for an export.
+    async fn export_text() -> String {
         let mut text = Self::read().await;
         if text.len() > MAX_EXPORT {
             let from = text.ceil_char_boundary(text.len() - MAX_EXPORT);
             text.drain(..from);
         }
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
+        text
+    }
+
+    /// The name an export is offered under (`lumtub-log-20261217-0100.txt`).
+    pub fn export_name() -> String {
+        export_name(now_seconds())
+    }
+
+    /// Saves the logs as a text file in the download folder (`Export log`),
+    /// off the UI thread; the file's path, or rejects with why it could not
+    /// be written.
+    pub async fn export() -> Result<String, String> {
+        Self::export_in(
+            std::path::PathBuf::from(crate::downloads::directory()),
+            false,
+        )
+        .await
+    }
+
+    /// Saves the logs at [path], the one the user chose in the save dialog
+    /// (`saveFileAs`), through a temporary file so a failed write never
+    /// leaves half a file.
+    pub async fn export_to(path: String) -> Result<String, String> {
+        let text = Self::export_text().await;
         lumtub_core::http::runtime()
             .spawn_blocking(move || {
-                let folder = std::path::PathBuf::from(crate::downloads::directory());
-                std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-                let path = write_new(&folder, &export_name(now), &text)?;
-                Ok(path.to_string_lossy().into_owned())
+                let temp = format!("{path}.tmp");
+                std::fs::write(&temp, text.as_bytes())
+                    .and_then(|()| std::fs::rename(&temp, &path))
+                    .map_err(|e| {
+                        let _ = std::fs::remove_file(&temp);
+                        e.to_string()
+                    })?;
+                Ok(path)
             })
             .await
             .map_err(|_| "The export was stopped.".to_owned())?
@@ -280,23 +311,23 @@ impl Logs {
         let folder = nsh_core::data_dir()
             .ok_or("No data folder.")?
             .join("exports");
-        let mut text = Self::read().await;
-        if text.len() > MAX_EXPORT {
-            let from = text.ceil_char_boundary(text.len() - MAX_EXPORT);
-            text.drain(..from);
-        }
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
+        Self::export_in(folder, true).await
+    }
+
+    /// Writes the logs as a new file in [folder], first emptying it when
+    /// [fresh].
+    async fn export_in(folder: PathBuf, fresh: bool) -> Result<String, String> {
+        let text = Self::export_text().await;
+        let name = export_name(now_seconds());
         lumtub_core::http::runtime()
             .spawn_blocking(move || {
-                if let Ok(old) = std::fs::read_dir(&folder) {
+                if fresh && let Ok(old) = std::fs::read_dir(&folder) {
                     for entry in old.flatten() {
                         let _ = std::fs::remove_file(entry.path());
                     }
                 }
                 std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-                let path = write_new(&folder, &export_name(now), &text)?;
+                let path = write_new(&folder, &name, &text)?;
                 Ok(path.to_string_lossy().into_owned())
             })
             .await

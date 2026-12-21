@@ -1,4 +1,5 @@
 import {
+  computed,
   cleanup,
   Clipboard,
   effect,
@@ -140,7 +141,7 @@ export function SubtitleListPanel(props: {
 
   const all = () => lines() ?? [];
   /** The places of the lines shown: those that match the search. */
-  const shown = () => {
+  const shown = computed(() => {
     const q = query();
     const rows = all();
     return q
@@ -151,8 +152,8 @@ export function SubtitleListPanel(props: {
             : [],
         )
       : rows.map((_, i) => i);
-  };
-  const current = () => lineAt(all(), props.position);
+  });
+  const current = computed(() => lineAt(all(), props.position));
   effect(() => {
     const at = shown().indexOf(current());
     if (follow() && !query() && at >= 0)
@@ -390,7 +391,7 @@ export function SubtitleListPanel(props: {
                     icon="subtitles"
                     title={
                       lines.error()
-                        ? trMessage(String(lines.error()))
+                        ? trMessage(lines.error())
                         : props.of.first < 0 && props.of.second < 0
                           ? tr('Turn on a subtitle first')
                           : tr("This subtitle can't be listed")

@@ -1,4 +1,5 @@
 import {
+  computed,
   effect,
   Image,
   type JSX,
@@ -94,8 +95,9 @@ function ForYouFeed(props: {
   /** The next read is a pull to refresh: the new videos come above the
    * ones seen before (`ahead`). */
   let ahead = false;
-  const reasons = () =>
-    new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? '']));
+  const reasons = computed(
+    () => new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? ''])),
+  );
   effect(() => {
     const now = reasons();
     untracked(() => heroReasons.set(now));

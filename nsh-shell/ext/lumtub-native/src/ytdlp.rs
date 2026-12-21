@@ -537,7 +537,7 @@ async fn run(
 }
 
 /// The first warnings of yt-dlp's error output, without the ones that may
-/// name the proxy and its password, and without addresses.
+/// name the proxy and its password, each cut before an address or a path.
 fn warnings(errors: &[u8]) -> String {
     String::from_utf8_lossy(errors)
         .lines()
@@ -545,7 +545,7 @@ fn warnings(errors: &[u8]) -> String {
         .take(STALLED_LINES)
         .map(|l| {
             l.split_whitespace()
-                .filter(|w| !w.contains("://"))
+                .take_while(|w| !w.contains(['/', '\\']))
                 .collect::<Vec<_>>()
                 .join(" ")
         })
@@ -685,6 +685,12 @@ mod tests {
     use super::*;
 
     #[cfg(unix)]
+    #[test]
+    fn warnings_stop_before_addresses_paths_and_proxies() {
+        let errors = b"WARNING: see https://x.test/a?sig=1\nWARNING: cannot write /home/ann lee/c\nWARNING: Proxy refused\nERROR: no";
+        assert_eq!(warnings(errors), "WARNING: see\nWARNING: cannot write");
+    }
+
     #[test]
     fn a_run_that_writes_much_error_output_still_ends() {
         let mut command = Command::new("sh");

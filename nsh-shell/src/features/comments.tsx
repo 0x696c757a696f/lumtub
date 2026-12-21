@@ -1,4 +1,5 @@
 import {
+  computed,
   cleanup,
   Image,
   type InputRef,
@@ -85,12 +86,16 @@ export function Comments(props: {
   );
   /** What the user wrote here, shown first until the list is loaded again. */
   const own = signal<CommentRow[]>([]);
-  const comments = () => [...own(), ...(first()?.comments ?? []), ...more()];
-  const shown = () => {
+  const comments = computed(() => [
+    ...own(),
+    ...(first()?.comments ?? []),
+    ...more(),
+  ]);
+  const shown = computed(() => {
     const all = comments();
     if (!searching() || !searched().trim()) return all;
     return CommentSearch.find(all, searched()).map(at => all[at]);
-  };
+  });
   const canWrite = () => !props.post && account().active;
   const publish = async (text: string): Promise<boolean> => {
     const posted = await postComment(

@@ -1,5 +1,6 @@
 import {
   batch,
+  computed,
   effect,
   type JSX,
   openUrl,
@@ -60,6 +61,7 @@ import {
   Spinner,
   type,
   VideoGrid,
+  slopFor,
 } from '../ui';
 import {menuPopup} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
@@ -101,6 +103,7 @@ export function ChannelMenu(props: {
       trigger={
         <View
           class={`${STATE_LAYER} rounded-full`}
+          hitSlop={slopFor(32)}
           style={{
             width: 32,
             height: 32,
@@ -1040,21 +1043,23 @@ export function SubscriptionsPage(props: {
   const managing = signal(false);
   const choosing = signal<number | undefined>(undefined);
   const group = () => groups().find(g => g.id === groupId());
-  const live = () =>
-    new Set(
-      feedVideos()
-        .filter(v => v.live)
-        .map(v => v.channelId),
-    );
-  const fresh = () => {
+  const live = computed(
+    () =>
+      new Set(
+        feedVideos()
+          .filter(v => v.live)
+          .map(v => v.channelId),
+      ),
+  );
+  const fresh = computed(() => {
     const since = Date.now() / 1000 - FRESH;
     return new Set(
       feedVideos()
         .filter(v => (v.published ?? 0) > since)
         .map(v => v.channelId),
     );
-  };
-  const channels = () => {
+  });
+  const channels = computed(() => {
     const g = group();
     const order = channelOrder();
     return orderChannels(
@@ -1064,13 +1069,13 @@ export function SubscriptionsPage(props: {
       order === 'watched' ? history().map(h => h.video.channelId) : [],
       order === 'recent' ? [...live()] : [],
     );
-  };
+  });
   const wide = () => width() >= WIDE_LAYOUT;
   const picked = () => {
     const c = narrowed();
     return c && channels().some(f => f.id === c.id) ? c : null;
   };
-  const videos = () => {
+  const videos = computed(() => {
     const c = picked();
     const g = group();
     const length = feedLength();
@@ -1080,7 +1085,7 @@ export function SubscriptionsPage(props: {
         (length === 'any' || ListOrder.admits(length, v.seconds)),
     );
     return [...chosen.filter(v => v.live), ...chosen.filter(v => !v.live)];
-  };
+  });
   const strip = (vertical: boolean) => (
     <ChannelStrip
       channels={channels()}

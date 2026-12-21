@@ -50,6 +50,8 @@ impl Visitor {
 static PAGE: Mutex<Option<(Instant, Option<Visitor>)>> = Mutex::new(None);
 /// The visitor a refused start named, kept for starts from then on.
 static PLAYING: Mutex<Option<Visitor>> = Mutex::new(None);
+/// Starts that need the page at once share one request for it.
+static OPENING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// The visitor a start asks as: the one a refusal named, else the page's,
 /// opening the page when it was not opened lately.
@@ -57,18 +59,25 @@ pub(crate) async fn for_start() -> Option<Visitor> {
     if let Some(own) = PLAYING.lock().ok()?.clone() {
         return Some(own);
     }
-    let kept = PAGE.lock().ok()?.clone();
-    if let Some((at, visitor)) = kept {
-        let age = at.elapsed();
-        if age < KEEP && (visitor.is_some() || age < RETRY) {
-            return visitor;
-        }
+    if let Some(visitor) = from_page() {
+        return visitor;
+    }
+    let _one = OPENING.lock().await;
+    if let Some(visitor) = from_page() {
+        return visitor;
     }
     let visitor = open_page().await;
     if let Ok(mut page) = PAGE.lock() {
         *page = Some((Instant::now(), visitor.clone()));
     }
     visitor
+}
+
+/// What the page opened lately named; none when it has to be opened.
+fn from_page() -> Option<Option<Visitor>> {
+    let (at, visitor) = PAGE.lock().ok()?.clone()?;
+    let age = at.elapsed();
+    (age < KEEP && (visitor.is_some() || age < RETRY)).then_some(visitor)
 }
 
 /// Keeps the visitor a refused start's answer named for the starts after

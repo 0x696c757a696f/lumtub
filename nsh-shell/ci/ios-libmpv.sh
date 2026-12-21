@@ -43,7 +43,12 @@ else
   # Meson and Ninja from PyPI, pinned: Homebrew's meson drags in a new
   # Python whose link step fails on the runners.
   if ! command -v meson >/dev/null || ! command -v ninja >/dev/null; then
-    python3 -m pip install --user --break-system-packages meson==1.8.2 ninja==1.13.0
+    cat > "$work/requirements.txt" <<'PINNED'
+meson==1.8.2 --hash=sha256:274b49dbe26e00c9a591442dd30f4ae9da8ce11ce53d0f4682cd10a45d50f6fd
+ninja==1.13.0 --hash=sha256:fa2a8bfc62e31b08f83127d1613d10821775a0eb334197154c4d6067b7068ff1
+PINNED
+    python3 -m pip install --user --break-system-packages --require-hashes --only-binary=:all: \
+      -r "$work/requirements.txt"
     PATH="$(python3 -m site --user-base)/bin:$PATH"
     export PATH
   fi

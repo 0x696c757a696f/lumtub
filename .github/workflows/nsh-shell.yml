@@ -1185,6 +1185,19 @@ jobs:
           persist-credentials: false
           sparse-checkout: native/lumtub_core
 
+      # Signs only what this repository's own push run of this workflow
+      # built (SECURE-CODING rule 5).
+      - name: Check the run the packages come from
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.packages_run }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id"; exit 1; }
+          from=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" \
+            --jq '"\(.event) \(.head_repository.full_name) \(.path)"')
+          [[ "$from" == "push $GITHUB_REPOSITORY .github/workflows/nsh-shell.yml"* ]] ||
+            { echo "::error::Run $RUN is $from"; exit 1; }
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
@@ -1284,6 +1297,19 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: native/lumtub_core
+
+      # Signs only what this repository's own push run of this workflow
+      # built (SECURE-CODING rule 5).
+      - name: Check the run the packages come from
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.packages_run }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id"; exit 1; }
+          from=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" \
+            --jq '"\(.event) \(.head_repository.full_name) \(.path)"')
+          [[ "$from" == "push $GITHUB_REPOSITORY .github/workflows/nsh-shell.yml"* ]] ||
+            { echo "::error::Run $RUN is $from"; exit 1; }
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

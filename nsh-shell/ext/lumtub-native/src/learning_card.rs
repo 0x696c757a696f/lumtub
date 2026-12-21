@@ -889,8 +889,14 @@ impl WordCards {
                     Ok(sound) => {
                         // Written whole, so a stop half way never leaves a
                         // file the check above would take for a sound.
-                        let _ = lumtub_core::learning_backup::write_atomic(&file, &sound, None);
-                        trim_sounds(&folder, &file);
+                        let folder = folder.clone();
+                        let _ = http::runtime()
+                            .spawn_blocking(move || {
+                                let _ =
+                                    lumtub_core::learning_backup::write_atomic(&file, &sound, None);
+                                trim_sounds(&folder, &file);
+                            })
+                            .await;
                     }
                     Err(problem) => return problem,
                 }

@@ -722,72 +722,74 @@ export function UpNext(props: {
   header?: JSX.Element;
 }) {
   /** The suggestions the queue does not already list. */
-  const related = () => {
+  const related = computed(() => {
     const listed = new Set(
       [...playQueue(), ...upNext()].map(video => video.id),
     );
     return props.related.filter(video => !listed.has(video.id));
-  };
+  });
   /** The ways the related videos can be narrowed, each with what it
    * shows; only those that show something, after All
    * (`_workOutRelatedChoices`). */
-  const choices = (): {
-    id: Related;
-    label: string;
-    videos: VideoSummary[];
-  }[] => {
-    const now = playing();
-    const video = now && 'video' in now ? now.video : undefined;
-    const all = related();
-    const own = (v: VideoSummary) =>
-      video?.channelId && v.channelId
-        ? v.channelId === video.channelId
-        : Boolean(video?.channel) && v.channel === video?.channel;
-    const live = {
-      id: 'live' as const,
-      label: tr('Live'),
-      videos: all.filter(v => v.live),
-    };
-    const choices = [
-      {id: 'all' as const, label: tr('All'), videos: all},
-      ...(video?.live ? [live] : []),
-      {
-        id: 'channel' as const,
-        label: tr('From {0}', video?.channel ?? ''),
-        videos: all.filter(own),
-      },
-      {
-        id: 'others' as const,
-        label: tr('Related content'),
-        videos: all.filter(v => !own(v)),
-      },
-      {
-        id: 'forYou' as const,
-        label: tr('For you'),
-        videos: feedVideos().filter(v => v.id !== video?.id),
-      },
-      {
-        id: 'recent' as const,
-        label: tr('Recently uploaded'),
-        videos: all.filter(
-          v => (v.published ?? 0) * 1000 > Date.now() - RECENT_MS,
-        ),
-      },
-      {
-        id: 'watched' as const,
-        label: tr('Watched'),
-        videos: all.filter(v => watched(v.id) !== undefined),
-      },
-      ...(video?.live ? [] : [live]),
-    ];
-    return choices.filter(
-      c =>
-        c.id === 'all' ||
-        (c.videos.length > 0 &&
-          (c.videos.length < all.length || c.id === 'forYou') &&
-          (c.id !== 'channel' || Boolean(video?.channel))),
-    );
-  };
+  const choices = computed(
+    (): {
+      id: Related;
+      label: string;
+      videos: VideoSummary[];
+    }[] => {
+      const now = playing();
+      const video = now && 'video' in now ? now.video : undefined;
+      const all = related();
+      const own = (v: VideoSummary) =>
+        video?.channelId && v.channelId
+          ? v.channelId === video.channelId
+          : Boolean(video?.channel) && v.channel === video?.channel;
+      const live = {
+        id: 'live' as const,
+        label: tr('Live'),
+        videos: all.filter(v => v.live),
+      };
+      const choices = [
+        {id: 'all' as const, label: tr('All'), videos: all},
+        ...(video?.live ? [live] : []),
+        {
+          id: 'channel' as const,
+          label: tr('From {0}', video?.channel ?? ''),
+          videos: all.filter(own),
+        },
+        {
+          id: 'others' as const,
+          label: tr('Related content'),
+          videos: all.filter(v => !own(v)),
+        },
+        {
+          id: 'forYou' as const,
+          label: tr('For you'),
+          videos: feedVideos().filter(v => v.id !== video?.id),
+        },
+        {
+          id: 'recent' as const,
+          label: tr('Recently uploaded'),
+          videos: all.filter(
+            v => (v.published ?? 0) * 1000 > Date.now() - RECENT_MS,
+          ),
+        },
+        {
+          id: 'watched' as const,
+          label: tr('Watched'),
+          videos: all.filter(v => watched(v.id) !== undefined),
+        },
+        ...(video?.live ? [] : [live]),
+      ];
+      return choices.filter(
+        c =>
+          c.id === 'all' ||
+          (c.videos.length > 0 &&
+            (c.videos.length < all.length || c.id === 'forYou') &&
+            (c.id !== 'channel' || Boolean(video?.channel))),
+      );
+    },
+  );
   const picked = signal<Related>('all');
   // Another video starts from All.
   effect(() => {
@@ -795,10 +797,10 @@ export function UpNext(props: {
     untracked(() => picked.set('all'));
   });
   /** The related videos the chosen way shows. */
-  const narrowed = () => {
+  const narrowed = computed(() => {
     const list = choices();
     return (list.find(c => c.id === picked()) ?? list[0]).videos;
-  };
+  });
   /** Where the playing video stands in the playlist, or -1. */
   const place = computed(() => {
     const list = playingList();

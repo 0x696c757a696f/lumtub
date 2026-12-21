@@ -190,6 +190,7 @@ unsafe extern "system" fn write_crash(exception: *const EXCEPTION_POINTERS) -> i
 unsafe extern "system" fn write_first_fault(exception: *mut EXCEPTION_POINTERS) -> i32 {
     // SAFETY: the system gives a valid pointer, or null, which `as_ref` reads as none.
     let code = unsafe { exception.as_ref() }
+        // SAFETY: as above, for the record the pointers name.
         .and_then(|pointers| unsafe { pointers.ExceptionRecord.as_ref() })
         .map_or(0, |record| record.ExceptionCode as u32);
     // Stack overflow is left out: the thread has no stack left to write with.

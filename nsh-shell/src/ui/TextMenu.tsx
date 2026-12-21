@@ -4,7 +4,7 @@ import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {MenuItem} from './Menu';
 import {menuPopup} from './VideoMenu';
-import {fingerMargin, space, STATE_LAYER, type} from './tokens';
+import {fingerMargin, slopFor, space, STATE_LAYER, type} from './tokens';
 
 /** A choice shown as words after their icon, with no frame, which opens a
  * menu of the others (the Flutter app's `LengthMenu`, `SortMenu`). The
@@ -30,6 +30,7 @@ export function TextMenu(props: {
       trigger={
         <View
           class={`${STATE_LAYER} rounded-full`}
+          hitSlop={slopFor(32)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',

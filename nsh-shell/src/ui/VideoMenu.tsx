@@ -1,7 +1,7 @@
 import {type JSX, signal, View} from 'nsh';
 import {ContextMenu, Menu} from 'nsh/base';
 import {m3Look} from './m3';
-import {fingers, STATE_LAYER} from './tokens';
+import {fingers, slopFor, STATE_LAYER} from './tokens';
 import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
 import {tr} from '../app/l10n';
@@ -84,6 +84,12 @@ export function VideoMenuButton(props: {
           trigger={
             <View
               class={`rounded-full ${STATE_LAYER}`}
+              hitSlop={{
+                top: slopFor(24),
+                bottom: slopFor(24),
+                left: slopFor(fingers() ? 40 : 24),
+                right: slopFor(fingers() ? 40 : 24),
+              }}
               style={{
                 width: fingers() ? 40 : 24,
                 height: 24,

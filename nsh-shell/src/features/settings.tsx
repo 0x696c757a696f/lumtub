@@ -1,4 +1,5 @@
 import {
+  computed,
   cleanup,
   openUrl,
   type Signal,
@@ -6932,6 +6933,7 @@ function WarmHoursRow() {
  * slider (`openFontSettings`). */
 function FontRow() {
   const open = signal(false);
+  const choices = computed(fontChoices);
   return (
     <>
       <SettingRow
@@ -6939,7 +6941,7 @@ function FontRow() {
         title={tr('App font')}
         subtitle={tr(
           '{0} · font size {1}%',
-          fontChoices().find(f => f.value === font())?.title ??
+          choices().find(f => f.value === font())?.title ??
             (font() === 'auto' || !font() ? tr('System default') : font()),
           Math.round(textScale() * 100),
         )}
@@ -6968,7 +6970,7 @@ function FontRow() {
             label={tr('Font')}
             searchLabel={tr('Search')}
             icon="textAa"
-            items={fontChoices()}
+            items={choices()}
             value={font()}
             onChange={useFont}
           />

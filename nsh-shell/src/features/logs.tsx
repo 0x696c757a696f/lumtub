@@ -1,5 +1,6 @@
 import {Clipboard, openUrl, platform, Scroll, signal, Text, View} from 'nsh';
 import {Logs} from 'lumtub-native';
+import {pickSavePath} from 'nsh/desktop';
 import {Share} from 'nsh-extra';
 import {touchFirst} from '../app/form';
 import {tr, trFileMessage} from '../app/l10n';
@@ -49,15 +50,23 @@ export function LogsPage() {
     entriesOf(text() ?? '')
       .filter(e => LEVELS.indexOf(e.level) <= LEVELS.indexOf(shown()))
       .reverse();
-  /** Saves the logs as a text file: the share sheet on phones (Save to
-   * Files and the rest), the download folder elsewhere (`_export`). */
+  /** Saves the logs as a text file (`_export`): the share sheet on phones
+   * (Save to Files and the rest), the save dialog on desktops, the
+   * download folder where that cannot open. */
   const exportLog = async () => {
     try {
       if (platform.os === 'ios' || platform.os === 'android') {
         await Share.show({files: [await Logs.exportToShare()]});
         return;
       }
-      say(`${tr('Log exported')}\n${await Logs.export()}`);
+      const path = await pickSavePath({
+        fileName: Logs.exportName(),
+        filters: [{name: 'TXT', extensions: ['txt']}],
+        title: tr('Export log'),
+      }).catch(() => undefined);
+      if (path === null) return;
+      const saved = await (path ? Logs.exportTo(path) : Logs.export());
+      say(`${tr('Log exported')}\n${saved}`);
     } catch (error) {
       say(tr('Export failed: {0}', trFileMessage(error)));
     }

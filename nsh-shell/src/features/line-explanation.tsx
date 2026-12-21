@@ -43,7 +43,7 @@ async function ask(fresh: boolean): Promise<void> {
   } catch (error) {
     if (explained() !== line) return;
     answer.set(undefined);
-    problem.set(trMessage(String(error)));
+    problem.set(trMessage(error));
   }
 }
 

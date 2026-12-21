@@ -3,7 +3,14 @@ import {Select} from 'nsh/base';
 import {PHONE_BELOW} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {control, space, STATE_LAYER, type, fingerMargin} from './tokens';
+import {
+  control,
+  space,
+  STATE_LAYER,
+  type,
+  fingerMargin,
+  slopFor,
+} from './tokens';
 import {POPOVER_LOOK} from './VideoMenu';
 
 export interface PickerItem {
@@ -65,6 +72,7 @@ export function Picker(props: {
       {...POPOVER_LOOK}
       trigger={
         <View
+          hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
           class={`bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`}
           style={{
             height: control.sm,

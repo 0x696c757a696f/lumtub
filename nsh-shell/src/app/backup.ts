@@ -104,9 +104,10 @@ export async function exportBackup(): Promise<string> {
 /** [mine] with the entries of [theirs] whose ids it lacks, each list's
  * items merged the same way. */
 function merged(mine: Listed[], theirs: Listed[]): Listed[] {
-  const known = new Map(mine.map(l => [l.id, l]));
+  const known = new Set(mine.map(l => l.id));
+  const others = new Map(theirs.map(t => [t.id, t]));
   const lists = mine.map(l => {
-    const other = theirs.find(t => t.id === l.id);
+    const other = others.get(l.id);
     if (!other?.items || !l.items) return l;
     const have = new Set(l.items.map(v => v.id));
     return {

@@ -29,18 +29,23 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.waitFor('text:Mint');
     await app.press('text:Mint');
     await app.press('label:Settings');
-    let picker = 'Interface language';
-    for (const [tag, name, next, search] of [
-      ['zh-Hans', '简体中文', '界面语言', 'Search'],
-      ['ja', '日本語', '表示言語', '搜索'],
-    ]) {
-      await app.press(`role:combobox[${picker}]`);
-      await app.type(`label:${search}`, name);
-      await app.waitFor(`role:option[${name}]`);
-      await app.press(`role:option[${name}]`);
-      await app.wait(500);
-      await app.screenshot(`shots/settings-${tag}-${scheme}.png`);
-      picker = next;
-    }
   });
+
+  // The language list opens in a pop-up the test cannot read on a real
+  // platform, so each language is chosen before the app opens.
+  for (const [tag, settings] of [
+    ['zh-Hans', '设置'],
+    ['ja', '設定'],
+  ]) {
+    test(`settings in ${tag}, ${scheme}`, async () => {
+      const app = await open('../App.tsx', {
+        ...desktop,
+        colorScheme: scheme,
+        storage: {language: tag},
+      });
+      await app.press(`label:${settings}`);
+      await app.wait(1000);
+      await app.screenshot(`shots/settings-${tag}-${scheme}.png`);
+    });
+  }
 }

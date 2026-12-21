@@ -883,10 +883,10 @@ test('explore offers every mode, the duration, region and language filters, and 
   await app.press('role:option[Japan]');
   await app.press('role:combobox[Language]');
   await app.press('role:option[Japanese]');
-  await app.waitUntil(
-    () => JSON.parse(app.storage().exploreFilters ?? '{}').region === 'JP',
-  );
-  expect(JSON.parse(app.storage().exploreFilters ?? '{}').language).toBe(2);
+  await app.waitUntil(() => {
+    const kept = JSON.parse(app.storage().exploreFilters ?? '{}');
+    return kept.region === 'JP' && kept.language === 2;
+  });
   await app.press('role:button[Live]');
   await app.waitFor('role:button[Gaming live streams]');
   for (const mode of ['Most watched', 'Just started', 'Upcoming', 'Replays'])

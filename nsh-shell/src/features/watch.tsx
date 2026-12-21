@@ -564,14 +564,20 @@ export function WatchPage(props: {
                 <If
                   when={playable()}
                   else={
-                    <View
-                      style={{
-                        flex: 1,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Spinner label={tr('Loading…')} />
+                    <View style={{flex: 1}}>
+                      <View
+                        style={{
+                          flex: 1,
+                          minHeight: 240,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Spinner label={tr('Loading…')} />
+                      </View>
+                      <If when={!props.mini}>
+                        <View style={{flex: 1}}>{below()}</View>
+                      </If>
                     </View>
                   }
                 >

@@ -49,9 +49,6 @@ function counted(found: VideoSummary[]): string {
     .join(tr(', '));
 }
 
-const translated = (items: {value: string; label: string}[]) =>
-  items.map(i => ({value: i.value, title: tr(i.label)}));
-
 /** The results of [query] under the search filters
  * (lib/ui/pages/video_pages.dart `SearchResultsPage`): the channels found
  * first, then the playlists and videos in a grid; more load at the end. */
@@ -130,19 +127,31 @@ export function SearchResults(props: {
         <View style={{width: space.md}} />
         <Choice
           label={tr('Sort')}
-          items={translated(SORTS)}
+          lead="sortDescending"
+          items={SORTS.map((s, i) => ({
+            value: s.value,
+            title: i === 0 ? tr('Sort') : tr('By {0}', tr(s.label)),
+          }))}
           value={sort()}
           onChange={v => sort.set(v)}
         />
         <Choice
           label={tr('Upload time')}
-          items={translated(DATES)}
+          lead="calendar"
+          items={DATES.map((d, i) => ({
+            value: d.value,
+            title: tr(i === 0 ? 'Upload time' : d.label),
+          }))}
           value={date()}
           onChange={v => date.set(v)}
         />
         <Choice
           label={tr('Duration')}
-          items={translated(DURATIONS)}
+          lead="timer"
+          items={DURATIONS.map((d, i) => ({
+            value: d.value,
+            title: tr(i === 0 ? 'Duration' : d.label),
+          }))}
           value={duration()}
           onChange={v => duration.set(v)}
         />

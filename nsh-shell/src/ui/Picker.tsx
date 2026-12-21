@@ -1,6 +1,6 @@
-import {Text, View, windowSize} from 'nsh';
+import {type JSX, Text, View, windowSize} from 'nsh';
 import {Select} from 'nsh/base';
-import {PHONE_BELOW} from '../app/form';
+import {PHONE_BELOW, touchFirst} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {control, space, type} from './tokens';
@@ -9,6 +9,35 @@ import {SELECT_LOOK} from './VideoMenu';
 export interface PickerItem {
   value: string;
   title: string;
+}
+
+/** [children] as the trigger of a list of [items], the way a settings row
+ * opens its choices (the Flutter app's `PopupItem`); a long list has a search
+ * field. */
+export function PickMenu(props: {
+  label: string;
+  searchLabel: string;
+  items: PickerItem[];
+  value: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+  children: JSX.Element;
+}) {
+  return (
+    <Select
+      accessibilityLabel={props.label}
+      items={props.items}
+      value={props.value}
+      disabled={props.disabled}
+      searchable={props.items.length > 12}
+      searchPlaceholder={props.searchLabel}
+      onChange={e => e.value && props.onChange(e.value)}
+      align="start"
+      {...SELECT_LOOK}
+      popupStyle={touchFirst ? {} : {minWidth: 160, maxWidth: 360}}
+      trigger={props.children}
+    />
+  );
 }
 
 /** A choice of one among many, with a search field: what it is called,

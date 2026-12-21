@@ -334,6 +334,8 @@ import {
   Modal,
   OnOff,
   Picker,
+  PickMenu,
+  type PickerItem,
   Pressable,
   Prompt,
   rowHeight,
@@ -629,32 +631,30 @@ export function GlassRows() {
         onChange={on => useGlass({on})}
       />
       <If when={glassOn()}>
-        <SettingRow icon="drop" title={tr('Transparency')}>
-          <Picker
-            label={tr('Transparency')}
-            searchLabel={tr('Search')}
-            icon="drop"
-            items={Array.from({length: 11}, (_, i) => ({
+        <SettingRow
+          icon="drop"
+          title={tr('Transparency')}
+          pick={{
+            items: Array.from({length: 11}, (_, i) => ({
               value: String(i * 10),
               title: `${i * 10}%`,
-            }))}
-            value={String(Math.round(glassClarity() * 10) * 10)}
-            onChange={v => useGlass({clarity: Number(v) / 100})}
-          />
-        </SettingRow>
-        <SettingRow icon="frameCorners" title={tr('Where it is see-through')}>
-          <Picker
-            label={tr('Where it is see-through')}
-            searchLabel={tr('Search')}
-            icon="frameCorners"
-            items={[
+            })),
+            value: String(Math.round(glassClarity() * 10) * 10),
+            onChange: v => useGlass({clarity: Number(v) / 100}),
+          }}
+        />
+        <SettingRow
+          icon="frameCorners"
+          title={tr('Where it is see-through')}
+          pick={{
+            items: [
               {value: 'frame', title: tr('Frame only')},
               {value: 'whole', title: tr('Whole window')},
-            ]}
-            value={glassWhole() ? 'whole' : 'frame'}
-            onChange={v => useGlass({whole: v === 'whole'})}
-          />
-        </SettingRow>
+            ],
+            value: glassWhole() ? 'whole' : 'frame',
+            onChange: v => useGlass({whole: v === 'whole'}),
+          }}
+        />
         <SwitchRow
           icon="sparkle"
           title={tr('Blur what is behind')}
@@ -960,16 +960,15 @@ function GraphicsCardRow() {
     if (answer.action === 'restart') Application.restart();
   };
   return (
-    <SettingRow icon="monitorPlay" title={tr('Graphics card')}>
-      <Picker
-        label={tr('Graphics card')}
-        searchLabel={tr('Search')}
-        icon="monitorPlay"
-        items={GRAPHICS_CARDS.map(g => ({value: g.id, title: tr(g.name)}))}
-        value={chosen()}
-        onChange={v => void pick(v)}
-      />
-    </SettingRow>
+    <SettingRow
+      icon="monitorPlay"
+      title={tr('Graphics card')}
+      pick={{
+        items: GRAPHICS_CARDS.map(g => ({value: g.id, title: tr(g.name)})),
+        value: chosen(),
+        onChange: v => void pick(v),
+      }}
+    />
   );
 }
 
@@ -1604,16 +1603,12 @@ function PlaybackSourceRow(props: {
         name(),
         named(),
       )}
-    >
-      <Picker
-        label={tr('Playback source')}
-        searchLabel={tr('Search')}
-        icon="hardDrives"
-        items={PLAYBACK_SOURCES.map(s => ({value: s.id, title: tr(s.name)}))}
-        value={playbackSource()}
-        onChange={choose}
-      />
-    </SettingRow>
+      pick={{
+        items: PLAYBACK_SOURCES.map(s => ({value: s.id, title: tr(s.name)})),
+        value: playbackSource(),
+        onChange: choose,
+      }}
+    />
   );
 }
 
@@ -1663,24 +1658,19 @@ function EncryptedDnsRow() {
           "Current: {0}. On a direct connection, host names are looked up over DNS-over-HTTPS so DNS can't be tampered with; if the server can't be reached, the system DNS is used. Through a proxy the proxy looks names up and this has no effect. Keep it off with Clash's TUN/fake-ip mode",
           dnsName(dnsServer(), dnsCustomUrl()),
         )}
-      >
-        <Picker
-          label={tr('Encrypted DNS')}
-          searchLabel={tr('Search')}
-          icon="hardDrives"
-          items={DNS_SERVERS.map(d => ({
+        pick={{
+          items: DNS_SERVERS.map(d => ({
             value: d.id || 'off',
             title:
               d.id === 'custom' && dnsServer() !== 'custom'
                 ? tr('Custom…')
                 : dnsName(d.id, dnsCustomUrl()),
-          }))}
-          value={dnsServer() || 'off'}
-          onChange={v =>
-            v === 'custom' ? asking.set(true) : choose(v === 'off' ? '' : v)
-          }
-        />
-      </SettingRow>
+          })),
+          value: dnsServer() || 'off',
+          onChange: v =>
+            v === 'custom' ? asking.set(true) : choose(v === 'off' ? '' : v),
+        }}
+      />
       <If when={asking()}>
         <Prompt
           title={tr('Custom DoH address')}
@@ -2141,17 +2131,12 @@ function ChoiceRow(props: {
       title={props.title}
       subtitle={props.subtitle(name())}
       disabled={props.disabled}
-    >
-      <Picker
-        label={props.title}
-        searchLabel={tr('Search')}
-        icon={props.icon}
-        disabled={props.disabled}
-        items={props.list.map(item => ({value: item.id, title: tr(item.name)}))}
-        value={props.setting()}
-        onChange={v => useChoice(props.setting, props.list, v)}
-      />
-    </SettingRow>
+      pick={{
+        items: props.list.map(item => ({value: item.id, title: tr(item.name)})),
+        value: props.setting(),
+        onChange: v => useChoice(props.setting, props.list, v),
+      }}
+    />
   );
 }
 
@@ -2243,10 +2228,22 @@ export function SettingRow(props: {
   subtitle?: string;
   disabled?: boolean;
   onPress?: () => void;
+  /** A choice among [items]: the row opens their list and shows the one
+   * chosen under its name, as the Flutter app's `PopupItem`. */
+  pick?: {
+    items: PickerItem[];
+    value: string;
+    onChange: (value: string) => void;
+    label?: string;
+  };
   children?: JSX.Element;
 }) {
   // A phone's row puts what does not fit beside the name under it.
   const narrow = () => windowSize().width < PHONE_BELOW;
+  const subtitle = () =>
+    props.subtitle ??
+    props.pick?.items.find(item => item.value === props.pick?.value)?.title ??
+    '';
   const style = () =>
     ({
       flexDirection: 'row',
@@ -2255,7 +2252,7 @@ export function SettingRow(props: {
       gap: space.lg,
       paddingHorizontal: space.lg,
       paddingVertical: compact() ? space.xs : space.sm,
-      minHeight: rowHeight((props.subtitle ?? '').length > 0),
+      minHeight: rowHeight(subtitle().length > 0),
       opacity: props.disabled ? 0.5 : 1,
     }) as const;
   const body = () => (
@@ -2268,12 +2265,12 @@ export function SettingRow(props: {
         >
           {props.title}
         </Text>
-        <If when={(props.subtitle ?? '').length > 0}>
+        <If when={subtitle().length > 0}>
           <Text
             class="text-muted-foreground select-text"
             style={{fontSize: type.caption}}
           >
-            {props.subtitle}
+            {subtitle()}
           </Text>
         </If>
       </View>
@@ -2281,17 +2278,40 @@ export function SettingRow(props: {
     </>
   );
   return (
-    <If when={props.onPress} else={<View style={style()}>{body()}</View>}>
-      {onPress => (
-        <Pressable
-          look="band"
-          accessibilityLabel={props.title}
+    <If
+      when={props.pick}
+      else={
+        <If when={props.onPress} else={<View style={style()}>{body()}</View>}>
+          {onPress => (
+            <Pressable
+              look="band"
+              accessibilityLabel={props.title}
+              disabled={props.disabled}
+              onPress={onPress()}
+              style={style()}
+            >
+              {body()}
+            </Pressable>
+          )}
+        </If>
+      }
+    >
+      {pick => (
+        <PickMenu
+          label={pick().label ?? props.title}
+          searchLabel={tr('Search')}
+          items={pick().items}
+          value={pick().value}
           disabled={props.disabled}
-          onPress={onPress()}
-          style={style()}
+          onChange={pick().onChange}
         >
-          {body()}
-        </Pressable>
+          <View
+            class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            style={style()}
+          >
+            {body()}
+          </View>
+        </PickMenu>
       )}
     </If>
   );
@@ -2400,12 +2420,9 @@ export function subtitleStyleEntries(): Entry[] {
             icon="textAUnderline"
             title={tr('Font')}
             subtitle={fontName(look().font)}
-          >
-            <Picker
-              label={`${tr('First subtitle style')} · ${tr('Font')}`}
-              searchLabel={tr('Search')}
-              icon="textAUnderline"
-              items={[
+            pick={{
+              label: `${tr('First subtitle style')} · ${tr('Font')}`,
+              items: [
                 ...SUBTITLE_FONTS.map(f => ({
                   value: f.id || 'default',
                   title: fontName(f.id),
@@ -2420,15 +2437,14 @@ export function subtitleStyleEntries(): Entry[] {
                 ...installedFonts()
                   .filter(name => !SUBTITLE_FONTS.some(f => f.id === name))
                   .map(name => ({value: name, title: name})),
-              ]}
-              value={known() ? look().font || 'default' : OTHER_FONT}
-              onChange={v =>
+              ],
+              value: known() ? look().font || 'default' : OTHER_FONT,
+              onChange: v =>
                 v === OTHER_FONT
                   ? fontAsked.set(true)
-                  : useSubtitleLook({font: v === 'default' ? '' : v})
-              }
-            />
-          </SettingRow>
+                  : useSubtitleLook({font: v === 'default' ? '' : v}),
+            }}
+          />
           <If when={fontAsked()}>
             <SubtitleFontPrompt
               initial={known() ? '' : look().font}
@@ -2449,19 +2465,16 @@ export function subtitleStyleEntries(): Entry[] {
           icon="textAa"
           title={tr('Size')}
           subtitle={`${new Intl.NumberFormat(locale(), {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(look().scale)}×`}
-        >
-          <Picker
-            label={tr('Subtitle size')}
-            searchLabel={tr('Search')}
-            icon="textAa"
-            items={steps(0.5, 3, 0.1).map(v => ({
+          pick={{
+            label: tr('Subtitle size'),
+            items: steps(0.5, 3, 0.1).map(v => ({
               value: v.toFixed(1),
               title: `${v.toFixed(1)}×`,
-            }))}
-            value={look().scale.toFixed(1)}
-            onChange={v => useSubtitleLook({scale: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: look().scale.toFixed(1),
+            onChange: v => useSubtitleLook({scale: Number(v)}),
+          }}
+        />
       ),
     },
     {
@@ -2502,19 +2515,16 @@ export function subtitleStyleEntries(): Entry[] {
           icon="drop"
           title={tr('Opacity')}
           subtitle={`${Math.round(look().opacity * 100)}%`}
-        >
-          <Picker
-            label={`${tr('First subtitle style')} · ${tr('Opacity')}`}
-            searchLabel={tr('Search')}
-            icon="drop"
-            items={steps(0.1, 1, 0.1).map(v => ({
+          pick={{
+            label: `${tr('First subtitle style')} · ${tr('Opacity')}`,
+            items: steps(0.1, 1, 0.1).map(v => ({
               value: v.toFixed(1),
               title: `${Math.round(v * 100)}%`,
-            }))}
-            value={look().opacity.toFixed(1)}
-            onChange={v => useSubtitleLook({opacity: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: look().opacity.toFixed(1),
+            onChange: v => useSubtitleLook({opacity: Number(v)}),
+          }}
+        />
       ),
     },
     {
@@ -2527,19 +2537,15 @@ export function subtitleStyleEntries(): Entry[] {
             'Current: {0}% (100 is the bottom of the frame)',
             look().position,
           )}
-        >
-          <Picker
-            label={tr('Subtitle position')}
-            searchLabel={tr('Search')}
-            icon="alignBottom"
-            items={steps(0, 100, 5).map(v => ({
+          pick={{
+            items: steps(0, 100, 5).map(v => ({
               value: String(v),
               title: `${v}%`,
-            }))}
-            value={String(look().position)}
-            onChange={v => useSubtitleLook({position: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: String(look().position),
+            onChange: v => useSubtitleLook({position: Number(v)}),
+          }}
+        />
       ),
     },
     {
@@ -2549,19 +2555,15 @@ export function subtitleStyleEntries(): Entry[] {
           icon="rectangleDashed"
           title={tr('Outline thickness')}
           subtitle={tr('Current: {0}', look().border.toFixed(1))}
-        >
-          <Picker
-            label={tr('Outline thickness')}
-            searchLabel={tr('Search')}
-            icon="rectangleDashed"
-            items={steps(0, 8, 0.5).map(v => ({
+          pick={{
+            items: steps(0, 8, 0.5).map(v => ({
               value: v.toFixed(1),
               title: v.toFixed(1),
-            }))}
-            value={look().border.toFixed(1)}
-            onChange={v => useSubtitleLook({border: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: look().border.toFixed(1),
+            onChange: v => useSubtitleLook({border: Number(v)}),
+          }}
+        />
       ),
     },
     {
@@ -2614,19 +2616,15 @@ export function subtitleStyleEntries(): Entry[] {
           subtitle={tr(
             "While mpv draws subtitles, the second subtitle takes the first one's font and color; its size can be set.",
           )}
-        >
-          <Picker
-            label={`${tr('Second subtitle style')} · ${tr('Size')}`}
-            searchLabel={tr('Search')}
-            icon="textAa"
-            items={steps(0.5, 3, 0.1).map(v => ({
+          pick={{
+            items: steps(0.5, 3, 0.1).map(v => ({
               value: v.toFixed(1),
               title: `${v.toFixed(1)}×`,
-            }))}
-            value={secondScale().toFixed(1)}
-            onChange={v => useSecondScale(Number(v))}
-          />
-        </SettingRow>
+            })),
+            value: secondScale().toFixed(1),
+            onChange: v => useSecondScale(Number(v)),
+          }}
+        />
       ),
     },
   ];
@@ -2764,19 +2762,15 @@ function entries(id: string): Entry[] {
               icon="repeat"
               title={tr('Playback order')}
               subtitle={tr('Current: {0}', playOrderNames()[playOrder()])}
-            >
-              <Picker
-                label={tr('Playback order')}
-                searchLabel={tr('Search')}
-                icon="repeat"
-                items={PLAY_ORDERS.map(o => ({
+              pick={{
+                items: PLAY_ORDERS.map(o => ({
                   value: o,
                   title: playOrderNames()[o],
-                }))}
-                value={playOrder()}
-                onChange={v => usePlayOrder(v as PlayOrder)}
-              />
-            </SettingRow>
+                })),
+                value: playOrder(),
+                onChange: v => usePlayOrder(v as PlayOrder),
+              }}
+            />
           ),
         },
         {
@@ -2843,19 +2837,15 @@ function entries(id: string): Entry[] {
                 'Everything but the video goes {0}% dark',
                 lightsOffDim(),
               )}
-            >
-              <Picker
-                label={tr('Lights-off darkness')}
-                searchLabel={tr('Search')}
-                icon="moon"
-                items={LIGHTS_OFF_DIMS.map(d => ({
+              pick={{
+                items: LIGHTS_OFF_DIMS.map(d => ({
                   value: String(d),
                   title: `${d}%`,
-                }))}
-                value={String(lightsOffDim())}
-                onChange={v => useLightsOffDim(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(lightsOffDim()),
+                onChange: v => useLightsOffDim(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -2999,16 +2989,12 @@ function entries(id: string): Entry[] {
               icon="speakerHigh"
               title={tr('Player volume')}
               subtitle={tr('Startup volume: {0}%', defaultVolume())}
-            >
-              <Picker
-                label={tr('Player volume')}
-                searchLabel={tr('Search')}
-                icon="speakerHigh"
-                items={VOLUMES.map(v => ({value: String(v), title: `${v}%`}))}
-                value={String(defaultVolume())}
-                onChange={v => useDefaultVolume(Number(v))}
-              />
-            </SettingRow>
+              pick={{
+                items: VOLUMES.map(v => ({value: String(v), title: `${v}%`})),
+                value: String(defaultVolume()),
+                onChange: v => useDefaultVolume(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -3027,19 +3013,15 @@ function entries(id: string): Entry[] {
                 'Current: {0}. Above 100% boosts quiet videos',
                 volumeLabel(volumeMax()),
               )}
-            >
-              <Picker
-                label={tr('Max volume')}
-                searchLabel={tr('Search')}
-                icon="speakerHigh"
-                items={VOLUME_MAXES.map(v => ({
+              pick={{
+                items: VOLUME_MAXES.map(v => ({
                   value: String(v),
                   title: volumeLabel(v),
-                }))}
-                value={String(volumeMax())}
-                onChange={v => usePlaybackMore({volumeMax: Number(v)})}
-              />
-            </SettingRow>
+                })),
+                value: String(volumeMax()),
+                onChange: v => usePlaybackMore({volumeMax: Number(v)}),
+              }}
+            />
           ),
         },
         {
@@ -3057,19 +3039,15 @@ function entries(id: string): Entry[] {
               icon="waveform"
               title={tr('Volume balance')}
               subtitle={`${volumeBalance() === 0 ? tr('Off') : `${volumeBalance()}%`} · ${tr('Evens out loudness between videos and within one; 0% turns it off')}`}
-            >
-              <Picker
-                label={tr('Volume balance')}
-                searchLabel={tr('Search')}
-                icon="waveform"
-                items={VOLUME_BALANCES.map(v => ({
+              pick={{
+                items: VOLUME_BALANCES.map(v => ({
                   value: String(v),
                   title: v === 0 ? tr('Off') : `${v}%`,
-                }))}
-                value={String(volumeBalance())}
-                onChange={v => useVolumeBalance(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(volumeBalance()),
+                onChange: v => useVolumeBalance(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -3120,19 +3098,15 @@ function entries(id: string): Entry[] {
                     'Highest',
                 ),
               )}
-            >
-              <Picker
-                label={tr('Default audio quality')}
-                searchLabel={tr('Search')}
-                icon="musicNotes"
-                items={AUDIO_QUALITIES.map(a => ({
+              pick={{
+                items: AUDIO_QUALITIES.map(a => ({
                   value: a.id,
                   title: tr(a.name),
-                }))}
-                value={audioQuality()}
-                onChange={v => useFormats({audio: v})}
-              />
-            </SettingRow>
+                })),
+                value: audioQuality(),
+                onChange: v => useFormats({audio: v}),
+              }}
+            />
           ),
         },
         {
@@ -3145,19 +3119,15 @@ function entries(id: string): Entry[] {
                 'Current: {0}',
                 tr(DUBBED_AUDIO.find(d => d.id === dubbedAudio())!.name),
               )}
-            >
-              <Picker
-                label={tr('Dubbed audio')}
-                searchLabel={tr('Search')}
-                icon="musicNotes"
-                items={DUBBED_AUDIO.map(d => ({
+              pick={{
+                items: DUBBED_AUDIO.map(d => ({
                   value: d.id,
                   title: tr(d.name),
-                }))}
-                value={dubbedAudio()}
-                onChange={useDubbedAudio}
-              />
-            </SettingRow>
+                })),
+                value: dubbedAudio(),
+                onChange: useDubbedAudio,
+              }}
+            />
           ),
         },
       ];
@@ -3171,16 +3141,12 @@ function entries(id: string): Entry[] {
               icon="imagesSquare"
               title={tr('Video scaling algorithm')}
               subtitle={tr('Current: {0}', scaleNames()[scale()] ?? scale())}
-            >
-              <Picker
-                label={tr('Video scaling algorithm')}
-                searchLabel={tr('Search')}
-                icon="imagesSquare"
-                items={SCALES.map(k => ({value: k, title: scaleNames()[k]}))}
-                value={scale()}
-                onChange={v => usePlayback({scale: v})}
-              />
-            </SettingRow>
+              pick={{
+                items: SCALES.map(k => ({value: k, title: scaleNames()[k]})),
+                value: scale(),
+                onChange: v => usePlayback({scale: v}),
+              }}
+            />
           ),
         },
         ...(offeredUpscalings().length > 1
@@ -3203,19 +3169,15 @@ function entries(id: string): Entry[] {
                         tr(now().name),
                         tr(now().detail),
                       )}
-                    >
-                      <Picker
-                        label={tr('Picture enhancement')}
-                        searchLabel={tr('Search')}
-                        icon="sparkle"
-                        items={offered.map(u => ({
+                      pick={{
+                        items: offered.map(u => ({
                           value: u.id,
                           title: tr(u.name),
-                        }))}
-                        value={now().id}
-                        onChange={useUpscaling}
-                      />
-                    </SettingRow>
+                        })),
+                        value: now().id,
+                        onChange: useUpscaling,
+                      }}
+                    />
                   );
                 },
               },
@@ -3263,16 +3225,12 @@ function entries(id: string): Entry[] {
                 videoSync(),
                 tr(SYNCS.find(v => v.id === videoSync())?.name ?? ''),
               )}
-            >
-              <Picker
-                label={tr('Video sync')}
-                searchLabel={tr('Search')}
-                icon="timer"
-                items={SYNCS.map(v => ({value: v.id, title: tr(v.name)}))}
-                value={videoSync()}
-                onChange={v => usePlaybackMore({sync: v})}
-              />
-            </SettingRow>
+              pick={{
+                items: SYNCS.map(v => ({value: v.id, title: tr(v.name)})),
+                value: videoSync(),
+                onChange: v => usePlaybackMore({sync: v}),
+              }}
+            />
           ),
         },
         {
@@ -3286,19 +3244,15 @@ function entries(id: string): Entry[] {
                 "Current: {0} (this is mpv's --autosync; 0 is off)",
                 autosync() === 0 ? tr('Close') : autosync(),
               )}
-            >
-              <Picker
-                label={tr('Auto sync')}
-                searchLabel={tr('Search')}
-                icon="arrowsCounterClockwise"
-                items={steps(0, 30, 1).map(v => ({
+              pick={{
+                items: steps(0, 30, 1).map(v => ({
                   value: String(v),
                   title: v === 0 ? tr('Close') : String(v),
-                }))}
-                value={String(autosync())}
-                onChange={v => useTuning({autosync: Number(v)})}
-              />
-            </SettingRow>
+                })),
+                value: String(autosync()),
+                onChange: v => useTuning({autosync: Number(v)}),
+              }}
+            />
           ),
         },
         {
@@ -3761,19 +3715,15 @@ function entries(id: string): Entry[] {
                       hideTimeName(controlsHide()),
                     )
               }
-            >
-              <Picker
-                label={tr('Playback controls display time')}
-                searchLabel={tr('Search')}
-                icon="handTap"
-                items={HIDE_TIMES.map(t => ({
+              pick={{
+                items: HIDE_TIMES.map(t => ({
                   value: String(t),
                   title: hideTimeName(t),
-                }))}
-                value={String(controlsHide())}
-                onChange={v => useControlsHide(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(controlsHide()),
+                onChange: v => useControlsHide(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -3799,19 +3749,15 @@ function entries(id: string): Entry[] {
               icon="fastForward"
               title={tr('Seek duration')}
               subtitle={tr('{0}: {1} s', '← →', seekSeconds())}
-            >
-              <Picker
-                label={tr('Seek duration')}
-                searchLabel={tr('Search')}
-                icon="fastForward"
-                items={SEEKS.map(n => ({
+              pick={{
+                items: SEEKS.map(n => ({
                   value: String(n),
                   title: tr('{0} s', n),
-                }))}
-                value={String(seekSeconds())}
-                onChange={v => useSeekSeconds(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(seekSeconds()),
+                onChange: v => useSeekSeconds(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -3827,19 +3773,15 @@ function entries(id: string): Entry[] {
                   .join(' '),
                 longSeekSeconds(),
               )}
-            >
-              <Picker
-                label={tr('Long seek duration')}
-                searchLabel={tr('Search')}
-                icon="caretDoubleRight"
-                items={LONG_SEEKS.map(n => ({
+              pick={{
+                items: LONG_SEEKS.map(n => ({
                   value: String(n),
                   title: tr('{0} s', n),
-                }))}
-                value={String(longSeekSeconds())}
-                onChange={v => useLongSeekSeconds(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(longSeekSeconds()),
+                onChange: v => useLongSeekSeconds(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -3849,19 +3791,15 @@ function entries(id: string): Entry[] {
               icon="speakerLow"
               title={tr('Volume step')}
               subtitle={tr('Current: {0}', `↑ ↓ ${volumeStep()}%`)}
-            >
-              <Picker
-                label={tr('Volume step')}
-                searchLabel={tr('Search')}
-                icon="speakerLow"
-                items={VOLUME_STEPS.map(n => ({
+              pick={{
+                items: VOLUME_STEPS.map(n => ({
                   value: String(n),
                   title: `${n}%`,
-                }))}
-                value={String(volumeStep())}
-                onChange={v => useVolumeStep(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(volumeStep()),
+                onChange: v => useVolumeStep(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -4150,19 +4088,15 @@ function entries(id: string): Entry[] {
                 'Current: {0}. Shorter videos are hidden',
                 minLengthName(minLength()),
               )}
-            >
-              <Picker
-                label={tr('Minimum video length')}
-                searchLabel={tr('Search')}
-                icon="timer"
-                items={MIN_LENGTHS.map(m => ({
+              pick={{
+                items: MIN_LENGTHS.map(m => ({
                   value: String(m),
                   title: minLengthName(m),
-                }))}
-                value={String(minLength())}
-                onChange={v => useMinLength(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(minLength()),
+                onChange: v => useMinLength(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -4217,20 +4151,16 @@ function entries(id: string): Entry[] {
                 "Current: {0}. Revisiting within this interval won't reload",
                 feedIntervalName(feedRefreshMinutes()),
               )}
-            >
-              <Picker
-                label={tr('Auto-refresh interval')}
-                searchLabel={tr('Search')}
-                icon="clockClockwise"
-                disabled={!feedAutoRefresh()}
-                items={FEED_INTERVALS.map(n => ({
+              disabled={!feedAutoRefresh()}
+              pick={{
+                items: FEED_INTERVALS.map(n => ({
                   value: String(n),
                   title: feedIntervalName(n),
-                }))}
-                value={String(feedRefreshMinutes())}
-                onChange={v => useFeedRefreshMinutes(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(feedRefreshMinutes()),
+                onChange: v => useFeedRefreshMinutes(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -4553,19 +4483,15 @@ function entries(id: string): Entry[] {
                   'Now: {0}. Set it to Debug for a while to track a problem down; it records more detail',
                   levels.find(([l]) => l === logLevel())?.[1] ?? '',
                 )}
-              >
-                <Picker
-                  label={tr('Log level')}
-                  searchLabel={tr('Search')}
-                  icon="slidersHorizontal"
-                  items={levels.map(([value, title]) => ({value, title}))}
-                  value={logLevel()}
-                  onChange={v => {
+                pick={{
+                  items: levels.map(([value, title]) => ({value, title})),
+                  value: logLevel(),
+                  onChange: v => {
                     const level = LOG_LEVELS.find(l => l === v);
                     if (level) logLevel.set(level);
-                  }}
-                />
-              </SettingRow>
+                  },
+                }}
+              />
             );
           },
         },
@@ -4608,19 +4534,15 @@ function entries(id: string): Entry[] {
               icon="sealCheck"
               title={tr('Default quality')}
               subtitle={tr('Current: {0}', qualityLabel(defaultQuality()))}
-            >
-              <Picker
-                label={tr('Default quality')}
-                searchLabel={tr('Search')}
-                icon="sealCheck"
-                items={QUALITY_HEIGHTS.map(h => ({
+              pick={{
+                items: QUALITY_HEIGHTS.map(h => ({
                   value: String(h),
                   title: qualityLabel(h),
-                }))}
-                value={String(defaultQuality())}
-                onChange={v => useDefaultQuality(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(defaultQuality()),
+                onChange: v => useDefaultQuality(Number(v)),
+              }}
+            />
           ),
         },
         {
@@ -4636,19 +4558,15 @@ function entries(id: string): Entry[] {
                 icon="filmStrip"
                 title={tr('Playback strategy')}
                 subtitle={tr('{0}: {1}', tr(now().name), tr(now().detail))}
-              >
-                <Picker
-                  label={tr('Playback strategy')}
-                  searchLabel={tr('Search')}
-                  icon="filmStrip"
-                  items={STRATEGIES.map(s => ({
+                pick={{
+                  items: STRATEGIES.map(s => ({
                     value: s.id,
                     title: tr(s.name),
-                  }))}
-                  value={strategy()}
-                  onChange={v => useFormats({strategy: v})}
-                />
-              </SettingRow>
+                  })),
+                  value: strategy(),
+                  onChange: v => useFormats({strategy: v}),
+                }}
+              />
             );
           },
         },
@@ -4671,19 +4589,15 @@ function entries(id: string): Entry[] {
                         '{0}. Also with battery saver on; the picture follows at once, streams from the next video',
                         tr(now().name),
                       )}
-                    >
-                      <Picker
-                        label={tr('Playback strategy on battery')}
-                        searchLabel={tr('Search')}
-                        icon="lightning"
-                        items={BATTERY_STRATEGIES.map(b => ({
+                      pick={{
+                        items: BATTERY_STRATEGIES.map(b => ({
                           value: b.id,
                           title: tr(b.name),
-                        }))}
-                        value={batteryStrategy()}
-                        onChange={v => useFormats({battery: v})}
-                      />
-                    </SettingRow>
+                        })),
+                        value: batteryStrategy(),
+                        onChange: v => useFormats({battery: v}),
+                      }}
+                    />
                   );
                 },
               },
@@ -4745,19 +4659,15 @@ function entries(id: string): Entry[] {
                 icon="sun"
                 title={tr('HDR videos')}
                 subtitle={tr('{0}: {1}', tr(now().name), tr(now().detail))}
-              >
-                <Picker
-                  label={tr('HDR videos')}
-                  searchLabel={tr('Search')}
-                  icon="sun"
-                  items={HDR_CHOICES.map(h => ({
+                pick={{
+                  items: HDR_CHOICES.map(h => ({
                     value: h.id,
                     title: tr(h.name),
-                  }))}
-                  value={hdr()}
-                  onChange={v => useFormats({hdr: v})}
-                />
-              </SettingRow>
+                  })),
+                  value: hdr(),
+                  onChange: v => useFormats({hdr: v}),
+                }}
+              />
             );
           },
         },
@@ -4795,21 +4705,17 @@ function entries(id: string): Entry[] {
                         hwdec(),
                       )
                 }
-              >
-                <Picker
-                  label={tr('Hardware decoding mode')}
-                  searchLabel={tr('Search')}
-                  icon="circuitry"
-                  items={DECODERS.filter(
+                pick={{
+                  items: DECODERS.filter(
                     d => d.id !== 'no' && offered.includes(d.id),
                   ).map(d => ({
                     value: d.id,
                     title: tr(d.name),
-                  }))}
-                  value={hwdec() === 'no' ? 'auto-safe' : hwdec()}
-                  onChange={v => usePlayback({hwdec: v})}
-                />
-              </SettingRow>
+                  })),
+                  value: hwdec() === 'no' ? 'auto-safe' : hwdec(),
+                  onChange: v => usePlayback({hwdec: v}),
+                }}
+              />
             );
           },
         },
@@ -4821,21 +4727,16 @@ function entries(id: string): Entry[] {
               icon="cpu"
               title={tr('Decode directly to video memory (vd-lavc-dr)')}
               subtitle={directLabel(directRendering())}
-            >
-              <Picker
-                label={tr('Decode directly to video memory (vd-lavc-dr)')}
-                searchLabel={tr('Search')}
-                icon="cpu"
-                items={DIRECT_RENDERING.map(d => ({
+              pick={{
+                items: DIRECT_RENDERING.map(d => ({
                   value: d,
                   title: directLabel(d),
-                }))}
-                value={directRendering()}
-                onChange={v =>
-                  useTuning({directRendering: v as DirectRendering})
-                }
-              />
-            </SettingRow>
+                })),
+                value: directRendering(),
+                onChange: v =>
+                  useTuning({directRendering: v as DirectRendering}),
+              }}
+            />
           ),
         },
         {
@@ -5094,19 +4995,15 @@ function entries(id: string): Entry[] {
                 'Current: {0} MB, memory limit for read-ahead',
                 cacheMemoryMb(),
               )}
-            >
-              <Picker
-                label={tr('Buffer size')}
-                searchLabel={tr('Search')}
-                icon="database"
-                items={CACHE_SIZES.map(m => ({
+              pick={{
+                items: CACHE_SIZES.map(m => ({
                   value: String(m),
                   title: `${m} MB`,
-                }))}
-                value={String(cacheMemoryMb())}
-                onChange={v => usePlaybackMore({cacheMemoryMb: Number(v)})}
-              />
-            </SettingRow>
+                })),
+                value: String(cacheMemoryMb()),
+                onChange: v => usePlaybackMore({cacheMemoryMb: Number(v)}),
+              }}
+            />
           ),
         },
         {
@@ -5120,19 +5017,15 @@ function entries(id: string): Entry[] {
                 'Current: {0} seconds, the maximum video to read ahead',
                 cacheSeconds(),
               )}
-            >
-              <Picker
-                label={tr('Buffer duration')}
-                searchLabel={tr('Search')}
-                icon="timer"
-                items={CACHE_TIMES.map(t => ({
+              pick={{
+                items: CACHE_TIMES.map(t => ({
                   value: String(t),
                   title: `${t}${tr(' s')}`,
-                }))}
-                value={String(cacheSeconds())}
-                onChange={v => usePlaybackMore({cacheSeconds: Number(v)})}
-              />
-            </SettingRow>
+                })),
+                value: String(cacheSeconds()),
+                onChange: v => usePlaybackMore({cacheSeconds: Number(v)}),
+              }}
+            />
           ),
         },
         {
@@ -5170,16 +5063,12 @@ function entries(id: string): Entry[] {
                     'System',
                 ),
               )}
-            >
-              <Picker
-                label={tr('Certificate authorities')}
-                searchLabel={tr('Search')}
-                icon="sealCheck"
-                items={ROOTS.map(r => ({value: r.id, title: tr(r.name)}))}
-                value={certificateRoots()}
-                onChange={v => useSecurity({roots: v})}
-              />
-            </SettingRow>
+              pick={{
+                items: ROOTS.map(r => ({value: r.id, title: tr(r.name)})),
+                value: certificateRoots(),
+                onChange: v => useSecurity({roots: v}),
+              }}
+            />
           ),
         },
         {
@@ -5207,16 +5096,12 @@ function entries(id: string): Entry[] {
               ]
                 .filter(t => t)
                 .join('\n')}
-            >
-              <Picker
-                label={tr('Post-quantum encryption')}
-                searchLabel={tr('Search')}
-                icon="lockSimple"
-                items={QUANTUM.map(q => ({value: q.id, title: tr(q.name)}))}
-                value={postQuantum()}
-                onChange={v => useSecurity({quantum: v})}
-              />
-            </SettingRow>
+              pick={{
+                items: QUANTUM.map(q => ({value: q.id, title: tr(q.name)})),
+                value: postQuantum(),
+                onChange: v => useSecurity({quantum: v}),
+              }}
+            />
           ),
         },
         {
@@ -5292,19 +5177,18 @@ function entries(id: string): Entry[] {
         {
           title: tr('Interface language'),
           row: () => (
-            <SettingRow icon="globe" title={tr('Interface language')}>
-              <Picker
-                label={tr('Interface language')}
-                searchLabel={tr('Search')}
-                icon="globe"
-                items={[
+            <SettingRow
+              icon="globe"
+              title={tr('Interface language')}
+              pick={{
+                items: [
                   {value: 'system', title: tr('Follow system')},
                   ...languages().map(l => ({value: l.tag, title: l.name})),
-                ]}
-                value={languageChoice()}
-                onChange={tag => void useLanguage(tag)}
-              />
-            </SettingRow>
+                ],
+                value: languageChoice(),
+                onChange: tag => void useLanguage(tag),
+              }}
+            />
           ),
         },
         {
@@ -5452,19 +5336,18 @@ function entries(id: string): Entry[] {
           title: tr('Video list style'),
           words: tr('list grid text only layout'),
           row: () => (
-            <SettingRow icon="listDashes" title={tr('Video list style')}>
-              <Picker
-                label={tr('Video list style')}
-                searchLabel={tr('Search')}
-                icon="listDashes"
-                items={VIDEO_LAYOUTS.map(l => ({
+            <SettingRow
+              icon="listDashes"
+              title={tr('Video list style')}
+              pick={{
+                items: VIDEO_LAYOUTS.map(l => ({
                   value: l.id,
                   title: tr(l.name),
-                }))}
-                value={videoLayout()}
-                onChange={useVideoLayout}
-              />
-            </SettingRow>
+                })),
+                value: videoLayout(),
+                onChange: useVideoLayout,
+              }}
+            />
           ),
         },
         {
@@ -5499,19 +5382,15 @@ function entries(id: string): Entry[] {
                       'Current: {0}',
                       tr(APP_ICONS.find(i => i.id === appIcon())!.name),
                     )}
-                  >
-                    <Picker
-                      label={tr('App icon')}
-                      searchLabel={tr('Search')}
-                      icon="image"
-                      items={APP_ICONS.map(i => ({
+                    pick={{
+                      items: APP_ICONS.map(i => ({
                         value: i.id,
                         title: tr(i.name),
-                      }))}
-                      value={appIcon()}
-                      onChange={useAppIcon}
-                    />
-                  </SettingRow>
+                      })),
+                      value: appIcon(),
+                      onChange: useAppIcon,
+                    }}
+                  />
                 ),
               },
             ]
@@ -5529,19 +5408,15 @@ function entries(id: string): Entry[] {
                     '',
                 ),
               )}
-            >
-              <Picker
-                label={tr('Page transitions')}
-                searchLabel={tr('Search')}
-                icon="spiral"
-                items={PAGE_TRANSITIONS.map(t => ({
+              pick={{
+                items: PAGE_TRANSITIONS.map(t => ({
                   value: t.id,
                   title: tr(t.name),
-                }))}
-                value={pageTransition()}
-                onChange={usePageTransition}
-              />
-            </SettingRow>
+                })),
+                value: pageTransition(),
+                onChange: usePageTransition,
+              }}
+            />
           ),
         },
         {
@@ -5567,36 +5442,31 @@ function entries(id: string): Entry[] {
                         : '',
                     )
               }
-            >
-              <Picker
-                label={tr('Reduce animations')}
-                searchLabel={tr('Search')}
-                icon="videoCameraSlash"
-                disabled={lowResource()}
-                items={MOTIONS.map(m => ({value: m.id, title: tr(m.name)}))}
-                value={motionPreference()}
-                onChange={useMotion}
-              />
-            </SettingRow>
+              disabled={lowResource()}
+              pick={{
+                items: MOTIONS.map(m => ({value: m.id, title: tr(m.name)})),
+                value: motionPreference(),
+                onChange: useMotion,
+              }}
+            />
           ),
         },
         {
           title: tr('Navigation bar style'),
           words: tr('sidebar bottom bar'),
           row: () => (
-            <SettingRow icon="sidebar" title={tr('Navigation bar style')}>
-              <Picker
-                label={tr('Navigation bar style')}
-                searchLabel={tr('Search')}
-                icon="sidebar"
-                items={NAVIGATION_STYLES.map(n => ({
+            <SettingRow
+              icon="sidebar"
+              title={tr('Navigation bar style')}
+              pick={{
+                items: NAVIGATION_STYLES.map(n => ({
                   value: n.id,
                   title: tr(n.name),
-                }))}
-                value={navigationStyle()}
-                onChange={useNavigationStyle}
-              />
-            </SettingRow>
+                })),
+                value: navigationStyle(),
+                onChange: useNavigationStyle,
+              }}
+            />
           ),
         },
         ...(!touchFirst || isTablet()
@@ -5640,16 +5510,15 @@ function entries(id: string): Entry[] {
         {
           title: tr('Default start page'),
           row: () => (
-            <SettingRow icon="house" title={tr('Default start page')}>
-              <Picker
-                label={tr('Default start page')}
-                searchLabel={tr('Search')}
-                icon="house"
-                items={START_PAGES.map(p => ({value: p.id, title: tr(p.name)}))}
-                value={startPage()}
-                onChange={useStartPage}
-              />
-            </SettingRow>
+            <SettingRow
+              icon="house"
+              title={tr('Default start page')}
+              pick={{
+                items: START_PAGES.map(p => ({value: p.id, title: tr(p.name)})),
+                value: startPage(),
+                onChange: useStartPage,
+              }}
+            />
           ),
         },
         {
@@ -5671,20 +5540,16 @@ function entries(id: string): Entry[] {
                       ),
                     )
               }
-            >
-              <Picker
-                label={tr('Thumbnail quality')}
-                searchLabel={tr('Search')}
-                icon="image"
-                disabled={lowResource()}
-                items={THUMBNAIL_QUALITIES.map(q => ({
+              disabled={lowResource()}
+              pick={{
+                items: THUMBNAIL_QUALITIES.map(q => ({
                   value: q.id,
                   title: tr(q.name),
-                }))}
-                value={thumbnailQuality()}
-                onChange={useThumbnailQuality}
-              />
-            </SettingRow>
+                })),
+                value: thumbnailQuality(),
+                onChange: useThumbnailQuality,
+              }}
+            />
           ),
         },
         ...(windowFrame
@@ -5756,19 +5621,15 @@ function entries(id: string): Entry[] {
                 'Current: {0} px. Smaller fits more videos per row',
                 minCardWidth(),
               )}
-            >
-              <Picker
-                label={tr('Minimum video card width')}
-                searchLabel={tr('Search')}
-                icon="gridFour"
-                items={CARD_WIDTHS.map(w => ({
+              pick={{
+                items: CARD_WIDTHS.map(w => ({
                   value: String(w),
                   title: `${w}${tr(' px')}`,
-                }))}
-                value={String(minCardWidth())}
-                onChange={v => useCardWidth(Number(v))}
-              />
-            </SettingRow>
+                })),
+                value: String(minCardWidth()),
+                onChange: v => useCardWidth(Number(v)),
+              }}
+            />
           ),
         },
       ];
@@ -6173,16 +6034,12 @@ function ConcurrentRow() {
         'Up to {0} videos download at a time; live recordings are not counted',
         concurrent(),
       )}
-    >
-      <Picker
-        label={tr('Simultaneous downloads')}
-        searchLabel={tr('Search')}
-        icon="stack"
-        items={CONCURRENT.map(n => ({value: String(n), title: label(n)}))}
-        value={String(concurrent())}
-        onChange={choose}
-      />
-    </SettingRow>
+      pick={{
+        items: CONCURRENT.map(n => ({value: String(n), title: label(n)})),
+        value: String(concurrent()),
+        onChange: choose,
+      }}
+    />
   );
 }
 
@@ -6206,16 +6063,12 @@ function SubtitleLanguageRow() {
       icon="subtitles"
       title={tr('First subtitle language')}
       subtitle={tr('Current: {0}', shown())}
-    >
-      <Picker
-        label={tr('First subtitle language')}
-        searchLabel={tr('Search')}
-        icon="subtitles"
-        items={items()}
-        value={subtitleLanguage()}
-        onChange={useSubtitleLanguage}
-      />
-    </SettingRow>
+      pick={{
+        items: items(),
+        value: subtitleLanguage(),
+        onChange: useSubtitleLanguage,
+      }}
+    />
   );
 }
 
@@ -6574,16 +6427,12 @@ function SecondLanguageRow() {
       icon="closedCaptioning"
       title={tr('Second subtitle language')}
       subtitle={`${tr('Current: {0}', shown())}\n${tip()}`}
-    >
-      <Picker
-        label={tr('Second subtitle language')}
-        searchLabel={tr('Search')}
-        icon="closedCaptioning"
-        items={items()}
-        value={value()}
-        onChange={v => useSecondLanguage(v === 'never' ? '' : v)}
-      />
-    </SettingRow>
+      pick={{
+        items: items(),
+        value: value(),
+        onChange: v => useSecondLanguage(v === 'never' ? '' : v),
+      }}
+    />
   );
 }
 
@@ -6614,16 +6463,12 @@ function ProxyRow() {
         icon="lockKey"
         title={tr('Network proxy')}
         subtitle={tr('Current: {0}', now())}
-      >
-        <Picker
-          label={tr('Network proxy')}
-          searchLabel={tr('Search')}
-          icon="lockKey"
-          items={proxyModes()}
-          value={editing() ? 'manual' : proxyMode()}
-          onChange={choose}
-        />
-      </SettingRow>
+        pick={{
+          items: proxyModes(),
+          value: editing() ? 'manual' : proxyMode(),
+          onChange: choose,
+        }}
+      />
       <If when={editing()}>
         <View
           style={{
@@ -6724,16 +6569,12 @@ function NormalizationRow() {
         icon="equalizer"
         title={tr('Volume normalization')}
         subtitle={tr('Current: {0}', current())}
-      >
-        <Picker
-          label={tr('Volume normalization')}
-          searchLabel={tr('Search')}
-          icon="equalizer"
-          items={items()}
-          value={editing() || customAudioFilter() ? CUSTOM : normalization()}
-          onChange={choose}
-        />
-      </SettingRow>
+        pick={{
+          items: items(),
+          value: editing() || customAudioFilter() ? CUSTOM : normalization(),
+          onChange: choose,
+        }}
+      />
       <If when={editing()}>
         <View
           style={{
@@ -6814,25 +6655,20 @@ function AdjustmentRows() {
               icon="sun"
               title={pictureNames()[index()]}
               subtitle={String(picture()[index()])}
-            >
-              <Picker
-                label={pictureNames()[index()]}
-                searchLabel={tr('Search')}
-                icon="sun"
-                items={steps(
+              pick={{
+                items: steps(
                   -PICTURE_LIMITS[index()],
                   PICTURE_LIMITS[index()],
                   5,
                 ).map(v => ({
                   value: String(v),
                   title: v > 0 ? `+${v}` : String(v),
-                }))}
-                value={String(picture()[index()])}
-                onChange={v =>
-                  useAdjustment({index: index(), value: Number(v)})
-                }
-              />
-            </SettingRow>
+                })),
+                value: String(picture()[index()]),
+                onChange: v =>
+                  useAdjustment({index: index(), value: Number(v)}),
+              }}
+            />
           </View>
         )}
       </Each>
@@ -6841,22 +6677,18 @@ function AdjustmentRows() {
           icon="waveform"
           title={tr('Audio delay')}
           subtitle={`${audioDelayMs()} ms`}
-        >
-          <Picker
-            label={tr('Audio delay')}
-            searchLabel={tr('Search')}
-            icon="waveform"
-            items={(AUDIO_DELAYS.includes(audioDelayMs())
+          pick={{
+            items: (AUDIO_DELAYS.includes(audioDelayMs())
               ? AUDIO_DELAYS
               : [...AUDIO_DELAYS, audioDelayMs()].sort((a, b) => a - b)
             ).map(v => ({
               value: String(v),
               title: `${v > 0 ? '+' : ''}${v} ms`,
-            }))}
-            value={String(audioDelayMs())}
-            onChange={v => useAdjustment({audioDelayMs: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: String(audioDelayMs()),
+            onChange: v => useAdjustment({audioDelayMs: Number(v)}),
+          }}
+        />
       </View>
     </View>
   );
@@ -6993,16 +6825,12 @@ function RestrictRow() {
           "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too",
           now(),
         )}
-      >
-        <Picker
-          label={tr('Restricted CA trust')}
-          searchLabel={tr('Search')}
-          icon="shield"
-          items={restrictLevels()}
-          value={editing() ? 'custom' : caRestrict()}
-          onChange={choose}
-        />
-      </SettingRow>
+        pick={{
+          items: restrictLevels(),
+          value: editing() ? 'custom' : caRestrict(),
+          onChange: choose,
+        }}
+      />
       <If when={editing()}>
         <View
           style={{
@@ -7053,16 +6881,8 @@ function AudioDeviceRow() {
       icon="speakerHigh"
       title={tr('Audio output device')}
       subtitle={tr('Current: {0}', describe(audioDevice()))}
-    >
-      <Picker
-        label={tr('Audio output device')}
-        searchLabel={tr('Search')}
-        icon="speakerHigh"
-        items={items()}
-        value={audioDevice()}
-        onChange={useAudioDevice}
-      />
-    </SettingRow>
+      pick={{items: items(), value: audioDevice(), onChange: useAudioDevice}}
+    />
   );
 }
 
@@ -7101,16 +6921,12 @@ function WarmRows() {
           'Now: {0}. Lays a warm light over the whole window, video included, with less blue; black stays black and white turns warm like paper',
           label(),
         )}
-      >
-        <Picker
-          label={tr('Warm light')}
-          searchLabel={tr('Search')}
-          icon="eye"
-          items={EYE_CARE.map(e => ({value: e, title: eyeCareNames()[e]}))}
-          value={now().eyeCare}
-          onChange={v => useWarm({eyeCare: v as EyeCare})}
-        />
-      </SettingRow>
+        pick={{
+          items: EYE_CARE.map(e => ({value: e, title: eyeCareNames()[e]})),
+          value: now().eyeCare,
+          onChange: v => useWarm({eyeCare: v as EyeCare}),
+        }}
+      />
       <If when={now().eyeCare === 'hours'}>
         <SettingRow
           icon="clock"
@@ -7145,19 +6961,15 @@ function WarmRows() {
             '{0} K, lower is warmer; on a schedule it changes over an hour',
             WarmLight.kelvin(now().warmth),
           )}
-        >
-          <Picker
-            label={tr('Color temperature')}
-            searchLabel={tr('Search')}
-            icon="thermometer"
-            items={WARMTHS.map(w => ({
+          pick={{
+            items: WARMTHS.map(w => ({
               value: w.toFixed(1),
               title: `${WarmLight.kelvin(w)} K`,
-            }))}
-            value={(Math.round(now().warmth * 10) / 10).toFixed(1)}
-            onChange={v => useWarm({warmth: Number(v)})}
-          />
-        </SettingRow>
+            })),
+            value: (Math.round(now().warmth * 10) / 10).toFixed(1),
+            onChange: v => useWarm({warmth: Number(v)}),
+          }}
+        />
       </If>
     </View>
   );

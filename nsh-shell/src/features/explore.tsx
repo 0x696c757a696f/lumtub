@@ -906,13 +906,18 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         <If when={!isLive(section()) && mode() !== 'long'}>
           <Choice
             label={tr('Duration')}
-            items={DURATIONS.map(d => ({value: d.value, title: tr(d.label)}))}
+            lead="timer"
+            items={DURATIONS.map((d, i) => ({
+              value: d.value,
+              title: tr(i === 0 ? 'Duration' : d.label),
+            }))}
             value={duration()}
             onChange={v => duration.set(v)}
           />
         </If>
         <Choice
           label={tr('Type')}
+          lead="shapes"
           items={formatsOf(faith()).map((f, i) => ({
             value: f.label,
             title: tr(i === 0 ? 'Type' : f.label),
@@ -926,6 +931,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         />
         <Choice
           label={tr('Viewpoint')}
+          lead="eye"
           items={viewsOf(faith()).map((f, i) => ({
             value: f.label,
             title: tr(i === 0 ? 'Viewpoint' : f.label),
@@ -937,18 +943,21 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         />
         <Choice
           label={tr('Region')}
+          lead="globe"
           items={regionItems()}
           value={exploreRegion() || ANY}
           onChange={v => pickRegion(v === ANY ? '' : v)}
         />
         <Choice
           label={tr('Language')}
+          lead="translate"
           items={languageItems()}
           value={String(exploreLanguage())}
           onChange={v => pickLanguage(Number(v))}
         />
         <Choice
           label={tr('Quality')}
+          lead="highDefinition"
           items={QUALITIES.map((q, i) => ({
             value: q.value,
             title: tr(i === 0 ? 'Quality' : q.label),

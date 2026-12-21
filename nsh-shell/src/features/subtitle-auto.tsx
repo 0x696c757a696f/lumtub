@@ -18,7 +18,7 @@ import {
   languageLabels,
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
-import {Button, Modal, Picker, Tick, type} from '../ui';
+import {Button, Modal, Tick, type} from '../ui';
 import {SettingRow} from './settings';
 
 /** The Flutter app's `SubtitleMode.label`s. */
@@ -42,16 +42,12 @@ export function SubtitleModeRow() {
       icon="closedCaptioning"
       title={tr('Turn on subtitles automatically')}
       subtitle={modeTitle(subtitleMode())}
-    >
-      <Picker
-        label={tr('Turn on subtitles automatically')}
-        searchLabel={tr('Search')}
-        icon="closedCaptioning"
-        items={SUBTITLE_MODES.map(value => ({value, title: modeTitle(value)}))}
-        value={subtitleMode()}
-        onChange={v => useSubtitleMode(v as SubtitleMode)}
-      />
-    </SettingRow>
+      pick={{
+        items: SUBTITLE_MODES.map(value => ({value, title: modeTitle(value)})),
+        value: subtitleMode(),
+        onChange: v => useSubtitleMode(v as SubtitleMode),
+      }}
+    />
   );
 }
 

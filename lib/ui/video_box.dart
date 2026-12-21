@@ -76,17 +76,18 @@ class _VideoBoxState extends State<VideoBox> {
 }
 
 /// The video's thumbnail where its picture would be while nothing draws
-/// one (听视频, or a download of the sound only), instead of a black box;
-/// the subtitles stay over it (`Video.still`).
+/// one (听视频, a download of the sound only, or the video still opening),
+/// instead of a black box; the subtitles stay over it (`Video.still`).
 class NoPictureStill extends StatelessWidget {
   const NoPictureStill({super.key, required this.controller});
   final AppController controller;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
-        valueListenable: controller.noPictureOf,
-        builder: (context, id, _) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([controller.noPictureOf, controller.openingPicture]),
+        builder: (context, _) {
           final playing = controller.playing;
+          final id = controller.noPictureOf.value ?? controller.openingPicture.value;
           if (id == null || playing == null || playing.id != id) return const SizedBox.shrink();
           return IgnorePointer(
             child: ExcludeSemantics(

@@ -180,7 +180,10 @@ class _CountButton extends StatelessWidget {
       );
 }
 
-/// The wait indicator in the middle of the picture.
+/// The wait indicator in the middle of the picture. While a video opens
+/// its thumbnail stands in for the picture (`NoPictureStill`), with a thin
+/// line along the bottom instead of a circle in the middle; the circle is
+/// for a video that already played and stopped to load more.
 class _Buffering extends StatelessWidget {
   const _Buffering({required this.player, required this.c});
   final Player player;
@@ -193,29 +196,45 @@ class _Buffering extends StatelessWidget {
         stream: player.stream.buffering,
         initialData: player.state.buffering,
         builder: (context, snapshot) => ListenableBuilder(
-          listenable: c,
+          listenable: Listenable.merge([c, c.openingPicture]),
           builder: (context, _) {
+            if (c.playbackError != null) return const SizedBox.shrink();
+            final playing = c.playing;
+            final opening = playing != null && c.openingPicture.value == playing.id;
             final waiting = c.waitingForSubtitles;
-            if (!((snapshot.data ?? false) || waiting) || c.playbackError != null) {
-              return const SizedBox.shrink();
+            if (opening) {
+              return Align(
+                alignment: Alignment.bottomCenter,
+                child: Semantics(
+                  liveRegion: true,
+                  label: waiting ? tr('Translating subtitles…') : tr('Loading…'),
+                  child: const SizedBox(
+                    height: 2,
+                    child: LinearProgressIndicator(
+                        minHeight: 2, color: Color(0xCCFFFFFF), backgroundColor: Color(0x33FFFFFF)),
+                  ),
+                ),
+              );
             }
-            return Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Semantics(
-                        liveRegion: true,
-                        label: waiting ? null : tr('Loading…'),
-                        child:
-                            const CircularProgressIndicator(strokeWidth: 3, color: Colors.white))),
-                if (waiting) ...[
-                  const SizedBox(height: 12),
-                  Text(tr('Translating subtitles…'),
+            if (waiting) {
+              return Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(tr('Translating subtitles…'),
                       style:
                           const TextStyle(color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
-                ],
-              ]),
+                ),
+              );
+            }
+            if (!(snapshot.data ?? false)) return const SizedBox.shrink();
+            return Center(
+              child: SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Semantics(
+                      liveRegion: true,
+                      label: tr('Loading…'),
+                      child: const CircularProgressIndicator(strokeWidth: 3, color: Colors.white))),
             );
           },
         ),

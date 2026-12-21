@@ -43,6 +43,8 @@ extension PlaybackEvents on AppController {
       _tracking = null;
       _stallTimer?.cancel();
       _openIssued = null;
+      openingPicture.value = item.id;
+      _pictureDecoded = false;
     }
     if (_tracking == null) _secondaryAutoFor = null;
     _cancelLineOnce();
@@ -130,6 +132,13 @@ extension PlaybackEvents on AppController {
         _notice(tr('Resume from {0}', [AppController._clock(start)]));
       }
       if (opened.isLive || item.liveStatus == 'was_live') _startChat(opened, serial);
+    }
+  }
+
+  /// Ends [openingPicture]: the video being opened has a picture now.
+  void _pictureUp() {
+    if (openingPicture.value != null && openingPicture.value == playing?.id) {
+      openingPicture.value = null;
     }
   }
 
@@ -232,6 +241,14 @@ extension PlaybackEvents on AppController {
           .catchError((Object e) => logWarn('Could not watch for silence: $e')));
     }
     _playerSubscriptions.addAll([
+      // mpv reports a file's picture size once its first frame is decoded.
+      // A paused video shows that frame; a playing one waits until it
+      // moves on, so a short wait right after does not bring the circle.
+      player.stream.videoParams.listen((_) {
+        if (_fileSerial != _playSerial) return;
+        _pictureDecoded = true;
+        if (!player.state.playing) _pictureUp();
+      }),
       player.stream.width.listen(videoSize),
       player.stream.height.listen(videoSize),
       // While libmpv draws subtitles, the second one moves up as the main
@@ -258,6 +275,9 @@ extension PlaybackEvents on AppController {
       player.stream.position.listen((position) {
         if (_tracking == null) return;
         if (position > Duration.zero) {
+          // Sound alone never reports a picture; its thumbnail stays.
+          if (audioOnly || _soundOnlyFile || _backgroundAudioOnly) _pictureUp();
+          if (_pictureDecoded && !player.state.buffering) _pictureUp();
           if (waitingForStart) {
             _update(() {
               _waitingForStart = false;

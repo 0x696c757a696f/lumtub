@@ -408,6 +408,14 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// rather than black; null otherwise.
   final noPictureOf = ValueNotifier<String?>(null);
 
+  /// The id of the video being opened until its first picture is up, so
+  /// the player shows its thumbnail meanwhile rather than a black box with
+  /// a wait circle; null otherwise.
+  final openingPicture = ValueNotifier<String?>(null);
+
+  /// Whether the file opened for [openingPicture] reported its picture.
+  bool _pictureDecoded = false;
+
   /// The playback strategy mpv's options were last set for while a
   /// strategy for battery is chosen ([PictureHealth._followPower]).
   PlaybackStrategy? _strategyApplied;
@@ -1910,6 +1918,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     _danmaku?.stop();
     chatMessages.dispose();
     noPictureOf.dispose();
+    openingPicture.dispose();
     speechJob.dispose();
     jobs.dispose();
     packs?.dispose();

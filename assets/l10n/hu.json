@@ -4843,5 +4843,6 @@
   "{0} video": "{0} videó",
   "{0} reply": "{0} válasz",
   "Heard in {0} video": "{0} videóban hallott",
-  "The play queue is full": "A lejátszási sor megtelt"
+  "The play queue is full": "A lejátszási sor megtelt",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

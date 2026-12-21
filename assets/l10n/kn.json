@@ -4843,5 +4843,6 @@
   "{0} video": "{0} ವೀಡಿಯೊಗಳು",
   "{0} reply": "{0} ಪ್ರತ್ಯುತ್ತರಗಳು",
   "Heard in {0} video": "{0} ವೀಡಿಯೊಗಳಲ್ಲಿ ಕೇಳಿದೆ",
-  "The play queue is full": "ಪ್ಲೇ ಸರತಿ ತುಂಬಿದೆ"
+  "The play queue is full": "ಪ್ಲೇ ಸರತಿ ತುಂಬಿದೆ",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

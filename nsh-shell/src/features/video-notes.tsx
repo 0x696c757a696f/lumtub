@@ -1,9 +1,9 @@
 // The person's notes on the playing video, under its AI summary
 // (lib/ui/video_notes.dart `VideoNotesList`, `showNoteEditor`).
 import {Clipboard, resource, signal, Text, View} from 'nsh';
-import {Notes, type VideoNote} from 'lumtub-native';
+import {Notes, Summary, type VideoNote} from 'lumtub-native';
 import {clock} from '../app/clock';
-import {tr, trMessage} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {playingAt} from '../app/nav';
 import {say} from '../app/say';
 import {Button, Choice, Modal, Pressable, space, TextField, type} from '../ui';
@@ -24,6 +24,42 @@ function notesText(title: string, notes: VideoNote[]): string {
   ].join('\n\n');
 }
 
+/** Counts each note kept or deleted, for lists to read again. */
+export const notesChanged = signal(0);
+
+/** The note the save-a-note key asks for: kept here for [NoteHost]. */
+export const noteDraft = signal<
+  | {
+      video: string;
+      title: string;
+      at: number;
+      quote: string;
+      /** The lines said before and after, for making the quote whole. */
+      before?: string[];
+      after?: string[];
+      onDone: () => void;
+    }
+  | undefined
+>(undefined);
+
+/** Asks for a note on the playing video, as the app's own dialog. */
+export function NoteHost() {
+  return (
+    <If when={noteDraft()}>
+      {draft => (
+        <NoteEditor
+          {...draft()}
+          onDone={kept => {
+            if (kept) notesChanged.set(notesChanged() + 1);
+            noteDraft.set(undefined);
+            draft().onDone();
+          }}
+        />
+      )}
+    </If>
+  );
+}
+
 /** A note on the playing video at [at] seconds, or a change to [note]:
  * the subtitle words and what the person has to say. */
 function NoteEditor(props: {
@@ -31,11 +67,43 @@ function NoteEditor(props: {
   title: string;
   at: number;
   note?: VideoNote;
+  quote?: string;
+  before?: string[];
+  after?: string[];
   onDone: (kept: boolean) => void;
 }) {
-  const quote = signal(props.note?.quote ?? '');
+  const quote = signal(props.note?.quote ?? props.quote ?? '');
   const body = signal(props.note?.body ?? '');
   const error = signal('');
+  const busy = signal(false);
+  /** AI makes [what] and puts it in [into]; it fails with a sentence. */
+  const asking = async (
+    what: Promise<string>,
+    into: (text: string) => void,
+  ) => {
+    busy.set(true);
+    error.set('');
+    try {
+      const made = await what;
+      if (made) into(made);
+    } catch (failure) {
+      error.set(trMessage(failure));
+    } finally {
+      busy.set(false);
+    }
+  };
+  const wholeSentence = () =>
+    asking(
+      Summary.completeQuote(
+        quote(),
+        props.title,
+        props.before ?? [],
+        props.after ?? [],
+      ),
+      quote.set,
+    );
+  const tidy = () =>
+    asking(Summary.tidyNote(quote(), body(), language()), body.set);
   const save = () => {
     if (!quote().trim() && !body().trim()) return;
     try {
@@ -62,12 +130,26 @@ function NoteEditor(props: {
       onClose={() => props.onDone(false)}
       actions={
         <>
+          <If when={Summary.can()}>
+            <Button
+              label={tr('Tidy up with AI')}
+              icon="sparkle"
+              variant="ghost"
+              disabled={busy()}
+              onPress={() => void tidy()}
+            />
+          </If>
           <Button
             label={tr('Cancel')}
             variant="ghost"
             onPress={() => props.onDone(false)}
           />
-          <Button label={tr('Save')} variant="primary" onPress={save} />
+          <Button
+            label={tr('Save')}
+            variant="primary"
+            disabled={busy()}
+            onPress={save}
+          />
         </>
       }
     >
@@ -78,6 +160,23 @@ function NoteEditor(props: {
         lines={3}
         onChange={quote.set}
       />
+      <If
+        when={
+          Summary.can() &&
+          ((props.before ?? []).length > 0 || (props.after ?? []).length > 0)
+        }
+      >
+        <View style={{flexDirection: 'row'}}>
+          <Button
+            label={tr('Make it a whole sentence with AI')}
+            icon="sparkle"
+            size="sm"
+            variant="ghost"
+            disabled={busy()}
+            onPress={() => void wholeSentence()}
+          />
+        </View>
+      </If>
       <TextField
         label={tr('Your note')}
         value={body()}
@@ -107,7 +206,7 @@ export function VideoNotesList(props: {
 }) {
   const changed = signal(0);
   const notes = resource(
-    () => `${props.video} ${changed()}`,
+    () => `${props.video} ${changed()} ${notesChanged()}`,
     async () => Notes.of(props.video),
   );
   const editing = signal<{note?: VideoNote; at: number} | undefined>(undefined);

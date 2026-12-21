@@ -4843,5 +4843,6 @@
   "{0} video": "Відэа: {0}",
   "{0} reply": "Адказаў: {0}",
   "Heard in {0} video": "Чулі ў {0} відэа",
-  "The play queue is full": "Чарга прайгравання поўная"
+  "The play queue is full": "Чарга прайгравання поўная",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

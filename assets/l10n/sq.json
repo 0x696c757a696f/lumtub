@@ -4843,5 +4843,6 @@
   "{0} video": "{0} video",
   "{0} reply": "{0} përgjigje",
   "Heard in {0} video": "Dëgjuar në {0} video",
-  "The play queue is full": "Radha e luajtjes është plot"
+  "The play queue is full": "Radha e luajtjes është plot",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

@@ -132,6 +132,13 @@ export function trMessage(error: unknown): string {
   return tr(plainError(text ?? ''), ...args);
 }
 
+/** [trMessage] for a file or folder that could not be used. */
+export function trFileMessage(error: unknown): string {
+  return trMessage(
+    Failures.file(String(error instanceof Error ? error.message : error)),
+  );
+}
+
 /** [text] without the name of the exception that carried it, such as
  * "Bad state: " or "TypeError: ", which says nothing to a person
  * (`friendlyError`); a general sentence when nothing is left. */

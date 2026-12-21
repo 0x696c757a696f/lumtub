@@ -819,6 +819,62 @@ impl WordCards {
         true
     }
 
+    /// The key of the whole line `text` when it is kept in the vocabulary
+    /// book as a card of its own; empty when it is not.
+    pub fn line_kept(language: String, text: String) -> String {
+        let key = crate::learning_store::line_key(&language, &text);
+        if state().book.has_key(&key) {
+            key
+        } else {
+            String::new()
+        }
+    }
+
+    /// Keeps the whole line `text` as a sentence card, with its
+    /// `translation`, what the AI said it `meaning`, and the video and
+    /// moment it was heard at; its key, empty when the pack's features are
+    /// off, the line is empty or it is already kept.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_line(
+        language: String,
+        text: String,
+        translation: String,
+        meaning: String,
+        video: String,
+        title: String,
+        at_ms: f64,
+    ) -> String {
+        let text = text.trim().to_owned();
+        let key = crate::learning_store::line_key(&language, &text);
+        let mut s = state();
+        if !s.unlocked() || text.is_empty() || s.book.has_key(&key) {
+            return String::new();
+        }
+        let mut word = Word::new();
+        word.insert("word".into(), text.clone().into());
+        word.insert("language".into(), language.into());
+        word.insert("kind".into(), "sentence".into());
+        word.insert("sentence".into(), text.into());
+        for (name, value) in [
+            ("meaning", meaning),
+            ("translation", translation),
+            ("video", video),
+            ("title", title),
+        ] {
+            if !value.is_empty() {
+                word.insert(name.into(), value.into());
+            }
+        }
+        word.insert("ms".into(), (at_ms.max(0.0) as i64).into());
+        word.insert("added".into(), crate::learning_store::iso_now().into());
+        s.book.add(word);
+        if let Err(e) = s.book.save() {
+            crate::app_error!("Could not save the vocabulary book: {e}");
+        }
+        s.changed();
+        key
+    }
+
     /// Reads `text` aloud in `language` in the voice the pack's choices
     /// name; empty when it plays, else what went wrong.
     pub async fn say(text: String, language: String, volume: f64) -> String {

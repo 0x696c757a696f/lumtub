@@ -4843,5 +4843,6 @@
   "{0} video": "Videov: {0}",
   "{0} reply": "Odgovorov: {0}",
   "Heard in {0} video": "Slišano v {0} videih",
-  "The play queue is full": "Čakalna vrsta predvajanja je polna"
+  "The play queue is full": "Čakalna vrsta predvajanja je polna",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

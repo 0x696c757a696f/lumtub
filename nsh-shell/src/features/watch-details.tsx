@@ -20,6 +20,7 @@ import {
   type VideoSummary,
   type WatchDetails,
 } from 'lumtub-native';
+import {decodingLine} from '../app/decoding';
 import {language, tr, trMessage} from '../app/l10n';
 import {
   expandDescription,
@@ -33,6 +34,7 @@ import {
 import {
   Button,
   ChipMenu,
+  Chips,
   Icon,
   MenuItem,
   MenuSeparator,
@@ -47,7 +49,8 @@ import {
   VideoRow,
 } from '../ui';
 import {account} from '../app/account';
-import {playingAt, timestampLink} from '../app/nav';
+import {playing, playingAt, timestampLink} from '../app/nav';
+import {watched} from '../app/progress';
 import {playingList, playQueue, removeFromUpNext, upNext} from '../app/queue';
 import {PlayQueuePanel} from './play-queue';
 import {playOrderNames} from './player-panel';
@@ -320,6 +323,11 @@ function DesktopDetails(props: DetailsProps) {
           )}
         </If>
       </View>
+      <If when={decodingLine()}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {decodingLine()}
+        </Text>
+      </If>
       <If when={summaryOpen() ? props.video : undefined}>
         {video => (
           <SummaryDialog
@@ -620,9 +628,15 @@ export function VideoDetails(props: DetailsProps) {
   );
 }
 
+/** How the related videos are narrowed (`_Related`). */
+type Related = 'all' | 'live' | 'channel' | 'others' | 'watched';
+
 /** One line of the Up next list. */
 type UpNextEntry =
-  | {key: string; kind: 'queue' | 'heading' | 'related-heading'}
+  | {
+      key: string;
+      kind: 'queue' | 'heading' | 'related-heading' | 'related-choices';
+    }
   | {
       key: string;
       kind: 'next' | 'list' | 'related';
@@ -650,6 +664,65 @@ export function UpNext(props: {
     );
     return props.related.filter(video => !listed.has(video.id));
   };
+  /** The ways the related videos can be narrowed, each with what it
+   * shows; only those that show something, after All
+   * (`_workOutRelatedChoices`). */
+  const choices = (): {
+    id: Related;
+    label: string;
+    videos: VideoSummary[];
+  }[] => {
+    const now = playing();
+    const video = now && 'video' in now ? now.video : undefined;
+    const all = related();
+    const own = (v: VideoSummary) =>
+      video?.channelId && v.channelId
+        ? v.channelId === video.channelId
+        : Boolean(video?.channel) && v.channel === video?.channel;
+    const live = {
+      id: 'live' as const,
+      label: tr('Live'),
+      videos: all.filter(v => v.live),
+    };
+    const choices = [
+      {id: 'all' as const, label: tr('All'), videos: all},
+      ...(video?.live ? [live] : []),
+      {
+        id: 'channel' as const,
+        label: tr('From {0}', video?.channel ?? ''),
+        videos: all.filter(own),
+      },
+      {
+        id: 'others' as const,
+        label: tr('Related content'),
+        videos: all.filter(v => !own(v)),
+      },
+      {
+        id: 'watched' as const,
+        label: tr('Watched'),
+        videos: all.filter(v => watched(v.id) !== undefined),
+      },
+      ...(video?.live ? [] : [live]),
+    ];
+    return choices.filter(
+      c =>
+        c.id === 'all' ||
+        (c.videos.length > 0 &&
+          c.videos.length < all.length &&
+          (c.id !== 'channel' || Boolean(video?.channel))),
+    );
+  };
+  const picked = signal<Related>('all');
+  // Another video starts from All.
+  effect(() => {
+    void props.id;
+    untracked(() => picked.set('all'));
+  });
+  /** The related videos the chosen way shows. */
+  const narrowed = () => {
+    const list = choices();
+    return (list.find(c => c.id === picked()) ?? list[0]).videos;
+  };
   /** Where the playing video stands in the playlist, or -1. */
   const place = computed(() => {
     const list = playingList();
@@ -669,9 +742,12 @@ export function UpNext(props: {
         at,
       }),
     );
-    const shown = related();
-    if (shown.length > 0)
+    const shown = narrowed();
+    if (related().length > 0) {
       out.push({key: 'related-heading', kind: 'related-heading'});
+      if (choices().length > 1)
+        out.push({key: 'related-choices', kind: 'related-choices'});
+    }
     shown.forEach((video, at) =>
       out.push({key: `r${at}:${video.id}`, kind: 'related', video, at}),
     );
@@ -807,18 +883,40 @@ export function UpNext(props: {
         return heading();
       case 'related-heading':
         return (
-          <Text
-            role="header"
-            class="text-foreground"
+          <View
             style={{
-              fontSize: type.title,
-              fontWeight: '600',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
               paddingHorizontal: space.sm,
               paddingVertical: space.sm,
             }}
           >
-            {tr('Related videos')}
-          </Text>
+            <Text
+              role="header"
+              class="text-foreground"
+              style={{fontSize: type.title, fontWeight: '600'}}
+            >
+              {tr('Related videos')}
+            </Text>
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption, numberOfLines: 1}}
+            >
+              {tr('Search by title')}
+            </Text>
+          </View>
+        );
+      case 'related-choices':
+        return (
+          <View style={{paddingHorizontal: space.sm, paddingBottom: space.sm}}>
+            <Chips
+              items={choices()}
+              label={c => c.label}
+              selected={c => c.id === picked()}
+              onPick={c => picked.set(c.id)}
+            />
+          </View>
         );
       case 'next':
         return (
@@ -850,7 +948,7 @@ export function UpNext(props: {
         return (
           <VideoRow
             video={entry.video}
-            onOpen={v => props.onOpen(v, related())}
+            onOpen={v => props.onOpen(v, narrowed())}
           />
         );
     }

@@ -3,6 +3,9 @@ import type {VideoSummary} from 'lumtub-native';
 import {VideoCard} from './VideoCard';
 import {TvVideoCard} from './TvVideoCard';
 import {tv, TV} from '../app/tv';
+import {scrollKeys} from '../app/page-scroll';
+import {Button} from './Button';
+import {tr} from '../app/l10n';
 import {VideoRow} from './VideoRow';
 import {compact, space, type} from './tokens';
 
@@ -56,14 +59,29 @@ export function VideoGrid(props: {
    * while it does. */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** The video where the ones seen before a refresh begin: a line, which
+   * [onRefresh] also answers, comes before it (`_SeenHere`). */
+  seenFrom?: string;
 }) {
   const width = signal(0);
   const columns = () => columnsIn(width());
   const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
+  /** The rows of cards; the line "You were here last time" is a row
+   * without cards. */
   const rows = () => {
     const out: VideoSummary[][] = [];
-    for (let i = 0; i < props.videos.length; i += columns())
-      out.push(props.videos.slice(i, i + columns()));
+    const at = props.seenFrom
+      ? props.videos.findIndex(v => v.id === props.seenFrom)
+      : -1;
+    const parts =
+      at > 0
+        ? [props.videos.slice(0, at), props.videos.slice(at)]
+        : [props.videos];
+    parts.forEach((part, p) => {
+      if (p > 0) out.push([]);
+      for (let i = 0; i < part.length; i += columns())
+        out.push(part.slice(i, i + columns()));
+    });
     return out;
   };
   const open = (video: VideoSummary) => props.onOpen(video, props.videos);
@@ -86,6 +104,7 @@ export function VideoGrid(props: {
               refreshing={props.refreshing}
               style={{flex: 1}}
               contentClass="px-6 pb-6"
+              {...scrollKeys()}
             >
               {video => (
                 <VideoRow
@@ -103,7 +122,7 @@ export function VideoGrid(props: {
         >
           <List
             each={rows()}
-            keyExtractor={row => row.map(v => v.id).join()}
+            keyExtractor={row => row.map(v => v.id).join() || 'seen'}
             onLoadMore={props.onEnd}
             header={props.header}
             footer={props.footer}
@@ -111,29 +130,44 @@ export function VideoGrid(props: {
             refreshing={props.refreshing}
             style={{flex: 1}}
             contentClass="px-6 pb-6"
+            {...scrollKeys()}
           >
             {row => (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  gap: gap(),
-                  paddingBottom: rowGap(),
-                }}
-              >
-                <Each of={row()} key={(v: VideoSummary) => v.id}>
-                  {video => (
-                    <VideoCard
-                      video={video()}
-                      width={cardWidth()}
-                      onOpen={open}
-                      onRemove={props.onRemove}
-                      removeLabel={props.removeLabel}
-                      reason={props.reasons?.get(video().id)}
-                      watched={props.watched?.get(video().id)}
+              <If
+                when={row().length > 0}
+                else={
+                  <View style={{paddingBottom: rowGap()}}>
+                    <Button
+                      label={tr('You were here last time · Tap to refresh')}
+                      icon="arrowsClockwise"
+                      variant="secondary"
+                      onPress={() => props.onRefresh?.()}
                     />
-                  )}
-                </Each>
-              </View>
+                  </View>
+                }
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: gap(),
+                    paddingBottom: rowGap(),
+                  }}
+                >
+                  <Each of={row()} key={(v: VideoSummary) => v.id}>
+                    {video => (
+                      <VideoCard
+                        video={video()}
+                        width={cardWidth()}
+                        onOpen={open}
+                        onRemove={props.onRemove}
+                        removeLabel={props.removeLabel}
+                        reason={props.reasons?.get(video().id)}
+                        watched={props.watched?.get(video().id)}
+                      />
+                    )}
+                  </Each>
+                </View>
+              </If>
             )}
           </List>
         </If>

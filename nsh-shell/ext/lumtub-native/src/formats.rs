@@ -184,7 +184,8 @@ fn dub() -> &'static RwLock<String> {
 static DESCRIBED: AtomicBool = AtomicBool::new(false);
 
 /// Whether the system asks for audio description (Windows' Narrator
-/// setting `SPI_GETAUDIODESCRIPTION`), read once.
+/// setting `SPI_GETAUDIODESCRIPTION`, a phone's Audio Descriptions), read
+/// once.
 fn system_describes() -> bool {
     static ASKED: OnceLock<bool> = OnceLock::new();
     *ASKED.get_or_init(|| {
@@ -215,7 +216,7 @@ fn system_describes() -> bool {
             ok != 0 && asked.enabled != 0
         }
         #[cfg(not(windows))]
-        false
+        crate::system_access::SystemSettings::access().audio_description
     })
 }
 

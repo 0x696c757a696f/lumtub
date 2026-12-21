@@ -30,5 +30,6 @@ export function forYouAsk(): ForYouAsk {
     hiddenChannels: hidden.channels,
     popular: tr('Popular'),
     shorts: feedShorts(),
+    seen: [],
   };
 }

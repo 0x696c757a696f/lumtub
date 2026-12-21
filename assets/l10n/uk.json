@@ -4843,5 +4843,6 @@
   "{0} video": "Відео: {0}",
   "{0} reply": "Відповідей: {0}",
   "Heard in {0} video": "Чули в {0} відео",
-  "The play queue is full": "Черга відтворення заповнена"
+  "The play queue is full": "Черга відтворення заповнена",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

@@ -5,7 +5,7 @@ import {
   LearningExport,
   Reviews,
 } from 'lumtub-native';
-import {language as interfaceLanguage, tr, trMessage} from '../app/l10n';
+import {language as interfaceLanguage, tr, trFileMessage} from '../app/l10n';
 import {showLocked} from '../app/learning-buy';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
@@ -661,7 +661,7 @@ function Exports(props: {empty: boolean}) {
     try {
       say(done(await make()));
     } catch (e) {
-      say(tr('Export failed: {0}', trMessage(e)));
+      say(tr('Export failed: {0}', trFileMessage(e)));
     } finally {
       working.set(false);
       refreshLearning();

@@ -4843,5 +4843,6 @@
   "{0} video": "Videá: {0}",
   "{0} reply": "Odpovede: {0}",
   "Heard in {0} video": "Počuté v {0} videách",
-  "The play queue is full": "Rad prehrávania je plný"
+  "The play queue is full": "Rad prehrávania je plný",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

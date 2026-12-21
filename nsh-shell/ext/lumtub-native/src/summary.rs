@@ -358,6 +358,14 @@ fn budget(ai: &Ai) -> usize {
     }
 }
 
+/// The message that says an AI interface is not set up.
+fn no_ai() -> String {
+    message(
+        "Set up the AI interface and key under Translation & AI first",
+        &[],
+    )
+}
+
 fn set_progress(done: usize, total: usize) {
     *PROGRESS.lock().expect("lock poisoned by a panic") = (done, total);
 }
@@ -620,11 +628,98 @@ fn maker(ai: &Ai) -> String {
 #[module]
 pub struct Summary;
 
+/// [text] cut to [most] characters, with an ellipsis, so one request stays
+/// small however long a line or a note is.
+fn capped(text: &str, most: usize) -> String {
+    match text.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text.to_owned(),
+    }
+}
+
+/// What a note's words ask the AI for: the system text and the message.
+fn note_ask(language: &str, quote: &str, draft: &str) -> (String, String) {
+    let system = format!(
+        "You turn spoken words from a video, and a viewer's rough note on them, into a short, clear note for the viewer to keep. \
+Write in {language}. Keep every fact and the viewer's own points, drop filler and repetition, and use full sentences or short bullets. \
+Reply with the note only.{UNTRUSTED}"
+    );
+    let mut user = format!("Said in the video:\n{}", capped(quote, 4000));
+    if !draft.trim().is_empty() {
+        user.push_str(&format!("\n\nThe viewer's note:\n{}", capped(draft, 4000)));
+    }
+    (system, user)
+}
+
+/// What the AI is asked to make of [quote] a whole sentence: the system
+/// text and the message, with the video's [title] and the lines [before]
+/// and [after].
+fn quote_ask(title: &str, quote: &str, before: &[String], after: &[String]) -> (String, String) {
+    let system = format!(
+        "You turn a stretch of a YouTube video's subtitles into a short passage a viewer keeps as a note. \
+Find the complete sentence or thought the stretch is part of: if it begins mid-sentence, start where that sentence starts in the lines before; \
+if it ends mid-sentence, finish it from the lines after. Remove filler words (um, uh, you know), false starts and repeated words, \
+and fix spelling, punctuation and capitals, using the title for names. Keep the speaker's own words and language: do not summarize, \
+translate or add anything. One to three complete sentences. Reply with the passage only.{UNTRUSTED}"
+    );
+    let mut parts = Vec::new();
+    if !title.is_empty() {
+        parts.push(format!("Video: {}", capped(title, 300)));
+    }
+    if !before.is_empty() {
+        parts.push(format!("Before:\n{}", capped(&before.join("\n"), 1500)));
+    }
+    parts.push(format!("The stretch:\n{}", capped(quote, 2000)));
+    if !after.is_empty() {
+        parts.push(format!("After:\n{}", capped(&after.join("\n"), 1500)));
+    }
+    (system, parts.join("\n\n"))
+}
+
 #[module]
 impl Summary {
     /// Whether an AI interface is set up to ask.
     pub fn can() -> bool {
         ai_now().is_some()
+    }
+
+    /// The viewer's rough [draft] of a note on the [quote] said in a video
+    /// made into a clear one, in the interface language [language].
+    pub async fn tidy_note(
+        quote: String,
+        draft: String,
+        language: String,
+    ) -> Result<String, String> {
+        let Some(ai) = ai_now() else {
+            return Err(no_ai());
+        };
+        let (system, user) = note_ask(&summary_language(&language), &quote, &draft);
+        on_core(async move {
+            let reply = ask(&ai, &system, &user).await.map_err(|e| e.message)?;
+            Ok(clean(&reply))
+        })
+        .await
+    }
+
+    /// The [quote] said in the video [title], made the whole sentence it is
+    /// part of from the lines [before] and [after] it.
+    pub async fn complete_quote(
+        quote: String,
+        title: String,
+        before: Vec<String>,
+        after: Vec<String>,
+    ) -> Result<String, String> {
+        let Some(ai) = ai_now() else {
+            return Err(no_ai());
+        };
+        let (system, user) = quote_ask(&title, &quote, &before, &after);
+        on_core(async move {
+            let reply = ask(&ai, &system, &user).await.map_err(|e| e.message)?;
+            Ok(clean(&reply)
+                .trim_matches(|c| c == '"' || c == '“' || c == '”')
+                .to_owned())
+        })
+        .await
     }
 
     /// The overview kept in [body], none for a summary written as text.
@@ -667,10 +762,7 @@ impl Summary {
             return Ok(body);
         }
         let Some(ai) = ai_now() else {
-            return Err(message(
-                "Set up the AI interface and key under Translation & AI first",
-                &[],
-            ));
+            return Err(no_ai());
         };
         let db = database();
         if let Some(Ok(Some(saved))) = db
@@ -705,6 +797,23 @@ mod tests {
     use super::*;
 
     const VTT: &str = "WEBVTT\n\n00:00.000 --> 00:04.000\nHello and welcome.\n\n00:05.000 --> 00:09.000\nToday it is about heat.\n";
+
+    #[test]
+    fn a_note_ask_keeps_the_words_and_the_draft_apart() {
+        let (system, user) = note_ask("English", "said", "rough");
+        assert!(system.contains("Write in English") && system.ends_with(UNTRUSTED));
+        assert_eq!(
+            user,
+            "Said in the video:\nsaid\n\nThe viewer's note:\nrough"
+        );
+        assert!(
+            !note_ask("English", "said", "  ")
+                .1
+                .contains("viewer's note")
+        );
+        assert_eq!(capped("abcdef", 3), "abc…");
+        assert_eq!(capped("abc", 3), "abc");
+    }
 
     #[test]
     fn the_json_object_is_found_in_what_models_wrap_it_in() {

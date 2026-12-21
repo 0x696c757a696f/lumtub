@@ -4843,5 +4843,6 @@
   "{0} video": "{0} видео",
   "{0} reply": "{0} хариу",
   "Heard in {0} video": "{0} бичлэгт сонсогдсон",
-  "The play queue is full": "Тоглуулах дараалал дүүрсэн"
+  "The play queue is full": "Тоглуулах дараалал дүүрсэн",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

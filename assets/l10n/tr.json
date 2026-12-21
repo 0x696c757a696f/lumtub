@@ -4843,5 +4843,6 @@
   "{0} video": "{0} video",
   "{0} reply": "{0} yanıt",
   "Heard in {0} video": "{0} videoda duyuldu",
-  "The play queue is full": "Oynatma sırası dolu"
+  "The play queue is full": "Oynatma sırası dolu",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

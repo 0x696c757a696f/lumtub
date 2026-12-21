@@ -484,9 +484,7 @@ function StudySection(props: LearningDrawerProps) {
           <Text style={{flex: 1, color: cardQuiet(), fontSize: type.caption}}>
             {run()
               ? tr(
-                  'Study · part {0} of {1} · {2}–{3}',
-                  run()!.unit + 1,
-                  run()!.units,
+                  'This part: {0}–{1}',
                   studyClock(run()!.unitStart),
                   studyClock(run()!.unitEnd),
                 )

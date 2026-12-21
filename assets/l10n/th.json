@@ -4843,5 +4843,6 @@
   "{0} video": "{0} วิดีโอ",
   "{0} reply": "{0} การตอบกลับ",
   "Heard in {0} video": "ได้ยินใน {0} วิดีโอ",
-  "The play queue is full": "คิวเล่นเต็มแล้ว"
+  "The play queue is full": "คิวเล่นเต็มแล้ว",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

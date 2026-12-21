@@ -4843,5 +4843,6 @@
   "{0} video": "{0} video",
   "{0} reply": "{0} phản hồi",
   "Heard in {0} video": "Đã nghe trong {0} video",
-  "The play queue is full": "Hàng chờ phát đã đầy"
+  "The play queue is full": "Hàng chờ phát đã đầy",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

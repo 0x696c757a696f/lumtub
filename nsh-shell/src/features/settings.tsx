@@ -6224,7 +6224,11 @@ function SubtitleLanguageRow() {
 /** Every action, in the Flutter app's order, with where it works. */
 const ACTIONS = Shortcuts.keys('');
 
-function shortcutNames(): {action: string; title: string; page: boolean}[] {
+export function shortcutNames(): {
+  action: string;
+  title: string;
+  page: boolean;
+}[] {
   const names: Record<string, string> = {
     playPause: tr('Play or pause'),
     seekBack: tr('Back {0} s', seekSeconds()),

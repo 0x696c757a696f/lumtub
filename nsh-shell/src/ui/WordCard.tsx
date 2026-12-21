@@ -13,6 +13,7 @@ import {
   WORD_COLORS,
 } from './GlassCard';
 import {Explanation, LineExplanation} from './LineExplanation';
+import {OnOff} from './OnOff';
 import {Spinner} from './Spinner';
 import {display, space, type} from './tokens';
 import {tint} from './colors';
@@ -39,6 +40,11 @@ export interface WordCardProps {
   onSay: () => void;
   onHearLine: () => void;
   onExplain: (fresh: boolean) => void;
+  /** The whole line kept as a card of its own: whether it is, and not to
+   * review it; [onSaveLine] keeps it. Without them the line cannot be kept. */
+  line?: {kept: boolean; reviewOff: boolean};
+  onSaveLine?: () => void;
+  onReviewOff?: (off: boolean) => void;
 }
 
 function EntryView(props: {entry: CardEntry; all: boolean; phrase?: boolean}) {
@@ -362,6 +368,64 @@ export function WordCard(props: WordCardProps) {
                   onPress={() => props.onExplain(true)}
                 />
               </View>
+              <Text style={{color: cardQuiet(), fontSize: type.caption}}>
+                {tr('Explained from this line and the lines around it')}
+              </Text>
+              <If when={props.line}>
+                {line => (
+                  <If
+                    when={line().kept}
+                    else={
+                      <View style={{flexDirection: 'row'}}>
+                        <Button
+                          label={tr('Save this line')}
+                          icon="plus"
+                          size="sm"
+                          variant="video"
+                          onPress={() => props.onSaveLine?.()}
+                        />
+                      </View>
+                    }
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: space.md,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: WORD_COLORS.learning,
+                          fontSize: type.body,
+                          fontWeight: '600',
+                        }}
+                      >
+                        {tr('Line saved')}
+                      </Text>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: space.sm,
+                        }}
+                      >
+                        <Text
+                          style={{color: cardQuiet(), fontSize: type.caption}}
+                        >
+                          {tr("Save only, don't review")}
+                        </Text>
+                        <OnOff
+                          label={tr("Save only, don't review")}
+                          checked={line().reviewOff}
+                          onChange={on => props.onReviewOff?.(on)}
+                        />
+                      </View>
+                    </View>
+                  </If>
+                )}
+              </If>
             </View>
           )}
         </If>

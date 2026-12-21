@@ -4843,5 +4843,6 @@
   "{0} video": "{0} bideo",
   "{0} reply": "{0} erantzun",
   "Heard in {0} video": "{0} bideotan entzuna",
-  "The play queue is full": "Erreprodukzio-ilara beteta dago"
+  "The play queue is full": "Erreprodukzio-ilara beteta dago",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

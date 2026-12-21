@@ -968,9 +968,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       </View>
     </View>
   );
+  /** The load ran out of time with more to read: scrolling reads no
+   * further, Keep looking does (`VideoListLoader.stopped`). */
+  const stopped = signal(false);
   /** A page of the zone shown under the filters. */
-  const explore = (continuation: string | null) =>
-    YouTube.explore(
+  const explore = async (continuation: string | null) => {
+    const page = await YouTube.explore(
       queries(),
       mode(),
       period(),
@@ -986,6 +989,28 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         ask: mode() === 'forYou' || mode() === 'fresh' ? forYouAsk() : null,
       },
     );
+    stopped.set(page.stopped);
+    return page;
+  };
+  /** Keep looking, and a chip for each filter set that takes it off. */
+  const loosenOrGoOn = (goOn: boolean) => (
+    <Chips
+      items={loosen()}
+      label={l => tr('Without {0}', l.label)}
+      icon={() => 'x'}
+      selected={() => false}
+      onPick={l => l.take()}
+      trailing={
+        goOn ? (
+          <Button
+            label={tr('Keep looking')}
+            icon="magnifyingGlass"
+            onPress={() => stopped.set(false)}
+          />
+        ) : undefined
+      }
+    />
+  );
   const feed = () => (
     <If
       when={!wandering()}
@@ -1006,24 +1031,41 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         }
         onOpen={props.onOpen}
         header={header}
+        halt={stopped}
+        rest={shown => (
+          <If when={stopped() && shown > 0}>
+            <View style={{padding: space.lg, gap: space.sm}}>
+              <Text
+                class="text-foreground"
+                style={{fontSize: type.body, fontWeight: '600'}}
+              >
+                {tr('Only {0} found with these filters so far', shown)}
+              </Text>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption}}
+              >
+                {tr('Keep looking, or loosen a filter.')}
+              </Text>
+              {loosenOrGoOn(true)}
+            </View>
+          </If>
+        )}
         empty={
           <Notice
             icon="compass"
-            extra={
-              <Chips
-                items={loosen()}
-                label={l => tr('Without {0}', l.label)}
-                icon={() => 'x'}
-                selected={() => false}
-                onPick={l => l.take()}
-              />
+            detail={
+              stopped() ? tr('Keep looking, or loosen a filter.') : undefined
             }
+            extra={loosenOrGoOn(stopped())}
             title={
-              MODE_EMPTY[mode()]
-                ? tr(MODE_EMPTY[mode()] ?? '')
-                : isLive(section())
-                  ? tr('No live streams in this category right now')
-                  : tr('No videos in this category right now')
+              stopped()
+                ? tr('Nothing found with these filters yet')
+                : MODE_EMPTY[mode()]
+                  ? tr(MODE_EMPTY[mode()] ?? '')
+                  : isLive(section())
+                    ? tr('No live streams in this category right now')
+                    : tr('No videos in this category right now')
             }
           />
         }

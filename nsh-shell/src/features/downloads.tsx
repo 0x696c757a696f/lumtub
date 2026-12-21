@@ -10,6 +10,7 @@ import {tr, trMessage} from '../app/l10n';
 import {watchDownloads} from '../app/download-toast';
 import {say} from '../app/say';
 import {clock} from '../app/clock';
+import {touchFirst} from '../app/form';
 import {formatBytes} from '../app/local-data';
 import {AlertDialog, Button, Notice, ProgressBar, space, type} from '../ui';
 
@@ -144,6 +145,17 @@ export function DownloadsPage() {
             )}
           </Text>
         </View>
+        <If when={!touchFirst}>
+          <Button
+            label={tr('Change location')}
+            icon="folderOpen"
+            variant="ghost"
+            onPress={async () => {
+              const folder = await Downloads.changeDirectory();
+              if (folder) list.set(Downloads.list());
+            }}
+          />
+        </If>
         <Button
           label={tr('Open folder')}
           icon="folderOpen"

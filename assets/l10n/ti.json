@@ -4843,5 +4843,6 @@
   "{0} video": "{0} ቪዲዮታት",
   "{0} reply": "{0} መልሲታት",
   "Heard in {0} video": "ኣብ {0} ቪድዮታት ተሰሚዑ",
-  "The play queue is full": "ናይ ምሕታም ሰልፊ መሊኡ"
+  "The play queue is full": "ናይ ምሕታም ሰልፊ መሊኡ",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

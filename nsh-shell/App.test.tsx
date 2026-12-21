@@ -850,6 +850,15 @@ test('downloads show where files go and say when there are none', async () => {
   await app.press('role:tab[Downloads]');
   await app.waitFor('text:Open folder');
   expect(app.shows('text:No downloads yet')).toBe(true);
+  expect(app.shows('role:button[Change location]')).toBe(true);
+});
+
+test('the shortcut help lists the keys and closes with Escape', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.keyboard.press('shift+/');
+  await app.waitFor('text:Play or pause');
+  await app.keyboard.press('escape');
+  await app.waitUntil(() => !app.shows('text:Play or pause'));
 });
 
 test('explore offers the zones of videos and of live streams', async () => {

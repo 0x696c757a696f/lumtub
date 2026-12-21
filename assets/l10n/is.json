@@ -4843,5 +4843,6 @@
   "{0} video": "{0} myndbönd",
   "{0} reply": "{0} svör",
   "Heard in {0} video": "Heyrt í {0} myndböndum",
-  "The play queue is full": "Afspilunarröðin er full"
+  "The play queue is full": "Afspilunarröðin er full",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

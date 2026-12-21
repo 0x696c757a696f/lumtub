@@ -4843,5 +4843,6 @@
   "{0} video": "{0} videoclipuri",
   "{0} reply": "{0} răspunsuri",
   "Heard in {0} video": "Auzit în {0} videoclipuri",
-  "The play queue is full": "Coada de redare este plină"
+  "The play queue is full": "Coada de redare este plină",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

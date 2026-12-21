@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from 'nsh';
 import {Skins, type VideoSummary} from 'lumtub-native';
+import {shortcutHelpOpen} from '../features/shortcut-help';
 import {checkComponents} from '../app/components';
 import {
   Menu,
@@ -247,7 +248,7 @@ function menus(appMenu: boolean): SkinMenu[] {
       items: [
         {
           label: 'Keyboard shortcuts',
-          run: go({name: 'settings', category: 'controls'}),
+          run: () => shortcutHelpOpen.set(true),
           keys: 'help',
         },
         {

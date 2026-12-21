@@ -4843,5 +4843,6 @@
   "{0} video": "{0} video",
   "{0} reply": "{0} wangsulan",
   "Heard in {0} video": "Dirungokake ing {0} video",
-  "The play queue is full": "Antrian muter wis kebak"
+  "The play queue is full": "Antrian muter wis kebak",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

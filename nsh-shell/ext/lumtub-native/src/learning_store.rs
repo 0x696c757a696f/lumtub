@@ -100,6 +100,15 @@ pub(crate) fn word_key(word: &Word) -> String {
     format!("{language}:s:{}", &hex(&digest)[..16])
 }
 
+/// The key of the whole line [text] kept as a card in [language].
+pub(crate) fn line_key(language: &str, text: &str) -> String {
+    let mut word = Word::new();
+    word.insert("word".into(), text.trim().into());
+    word.insert("language".into(), language.into());
+    word.insert("kind".into(), SENTENCE.into());
+    word_key(&word)
+}
+
 /// The saved words (`vocabulary.json`).
 #[derive(Default)]
 pub(crate) struct Book {
@@ -151,6 +160,11 @@ impl Book {
 
     pub fn contains(&self, language: &str, word: &str) -> bool {
         self.keys.contains(&format!("{language}:{word}"))
+    }
+
+    /// Whether a card with [key] is kept.
+    pub fn has_key(&self, key: &str) -> bool {
+        self.keys.contains(key)
     }
 
     pub fn word_count(&self) -> usize {

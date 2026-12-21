@@ -4,6 +4,7 @@
 // again when Detect is pressed.
 
 import {signal} from 'nsh';
+import {tr} from './l10n';
 import type {PlayerFigures} from '../features/player-stats';
 
 export const decoding = signal<PlayerFigures | null>(null);
@@ -20,4 +21,19 @@ export function askDecodingWith(ask: (() => void) | undefined): void {
 export function inspect(): boolean {
   asker?.();
   return asker !== undefined;
+}
+
+/** "Decoding: av1 · vaapi" for the video playing, empty before the player
+ * has answered. */
+export function decodingLine(): string {
+  const now = decoding();
+  if (now === null) return '';
+  const hwdec = now.hwdec?.trim() ?? '';
+  return tr(
+    'Decoding: {0} · {1}',
+    now.codec?.toLowerCase() ?? tr('Not verified yet'),
+    hwdec === '' || hwdec === 'no' || hwdec === 'none'
+      ? tr('Software decoding verified')
+      : hwdec,
+  );
 }

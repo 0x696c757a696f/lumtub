@@ -4843,5 +4843,6 @@
   "{0} video": "{0} տեսանյութ",
   "{0} reply": "{0} պատասխան",
   "Heard in {0} video": "Լսվել է {0} տեսանյութում",
-  "The play queue is full": "Նվագարկման հերթը լի է"
+  "The play queue is full": "Նվագարկման հերթը լի է",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

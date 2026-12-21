@@ -4843,5 +4843,6 @@
   "{0} video": "{0} vídeo",
   "{0} reply": "{0} resposta",
   "Heard in {0} video": "Ouvida em {0} vídeos",
-  "The play queue is full": "A fila de reprodução está cheia"
+  "The play queue is full": "A fila de reprodução está cheia",
+  "This part: {0}–{1}": "Esta parte: {0}–{1}"
 }

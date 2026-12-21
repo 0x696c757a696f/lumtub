@@ -4843,5 +4843,6 @@
   "{0} video": "{0} 本の動画",
   "{0} reply": "返信 {0} 件",
   "Heard in {0} video": "{0} 本の動画で聞いた",
-  "The play queue is full": "再生キューがいっぱいです"
+  "The play queue is full": "再生キューがいっぱいです",
+  "This part: {0}–{1}": "このパート：{0}–{1}"
 }

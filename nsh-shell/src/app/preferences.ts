@@ -24,6 +24,7 @@ import {
   PlayerTuning,
   Relays,
   SubtitleStyle,
+  SystemSettings,
   Translate,
 } from 'lumtub-native';
 
@@ -796,6 +797,8 @@ export const speakSubtitles = signal(false);
 export const learningMode = signal(true);
 /** 每句说完暂停: playback pauses as each subtitle line ends. */
 export const pauseEachLine = signal(false);
+/** The system's closed captions were seen on once (`systemCaptionsSeen`). */
+const systemCaptionsSeen = signal(false);
 /** What the words' colours mean is told under the learning drawer's lists, until closed. */
 export const learningLegend = signal(true);
 /** 模糊翻译: the second subtitle is blurred until pointed at or pressed. */
@@ -973,6 +976,7 @@ interface Kept {
   speakSubtitles?: boolean;
   learningMode?: boolean;
   pauseEachLine?: boolean;
+  systemCaptionsSeen?: boolean;
   blurSecondary?: boolean;
   learningLegend?: boolean;
   audioDescription?: boolean;
@@ -1135,6 +1139,7 @@ function keptNow(): Kept {
     speakSubtitles: speakSubtitles(),
     learningMode: learningMode(),
     pauseEachLine: pauseEachLine(),
+    systemCaptionsSeen: systemCaptionsSeen(),
     blurSecondary: blurSecondary(),
     learningLegend: learningLegend(),
     audioDescription: audioDescription(),
@@ -1167,6 +1172,17 @@ export async function startPreferences(): Promise<void> {
   // (`AppPreferences.tv`, docs/TV.md section 5).
   if (tv()) learningMode.set(false);
   applyKept(kept);
+  followSystemCaptions();
+}
+
+/** Closed captions turned on in the system turn subtitles on the first time
+ * the app sees it; a later choice here is left alone
+ * (`_followSystemCaptions`). */
+function followSystemCaptions(): void {
+  if (systemCaptionsSeen() || !SystemSettings.access().captions) return;
+  systemCaptionsSeen.set(true);
+  if (subtitleMode() === 'off') subtitleMode.set('always');
+  save();
 }
 
 /** Takes the settings [kept] holds and hands them to the Rust side. */
@@ -1493,6 +1509,8 @@ function applyKept(kept: Kept): void {
     learningMode.set(kept.learningMode);
   if (typeof kept.pauseEachLine === 'boolean')
     pauseEachLine.set(kept.pauseEachLine);
+  if (typeof kept.systemCaptionsSeen === 'boolean')
+    systemCaptionsSeen.set(kept.systemCaptionsSeen);
   if (typeof kept.blurSecondary === 'boolean')
     blurSecondary.set(kept.blurSecondary);
   if (typeof kept.learningLegend === 'boolean')

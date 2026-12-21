@@ -51,6 +51,10 @@ import {
   playing,
   type Page,
 } from './src/app/nav';
+import {LineExplanationHost} from './src/features/line-explanation';
+import {NoteHost} from './src/features/video-notes';
+import {ShortcutHelp, shortcutHelpOpen} from './src/features/shortcut-help';
+import {scrollPage} from './src/app/page-scroll';
 import {GalleryPage} from './src/features/gallery';
 import {HomePage} from './src/features/home';
 import {SearchResults} from './src/features/search';
@@ -209,9 +213,16 @@ function App() {
   const open = openVideo;
 
   keymap.bind({
-    escape: () => {
+    'ctrl+shift+g': () =>
+      navigate(page().name === 'gallery' ? {name: 'home'} : {name: 'gallery'}),
+  });
+  bindShortcuts({
+    back: () => back(),
+    // Out of the video filling the window, else a page back.
+    exitFullscreen: () => {
       if (recordingKey()) return;
-      if (
+      if (shortcutHelpOpen()) shortcutHelpOpen.set(false);
+      else if (
         is('watch') &&
         (playerLayout() === 'fill' || playerLayout() === 'pip')
       ) {
@@ -219,12 +230,11 @@ function App() {
         if (win.state()?.mode === 'fullScreen') win.setMode('normal');
       } else back();
     },
-    'ctrl+shift+g': () =>
-      navigate(page().name === 'gallery' ? {name: 'home'} : {name: 'gallery'}),
-  });
-  bindShortcuts({
-    back: () => back(),
-    help: () => navigate({name: 'settings', category: 'controls'}),
+    top: () => scrollPage(-Infinity),
+    bottom: () => scrollPage(Infinity),
+    pageUp: () => scrollPage(-1),
+    pageDown: () => scrollPage(1),
+    help: () => shortcutHelpOpen.set(!shortcutHelpOpen()),
   });
 
   const watching = (): WatchTarget | undefined => {
@@ -543,6 +553,9 @@ function App() {
       <NewPlaylistHost />
       <LearningDialogHost />
       <NotificationsDialog />
+      <ShortcutHelp />
+      <NoteHost />
+      <LineExplanationHost />
       <If when={tvSearchOpen()}>
         <TvSearch />
       </If>

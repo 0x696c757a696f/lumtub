@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use lumtub_core::{http, process_tree};
+use nsh_core::file_dialog::OpenDialog;
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
@@ -880,6 +881,25 @@ impl Downloads {
         pump(&mut state);
         save(&state);
         true
+    }
+
+    /// Shows the system's folder dialog and sends new downloads to the
+    /// folder picked; the folder now, none when cancelled or on a phone,
+    /// where downloads stay in the app's folder.
+    pub async fn change_directory() -> Result<Option<String>, String> {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
+            return Ok(None);
+        }
+        let picked = nsh_core::element::pick_paths(OpenDialog::folders()).await?;
+        let Some(folder) = picked.and_then(|paths| paths.into_iter().next()) else {
+            return Ok(None);
+        };
+        let folder = folder.to_string_lossy().into_owned();
+        let mut state = state().lock().expect("lock poisoned by a panic");
+        load(&mut state);
+        state.directory.clone_from(&folder);
+        save(&state);
+        Ok(Some(folder))
     }
 
     /// Pause, resume (or retry), cancel: [action] on task [id].

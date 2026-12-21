@@ -4843,5 +4843,6 @@
   "{0} video": "Бейнелер: {0}",
   "{0} reply": "Жауаптар: {0}",
   "Heard in {0} video": "{0} бейнеде естілді",
-  "The play queue is full": "Ойнату кезегі толы"
+  "The play queue is full": "Ойнату кезегі толы",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

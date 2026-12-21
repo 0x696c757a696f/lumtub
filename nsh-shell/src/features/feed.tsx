@@ -1,4 +1,4 @@
-import {type JSX, resource, signal, Text, untracked, View} from 'nsh';
+import {effect, type JSX, resource, signal, Text, untracked, View} from 'nsh';
 import type {SearchPage, VideoSummary} from 'lumtub-native';
 import {Button, Notice, Spinner, VideoGrid, space, type} from '../ui';
 import {hideWatched} from '../app/filters';
@@ -30,6 +30,8 @@ export interface Refresh {
 /** A grid of videos loaded a page at a time (see [PagedList]). */
 export function Feed<P extends SearchPage>(props: {
   key: string;
+  halt?: () => boolean;
+  rest?: (shown: number) => JSX.Element;
   first: () => Promise<P>;
   next?: (page: number, continuation: string | null) => Promise<P> | null;
   onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
@@ -72,6 +74,10 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   /** The title of the notice when the first page failed; the error is its
    * detail. Without one, the error is the title. */
   failed?: string;
+  /** Reading on waits while this is true, and goes on when it is not. */
+  halt?: () => boolean;
+  /** Below the items, after what loading shows. */
+  rest?: (shown: number) => JSX.Element;
 }) {
   const more = signal<T[]>([]);
   const continuation = signal<string | null>(null);
@@ -120,7 +126,8 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       loadingMore() ||
       done() ||
       moreError() !== null ||
-      first.loading()
+      first.loading() ||
+      props.halt?.()
     )
       return;
     const call = props.next(pages(), continuation());
@@ -141,6 +148,13 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       loadingMore.set(false);
     }
   }
+
+  let halted = false;
+  effect(() => {
+    const now = props.halt?.() ?? false;
+    if (halted && !now) untracked(() => void loadMore());
+    halted = now;
+  });
 
   /** [content] under the header, for the states without the grid. */
   const framed = (content: JSX.Element) => (
@@ -218,6 +232,7 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
                     />
                   </View>
                 </If>
+                {props.rest?.(videos().length)}
               </View>,
               {
                 get refreshing() {

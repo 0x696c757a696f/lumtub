@@ -11,6 +11,7 @@ import {
   Storage,
   untracked,
 } from 'nsh';
+import {SystemSettings} from 'lumtub-native';
 import {tv, TV} from './tv';
 import {
   compact,
@@ -115,6 +116,9 @@ export function thumbnailFile(): ThumbnailQuality {
   return lowResource() ? 'mqdefault' : thumbnailQuality();
 }
 
+/** iOS's Reduce Transparency: skins show their page colour, not pictures. */
+const REDUCE_TRANSPARENCY = SystemSettings.access().reduceTransparency;
+
 /** Applies 低占用模式 and 减少动画 to the ui layer's motion. */
 function applyMotion(): void {
   const choice = motionPreference();
@@ -125,7 +129,7 @@ function applyMotion(): void {
         ? false
         : null,
   );
-  plainSkin.set(lowResource());
+  plainSkin.set(lowResource() || REDUCE_TRANSPARENCY);
 }
 
 const KEY = 'looks';

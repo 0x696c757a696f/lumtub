@@ -4843,5 +4843,6 @@
   "{0} video": "{0} video",
   "{0} reply": "{0} balasan",
   "Heard in {0} video": "Terdengar di {0} video",
-  "The play queue is full": "Antrean putar penuh"
+  "The play queue is full": "Antrean putar penuh",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

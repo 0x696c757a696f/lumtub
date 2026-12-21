@@ -4843,5 +4843,6 @@
   "{0} video": "{0} ვიდეო",
   "{0} reply": "{0} პასუხი",
   "Heard in {0} video": "მოსმენილია {0} ვიდეოში",
-  "The play queue is full": "დასაკრავი რიგი სავსეა"
+  "The play queue is full": "დასაკრავი რიგი სავსეა",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

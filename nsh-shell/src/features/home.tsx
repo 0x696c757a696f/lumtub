@@ -48,6 +48,8 @@ const seed = Math.floor(Date.now() / 1000) % 100_000;
 const LOOK_BACK = 200;
 /** Videos a page of "For you" shows (`HomeFeed.pageSize`). */
 const PAGE = 24;
+/** How many of the videos shown stay below the new ones of a refresh. */
+const SEEN = 48;
 /** How old "For you" may get before Auto-refresh gathers it again. */
 const STALE_MS = 30 * 60_000;
 /** Where the last "For you" is kept, shown at launch without Auto-refresh. */
@@ -88,7 +90,10 @@ function ForYouFeed(props: {
   const round = signal(0);
   const shuffles = signal(0);
   let gatheredRound = 0;
-  const feed = signal<ForYou>({videos: [], reasons: []});
+  const feed = signal<ForYou>({videos: [], reasons: [], seenFrom: ''});
+  /** The next read is a pull to refresh: the new videos come above the
+   * ones seen before (`ahead`). */
+  let ahead = false;
   const reasons = () =>
     new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? '']));
   effect(() => {
@@ -116,12 +121,19 @@ function ForYouFeed(props: {
       feed.set(kept);
       return pageOf(0);
     }
+    const seen = ahead
+      ? feed()
+          .videos.slice(0, SEEN)
+          .map((video, i) => ({video, reason: feed().reasons[i] ?? ''}))
+      : [];
     const again =
       asked ||
+      ahead ||
       gatheredAt === 0 ||
       (homeAutoRefresh() && Date.now() - gatheredAt > STALE_MS);
+    ahead = false;
     const gathered = await YouTube.forYou(
-      ask,
+      {...ask, seen},
       untracked(shuffles),
       again,
       language(),
@@ -177,8 +189,12 @@ function ForYouFeed(props: {
       items={page => page.videos}
       list={(videos, onEnd, header, footer, refresh) => (
         <VideoGrid
-          onRefresh={refresh.onRefresh}
+          onRefresh={() => {
+            ahead = true;
+            refresh.onRefresh();
+          }}
           refreshing={refresh.refreshing}
+          seenFrom={feed().seenFrom}
           videos={videos().filter(v => !notInterested().videos.includes(v.id))}
           onOpen={props.onOpen}
           onEnd={onEnd}

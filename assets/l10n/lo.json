@@ -4843,5 +4843,6 @@
   "{0} video": "{0} ວິດີໂອ",
   "{0} reply": "{0} ຄຳຕອບ",
   "Heard in {0} video": "ໄດ້ຍິນໃນ {0} ວິດີໂອ",
-  "The play queue is full": "ຄິວຫຼິ້ນເຕັມແລ້ວ"
+  "The play queue is full": "ຄິວຫຼິ້ນເຕັມແລ້ວ",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

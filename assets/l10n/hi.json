@@ -4843,5 +4843,6 @@
   "{0} video": "{0} वीडियो",
   "{0} reply": "{0} जवाब",
   "Heard in {0} video": "{0} वीडियो में सुना गया",
-  "The play queue is full": "प्ले कतार भर गई है"
+  "The play queue is full": "प्ले कतार भर गई है",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

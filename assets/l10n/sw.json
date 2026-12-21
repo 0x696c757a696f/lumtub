@@ -4843,5 +4843,6 @@
   "{0} video": "Video {0}",
   "{0} reply": "Majibu {0}",
   "Heard in {0} video": "Imesikika katika video {0}",
-  "The play queue is full": "Foleni ya kucheza imejaa"
+  "The play queue is full": "Foleni ya kucheza imejaa",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

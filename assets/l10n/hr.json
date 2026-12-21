@@ -4843,5 +4843,6 @@
   "{0} video": "Videozapisa: {0}",
   "{0} reply": "Odgovora: {0}",
   "Heard in {0} video": "Čuto u {0} videa",
-  "The play queue is full": "Red za reprodukciju je pun"
+  "The play queue is full": "Red za reprodukciju je pun",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

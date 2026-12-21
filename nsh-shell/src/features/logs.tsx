@@ -1,7 +1,7 @@
 import {Clipboard, openUrl, platform, Scroll, signal, Text, View} from 'nsh';
 import {Logs} from 'lumtub-native';
 import {touchFirst} from '../app/form';
-import {tr, trMessage} from '../app/l10n';
+import {tr, trFileMessage} from '../app/l10n';
 import {say} from '../app/say';
 import {AlertDialog, Button, Chips, PageBar, space, type} from '../ui';
 
@@ -53,7 +53,7 @@ export function LogsPage() {
     try {
       say(`${tr('Log exported')}\n${await Logs.export()}`);
     } catch (error) {
-      say(tr('Export failed: {0}', trMessage(error)));
+      say(tr('Export failed: {0}', trFileMessage(error)));
     }
   };
   const clear = async () => {

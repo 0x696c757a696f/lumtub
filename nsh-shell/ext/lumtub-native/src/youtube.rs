@@ -432,7 +432,7 @@ impl YouTube {
         language: String,
         tradition: String,
         options: explore::ExploreOptions,
-    ) -> Result<SearchPage, String> {
+    ) -> Result<explore::ExplorePage, String> {
         let Some(mode) = search::Mode::named(&mode) else {
             return Err(message("Nothing found", &[]));
         };
@@ -461,6 +461,7 @@ impl YouTube {
             if let [query] = queries.as_slice() {
                 let mut continuation = continuation;
                 let mut shown: Vec<VideoSummary> = Vec::new();
+                let mut stopped = false;
                 for _ in 0..plan.pages() {
                     let body = search::request_in(
                         query,
@@ -488,23 +489,22 @@ impl YouTube {
                     continuation = page.continuation;
                     page.videos.retain(|n| shown.iter().all(|v| v.id != n.id));
                     shown.append(&mut page.videos);
-                    let spent = started.elapsed();
-                    if shown.len() >= fill
-                        || continuation.is_none()
-                        || spent
-                            > if shown.is_empty() {
-                                EMPTY_BUDGET
-                            } else {
-                                BUDGET
-                            }
-                    {
+                    let over = started.elapsed()
+                        > if shown.is_empty() {
+                            EMPTY_BUDGET
+                        } else {
+                            BUDGET
+                        };
+                    if shown.len() >= fill || continuation.is_none() || over {
+                        stopped = over && continuation.is_some() && shown.len() < fill;
                         break;
                     }
                 }
                 plan.rank(&mut shown);
-                return Ok(SearchPage {
+                return Ok(explore::ExplorePage {
                     videos: shown,
                     continuation,
+                    stopped,
                 });
             }
             let mut per_channel: HashMap<String, usize> = HashMap::new();
@@ -518,9 +518,10 @@ impl YouTube {
                 *seen += 1;
                 *seen <= MIX_PER_CHANNEL
             });
-            Ok(SearchPage {
+            Ok(explore::ExplorePage {
                 videos: portrait::without_portraits(videos).await,
                 continuation: None,
+                stopped: false,
             })
         })
         .await

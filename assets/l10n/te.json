@@ -4843,5 +4843,6 @@
   "{0} video": "{0} వీడియోలు",
   "{0} reply": "{0} ప్రత్యుత్తరాలు",
   "Heard in {0} video": "{0} వీడియోలలో విన్నారు",
-  "The play queue is full": "ప్లే క్యూ నిండింది"
+  "The play queue is full": "ప్లే క్యూ నిండింది",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

@@ -1,7 +1,7 @@
 import {Picker} from 'nsh';
 import {YouTube} from 'lumtub-native';
 import {followAll, follows} from '../app/follows';
-import {tr} from '../app/l10n';
+import {tr, trFileMessage} from '../app/l10n';
 
 /** The largest file taken as a follow list export, as the core reads it. */
 const MAX_FILE = 20 << 20;
@@ -66,6 +66,6 @@ export async function exportFollows(): Promise<string> {
     );
     return `${tr('Exported {0} channels', channels.length)}\n${path}`;
   } catch (e) {
-    return tr('Export failed: {0}', String(e));
+    return tr('Export failed: {0}', trFileMessage(e));
   }
 }

@@ -6,7 +6,7 @@
 import {Picker, Storage} from 'nsh';
 import {Application} from 'nsh/desktop';
 import {BackupZip} from 'lumtub-native';
-import {tr, trMessage} from './l10n';
+import {tr, trFileMessage} from './l10n';
 import {SETTINGS_KEYS} from './local-data';
 
 /** The largest file taken as a backup. */
@@ -97,7 +97,7 @@ export async function exportBackup(): Promise<string> {
   try {
     return `${tr('Backup saved')}\n${await BackupZip.export(JSON.stringify(document))}`;
   } catch (error) {
-    return tr('Export failed: {0}', trMessage(error));
+    return tr('Export failed: {0}', trFileMessage(error));
   }
 }
 
@@ -208,7 +208,7 @@ export async function importBackup(): Promise<string | null> {
       maxSize: MAX_FILE,
     });
   } catch (error) {
-    return tr("Couldn't read file: {0}", String(error));
+    return tr("Couldn't read file: {0}", trFileMessage(error));
   }
   const file = picked[0];
   if (!file) return null;

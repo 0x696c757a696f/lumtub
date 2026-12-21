@@ -4843,5 +4843,6 @@
   "{0} video": "{0} videot",
   "{0} reply": "{0} vastust",
   "Heard in {0} video": "Kuuldud {0} videos",
-  "The play queue is full": "Esitusjärjekord on täis"
+  "The play queue is full": "Esitusjärjekord on täis",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

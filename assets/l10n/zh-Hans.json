@@ -4843,5 +4843,6 @@
   "{0} video": "{0} 个视频",
   "{0} reply": "{0} 条回复",
   "Heard in {0} video": "在 {0} 个视频里听到过",
-  "The play queue is full": "播放队列已满"
+  "The play queue is full": "播放队列已满",
+  "This part: {0}–{1}": "这一段：{0}–{1}"
 }

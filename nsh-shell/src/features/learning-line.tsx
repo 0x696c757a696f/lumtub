@@ -6,6 +6,7 @@
 import {cleanup, effect, signal, Text, untracked, View} from 'nsh';
 import {
   Learning,
+  Reviews,
   type WordCard as Card,
   WordCards,
   type WordView,
@@ -228,6 +229,32 @@ export function LearningLine(props: LearningLineProps) {
     card.set({...c, kept: true});
     sync();
   };
+  /** The key of the line kept as a card, "" while it is not. */
+  const lineKey = signal('');
+  const reviewOff = signal(false);
+  const readLine = () => {
+    const key = WordCards.lineKept(card()?.language ?? '', sentence());
+    lineKey.set(key);
+    reviewOff.set(
+      key !== '' && Reviews.book().find(c => c.key === key)?.reviewOff === true,
+    );
+  };
+  const saveLine = () => {
+    const c = card();
+    const e = explanation();
+    if (!c || !e || e === 'busy') return;
+    const key = WordCards.addLine(
+      c.language,
+      sentence(),
+      e.translation,
+      e.meaning,
+      props.id,
+      props.title,
+      Math.round(props.position * 1000),
+    );
+    if (key) sync();
+    readLine();
+  };
   const speak = async (text: string, tongue: string) => {
     const failed = await WordCards.say(text, tongue, props.volume);
     problem.set(failed ? trMessage(failed) : '');
@@ -248,6 +275,7 @@ export function LearningLine(props: LearningLineProps) {
           ),
         ),
       );
+      readLine();
     } catch (error) {
       explanation.set(undefined);
       problem.set(trMessage(String(error)));
@@ -288,6 +316,12 @@ export function LearningLine(props: LearningLineProps) {
             onSay={() => void speak(c().speak, c().language)}
             onHearLine={() => void speak(sentence(), c().language)}
             onExplain={fresh => void explain(fresh)}
+            line={{kept: lineKey() !== '', reviewOff: reviewOff()}}
+            onSaveLine={saveLine}
+            onReviewOff={on => {
+              Reviews.setReviewOff(lineKey(), on);
+              reviewOff.set(on);
+            }}
           />
         )}
       </If>

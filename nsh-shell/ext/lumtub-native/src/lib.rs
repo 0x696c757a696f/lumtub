@@ -118,6 +118,7 @@ mod network;
 mod notes;
 mod packs;
 mod phone;
+mod picture_health;
 mod playback;
 mod playback_test;
 #[cfg(any(
@@ -244,7 +245,7 @@ pub use crate::download_choice::{
 };
 pub use crate::downloads::{DownloadItem, DownloadList, Downloads, FinishedDownload};
 pub use crate::emoji_pictures::ChatPart;
-pub use crate::explore::{Explore, ExploreRegion};
+pub use crate::explore::{Explore, ExplorePage, ExploreRegion};
 pub use crate::extras::{Extras, SkipSegment};
 pub use crate::failures::{Failures, PlaybackFailure};
 pub use crate::filters::Filters;
@@ -279,6 +280,7 @@ pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
 pub use crate::packs::{PackInfo, PackList, Packs};
 pub use crate::phone::Phone;
+pub use crate::picture_health::PictureHealth;
 pub use crate::playback::Playback;
 pub use crate::playback_test::PlaybackSample;
 pub use crate::power::Power;
@@ -378,6 +380,7 @@ fn native(registry: &mut Registry) {
         .module::<Notes>()
         .module::<Shortcuts>()
         .module::<Phone>()
+        .module::<PictureHealth>()
         .module::<SystemSettings>()
         .module::<Tv>()
         .module::<Upscale>()

@@ -6,6 +6,7 @@
 //! (mpv's `secondary-sid`) takes the first one's look at its own size and
 //! sits just above it (lib/libass_layout.dart `secondaryPosition`).
 
+use crate::system_access::SystemSettings;
 use nsh_core::prelude::*;
 use std::sync::{OnceLock, RwLock};
 
@@ -128,7 +129,14 @@ impl Style {
                     self.font.clone()
                 },
             ),
-            ("sub-scale", format!("{:.2}", self.scale)),
+            (
+                "sub-scale",
+                // A phone's own caption size counts too.
+                format!(
+                    "{:.2}",
+                    self.scale * SystemSettings::access().caption_scale.clamp(0.5, 3.0)
+                ),
+            ),
             ("sub-color", mpv_color(self.color, self.opacity)),
             ("sub-border-color", mpv_color(0, self.opacity)),
             ("sub-back-color", mpv_color(0, 0.67 * self.opacity)),

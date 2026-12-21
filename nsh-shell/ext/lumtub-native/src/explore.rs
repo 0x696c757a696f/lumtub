@@ -22,6 +22,41 @@ const FRESH_MIN_SECONDS: f64 = 60.0;
 /// A channel the taste finds this much skipped is left out of For you.
 const SKIPPED: f64 = -0.3;
 
+/// The day ChatGPT came out, 2022-11-30 (UTC), as seconds: the videos of
+/// "before generative AI" are published before it.
+const AI_CUTOFF: i64 = 1_669_766_400;
+
+/// Whether a video published at the Unix time [published], as far as a
+/// listing says (`timestamp`: "4 years ago" read as the latest it could
+/// be), was surely published on or after [AI_CUTOFF] at [now]: the video
+/// may be up to one such unit older, so it is left out only when even the
+/// earliest it could be is not before the day (`publishedAfterAi`). Without
+/// a date nothing is guessed: the search was bounded already.
+fn published_after_ai(published: Option<i64>, now: i64) -> bool {
+    const DAY: i64 = 86_400;
+    let Some(published) = published else {
+        return false;
+    };
+    // YouTube counts in the largest unit that fits.
+    let unit = match now - published {
+        ago if ago >= 365 * DAY => 365 * DAY,
+        ago if ago >= 30 * DAY => 30 * DAY,
+        ago if ago >= 7 * DAY => 7 * DAY,
+        _ => DAY,
+    };
+    published - unit >= AI_CUTOFF
+}
+
+/// A page of an Explore load: the videos, the next page's token, and
+/// whether the load ran out of time with more to read, so scrolling reads
+/// no further and Keep looking does (`VideoListLoader.stopped`).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct ExplorePage {
+    pub videos: Vec<VideoSummary>,
+    pub continuation: Option<String>,
+    pub stopped: bool,
+}
+
 /// The filters of the Explore page besides the zone and the mode.
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct ExploreOptions {
@@ -162,8 +197,12 @@ impl Plan {
             }
             _ => true,
         };
-        kept && (self.spoken == Language::Any
-            || filter::title_language(&video.title) == self.spoken)
+        let published = entry.get("timestamp").and_then(Value::as_i64);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64);
+        kept && !(self.before_ai && published_after_ai(published, now))
+            && (self.spoken == Language::Any || filter::title_language(&video.title) == self.spoken)
     }
 
     /// [videos] with what the history likes first, in For you; else as
@@ -577,6 +616,17 @@ mod tests {
         assert!(!plan(Mode::Gems).admits(&none, &video(900.0, 100.0)));
         assert!(plan(Mode::Fresh).admits(&none, &video(900.0, 100.0)));
         assert!(!plan(Mode::Fresh).admits(&none, &video(9_000.0, 100.0)));
+    }
+
+    #[test]
+    fn before_ai_leaves_out_what_is_surely_newer() {
+        const DAY: i64 = 86_400;
+        let now = AI_CUTOFF + 1500 * DAY;
+        // "2 years ago" could be up to a year older, still after the day.
+        assert!(published_after_ai(Some(now - 2 * 365 * DAY), now));
+        // "4 years ago" may have been published before it.
+        assert!(!published_after_ai(Some(now - 4 * 365 * DAY), now));
+        assert!(!published_after_ai(None, now));
     }
 
     #[test]

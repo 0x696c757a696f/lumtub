@@ -4843,5 +4843,6 @@
   "{0} video": "Vaizdo įrašų: {0}",
   "{0} reply": "Atsakymų: {0}",
   "Heard in {0} video": "Girdėta {0} vaizdo įrašuose",
-  "The play queue is full": "Atkūrimo eilė pilna"
+  "The play queue is full": "Atkūrimo eilė pilna",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

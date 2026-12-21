@@ -10,13 +10,20 @@ import {
   Text,
   View,
 } from 'nsh';
-import {type Playable, type SubtitleLine, SubtitleList} from 'lumtub-native';
+import {
+  type Playable,
+  type SubtitleLine,
+  SubtitleList,
+  WordCards,
+} from 'lumtub-native';
 import {clock} from '../app/clock';
-import {navigate} from '../app/nav';
+import {learningState} from '../app/learning';
+import {navigate, playing} from '../app/nav';
 import {say} from '../app/say';
-import {tr, trMessage} from '../app/l10n';
+import {tr, trMessage, trFileMessage} from '../app/l10n';
 import {watchesLikePhone} from '../app/form';
 import {
+  learningMode,
   SUBTITLE_LIST_MODES,
   type SubtitleListMode,
   subtitleListMode,
@@ -30,9 +37,13 @@ import {
   SearchField,
   space,
   Spinner,
+  StateChip,
   type,
+  WORD_COLORS,
 } from '../ui';
+import {explainLine} from './line-explanation';
 import {SpeechOffer} from './speech-offer';
+import {noteDraft} from './video-notes';
 
 /** The list's width beside the picture (`showSubtitleList`). */
 const WIDTH = 430;
@@ -52,6 +63,18 @@ export interface SubtitleListSource {
   first: number;
   second: number;
 }
+
+/** A line with exactly one new word among at least three: the easiest line
+ * to learn something from (`oneNew`). */
+function oneNew(text: string): boolean {
+  const words = (WordCards.line(text) ?? []).filter(w => w.isWord);
+  return words.length >= 3 && words.filter(w => w.unknown).length === 1;
+}
+
+/** Whether lines are marked for new words: while learning, with a
+ * dictionary to tell the words by. */
+const marksNew = () =>
+  learningMode() && learningState().unlocked && learningState().anyDictionary;
 
 /** The index of the line playing at [position], or -1 before the first
  * (`cueIndexAt`): the last line starting at or before it. */
@@ -164,6 +187,39 @@ export function SubtitleListPanel(props: {
       [line.text, line.second].filter(t => t).join('\n'),
     ).then(() => say(tr('Subtitle copied')));
   }
+  /** The lines on either side of line [i], for reading it in place. */
+  const around = (i: number) => [
+    ...all()
+      .slice(Math.max(0, i - 3), i)
+      .map(l => l.text),
+    ...all()
+      .slice(i + 1, i + 4)
+      .map(l => l.text),
+  ];
+  const videoTitle = () => {
+    const now = playing();
+    return now && 'video' in now ? now.video.title : '';
+  };
+  function explain(i: number) {
+    explainLine({text: all()[i].text, title: videoTitle(), around: around(i)});
+  }
+  /** A note on line [i], as the subtitles' words and the second line. */
+  function note(i: number) {
+    const line = all()[i];
+    noteDraft.set({
+      video: props.of.id,
+      title: videoTitle(),
+      at: line.start,
+      quote: [line.text, line.second].filter(t => t).join('\n'),
+      before: all()
+        .slice(Math.max(0, i - 3), i)
+        .map(l => l.text),
+      after: all()
+        .slice(i + 1, i + 4)
+        .map(l => l.text),
+      onDone: () => undefined,
+    });
+  }
   async function exportCsv() {
     try {
       const path = await SubtitleList.export(
@@ -176,7 +232,7 @@ export function SubtitleListPanel(props: {
       );
       say(tr('Saved to {0}', path));
     } catch (e) {
-      say(tr('Export failed: {0}', trMessage(String(e))));
+      say(tr('Export failed: {0}', trFileMessage(e)));
     }
   }
 
@@ -374,6 +430,9 @@ export function SubtitleListPanel(props: {
                     props.onSeek(all()[i()].start)
                   )}
                   onCopy={() => copy(all()[i()])}
+                  onExplain={() => explain(i())}
+                  onNote={() => note(i())}
+                  oneNew={marksNew() && oneNew(all()[i()].text)}
                 />
               )}
             </List>
@@ -410,6 +469,10 @@ function Line(props: {
   playing: boolean;
   onPress: () => void;
   onCopy: () => void;
+  onExplain: () => void;
+  onNote: () => void;
+  /** One word of the line is new: the easiest line to learn from. */
+  oneNew: boolean;
 }) {
   return (
     <View
@@ -463,13 +526,32 @@ function Line(props: {
           </If>
         </View>
       </Pressable>
-      <Button
-        label={tr('Copy')}
-        icon="copy"
-        iconOnly
-        variant="ghost"
-        size="sm"
-        onPress={props.onCopy}
+      <If when={props.oneNew}>
+        <View
+          accessible
+          accessibilityLabel={tr(
+            'One new word in this line: the easiest line to learn from',
+          )}
+        >
+          <StateChip label="+1" color={WORD_COLORS.unknown} />
+        </View>
+      </If>
+      <Choice
+        label={tr('More')}
+        icon="dotsThreeVertical"
+        items={[
+          {value: 'copy', title: tr('Copy')},
+          {value: 'explain', title: tr('Explain with AI')},
+          {value: 'note', title: tr('Save as note')},
+        ]}
+        value=""
+        onChange={action =>
+          action === 'copy'
+            ? props.onCopy()
+            : action === 'explain'
+              ? props.onExplain()
+              : props.onNote()
+        }
       />
     </View>
   );

@@ -4843,5 +4843,6 @@
   "{0} video": "동영상 {0}개",
   "{0} reply": "답글 {0}개",
   "Heard in {0} video": "동영상 {0}개에서 들음",
-  "The play queue is full": "재생 대기열이 가득 찼습니다"
+  "The play queue is full": "재생 대기열이 가득 찼습니다",
+  "This part: {0}–{1}": "이 구간: {0}–{1}"
 }

@@ -4843,5 +4843,6 @@
   "{0} video": "{0}টি ভিডিও",
   "{0} reply": "{0}টি উত্তর",
   "Heard in {0} video": "{0}টি ভিডিওতে শোনা গেছে",
-  "The play queue is full": "প্লে কিউ পূর্ণ"
+  "The play queue is full": "প্লে কিউ পূর্ণ",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

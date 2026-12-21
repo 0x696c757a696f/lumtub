@@ -70,6 +70,50 @@ pub(crate) fn request(text: &str) -> String {
     }
 }
 
+/// The number in "(os error 28)", the way Rust prints an operating system's
+/// error.
+fn os_code(text: &str) -> Option<u32> {
+    let rest = text.split("os error ").nth(1)?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
+}
+
+/// The sentence for a file or folder failure [text] (a Rust `io::Error`), as
+/// a sentence about the disk; other errors go through [request]
+/// (`friendlyFileError`).
+pub(crate) fn file(text: &str) -> String {
+    let lower = text.to_lowercase();
+    let code = os_code(&lower);
+    // Error numbers mean different things on Windows and elsewhere.
+    let (full, denied, missing): (&[u32], &[u32], &[u32]) = if cfg!(windows) {
+        (&[39, 112], &[5], &[2, 3])
+    } else {
+        (&[28], &[1, 13, 30], &[2])
+    };
+    let in_list = |list: &[u32]| code.is_some_and(|c| list.contains(&c));
+    let said =
+        if lower.contains("no space left") || lower.contains("not enough space") || in_list(full) {
+            "The disk is full; free some space and try again"
+        } else if lower.contains("permission denied")
+            || lower.contains("access is denied")
+            || lower.contains("operation not permitted")
+            || lower.contains("read-only")
+            || in_list(denied)
+        {
+            "No permission to use that folder; choose another one"
+        } else if lower.contains("no such file")
+            || lower.contains("cannot find the")
+            || in_list(missing)
+        {
+            "The file or folder wasn't found"
+        } else if code.is_some() {
+            "Couldn't use the file or folder; check that it is available and try again"
+        } else {
+            return request(text);
+        };
+    message(said, &[])
+}
+
 /// The sentence for a download that failed with yt-dlp's output [text].
 pub(crate) fn download(text: &str) -> String {
     let said = match failure::download_error(text) {
@@ -220,6 +264,12 @@ impl Failures {
         request(&text)
     }
 
+    /// The sentence for a file or folder that could not be used, as a
+    /// message.
+    pub fn file(text: String) -> String {
+        file(&text)
+    }
+
     /// The sentence for a failed download, as a message.
     pub fn download(text: String) -> String {
         download(&text)
@@ -247,6 +297,16 @@ mod tests {
     fn a_timeout_has_its_sentence() {
         assert!(request("connection timed out").starts_with("The network timed out"));
         assert_eq!(request("something odd"), "something odd");
+    }
+
+    #[test]
+    fn a_file_error_is_a_sentence_about_the_disk() {
+        let full = file("No space left on device (os error 28)");
+        assert!(full.starts_with("The disk is full") || cfg!(windows));
+        assert!(file("Permission denied (os error 13)").starts_with("No permission"));
+        assert!(file("No such file or directory (os error 2)").contains("wasn't found"));
+        assert!(file("Broken pipe (os error 32)").starts_with("Couldn't use the file"));
+        assert_eq!(file("something odd"), "something odd");
     }
 
     #[test]

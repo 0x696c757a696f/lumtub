@@ -23,6 +23,7 @@ import {
   Church,
   Extras,
   Phone,
+  PictureHealth,
   Screenshots,
   Scrobble,
   SubtitleList,
@@ -36,7 +37,7 @@ import {
 } from 'lumtub-native';
 import {keepAboveOnKde} from '../app/keep-above';
 import {account, finishWatching, noteWatching, ratingOf} from '../app/account';
-import {language, tr, trMessage} from '../app/l10n';
+import {language, tr} from '../app/l10n';
 import {
   back,
   navigate,
@@ -46,7 +47,8 @@ import {
 } from '../app/nav';
 import {say} from '../app/say';
 import {shareLink} from '../app/share';
-import {afterEnd, goesOn, hasNext, nextVideo} from '../app/queue';
+import {playbackText} from '../app/failures';
+import {afterEnd, goesOn, hasNext, nextVideo, openPrevious} from '../app/queue';
 import {PipControls, usePipWindow} from './pip';
 import {
   autoFullscreen,
@@ -116,6 +118,7 @@ import {castSession, leaveCast} from '../app/cast';
 import {askCast, CastBar} from './cast';
 import {difficultyRevision, resumeStudy} from '../app/learning-study';
 import {askDecodingWith, decoding} from '../app/decoding';
+import {droppedCap} from '../app/picture-health';
 import {flush, record, resumeAt, takeMoment} from '../app/progress';
 import {countWatching, flushWatchTime} from '../app/watch-time';
 import {learningState, sleepLearning} from '../app/learning';
@@ -137,6 +140,8 @@ import {TvBars} from './player-tv';
 import {type TouchPlayer, TouchSurface} from './player-touch';
 import {likeFromPlayer} from './youtube-actions';
 import {bindShortcuts} from '../app/shortcuts';
+import {shortcutHelpOpen} from './shortcut-help';
+import {noteDraft} from './video-notes';
 import {clock} from '../app/clock';
 import {barChapters} from '../app/summary';
 import {ChapterMenu, chapterAt, chapterStep} from './chapters';
@@ -273,6 +278,10 @@ const SCREENSHOT_WAIT = 3000;
 const SCREENSHOT_POLL = 100;
 /** How often the statistics are read, in milliseconds. */
 const STATS_EVERY = 1000;
+/** How often the frames dropped are counted, and how long a video plays
+ * before they count, in milliseconds. */
+const DROPS_EVERY = 10_000;
+const SETTLE = 20_000;
 /** A live stream is "behind" once further than this many seconds from its
  * newest moment (`AppController.liveBehind`), and "Back to live" lands this
  * many seconds before the end. */
@@ -326,7 +335,7 @@ export function WatchPage(props: {
 }) {
   /** The height the quality menu chose, Settings' default quality at
    * first; 0 is Auto, the screen's cap. */
-  const maxHeight = signal(defaultQuality());
+  const maxHeight = signal(defaultQuality() || droppedCap());
   /** Where to go on once a new quality opens, in seconds. */
   const resume = signal(0);
   const playable = resource(
@@ -374,6 +383,7 @@ export function WatchPage(props: {
   });
   cleanup(() => clearTimeout(startTimer));
   const chooseQuality = (height: number, at: number) => {
+    if (height === 0) droppedCap.set(0);
     resume.set(at);
     maxHeight.set(height);
   };
@@ -570,10 +580,7 @@ export function WatchPage(props: {
                             paddingHorizontal: space.lg,
                           }}
                         >
-                          {tr(
-                            'Playback failed: {0}',
-                            trMessage(playable.error()),
-                          )}
+                          {playbackText(playable.error())}
                         </Text>
                         <Button
                           label={tr('Retry')}
@@ -1154,6 +1161,34 @@ function Playing(props: {
     cleanup(() => clearInterval(timer));
   });
   const toggleStats = () => change({stats: !panel().stats});
+  // With automatic quality, a video that keeps dropping frames is reopened
+  // one quality lower, and later videos of this run stay at most there
+  // (`_stepDownIfDropping`); the player is asked every few seconds.
+  let openedAt = 0;
+  const auto = () => props.maxHeight === 0 || props.maxHeight === droppedCap();
+  effect(() => {
+    if (!playing() || !auto() || props.mini) return;
+    const timer = setInterval(() => player?.command('stats', {}), DROPS_EVERY);
+    cleanup(() => clearInterval(timer));
+  });
+  function stepDownIfDropping(e: PlayerFigures) {
+    if (!auto() || Date.now() - openedAt < SETTLE || !e.height) return;
+    const lower = PictureHealth.dropping(
+      e.dropped ?? 0,
+      e.sourceFps ?? 0,
+      e.height,
+      props.playable.qualities.map(q => q.height),
+    );
+    if (lower === 0) return;
+    droppedCap.set(lower);
+    say(
+      tr(
+        'Frames kept dropping, so automatic quality is lowered to {0}p for this run (choose Auto again to undo)',
+        lower,
+      ),
+    );
+    props.onQuality(lower, position());
+  }
   const change = (part: Partial<PanelState>) =>
     panel.set({...panel(), ...part});
   const applyPicture = () =>
@@ -1206,6 +1241,7 @@ function Playing(props: {
       sleepTimer = undefined;
       change({sleep: SLEEP_OFF});
       player?.command('pause', {on: true});
+      say(tr('Sleep timer: playback paused'));
     }, 30_000);
   }
   cleanup(() => sleepTimer && clearInterval(sleepTimer));
@@ -1237,6 +1273,9 @@ function Playing(props: {
     const on = !panel().audioOnly;
     change({audioOnly: on});
     player?.command('audioOnly', {on});
+    say(
+      on ? tr('Audio only; the picture is not decoded') : tr('Picture back on'),
+    );
   }
   function togglePinned() {
     const on = !panel().pinned;
@@ -1277,10 +1316,7 @@ function Playing(props: {
       panelOpen.set(false),
       props.onQuality(props.maxHeight, position())
     ),
-    openShortcuts: () => (
-      panelOpen.set(false),
-      navigate({name: 'settings', category: 'controls'})
-    ),
+    openShortcuts: () => (panelOpen.set(false), shortcutHelpOpen.set(true)),
     close: () => panelOpen.set(false),
   };
   function fill() {
@@ -1347,6 +1383,17 @@ function Playing(props: {
       }
       onSeek={s => (seek(s), showBars())}
     />
+  );
+  /** A status icon on the bar: what is on besides the picture. */
+  const status = (icon: IconName, label: string) => (
+    <View
+      accessible
+      role="image"
+      accessibilityLabel={label}
+      style={{paddingHorizontal: space.xs}}
+    >
+      <Icon name={icon} size={18} fill color={tint('on-video')} />
+    </View>
   );
   const playButton = () => (
     <Button
@@ -1609,6 +1656,39 @@ function Playing(props: {
       target.title || (forward ? tr('Next chapter') : tr('Previous chapter')),
     );
   }
+  /** A note on the line being said, the video paused while it is written
+   * (`saveNote`). */
+  function saveNote() {
+    if (!props.id || props.mini) return;
+    const line = study.lineAt(0);
+    const text = panel().subtitleText || study.lines()[line?.index ?? -1]?.text;
+    const was = playing();
+    if (was) player?.command('pause', {on: true});
+    noteDraft.set({
+      video: props.id,
+      title: props.title,
+      at: line?.start ?? position(),
+      quote: text ?? '',
+      before: study
+        .lines()
+        .slice(Math.max(0, (line?.index ?? 0) - 3), line?.index ?? 0)
+        .map(l => l.text),
+      after: study
+        .lines()
+        .slice((line?.index ?? -1) + 1, (line?.index ?? -1) + 5)
+        .map(l => l.text),
+      onDone: () => was && player?.command('pause', {on: false}),
+    });
+  }
+  /** Pausing after each line on or off. */
+  function toggleLinePause() {
+    pauseEachLine.set(!pauseEachLine());
+    say(
+      pauseEachLine()
+        ? tr('Pause after each line on')
+        : tr('Pause after each line off'),
+    );
+  }
   // Settings' keys for each action (Controls & shortcuts).
   bindShortcuts(
     {
@@ -1635,6 +1715,7 @@ function Playing(props: {
       faster: key(() => (stepSpeed(true), showBars())),
       fullscreen: key(fullScreen),
       next: key(() => props.onNext()),
+      previous: key(openPrevious),
       frameBack: key(() => player?.command('frame', {back: true})),
       frameForward: key(() => player?.command('frame', {back: false})),
       start: key(() => (seek(0), showBars())),
@@ -1658,6 +1739,12 @@ function Playing(props: {
       lineNext: key(() => stepLine(1)),
       lineReplay: key(() => stepLine(0)),
       lineLoop: key(() => loopLine()),
+      shadow: key(() => void study.record()),
+      linePause: key(toggleLinePause),
+      revealTranslation: key(
+        () => secondShown() >= 0 && revealed.set(!revealed()),
+      ),
+      saveNote: key(saveNote),
       stats: key(toggleStats),
       chapterBack: key(() => stepChapter(false)),
       chapterNext: key(() => stepChapter(true)),
@@ -1922,6 +2009,7 @@ function Playing(props: {
                 fullScreen();
               if (panel().sleep === SLEEP_AFTER) {
                 change({sleep: SLEEP_OFF});
+                say(tr('Sleep timer: current video finished'));
               } else {
                 props.onEnded(length());
               }
@@ -1932,6 +2020,8 @@ function Playing(props: {
               startedFor() !== props.playable.source
             ) {
               startedFor.set(props.playable.source);
+              openedAt = Date.now();
+              PictureHealth.reset();
               setTimeout(() => player?.command('stats', {}), 500);
             }
             // Settings' "Lights off while playing".
@@ -2037,7 +2127,11 @@ function Playing(props: {
           }}
           onSecondText={e => secondText.set(e.text)}
           onLineSound={study.cut}
-          onStats={e => (figures.set(e), decoding.set(e))}
+          onStats={e => (
+            figures.set(e),
+            decoding.set(e),
+            stepDownIfDropping(e)
+          )}
           onLoop={e => {
             if (e.a !== null && e.b !== null) change({loopA: e.a, loopB: e.b});
             else if (untracked(panel).loopB !== null)
@@ -2165,7 +2259,7 @@ function Playing(props: {
                 maxWidth: 480,
               }}
             >
-              {tr('Playback failed: {0}', trMessage(failure()))}
+              {playbackText(failure())}
             </Text>
           </View>
         </If>
@@ -2380,6 +2474,15 @@ function Playing(props: {
                         />
                       </View>
                     )}
+                  </If>
+                  <If when={panel().pinned}>
+                    {status('pushPin', tr('Window pinned on top'))}
+                  </If>
+                  <If when={panel().audioOnly}>
+                    {status('headphones', tr('Playing audio only'))}
+                  </If>
+                  <If when={panel().sleep !== SLEEP_OFF}>
+                    {status('moonStars', tr('Sleep timer on'))}
                   </If>
                   <If when={!isPhone() && !filling()}>
                     <Button

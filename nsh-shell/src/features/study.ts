@@ -16,7 +16,7 @@ import {
   type SubtitleLine,
   WordCards,
 } from 'lumtub-native';
-import {tr, trMessage} from '../app/l10n';
+import {tr, trMessage, trFileMessage} from '../app/l10n';
 import {incognito, subtitleListMode} from '../app/preferences';
 import {learningState} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
@@ -293,7 +293,7 @@ export function createStudy(host: StudyHost) {
           : tr('Recording saved'),
       );
     } catch (e) {
-      say(tr('Export failed: {0}', trMessage(String(e))));
+      say(tr('Export failed: {0}', trFileMessage(e)));
     }
   }
 

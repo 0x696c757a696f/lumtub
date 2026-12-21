@@ -31,12 +31,40 @@ function currentId(): string | undefined {
   return 'video' in now ? now.video.id : undefined;
 }
 
+/** The videos played before the playing one, the latest last. */
+const played: VideoSummary[] = [];
+/** How many are kept. */
+const PLAYED = 50;
+
+/** The video before the playing one in [queue], when it has one. */
+function previousInQueue(): VideoSummary | undefined {
+  const at = queue().findIndex(v => v.id === currentId());
+  return at > 0 ? queue()[at - 1] : undefined;
+}
+
+/** Plays the video played before this one, else the one before it in the
+ * list (`playPrevious`). */
+export function openPrevious(): void {
+  const video = played.pop() ?? previousInQueue();
+  if (video) openVideo(video, undefined, true);
+}
+
 /** Opens [video] on the watch page; [from] is the list it was picked from
- * and becomes the queue. A playlist opens its page. */
-export function openVideo(video: VideoSummary, from?: VideoSummary[]): void {
+ * and becomes the queue. A playlist opens its page. Going [back] is not a
+ * new step. */
+export function openVideo(
+  video: VideoSummary,
+  from?: VideoSummary[],
+  back = false,
+): void {
   if (video.kind === 'playlist') {
     navigate({name: 'youtubePlaylist', playlist: video});
     return;
+  }
+  const now = playing();
+  if (!back && now && 'video' in now && now.video.id !== video.id) {
+    played.push(now.video);
+    if (played.length > PLAYED) played.shift();
   }
   remember(video);
   if (from) {

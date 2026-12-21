@@ -4843,5 +4843,6 @@
   "{0} video": "{0} video",
   "{0} reply": "{0} sagot",
   "Heard in {0} video": "Narinig sa {0} na video",
-  "The play queue is full": "Puno na ang play queue"
+  "The play queue is full": "Puno na ang play queue",
+  "This part: {0}–{1}": "This part: {0}–{1}"
 }

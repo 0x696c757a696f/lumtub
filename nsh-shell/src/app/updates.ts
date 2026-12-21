@@ -2,7 +2,7 @@
 // a few seconds after the start and every six hours, downloaded in the
 // background with "Update Lumtub automatically", installed when Lumtub
 // closes or at once from a click.
-import {platform, signal} from 'nsh';
+import {appInfo, platform, signal} from 'nsh';
 import {Application} from 'nsh/desktop';
 import {Updater, type UpdateStatus} from 'lumtub-native';
 import {autoCheckUpdates, autoUpdateApp} from './preferences';
@@ -15,6 +15,12 @@ const EVERY_MS = 6 * 60 * 60 * 1000;
 const FOLLOW_MS = 500;
 
 export const updateStatus = signal<UpdateStatus>(Updater.status());
+
+/** This build's version, such as `0.2.95-1a2b3c4`, as CI made it; the
+ * package's own for builds made outside CI. */
+export function appVersion(): string {
+  return updateStatus().current || (appInfo().version ?? '');
+}
 
 let following: ReturnType<typeof setInterval> | undefined;
 

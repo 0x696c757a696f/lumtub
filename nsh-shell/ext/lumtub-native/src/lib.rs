@@ -201,6 +201,7 @@ mod tuning;
 mod tv;
 mod updater;
 mod upscale;
+mod visitor;
 mod volume_balance;
 mod wander;
 mod wander_pages;

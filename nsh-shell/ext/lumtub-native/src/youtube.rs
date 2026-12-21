@@ -1086,9 +1086,11 @@ pub(crate) async fn found(
     .await
 }
 
-/// YouTube's `/player` answer for [id] as the core's quick start asks it.
+/// YouTube's `/player` answer for [id] as the core's quick start asks it,
+/// as the visitor YouTube's page names (crate::visitor); a refusal that
+/// takes it for a bot is asked again at once as the visitor it names.
 pub(crate) async fn player(id: &str) -> Result<Value, String> {
-    let headers: Vec<(String, String)> = quick::headers()
+    let mut headers: Vec<(String, String)> = quick::headers()
         .as_object()
         .map(|h| {
             h.iter()
@@ -1096,7 +1098,23 @@ pub(crate) async fn player(id: &str) -> Result<Value, String> {
                 .collect()
         })
         .unwrap_or_default();
-    innertube("player", &headers, &quick::request(id)).await
+    let mut body = quick::request(id);
+    let asked_as = crate::visitor::for_start().await;
+    if let Some(visitor) = &asked_as {
+        visitor.add(&mut headers, &mut body);
+    }
+    let answer = innertube("player", &headers, &body).await?;
+    if !crate::visitor::bot_check(&answer) {
+        return Ok(answer);
+    }
+    let Some(named) = crate::visitor::from_refusal(&answer, asked_as.as_ref()) else {
+        return Ok(answer);
+    };
+    crate::app_info!(
+        "YouTube took the visitor for a bot; starts ask as the visitor its answer named"
+    );
+    named.add(&mut headers, &mut body);
+    innertube("player", &headers, &body).await
 }
 
 /// [id] from YouTube: the core's quick start, else yt-dlp.
@@ -1105,15 +1123,21 @@ pub(crate) async fn from_youtube(
     settings: &lumtub_core::format_policy::Settings,
     proxy: Option<&str>,
 ) -> Result<(Playable, stream::Addresses), String> {
+    let started = Instant::now();
     match player(id).await {
         Ok(player) => {
             if let Some(found) = stream::from_player(&player, settings) {
+                crate::app_info!(
+                    "quick start of {id} in {} ms",
+                    started.elapsed().as_millis()
+                );
                 return Ok(found);
             }
+            let why = lumtub_core::video_facts::player_why(&player.to_string());
+            crate::app_info!("quick start of {id} left to yt-dlp ({why})");
         }
-        Err(e) => crate::app_info!("quick start of {id} failed: {e}"),
+        Err(e) => crate::app_info!("quick start of {id} left to yt-dlp ({e})"),
     }
-    crate::app_info!("quick start of {id} left to yt-dlp");
     let info = crate::account::info(id, settings, proxy).await?;
     stream::pick(&info, settings)
         .ok_or_else(|| message("This video has no format this player can play.", &[]))

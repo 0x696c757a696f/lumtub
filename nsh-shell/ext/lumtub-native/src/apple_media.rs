@@ -16,7 +16,7 @@
 
 use std::ffi::{CStr, c_void};
 use std::ptr::NonNull;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
@@ -382,8 +382,13 @@ impl MediaControls {
                     _ => msg_send![&center, changePlaybackPositionCommand],
                 }
             };
-            let (mpv, emit) = (Arc::clone(&mpv), Arc::clone(&emit));
+            // The system keeps the handler after the player goes: it holds
+            // libmpv only weakly, so libmpv can be destroyed.
+            let (mpv, emit) = (Arc::downgrade(&mpv), Arc::clone(&emit));
             let handler = RcBlock::new(move |event: NonNull<AnyObject>| -> isize {
+                let Some(mpv) = mpv.upgrade() else {
+                    return FAILED;
+                };
                 match button {
                     "play" => mpv.set_property("pause", "no"),
                     "pause" | "stop" => mpv.set_property("pause", "yes"),
@@ -674,8 +679,8 @@ fn invalidate(clock: &Arc<Clock>) {
 /// Picture in picture on the display layer, iOS's only.
 #[cfg(target_os = "ios")]
 mod pip {
-    use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Weak};
 
     use block2::Block;
     use objc2::rc::Retained;
@@ -689,7 +694,9 @@ mod pip {
 
     /// What the picture-in-picture delegate acts on.
     pub(crate) struct PipParts {
-        mpv: Arc<Mpv>,
+        /// Weakly: the controller can keep its delegate after the player
+        /// goes, and libmpv must still be destroyed.
+        mpv: Weak<Mpv>,
         emit: Emit,
         clock: Arc<Clock>,
         active: Arc<AtomicBool>,
@@ -709,7 +716,9 @@ mod pip {
             #[unsafe(method(pictureInPictureController:setPlaying:))]
             fn set_playing(&self, _controller: &AnyObject, playing: Bool) {
                 let parts = self.ivars();
-                parts.mpv.set_property("pause", if playing.as_bool() { "no" } else { "yes" });
+                if let Some(mpv) = parts.mpv.upgrade() {
+                    mpv.set_property("pause", if playing.as_bool() { "no" } else { "yes" });
+                }
                 parts.clock.set(None, None, Some(playing.as_bool()));
             }
 
@@ -740,10 +749,10 @@ mod pip {
             #[unsafe(method(pictureInPictureController:skipByInterval:completionHandler:))]
             fn skip(&self, _controller: &AnyObject, interval: CMTime, done: &Block<dyn Fn()>) {
                 let seconds = interval.seconds();
-                if seconds != 0.0 {
-                    self.ivars()
-                        .mpv
-                        .command(&["seek", &format!("{seconds:.3}"), "relative"]);
+                if seconds != 0.0
+                    && let Some(mpv) = self.ivars().mpv.upgrade()
+                {
+                    mpv.command(&["seek", &format!("{seconds:.3}"), "relative"]);
                 }
                 done.call(());
             }
@@ -802,7 +811,7 @@ mod pip {
             conform();
             let active = Arc::new(AtomicBool::new(false));
             let delegate = PipDelegate::alloc().set_ivars(PipParts {
-                mpv,
+                mpv: Arc::downgrade(&mpv),
                 emit,
                 clock: Arc::clone(&clock),
                 active: Arc::clone(&active),

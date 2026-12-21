@@ -1,5 +1,4 @@
 import {
-  appInfo,
   cleanup,
   openUrl,
   type Signal,
@@ -97,7 +96,7 @@ import {
   componentStatus,
   rollBackYtDlp,
 } from '../app/components';
-import {updateStatus} from '../app/updates';
+import {appVersion} from '../app/updates';
 import {
   cacheUsage,
   clearCache,
@@ -556,7 +555,7 @@ function diagnostics(): string {
   const formats = Formats.status();
   const tools = componentStatus();
   return [
-    `Lumtub ${appInfo().version ?? ''}`,
+    `Lumtub ${appVersion()}`,
     `${platform.os} ${platform.version ?? ''}`.trim(),
     `GPU ${formats.adapter ?? 'Unknown'}`,
     `yt-dlp ${tools.ytDlp ?? 'Not installed'}`,
@@ -1727,7 +1726,7 @@ function NetworkCheckRow() {
     );
   const report = () =>
     [
-      `Lumtub ${appInfo().version ?? ''} · ${platform.os}`,
+      `Lumtub ${appVersion()} · ${platform.os}`,
       '',
       tr('Network'),
       ...checks().map(
@@ -4361,7 +4360,7 @@ function entries(id: string): Entry[] {
           title: tr('Current version'),
           words: tr('Current version update'),
           row: () => {
-            const version = updateStatus().current || (appInfo().version ?? '');
+            const version = appVersion();
             return (
               <SettingRow
                 icon="gitCommit"

@@ -1,4 +1,5 @@
-import {appInfo, Clipboard, platform, signal, Text, View} from 'nsh';
+import {Clipboard, platform, signal, Text, View} from 'nsh';
+import {appVersion} from '../app/updates';
 import {Diagnostics, type PlaybackSample} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {playing} from '../app/nav';
@@ -54,7 +55,7 @@ export function PlaybackTestRow() {
   };
   const report = () =>
     [
-      `Lumtub ${appInfo().version ?? ''} · ${platform.os}`,
+      `Lumtub ${appVersion()} · ${platform.os}`,
       '',
       tr('Playback test'),
       ...samples().map(

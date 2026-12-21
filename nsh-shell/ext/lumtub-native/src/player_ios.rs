@@ -28,7 +28,7 @@
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use dispatch2::{DispatchQueue, DispatchTime};
@@ -799,7 +799,7 @@ impl Player {
         let away = Arc::<Away>::default();
         let observers = match (&running, &pip) {
             (Some(running), pip) => observe(
-                Arc::clone(&running.mpv),
+                Arc::downgrade(&running.mpv),
                 Arc::clone(&away),
                 pip.as_ref().map(|pip| Arc::clone(&pip.active)),
             ),
@@ -871,9 +871,10 @@ fn in_background() -> bool {
 
 /// Stops decoding pictures a moment after the app goes to the background,
 /// unless picture in picture shows them, and starts again when it comes
-/// back; the observers, to remove.
+/// back; the observers, to remove. They hold libmpv weakly: the system
+/// can keep their blocks a while after they are removed.
 fn observe(
-    mpv: Arc<Mpv>,
+    mpv: Weak<Mpv>,
     away: Arc<Away>,
     pip: Option<Arc<AtomicBool>>,
 ) -> Vec<Retained<AnyObject>> {
@@ -893,19 +894,25 @@ fn observe(
         let Some(name) = apple_media::constant(name) else {
             continue;
         };
-        let (mpv, away, pip) = (Arc::clone(&mpv), Arc::clone(&away), pip.clone());
+        let (mpv, away, pip) = (Weak::clone(&mpv), Arc::clone(&away), pip.clone());
         let block = block2::RcBlock::new(move |_: std::ptr::NonNull<AnyObject>| {
             if !background {
-                if away.off.swap(false, Ordering::SeqCst) && !away.audio_only.load(Ordering::SeqCst)
+                if away.off.swap(false, Ordering::SeqCst)
+                    && !away.audio_only.load(Ordering::SeqCst)
+                    && let Some(mpv) = mpv.upgrade()
                 {
                     mpv.set_property("vid", "auto");
                 }
                 return;
             }
-            let (mpv, away, pip) = (Arc::clone(&mpv), Arc::clone(&away), pip.clone());
+            let (mpv, away, pip) = (Weak::clone(&mpv), Arc::clone(&away), pip.clone());
             let later = move || {
                 let showing = pip.as_ref().is_some_and(|p| p.load(Ordering::SeqCst));
-                if in_background() && !showing && !away.off.swap(true, Ordering::SeqCst) {
+                if in_background()
+                    && !showing
+                    && !away.off.swap(true, Ordering::SeqCst)
+                    && let Some(mpv) = mpv.upgrade()
+                {
                     mpv.set_property("vid", "no");
                 }
             };

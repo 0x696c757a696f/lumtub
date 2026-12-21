@@ -4,7 +4,6 @@
 
 import './src/fonts';
 import {
-  appInfo,
   effect,
   keymap,
   mount,
@@ -85,7 +84,7 @@ import {startGroups} from './src/app/groups';
 import {startBatteryNote} from './src/app/battery-note';
 import {settingUp, startComponents} from './src/app/components';
 import {ComponentSetup} from './src/features/component-setup';
-import {startUpdates} from './src/app/updates';
+import {appVersion, startUpdates} from './src/app/updates';
 import {watchDownloads} from './src/app/download-toast';
 import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
@@ -154,10 +153,7 @@ function App() {
   if (['android', 'ios', 'macos'].includes(platform.os)) {
     console.info('Lumtub started');
   }
-  Logs.write(
-    'info',
-    `Lumtub ${appInfo().version ?? ''} started on ${platform.os}`,
-  );
+  Logs.write('info', `Lumtub ${appVersion()} started on ${platform.os}`);
   const win = currentWindow();
   if (win) useTray(win);
   const bench = Bench.video();

@@ -285,7 +285,13 @@ pub(crate) fn start(
         );
     for (name, value) in options {
         if !mpv.option(name, value) {
-            crate::app_warn!("player: mpv refused option {name}");
+            // A libmpv built without Lua (iOS's) has neither: nothing to
+            // turn off.
+            if matches!(name, "ytdl" | "osc") {
+                crate::app_debug!("player: this libmpv has no option {name}");
+            } else {
+                crate::app_warn!("player: mpv refused option {name}");
+            }
         }
     }
     if !mpv.initialize() {

@@ -1,9 +1,9 @@
 name: NSH shell
 
 # The NSH test shell (nsh-shell/, never merged into main): its Rust tests,
-# on Linux a playing video drawn with gpu-next, then on Windows its TypeScript check, its headless app tests, its package,
-# and a measurement against the Flutter app's latest release on the same
-# machine (nsh-shell/ci/measure.ps1); its Android APK, started on an
+# on Linux a playing video drawn with gpu-next, then on Windows its
+# TypeScript check, its headless app tests and its package (no measurement
+# or pictures there: they held every prerelease ~25 min); its Android APK, started on an
 # emulator; its iOS IPA, with a simulator build started there; and its Mac
 # DMGs, started on the runner, with its headless app tests run there. Runs
 # only for the test branch.
@@ -424,7 +424,7 @@ jobs:
   # Waits for the other processors' packages, so the tag job, which waits
   # for this one, publishes them all; their failing does not stop the tests.
   windows:
-    name: Windows package and measurement
+    name: Windows package
     needs: rust
     if: ${{ !cancelled() && needs.rust.result == 'success' }}
     runs-on: windows-2025
@@ -518,24 +518,6 @@ jobs:
             nsh package --target windows --out dist
           }
 
-      # Pictures need a real window: the platform draws them.
-      - name: Pictures
-        continue-on-error: true
-        working-directory: nsh-shell
-        shell: bash
-        env:
-          LUMTUB_NSH_NO_HARDWARE: '1'
-        run: |
-          mkdir -p shots
-          nsh test review/shots.test.tsx --target windows
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !cancelled() }}
-        with:
-          name: nsh-shell-pictures
-          path: nsh-shell/shots
-          if-no-files-found: ignore
-
       - name: Flutter app and libmpv
         shell: pwsh
         run: |
@@ -577,50 +559,6 @@ jobs:
         with:
           name: nsh-test-video
           path: ${{ runner.temp }}/video
-
-      - name: Measure
-        shell: pwsh
-        run: |
-          $out = Join-Path $env:RUNNER_TEMP 'results'
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          ./nsh-shell/ci/measure.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE `
-            -Video (Join-Path $env:RUNNER_TEMP 'video/test.mp4') -Out (Join-Path $out 'measure.json')
-
-      # The numbers, and the screen pictures as small JPEGs in base64, in
-      # the log too: read where the artifact store is out of reach.
-      - name: Show the results
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        run: |
-          $out = Join-Path $env:RUNNER_TEMP 'results'
-          if (Test-Path (Join-Path $out 'measure.json')) { Get-Content (Join-Path $out 'measure.json') }
-          Add-Type -AssemblyName System.Drawing
-          $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
-          $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
-          $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 80L
-          Get-ChildItem -LiteralPath $out -Filter '*.png' -ErrorAction SilentlyContinue | ForEach-Object {
-            $image = [System.Drawing.Image]::FromFile($_.FullName)
-            $width = [math]::Min(1280, $image.Width)
-            $small = New-Object System.Drawing.Bitmap $image, $width, ([int]($image.Height * $width / $image.Width))
-            $stream = New-Object System.IO.MemoryStream
-            $small.Save($stream, $jpeg, $quality)
-            "PICTURE $($_.BaseName) $([Convert]::ToBase64String($stream.ToArray()))"
-            $small.Dispose(); $image.Dispose()
-          }
-          # Whether and when the Flutter app lightened its scaling, and how
-          # long its frames took to draw, beside the CPU and GPU it used.
-          $log = Join-Path $env:LOCALAPPDATA 'Lumtub/logs/lumtub.log'
-          if (Test-Path $log) {
-            Select-String -LiteralPath $log -Pattern 'Lumtub \d|Scaling switched|Frames take|Video frames in|Dropped \d+ frames|Decoding .* with|DirectOutput' |
-              Select-Object -Last 40 | ForEach-Object { "FLUTTER $($_.Line)" }
-          }
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !cancelled() }}
-        with:
-          name: nsh-shell-measure
-          path: ${{ runner.temp }}/results
-          if-no-files-found: ignore
 
       - name: App tests (headless)
         if: ${{ !cancelled() }}

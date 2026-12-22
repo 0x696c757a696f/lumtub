@@ -7,7 +7,17 @@ import {tr, trMessage} from '../app/l10n';
 import {learningState, refreshLearning} from '../app/learning';
 import {askLearning} from '../app/learning-buy';
 import {say} from '../app/say';
-import {Button, Chips, Choice, Modal, OnOff, space, Spinner, type} from '../ui';
+import {
+  dismiss,
+  Button,
+  Chips,
+  Choice,
+  Modal,
+  OnOff,
+  space,
+  Spinner,
+  type,
+} from '../ui';
 import {packName} from './learning-settings';
 
 /** The largest word list taken, in bytes. */
@@ -139,7 +149,7 @@ export function KnownImportDialog() {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => askLearning()}
+            onPress={() => dismiss(() => askLearning())}
           />
           <Button
             label={anki() ? tr('Import') : tr('Choose a file…')}

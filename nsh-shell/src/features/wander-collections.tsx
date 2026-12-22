@@ -20,6 +20,7 @@ import {language, tr, trMessage, trn} from '../app/l10n';
 import {FAVORITES, playlists} from '../app/playlists';
 import {say} from '../app/say';
 import {
+  dismiss,
   Button,
   Icon,
   type IconName,
@@ -496,7 +497,7 @@ function Preview(props: {
                 <Button
                   label={tr('OK')}
                   variant="primary"
-                  onPress={props.onClose}
+                  onPress={() => dismiss(props.onClose)}
                 />
               }
             >
@@ -520,7 +521,7 @@ function Preview(props: {
                   <Button
                     label={tr('Cancel')}
                     variant="ghost"
-                    onPress={props.onClose}
+                    onPress={() => dismiss(props.onClose)}
                   />
                   <Button
                     label={tr('Add')}
@@ -591,7 +592,7 @@ function ShareDialog(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.onDone()}
+            onPress={() => dismiss(() => props.onDone())}
           />
           <Button
             label={tr('Save')}

@@ -31,6 +31,7 @@ import {
 import {watchDownloads} from '../app/download-toast';
 import {say} from '../app/say';
 import {
+  dismiss,
   Button,
   Chips,
   Choice,
@@ -247,7 +248,7 @@ function SubtitleSaveDialog(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <Button label={tr('Save')} variant="primary" onPress={save} />
         </>
@@ -414,7 +415,7 @@ function DownloadDialog(props: {video: VideoSummary; onClose: () => void}) {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <If when={read()}>
             <Button

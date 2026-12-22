@@ -6,7 +6,16 @@ import {clock} from '../app/clock';
 import {language, tr, trMessage} from '../app/l10n';
 import {playingAt} from '../app/nav';
 import {say} from '../app/say';
-import {Button, Choice, Modal, Pressable, space, TextField, type} from '../ui';
+import {
+  dismiss,
+  Button,
+  Choice,
+  Modal,
+  Pressable,
+  space,
+  TextField,
+  type,
+} from '../ui';
 
 /** [notes] on the video [title] as Markdown, for copying (`notesText`). */
 function notesText(title: string, notes: VideoNote[]): string {
@@ -142,7 +151,7 @@ function NoteEditor(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.onDone(false)}
+            onPress={() => dismiss(() => props.onDone(false))}
           />
           <Button
             label={tr('Save')}

@@ -2,6 +2,7 @@ import {Scroll, signal, Text, View} from 'nsh';
 import {Wander, type WanderRule} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {
+  dismiss,
   Button,
   Chips,
   Icon,
@@ -135,7 +136,7 @@ export function RulePanel(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <Button
             label={tr('Use this rule')}

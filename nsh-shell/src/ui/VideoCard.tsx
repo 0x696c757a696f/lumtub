@@ -242,10 +242,11 @@ export function VideoCard(props: {
                   position: 'absolute',
                   left: 8,
                   right: 80,
-                  bottom: 7,
+                  // Its ink where Flutter's line and weight put it.
+                  bottom: 9,
                   color: tint('on-video'),
                   fontSize: type.caption,
-                  fontWeight: '500',
+                  fontWeight: '600',
                   numberOfLines: 1,
                 }}
               >

@@ -190,12 +190,21 @@ function ChannelRow(props: {
             />
           </If>
           <View style={{flex: 1}} />
-          <FollowButton
-            channel={channel()}
-            groups
-            compact={!props.wide && windowSize().width < PHONE_BELOW}
-          />
-          <ChannelMenu channel={channel()} />
+          {/* The follow buttons and the menu touch on a wide page. */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: props.wide ? 0 : space.xs,
+            }}
+          >
+            <FollowButton
+              channel={channel()}
+              groups
+              compact={!props.wide && windowSize().width < PHONE_BELOW}
+            />
+            <ChannelMenu channel={channel()} />
+          </View>
         </View>
       )}
     </If>

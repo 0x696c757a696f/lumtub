@@ -4,7 +4,7 @@ import {signal, View} from 'nsh';
 import {SubtitleStyle} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {SUBTITLE_COLORS} from '../app/preferences';
-import {Button, Modal, Prompt, space, Swatch, TextField} from '../ui';
+import {dismiss, Button, Modal, Prompt, space, Swatch, TextField} from '../ui';
 
 /** The label of colour [rgb], `#RRGGBB`. */
 export const colorLabel = (rgb: number) =>
@@ -63,12 +63,12 @@ export function SubtitleColorDialog(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.onDone()}
+            onPress={() => dismiss(() => props.onDone())}
           />
           <Button
             label={tr('OK')}
             variant="primary"
-            onPress={() => props.onDone(color())}
+            onPress={() => dismiss(() => props.onDone(color()))}
           />
         </>
       }

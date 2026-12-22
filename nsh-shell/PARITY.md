@@ -90,7 +90,7 @@ Open items only; what is not named is done by the last audits
 
 | Area | Status | Open |
 | --- | --- | --- |
-| Shell, navigation | partial | Swipe back and page transitions draw both pages (headless tests); unverified on an iPhone, default transition vs Flutter's unchecked. Dialogs removed outright by their caller do not draw back on closing. Bottom and side sheet timings and drag, content reveal fades, expand/collapse sizes, mini player and watch page entrances, learning switchers and tab label colour blending are not ported. Logo wordmark has no stroke, and only its widest shadow. Menus, popovers, selects do not animate. Page keys (top, bottom, page up/down) only on video grids. |
+| Shell, navigation | partial | Swipe back and page transitions draw both pages (headless tests); unverified on an iPhone, default transition vs Flutter's unchecked. Dialogs closed by Save or a chosen row do not draw back. Bottom sheets keep NSH's timing and drag thresholds (not settable); panels are dialogs where Flutter has a phone's bottom sheet or a wide window's side sheet. Content reveal fades (lists, images), the video description's expand, the card-to-player and mini player morphs, most learning switchers and tab label colour blending are not ported. Logo wordmark has no stroke, and only its widest shadow. Page keys (top, bottom, page up/down) only on video grids. |
 | Pressables (all pages) | partial | Menu and select-list items draw no ripple (nsh reports no press on them); ripple, press, hover and focus timing and shape never compared with Flutter frame by frame. Card and primary-button "thickness" shadow lighter than Flutter. |
 | Home | partial | Reason wording differs from Flutter ("{0} you follow just posted", "Just watched X, up next"; unsure). "Picking from your watch history…" subtitle. Old installs keep Continue/Recent on from an earlier default. Possible first fetch before settings are read (seen in the shot script only). |
 | Explore | partial | Language-check state ("Checked {0} videos, none in {1}"). Manage-categories hint and drag. Phone chip row scrolls without Flutter's edge fade. |
@@ -138,7 +138,7 @@ pending.
    timing; ripple for skins that ask for it. One place, every page gains.
 2. Skin grid: Flutter pictures for all 48 skins x 4 forms (home, watch,
    settings), then fix skin by skin; wordmark effects, top tabs.
-3. Motion: menus, popovers, selects, sheets, tab changes as Flutter's.
+3. Motion: sheets, the watch page's entrance, reveals and tab label blending as Flutter's.
 4. Second subtitle colour; subtitle panel memory.
 5. Compare round 4 on equal terms (section 2.1) for every page in the
    grid, learning pages included.

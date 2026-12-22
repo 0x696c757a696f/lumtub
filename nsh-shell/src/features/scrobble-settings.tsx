@@ -2,7 +2,7 @@ import {openUrl, signal, Text, View} from 'nsh';
 import {Scrobble, type ScrobbleStatus} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {say} from '../app/say';
-import {Button, Modal, OnOff, space, TextField, type} from '../ui';
+import {dismiss, Button, Modal, OnOff, space, TextField, type} from '../ui';
 import {SettingRow} from './settings';
 
 const SETTINGS_URL = 'https://listenbrainz.org/settings/';
@@ -70,7 +70,7 @@ function TokenDialog(props: {onConnected: () => void; onClose: () => void}) {
             label={tr('Cancel')}
             variant="ghost"
             disabled={checking()}
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <Button
             label={checking() ? tr('Checking…') : tr('Connect')}
@@ -159,7 +159,7 @@ export function ScrobbleSettings() {
             <Button
               label={tr('Close')}
               variant="primary"
-              onPress={() => dialog.set('')}
+              onPress={() => dismiss(() => dialog.set(''))}
             />
           </>
         }

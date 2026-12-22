@@ -19,7 +19,7 @@ import {
   updateStatus,
 } from '../app/updates';
 import {confirm} from '../ui/confirm';
-import {Button, Icon, Modal, Spinner, space, type} from '../ui';
+import {dismiss, Button, Icon, Modal, Spinner, space, type} from '../ui';
 import {SettingRow} from './settings';
 
 /** What the "Check for updates" row says (`_UpdateCheckRow._text`). */
@@ -318,7 +318,7 @@ export function PacksSection() {
           <Button
             label={tr('Close')}
             variant="ghost"
-            onPress={() => shown.set(undefined)}
+            onPress={() => dismiss(() => shown.set(undefined))}
           />
         }
       >

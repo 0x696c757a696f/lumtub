@@ -141,7 +141,7 @@ import {lightsOff} from '../app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from '../app/form';
 import {tv, tvArrows} from '../app/tv';
 import {TvBars} from './player-tv';
-import {LearningEdge, PlayerBars, SHADE} from './player-bars';
+import {LearningEdge, LockColumn, PlayerBars, SHADE} from './player-bars';
 import {WaitingBars} from './waiting-bars';
 import {type TouchPlayer, TouchSurface} from './player-touch';
 import {bindShortcuts} from '../app/shortcuts';
@@ -1118,6 +1118,7 @@ function Playing(props: {
   // the bars while they are hidden, and OK then plays or pauses: the
   // remote waits on Play.
   let focusPlay = () => undefined as void;
+  let focusLock = () => undefined as void;
   const subtitleName =
     tv() && !props.mini
       ? subtitleNames(() => props.playable.subtitles)
@@ -1137,13 +1138,14 @@ function Playing(props: {
             untracked(position) +
               (direction === 'left' ? -seekSeconds() : seekSeconds()),
           );
+        else if (untracked(locked)) focusLock();
         else focusPlay();
         return true;
       });
     });
     cleanup(() => tvArrows.set(null));
     effect(() => {
-      if (!shown()) untracked(focusPlay);
+      if (!shown()) untracked(() => (locked() ? focusLock() : focusPlay()));
     });
     const first = setTimeout(() => focusPlay(), 300);
     cleanup(() => clearTimeout(first));
@@ -2596,6 +2598,7 @@ function Playing(props: {
                 shown={shown()}
                 id={props.id}
                 title={props.title}
+                channel={props.channel}
                 live={props.live}
                 video={props.video}
                 likes={props.likes}
@@ -2659,47 +2662,30 @@ function Playing(props: {
           </If>
           <If
             when={
-              !tv() &&
               !props.mini &&
               !pip() &&
-              (locked() || fullscreenNow() || (touched() && !isPhone()))
+              (locked() || tv() || fullscreenNow() || (touched() && !isPhone()))
             }
           >
-            <View
-              style={{
-                position: 'absolute',
-                left: space.md,
-                top: 0,
-                bottom: 0,
-                justifyContent: 'center',
-                gap: space.md,
-                opacity: shown() ? 1 : 0,
-                pointerEvents: shown() ? 'box-none' : 'none',
+            <LockColumn
+              shown={shown()}
+              locked={locked()}
+              rotation={
+                isPhone() && !locked()
+                  ? {
+                      locked: rotationLocked(),
+                      onPress: () => void toggleRotation(),
+                    }
+                  : undefined
+              }
+              focus={focus => (focusLock = focus)}
+              onLock={() => {
+                // A TV's remote waits on it while the bars are hidden: OK
+                // then plays or pauses, as without the lock.
+                if (tv() && !shown()) return (toggle(), showBars());
+                toggleLock();
               }}
-            >
-              <Button
-                label={locked() ? tr('Unlock') : tr('Lock')}
-                icon={locked() ? 'lock' : 'lockOpen'}
-                iconOnly
-                variant="video"
-                active={locked()}
-                onPress={toggleLock}
-              />
-              <If when={isPhone() && !locked()}>
-                <Button
-                  label={
-                    rotationLocked()
-                      ? tr('Rotate with the phone')
-                      : tr('Lock screen rotation')
-                  }
-                  icon={rotationLocked() ? 'lockSimple' : 'deviceRotate'}
-                  iconOnly
-                  variant="video"
-                  active={rotationLocked()}
-                  onPress={() => void toggleRotation()}
-                />
-              </If>
-            </View>
+            />
           </If>
           <If when={learningMode() && !props.mini && !pip() && !props.live}>
             <StudyBar

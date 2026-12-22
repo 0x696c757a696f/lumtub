@@ -29,6 +29,7 @@ import {
   useFeedLength,
 } from '../app/preferences';
 import {
+  dismiss,
   Arrange,
   Button,
   Chips,
@@ -132,7 +133,11 @@ function GroupChannels(props: {id: number; onClose: () => void}) {
       width={420}
       onClose={props.onClose}
       actions={
-        <Button label={tr('Done')} variant="ghost" onPress={props.onClose} />
+        <Button
+          label={tr('Done')}
+          variant="ghost"
+          onPress={() => dismiss(props.onClose)}
+        />
       }
     >
       <SearchField
@@ -184,7 +189,11 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
             variant="ghost"
             onPress={() => naming.set({name: ''})}
           />
-          <Button label={tr('Done')} variant="ghost" onPress={props.onClose} />
+          <Button
+            label={tr('Done')}
+            variant="ghost"
+            onPress={() => dismiss(props.onClose)}
+          />
         </>
       }
     >
@@ -297,7 +306,11 @@ export function ChannelGroups(props: {
       width={360}
       onClose={props.onClose}
       actions={
-        <Button label={tr('Done')} variant="ghost" onPress={props.onClose} />
+        <Button
+          label={tr('Done')}
+          variant="ghost"
+          onPress={() => dismiss(props.onClose)}
+        />
       }
     >
       <Scroll style={{flexShrink: 1, maxHeight: 360}}>

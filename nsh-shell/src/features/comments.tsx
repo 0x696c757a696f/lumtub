@@ -21,6 +21,8 @@ import {
 import {account, postComment} from '../app/account';
 import {language, tr, trMessage, trn} from '../app/l10n';
 import {
+  expanding,
+  Reveal,
   Button,
   Chips,
   EmojiButton,
@@ -31,6 +33,7 @@ import {
   TextInput,
   type,
 } from '../ui';
+import {EASE_POINTS, EXPAND} from '../app/motion';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
 /** The avatar's size beside a comment, in points. */
@@ -400,6 +403,7 @@ function CommentView(props: {
     failed.set(undefined);
     try {
       const page = await YouTube.moreComments(token, props.post, language());
+      expanding(EXPAND.thread, EASE_POINTS);
       replies.set([...replies(), ...page.comments]);
       next.set(page.continuation ?? null);
     } catch (error) {
@@ -410,6 +414,7 @@ function CommentView(props: {
   }
   function toggle() {
     const token = props.comment.repliesToken;
+    expanding(EXPAND.thread, EASE_POINTS);
     if (open()) return open.set(false);
     open.set(true);
     if (replies().length === 0 && token) void load(token);
@@ -552,7 +557,7 @@ function CommentView(props: {
           </View>
         </If>
         <If when={open()}>
-          <View style={{gap: space.xs}}>
+          <Reveal gap={space.xs}>
             <Each of={replies()} key={(r: CommentRow) => r.id}>
               {reply => (
                 <CommentView comment={reply()} post={props.post} reply />
@@ -576,7 +581,7 @@ function CommentView(props: {
                 />
               </View>
             </If>
-          </View>
+          </Reveal>
         </If>
       </View>
     </View>

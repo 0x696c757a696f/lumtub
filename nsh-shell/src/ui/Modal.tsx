@@ -23,9 +23,21 @@ import {touchFirst} from '../app/form';
 import {recentPress} from '../app/tap-origin';
 import {TvLayer} from '../app/tv';
 
+/** The open dialogs' ways out, the last opened last. */
+const leavers: ((done: () => void) => void)[] = [];
+
+/** Closes the dialog on top with its way out, then runs [done], which may
+ * take the dialog away: for a button that removes its own dialog. */
+export function dismiss(done: () => void) {
+  const leave = leavers[leavers.length - 1];
+  if (leave) leave(done);
+  else done();
+}
+
 /** A dialog over the page (`showAppDialog`'s AlertDialog): a title in
  * Material's 24-point headline, the content and the actions at its end.
- * Escape and a press beside it close it through [onClose]. */
+ * Escape, a press beside it and buttons using [dismiss] draw it back before
+ * [onClose] or their own work runs. */
 export function Modal(props: {
   open: boolean;
   title: string;
@@ -54,6 +66,9 @@ export function Modal(props: {
         : TIMES.dialogClose,
       easing: opening ? EASE : EASE_IN,
       keyframes: {
+        // Coming in the platform's fade does this; going it is over before
+        // the dialog is taken away.
+        opacity: opening ? [1, 1] : [1, 0],
         scale: at(1, from),
         translateX: at(0, shift.x),
         translateY: at(0, shift.y),
@@ -61,11 +76,38 @@ export function Modal(props: {
     });
   };
   let closing: ReturnType<typeof setTimeout> | undefined;
+  let leaving = false;
+  const leave = (done: () => void) => {
+    if (leaving) return;
+    if (motionReduced() || !shown()) return done();
+    leaving = true;
+    move(false);
+    closing = setTimeout(() => {
+      leaving = false;
+      shown.set(false);
+      done();
+      // Still wanted (its caller kept it): back again.
+      if (!gone && props.open) {
+        grow.reset();
+        shown.set(true);
+      }
+    }, TIMES.dialogClose);
+  };
+  let gone = false;
+  /** In [leavers] while open: the one opened last is on top. */
+  const listed = (open: boolean) => {
+    const at = leavers.indexOf(leave);
+    if (at >= 0) leavers.splice(at, 1);
+    if (open) leavers.push(leave);
+  };
   effect(() => {
     const open = props.open;
     untracked(() => {
       clearTimeout(closing);
+      leaving = false;
+      listed(!!open);
       if (open) {
+        grow.reset();
         press = recentPress();
         from = press ? DIALOG_FROM_PRESS : DIALOG_FROM;
         shift = {x: 0, y: 0};
@@ -78,7 +120,11 @@ export function Modal(props: {
       }
     });
   });
-  cleanup(() => clearTimeout(closing));
+  cleanup(() => {
+    gone = true;
+    clearTimeout(closing);
+    listed(false);
+  });
   /** The content's height is known: grow about the press from here on. The
    * dialog's middle is the window's, a tenth of its width down. */
   const placed = (e: {bounds: {size: {height: number}}}) => {
@@ -97,9 +143,9 @@ export function Modal(props: {
       open={shown()}
       animation="fade"
       accessibilityLabel={props.title}
-      onOpenChange={e => {
-        if (!e.open) props.onClose();
-      }}
+      closeOnEscape={false}
+      closeOnBackdropPress={false}
+      onCancel={() => leave(props.onClose)}
       backdropClass="bg-scrim/40"
       class="bg-popover border border-border rounded-(--radius-lg)"
       style={{
@@ -109,6 +155,7 @@ export function Modal(props: {
         maxWidth: '92%',
         maxHeight: '80%',
         padding: space.xl,
+        opacity: grow.opacity,
         transform: grow.transform,
       }}
     >

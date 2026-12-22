@@ -20,6 +20,7 @@ import {
   useCastMaxHeight,
 } from '../app/preferences';
 import {
+  dismiss,
   Button,
   Choice,
   Icon,
@@ -173,7 +174,11 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
             disabled={searching()}
             onPress={startSearch}
           />
-          <Button label={tr('Close')} variant="ghost" onPress={props.onClose} />
+          <Button
+            label={tr('Close')}
+            variant="ghost"
+            onPress={() => dismiss(props.onClose)}
+          />
         </>
       }
     >
@@ -444,7 +449,11 @@ function SpeakerVolumes(props: {onClose: () => void}) {
       title={tr('Volume')}
       onClose={props.onClose}
       actions={
-        <Button label={tr('Close')} variant="ghost" onPress={props.onClose} />
+        <Button
+          label={tr('Close')}
+          variant="ghost"
+          onPress={() => dismiss(props.onClose)}
+        />
       }
     >
       <View style={{gap: space.md}}>

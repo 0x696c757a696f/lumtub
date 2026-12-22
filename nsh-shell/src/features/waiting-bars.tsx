@@ -9,7 +9,7 @@ import {channelChoice} from '../app/channel-playback';
 import {isFullScreen, playerLayout} from '../app/nav';
 import {defaultSpeed, defaultVolume, learningMode} from '../app/preferences';
 import {tv} from '../app/tv';
-import {LearningEdge, PlayerBars} from './player-bars';
+import {LearningEdge, LockColumn, PlayerBars} from './player-bars';
 import {type TvChoice, TvBars} from './player-tv';
 
 /** Nothing to choose yet. */
@@ -46,6 +46,11 @@ export function WaitingBars(props: {
     win.setMode(on ? 'fullScreen' : 'normal');
     playerLayout.set(on ? 'fill' : 'normal');
   };
+  const lock = () => (
+    <If when={!props.failed && (tv() || isFullScreen(win.state()?.mode))}>
+      <LockColumn shown locked={false} waiting onLock={IDLE} />
+    </If>
+  );
   const bars = () => (
     <>
       <PlayerBars
@@ -54,6 +59,7 @@ export function WaitingBars(props: {
         failed={props.failed}
         id={props.id}
         title={props.title}
+        channel={props.channel}
         live={props.live}
         video={props.video}
         likes={props.likes}
@@ -103,6 +109,7 @@ export function WaitingBars(props: {
       <If when={!props.failed && !props.live && learningMode()}>
         <LearningEdge shown disabled onPress={IDLE} />
       </If>
+      {lock()}
     </>
   );
   // What the player will open with: Settings', or the channel's own.
@@ -118,30 +125,33 @@ export function WaitingBars(props: {
   });
   return (
     <If when={tv() && !props.failed} else={bars()}>
-      <TvBars
-        shown
-        title={props.title}
-        channel={props.channel}
-        playing={false}
-        live={props.live}
-        position={0}
-        buffered={0}
-        length={0}
-        time="0:00 / 0:00"
-        marks={[]}
-        hasNext={props.hasNext}
-        danmaku={false}
-        speed={NO_CHOICE}
-        quality={NO_CHOICE}
-        subtitles={NO_CHOICE}
-        onToggle={IDLE}
-        onNext={props.onNext}
-        onSeek={IDLE}
-        onDanmaku={IDLE}
-        onMore={IDLE}
-        onShow={IDLE}
-        focusPlay={focus => (focusPlay = focus)}
-      />
+      <>
+        <TvBars
+          shown
+          title={props.title}
+          channel={props.channel}
+          playing={false}
+          live={props.live}
+          position={0}
+          buffered={0}
+          length={0}
+          time="0:00 / 0:00"
+          marks={[]}
+          hasNext={props.hasNext}
+          danmaku={false}
+          speed={NO_CHOICE}
+          quality={NO_CHOICE}
+          subtitles={NO_CHOICE}
+          onToggle={IDLE}
+          onNext={props.onNext}
+          onSeek={IDLE}
+          onDanmaku={IDLE}
+          onMore={IDLE}
+          onShow={IDLE}
+          focusPlay={focus => (focusPlay = focus)}
+        />
+        {lock()}
+      </>
     </If>
   );
 }

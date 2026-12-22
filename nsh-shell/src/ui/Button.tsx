@@ -79,6 +79,11 @@ export interface ButtonProps {
   active?: boolean;
   /** Its size in points, over the size's own (player controls). */
   width?: number;
+  /** Drawn exactly this tall and [width] wide, with no finger's margin
+   * (the player's bars); the press target still grows. */
+  height?: number;
+  /** Gives the caller its focus on a TV. */
+  focus?: (focus: () => void) => void;
   iconSize?: number;
   onPress?: () => void;
 }
@@ -249,6 +254,7 @@ function SkinButton(props: ButtonProps) {
     inverse() ? INVERSE_INK : (SKIN_INK[part()] ?? ink[variant()]);
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
+  if (stop) props.focus?.(stop.focus);
   // An icon alone is a finger's square on a phone; words keep their drawn
   // height and get the room round it, and so does a filled icon (Material's
   // `IconButton.filled` and `.filledTonal`, 40 in a place of 48).
@@ -260,6 +266,7 @@ function SkinButton(props: ButtonProps) {
   const height = () => {
     if (stop) return TV.focusMin;
     if (props.size === 'inline') return INLINE_HEIGHT;
+    if (props.height) return props.height;
     const drawn = control[props.size ?? 'md'];
     if (!props.iconOnly || !fingers()) return drawn;
     return filled()
@@ -270,7 +277,8 @@ function SkinButton(props: ButtonProps) {
     const worded = !props.iconOnly && !inline() && !props.width;
     const chip = variant() === 'chip' || variant() === 'chosen';
     const drawn = props.width ?? (worded && !chip ? MIN_WIDTH : height());
-    if (!fingers() || inline() || (props.iconOnly && filled())) return drawn;
+    if (props.height || !fingers() || inline()) return drawn;
+    if (props.iconOnly && filled()) return drawn;
     return Math.max(drawn, pressTarget);
   };
   const iconSize = () => {
@@ -305,7 +313,7 @@ function SkinButton(props: ButtonProps) {
       style={{
         height: height(),
         minWidth: width(),
-        marginVertical: inline() ? 0 : fingerMargin(height()),
+        marginVertical: inline() || props.height ? 0 : fingerMargin(height()),
         paddingHorizontal: padding(),
         flexDirection: 'row',
         alignItems: 'center',

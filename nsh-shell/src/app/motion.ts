@@ -95,3 +95,21 @@ export const fastEaseInToSlowEaseOut = (from: number, to: number) =>
     [0.198, 0.541],
     [0.3655, 1, 0.5465, 0.989],
   );
+
+/** `Curves.easeOutCubic` (`Ease.out`), as points for a layout animation and
+ * as an easing. */
+export const EASE_OUT_CUBIC_POINTS: [number, number, number, number] = [
+  0.215, 0.61, 0.355, 1,
+];
+export const EASE_POINTS: [number, number, number, number] = [0.22, 1, 0.36, 1];
+/** `Curves.easeIn`, an `ExpansionTile`'s. */
+export const EASE_IN_POINTS: [number, number, number, number] = [0.42, 0, 1, 1];
+/** `Reveal`: how content comes in. */
+export const REVEAL = {
+  duration: 200,
+  easing: Easing.bezier(...EASE_OUT_CUBIC_POINTS),
+  scale: 0.98,
+};
+/** How long a size change takes: the description's and the learning
+ * pages', a comment thread's (`Ease.move`) and an `ExpansionTile`'s. */
+export const EXPAND = {description: 200, thread: 320, tile: 200, review: 220};

@@ -10,6 +10,7 @@ import {account, ratingOf} from '../app/account';
 import {castSession} from '../app/cast';
 import {clock} from '../app/clock';
 import {isPhone, touchFirst} from '../app/form';
+import {tv, TV} from '../app/tv';
 import {tr} from '../app/l10n';
 import {lightsOff} from '../app/lights';
 import {back, isFullScreen, navigate, playerLayout} from '../app/nav';
@@ -25,6 +26,7 @@ import {
 import {shareLink} from '../app/share';
 import {
   Button,
+  fingers,
   Icon,
   type IconName,
   moving,
@@ -55,6 +57,8 @@ export function PlayerBars(props: {
   /** The id of the video, empty for a local file. */
   id: string;
   title: string;
+  /** Under the title in full screen. */
+  channel: string;
   live: boolean;
   /** For the buttons of a phone's fullscreen; none for a local file. */
   video?: VideoSummary;
@@ -117,8 +121,11 @@ export function PlayerBars(props: {
   const compact = () => isPhone() && !fullscreenNow();
   const narrow = () =>
     compact() || (isPhone() && fullscreenNow() && props.boxWidth < 600);
-  /** The bar's buttons' width: a finger's on a phone. */
-  const bw = () => (isPhone() ? pressTarget : filling() ? 42 : 35);
+  /** The bottom bar's buttons (`_IconBtn`): 44 under a finger. */
+  const bw = () => (isPhone() || fingers() ? 44 : filling() ? 42 : 35);
+  const bh = () => (fingers() ? 44 : 34);
+  /** The top bar's are narrower under a pointer. */
+  const tw = () => (fingers() ? 44 : 34);
   const seekBar = () => (
     <VideoSeekBar
       label={tr('Playback progress')}
@@ -154,8 +161,10 @@ export function PlayerBars(props: {
       icon={props.playing ? 'pauseFill' : 'playFill'}
       iconOnly
       variant="video"
-      width={isPhone() ? 48 : 42}
-      iconSize={26}
+      width={fingers() ? 48 : 42}
+      height={fingers() ? 40 : 34}
+      // Phosphor's triangle fills more of its box than Flutter's icon.
+      iconSize={fingers() ? 20 : 16}
       waiting={!props.ready}
       onPress={() => (props.onToggle(), props.onShow())}
     />
@@ -166,7 +175,6 @@ export function PlayerBars(props: {
         color: tint('on-video'),
         fontSize: type.caption,
         fontVariant: ['tabular-nums'],
-        marginLeft: compact() ? 0 : space.sm,
       }}
     >
       {`${props.time} / ${props.total}`}
@@ -182,6 +190,7 @@ export function PlayerBars(props: {
         variant="video"
         active={props.captionsOpen}
         width={bw()}
+        height={bh()}
         iconSize={22}
         waiting={!props.ready}
         onPress={props.onCaptions}
@@ -194,6 +203,7 @@ export function PlayerBars(props: {
           variant="video"
           active={props.listOpen}
           width={bw()}
+          height={bh()}
           iconSize={20}
           onPress={() => (props.onShow(), props.onList())}
         />
@@ -211,6 +221,7 @@ export function PlayerBars(props: {
       iconOnly
       variant="video"
       width={bw()}
+      height={bh()}
       iconSize={24}
       onPress={props.onFullScreen}
     />
@@ -231,9 +242,10 @@ export function PlayerBars(props: {
           opacity: props.shown ? 1 : 0,
           transform: [{translateY: props.shown ? 0 : -24}],
           backgroundImage: `linear-gradient(to top, transparent, ${SHADE()})`,
-          paddingHorizontal: space.sm,
-          paddingTop: space.xs,
-          paddingBottom: space.xl,
+          paddingLeft: fullscreenNow() ? space.sm : space.xs,
+          paddingRight: space.sm,
+          paddingTop: fullscreenNow() ? space.sm : space.xs,
+          paddingBottom: space.lg,
           pointerEvents: 'box-none',
         }}
       >
@@ -249,7 +261,8 @@ export function PlayerBars(props: {
             icon="arrowLeft"
             iconOnly
             variant="video"
-            width={bw()}
+            width={tw()}
+            height={bh()}
             iconSize={20}
             onPress={() => (
               props.onShow(),
@@ -263,7 +276,8 @@ export function PlayerBars(props: {
               iconOnly
               fill
               variant="video"
-              width={bw()}
+              width={tw()}
+              height={bh()}
               iconSize={20}
               onPress={() => {
                 if (fullscreenNow()) props.onFullScreen();
@@ -271,18 +285,29 @@ export function PlayerBars(props: {
               }}
             />
           </If>
-          <Text
-            style={{
-              flex: 1,
-              color: tint('on-video'),
-              fontSize: filling() ? type.title : type.body,
-              fontWeight: '500',
-              numberOfLines: 1,
-              paddingLeft: space.sm,
-            }}
-          >
-            {props.title}
-          </Text>
+          <View style={{flex: 1, minWidth: 0, paddingLeft: space.xs}}>
+            <Text
+              style={{
+                color: tint('on-video'),
+                fontSize: fullscreenNow() ? type.title : type.body,
+                fontWeight: '500',
+                numberOfLines: 1,
+              }}
+            >
+              {props.title}
+            </Text>
+            <If when={fullscreenNow() && props.channel}>
+              <Text
+                style={{
+                  color: tint('on-video', 0.7),
+                  fontSize: type.caption,
+                  numberOfLines: 1,
+                }}
+              >
+                {props.channel}
+              </Text>
+            </If>
+          </View>
           <If when={!props.failed}>
             <If when={sideButtons() ? props.video : undefined}>
               {video => (
@@ -349,7 +374,8 @@ export function PlayerBars(props: {
                 fill={lightsOff()}
                 variant="video"
                 active={lightsOff()}
-                width={bw()}
+                width={tw()}
+                height={bh()}
                 iconSize={19}
                 onPress={() => (lightsOff.set(!lightsOff()), props.onShow())}
               />
@@ -360,7 +386,8 @@ export function PlayerBars(props: {
               iconOnly
               variant="video"
               active={castSession().active}
-              width={bw()}
+              width={tw()}
+              height={bh()}
               iconSize={19}
               waiting={!props.ready}
               onPress={() => (props.onCast(), props.onShow())}
@@ -371,7 +398,8 @@ export function PlayerBars(props: {
                 icon="browsers"
                 iconOnly
                 variant="video"
-                width={bw()}
+                width={tw()}
+                height={bh()}
                 iconSize={19}
                 waiting={!props.ready}
                 onPress={props.onPip}
@@ -383,7 +411,8 @@ export function PlayerBars(props: {
               iconOnly
               variant="video"
               active={props.moreOpen}
-              width={bw()}
+              width={tw()}
+              height={bh()}
               iconSize={20}
               waiting={!props.ready}
               onPress={() => (props.onMore(), props.onShow())}
@@ -435,6 +464,7 @@ export function PlayerBars(props: {
                       iconOnly
                       variant="video"
                       width={bw()}
+                      height={bh()}
                       iconSize={22}
                       onPress={() => (props.onShow(), props.onNext())}
                     />
@@ -442,6 +472,7 @@ export function PlayerBars(props: {
                   <If when={!isPhone()}>
                     <VolumeControl
                       width={bw()}
+                      height={bh()}
                       volume={props.muted ? 0 : props.volume}
                       waiting={!props.ready}
                       onMute={props.onMute}
@@ -481,6 +512,7 @@ export function PlayerBars(props: {
                     fill={danmaku().enabled}
                     variant="video"
                     width={bw()}
+                    height={bh()}
                     iconSize={22}
                     waiting={!props.ready}
                     onPress={() => (
@@ -496,6 +528,7 @@ export function PlayerBars(props: {
                       variant="video"
                       active={props.danmakuOpen}
                       width={bw()}
+                      height={bh()}
                       iconSize={20}
                       waiting={!props.ready}
                       onPress={() => (props.onDanmakuPanel(), props.onShow())}
@@ -538,6 +571,7 @@ export function PlayerBars(props: {
                         iconOnly
                         variant="video"
                         width={bw()}
+                        height={bh()}
                         iconSize={20}
                         onPress={() => (
                           theaterPanelOpen.set(true),
@@ -556,6 +590,7 @@ export function PlayerBars(props: {
                       variant="video"
                       active={playerLayout() === 'theater'}
                       width={bw()}
+                      height={bh()}
                       iconSize={22}
                       onPress={() =>
                         playerLayout.set(
@@ -572,6 +607,7 @@ export function PlayerBars(props: {
                       variant="video"
                       active={filling()}
                       width={bw()}
+                      height={bh()}
                       iconSize={22}
                       onPress={props.onFill}
                     />
@@ -595,6 +631,90 @@ export function PlayerBars(props: {
         </View>
       </If>
     </>
+  );
+}
+
+/** A round button over the picture (`_CircleButton`). */
+function CircleButton(props: {
+  label: string;
+  icon: IconName;
+  active: boolean;
+  waiting?: boolean;
+  focus?: (focus: () => void) => void;
+  onPress: () => void;
+}) {
+  const size = () => (tv() ? TV.focusMin : 40);
+  return (
+    <View
+      style={{
+        borderRadius: size() / 2,
+        backgroundColor: tint('video', 0.4),
+      }}
+    >
+      <Button
+        label={props.label}
+        icon={props.icon}
+        iconOnly
+        variant="video"
+        active={props.active}
+        waiting={props.waiting}
+        width={size()}
+        height={40}
+        iconSize={22}
+        focus={props.focus}
+        onPress={props.onPress}
+      />
+    </View>
+  );
+}
+
+/** The lock on the picture's left edge, and under it on a phone the lock of
+ * the rotation (`_lockColumn`). A TV keeps it inside its safe area. */
+export function LockColumn(props: {
+  shown: boolean;
+  locked: boolean;
+  waiting?: boolean;
+  rotation?: {locked: boolean; onPress: () => void};
+  focus?: (focus: () => void) => void;
+  onLock: () => void;
+}) {
+  return (
+    <View
+      class={moving('transition-opacity duration-200')}
+      style={{
+        position: 'absolute',
+        left: tv() ? TV.safeX : space.md,
+        top: 0,
+        bottom: 0,
+        justifyContent: 'center',
+        gap: space.md,
+        opacity: props.shown ? 1 : 0,
+        pointerEvents: props.shown ? 'box-none' : 'none',
+      }}
+    >
+      <CircleButton
+        label={props.locked ? tr('Unlock') : tr('Lock')}
+        icon={props.locked ? 'lock' : 'lockOpen'}
+        active={false}
+        waiting={props.waiting}
+        focus={props.focus}
+        onPress={props.onLock}
+      />
+      <If when={props.rotation}>
+        {rotation => (
+          <CircleButton
+            label={
+              rotation().locked
+                ? tr('Rotate with the phone')
+                : tr('Lock screen rotation')
+            }
+            icon={rotation().locked ? 'lockSimple' : 'deviceRotate'}
+            active={rotation().locked}
+            onPress={rotation().onPress}
+          />
+        )}
+      </If>
+    </View>
   );
 }
 
@@ -654,7 +774,7 @@ function CountButton(props: {
   onPress: () => void;
 }) {
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center'}}>
+    <View>
       <Button
         label={props.label}
         icon={props.icon}
@@ -663,16 +783,20 @@ function CountButton(props: {
         variant="video"
         active={props.active}
         iconSize={24}
-        width={42}
+        width={52}
+        height={44}
         onPress={props.onPress}
       />
       <If when={props.count}>
         <Text
           style={{
+            position: 'absolute',
+            left: 30,
+            top: 0,
             color: tint('on-video'),
-            fontSize: type.caption,
+            fontSize: type.small,
             fontWeight: '600',
-            marginLeft: -space.xs,
+            pointerEvents: 'none',
           }}
         >
           {props.count}
@@ -734,6 +858,7 @@ const VOLUME_TAPPED = 4000;
  * stays for the keyboard and screen readers. */
 function VolumeControl(props: {
   width: number;
+  height: number;
   /** 0 while muted. */
   volume: number;
   waiting: boolean;
@@ -791,6 +916,7 @@ function VolumeControl(props: {
         fill
         variant="video"
         width={props.width}
+        height={props.height}
         iconSize={22}
         waiting={props.waiting}
         onPress={press}
@@ -846,11 +972,12 @@ function QualityMenu(props: {
       items={items()}
       value={String(props.value)}
       onChange={value => props.onChange(Number(value))}
-      style={{minWidth: 56}}
+      tight
+      style={{height: fingers() ? 44 : 34}}
     >
       <Text
         class="text-on-video"
-        style={{fontSize: type.body, fontWeight: '600'}}
+        style={{fontSize: type.caption, fontWeight: '500'}}
       >
         {shown()}
       </Text>
@@ -875,11 +1002,12 @@ function SpeedMenu(props: {
       ).map(s => ({value: String(s), title: label(s)}))}
       value={String(props.value)}
       onChange={value => value && props.onChange(Number(value))}
-      style={{minWidth: 44}}
+      tight
+      style={{height: fingers() ? 44 : 34}}
     >
       <Text
         class="text-on-video"
-        style={{fontSize: type.body, fontWeight: '600'}}
+        style={{fontSize: type.caption, fontWeight: '500'}}
       >
         {label(props.value)}
       </Text>

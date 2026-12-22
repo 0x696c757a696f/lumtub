@@ -32,6 +32,7 @@ import {
 } from '../app/learning-study';
 import {back} from '../app/nav';
 import {
+  expanding,
   Button,
   display,
   type Explanation,
@@ -50,6 +51,7 @@ import {
   StateChip,
   type,
 } from '../ui';
+import {EASE_OUT_CUBIC_POINTS, EXPAND} from '../app/motion';
 import type {Ink} from '../ui';
 import {Price} from './learning-buy';
 
@@ -552,6 +554,7 @@ export function ReviewPage(props: {video?: string}) {
   const reveal = () => {
     if (current() && !shown()) {
       Haptics.selection();
+      expanding(EXPAND.review, EASE_OUT_CUBIC_POINTS);
       shown.set(true);
     }
   };

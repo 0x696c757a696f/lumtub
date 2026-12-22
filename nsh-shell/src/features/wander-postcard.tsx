@@ -3,7 +3,16 @@ import {Wander, type VideoSummary, type WanderCard} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {playFrom} from '../app/progress';
 import {say} from '../app/say';
-import {Button, Icon, Modal, space, TextField, tint, type} from '../ui';
+import {
+  dismiss,
+  Button,
+  Icon,
+  Modal,
+  space,
+  TextField,
+  tint,
+  type,
+} from '../ui';
 
 /** The width of the postcard's picture, in points. */
 const PICTURE_WIDTH = 440;
@@ -55,7 +64,7 @@ export function PostcardWriter(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <Button
             label={tr('Copy the link')}
@@ -167,7 +176,7 @@ export function PostcardOpener(props: {
               <Button
                 label={tr('Cancel')}
                 variant="ghost"
-                onPress={props.onClose}
+                onPress={() => dismiss(props.onClose)}
               />
               <Button
                 label={tr('Open')}
@@ -240,7 +249,11 @@ function Postcard(props: {
       onClose={props.onClose}
       actions={
         <>
-          <Button label={tr('Close')} variant="ghost" onPress={props.onClose} />
+          <Button
+            label={tr('Close')}
+            variant="ghost"
+            onPress={() => dismiss(props.onClose)}
+          />
           <If when={!props.card.hidden}>
             <Button
               label={tr('Play from {0}', props.card.moment)}

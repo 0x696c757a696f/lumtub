@@ -1,7 +1,7 @@
 import {type JSX, signal, View} from 'nsh';
 import {ContextMenu, Menu} from 'nsh/base';
 import {m3Look} from './m3';
-import {fingers, slopFor, STATE_LAYER} from './tokens';
+import {fingers, moving, slopFor, STATE_LAYER} from './tokens';
 import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
 import {tr} from '../app/l10n';
@@ -19,13 +19,24 @@ export const videoMenu = signal<
  * corner) in the Legacy look, else the app's; [size] its width and height
  * limits and shadow. */
 export function popupSurface(size: string): string {
+  const move = moving('transition-all duration-300 ease-out');
   return m3Look()
-    ? `bg-m3-surface-container border border-border rounded-2xl ${size}`
-    : `bg-popover border border-border rounded-(--radius-lg) ${size}`;
+    ? `bg-m3-surface-container border border-border rounded-2xl ${move} ${size}`
+    : `bg-popover border border-border rounded-(--radius-lg) ${move} ${size}`;
 }
 
+/** A popup coming out of its anchor and going (`PopupMenuButton`: it
+ * grows from the corner over its button as it fades in, and only fades
+ * out, in two thirds of the time). The sheets of touch screens slide by
+ * themselves and take neither. */
+export const POPUP_MOTION = {
+  popupStartingClass: 'opacity-0 scale-75',
+  popupEndingClass: 'opacity-0 duration-200',
+};
+
 /** The menu's popup, as the app's other menus. */
-export const menuPopup = () => popupSurface('p-1 min-w-55 max-h-130 shadow-lg');
+export const menuPopup = (origin = 'origin-top-right') =>
+  popupSurface(`p-1 min-w-55 max-h-130 shadow-lg ${origin}`);
 
 /** An item of a menu: nsh-m3's in the Legacy look has a 12-point corner. */
 export const menuItem = () =>
@@ -42,8 +53,9 @@ export const SELECT_LOOK = {
   get popupClass() {
     return touchFirst
       ? 'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
-      : popupSurface('p-1 max-h-130 shadow-lg');
+      : popupSurface('p-1 max-h-130 shadow-lg origin-top');
   },
+  ...POPUP_MOTION,
   backdropClass: 'bg-scrim/40',
   popupStyle: touchFirst ? {} : {minWidth: 160},
   get itemClass() {
@@ -57,8 +69,9 @@ export const SELECT_LOOK = {
 export const POPOVER_LOOK = {
   presentation: 'popover' as const,
   get popupClass() {
-    return popupSurface('p-1 max-h-130 shadow-lg');
+    return popupSurface('p-1 max-h-130 shadow-lg origin-top');
   },
+  ...POPUP_MOTION,
   backdropClass: SELECT_LOOK.backdropClass,
   popupStyle: {minWidth: 160, maxWidth: 360},
   get itemClass() {
@@ -81,6 +94,7 @@ export function VideoMenuButton(props: {
           placement="bottom"
           align="end"
           popupClass={menuPopup()}
+          {...POPUP_MOTION}
           trigger={
             <View
               class={`rounded-full ${STATE_LAYER}`}
@@ -132,7 +146,8 @@ export function WithVideoMenu(props: {
         <ContextMenu
           trigger={props.children}
           style={props.width ? {width: props.width} : undefined}
-          popupClass={menuPopup()}
+          popupClass={menuPopup('origin-top-left')}
+          {...POPUP_MOTION}
           {...(props.onOpenChange ? {open: props.open ?? false} : {})}
           onOpenChange={e => {
             // A firmer knock as a held finger opens it (`Haptics.menu`).

@@ -18,7 +18,17 @@ import {
 import {remember} from '../app/history';
 import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
-import {Avatar, Button, Modal, Spinner, Tap, fingers, space, type} from '../ui';
+import {
+  dismiss,
+  Avatar,
+  Button,
+  Modal,
+  Spinner,
+  Tap,
+  fingers,
+  space,
+  type,
+} from '../ui';
 
 /** The unread count drawn on the bell: up to 99, then "99+" (`bellCount`). */
 export function bellLabel(count: number): string {
@@ -253,7 +263,13 @@ export function NotificationsDialog() {
       title={tr('Notifications')}
       onClose={close}
       width={520}
-      actions={<Button label={tr('Close')} variant="ghost" onPress={close} />}
+      actions={
+        <Button
+          label={tr('Close')}
+          variant="ghost"
+          onPress={() => dismiss(close)}
+        />
+      }
     >
       <View style={{height: 420}}>
         <If

@@ -1,4 +1,5 @@
 import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
+import {isPhone} from '../app/form';
 import {scrollKeys} from '../app/page-scroll';
 import {Account, ListOrder, YouTube, type VideoSummary} from 'lumtub-native';
 import {
@@ -190,7 +191,8 @@ export function PlaylistsPage() {
     <View
       style={{
         flexDirection: 'row',
-        alignItems: 'center',
+        // Bottoms lined up beside the heading (`HeadingLine`).
+        alignItems: isPhone() ? 'center' : 'flex-end',
         gap: space.md,
         paddingTop: space.lg,
         paddingBottom: space.lg,

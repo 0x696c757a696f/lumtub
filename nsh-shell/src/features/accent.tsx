@@ -9,6 +9,7 @@ import {
 import {tr} from '../app/l10n';
 import {m3Primary} from '../app/m3';
 import {
+  dismiss,
   Button,
   Meter,
   Modal,
@@ -54,12 +55,12 @@ function ColorPicker(props: {color: number; onDone: (rgb?: number) => void}) {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.onDone()}
+            onPress={() => dismiss(() => props.onDone())}
           />
           <Button
             label={tr('OK')}
             variant="primary"
-            onPress={() => props.onDone(rgb())}
+            onPress={() => dismiss(() => props.onDone(rgb()))}
           />
         </>
       }
@@ -128,7 +129,11 @@ export function ColorSelect(props: {onClose: () => void}) {
         title={tr('Custom color')}
         onClose={props.onClose}
         actions={
-          <Button label={tr('OK')} variant="primary" onPress={props.onClose} />
+          <Button
+            label={tr('OK')}
+            variant="primary"
+            onPress={() => dismiss(props.onClose)}
+          />
         }
       >
         <Scroll style={{maxHeight: 460}}>

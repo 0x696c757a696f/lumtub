@@ -70,15 +70,16 @@ none while the system or Settings asks for less motion.
 | Pages | A shell page changes | Both drawn: cross-fade 200 ms; between a phone's bottom tabs each also slides 8 % of the width, 320 ms `Ease.curve` (`PageSwitcher`; `app/page-motion.ts`, `shell/PageStack.tsx`) | 150 ms cross-fade; none in low resource mode |
 | Pushed pages | Opened or gone back from | Both drawn, the chosen page transition: `FadeForwards` 450 ms (the page going fades out in its first quarter), zoom 300 ms (the other scales to 1.05 or 0.9), `FadeUpwards` 300 ms (the page under stays still), Cupertino 500 ms (the page under moves a third of the width; always on iOS). The page below is then kept, hidden, until gone back to; never more than that one | None |
 | Back swipe (iOS) | A drag from the start edge | Over a pushed page only it follows the finger, the page before moving from a third behind; let go past a third of the width or 700 pt/s it goes the rest in 350 ms. Over a shell page the whole window follows, or an arrow does while a video shows (`shell/EdgeSwipe.tsx`). Else it returns in 220 ms | Returns at once |
-| Dialogs (`ui/Modal.tsx`) | Opened and closed | Grows from 0.8 about the press just made (`app/tap-origin.ts`), else from 0.94 in place, 340 ms touch or 230 ms desktop `Ease.curve`; draws back in 150 ms ease-in. A dialog its caller removes outright only fades | Fade only |
+| Dialogs (`ui/Modal.tsx`) | Opened and closed | Grows from 0.8 about the press just made (`app/tap-origin.ts`), else from 0.94 in place, 340 ms touch or 230 ms desktop `Ease.curve`; draws back and fades in 150 ms ease-in on Escape, back, a press beside it and its Cancel, Close, Done and OK buttons (`dismiss`), and when its caller turns `open` off. A dialog taken away by any other action (Save, a chosen row) only takes the platform's fade | Fade only |
 | Watch page tabs (touch) | Swiped or tapped | The pages and the underline follow the finger and settle on the `PageScrollPhysics` spring; a tapped tab 300 ms `Curves.ease` (`ui/SwipePager.tsx`) | Instant settle |
-| Dialogs (`Modal`) | Open and close | NSH's fade, growing from 94 % while opening (340 ms under a finger, 230 ms else) | NSH's own fade |
 | Video cards | Hover | Thumbnail grows, `transition-transform duration-200` | Instant |
 | Seek bar | Hover, drag | Track thickens, thumb grows (`transition-all`) | Instant |
 | Player bars, picture in picture, TV bars | Shown and hidden | Fade, `transition-opacity duration-200` | Instant |
 | TV side menu, TV cards | Focus moves | Fill and scale, `duration-200` | Instant |
 | Spinner | Work running | `animate-spin` | Still |
-| Menus, popovers, selects | Open and close | none yet: see "Kept deviations" | — |
+| Menus, popovers, selects (`ui/VideoMenu.tsx`, `ui/Menu.tsx`) | Opened and closed | As popups: grow from 0.75 at the anchor's corner while fading in, 300 ms ease-out; fade out 200 ms (`PopupMenuButton`'s, approximated: it grows width and height apart) | Instant |
+| Bottom sheets (a phone's stacked-action menus and selects) | Opened, closed, dragged | NSH's own slide and scrim; its timing and thresholds are not settable (Flutter: 250 ms in, 200 ms out, closes past half its height or 700 pt/s; NSH: past 30 % or 800 pt/s) | Instant |
+| Comment replies, settings groups that fold, a review card's answer (`ui/Reveal.tsx`) | Opened and closed | Sizes move: replies 320 ms `Ease.curve` and their box fades in from 0.98 over 200 ms, settings groups 200 ms ease-in (`ExpansionTile`), the answer 220 ms `easeOutCubic` | Instant |
 | Lists | Rows arrive | none: rows appear at once, as the Flutter app's | — |
 | Play and pause, other glyphs | Glyph changes | none: swapped in place, as the Flutter app's | — |
 
@@ -297,6 +298,8 @@ app keeps; the audit is in the project files
   `src/features/player-tv.tsx`) are views with `role="button"` and the
   app's own focus (`app/tv.ts`, docs/TV.md), as the remote moves focus by
   the app's rules rather than the platform's.
+- **The TV player's lock** stands inside the 5 % safe area (docs/TV.md
+  section 1); Flutter draws it 12 points from the screen's edge.
 - **Motion beyond the Flutter app's** (menus growing from their trigger,
   a press scale, one sliding selection, rows arriving as a wave, glyph
   swaps) is not added yet: the motion inventory above says what moves.

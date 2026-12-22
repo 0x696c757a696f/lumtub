@@ -3,7 +3,7 @@
 import {keymap, Scroll, signal, Text, View} from 'nsh';
 import {tr} from '../app/l10n';
 import {shortcutKeys} from '../app/shortcuts';
-import {Button, Modal, space, type} from '../ui';
+import {dismiss, Button, Modal, space, type} from '../ui';
 import {shortcutNames} from './settings';
 
 /** Whether the help is showing. */
@@ -36,7 +36,7 @@ export function ShortcutHelp() {
         <Button
           label={tr('Close')}
           variant="ghost"
-          onPress={() => shortcutHelpOpen.set(false)}
+          onPress={() => dismiss(() => shortcutHelpOpen.set(false))}
         />
       }
     >

@@ -4,7 +4,7 @@ import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {MenuItem} from './Menu';
 import {createRipple} from './Ripple';
-import {menuPopup} from './VideoMenu';
+import {menuPopup, POPUP_MOTION} from './VideoMenu';
 import {fingerMargin, slopFor, space, STATE_LAYER, type} from './tokens';
 
 /** A choice shown as words after their icon, with no frame, which opens a
@@ -28,7 +28,8 @@ export function TextMenu(props: {
       placement="bottom"
       align="start"
       offset={4}
-      popupClass={menuPopup()}
+      popupClass={menuPopup('origin-top-left')}
+      {...POPUP_MOTION}
       trigger={
         <View
           class={ripple.classes(`${STATE_LAYER} rounded-full`)}

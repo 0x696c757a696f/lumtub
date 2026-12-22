@@ -5,7 +5,7 @@ import {cleanup, Scroll, signal, Text} from 'nsh';
 import {LearningSync, type SyncView} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
-import {Button, Icon, Modal, space, TextField, type} from '../ui';
+import {dismiss, Button, Icon, Modal, space, TextField, type} from '../ui';
 import {SettingRow} from './settings';
 
 /** A service the sync folder can be on: its id, the address it is at when
@@ -188,7 +188,7 @@ function SetUp(props: {onClose: () => void}) {
             label={tr('Cancel')}
             variant="ghost"
             disabled={working()}
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <If when={service()}>
             <Button
@@ -338,7 +338,7 @@ function Manage(props: {onClose: () => void}) {
             <Button
               label={tr('Cancel')}
               variant="ghost"
-              onPress={props.onClose}
+              onPress={() => dismiss(props.onClose)}
             />
             <Button
               label={tr('Delete')}

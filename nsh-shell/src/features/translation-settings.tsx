@@ -28,6 +28,7 @@ import {
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
 import {
+  dismiss,
   Button,
   Icon,
   type IconName,
@@ -673,7 +674,7 @@ function TextRow(props: {
             <Button
               label={tr('Cancel')}
               variant="ghost"
-              onPress={() => open.set(false)}
+              onPress={() => dismiss(() => open.set(false))}
             />
             <Button label={tr('Save')} onPress={save} />
           </>
@@ -767,7 +768,7 @@ export function KeyRow(props: {
             <Button
               label={tr('Cancel')}
               variant="ghost"
-              onPress={() => open.set(false)}
+              onPress={() => dismiss(() => open.set(false))}
             />
             <Button label={tr('Save')} onPress={() => save(typed())} />
           </>
@@ -905,7 +906,7 @@ function ModelRow() {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => models.set(null)}
+            onPress={() => dismiss(() => models.set(null))}
           />
         }
       >
@@ -957,7 +958,11 @@ function ModelTyping(props: {onDone: () => void}) {
       onClose={props.onDone}
       actions={
         <>
-          <Button label={tr('Cancel')} variant="ghost" onPress={props.onDone} />
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            onPress={() => dismiss(props.onDone)}
+          />
           <Button label={tr('Save')} onPress={save} />
         </>
       }
@@ -1000,7 +1005,7 @@ function NeverTranslateRow() {
             <Button
               label={tr('Cancel')}
               variant="ghost"
-              onPress={() => open.set(false)}
+              onPress={() => dismiss(() => open.set(false))}
             />
             <Button
               label={tr('Save')}

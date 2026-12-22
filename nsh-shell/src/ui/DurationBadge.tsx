@@ -21,7 +21,8 @@ export function DurationBadge(props: {
       style={{
         position: 'absolute',
         right: props.right ?? 8,
-        bottom: props.bottom ?? 6,
+        // Over the shade, level with the views'.
+        bottom: (props.bottom ?? 6) + (bare() ? 2 : 0),
         borderRadius: 4,
         paddingHorizontal: bare() ? 0 : 4,
         paddingVertical: bare() ? 1 : 2,
@@ -38,7 +39,7 @@ export function DurationBadge(props: {
         class={`font-mono ${look.has() ? 'text-duration-foreground' : 'text-on-video'}`}
         style={{
           fontSize: type.caption,
-          fontWeight: '500',
+          fontWeight: bare() ? '600' : '500',
           fontVariant: ['tabular-nums'],
           textShadow: bare() ? `0px 1px 2px ${tint('video', 0.5)}` : 'none',
         }}

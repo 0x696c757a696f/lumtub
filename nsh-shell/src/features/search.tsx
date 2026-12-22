@@ -3,6 +3,7 @@ import {YouTube, type VideoSummary} from 'lumtub-native';
 import {Button, Choice, Notice, space, VideoGrid, PageHeading} from '../ui';
 import {ChannelRow} from './channel';
 import {PagedList} from './feed';
+import {isPhone} from '../app/form';
 import {DURATIONS} from '../app/durations';
 import {language, tr, trn} from '../app/l10n';
 import {back} from '../app/nav';
@@ -76,7 +77,8 @@ export function SearchResults(props: {
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
-          alignItems: 'center',
+          // Bottoms lined up beside the heading (`HeadingLine`).
+          alignItems: isPhone() ? 'center' : 'flex-end',
           gap: space.md,
         }}
       >

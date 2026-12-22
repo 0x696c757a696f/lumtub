@@ -23,7 +23,16 @@ import {tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
 import {recognizeSpeech, speechJob} from '../app/speech';
-import {Button, Icon, Modal, Pressable, space, Spinner, type} from '../ui';
+import {
+  dismiss,
+  Button,
+  Icon,
+  Modal,
+  Pressable,
+  space,
+  Spinner,
+  type,
+} from '../ui';
 import {speechStage} from './speech-offer';
 import {VideoNotesList} from './video-notes';
 
@@ -282,7 +291,11 @@ export function SummaryDialog(props: {
           <If when={summary()}>
             <Button label={tr('Copy')} variant="ghost" onPress={copy} />
           </If>
-          <Button label={tr('Close')} variant="ghost" onPress={props.onClose} />
+          <Button
+            label={tr('Close')}
+            variant="ghost"
+            onPress={() => dismiss(props.onClose)}
+          />
         </>
       }
     >

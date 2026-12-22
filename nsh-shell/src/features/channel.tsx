@@ -18,6 +18,7 @@ import {
   type PostSummary,
   type VideoSummary,
 } from 'lumtub-native';
+import {isPhone} from '../app/form';
 import {channelSort, keepChannelSort} from '../app/channel-sorts';
 import {DURATIONS} from '../app/durations';
 import {account, setSubscribed} from '../app/account';
@@ -66,7 +67,7 @@ import {
   PageHeading,
   fingers,
 } from '../ui';
-import {menuPopup} from '../ui/VideoMenu';
+import {menuPopup, POPUP_MOTION} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
@@ -104,22 +105,23 @@ export function ChannelMenu(props: {
       align="end"
       offset={6}
       popupClass={menuPopup()}
+      {...POPUP_MOTION}
       trigger={
         <View
           class={ripple.classes(`${STATE_LAYER} rounded-full`)}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
           onLayout={ripple.measure}
-          hitSlop={slopFor(32)}
+          hitSlop={slopFor(40)}
           style={{
-            width: fingers() ? 48 : 32,
-            height: 32,
+            width: fingers() ? 48 : 40,
+            height: 40,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
           {ripple.layer(() => `${STATE_LAYER} rounded-full`)}
-          <Icon name="dotsThreeVertical" size={fingers() ? 24 : 18} />
+          <Icon name="dotsThreeVertical" size={24} />
         </View>
       }
     >
@@ -1120,7 +1122,8 @@ export function SubscriptionsPage(props: {
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
-          alignItems: 'center',
+          // Bottoms lined up beside the heading (`HeadingLine`).
+          alignItems: isPhone() ? 'center' : 'flex-end',
           gap: space.sm,
         }}
       >

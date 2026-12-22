@@ -48,6 +48,7 @@ import {forYouAsk} from '../app/for-you';
 import {language, tr} from '../app/l10n';
 import {tv} from '../app/tv';
 import {
+  dismiss,
   Button,
   Choice,
   Chips,
@@ -455,7 +456,7 @@ function AddZone(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.onClose()}
+            onPress={() => dismiss(() => props.onClose())}
           />
           <Button
             label={tr('Add')}
@@ -537,7 +538,7 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <Button label={tr('Save')} variant="primary" onPress={save} />
         </>
@@ -1203,7 +1204,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             <Button
               label={tr('Close')}
               variant="ghost"
-              onPress={() => dialog.set(null)}
+              onPress={() => dismiss(() => dialog.set(null))}
             />
           }
         >

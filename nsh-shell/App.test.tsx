@@ -207,7 +207,8 @@ test('importing a cookies.txt offers to wipe the file afterwards', async () => {
     'role:checkbox[Wipe and delete the file after importing (recommended)]',
   );
   await app.press('label:Cancel');
-  expect(app.shows('text:Import cookies.txt?')).toBe(false);
+  await app.wait(200); // the dialog draws back
+  await app.waitUntil(() => !app.shows('text:Import cookies.txt?'));
 });
 
 test('a proxy address that is not one is refused', async () => {
@@ -392,6 +393,7 @@ test('subtitles turn on by a four-way mode, with the languages understood, and t
   );
   await app.press('role:checkbox[English]');
   await app.press('role:button[Done]');
+  await app.wait(200); // the dialog draws back
   kept = JSON.parse(app.storage().preferences ?? '{}');
   expect([kept.subtitleMode, kept.knownLanguages]).toEqual(['foreign', ['en']]);
   await app.press('role:switch[Subtitles rendered by mpv (libass)]');
@@ -609,6 +611,7 @@ test('the warm light is chosen with its hours and colour temperature, and kept',
   await app.waitFor('role:option[21:00]');
   await app.press('role:option[21:00]');
   await app.press('role:button[OK]');
+  await app.wait(200); // the dialog draws back
   await app.press('role:combobox[Color temperature]');
   await app.waitFor('role:option[3740 K]');
   await app.press('role:option[3740 K]');
@@ -992,6 +995,16 @@ test('the shortcut help lists the keys and closes with Escape', async () => {
   await app.waitUntil(() => !app.shows('text:Play or pause'));
 });
 
+test('a dialog closed by its button goes and opens again', async () => {
+  const app = await open('./App.tsx', desktop);
+  for (let i = 0; i < 2; i++) {
+    await app.keyboard.press('shift+/');
+    await app.waitFor('text:Play or pause');
+    await app.press('role:button[Close]');
+    await app.waitUntil(() => !app.shows('text:Play or pause'));
+  }
+});
+
 test('explore offers the zones of videos and of live streams', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('role:tab[Explore]');
@@ -1177,6 +1190,7 @@ test('wander collections are turned off, imported, previewed, added and removed'
   await app.press('role:button[Import a file]');
   await app.waitFor('text:This collection cannot be added');
   await app.press('role:button[OK]');
+  await app.wait(200); // the dialog draws back
   app.onPick(() => [
     {name: 'birds.json', data: new TextEncoder().encode(file)},
   ]);
@@ -1184,6 +1198,7 @@ test('wander collections are turned off, imported, previewed, added and removed'
   await app.waitFor('text:By Me (as they call themselves)');
   expect(app.shows('text:1 video')).toBe(true);
   await app.press('role:button[Cancel]');
+  await app.wait(200); // the dialog draws back
   expect(app.shows('text:None yet.')).toBe(true);
   await app.press('role:button[Import a file]');
   await app.press('role:button[Add] >> nth=0');
@@ -1196,6 +1211,7 @@ test('wander collections are turned off, imported, previewed, added and removed'
   await app.press('role:button[Look]');
   await app.waitFor('text:This collection cannot be added');
   await app.press('role:button[OK]');
+  await app.wait(200); // the dialog draws back
   await app.press('role:button[Share my favorites as a collection]');
   await app.waitFor('text:Add some favorites first');
   await app.press('label:Back');
@@ -1225,6 +1241,7 @@ test('a postcard link is read, shown as plain words and played from its moment',
   expect(app.shows('text:— Me')).toBe(true);
   expect(app.shows('text:A song, from 1:23')).toBe(true);
   await app.press('role:button[Close]');
+  await app.wait(200); // the dialog draws back
   await app.waitFor('text:A postcard', {state: 'gone'});
   await app.press('role:button[Open a postcard]');
   await app.type('label:Postcard link', 'eyJ2IjoxLCJpZCI6ImRRdzR3OVdnWGNRIn0');
@@ -1281,6 +1298,7 @@ test('scrobbling asks for a ListenBrainz token and sends nothing without one', a
   await app.press('role:button[Connect]');
   expect(app.shows('text:Checking…')).toBe(false);
   await app.press('role:button[Cancel]');
+  await app.wait(200); // the dialog draws back
   await app.waitFor('text:Connect ListenBrainz', {state: 'gone'});
 });
 
@@ -1360,6 +1378,7 @@ test("the Legacy look and a chosen accent take nsh-m3's Material 3 scheme", asyn
   expect(app.shows('text:Follow Windows accent color')).toBe(true);
   expect(app.shows('role:switch[Preview]')).toBe(true);
   await app.press('label:OK');
+  await app.wait(200); // the dialog draws back
   expect(app.shows('text:Palette style')).toBe(false);
   // An accent over a skin: nsh-m3's whole scheme replaces the skin's colours.
   await app.press('label:Mint');
@@ -1576,6 +1595,7 @@ test('the AI summary button opens a dialog that says to set up the AI interface 
       ),
   ).toBe(true);
   await app.press('label:Close');
+  await app.wait(200); // the dialog draws back
   expect(app.shows('text:Set up AI service')).toBe(false);
 });
 
@@ -1604,6 +1624,7 @@ test('the download dialog offers the simple choices when the formats cannot be r
   for (const label of ['Best quality', '1080p', '720p', 'Audio only (m4a)'])
     expect(app.shows(`label:${label}`)).toBe(true);
   await app.press('label:Cancel');
+  await app.wait(200); // the dialog draws back
   expect(app.shows('text:Download video')).toBe(false);
   await app.rightClick('text:Odd one');
   await app.press('text:Downloads >> nth=1');
@@ -2075,12 +2096,15 @@ test('the learning settings are kept, the pack offers its trial and a wrong lice
   await app.press('label:Have a license code? Enter it');
   await app.type('label:Enter license code >> label:License', 'LT1.not-a-code');
   await app.press('label:OK');
+  await app.wait(200); // the dialog draws back
   await app.waitFor(
     'text:This license code is not valid. Copy the whole code and try again.',
   );
   await app.press('label:Cancel');
+  await app.wait(200); // the dialog draws back
   await app.waitUntil(() => !app.texts().includes('Enter license code'));
   await app.press('label:Close');
+  await app.wait(200); // the dialog draws back
   await app.waitUntil(() => !app.texts().includes('Dictionaries'));
   await app.press('role:switch[Learning mode]');
   expect(app.texts()).not.toContain(
@@ -2206,6 +2230,7 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
       ),
   );
   await app.press('label:Cancel');
+  await app.wait(200); // the dialog draws back
   await app.press('label:Vocabulary book');
   await app.waitFor('text:Word states');
   await app.press('label:CSV');
@@ -2246,6 +2271,7 @@ test('sync across devices is set up with a WebDAV address and refuses a short pa
     'text:Check the WebDAV address: it starts with https://, or http:// on your home network',
   );
   await app.press('label:Cancel');
+  await app.wait(200); // the dialog draws back
   expect(LearningSync.view().on).toBe(false);
 });
 
@@ -2577,6 +2603,7 @@ test('the subtitle font may be one typed in and the colour a typed #RRGGBB', asy
   await app.clear('label:Custom color');
   await app.type('label:Custom color', '#102030');
   await app.press('role:button[OK]');
+  await app.wait(200); // the dialog draws back
   const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect([kept.subtitleFont, kept.subtitleColor]).toEqual([
     'Fira Sans',
@@ -2617,6 +2644,7 @@ test('a subscription group is made with its channels, renamed, narrows the page 
   await app.type('label:Group name', 'Songs');
   await app.press('role:button[Confirm]');
   await app.press('role:button[Done]');
+  await app.wait(200); // the dialog draws back
   expect(JSON.parse(app.storage().groups ?? '[]')).toEqual([
     {name: 'Songs', channels: ['UCbbbbbbbbbbbbbbbbbbbbbb']},
   ]);
@@ -2625,6 +2653,7 @@ test('a subscription group is made with its channels, renamed, narrows the page 
   await app.press('role:button[Manage groups]');
   await app.press('role:button[Delete group]');
   await app.press('role:button[Done]');
+  await app.wait(200); // the dialog draws back
   expect(JSON.parse(app.storage().groups ?? '[]')).toEqual([]);
 });
 

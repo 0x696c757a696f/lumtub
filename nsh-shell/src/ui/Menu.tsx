@@ -11,7 +11,7 @@ import {touchFirst} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {createRipple} from './Ripple';
-import {menuItem, menuPopup, popupSurface} from './VideoMenu';
+import {menuItem, menuPopup, POPUP_MOTION, popupSurface} from './VideoMenu';
 import {
   control,
   fingerMargin,
@@ -54,6 +54,7 @@ export function ChipMenu(props: {
       align="end"
       offset={6}
       popupClass={menuPopup()}
+      {...POPUP_MOTION}
       trigger={
         <View
           class={ripple.classes(
@@ -102,5 +103,11 @@ export function ChipMenu(props: {
 /** A popup anchored to a view (recent searches under the search box, the
  * account's menu), on the app's popup surface. */
 export function Popover(props: Omit<PopoverProps, 'popupClass'>) {
-  return <BasePopover {...props} popupClass={popupSurface('p-1')} />;
+  return (
+    <BasePopover
+      {...props}
+      {...POPUP_MOTION}
+      popupClass={popupSurface('p-1 origin-top')}
+    />
+  );
 }

@@ -14,6 +14,7 @@ import {
 } from '../app/preferences';
 import {say} from '../app/say';
 import {
+  dismiss,
   AlertDialog,
   Button,
   Icon,
@@ -250,14 +251,14 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={props.onClose}
+            onPress={() => dismiss(props.onClose)}
           />
           <Button
             label={tr('OK')}
             variant="primary"
             busy={busy()}
             disabled={typed().trim().length === 0}
-            onPress={() => void check()}
+            onPress={() => dismiss(() => void check())}
           />
         </>
       }
@@ -322,7 +323,7 @@ function PackRows() {
           <Button
             label={tr('Close')}
             variant="ghost"
-            onPress={() => open.set(false)}
+            onPress={() => dismiss(() => open.set(false))}
           />
         }
       >
@@ -451,7 +452,7 @@ function NoticeRow(props: {
           <Button
             label={tr('Close')}
             variant="ghost"
-            onPress={() => open.set(false)}
+            onPress={() => dismiss(() => open.set(false))}
           />
         }
       >

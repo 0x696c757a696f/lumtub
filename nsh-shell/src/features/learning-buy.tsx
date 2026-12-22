@@ -26,6 +26,7 @@ import {
 } from '../app/learning-buy';
 import {say} from '../app/say';
 import {
+  dismiss,
   Assurance,
   Button,
   Chips,
@@ -472,7 +473,11 @@ function LockedDialog(props: {title?: string; lead?: string}) {
       onClose={close}
       actions={
         <>
-          <Button label={tr('Later')} variant="ghost" onPress={close} />
+          <Button
+            label={tr('Later')}
+            variant="ghost"
+            onPress={() => dismiss(close)}
+          />
           <Button
             label={tr('I bought it: unlock')}
             variant="ghost"
@@ -529,7 +534,7 @@ function NoticeDialog(props: {title: string; text: string; width: number}) {
         <Button
           label={tr('Close')}
           variant="ghost"
-          onPress={() => askLearning()}
+          onPress={() => dismiss(() => askLearning())}
         />
       }
     >
@@ -640,7 +645,7 @@ function ClaimDialog() {
             label={tr('Cancel')}
             variant="ghost"
             disabled={busy()}
-            onPress={() => askLearning()}
+            onPress={() => dismiss(() => askLearning())}
           />
           <Button
             label={tr('Unlock')}
@@ -788,7 +793,7 @@ function ConfirmDialog(props: {
           <Button
             label={tr('Done')}
             variant="primary"
-            onPress={() => askLearning()}
+            onPress={() => dismiss(() => askLearning())}
           />
         </>
       }
@@ -866,7 +871,7 @@ function DevicesDialog(props: {code: string}) {
           <Button
             label={tr('Close')}
             variant="ghost"
-            onPress={() => askLearning()}
+            onPress={() => dismiss(() => askLearning())}
           />
           <If when={pending()}>
             <Button

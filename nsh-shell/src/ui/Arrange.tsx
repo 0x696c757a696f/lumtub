@@ -2,7 +2,7 @@ import {Scroll, signal, Text, View} from 'nsh';
 import {tr} from '../app/l10n';
 import {Button} from './Button';
 import {Icon} from './Icon';
-import {Modal} from './Modal';
+import {dismiss, Modal} from './Modal';
 import {space, type} from './tokens';
 
 /** A dialog listing [items] to put in order, each moved up, down or to the
@@ -32,7 +32,7 @@ export function Arrange<T>(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.onDone()}
+            onPress={() => dismiss(() => props.onDone())}
           />
           <Button
             label={tr('Save')}

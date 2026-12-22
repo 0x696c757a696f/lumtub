@@ -324,6 +324,8 @@ import {
   logLevel,
 } from '../app/preferences';
 import {
+  expanding,
+  dismiss,
   AlertDialog,
   Button,
   compact,
@@ -352,6 +354,7 @@ import {
   VIDEO_LAYOUTS,
   videoLayout,
 } from '../ui';
+import {EASE_IN_POINTS, EXPAND} from '../app/motion';
 import {createRipple} from '../ui/Ripple';
 import {
   AddBlocked,
@@ -1179,7 +1182,10 @@ function AdvancedOptions() {
         icon="slidersHorizontal"
         title={tr('Advanced libmpv options')}
         subtitle={tr('See the options passed to libmpv, or restore defaults')}
-        onPress={() => (options.set(Playback.options()), open.set(!open()))}
+        onPress={() => (
+          options.set(Playback.options()),
+          (expanding(EXPAND.tile, EASE_IN_POINTS), open.set(!open()))
+        )}
       >
         <Icon
           name={open() ? 'caretUp' : 'caretDown'}
@@ -1318,6 +1324,7 @@ function DecodingStatus() {
     formatStatus.set(Formats.status());
     if (!open() && windows && store() === null)
       void Formats.windowsVideo().then(found => store.set(found));
+    expanding(EXPAND.tile, EASE_IN_POINTS);
     open.set(!open());
   };
   return (
@@ -1877,6 +1884,7 @@ function NetworkCheckRow() {
           'Tries the YouTube API, stream extraction, video servers, subtitles and thumbnails one by one, and shows whether each went through the proxy and where it came out',
         )}
         onPress={() => {
+          expanding(EXPAND.tile, EASE_IN_POINTS);
           open.set(!open());
           if (open() && checks().length === 0) void check();
         }}
@@ -2088,9 +2096,10 @@ function BlockListRows(props: {media: boolean; page?: boolean}) {
                           ...(group().note ? [tr(group().note ?? '')] : []),
                           parts(),
                         ].join('\n')}
-                        onPress={() =>
+                        onPress={() => (
+                          expanding(EXPAND.tile, EASE_IN_POINTS),
                           shown.set(shown() === group().id ? '' : group().id)
-                        }
+                        )}
                       >
                         <Icon
                           name={
@@ -6090,7 +6099,7 @@ function ClearLocalDataRow() {
             <Button
               label={tr('Cancel')}
               variant="ghost"
-              onPress={() => open.set(false)}
+              onPress={() => dismiss(() => open.set(false))}
             />
             <Button
               label={tr('Clear')}
@@ -7219,7 +7228,12 @@ function WarmHoursRow() {
         open={open()}
         title={tr('Warm light hours')}
         onClose={() => open.set(false)}
-        actions={<Button label={tr('OK')} onPress={() => open.set(false)} />}
+        actions={
+          <Button
+            label={tr('OK')}
+            onPress={() => dismiss(() => open.set(false))}
+          />
+        }
       >
         <View
           style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}

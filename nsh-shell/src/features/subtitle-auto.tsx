@@ -18,7 +18,7 @@ import {
   languageLabels,
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
-import {Button, Modal, Tick, type} from '../ui';
+import {dismiss, Button, Modal, Tick, type} from '../ui';
 import {SettingRow} from './settings';
 
 /** The Flutter app's `SubtitleMode.label`s. */
@@ -87,17 +87,25 @@ export function KnownLanguagesRow() {
         onClose={close}
         actions={
           <>
-            <Button label={tr('Cancel')} variant="ghost" onPress={close} />
+            <Button
+              label={tr('Cancel')}
+              variant="ghost"
+              onPress={() => dismiss(close)}
+            />
             <Button
               label={tr('Done')}
-              onPress={() => (
-                close(),
-                useKnownLanguages(
-                  TRANSLATION_LANGUAGES.map(l => l.code).filter(c =>
-                    ticked().includes(c),
+              onPress={() =>
+                dismiss(
+                  () => (
+                    close(),
+                    useKnownLanguages(
+                      TRANSLATION_LANGUAGES.map(l => l.code).filter(c =>
+                        ticked().includes(c),
+                      ),
+                    )
                   ),
                 )
-              )}
+              }
             />
           </>
         }

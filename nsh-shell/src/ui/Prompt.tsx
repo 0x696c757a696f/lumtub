@@ -1,6 +1,6 @@
 import {signal} from 'nsh';
 import {Button} from './Button';
-import {Modal} from './Modal';
+import {dismiss, Modal} from './Modal';
 import {TextField} from './TextField';
 import {tr} from '../app/l10n';
 
@@ -27,12 +27,12 @@ export function Prompt(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.onDone()}
+            onPress={() => dismiss(() => props.onDone())}
           />
           <Button
             label={props.confirm}
             variant="primary"
-            onPress={() => props.onDone(text())}
+            onPress={() => dismiss(() => props.onDone(text()))}
           />
         </>
       }
@@ -43,7 +43,7 @@ export function Prompt(props: {
         help={props.help?.(text())}
         error={props.error?.(text())}
         onChange={text.set}
-        onSubmit={() => props.onDone(text())}
+        onSubmit={() => dismiss(() => props.onDone(text()))}
         autoFocus
       />
     </Modal>

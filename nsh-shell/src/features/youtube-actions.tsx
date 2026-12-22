@@ -15,6 +15,7 @@ import {
 import {tr, trn} from '../app/l10n';
 import {say} from '../app/say';
 import {
+  dismiss,
   Button,
   Icon,
   Modal,
@@ -147,7 +148,11 @@ export function SaveToYouTubeDialogs() {
         title={tr('Save to YouTube playlist')}
         onClose={close}
         actions={
-          <Button label={tr('Cancel')} variant="ghost" onPress={close} />
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            onPress={() => dismiss(close)}
+          />
         }
       >
         <If when={lists()} else={<Spinner label={tr('Loading…')} />}>

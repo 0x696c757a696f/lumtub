@@ -26,6 +26,7 @@ import {
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
 import {
+  dismiss,
   Avatar,
   Button,
   Icon,
@@ -242,7 +243,7 @@ function SignOutDialog(props: {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => props.open.set(false)}
+            onPress={() => dismiss(() => props.open.set(false))}
           />
           <Button
             label={tr('Sign out')}
@@ -301,7 +302,11 @@ function ImportDialog() {
       onClose={close}
       actions={
         <>
-          <Button label={tr('Cancel')} variant="ghost" onPress={close} />
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            onPress={() => dismiss(close)}
+          />
           <Button
             label={tr('Import')}
             variant="primary"
@@ -524,7 +529,11 @@ function ChannelDialog() {
       onClose={close}
       actions={
         <>
-          <Button label={tr('Cancel')} variant="ghost" onPress={close} />
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            onPress={() => dismiss(close)}
+          />
           <If when={(channels()?.length ?? 0) >= 2}>
             <Button
               label={tr('Switch channel')}

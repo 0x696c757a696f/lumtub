@@ -11,6 +11,7 @@ import {
 import {scrollKeys} from '../app/page-scroll';
 import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
+import {isPhone} from '../app/form';
 import {formatAgo} from '../app/ago';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {forget, forgetAll, history, HISTORY_LIMIT} from '../app/history';
@@ -69,7 +70,8 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
       <View
         style={{
           flexDirection: 'row',
-          alignItems: 'center',
+          // Bottoms lined up beside the heading (`HeadingLine`).
+          alignItems: isPhone() ? 'center' : 'flex-end',
           gap: space.md,
           flexWrap: 'wrap',
         }}
@@ -209,7 +211,8 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
       <View
         style={{
           flexDirection: 'row',
-          alignItems: 'center',
+          // Bottoms lined up beside the heading (`HeadingLine`).
+          alignItems: isPhone() ? 'center' : 'flex-end',
           gap: space.md,
           flexWrap: 'wrap',
         }}

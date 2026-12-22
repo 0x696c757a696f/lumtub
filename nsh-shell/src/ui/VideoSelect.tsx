@@ -14,6 +14,8 @@ export function VideoSelect(props: {
   value: string;
   onChange: (value: string) => void;
   style?: ViewStyle;
+  /** As wide as its content asks, under a finger too (the player's bars). */
+  tight?: boolean;
   /** Not usable yet: drawn at full strength, said to be unavailable. */
   disabled?: boolean;
   children: JSX.Element;
@@ -44,7 +46,7 @@ export function VideoSelect(props: {
             justifyContent: 'center',
             paddingHorizontal: space.sm,
             ...props.style,
-            ...(fingers() ? {minWidth: pressTarget} : {}),
+            ...(fingers() && !props.tight ? {minWidth: pressTarget} : {}),
           }}
         >
           {ripple.layer(() => 'rounded-(--radius)')}

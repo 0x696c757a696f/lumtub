@@ -11,7 +11,7 @@ import {tr, trMessage} from '../app/l10n';
 import {watchDownloads} from '../app/download-toast';
 import {say} from '../app/say';
 import {clock} from '../app/clock';
-import {touchFirst} from '../app/form';
+import {isPhone, touchFirst} from '../app/form';
 import {formatBytes} from '../app/local-data';
 import {
   AlertDialog,
@@ -141,7 +141,8 @@ export function DownloadsPage() {
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
-          alignItems: 'center',
+          // Bottoms lined up beside the heading (`HeadingLine`).
+          alignItems: isPhone() ? 'center' : 'flex-end',
           gap: space.md,
         }}
       >

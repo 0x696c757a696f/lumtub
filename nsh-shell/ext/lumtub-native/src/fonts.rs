@@ -109,13 +109,38 @@ pub(crate) struct SkinFonts {
     pub(crate) mono: Option<String>,
 }
 
-/// Apple's face for the CJK form `language` reads.
-fn apple_cjk(language: &str) -> &'static str {
+/// The systems' own faces for the CJK form `language` reads: Apple's,
+/// Windows', then the ones Linux desktops carry. Named so that Chinese is
+/// asked for in the text's weight and in this form on every system: left to
+/// the system's fallback, Linux takes the first face holding the character
+/// (often one with no bold), and Apple's cascade keeps a one-weight face's
+/// weight. A family the system lacks is passed over.
+fn system_cjk(language: &str) -> [&'static str; 4] {
     match cjk_form_of(language) {
-        Some("zh-Hant") => "PingFang TC",
-        Some("ja") => "Hiragino Sans",
-        Some("ko") => "Apple SD Gothic Neo",
-        _ => "PingFang SC",
+        Some("zh-Hant") => [
+            "PingFang TC",
+            "Microsoft JhengHei UI",
+            "Noto Sans CJK TC",
+            "Source Han Sans TC",
+        ],
+        Some("ja") => [
+            "Hiragino Sans",
+            "Yu Gothic UI",
+            "Noto Sans CJK JP",
+            "Source Han Sans JP",
+        ],
+        Some("ko") => [
+            "Apple SD Gothic Neo",
+            "Malgun Gothic",
+            "Noto Sans CJK KR",
+            "Source Han Sans KR",
+        ],
+        _ => [
+            "PingFang SC",
+            "Microsoft YaHei UI",
+            "Noto Sans CJK SC",
+            "Source Han Sans SC",
+        ],
     }
 }
 
@@ -139,6 +164,8 @@ pub(crate) fn stacks(
         rest.push(INTER.to_owned());
     }
     rest.extend(fallback(family.as_deref(), language, downloaded));
+    let at = rest.iter().position(|f| f == BLANK).unwrap_or(rest.len());
+    rest.splice(at..at, system_cjk(language).map(str::to_owned));
     rest.push(SYSTEM.to_owned());
 
     let mut sans = Vec::new();
@@ -154,13 +181,6 @@ pub(crate) fn stacks(
     let with = |face: &Option<String>| {
         let mut stack: Vec<String> = face.iter().cloned().collect();
         stack.extend(sans.iter().cloned());
-        // Apple's cascade gives the characters a one-weight face lacks in
-        // that face's weight, so a bold heading's CJK came out regular: its
-        // family is named, to be asked for in the text's weight.
-        if face.is_some() {
-            let at = stack.iter().position(|f| f == BLANK).unwrap_or(stack.len());
-            stack.insert(at, apple_cjk(language).to_owned());
-        }
         join(&stack)
     };
     [
@@ -197,7 +217,7 @@ mod tests {
         let skin = SkinFonts::default();
         assert_eq!(
             sans(&skin, AUTO, "zh-Hans"),
-            "Inter Variable, Noto Sans SC, Lumtub Blank, system-ui"
+            "Inter Variable, Noto Sans SC, PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Source Han Sans SC, Lumtub Blank, system-ui"
         );
         assert_eq!(sans(&skin, AUTO, "en"), sans(&skin, AUTO, "de"));
     }
@@ -207,7 +227,7 @@ mod tests {
         let skin = SkinFonts::default();
         assert_eq!(
             sans(&skin, AUTO, "ja"),
-            "Inter Variable, Lumtub Blank, system-ui"
+            "Inter Variable, Hiragino Sans, Yu Gothic UI, Noto Sans CJK JP, Source Han Sans JP, Lumtub Blank, system-ui"
         );
         let downloaded = Downloaded {
             cjk: vec![("ko".into(), "Lumtub Korean".into())],
@@ -215,7 +235,7 @@ mod tests {
         };
         assert_eq!(
             stacks(&skin, AUTO, "ko", &downloaded)[0].1,
-            "Inter Variable, Lumtub Korean, Lumtub Tibetan, Lumtub Blank, system-ui"
+            "Inter Variable, Lumtub Korean, Lumtub Tibetan, Apple SD Gothic Neo, Malgun Gothic, Noto Sans CJK KR, Source Han Sans KR, Lumtub Blank, system-ui"
         );
     }
 
@@ -224,11 +244,11 @@ mod tests {
         let skin = SkinFonts::default();
         assert_eq!(
             sans(&skin, BUNDLED_SETTING, "ja"),
-            "Lumtub Quotes, Noto Sans SC, Lumtub Blank, system-ui"
+            "Lumtub Quotes, Noto Sans SC, Hiragino Sans, Yu Gothic UI, Noto Sans CJK JP, Source Han Sans JP, Lumtub Blank, system-ui"
         );
         assert_eq!(
             sans(&skin, SYSTEM_SETTING, "en"),
-            "Noto Sans SC, Lumtub Blank, system-ui"
+            "Noto Sans SC, PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Source Han Sans SC, Lumtub Blank, system-ui"
         );
     }
 
@@ -242,11 +262,11 @@ mod tests {
         let [sans, display, mono] = stacks(&skin, AUTO, "en", &Downloaded::default());
         assert_eq!(
             sans.1,
-            "VT323, Inter Variable, Noto Sans SC, Lumtub Blank, system-ui"
+            "VT323, Inter Variable, Noto Sans SC, PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Source Han Sans SC, Lumtub Blank, system-ui"
         );
         assert!(display.1.starts_with("Baloo 2, VT323, Inter Variable"));
         assert!(mono.1.starts_with("Audiowide, VT323"));
-        assert!(display.1.contains("PingFang SC, Lumtub Blank"));
+        assert!(display.1.contains("Source Han Sans SC, Lumtub Blank"));
         let [_, display, _] = stacks(&skin, AUTO, "zh-Hant", &Downloaded::default());
         assert!(display.1.contains("PingFang TC"));
     }

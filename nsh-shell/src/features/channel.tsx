@@ -160,7 +160,7 @@ export function FollowButton(props: {
   channel: ChannelSummary;
   /** Offers the subscription groups of the channel while it is followed. */
   groups?: boolean;
-  /** The icon alone, as beside the name on a narrow phone. */
+  /** Once followed, the tick alone, as beside the name on a narrow phone. */
   compact?: boolean;
 }) {
   const status = signal('');
@@ -192,8 +192,8 @@ export function FollowButton(props: {
       <Button
         label={isFollowing(props.channel.id) ? tr('Following') : tr('Follow')}
         icon={isFollowing(props.channel.id) ? 'check' : 'plus'}
-        iconOnly={props.compact}
-        variant="primary"
+        iconOnly={props.compact && isFollowing(props.channel.id)}
+        variant={isFollowing(props.channel.id) ? 'secondary' : 'primary'}
         onPress={toggle}
       />
       <If when={props.groups && isFollowing(props.channel.id)}>

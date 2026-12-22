@@ -1,4 +1,4 @@
-import {type JSX, signal, Text, View} from 'nsh';
+import {type JSX, signal, Text, token, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import {
   Button as M3Button,
@@ -41,8 +41,13 @@ export type ButtonVariant =
   | 'soft'
   | 'stop';
 
-/** How large a button is. */
-export type ButtonSize = 'sm' | 'md';
+/** How large a button is; `inline` sits under the text it acts on, drawn
+ * small with no margin, its press target still a finger's (Flutter's
+ * compact, shrink-wrapped `TextButton`). */
+export type ButtonSize = 'sm' | 'md' | 'inline';
+
+/** The drawn height of an `inline` button. */
+const INLINE_HEIGHT = 28;
 
 export interface ButtonProps {
   /** The words on it; for an icon-only button, its accessibility label. */
@@ -134,7 +139,11 @@ const M3_KINDS: Partial<Record<ButtonVariant, M3Kind>> = {
  * button (focus, keys, screen readers) drawn in the skin's colours. */
 export function Button(props: ButtonProps) {
   const kind = () =>
-    m3Look() && !tv() && !props.width && !props.waiting
+    m3Look() &&
+    !tv() &&
+    !props.width &&
+    !props.waiting &&
+    props.size !== 'inline'
       ? M3_KINDS[props.variant ?? 'secondary']
       : undefined;
   return (
@@ -223,20 +232,34 @@ function SkinButton(props: ButtonProps) {
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
   // An icon alone is a finger's square on a phone; words keep their drawn
-  // height and get the room round it.
+  // height and get the room round it, and so does a filled icon (Material's
+  // `IconButton.filled` and `.filledTonal`, 40 in a place of 48).
+  const filled = () => variant() === 'primary' || variant() === 'secondary';
+  const inline = () => props.size === 'inline' && !stop;
   const height = () => {
     if (stop) return TV.focusMin;
+    if (props.size === 'inline') return INLINE_HEIGHT;
     const drawn = control[props.size ?? 'md'];
-    return props.iconOnly && fingers() ? Math.max(drawn, pressTarget) : drawn;
+    if (!props.iconOnly || !fingers()) return drawn;
+    return filled()
+      ? Math.max(drawn, control.md)
+      : Math.max(drawn, pressTarget);
   };
   const width = () => {
     const drawn = props.width ?? height();
-    return fingers() ? Math.max(drawn, pressTarget) : drawn;
+    if (!fingers() || inline() || (props.iconOnly && filled())) return drawn;
+    return Math.max(drawn, pressTarget);
   };
   const iconSize = () => {
     if (props.iconSize !== undefined) return props.iconSize;
     if (bigIcon(props)) return 24;
+    if (props.size === 'inline') return 14;
     return props.size === 'sm' ? 16 : 18;
+  };
+  const padding = () => {
+    if (props.iconOnly) return 0;
+    if (inline()) return space.xs;
+    return props.size === 'sm' || variant() === 'ghost' ? space.md : space.lg;
   };
   return (
     <BaseButton
@@ -257,12 +280,8 @@ function SkinButton(props: ButtonProps) {
       style={{
         height: height(),
         minWidth: width(),
-        marginVertical: fingerMargin(height()),
-        paddingHorizontal: props.iconOnly
-          ? 0
-          : props.size === 'sm' || variant() === 'ghost'
-            ? space.md
-            : space.lg,
+        marginVertical: inline() ? 0 : fingerMargin(height()),
+        paddingHorizontal: padding(),
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -271,7 +290,7 @@ function SkinButton(props: ButtonProps) {
         boxShadow: undefined,
       }}
     >
-      {look.layer()}
+      {look.layer(token('radius'))}
       <If when={props.busy}>
         <Spinner size={iconSize()} onPrimary={variant() === 'primary'} />
       </If>
@@ -291,7 +310,7 @@ function SkinButton(props: ButtonProps) {
         <Text
           class={words().text}
           style={{
-            fontSize: type.body,
+            fontSize: inline() ? type.caption : type.body,
             fontWeight: variant() === 'chip' ? '400' : '600',
             numberOfLines: 1,
           }}

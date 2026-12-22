@@ -1,8 +1,10 @@
 //! The subtitle list beside the player (lib/ui/subtitle_list_panel.dart,
 //! lib/app/subtitle_actions.dart `listedSubtitleCues`): every line of the
 //! subtitle shown with the second subtitle's words beside it, read by the
-//! core (`lumtub_core::subtitles::cues`, `subtitle_rows::pair`). Each file
-//! is fetched once and kept while it is among the last few read.
+//! core (`lumtub_core::subtitles::cues`, `subtitle_rows::pair`). A track
+//! Lumtub translates is read from the file the player shows; the others are
+//! fetched as the player's are, once, and kept while among the last few
+//! read.
 
 use std::sync::{Arc, Mutex};
 
@@ -10,8 +12,8 @@ use lumtub_core::http;
 use lumtub_core::subtitle_rows::{self, Cue, Row};
 use nsh_core::prelude::*;
 
-use crate::stream;
 use crate::youtube::message;
+use crate::{stream, subtitle_files};
 
 /// The subtitle files kept read.
 const KEPT: usize = 4;
@@ -103,16 +105,15 @@ async fn rows(
     mode: &str,
     sentences: bool,
 ) -> Result<Vec<Row>, String> {
-    let main = if first >= 0.0 {
-        Some(cues(source, first).await?)
-    } else {
-        None
+    let read = |index: f64| async move {
+        if index >= 0.0 {
+            cues(source, index).await.map(Some)
+        } else {
+            Ok(None)
+        }
     };
-    let other = if second >= 0.0 {
-        Some(cues(source, second).await?)
-    } else {
-        None
-    };
+    // One that cannot be read leaves the other listed.
+    let (main, other) = either(read(first).await, read(second).await)?;
     let rows = listed(
         main.as_deref().map(Vec::as_slice),
         other.as_deref().map(Vec::as_slice),
@@ -123,6 +124,20 @@ async fn rows(
     } else {
         rows
     })
+}
+
+/// The two subtitles read: the one that could be when the other could not,
+/// else why not.
+fn either<T>(
+    main: Result<Option<T>, String>,
+    second: Result<Option<T>, String>,
+) -> Result<(Option<T>, Option<T>), String> {
+    match (main, second) {
+        (Ok(main), Ok(second)) => Ok((main, second)),
+        (Ok(Some(main)), Err(_)) => Ok((Some(main), None)),
+        (Err(_), Ok(Some(second))) => Ok((None, Some(second))),
+        (Err(e), _) | (_, Err(e)) => Err(e),
+    }
 }
 
 /// What the list shows of the [main] and [second] subtitles' lines (none
@@ -141,12 +156,23 @@ fn listed(main: Option<&[Cue]>, second: Option<&[Cue]>, mode: &str) -> Vec<Row> 
     }
 }
 
-/// The lines of subtitle [index] of video [source], read once.
+/// The lines of subtitle [index] of video [source].
 pub(crate) async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, String> {
     let unreadable = || message("This subtitle can't be listed", &[]);
     let url = stream::addresses(source as u64)
         .and_then(|a| a.subtitle(index as usize))
         .ok_or_else(unreadable)?;
+    // The player's own translation grows as playback goes on, so it is read
+    // each time.
+    if let Some(path) = subtitle_files::made(&url) {
+        let file = http::runtime()
+            .spawn_blocking(move || std::fs::read(path).ok())
+            .await
+            .ok()
+            .flatten()
+            .ok_or_else(unreadable)?;
+        return Ok(Arc::new(parsed(&file)));
+    }
     if let Some((_, kept)) = READ
         .lock()
         .expect("lock poisoned by a panic")
@@ -155,28 +181,20 @@ pub(crate) async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, Strin
     {
         return Ok(Arc::clone(kept));
     }
-    let asked = url.clone();
     let body = match crate::speech::read(&url) {
         Some(local) => local,
-        None => http::runtime()
-            .spawn(async move {
-                let response = http::client().get(&asked).send().await.ok()?;
-                if !response.status().is_success() {
-                    return None;
-                }
-                http::read_capped(response).await
-            })
-            .await
-            .ok()
-            .flatten()
-            .ok_or_else(|| message("Couldn't connect. Check your network or proxy.", &[]))?,
+        None => {
+            let asked = url.clone();
+            http::runtime()
+                .spawn(async move { subtitle_files::download(&asked).await.ok() })
+                .await
+                .ok()
+                .flatten()
+                .ok_or_else(|| message("Couldn't connect. Check your network or proxy.", &[]))?
+                .into_bytes()
+        }
     };
-    let text = String::from_utf8_lossy(&body);
-    let lines: Vec<Cue> = lumtub_core::subtitles::cues(&text)
-        .into_iter()
-        .map(|c| Cue(c.start as i64, c.end as i64, c.text))
-        .collect();
-    let lines = Arc::new(lines);
+    let lines = Arc::new(parsed(&body));
     let mut read = READ.lock().expect("lock poisoned by a panic");
     read.retain(|(u, _)| *u != url);
     if read.len() >= KEPT {
@@ -186,12 +204,29 @@ pub(crate) async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, Strin
     Ok(lines)
 }
 
+/// The lines of the subtitle file [body].
+fn parsed(body: &[u8]) -> Vec<Cue> {
+    lumtub_core::subtitles::cues(&String::from_utf8_lossy(body))
+        .into_iter()
+        .map(|c| Cue(c.start as i64, c.end as i64, c.text))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn line(start: i64, text: &str) -> Cue {
         Cue(start, start + 900, text.to_owned())
+    }
+
+    #[test]
+    fn one_subtitle_that_cannot_be_read_leaves_the_other() {
+        let bad = || Err::<Option<u8>, _>("no".to_owned());
+        assert_eq!(either(Ok(Some(1)), bad()), Ok((Some(1), None)));
+        assert_eq!(either(bad(), Ok(Some(2))), Ok((None, Some(2))));
+        assert_eq!(either(bad(), Ok(None)), Err("no".to_owned()));
+        assert_eq!(either::<u8>(bad(), bad()), Err("no".to_owned()));
     }
 
     #[test]

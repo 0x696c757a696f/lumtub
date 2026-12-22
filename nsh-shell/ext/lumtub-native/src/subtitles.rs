@@ -126,10 +126,27 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
             None => spoken.push(track.clone()),
         }
     }
-    let languages: HashSet<String> = spoken.iter().map(|t| t.language.clone()).collect();
-    read("subtitles", false)
+    // yt-dlp names the captions of each automatic dub "-orig" too; its
+    // `language` is that of the original sound.
+    let code = info
+        .get("language")
+        .and_then(Value::as_str)
+        .and_then(|l| l.split('-').next())
+        .filter(|code| spoken.iter().any(|t| same_base(&t.language, code)));
+    let (spoken, dubbed) = by_spoken(spoken, code);
+    let languages: HashSet<String> = spoken
+        .iter()
+        .chain(&dubbed)
+        .map(|t| t.language.clone())
+        .collect();
+    let mut uploaded = read("subtitles", false);
+    if let Some(code) = code {
+        uploaded.sort_by_key(|t| !same_base(&t.language, code));
+    }
+    uploaded
         .into_iter()
         .chain(spoken)
+        .chain(dubbed)
         .chain(
             automatic
                 .into_iter()
@@ -237,6 +254,33 @@ fn caption_url(base: &str) -> Option<String> {
     host_ok.then(|| format!("{base}&fmt=vtt"))
 }
 
+/// Whether [tag] is in the language of the first part [code].
+fn same_base(tag: &str, code: &str) -> bool {
+    tag.split('-')
+        .next()
+        .is_some_and(|first| first.eq_ignore_ascii_case(code))
+}
+
+/// The automatic captions split into those of the language spoken, [code],
+/// and those of dubs, listed as translations. All stay as they are when the
+/// language is unknown.
+fn by_spoken(captions: Vec<Track>, code: Option<&str>) -> (Vec<Track>, Vec<Track>) {
+    let Some(code) = code else {
+        return (captions, Vec::new());
+    };
+    let (own, dubs): (Vec<Track>, Vec<Track>) = captions
+        .into_iter()
+        .partition(|t| same_base(&t.language, code));
+    let dubs = dubs
+        .into_iter()
+        .map(|t| Track {
+            kind: Kind::Translated,
+            ..t
+        })
+        .collect();
+    (own, dubs)
+}
+
 /// The subtitles of YouTube's `/player` answer [player].
 pub(crate) fn from_player(player: &Value) -> Vec<Track> {
     let list = player.pointer("/captions/playerCaptionsTracklistRenderer");
@@ -279,12 +323,19 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
             uploaded.push(made);
         }
     }
+    // The captions of a video's automatic dubs are machine translations.
+    let code = lumtub_core::innertube::spoken_caption_code(player);
+    let (spoken, dubbed) = by_spoken(spoken, code.as_deref());
+    if let Some(code) = &code {
+        uploaded.sort_by_key(|t| !same_base(&t.language, code));
+    }
     // Translations are of the captions in the language spoken, else of the
     // first subtitle.
     let source = spoken.first().or(uploaded.first()).cloned();
     let had: HashSet<String> = uploaded
         .iter()
         .chain(&spoken)
+        .chain(&dubbed)
         .map(|t| t.language.clone())
         .collect();
     let translations = list
@@ -312,6 +363,7 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
     uploaded
         .into_iter()
         .chain(spoken)
+        .chain(dubbed)
         .chain(translated)
         .take(MAX_TRACKS)
         .collect()
@@ -497,6 +549,45 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_dubbed_video_keeps_its_own_language_as_the_original() {
+        let track = |code: &str| {
+            json!({"baseUrl": format!("https://www.youtube.com/api/timedtext?v=x&lang={code}&kind=asr"),
+                   "languageCode": code, "kind": "asr"})
+        };
+        let player = json!({
+            "videoDetails": {"title": "Walkthrough", "shortDescription": ""},
+            "streamingData": {"adaptiveFormats": [
+                {"audioTrack": {"id": "ar.3", "displayName": "Arabic"}, "xtags": "acont=dubbed-auto"},
+                {"audioTrack": {"id": "en.4", "displayName": "English original"}, "xtags": "acont=original"}
+            ]},
+            "captions": {"playerCaptionsTracklistRenderer": {"captionTracks": [track("ar"), track("en")]}}
+        });
+        let tracks = from_player(&player);
+        let tags: Vec<String> = tracks.iter().map(|t| t.language.clone()).collect();
+        let kinds: Vec<String> = tracks.iter().map(|t| t.kind.as_str().to_owned()).collect();
+        assert_eq!(
+            original(&tags, &kinds).map(|i| tags[i].as_str()),
+            Some("en")
+        );
+        assert_eq!(tracks[1].kind, Kind::Translated);
+
+        let formats = |url: &str| json!([{"ext": "vtt", "url": url}]);
+        let info = json!({"language": "en-US", "automatic_captions": {
+            "ar-orig": formats("https://y.example/ar"),
+            "en-orig": formats("https://y.example/en"),
+        }});
+        let tracks = from_info(&info);
+        assert_eq!(
+            (tracks[0].language.as_str(), tracks[0].kind),
+            ("en", Kind::Automatic)
+        );
+        assert_eq!(
+            (tracks[1].language.as_str(), tracks[1].kind),
+            ("ar", Kind::Translated)
+        );
+    }
 
     #[test]
     fn subtitles_turn_on_by_the_mode() {

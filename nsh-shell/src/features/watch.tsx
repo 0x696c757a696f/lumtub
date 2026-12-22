@@ -266,6 +266,9 @@ const SCREENSHOT_WAIT = 3000;
 const SCREENSHOT_POLL = 100;
 /** How often the statistics are read, in milliseconds. */
 const STATS_EVERY = 1000;
+/** How long the player's size is waited to settle before the subtitles
+ * follow it, in milliseconds. */
+const VIEW_SETTLES = 120;
 /** How often the frames dropped are counted, and how long a video plays
  * before they count, in milliseconds. */
 const DROPS_EVERY = 10_000;
@@ -948,6 +951,8 @@ function Playing(props: {
   const aspect = signal(Number.NaN);
   /** The video's frames a second, 0 while unknown. */
   const fps = signal(0);
+  /** iOS's picture in picture shows: the page stays as it is under it. */
+  const systemPip = signal(false);
   // Settings' subtitle style reaches the playing video at once.
   effect(() => {
     subtitleLook();
@@ -1837,18 +1842,28 @@ function Playing(props: {
   }
   // Settings' "Subtitles in picture in picture" and "… in the mini player".
   const subtitlesShown = () =>
-    pip() ? pipSubtitles() : props.mini ? miniPlayerSubtitles() : true;
+    pip() || systemPip()
+      ? pipSubtitles()
+      : props.mini
+        ? miniPlayerSubtitles()
+        : true;
   // 学习模式: with a dictionary, the app draws the first subtitle line
   // itself (its words can be pressed) and mpv keeps only the second.
   const learningLine = () =>
-    learningMode() && learningState().anyDictionary && !pip() && !props.mini;
+    learningMode() &&
+    learningState().anyDictionary &&
+    !pip() &&
+    !systemPip() &&
+    !props.mini;
   // The study hides the subtitles for its blind steps; 模糊翻译 has the app draw the second.
   effect(() => {
     const on = subtitlesShown() && !hiding();
     // Without libass the app draws both lines (`UiSubtitle`).
+    // iOS's picture in picture shows only what mpv draws.
+    const drawn = libassSubtitles() || systemPip();
     const [main, second] = [
-      on && !learningLine() && libassSubtitles(),
-      on && !blurring() && libassSubtitles(),
+      on && !learningLine() && drawn,
+      on && !blurring() && drawn,
     ];
     untracked(() => player?.command('subtitlesShown', {on, main, second}));
   });
@@ -1910,6 +1925,20 @@ function Playing(props: {
               overflow: 'hidden' as const,
             }
           : {height: pictureHeight()};
+  // The subtitles' size follows the picture's box, once it has settled.
+  effect(() => {
+    const view = {
+      width: bar() ? ((MINI_BAR - 2) * 16) / 9 : pictureWidth(),
+      height: bar() ? MINI_BAR - 2 : pictureHeight(),
+      aspect: Number.isFinite(aspect()) ? aspect() : 0,
+      small: pip() || props.mini,
+    };
+    const timer = setTimeout(
+      () => player?.command('subtitleView', view),
+      VIEW_SETTLES,
+    );
+    cleanup(() => clearTimeout(timer));
+  });
   // A fit that depends on the box's shape follows it.
   effect(() => {
     box();
@@ -2024,6 +2053,9 @@ function Playing(props: {
             fps.set(e.fps);
           }}
           onPip={e => {
+            // Android shrinks the whole page into the window; iOS takes
+            // only the picture.
+            if (!ANDROID) return systemPip.set(e.on);
             if (e.on) playerLayout.set('pip');
             else if (playerLayout() === 'pip') playerLayout.set('normal');
           }}

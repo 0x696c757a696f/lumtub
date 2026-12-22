@@ -31,6 +31,8 @@ export function Choice(props: {
   /** Fills a [lead] chip or not, where the first item is not the "any"
    * one. */
   changed?: boolean;
+  /** An [icon] with no box round it, as Flutter's `IconButton`. */
+  bare?: boolean;
 }) {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.label;
@@ -53,9 +55,11 @@ export function Choice(props: {
         <View
           hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
           class={
-            changed()
-              ? 'bg-primary border border-primary rounded-(--radius) hover:bg-primary/90'
-              : `bg-card border border-border rounded-(--radius) ${STATE_LAYER}`
+            props.bare
+              ? `rounded-(--radius) ${STATE_LAYER}`
+              : changed()
+                ? 'bg-primary border border-primary rounded-(--radius) hover:bg-primary/90'
+                : `bg-card border border-border rounded-(--radius) ${STATE_LAYER}`
           }
           style={{
             height: control.sm,

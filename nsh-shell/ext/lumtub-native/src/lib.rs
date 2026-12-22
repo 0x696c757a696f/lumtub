@@ -126,6 +126,8 @@ mod notes;
 mod packs;
 mod phone;
 mod picture_health;
+#[cfg(target_os = "ios")]
+mod pip_compose;
 mod playback;
 mod playback_test;
 #[cfg(any(
@@ -185,6 +187,8 @@ mod stats;
 mod storyboard;
 mod stream;
 mod sub_style;
+#[cfg(any(target_os = "ios", test))]
+mod subtitle_canvas;
 #[cfg(any(
     windows,
     target_os = "linux",

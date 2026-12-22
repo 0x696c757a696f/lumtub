@@ -185,7 +185,7 @@ export function Translatable(props: {
           }
           icon="translate"
           variant="ghost"
-          size="sm"
+          size="inline"
           busy={loading()}
           disabled={loading()}
           onPress={() => void toggle()}

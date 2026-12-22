@@ -11,8 +11,9 @@ import {fingerSize, moving, STATE_LAYER} from './tokens';
  * `round` a circle (an avatar), `edge` a handle on the edge of a picture (rounded on the side away from the edge), `tab` a tab of a row of tabs (a wash on
  * hover; the tab draws its own underline), `bar` an item of the window's menu bar,
  * `video` a control over a playing video, `blurred` content kept blurred
- * until hovered, focused or pressed (a hidden translation), `plain` no
- * fill of its own. */
+ * until hovered, focused or pressed (a hidden translation), `inline` a
+ * small faint pill under the text it opens more of, drawn at its own size
+ * (the caller gives the `hitSlop`), `plain` no fill of its own. */
 export type PressableLook =
   | 'row'
   | 'band'
@@ -26,6 +27,7 @@ export type PressableLook =
   | 'edge'
   | 'video'
   | 'blurred'
+  | 'inline'
   | 'plain';
 
 const RING = 'focus-visible:ring-2 focus-visible:ring-ring';
@@ -43,6 +45,8 @@ const LOOK: Record<PressableLook, string> = {
   bar: 'rounded-(--radius) hover:bg-menubar-highlight',
   video: 'rounded-(--radius) hover:bg-on-video/15',
   blurred: 'rounded-(--radius) blur-xs hover:blur-none focus-visible:blur-none',
+  inline:
+    'rounded-(--radius-lg) bg-foreground/5 hover:bg-foreground/8 active:bg-foreground/18',
   plain: 'rounded-(--radius)',
 };
 
@@ -57,7 +61,7 @@ export function Pressable(
   return (
     <BaseButton
       {...rest}
-      class={`${LOOK[own.look ?? 'row']} ${RING} ${fingerSize()} ${moving('transition-colors')}`}
+      class={`${LOOK[own.look ?? 'row']} ${RING} ${own.look === 'inline' ? '' : fingerSize()} ${moving('transition-colors')}`}
     />
   );
 }

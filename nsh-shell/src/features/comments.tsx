@@ -22,6 +22,7 @@ import {account, postComment} from '../app/account';
 import {language, tr, trMessage, trn} from '../app/l10n';
 import {
   Button,
+  Chips,
   EmojiButton,
   Pressable,
   SearchField,
@@ -40,6 +41,9 @@ const REPLY_AVATAR = 24;
 const LOAD_ALL_MOST = 3000;
 /** How long typing pauses before the search looks through the comments. */
 const SEARCH_SETTLE_MS = 250;
+/** The panel width from which the orders share the heading's line
+ * (`CommentsView`). */
+const HEADING_ROW_WIDTH = 520;
 
 /** The comments under video [id], or under community post [id] with
  * [post] (lib/ui/comments_view.dart): popular or latest first, a page at a
@@ -69,6 +73,9 @@ export function Comments(props: {
   };
   const loadingAll = signal(false);
 
+  /** What the user wrote here, shown first until the list is loaded again;
+   * declared before [first], whose load runs at once and empties it. */
+  const own = signal<CommentRow[]>([]);
   const first = resource(
     () => `${props.id} ${newest()} ${language()}`,
     async (): Promise<CommentPage> => {
@@ -84,8 +91,6 @@ export function Comments(props: {
       return page;
     },
   );
-  /** What the user wrote here, shown first until the list is loaded again. */
-  const own = signal<CommentRow[]>([]);
   const comments = computed(() => [
     ...own(),
     ...(first()?.comments ?? []),
@@ -257,13 +262,15 @@ export function Comments(props: {
       </View>
     </If>
   );
+  /** Whether the panel holds the heading and its actions in one line. */
+  const roomy = signal(false);
   const header = (
-    <View>
+    <View onLayout={e => roomy.set(e.bounds.size.width >= HEADING_ROW_WIDTH)}>
       {props.header}
       <View
         style={{
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: roomy() ? 'row' : 'column',
+          alignItems: roomy() ? 'center' : 'flex-start',
           gap: space.sm,
           paddingHorizontal: space.lg,
           paddingTop: space.sm,
@@ -273,34 +280,40 @@ export function Comments(props: {
         <Text
           class="text-foreground"
           role="header"
-          style={{fontSize: type.title, fontWeight: '600', flex: 1}}
+          style={{
+            fontSize: type.title,
+            fontWeight: '600',
+            flex: roomy() ? 1 : undefined,
+          }}
         >
           {heading()}
         </Text>
-        <ImmersiveSwitch />
-        <Button
-          label={tr('Search comments')}
-          icon="magnifyingGlass"
-          iconOnly
-          variant="ghost"
-          size="sm"
-          active={searching()}
-          onPress={toggleSearch}
-        />
-        <Button
-          label={tr('Popular')}
-          variant="ghost"
-          size="sm"
-          active={!newest()}
-          onPress={() => newest.set(false)}
-        />
-        <Button
-          label={tr('Latest')}
-          variant="ghost"
-          size="sm"
-          active={newest()}
-          onPress={() => newest.set(true)}
-        />
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: space.xs,
+          }}
+        >
+          <ImmersiveSwitch />
+          <Button
+            label={tr('Search comments')}
+            icon="magnifyingGlass"
+            iconOnly
+            variant="ghost"
+            size="sm"
+            active={searching()}
+            onPress={toggleSearch}
+          />
+          <Chips
+            segmented
+            items={[false, true]}
+            label={latest => tr(latest ? 'Latest' : 'Popular')}
+            selected={latest => latest === newest()}
+            onPick={latest => newest.set(latest)}
+          />
+        </View>
       </View>
       {searchBar}
       {composer}
@@ -501,7 +514,7 @@ function CommentView(props: {
             <Button
               label={tr('Reply')}
               variant="ghost"
-              size="sm"
+              size="inline"
               onPress={() => replying.set(!replying())}
             />
           </View>
@@ -515,20 +528,21 @@ function CommentView(props: {
           />
         </If>
         <If when={!props.reply && props.comment.repliesToken}>
-          <View style={{flexDirection: 'row'}}>
+          <View style={{flexDirection: 'row', paddingTop: space.xs}}>
             <Pressable
-              look="row"
+              look="inline"
+              hitSlop={{top: 10, bottom: 10}}
               accessibilityLabel={
                 open()
                   ? tr('Hide replies')
                   : trn(props.comment.replies, '{0} reply', '{0} replies')
               }
               onPress={toggle}
-              style={{paddingHorizontal: space.sm, paddingVertical: space.xs}}
+              style={{paddingHorizontal: space.md, paddingVertical: space.sm}}
             >
               <Text
                 class="text-primary"
-                style={{fontSize: type.body, fontWeight: '600'}}
+                style={{fontSize: type.caption, fontWeight: '600'}}
               >
                 {open()
                   ? tr('Hide replies')

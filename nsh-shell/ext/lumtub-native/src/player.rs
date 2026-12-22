@@ -668,6 +668,18 @@ impl Running {
                     self.mpv.set_property(name, &value);
                 }
             }
+            "subtitleView" => {
+                let small = args.get("small").and_then(JsonValue::as_bool) == Some(true);
+                let view = number("width").zip(number("height")).and_then(|(w, h)| {
+                    crate::sub_style::View::new(w, h, number("aspect").unwrap_or(0.0), small)
+                });
+                if view.is_some_and(crate::sub_style::set_view) {
+                    for (name, value) in crate::sub_style::style().options() {
+                        self.mpv.set_property(name, &value);
+                    }
+                    place_second(&self.mpv);
+                }
+            }
             "restyle" => {
                 for (name, value) in crate::sub_style::style().options() {
                     self.mpv.set_property(name, &value);

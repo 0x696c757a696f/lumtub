@@ -128,6 +128,8 @@ export const WIDE_LAYOUT = 960;
 const PHONE_LAYOUT = 600;
 /** A zone tile's width in the strip across the top, in points. */
 const TILE_WIDTH = 84;
+/** The room of a strip's arrow (`_Arrow`), its press target wider. */
+const ARROW_SLOT = {width: 32, alignItems: 'center'} as const;
 
 /** A zone's name: the user's own as typed, the others translated. */
 function nameOf(zone: ExploreSub | ExploreZone): string {
@@ -357,8 +359,16 @@ function ZoneStrip(
     scroll?.scrollTo({x: offset, animated: true});
   };
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center'}}>
-      <View style={{opacity: atStart() ? 0 : 1}}>
+    // The arrows stand 12 points from the window's edges, the zones between
+    // them (`TopicStrip`).
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginHorizontal: -space.md,
+      }}
+    >
+      <View style={{...ARROW_SLOT, opacity: atStart() ? 0 : 1}}>
         <Button
           label={tr('Scroll left')}
           icon="caretLeft"
@@ -406,13 +416,15 @@ function ZoneStrip(
           </Each>
         </View>
       </Scroll>
-      <Button
-        label={tr('Scroll right')}
-        icon="caretRight"
-        iconOnly
-        variant="ghost"
-        onPress={() => by(4)}
-      />
+      <View style={ARROW_SLOT}>
+        <Button
+          label={tr('Scroll right')}
+          icon="caretRight"
+          iconOnly
+          variant="ghost"
+          onPress={() => by(4)}
+        />
+      </View>
     </View>
   );
 }
@@ -1005,16 +1017,17 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: space.sm,
+              gap: space.xs,
             }}
           >
-            <View style={{flex: 1}}>
+            <View style={{flex: 1, minWidth: 0}}>
               <Strip>
                 <Modes />
               </Strip>
             </View>
             <Choice
               icon="caretDown"
+              bare
               label={tr('Show all')}
               items={modes().map(m => ({value: m.value, title: tr(m.label)}))}
               value={mode()}

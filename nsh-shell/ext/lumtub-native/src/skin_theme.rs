@@ -249,6 +249,7 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         json!(length(radius("thumbnailRadius", 8.0))),
     );
     window_bars(side, &mut out, card, text, selected, on_selected);
+    tab_bar(side, &mut out, page, card, [text, accent, muted_text]);
     // The words on the skin's buttons and chips, readable on their fills.
     let secondary = raised(if dark { 0.08 } else { 0.05 });
     for (token, surface, words, plain_fill, plain_words) in [
@@ -522,6 +523,67 @@ fn fill_color(fill: &Value) -> Option<Color> {
         }
         _ => None,
     }
+}
+
+/// The bottom bar a skin draws (`window.tabs`, as `SkinTabs` reads it):
+/// whether it has one, its height, the words' colours and the line over the
+/// page shown. A skin without one, or with its tabs at the top, keeps the
+/// plain bar, 64 points high.
+fn tab_bar(
+    side: &Value,
+    out: &mut Map<String, Value>,
+    page: Color,
+    card: Color,
+    [text, accent, muted]: [Color; 3],
+) {
+    let tabs = side.pointer("/window/tabs").filter(|t| {
+        t.is_object()
+            && t.get("enabled") != Some(&Value::Bool(false))
+            && t.get("position").and_then(Value::as_str) != Some("top")
+    });
+    let fill = |key: &str, under: Color| {
+        tabs.and_then(|t| t.get(key))
+            .and_then(|s| s.get("fill"))
+            .and_then(fill_color)
+            .map(|c| c.over(1.0, under))
+    };
+    let asked = |key: &str| {
+        tabs.and_then(|t| t.get(key))
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+    };
+    let bar = fill("surface", page)
+        .or_else(|| color(side, "chrome").map(|c| c.over(1.0, page)))
+        .unwrap_or(card);
+    let selected = fill("selected", bar).unwrap_or(bar);
+    let words = |start: Color, on: Color| {
+        let toward = if contrast(Color::WHITE, on) >= contrast(Color::BLACK, on) {
+            Color::WHITE
+        } else {
+            Color::BLACK
+        };
+        readable(start, toward, TEXT_CONTRAST, &[on])
+    };
+    let line = asked("indicator");
+    for (key, value) in [
+        ("tab-foreground", words(asked("text").unwrap_or(muted), bar)),
+        (
+            "tab-selected-foreground",
+            words(asked("selectedText").unwrap_or(accent), selected),
+        ),
+        ("tab-indicator", line.unwrap_or(text)),
+    ] {
+        out.insert(key.to_owned(), json!(value.hex()));
+    }
+    let height = tabs.map_or(64.0, |t| {
+        t.get("height")
+            .and_then(Value::as_f64)
+            .unwrap_or(56.0)
+            .clamp(32.0, 80.0)
+    });
+    out.insert("tab-height".into(), json!(height));
+    out.insert("tab-line".into(), json!(u8::from(line.is_some())));
+    out.insert("skin-tabs".into(), json!(u8::from(tabs.is_some())));
 }
 
 /// The title bar, menu bar and top bar a skin draws (`window.titleBar`,
@@ -1134,6 +1196,12 @@ mod tests {
             "nav-focus-foreground",
             "nav-selected",
             "nav-selected-foreground",
+            "tab-foreground",
+            "tab-selected-foreground",
+            "tab-indicator",
+            "tab-height",
+            "tab-line",
+            "skin-tabs",
             "glass-floor",
             "skin-glass",
             "skin-glass-min",

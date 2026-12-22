@@ -128,6 +128,17 @@ impl Slot {
 pub(crate) static MAIN: Slot = Slot::new();
 pub(crate) static SECOND: Slot = Slot::new();
 
+/// The file the player was given for the translation of [url], with what
+/// is translated so far; none while it has none.
+pub(crate) fn made(url: &str) -> Option<String> {
+    let key = format!("{url}\0{}", translate::scope());
+    FILES
+        .lock()
+        .expect("lock poisoned by a panic")
+        .get(&key)
+        .and_then(|cell| cell.get().cloned())
+}
+
 /// Adds subtitle [url] to mpv with [flag] (`select` or `auto`) for [slot]'s
 /// request [ask], then runs [added]. A track Lumtub translates is added
 /// when its first part is written; if it cannot be made, YouTube's own

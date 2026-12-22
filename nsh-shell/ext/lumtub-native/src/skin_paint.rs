@@ -41,6 +41,8 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
         "chipSelected" => "/controls/chipSelected",
         "card" => "/cards/video",
         "navSelected" => "/controls/navSelected",
+        "tabBar" => "/window/tabs/surface",
+        "tabSelected" => "/window/tabs/selected",
         _ => return None,
     };
     side.pointer(path).filter(|v| !v.is_null())

@@ -7,7 +7,8 @@
 //! AVSampleBufferDisplayLayer, which Core Animation draws and picture in
 //! picture takes. The subtitles libmpv draws come as a picture of their
 //! own (a CGImage), shown in a layer over the video where the picture is
-//! fitted. Turns and zoom come with each picture and turn the layer; a
+//! fitted; while picture in picture shows, they are drawn into the frames
+//! (`pip_compose.rs`), as it shows those alone. Turns and zoom come with each picture and turn the layer; a
 //! mirror is the layer's too (mpv's hflip cannot take VideoToolbox
 //! frames). The controls TSX draws lie over the view.
 //!
@@ -49,7 +50,9 @@ use crate::apple_media::{
     on_main,
 };
 use crate::mpv::Mpv;
+use crate::pip_compose::Composer;
 use crate::player::{self, Controls, Emit, Running, Shown};
+use crate::subtitle_canvas::canvas_aspect;
 
 /// "LUMTUBV1": the version of [VoHost] the video output takes.
 const VO_MAGIC: u64 = 0x4c55_4d54_5542_5631;
@@ -81,8 +84,8 @@ struct VoHost {
     clear: ClearFn,
     /// The screen's short side in pixels: the tallest subtitles are drawn.
     max_height: i64,
-    /// The view's width over its height (a double's bits), which the
-    /// subtitles' canvas takes; 0: the picture's own.
+    /// The subtitles' canvas's width over its height (a double's bits,
+    /// `canvas_aspect`); 0: the picture's own.
     canvas_aspect: AtomicU64,
 }
 
@@ -151,6 +154,24 @@ struct Look {
     fit: &'static str,
     /// The warm light's colour (0xRRGGBB); white for none.
     warm: u32,
+    /// The view's and the picture's width over height; 0 until known.
+    view_aspect: f64,
+    picture_aspect: f64,
+    /// Whether picture in picture shows.
+    pip: Arc<AtomicBool>,
+}
+
+impl Look {
+    /// Tells the video output the canvas to draw the subtitles on.
+    fn store_canvas(&self, host: &VoHost) {
+        let aspect = canvas_aspect(
+            self.view_aspect,
+            self.picture_aspect,
+            self.pip.load(Ordering::SeqCst),
+        );
+        host.canvas_aspect
+            .store(aspect.to_bits(), Ordering::Relaxed);
+    }
 }
 
 /// What the video output's callbacks reach while the player lives.
@@ -160,6 +181,8 @@ struct SinkParts {
     view: MainObject,
     look: Arc<Mutex<Look>>,
     last: Option<Retainer>,
+    host: &'static VoHost,
+    composer: Composer,
 }
 
 /// The context the video output calls back with.
@@ -196,13 +219,13 @@ unsafe impl Encode for Timebase {
 /// CoreGraphics' `CGAffineTransform`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct AffineTransform {
-    a: f64,
-    b: f64,
-    c: f64,
-    d: f64,
-    tx: f64,
-    ty: f64,
+pub(crate) struct AffineTransform {
+    pub(crate) a: f64,
+    pub(crate) b: f64,
+    pub(crate) c: f64,
+    pub(crate) d: f64,
+    pub(crate) tx: f64,
+    pub(crate) ty: f64,
 }
 
 // SAFETY: the layout and encoding of `CGAffineTransform` on 64-bit iOS.
@@ -321,6 +344,35 @@ fn tag_colours(buffer: *const c_void) {
 }
 
 impl SinkParts {
+    /// Shows the last picture, with the subtitles drawn into it while
+    /// picture in picture shows.
+    fn show(&mut self) -> bool {
+        let Some(last) = &self.last else {
+            return false;
+        };
+        let made = {
+            let look = self.look.lock().unwrap_or_else(|e| e.into_inner());
+            match &look.overlay {
+                Some(overlay) if look.pip.load(Ordering::SeqCst) => {
+                    tag_colours(last.0);
+                    self.composer
+                        .compose(
+                            last.0,
+                            overlay.image.0,
+                            overlay.place,
+                            overlay.canvas,
+                            look.rotate,
+                            look.mirror,
+                        )
+                        // Retained for this, and released once enqueued.
+                        .map(Retainer)
+                }
+                _ => None,
+            }
+        };
+        self.enqueue(made.as_ref().map_or(last.0, |buffer| buffer.0))
+    }
+
     /// Shows [buffer] (a CVPixelBuffer) now, on the layer's clock.
     fn enqueue(&self, buffer: *const c_void) -> bool {
         tag_colours(buffer);
@@ -414,15 +466,48 @@ impl Sink {
             let turned = look.rotate != rotate || (look.zoom - zoom).abs() > 1e-3;
             look.rotate = rotate;
             look.zoom = zoom;
+            if let Some(last) = &parts.last {
+                // SAFETY: a live CVPixelBuffer.
+                let (width, height) = unsafe {
+                    (
+                        CVPixelBufferGetWidth(last.0) as f64,
+                        CVPixelBufferGetHeight(last.0) as f64,
+                    )
+                };
+                let (width, height) = if rotate % 180 == 90 {
+                    (height, width)
+                } else {
+                    (width, height)
+                };
+                if width > 0.0 && height > 0.0 {
+                    look.picture_aspect = width / height;
+                    look.store_canvas(parts.host);
+                }
+            }
             turned
         };
         if turned {
             parts.relayout();
         }
-        let Some(last) = &parts.last else {
-            return false;
+        parts.show()
+    }
+
+    /// Picture in picture started or ended: the frame shown and the layer
+    /// of subtitles follow, also while paused.
+    fn pip_changed(&self) {
+        let mut parts = self.parts.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(parts) = parts.as_mut() else {
+            return;
         };
-        parts.enqueue(last.0)
+        {
+            let look = parts.look.lock().unwrap_or_else(|e| e.into_inner());
+            look.store_canvas(parts.host);
+            if !look.pip.load(Ordering::SeqCst) {
+                parts.composer.flush();
+            }
+        }
+        parts.show();
+        parts.relayout();
     }
 
     fn overlay(&self, image: *mut c_void, place: [f64; 4], canvas: (f64, f64)) {
@@ -558,13 +643,11 @@ impl PlayerView {
         let parts = self.ivars();
         let bounds = self.bounds();
         let (width, height) = (bounds.size.width, bounds.size.height);
+        let mut look = parts.look.lock().unwrap_or_else(|e| e.into_inner());
         if width > 0.0 && height > 0.0 {
-            parts
-                .host
-                .canvas_aspect
-                .store((width / height).to_bits(), Ordering::Relaxed);
+            look.view_aspect = width / height;
+            look.store_canvas(parts.host);
         }
-        let look = parts.look.lock().unwrap_or_else(|e| e.into_inner());
         let Some(transaction) = apple_media::class(c"CATransaction") else {
             return;
         };
@@ -609,7 +692,12 @@ impl PlayerView {
             let _: () = msg_send![warm, setHidden: Bool::new(off)];
         }
         apple_media::set_background(&parts.warm, look.warm);
-        self.place_subtitles(look.overlay.as_ref(), width, height);
+        // In picture in picture the frames carry them.
+        let overlay = look
+            .overlay
+            .as_ref()
+            .filter(|_| !look.pip.load(Ordering::SeqCst));
+        self.place_subtitles(overlay, width, height);
         // SAFETY: as above.
         let _: () = unsafe { msg_send![transaction, commit] };
     }
@@ -776,6 +864,8 @@ impl Player {
             view: MainObject(view.clone().into()),
             look: Arc::clone(&look),
             last: None,
+            host,
+            composer: Composer::default(),
         });
         let address = std::ptr::from_ref(host) as usize;
         let running = player::start(
@@ -794,7 +884,15 @@ impl Player {
             *running.media.lock().unwrap_or_else(|e| e.into_inner()) =
                 Some(Arc::clone(&made) as Arc<dyn Controls>);
             controls = Some(made);
-            pip = Pip::new(&display, Arc::clone(&running.mpv), Arc::clone(&emit), clock);
+            let active = Arc::clone(&look.lock().unwrap_or_else(|e| e.into_inner()).pip);
+            pip = Pip::new(
+                &display,
+                Arc::clone(&running.mpv),
+                Arc::clone(&emit),
+                clock,
+                active,
+                Box::new(move || sink.pip_changed()),
+            );
         }
         let away = Arc::<Away>::default();
         let observers = match (&running, &pip) {

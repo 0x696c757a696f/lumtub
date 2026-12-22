@@ -39,6 +39,7 @@ const GLASS_PARTS = new Set([
   'topBar',
   'sideBar',
   'statusBar',
+  'tabBar',
   'card',
 ]);
 
@@ -81,6 +82,7 @@ const FRAME_PARTS = new Set([
   'topBar',
   'sideBar',
   'statusBar',
+  'tabBar',
 ]);
 /** How long a box keeps its old fill, stretched, while it is resized. */
 const RESIZE_SETTLE_MS = 150;

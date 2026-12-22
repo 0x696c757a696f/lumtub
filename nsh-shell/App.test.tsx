@@ -1597,6 +1597,8 @@ test('the comments open a search that can read every page', async () => {
   await app.waitFor('label:Search comments');
   await app.press('label:Search comments');
   await app.waitFor('label:Search comment text or authors');
+  // The list's first load reads nothing declared after it.
+  expect(app.shows('text:own is not initialized')).toBe(false);
   expect(app.shows('text:Searching the 0 comments loaded')).toBe(true);
   await app.press('label:Close search');
   expect(app.shows('label:Search comment text or authors')).toBe(false);

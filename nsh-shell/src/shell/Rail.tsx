@@ -1,9 +1,10 @@
-import {Text, View} from 'nsh';
+import {Text, token, View} from 'nsh';
 import {navigate, page, sectionOf, type Section} from '../app/nav';
 import {
   Chips,
   Icon,
   type IconName,
+  type IconTone,
   moving,
   Pressable,
   skinSurface,
@@ -74,16 +75,36 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
         : props.entry.section,
     });
   };
+  // The bottom bar is the skin's own tabs (`SkinTabBar`) when it draws
+  // them, else Material's (`NavigationBar`): a pill behind the icon alone.
+  const tabs = () => props.bottom && token('skin-tabs') === 1;
+  const material = () => props.bottom && !tabs();
   // The chosen page sits on the skin's plate, flat, as the Flutter app's
   // (`SkinRail`, `SkinTabBar`); without one, on the selected colour.
-  const plate = skinSurface(() => (selected() ? 'navSelected' : ''));
+  const plate = skinSurface(() =>
+    !selected() || material() ? '' : tabs() ? 'tabSelected' : 'navSelected',
+  );
   const plated = () => selected() && plate.has();
-  const tone = () =>
-    plated()
-      ? 'nav-selected-foreground'
-      : selected()
-        ? 'selected-foreground'
-        : 'nav-foreground';
+  const tone = (): IconTone => {
+    if (tabs()) {
+      return selected() ? 'tab-selected-foreground' : 'tab-foreground';
+    }
+    if (plated()) return 'nav-selected-foreground';
+    return selected() ? 'selected-foreground' : 'nav-foreground';
+  };
+  const fill = () => {
+    if (material() || tabs()) return '';
+    if (!selected()) return 'group-hover:bg-foreground/8';
+    return plated() ? 'bg-nav-selected' : 'bg-selected';
+  };
+  const icon = () => (
+    <Icon
+      name={props.entry.icon}
+      size={props.bottom ? 24 : 22}
+      fill={selected()}
+      tone={tone()}
+    />
+  );
   return (
     <Pressable
       look="card"
@@ -104,7 +125,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       }}
     >
       <View
-        class={`rounded-(--radius-lg) ${moving('transition-colors')} ${selected() ? (plated() ? 'bg-nav-selected' : 'bg-selected') : 'group-hover:bg-foreground/8'}`}
+        class={`rounded-(--radius-lg) ${moving('transition-colors')} ${fill()}`}
         onLayout={e => plate.measure(e.bounds.size.width, e.bounds.size.height)}
         style={{
           ...plate.style(),
@@ -116,21 +137,36 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
           gap: 2,
         }}
       >
-        {plate.layer()}
-        <Icon
-          name={props.entry.icon}
-          size={props.bottom ? 24 : 22}
-          fill={selected()}
-          tone={tone()}
-        />
+        {plate.layer(token('radius'))}
+        <If when={material()} else={icon()}>
+          <View
+            class={`rounded-(--radius) ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-foreground/8'}`}
+            style={{
+              width: 64,
+              height: 32,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {icon()}
+          </View>
+        </If>
         <If when={named()}>
           <Text
             class={
-              plated()
-                ? 'text-nav-selected-foreground'
-                : selected()
-                  ? 'text-selected-foreground'
-                  : 'text-nav-foreground'
+              tabs()
+                ? selected()
+                  ? 'text-tab-selected-foreground'
+                  : 'text-tab-foreground'
+                : material()
+                  ? selected()
+                    ? 'text-foreground'
+                    : 'text-muted-foreground'
+                  : plated()
+                    ? 'text-nav-selected-foreground'
+                    : selected()
+                      ? 'text-selected-foreground'
+                      : 'text-nav-foreground'
             }
             style={{
               fontSize: props.bottom ? type.small : type.caption,
@@ -142,10 +178,10 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
           </Text>
         </If>
       </View>
-      <If when={props.bottom && selected()}>
+      <If when={tabs() && selected() && token('tab-line') === 1}>
         <View
           accessible={false}
-          class="bg-primary"
+          class="bg-tab-indicator"
           style={{
             position: 'absolute',
             left: 14,
@@ -180,17 +216,19 @@ export function Rail() {
   );
 }
 
-/** The navigation bar across the window's bottom, 64 points high. */
+/** The navigation bar across the window's bottom: the skin's tabs, at
+ * their height, else 64 points high. */
 export function BottomBar() {
+  const tabs = () => token('skin-tabs') === 1;
   return (
-    <Surface part="sideBar">
+    <Surface part={tabs() ? 'tabBar' : 'sideBar'}>
       <View
         role="tablist"
         style={{
-          height: 64,
+          height: token('tab-height'),
           flexDirection: 'row',
           alignItems: 'stretch',
-          paddingHorizontal: space.sm,
+          paddingHorizontal: tabs() ? 0 : space.sm,
         }}
       >
         <Each of={shown(BOTTOM_ENTRIES)}>

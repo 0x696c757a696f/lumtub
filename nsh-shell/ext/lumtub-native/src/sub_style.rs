@@ -2,7 +2,9 @@
 //! style settings (lib/ui/pages/settings_subpages.dart,
 //! lib/player_option_applicator.dart `libassOptions`): the font, size,
 //! colour and opacity, where it sits, its outline or background box and
-//! weight. A change reaches a playing video at once. The second subtitle
+//! weight. The letters, the room below and the outline follow the size of
+//! the player, as the Flutter app's subtitle view does (lib/libass_layout.dart
+//! `LibassLook`). A change reaches a playing video at once. The second subtitle
 //! (mpv's `secondary-sid`) takes the first one's look at its own size and
 //! sits just above it (lib/libass_layout.dart `secondaryPosition`).
 
@@ -16,17 +18,8 @@ const MAX_FONT: usize = 64;
 /// mpv lays text subtitles out on a canvas this many units tall.
 const CANVAS: f64 = 720.0;
 
-/// A line's height at size 1 (`sub-font-size`), in canvas units.
-const FONT: f64 = 38.0;
-
 /// The room libass leaves at each side of a line, in canvas units.
 const SIDE: f64 = 25.0;
-
-/// `sub-margin-y`, set here: mpv's default changed between versions.
-const MARGIN_Y: u32 = 34;
-
-/// The gap between the two subtitles, in canvas units.
-const GAP: f64 = 7.2;
 
 /// The most characters of a cue measured for its lines.
 const MAX_CUE: usize = 2000;
@@ -51,7 +44,7 @@ pub(crate) struct Style {
 impl Default for Style {
     fn default() -> Self {
         Self {
-            font: "Microsoft YaHei".into(),
+            font: DEFAULT_FONT.into(),
             scale: 1.0,
             color: 0xff_ffff,
             opacity: 1.0,
@@ -81,7 +74,134 @@ fn clean_font(font: &str) -> Option<String> {
     (!bad).then(|| font.to_owned())
 }
 
+/// The font a fresh install asks for, the same name on every system.
+const DEFAULT_FONT: &str = "Microsoft YaHei";
+
+/// [font] as libmpv is asked for it here (`PlayerSettings.fontForThisSystem`):
+/// phones draw with their one Chinese face, and the default becomes the
+/// system's own on macOS and Linux.
+fn font_for_system(font: &str) -> String {
+    if font.is_empty() {
+        "sans-serif".into()
+    } else if cfg!(target_os = "ios") {
+        "Noto Sans SC".into()
+    } else if cfg!(target_os = "android") {
+        "Noto Sans CJK SC".into()
+    } else if font != DEFAULT_FONT || cfg!(windows) {
+        font.into()
+    } else if cfg!(target_os = "macos") {
+        "PingFang SC".into()
+    } else {
+        "Noto Sans CJK SC".into()
+    }
+}
+
+/// The player subtitles are drawn in: its size in points, its video's shape,
+/// and whether it is a small window (picture in picture, the mini player).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct View {
+    width: f64,
+    height: f64,
+    aspect: f64,
+    small: bool,
+}
+
+impl Default for View {
+    /// A video filling a 16:9 player 720 tall, before the player is laid
+    /// out (`LibassLook.standard`).
+    fn default() -> Self {
+        Self {
+            width: 1280.0,
+            height: 720.0,
+            aspect: 16.0 / 9.0,
+            small: false,
+        }
+    }
+}
+
+impl View {
+    /// The view [width] by [height] points showing a picture [aspect] wide
+    /// for its height (16:9 when unknown); none for an empty one.
+    pub(crate) fn new(width: f64, height: f64, aspect: f64, small: bool) -> Option<Self> {
+        let sized = |n: f64| n.is_finite() && (1.0..=100_000.0).contains(&n);
+        (sized(width) && sized(height)).then(|| Self {
+            width,
+            height,
+            aspect: if aspect.is_finite() && (0.1..=10.0).contains(&aspect) {
+                aspect
+            } else {
+                16.0 / 9.0
+            },
+            small,
+        })
+    }
+
+    /// Whether [other] looks the same: within 2 points.
+    fn near(&self, other: &View) -> bool {
+        (self.width - other.width).abs() < 2.0
+            && (self.height - other.height).abs() < 2.0
+            && (self.aspect - other.aspect).abs() < 0.01
+            && self.small == other.small
+    }
+}
+
+/// The subtitles' sizes in mpv's units of a 720-tall picture, so they look
+/// as the Flutter subtitle view draws them in the same player.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Look {
+    /// A letter's size (an em) at subtitle size 1.
+    em: f64,
+    /// `sub-margin-y`: the room under the first subtitle.
+    margin: u32,
+    /// `sub-border-size`.
+    border: f64,
+    /// The room between the two subtitles.
+    gap: f64,
+}
+
 impl Style {
+    /// The sizes in [view]; [by_height] sizes text as phones do, [caption]
+    /// times 5.33% of the player's height, else by its area against 1080p.
+    fn look(&self, view: View, by_height: bool, caption: f64) -> Look {
+        let picture = view.height.min(view.width / view.aspect);
+        let unit = CANVAS / picture.max(1.0);
+        let short = view.width.min(view.height);
+        let scale = if by_height {
+            let tall = view.height.min(view.width * 0.75);
+            (tall * 0.0533 * caption).max(if view.small { 6.0 } else { 12.0 }) / 32.0
+        } else if view.small {
+            (short * 0.055).clamp(13.0, 32.0) / 32.0
+        } else {
+            (view.width * view.height / (1920.0 * 1080.0))
+                .clamp(0.0, 1.0)
+                .sqrt()
+        };
+        let padding = if view.small {
+            (short / 720.0).clamp(0.3, 1.0)
+        } else {
+            1.0
+        };
+        // The view's bottom padding, less the band below the picture that
+        // mpv does not draw in.
+        let below = (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * padding
+            - ((view.height - picture) / 2.0).max(0.0);
+        Look {
+            em: 32.0 * scale * unit,
+            margin: (below.max(0.0) * unit).round() as u32,
+            border: 0.7 * self.border * unit,
+            gap: 6.0 * scale * unit,
+        }
+    }
+
+    /// [Style::look] for the player now.
+    fn look_now(&self) -> Look {
+        self.look(
+            *view().read().expect("lock poisoned by a panic"),
+            cfg!(any(target_os = "android", target_os = "ios")),
+            SystemSettings::access().caption_scale.clamp(0.5, 3.0),
+        )
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn of(
         font: &str,
@@ -120,26 +240,22 @@ impl Style {
         allow(dead_code)
     )]
     pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
+        let font = font_for_system(&self.font);
+        let look = self.look_now();
+        // No box of the back colour unless asked for, whatever libmpv
+        // takes the border style to be.
+        let back = if self.background {
+            0.67 * self.opacity
+        } else {
+            0.0
+        };
         vec![
-            (
-                "sub-font",
-                if self.font.is_empty() {
-                    "sans-serif".into()
-                } else {
-                    self.font.clone()
-                },
-            ),
-            (
-                "sub-scale",
-                // A phone's own caption size counts too.
-                format!(
-                    "{:.2}",
-                    self.scale * SystemSettings::access().caption_scale.clamp(0.5, 3.0)
-                ),
-            ),
+            ("sub-font-size", format!("{:.1}", look.em * line_ems(&font))),
+            ("sub-font", font),
+            ("sub-scale", format!("{:.2}", self.scale)),
             ("sub-color", mpv_color(self.color, self.opacity)),
             ("sub-border-color", mpv_color(0, self.opacity)),
-            ("sub-back-color", mpv_color(0, 0.67 * self.opacity)),
+            ("sub-back-color", mpv_color(0, back)),
             ("sub-shadow-offset", "0".into()),
             (
                 "sub-border-style",
@@ -151,10 +267,10 @@ impl Style {
                 .into(),
             ),
             ("sub-bold", if self.bold { "yes" } else { "no" }.into()),
-            ("sub-pos", self.position.to_string()),
-            ("sub-border-size", format!("{:.1}", self.border)),
-            ("sub-font-size", format!("{FONT:.0}")),
-            ("sub-margin-y", MARGIN_Y.to_string()),
+            // The position setting is the room below (`sub-margin-y`).
+            ("sub-pos", "100".into()),
+            ("sub-border-size", format!("{:.1}", look.border)),
+            ("sub-margin-y", look.margin.to_string()),
             ("secondary-sub-scale", format!("{:.2}", self.second_scale)),
             (
                 "secondary-sub-pos",
@@ -167,17 +283,24 @@ impl Style {
     /// picture [aspect] wide for its height: the second one's bottom just
     /// above the first one's top, as a share of the room above the margin.
     pub(crate) fn second_position(&self, main: &str, aspect: f64) -> f64 {
-        let room = CANVAS - f64::from(MARGIN_Y);
-        let lines = line_count(main, self.scale, aspect).max(1) as f64;
-        let bottom = room * f64::from(self.position) / 100.0 - lines * FONT * self.scale - GAP;
+        self.second_above(self.look_now(), main, aspect)
+    }
+
+    /// [Style::second_position] with the sizes [look].
+    fn second_above(&self, look: Look, main: &str, aspect: f64) -> f64 {
+        let room = (CANVAS - f64::from(look.margin)).max(1.0);
+        let lines = line_count(main, look.em * self.scale, aspect).max(1) as f64;
+        let height = look.em * line_ems(&font_for_system(&self.font)) * self.scale;
+        let bottom = room - lines * height - look.gap;
         ((bottom / room * 1000.0).floor().clamp(0.0, 1000.0)) / 10.0
     }
 }
 
-/// How many lines libass draws [text] on at [scale] in a picture [aspect]
-/// wide, wrapping at spaces as it does (`LibassLayout.lineCount`).
-fn line_count(text: &str, scale: f64, aspect: f64) -> usize {
-    let room = (CANVAS * aspect.max(0.2) - 2.0 * SIDE) / (FONT * scale);
+/// How many lines libass draws [text] on with letters [em] units wide in a
+/// picture [aspect] wide, wrapping at spaces as it does
+/// (`LibassLayout.lineCount`).
+fn line_count(text: &str, em: f64, aspect: f64) -> usize {
+    let room = (CANVAS * aspect.max(0.2) - 2.0 * SIDE) / em.max(1.0);
     text.chars()
         .take(MAX_CUE)
         .collect::<String>()
@@ -443,6 +566,21 @@ pub(crate) fn shift_ass(ass: &str, shift: impl Fn(i64) -> i64) -> String {
     out.join("\n")
 }
 
+fn view() -> &'static RwLock<View> {
+    static VIEW: OnceLock<RwLock<View>> = OnceLock::new();
+    VIEW.get_or_init(RwLock::default)
+}
+
+/// The player is laid out as [to] now; false when that looks as before.
+pub(crate) fn set_view(to: View) -> bool {
+    let mut view = view().write().expect("lock poisoned by a panic");
+    let changed = !view.near(&to);
+    if changed {
+        *view = to;
+    }
+    changed
+}
+
 fn kept() -> &'static RwLock<Style> {
     static KEPT: OnceLock<RwLock<Style>> = OnceLock::new();
     KEPT.get_or_init(|| RwLock::new(Style::default()))
@@ -575,15 +713,37 @@ mod tests {
     #[test]
     fn the_second_subtitle_sits_above_the_first() {
         let style = Style::default();
-        let one = style.second_position("Hello there", 16.0 / 9.0);
-        let two = style.second_position("Hello there\nand again", 16.0 / 9.0);
+        let look = style.look(View::default(), false, 1.0);
+        let one = style.second_above(look, "Hello there", 16.0 / 9.0);
+        let two = style.second_above(look, "Hello there\nand again", 16.0 / 9.0);
         assert!(one > two && two > 0.0, "{one} {two}");
-        let long = "字".repeat(60);
-        assert!(style.second_position(&long, 16.0 / 9.0) < one);
-        let top = Style {
-            position: 5,
-            ..Style::default()
-        };
-        assert_eq!(top.second_position("Hi", 16.0 / 9.0), 0.0);
+        let long = "字".repeat(90);
+        assert!(style.second_above(look, &long, 16.0 / 9.0) < one);
+    }
+
+    #[test]
+    fn a_phone_sizes_subtitles_as_the_flutter_app_does() {
+        // An upright iPhone's 16:9 player, 430 points wide.
+        let view = View::new(430.0, 241.875, 16.0 / 9.0, false).expect("a view");
+        let look = Style::default().look(view, true, 1.0);
+        // 5.33% of the player's height, in units of a 720-tall picture.
+        assert!((look.em - 0.0533 * 720.0).abs() < 0.01, "{look:?}");
+        assert_eq!(look.margin, 71);
+        assert!((look.border - 2.1 * 720.0 / 241.875).abs() < 0.01);
+    }
+
+    #[test]
+    fn letters_follow_the_picture_not_a_taller_view() {
+        let style = Style::default();
+        let small = View::new(430.0, 241.875, 16.0 / 9.0, false).expect("a view");
+        let tall = View::new(430.0, 932.0, 16.0 / 9.0, false).expect("a view");
+        let (small, tall) = (style.look(small, true, 1.0), style.look(tall, true, 1.0));
+        // In points: em units times the picture's height over 720. The bars
+        // above and below do not make the letters larger than the picture's
+        // width allows.
+        let points = |look: Look| look.em * 241.875 / 720.0;
+        assert!(points(tall) < points(small) * 1.4, "{small:?} {tall:?}");
+        assert_eq!(tall.margin, 0);
+        assert!(View::new(0.0, 10.0, 1.0, false).is_none());
     }
 }

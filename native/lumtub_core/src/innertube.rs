@@ -986,6 +986,49 @@ fn original_audio(formats: &[Value]) -> Option<&str> {
         .then_some(first)
 }
 
+/// The first part (`en`) of the language tag of the captions that are in
+/// the language a `/player` answer's video is spoken in: that of its
+/// original sound, else of its automatic captions when they agree, else of
+/// the captions its title and description surely read as. None when nothing
+/// tells. A video with automatic dubs has automatic captions in each of
+/// their languages, so the first one listed (often Arabic) does not tell.
+pub fn spoken_caption_code(data: &Value) -> Option<String> {
+    let base = |code: &str| {
+        let first = code.split(['-', '_', '.']).next().unwrap_or_default();
+        (!first.is_empty()).then(|| first.to_ascii_lowercase())
+    };
+    let tracks = at(data, &["streamingData", "adaptiveFormats"]).and_then(Value::as_array);
+    if let Some(code) = tracks.and_then(|formats| original_audio(formats)) {
+        return base(code);
+    }
+    let captions = at(
+        data,
+        &[
+            "captions",
+            "playerCaptionsTracklistRenderer",
+            "captionTracks",
+        ],
+    )
+    .and_then(Value::as_array)?;
+    let heard: Vec<String> = captions
+        .iter()
+        .filter(|track| track.get("kind").and_then(Value::as_str) == Some("asr"))
+        .filter_map(|track| base(track.get("languageCode")?.as_str()?))
+        .collect();
+    if let Some(first) = heard.first()
+        && heard.iter().all(|code| code == first)
+    {
+        return Some(first.clone());
+    }
+    let spoken = spoken_language(data).filter(|s| s.source == "text")?;
+    let language = spoken.language.filter(|l| *l != Language::Any)?;
+    captions
+        .iter()
+        .filter_map(|track| track.get("languageCode")?.as_str())
+        .find(|code| language_of_code(code) == Some(language))
+        .and_then(base)
+}
+
 /// The `acont` of a format's `xtags`: original, dubbed, dubbed-auto or
 /// descriptive. They come as `key=value:key=value` text, or as base64 of
 /// a protobuf list of key and value strings.
@@ -1290,6 +1333,24 @@ mod tests {
             (spoken.language, spoken.source),
             (Some(Language::It), "audio")
         );
+    }
+
+    #[test]
+    fn the_original_sound_names_the_captions_among_many_dubs() {
+        let asr = |code: &str| json!({"languageCode": code, "kind": "asr"});
+        let mut answer = json!({
+            "videoDetails": {"title": "Full walkthrough", "shortDescription": ""},
+            "streamingData": {"adaptiveFormats": [
+                {"audioTrack": {"id": "ar.3", "displayName": "Arabic"}, "xtags": "acont=dubbed-auto"},
+                {"audioTrack": {"id": "en-US.4", "displayName": "English original"}, "xtags": "acont=original"}
+            ]},
+            "captions": {"playerCaptionsTracklistRenderer": {"captionTracks": [asr("ar"), asr("en")]}}
+        });
+        assert_eq!(spoken_caption_code(&answer).as_deref(), Some("en"));
+        // One automatic caption track needs no sound tracks.
+        answer["streamingData"] = json!({});
+        answer["captions"]["playerCaptionsTracklistRenderer"]["captionTracks"] = json!([asr("de")]);
+        assert_eq!(spoken_caption_code(&answer).as_deref(), Some("de"));
     }
 
     #[test]

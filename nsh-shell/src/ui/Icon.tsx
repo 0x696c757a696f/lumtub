@@ -15,6 +15,8 @@ export type IconTone =
   | 'chip-selected-foreground'
   | 'nav-foreground'
   | 'nav-selected-foreground'
+  | 'tab-foreground'
+  | 'tab-selected-foreground'
   | 'background'
   | 'selected-foreground'
   | 'menu-foreground'

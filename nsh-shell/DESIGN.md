@@ -36,9 +36,12 @@ embedded at build time and converted on request (`Skins.theme`).
   Chips are a hairline on `card`, the chosen one on the skin's
   `navSelected` colour (the text colour filled without one). `Chips
   segmented` joins them into one control, the chosen part on `selected`.
-- **Navigation.** The rail and the bottom bar draw the page shown as a
-  solid block (the skin's `navSelected` fill and border, else `selected`);
-  the bottom bar adds a line in the accent over it.
+- **Navigation.** The rail draws the page shown as a solid block (the
+  skin's `navSelected` fill and border, else `selected`). The bottom bar is
+  the skin's `window.tabs` when it has bottom tabs (its bar, `selected`
+  surface, colours, height and `indicator` line, as `SkinTabBar`), else
+  Material's: a `selected` pill behind the icon (`NavigationBar`). Top tabs
+  are not drawn yet; such skins get the plain bar.
 - **Press targets.** On desktops, controls smaller than 40 points widen their
   target with `hitSlop` and keep their drawn size. On phones and tablets every
   control takes a 48-point place (Material's, as the Flutter app): icon buttons

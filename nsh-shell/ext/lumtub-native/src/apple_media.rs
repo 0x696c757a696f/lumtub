@@ -186,6 +186,9 @@ pub(crate) fn frameworks() -> bool {
             // Picture in picture, iOS's only.
             #[cfg(target_os = "ios")]
             c"/System/Library/Frameworks/AVKit.framework/AVKit",
+            // Subtitles drawn into its frames (`pip_compose.rs`).
+            #[cfg(target_os = "ios")]
+            c"/System/Library/Frameworks/CoreImage.framework/CoreImage",
             c"/System/Library/Frameworks/MediaPlayer.framework/MediaPlayer",
         ]
         .iter()
@@ -700,6 +703,8 @@ mod pip {
         emit: Emit,
         clock: Arc<Clock>,
         active: Arc<AtomicBool>,
+        /// Called when the window starts or ends.
+        changed: Box<dyn Fn()>,
     }
 
     define_class!(
@@ -760,6 +765,7 @@ mod pip {
             #[unsafe(method(pictureInPictureControllerDidStartPictureInPicture:))]
             fn did_start(&self, _controller: &AnyObject) {
                 self.ivars().active.store(true, Ordering::SeqCst);
+                (self.ivars().changed)();
                 (self.ivars().emit)("pip", json!({"on": true}));
             }
 
@@ -767,12 +773,14 @@ mod pip {
             fn failed(&self, _controller: &AnyObject, _error: Option<&AnyObject>) {
                 crate::app_info!("player: picture in picture did not start");
                 self.ivars().active.store(false, Ordering::SeqCst);
+                (self.ivars().changed)();
                 (self.ivars().emit)("pip", json!({"on": false}));
             }
 
             #[unsafe(method(pictureInPictureControllerDidStopPictureInPicture:))]
             fn did_stop(&self, _controller: &AnyObject) {
                 self.ivars().active.store(false, Ordering::SeqCst);
+                (self.ivars().changed)();
                 (self.ivars().emit)("pip", json!({"on": false}));
             }
 
@@ -799,6 +807,8 @@ mod pip {
             mpv: Arc<Mpv>,
             emit: Emit,
             clock: Arc<Clock>,
+            active: Arc<AtomicBool>,
+            changed: Box<dyn Fn()>,
         ) -> Option<Pip> {
             let controller_class = class(c"AVPictureInPictureController")?;
             let source_class = class(c"AVPictureInPictureControllerContentSource")?;
@@ -809,12 +819,12 @@ mod pip {
                 return None;
             }
             conform();
-            let active = Arc::new(AtomicBool::new(false));
             let delegate = PipDelegate::alloc().set_ivars(PipParts {
                 mpv: Arc::downgrade(&mpv),
                 emit,
                 clock: Arc::clone(&clock),
                 active: Arc::clone(&active),
+                changed,
             });
             // SAFETY: NSObject's initializer.
             let delegate: Retained<PipDelegate> = unsafe { msg_send![super(delegate), init] };

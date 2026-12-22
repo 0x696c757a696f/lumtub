@@ -8,7 +8,7 @@
 
 use sha2::{Digest, Sha256};
 
-use lumtub_core::signing::lumtub_ed448_verify;
+use lumtub_net::signing::lumtub_ed448_verify;
 
 /// The author's Ed25519 public key, for LT1 codes.
 const KEY: [u8; 32] = [
@@ -227,7 +227,7 @@ pub(crate) fn device_id(data: &std::path::Path) -> String {
         .map(|s| s.trim().to_owned())
         .unwrap_or_default();
     if raw.is_empty() {
-        raw = lumtub_core::vault::random(16)
+        raw = lumtub_platform::vault::random(16)
             .map(|bytes| hex(&bytes))
             .unwrap_or_default();
         let _ = std::fs::create_dir_all(data);

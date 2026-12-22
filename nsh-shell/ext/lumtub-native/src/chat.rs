@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::live_chat::{self, Answer, Kind};
+use lumtub_extractor::live_chat::{self, Answer, Kind};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -388,7 +388,7 @@ impl Chat {
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
         let stop = Arc::new(AtomicBool::new(false));
         let state = Arc::new(Mutex::new(Follow::default()));
-        lumtub_core::http::runtime().spawn(follow(id, all, stop.clone(), state.clone()));
+        lumtub_net::http::runtime().spawn(follow(id, all, stop.clone(), state.clone()));
         OPEN.lock().expect("lock poisoned by a panic").insert(
             number,
             Open {

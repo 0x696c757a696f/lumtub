@@ -2,7 +2,7 @@
 //! folder on every system, phones included, where NSH's runner keeps only
 //! warnings in its own file and phones keep none. One line per record,
 //! `<UTC time> <LEVEL> <message>`, with tokens and signed stream addresses
-//! taken out (`lumtub_core::redact`); past [MAX_BYTES] it becomes
+//! taken out (`lumtub_platform::redact`); past [MAX_BYTES] it becomes
 //! `lumtub.old.log`. The `app_*!` macros write here and to NSH's logger.
 
 use std::fmt;
@@ -124,7 +124,7 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
         "{} {} {}\n",
         utc(now.as_secs(), now.subsec_millis()),
         tag(level),
-        lumtub_core::redact::redact(&message.to_string())
+        lumtub_platform::redact::redact(&message.to_string())
     );
     let _held = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let _ = std::fs::create_dir_all(&folder);
@@ -247,7 +247,7 @@ impl Logs {
         let Some(folder) = folder() else {
             return String::new();
         };
-        lumtub_core::http::runtime()
+        lumtub_net::http::runtime()
             .spawn_blocking(move || {
                 NAMES
                     .iter()
@@ -290,7 +290,7 @@ impl Logs {
     /// leaves half a file.
     pub async fn export_to(path: String) -> Result<String, String> {
         let text = Self::export_text().await;
-        lumtub_core::http::runtime()
+        lumtub_net::http::runtime()
             .spawn_blocking(move || {
                 let temp = format!("{path}.tmp");
                 std::fs::write(&temp, text.as_bytes())
@@ -319,7 +319,7 @@ impl Logs {
     async fn export_in(folder: PathBuf, fresh: bool) -> Result<String, String> {
         let text = Self::export_text().await;
         let name = export_name(now_seconds());
-        lumtub_core::http::runtime()
+        lumtub_net::http::runtime()
             .spawn_blocking(move || {
                 if fresh && let Ok(old) = std::fs::read_dir(&folder) {
                     for entry in old.flatten() {

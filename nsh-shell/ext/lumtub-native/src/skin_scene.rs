@@ -1029,9 +1029,9 @@ mod tests {
             let Ok(source) = std::fs::read_to_string(&file) else {
                 continue;
             };
-            let skin = lumtub_core::skin_tsx::read(&source).expect("skin");
+            let skin = lumtub_settings::skin_tsx::read(&source).expect("skin");
             for mode in ["light", "dark"] {
-                let side = lumtub_core::skin_tsx::side(&skin, "desktop", mode);
+                let side = lumtub_settings::skin_tsx::side(&skin, "desktop", mode);
                 for above in [false, true] {
                     if let Some(svg) = decorations(&side, 1280.0, 800.0, above, 0.3) {
                         assert!(

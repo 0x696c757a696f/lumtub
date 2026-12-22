@@ -1056,8 +1056,8 @@ mod tests {
             else {
                 continue;
             };
-            let skin = lumtub_core::skin_tsx::read(&source).expect("skin");
-            let side = lumtub_core::skin_tsx::side(&skin, "desktop", "light");
+            let skin = lumtub_settings::skin_tsx::read(&source).expect("skin");
+            let side = lumtub_settings::skin_tsx::side(&skin, "desktop", "light");
             for part in [
                 "window",
                 "titleBar",

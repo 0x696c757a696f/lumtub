@@ -12,8 +12,8 @@ use std::path::Path;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{LazyLock, Mutex, Once};
 
-use lumtub_core::http::CObject;
-use lumtub_core::web_account as core;
+use lumtub_extractor::web_account as core;
+use lumtub_net::http::CObject;
 use serde_json::{Value, json};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
@@ -134,7 +134,7 @@ impl Port {
     fn new() -> Port {
         INSTALLED.call_once(|| {
             // SAFETY: `deliver` is a `postCObject` of the shape the core expects.
-            unsafe { lumtub_core::http::lumtub_http_init(deliver) };
+            unsafe { lumtub_net::http::lumtub_http_init(deliver) };
         });
         let id = NEXT_PORT.fetch_add(1, Ordering::Relaxed);
         let (sender, answers) = unbounded_channel();
@@ -179,7 +179,7 @@ pub(crate) fn taken(text: *mut c_char) -> Value {
     // SAFETY: the core returns a NUL-terminated string it allocated for us to free.
     let value = serde_json::from_str(&unsafe { CStr::from_ptr(text) }.to_string_lossy());
     // SAFETY: `text` came from the core and is freed once.
-    unsafe { lumtub_core::taste::lumtub_string_free(text) };
+    unsafe { lumtub_ffi::lumtub_string_free(text) };
     value.unwrap_or_default()
 }
 
@@ -473,7 +473,7 @@ fn bell_reply(items: &[Item]) -> Result<Bell, Unsent> {
 /// Asks the core about the account's notifications.
 pub(crate) async fn bell(request: &Value) -> Result<Bell, Unsent> {
     let mut port = start(
-        lumtub_core::notifications::lumtub_web_notifications,
+        lumtub_extractor::notifications::lumtub_web_notifications,
         request,
     )
     .ok_or_else(|| Unsent::Broken("the request was not taken".to_owned()))?;

@@ -2,7 +2,7 @@
 
 use nsh_core::prelude::*;
 
-use lumtub_core::dns;
+use lumtub_net::dns;
 
 use crate::proxy::{self, Choice, Security};
 use crate::youtube::on_core;
@@ -148,7 +148,7 @@ impl Network {
 
     /// What each site agreed on the last time the app connected to it.
     pub fn key_exchanges() -> Vec<KeyExchange> {
-        lumtub_core::tls::seen()
+        lumtub_net::tls::seen()
             .into_iter()
             .map(|seen| KeyExchange {
                 host: seen.host,

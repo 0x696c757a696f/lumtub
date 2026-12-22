@@ -1,7 +1,7 @@
 //! Live recordings in the downloads list (lib/downloads/download_manager.dart
 //! `_record`, lib/downloads/core_recorder.dart): the core records the
 //! live's picture and sound from YouTube's numbered fragments
-//! (`lumtub_core::record`) until the live ends or the user stops it, new
+//! (`lumtub_downloads::record`) until the live ends or the user stops it, new
 //! addresses are found when the old ones expire, and the two files are
 //! joined into one. A recording left when the app closed is joined at the
 //! next start.
@@ -10,9 +10,9 @@ use std::ffi::{CStr, c_char};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use lumtub_core::record::{self, files_of};
-use lumtub_core::stream_pick::live_split;
-use lumtub_core::taste::lumtub_string_free;
+use lumtub_downloads::record::{self, files_of};
+use lumtub_ffi::lumtub_string_free;
+use lumtub_player::stream_pick::live_split;
 use serde_json::{Value, json};
 
 use crate::wander::core;
@@ -230,7 +230,7 @@ pub(crate) async fn run(
     let [video, audio] = files;
     let stem = stem.to_owned();
     let joined = tokio::task::spawn_blocking(move || {
-        let joined = lumtub_core::join::join(&video, &audio, &stem, "", &Default::default());
+        let joined = lumtub_downloads::join::join(&video, &audio, &stem, "", &Default::default());
         if joined.is_ok() {
             let _ = std::fs::remove_file(&video);
             let _ = std::fs::remove_file(&audio);

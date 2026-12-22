@@ -233,7 +233,7 @@ impl Reviews {
         let s = state();
         s.schedule.of(&key).map_or_else(Vec::new, |r| {
             vec![
-                lumtub_core::review::retrievability(&r.to_fsrs(), now_ms()),
+                lumtub_learning::review::retrievability(&r.to_fsrs(), now_ms()),
                 r.stability,
             ]
         })

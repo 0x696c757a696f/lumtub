@@ -10,7 +10,7 @@ use std::pin::Pin;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use lumtub_core::http;
+use lumtub_net::http;
 use reqwest::Url;
 use serde_json::{Value, json};
 

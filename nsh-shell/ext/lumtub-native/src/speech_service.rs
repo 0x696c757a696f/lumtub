@@ -2,11 +2,12 @@
 //! each kind is asked for the timed text of a part of a video's audio and
 //! how it answers. The requests are built apart from being sent, so what
 //! goes out can be checked without a service; the answers become Whisper's
-//! `segments` through `lumtub_core::speech_cloud`.
+//! `segments` through `lumtub_learning::speech_cloud`.
 
 use std::time::{Duration, Instant};
 
-use lumtub_core::{http, speech_cloud};
+use lumtub_learning::speech_cloud;
+use lumtub_net::http;
 use reqwest::header::HeaderMap;
 use reqwest::{Method, Url};
 use serde_json::{Value, json};

@@ -3,7 +3,7 @@
 //! words once (`data/learn/level-videos/<id>.json.gz`) and what they told
 //! (`data/level-videos.json`), the share of each channel's videos a learner
 //! could follow, the learner's answers "too hard" and "too easy", and the
-//! videos shown free. The counting is the core's (`lumtub_core::level`).
+//! videos shown free. The counting is the core's (`lumtub_learning::level`).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::Read;
@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
-use lumtub_core::level::{self, Candidate, Derived, Measure};
+use lumtub_learning::level::{self, Candidate, Derived, Measure};
 use serde_json::{Map, Value, json};
 
 use crate::learning::{State, state};

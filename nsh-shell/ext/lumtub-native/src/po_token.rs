@@ -1,7 +1,7 @@
 //! PO tokens, the proof of a real browser YouTube asks for on networks it
 //! distrusts (lib/po_token.dart). Made only after YouTube refused this
 //! network, never for normal playback, and kept for hours by the core
-//! (`lumtub_core::pot`) so a later video needs no WebView. Making one runs
+//! (`lumtub_extractor::pot`) so a later video needs no WebView. Making one runs
 //! Google's BotGuard script (assets/botguard/botguard.js) in a hidden
 //! WebView on Android (`BotGuardPage.java`); the core makes every request.
 //! Where there is no WebView, or it fails, there is no token and playback
@@ -12,8 +12,8 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-use lumtub_core::pot::run_step;
-use lumtub_core::resolve_order::{Lane, Situation, Way, next};
+use lumtub_extractor::pot::run_step;
+use lumtub_player::resolve_order::{Lane, Situation, Way, next};
 use serde_json::{Value, json};
 
 /// After this many failed tries no more are made until the app restarts:

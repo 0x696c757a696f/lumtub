@@ -9,7 +9,7 @@
 //! (`themes/mint.json`) is what this makes, and that every skin in the
 //! repository converts with readable text.
 
-use lumtub_core::skin_tsx;
+use lumtub_settings::skin_tsx;
 use serde_json::{Map, Value, json};
 
 use crate::fonts;

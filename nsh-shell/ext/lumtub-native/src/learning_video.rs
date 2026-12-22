@@ -225,7 +225,7 @@ fn count(s: &mut State, lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Optio
     if let Some(spans) = spans.filter(|s| s.len() == lines.len()) {
         ask["spans"] = json!(spans);
     }
-    let json = core(lumtub_core::review::lumtub_word_coverage, &ask);
+    let json = core(lumtub_learning::review::lumtub_word_coverage, &ask);
     let texts = tokens.into_iter().map(|(k, t)| (k, t.text)).collect();
     (!json.is_null()).then_some(Counted {
         json,
@@ -386,7 +386,7 @@ impl VideoWords {
         starts: Vec<f64>,
         ends: Vec<f64>,
     ) -> Option<VideoDetail> {
-        lumtub_core::http::runtime()
+        lumtub_net::http::runtime()
             .spawn_blocking(move || Self::detail_now(lines, starts, ends))
             .await
             .ok()?

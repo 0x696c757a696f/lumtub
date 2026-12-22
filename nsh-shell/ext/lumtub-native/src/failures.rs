@@ -1,9 +1,9 @@
 //! Friendly texts for failures (lib/friendly_error.dart,
 //! lib/playback_failure.dart): the core says what went wrong
-//! (`lumtub_core::failure`), and this picks the sentence a person can act on,
+//! (`lumtub_extractor::failure`), and this picks the sentence a person can act on,
 //! in the form `trMessage` reads (the English text, its values after U+001F).
 
-use lumtub_core::failure::{self, DownloadError, ErrorKind, ErrorTypes, FailureKind};
+use lumtub_extractor::failure::{self, DownloadError, ErrorKind, ErrorTypes, FailureKind};
 use nsh_core::prelude::*;
 
 use crate::youtube::message;

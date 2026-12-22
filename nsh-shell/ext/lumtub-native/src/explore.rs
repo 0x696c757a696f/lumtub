@@ -4,8 +4,8 @@
 
 use std::collections::HashSet;
 
-use lumtub_core::filter::{self, Language};
-use lumtub_core::taste::Taste;
+use lumtub_discover::taste::Taste;
+use lumtub_extractor::filter::{self, Language};
 use nsh_core::prelude::*;
 use serde_json::Value;
 

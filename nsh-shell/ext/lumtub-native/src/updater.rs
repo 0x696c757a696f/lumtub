@@ -31,11 +31,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use lumtub_extractor::feed;
 #[cfg(any(windows, test))]
-use lumtub_core::taste::lumtub_string_free;
+use lumtub_ffi::lumtub_string_free;
 #[cfg(any(windows, test))]
-use lumtub_core::update::lumtub_update_launch;
-use lumtub_core::{feed, http, signing, update};
+use lumtub_net::update::lumtub_update_launch;
+use lumtub_net::{http, signing, update};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 

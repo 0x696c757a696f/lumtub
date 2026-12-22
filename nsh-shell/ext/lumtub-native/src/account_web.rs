@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use serde_json::{Value, json};
 
-use lumtub_core::playlist_sync::{Entry, requests};
+use lumtub_extractor::playlist_sync::{Entry, requests};
 
 use crate::channel::ChannelSummary;
 use crate::google_api::RemotePlaylist;
@@ -206,7 +206,7 @@ pub(crate) async fn playlist_items(id: &str) -> Result<Vec<VideoSummary>, String
 /// How the account rated [video]: `like`, `dislike` or `none`.
 pub(crate) async fn rating(video: &str) -> &'static str {
     match post("next", json!({"videoId": video}), "en", false).await {
-        Ok(answer) if answer.status == 200 => lumtub_core::innertube::next(&answer.json(), 0)
+        Ok(answer) if answer.status == 200 => lumtub_extractor::innertube::next(&answer.json(), 0)
             .facts
             .rating
             .unwrap_or("none"),
@@ -267,7 +267,7 @@ pub(crate) async fn reorder_playlist(id: &str, wanted: &[String]) -> Result<usiz
                 &[&answer.status.to_string()],
             ));
         }
-        let page = lumtub_core::listing::page(&answer.json());
+        let page = lumtub_extractor::listing::page(&answer.json());
         for entry in &page.entries {
             if let (Some(video), Some(set)) =
                 (entry["id"].as_str(), entry["playlist_set_id"].as_str())

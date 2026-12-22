@@ -13,7 +13,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
-use lumtub_core::{hashes, http, ytdlp_signature};
+use lumtub_extractor::ytdlp_signature;
+use lumtub_net::{hashes, http};
 use nsh_core::prelude::*;
 use serde_json::Value;
 
@@ -330,7 +331,9 @@ async fn install_zip_app(components: &Path) -> Result<(), String> {
     let python = crate::phone_python::python().await?;
     let group = components.join("yt-dlp");
     let mut release = release(YTDLP_REPOSITORY, "SHA2-256SUMS", None).await?;
-    let limit = lumtub_core::stream_config::current().yt_dlp_phone.clone();
+    let limit = lumtub_extractor::stream_config::current()
+        .yt_dlp_phone
+        .clone();
     if let Some(limit) = limit.filter(|limit| newer(&release.tag, limit)) {
         let newest = versions(&group);
         if newest
@@ -715,7 +718,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("lumtub-move-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("from")).unwrap();
         let waits = [Duration::from_millis(1); 2];
-        let run = lumtub_core::http::runtime();
+        let run = lumtub_net::http::runtime();
         run.block_on(move_folder(&dir.join("from"), &dir.join("to"), &waits))
             .unwrap();
         assert!(dir.join("to").exists());

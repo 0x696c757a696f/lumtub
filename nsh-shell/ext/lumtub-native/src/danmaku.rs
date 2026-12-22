@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::danmaku::{self, Danmaku, HEIGHT, WIDTH};
+use lumtub_player::danmaku::{self, Danmaku, HEIGHT, WIDTH};
 use serde_json::Value as JsonValue;
 
 use crate::danmaku_pictures as pictures;

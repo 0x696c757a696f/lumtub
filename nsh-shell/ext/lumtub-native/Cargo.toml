@@ -13,7 +13,19 @@ publish = false
 # same source the `nsh` CLI is built from, as the CLI requires.
 [dependencies]
 nsh-core = { path = "../../.nsh-src/crates/nsh-core" }
-lumtub_core = { path = "../../../native/lumtub_core", default-features = false }
+# The logic, in the crates Lumtub's core is split into (crates/).
+lumtub-ffi = { path = "../../../crates/lumtub-ffi" }
+lumtub-net = { path = "../../../crates/lumtub-net" }
+lumtub-platform = { path = "../../../crates/lumtub-platform" }
+lumtub-database = { path = "../../../crates/lumtub-database" }
+lumtub-subtitle = { path = "../../../crates/lumtub-subtitle" }
+lumtub-player = { path = "../../../crates/lumtub-player" }
+lumtub-extractor = { path = "../../../crates/lumtub-extractor" }
+lumtub-cast = { path = "../../../crates/lumtub-cast" }
+lumtub-downloads = { path = "../../../crates/lumtub-downloads" }
+lumtub-learning = { path = "../../../crates/lumtub-learning" }
+lumtub-settings = { path = "../../../crates/lumtub-settings" }
+lumtub-discover = { path = "../../../crates/lumtub-discover" }
 ed25519-dalek = { version = "3.0.0", default-features = false }
 base64 = "0.23"
 flate2 = "1.1"
@@ -55,7 +67,7 @@ libc = "0.2"
 nsh_android = { package = "nsh-platform-android", path = "../../.nsh-src/crates/nsh-platform-android", default-features = false }
 # QuickJS in this library: yt-dlp's challenge plugin calls it from the
 # APK's Python (android_python.rs), as no Deno runs on Android.
-lumtub_core = { path = "../../../native/lumtub_core", default-features = false, features = ["quickjs-jit"] }
+lumtub-extractor = { path = "../../../crates/lumtub-extractor", features = ["quickjs-jit"] }
 ndk-context = "0.1.1"
 libc = "0.2"
 
@@ -65,7 +77,7 @@ libc = "0.2"
 # (ios_python.rs), whose challenge plugin calls the core's QuickJS here.
 [target.'cfg(target_os = "ios")'.dependencies]
 nsh-platform-ios = { path = "../../.nsh-src/crates/nsh-platform-ios", default-features = false }
-lumtub_core = { path = "../../../native/lumtub_core", default-features = false, features = ["quickjs-jit"] }
+lumtub-extractor = { path = "../../../crates/lumtub-extractor", features = ["quickjs-jit"] }
 objc2 = "0.6.5"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSDictionary", "NSValue", "NSObject", "NSArray"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }

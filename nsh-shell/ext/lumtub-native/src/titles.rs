@@ -118,7 +118,7 @@ impl State {
             at = at.max(paused);
         }
         self.timer = true;
-        lumtub_core::http::runtime().spawn(async move {
+        lumtub_net::http::runtime().spawn(async move {
             tokio::time::sleep_until(at.into()).await;
             pump();
         });
@@ -156,7 +156,7 @@ fn pump() {
             s.queued.remove(&text);
             s.in_flight.insert(text.clone());
             let (generation, target) = (s.generation, s.target.clone());
-            lumtub_core::http::runtime().spawn(async move {
+            lumtub_net::http::runtime().spawn(async move {
                 let result = translate_title(&text, &target).await;
                 answered(generation, &text, result.map_err(|e| e.message));
             });

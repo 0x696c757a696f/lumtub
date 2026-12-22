@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use lumtub_core::format_policy::Codec;
+use lumtub_player::format_policy::Codec;
 use nsh_core::prelude::*;
 
 use crate::mpv::{self, Mpv};
@@ -196,7 +196,7 @@ fn play(player: &Mpv, codec: Codec, label: &str, seconds: u64) -> Result<Playbac
         ));
     }
     std::thread::sleep(SETTLE);
-    let cpu = lumtub_core::process_cpu::used_ms();
+    let cpu = lumtub_platform::process_cpu::used_ms();
     let watch = Instant::now();
     let before = drops(player);
     let mut memory = resident_mb();
@@ -204,7 +204,7 @@ fn play(player: &Mpv, codec: Codec, label: &str, seconds: u64) -> Result<Playbac
         std::thread::sleep(Duration::from_millis(500));
         memory = memory.max(resident_mb());
     }
-    let used = lumtub_core::process_cpu::used_ms();
+    let used = lumtub_platform::process_cpu::used_ms();
     let elapsed = watch.elapsed().as_secs_f64() * 1000.0;
     let size = |name: &str| player.int64(name).unwrap_or(0);
     Ok(PlaybackSample {
@@ -250,7 +250,7 @@ pub(crate) async fn sample(name: String, seconds: u64) -> PlaybackSample {
         Err(error) => return failed(error),
     };
     let label_owned = label.to_owned();
-    lumtub_core::http::runtime()
+    lumtub_net::http::runtime()
         .spawn_blocking(move || measure(codec, &label_owned, &addresses, seconds))
         .await
         .unwrap_or_else(|_| failed(message("Did not start", &[])))

@@ -254,7 +254,7 @@ fn write(cookies: &[u8]) -> Option<String> {
     let dir = crate::ytdlp::app_root()?.join("cache").join("temp");
     std::fs::create_dir_all(&dir).ok()?;
     let file = dir.join("web-sign-in.cookies.txt");
-    lumtub_core::vault::write_private(&file, cookies)
+    lumtub_platform::vault::write_private(&file, cookies)
         .map_err(|err| crate::app_warn!("The sign-in's cookies were not kept: {err}"))
         .ok()?;
     Some(file.to_string_lossy().into_owned())

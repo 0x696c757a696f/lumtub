@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use lumtub_core::http;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -735,7 +735,7 @@ fn load(at: usize) {
     let sqlite = PACKS[at].1.ends_with(".sqlite.gz");
     let opened: Result<Dictionary, String> = if sqlite {
         let answer = core(
-            lumtub_core::lexicon::lumtub_lexicon_open,
+            lumtub_learning::lexicon::lumtub_lexicon_open,
             &json!({"language": language, "path": file.to_string_lossy()}),
         );
         match answer.get("error").and_then(Value::as_str) {
@@ -806,7 +806,7 @@ fn open_segmenter(at: usize) {
     }
     if folder.join("metadata.json").exists() {
         let answer = core(
-            lumtub_core::words::lumtub_words_open,
+            lumtub_learning::words::lumtub_words_open,
             &json!({"language": language, "path": folder.to_string_lossy()}),
         );
         if answer.get("error").is_none() {
@@ -839,7 +839,7 @@ async fn download_segmenter(at: usize, name: &str) -> Result<(), String> {
         let _ = std::fs::remove_dir_all(&unpacked);
         crate::zip::extract(&archive, &unpacked, crate::zip::Budget::LARGE)?;
         core(
-            lumtub_core::words::lumtub_words_close,
+            lumtub_learning::words::lumtub_words_close,
             &json!({"language": language}),
         );
         let _ = std::fs::remove_dir_all(&folder);
@@ -1041,13 +1041,13 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
         s.levels.remove(language);
         if sqlite {
             core(
-                lumtub_core::lexicon::lumtub_lexicon_close,
+                lumtub_learning::lexicon::lumtub_lexicon_close,
                 &json!({"language": language}),
             );
         }
         if segmenter_of(language).is_some() {
             core(
-                lumtub_core::words::lumtub_words_close,
+                lumtub_learning::words::lumtub_words_close,
                 &json!({"language": language}),
             );
             s.segmenters.remove(language);
@@ -1402,7 +1402,7 @@ impl Learning {
             }
             if PACKS[at].1.ends_with(".sqlite.gz") {
                 core(
-                    lumtub_core::lexicon::lumtub_lexicon_close,
+                    lumtub_learning::lexicon::lumtub_lexicon_close,
                     &json!({"language": PACKS[at].0}),
                 );
             }
@@ -1410,7 +1410,7 @@ impl Learning {
         }
         for language in std::mem::take(&mut s.segmenters) {
             core(
-                lumtub_core::words::lumtub_words_close,
+                lumtub_learning::words::lumtub_words_close,
                 &json!({"language": language}),
             );
         }
@@ -1654,13 +1654,13 @@ impl Learning {
         s.packs[at].error.clear();
         if PACKS[at].1.ends_with(".sqlite.gz") {
             core(
-                lumtub_core::lexicon::lumtub_lexicon_close,
+                lumtub_learning::lexicon::lumtub_lexicon_close,
                 &json!({"language": language}),
             );
         }
         if segmenter_of(&language).is_some() {
             core(
-                lumtub_core::words::lumtub_words_close,
+                lumtub_learning::words::lumtub_words_close,
                 &json!({"language": language}),
             );
             s.segmenters.remove(&language);

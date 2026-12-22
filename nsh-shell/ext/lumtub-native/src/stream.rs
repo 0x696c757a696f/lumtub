@@ -1,4 +1,4 @@
-//! What the player plays: the core's quick start (`lumtub_core::quick`,
+//! What the player plays: the core's quick start (`lumtub_extractor::quick`,
 //! YouTube's `/player` answer for a client whose addresses need no
 //! JavaScript) with the formats the core's playback rules pick.
 //!
@@ -11,8 +11,9 @@ use std::collections::VecDeque;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use lumtub_core::format_policy::{Hdr, Settings};
-use lumtub_core::{quick, resolved};
+use lumtub_extractor::quick;
+use lumtub_player::format_policy::{Hdr, Settings};
+use lumtub_player::resolved;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
@@ -372,7 +373,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .to_owned(),
         seconds: info.get("duration").and_then(Value::as_f64),
         qualities: qualities(info, settings),
-        heatmap: lumtub_core::resolved::heatmap(info)
+        heatmap: lumtub_player::resolved::heatmap(info)
             .map_or_else(String::new, |values| heat_svg(&values)),
         storyboard: storyboard::of(info),
         subtitles: menu,
@@ -588,10 +589,10 @@ mod tests {
         assert!(
             automatic
                 .hardware
-                .contains(&lumtub_core::format_policy::Codec::Vp9)
+                .contains(&lumtub_player::format_policy::Codec::Vp9)
                 || automatic
                     .disabled
-                    .contains(&lumtub_core::format_policy::Codec::Vp9)
+                    .contains(&lumtub_player::format_policy::Codec::Vp9)
         );
     }
 }

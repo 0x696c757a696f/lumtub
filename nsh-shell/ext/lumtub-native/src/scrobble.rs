@@ -2,15 +2,15 @@
 //! ListenBrainz account which songs were listened to. Off until a token is
 //! given; the token is kept sealed in `scrobble-account.bin` like the
 //! sign-ins, and it can be paused without forgetting it. Which video is a
-//! song, and when a listen counts, are the core's (`lumtub_core::scrobble`);
+//! song, and when a listen counts, are the core's (`lumtub_player::scrobble`);
 //! listens that could not be sent wait in `scrobble-queue.json` and go with
 //! the next one that can.
 
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::http;
-use lumtub_core::scrobble::{Song, Video, song_of, threshold};
+use lumtub_net::http;
+use lumtub_player::scrobble::{Song, Video, song_of, threshold};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 

@@ -536,14 +536,14 @@ fn publish(now: &Now, artwork: &Mutex<Option<MainObject>>) {
 /// certificate checks, which the system's would not follow), shown if
 /// Now Playing still shows that video.
 fn fetch_artwork(address: String, now: Arc<Mutex<Now>>, artwork: Arc<Mutex<Option<MainObject>>>) {
-    lumtub_core::http::runtime().spawn(async move {
-        let Ok(response) = lumtub_core::http::client().get(&address).send().await else {
+    lumtub_net::http::runtime().spawn(async move {
+        let Ok(response) = lumtub_net::http::client().get(&address).send().await else {
             return;
         };
         if !response.status().is_success() {
             return;
         }
-        let Some(bytes) = lumtub_core::http::read_capped(response).await else {
+        let Some(bytes) = lumtub_net::http::read_capped(response).await else {
             return;
         };
         if bytes.len() > MAX_ARTWORK {

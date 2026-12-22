@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use lumtub_core::http;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use reqwest::{Method, Url};
 use serde_json::{Value, json};
@@ -174,7 +174,7 @@ pub(crate) fn read_playlist_item(item: &Value) -> Option<VideoSummary> {
         published: item
             .pointer("/contentDetails/videoPublishedAt")
             .and_then(Value::as_str)
-            .and_then(lumtub_core::wander::parse_time)
+            .and_then(lumtub_discover::wander::parse_time)
             .map(|at| at as f64),
         id: id.to_owned(),
         kind: "video".to_owned(),

@@ -1,11 +1,11 @@
 //! Wander, as the Flutter app's (lib/wander/wander_controller.dart): the
-//! core's store (lumtub_core::wander_store) opened on the same data folder,
+//! core's store (lumtub_discover::wander_store) opened on the same data folder,
 //! with the built-in collections shipped in the binary, and sessions that
 //! pick one video at a time by the kept rule. What the list filters hide
 //! is left out of every pick.
 
-use lumtub_core::taste::lumtub_string_free;
-use lumtub_core::{wander, wander_store};
+use lumtub_discover::{wander, wander_store};
+use lumtub_ffi::lumtub_string_free;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -345,7 +345,7 @@ fn pick(answer: &Value) -> WanderPick {
 pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
 ) -> Option<T> {
-    lumtub_core::http::runtime().spawn_blocking(work).await.ok()
+    lumtub_net::http::runtime().spawn_blocking(work).await.ok()
 }
 
 /// Wander's collections and sessions.

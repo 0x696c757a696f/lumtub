@@ -1,9 +1,9 @@
 //! The comments under a video, as the website loads them (and as
 //! lib/youtube_comments.dart asks for them, signed out): the comment
 //! section's token, the page of its header with the sort orders' tokens,
-//! then pages of comments, read by the core (`lumtub_core::comments::page`).
+//! then pages of comments, read by the core (`lumtub_extractor::comments::page`).
 
-use lumtub_core::comments;
+use lumtub_extractor::comments;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 

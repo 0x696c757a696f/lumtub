@@ -1,5 +1,5 @@
 //! 精学 (lib/study_flow.dart `StudyRun` and `StudyStore`, lib/app/study_actions.dart):
-//! a video's subtitle lines cut into stretches (`lumtub_core::study_flow`)
+//! a video's subtitle lines cut into stretches (`lumtub_learning::study_flow`)
 //! studied in four steps one at a time, and where each video's study
 //! stopped (`config/study.json`, the file the Flutter app keeps). The page
 //! owns the player: each step here answers what the player does next (a
@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
-use lumtub_core::study_flow::{self, Chunk, Line, Unit};
+use lumtub_learning::study_flow::{self, Chunk, Line, Unit};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 

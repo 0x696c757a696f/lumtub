@@ -2,7 +2,7 @@
 //! to a service (lib/translation.dart `TranslationLanguage`,
 //! `GoogleTranslator.sourceCode`, `sourceLanguageOf`, `sureLanguageOf`).
 
-use lumtub_core::filter;
+use lumtub_extractor::filter;
 
 /// A language text can be translated into: `code` is Google Translate's,
 /// `youtube` is the `tlang` YouTube's auto-translated captions use, and
@@ -288,7 +288,7 @@ fn without_links(text: &str) -> String {
 /// A guess at whether `text` is in `target` already, from its script and,
 /// for English, its common words (`looksLike` in lib/language_guess.dart).
 pub(crate) fn looks_like(text: &str, target: &str) -> bool {
-    lumtub_core::subtitles::looks_like(&without_links(text), target)
+    lumtub_subtitle::subtitles::looks_like(&without_links(text), target)
 }
 
 /// [looks_like], with Simplified and Traditional Chinese taken as one

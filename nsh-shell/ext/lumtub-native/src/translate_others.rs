@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::http;
+use lumtub_net::http;
 use reqwest::Url;
 use serde_json::{Value, json};
 
@@ -51,7 +51,7 @@ static DEVICE_ID: LazyLock<String> = LazyLock::new(new_device_id);
 
 pub(crate) fn new_device_id() -> String {
     let mut b = [0u8; 16];
-    match lumtub_core::vault::random(16) {
+    match lumtub_platform::vault::random(16) {
         Some(random) => b.copy_from_slice(&random[..16]),
         None => {
             // Without the system's randomness: the clock and the address of a

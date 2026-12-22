@@ -1,7 +1,7 @@
 //! Downloads with yt-dlp, kept in the Flutter app's own list
 //! (`downloads.json` in its data folder, lib/downloads/download_manager.dart)
 //! so both apps show and continue the same downloads. Picture and sound
-//! come as two files that the core joins (`lumtub_core::join`), as the
+//! come as two files that the core joins (`lumtub_downloads::join`), as the
 //! Flutter app does; audio alone is one file. The download dialog's
 //! choices lock the streams and the container (`selection`). Lives are
 //! recorded (crate::recording), up to [MAX_RECORDINGS] besides the
@@ -14,7 +14,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use lumtub_core::{http, process_tree};
+use lumtub_net::http;
+use lumtub_platform::process_tree;
 use nsh_core::file_dialog::OpenDialog;
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};

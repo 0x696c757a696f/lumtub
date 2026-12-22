@@ -1,15 +1,15 @@
 //! The subtitle list beside the player (lib/ui/subtitle_list_panel.dart,
 //! lib/app/subtitle_actions.dart `listedSubtitleCues`): every line of the
 //! subtitle shown with the second subtitle's words beside it, read by the
-//! core (`lumtub_core::subtitles::cues`, `subtitle_rows::pair`). A track
+//! core (`lumtub_subtitle::subtitles::cues`, `subtitle_rows::pair`). A track
 //! Lumtub translates is read from the file the player shows; the others are
 //! fetched as the player's are, once, and kept while among the last few
 //! read.
 
 use std::sync::{Arc, Mutex};
 
-use lumtub_core::http;
-use lumtub_core::subtitle_rows::{self, Cue, Row};
+use lumtub_net::http;
+use lumtub_subtitle::subtitle_rows::{self, Cue, Row};
 use nsh_core::prelude::*;
 
 use crate::youtube::message;
@@ -206,7 +206,7 @@ pub(crate) async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, Strin
 
 /// The lines of the subtitle file [body].
 fn parsed(body: &[u8]) -> Vec<Cue> {
-    lumtub_core::subtitles::cues(&String::from_utf8_lossy(body))
+    lumtub_subtitle::subtitles::cues(&String::from_utf8_lossy(body))
         .into_iter()
         .map(|c| Cue(c.start as i64, c.end as i64, c.text))
         .collect()

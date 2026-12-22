@@ -5,7 +5,7 @@
 //! needs the whole id and so is off unless turned on, and DeArrow's titles
 //! and thumbnails (lib/dearrow.dart), asked by the hash prefix too.
 
-use lumtub_core::{hashes, http};
+use lumtub_net::{hashes, http};
 use nsh_core::prelude::*;
 use serde_json::Value;
 use std::time::Duration;

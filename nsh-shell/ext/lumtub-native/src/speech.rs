@@ -12,7 +12,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lumtub_core::{insights, store_texts};
+use lumtub_database::store_texts;
+use lumtub_subtitle::insights;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
@@ -210,7 +211,7 @@ async fn fetch(id: &str, folder: &Path) -> Result<Vec<(PathBuf, f64)>, String> {
     let every = (seconds / count as f64).ceil() + 1.0;
     let stem = folder.join("part").to_string_lossy().into_owned();
     let input = audio.to_string_lossy().into_owned();
-    let cut = tokio::task::spawn_blocking(move || lumtub_core::cut::cut(&input, &stem, every))
+    let cut = tokio::task::spawn_blocking(move || lumtub_downloads::cut::cut(&input, &stem, every))
         .await
         .map_err(|_| message("Could not split the audio", &[]))?;
     match cut {

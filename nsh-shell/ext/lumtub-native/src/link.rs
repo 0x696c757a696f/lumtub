@@ -3,7 +3,8 @@
 //! a channel, a handle or a playlist opens its page and a post opens its
 //! channel's posts, instead of searching for the link's text.
 
-use lumtub_core::{http, posts};
+use lumtub_extractor::posts;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 

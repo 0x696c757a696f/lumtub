@@ -380,8 +380,8 @@ impl Review {
         self.stability >= 21.0
     }
 
-    pub fn to_fsrs(self) -> lumtub_core::review::State {
-        lumtub_core::review::State {
+    pub fn to_fsrs(self) -> lumtub_learning::review::State {
+        lumtub_learning::review::State {
             stability: self.stability,
             stability_fast: self.stability_fast,
             difficulty: self.difficulty,
@@ -392,7 +392,7 @@ impl Review {
         }
     }
 
-    pub fn from_fsrs(s: lumtub_core::review::State) -> Review {
+    pub fn from_fsrs(s: lumtub_learning::review::State) -> Review {
         Review {
             stability: s.stability,
             stability_fast: s.stability_fast,
@@ -409,7 +409,7 @@ impl Review {
         let round = |x: f64| (x * 10_000.0).round() / 10_000.0;
         json!({"s": round(self.stability), "sf": round(self.stability_fast),
             "d": round(self.difficulty), "due": iso_of(self.due), "last": iso_of(self.last),
-            "reps": self.reps, "lapses": self.lapses, "v": lumtub_core::review::VERSION})
+            "reps": self.reps, "lapses": self.lapses, "v": lumtub_learning::review::VERSION})
     }
 
     /// The facts the core's chance of knowing asks for.
@@ -593,7 +593,7 @@ impl Schedule {
     /// Keeps `key`'s new state after a review with `grade` at `now` (ms),
     /// `seconds` on screen teaching the pace, `today` the local day.
     pub fn grade(&mut self, key: &str, grade: u8, now: i64, seconds: Option<f64>, today: &str) {
-        use lumtub_core::review as fsrs;
+        use lumtub_learning::review as fsrs;
         let before = self.of(key);
         let next = fsrs::next(before.map(Review::to_fsrs), grade, now);
         self.states.insert(key.to_owned(), Review::from_fsrs(next));
@@ -616,7 +616,7 @@ impl Schedule {
 
     /// What `grade` would give `key` at `now`, without keeping it.
     pub fn preview(&self, key: &str, grade: u8, now: i64) -> Review {
-        use lumtub_core::review as fsrs;
+        use lumtub_learning::review as fsrs;
         Review::from_fsrs(fsrs::next(self.of(key).map(Review::to_fsrs), grade, now))
     }
 

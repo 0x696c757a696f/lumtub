@@ -1,6 +1,6 @@
 //! Data packs (lib/packs.dart): models, language data and shaders
 //! downloaded only when wanted, from a catalog signed like the app's
-//! updates (`lumtub_core::packs` reads and checks it), into
+//! updates (`lumtub_learning::packs` reads and checks it), into
 //! `<data>/packs/<id>/<version>/`.
 //!
 //! One pack downloads at a time; a download stopped halfway goes on from
@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use lumtub_core::packs::{self as catalog, Pack};
-use lumtub_core::{hashes, http};
+use lumtub_learning::packs::{self as catalog, Pack};
+use lumtub_net::{hashes, http};
 use nsh_core::prelude::*;
 
 use crate::components::{get, get_from};

@@ -2,7 +2,7 @@
 //! and sound files of a yt-dlp extraction for the core's cast server to
 //! join, or else one progressive mp4 with both.
 
-use lumtub_core::format_policy::Codec;
+use lumtub_player::format_policy::Codec;
 use serde_json::Value;
 
 /// TVs and Chromecasts decode H.264 up to 1080p everywhere; more is a gamble.

@@ -1,9 +1,9 @@
 //! The seek bar's preview (lib/storyboard.dart): YouTube's storyboards are
 //! sprite sheets of small frames. The core picks one from yt-dlp's formats
-//! (`lumtub_core::resolved::storyboard`); this finds the frame to show at
+//! (`lumtub_player::resolved::storyboard`); this finds the frame to show at
 //! a time, which TSX cuts out of the sheet.
 
-use lumtub_core::resolved;
+use lumtub_player::resolved;
 use nsh_core::prelude::*;
 use serde_json::Value;
 

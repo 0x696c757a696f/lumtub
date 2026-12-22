@@ -1,11 +1,11 @@
 //! Which formats play, as the Flutter app's quality settings
 //! (lib/player_settings.dart): the playback strategy, the codecs turned
 //! off, the audio quality and the HDR choice, handed to the core's playback
-//! rules (lumtub_core::format_policy) for every video resolved after, with
+//! rules (lumtub_player::format_policy) for every video resolved after, with
 //! what the GPU decodes in hardware and the strategy on battery.
 
-use lumtub_core::format_policy::{Codec, Settings, Strategy};
-use lumtub_core::hw_decode::Decoders;
+use lumtub_player::format_policy::{Codec, Settings, Strategy};
+use lumtub_player::hw_decode::Decoders;
 use nsh_core::prelude::*;
 use serde_json::json;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -99,7 +99,7 @@ fn decoders() -> Option<&'static Decoders> {
             return;
         }
         std::thread::spawn(|| {
-            let found = lumtub_core::hw_decode::probe().filter(|d| !d.adapter.is_empty());
+            let found = lumtub_player::hw_decode::probe().filter(|d| !d.adapter.is_empty());
             if let Some(d) = &found {
                 crate::app_info!(
                     "Hardware decoding on {}: H.264 {}p, VP9 {}p, AV1 {}p",
@@ -338,7 +338,7 @@ impl Formats {
     /// What Windows says about video here: the graphics adapters and the
     /// Store's VP9 and AV1 extensions; nothing on other systems.
     pub async fn windows_video() -> crate::windows_video::WindowsVideo {
-        lumtub_core::http::runtime()
+        lumtub_net::http::runtime()
             .spawn(crate::windows_video::video())
             .await
             .unwrap_or_default()
@@ -383,7 +383,7 @@ impl Formats {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lumtub_core::format_policy::{Audio, Hdr};
+    use lumtub_player::format_policy::{Audio, Hdr};
 
     #[test]
     fn only_offered_choices_are_taken() {

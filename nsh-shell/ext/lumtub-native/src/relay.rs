@@ -3,8 +3,8 @@
 //! lib/invidious_streams.dart): a built-in list plus a public one
 //! downloaded at most once a day, measured fastest first, with a pause
 //! after repeated failures. The core reads their answers
-//! (`lumtub_core::relay_video`) and picks the streams
-//! (`lumtub_core::stream_pick`).
+//! (`lumtub_player::relay_video`) and picks the streams
+//! (`lumtub_player::stream_pick`).
 //!
 //! A server is not trusted to point the player anywhere: only https
 //! addresses on its own hosts or YouTube's are kept, never IP literals or
@@ -16,10 +16,10 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::format_policy::Settings;
-use lumtub_core::http;
-use lumtub_core::relay_video::{self, RelayVideo};
-use lumtub_core::stream_pick::{self, RelayStream};
+use lumtub_net::http;
+use lumtub_player::format_policy::Settings;
+use lumtub_player::relay_video::{self, RelayVideo};
+use lumtub_player::stream_pick::{self, RelayStream};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 

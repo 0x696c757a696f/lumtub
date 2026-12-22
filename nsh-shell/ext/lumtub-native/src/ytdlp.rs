@@ -7,7 +7,7 @@
 //! (`android_python.rs`); on iOS the same zip app runs inside the app, in
 //! the Python it carries (`ios_python.rs`), which [Command] stands for.
 //!
-//! Each run is in a process tree of its own (`lumtub_core::process_tree`,
+//! Each run is in a process tree of its own (`lumtub_platform::process_tree`,
 //! a job object on Windows), closed when it ends, is cancelled or times
 //! out, so neither yt-dlp nor the Deno it starts outlives the request.
 
@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-use lumtub_core::format_policy::Settings;
-use lumtub_core::process_tree;
+use lumtub_platform::process_tree;
+use lumtub_player::format_policy::Settings;
 use serde_json::Value;
 use tokio::io::AsyncReadExt;
 
@@ -695,7 +695,7 @@ mod tests {
     fn a_run_that_writes_much_error_output_still_ends() {
         let mut command = Command::new("sh");
         command.args(["-c", "head -c 300000 /dev/zero >&2; echo '{}'"]);
-        let (status, answer, errors) = lumtub_core::http::runtime()
+        let (status, answer, errors) = lumtub_net::http::runtime()
             .block_on(output(command, Duration::from_secs(20)))
             .unwrap();
         assert!(status.success());

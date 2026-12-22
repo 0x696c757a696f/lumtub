@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use lumtub_core::{feed_mix, taste};
+use lumtub_discover::{feed_mix, taste};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -81,12 +81,12 @@ pub(crate) fn shorts_penalty(level: &str, video: &VideoSummary) -> Option<f64> {
     if level == "off" || video.live {
         return Some(0.0);
     }
-    let info = lumtub_core::filter::ShortInfo {
+    let info = lumtub_extractor::filter::ShortInfo {
         text: video.title.clone(),
         duration: video.seconds.filter(|s| *s > 0.0).map(|s| s as i64),
         ..Default::default()
     };
-    match (lumtub_core::filter::is_short(&info), level) {
+    match (lumtub_extractor::filter::is_short(&info), level) {
         (false, _) => Some(0.0),
         (true, "drop") => None,
         (true, _) => Some(REDUCE_PENALTY),

@@ -5,7 +5,8 @@
 
 use std::time::{Duration, Instant};
 
-use lumtub_core::{dns, http, quick};
+use lumtub_extractor::quick;
+use lumtub_net::{dns, http};
 use nsh_core::prelude::*;
 
 use crate::playback_test::PlaybackSample;

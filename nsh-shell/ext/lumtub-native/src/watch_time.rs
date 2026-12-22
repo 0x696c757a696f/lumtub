@@ -2,7 +2,7 @@
 //! day, per channel, in `data/watch_time.json` beside the Flutter app's,
 //! on this computer only; the totals worked out by lumtub_core.
 
-use lumtub_core::insights;
+use lumtub_subtitle::insights;
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 

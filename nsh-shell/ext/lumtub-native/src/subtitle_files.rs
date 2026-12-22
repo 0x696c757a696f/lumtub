@@ -5,7 +5,7 @@
 //! setting "subtitles by service" is on ([crate::subtitles::by_service]).
 //!
 //! The original is downloaded, cut into sentences (automatic captions into
-//! the lines they show in, `lumtub_core::caption_lines`), and the pieces near
+//! the lines they show in, `lumtub_subtitle::caption_lines`), and the pieces near
 //! where playback is are translated first, a few requests at a time. The
 //! text so far is written to a file in a temporary folder, which mpv loads;
 //! as playback moves on and more is translated the file grows and the track
@@ -22,9 +22,11 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once, Weak};
 use std::time::{Duration, Instant};
 
-use lumtub_core::caption_lines::{self, Line};
-use lumtub_core::vtt::{self, Cue, Piece};
-use lumtub_core::{caption_sync, http, subtitles as core_cues, vault};
+use lumtub_net::http;
+use lumtub_platform::vault;
+use lumtub_subtitle::caption_lines::{self, Line};
+use lumtub_subtitle::vtt::{self, Cue, Piece};
+use lumtub_subtitle::{caption_sync, subtitles as core_cues};
 use tokio::sync::OnceCell;
 use tokio::task::JoinSet;
 

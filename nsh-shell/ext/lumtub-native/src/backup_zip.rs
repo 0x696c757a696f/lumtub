@@ -3,13 +3,13 @@
 //! `importBackup`): the settings document, the library, and everything
 //! learnt (the vocabulary book with its pictures and sounds, reviews, known
 //! words, AI explanations, where each study stopped), written and merged by
-//! the core (`lumtub_core::learning_backup`). Accounts and keys stay out.
+//! the core (`lumtub_settings::learning_backup`). Accounts and keys stay out.
 //! The JSON file of older versions is read too; what the settings document
 //! adds here is worked out in backup_merge.rs.
 
 use std::path::PathBuf;
 
-use lumtub_core::learning_backup::{self, Export};
+use lumtub_settings::learning_backup::{self, Export};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value};
 
@@ -125,7 +125,7 @@ fn unzip(file: &[u8]) -> Result<(Option<Value>, usize), String> {
         .join("temp");
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let path = folder.join(format!("import-{}.zip", std::process::id()));
-    lumtub_core::vault::write_private(&path, file).map_err(|e| e.to_string())?;
+    lumtub_platform::vault::write_private(&path, file).map_err(|e| e.to_string())?;
     let taken = snapshots();
     let read = learning_backup::import(&path, &taken, &folders());
     let _ = std::fs::remove_file(&path);

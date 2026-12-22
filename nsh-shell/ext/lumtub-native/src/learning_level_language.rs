@@ -1,7 +1,7 @@
 //! The language a candidate video is spoken in (lib/video_languages.dart
 //! `VideoLanguages.only`): its own `/player` answer tells by its original
 //! audio or its automatic captions, else by its title and description when
-//! these are not a translation (`lumtub_core::innertube::spoken_language`).
+//! these are not a translation (`lumtub_extractor::innertube::spoken_language`).
 //! What audio or captions told is kept in `cache/heard_languages_2.json`,
 //! the file the Flutter app keeps, so a video is asked about once; the
 //! subtitle tracks of an answer are kept two hours for the pass that reads
@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use lumtub_core::filter::Language;
-use lumtub_core::innertube::spoken_language;
+use lumtub_extractor::filter::Language;
+use lumtub_extractor::innertube::spoken_language;
 use serde_json::{Map, Value, json};
 use tokio::sync::Semaphore;
 

@@ -11,8 +11,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use lumtub_core::join::{Extra, Text};
-use lumtub_core::subtitles::{Cue, cues};
+use lumtub_downloads::join::{Extra, Text};
+use lumtub_subtitle::subtitles::{Cue, cues};
 use serde_json::{Map, Value, json};
 
 use nsh_core::prelude::*;
@@ -579,7 +579,7 @@ async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>, styled: 
         Some((tracks[index].clone(), loaded[&index].clone()?))
     };
     let names = |tracks: &[&Track]| {
-        lumtub_core::language_names::language_names(
+        lumtub_subtitle::language_names::language_names(
             &o.ui,
             tracks
                 .iter()
@@ -870,7 +870,7 @@ pub(crate) async fn finish(
                 stem.clone(),
             );
             let joined = tokio::task::spawn_blocking(move || {
-                let joined = lumtub_core::join::join(&video, &audio, &at, &container, &extra);
+                let joined = lumtub_downloads::join::join(&video, &audio, &at, &container, &extra);
                 if joined.is_ok() {
                     let _ = std::fs::remove_file(&video);
                     let _ = std::fs::remove_file(&audio);

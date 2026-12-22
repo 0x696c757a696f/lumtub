@@ -8,7 +8,7 @@ use std::io::Read;
 use std::sync::{LazyLock, Mutex, PoisonError};
 use std::time::Instant;
 
-use lumtub_core::http;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -160,7 +160,7 @@ impl Session {
             .map(|(i, yes)| json!([self.items[*i].level, self.items[*i].real, yes]))
             .collect();
         self.step = core(
-            lumtub_core::level_cat::lumtub_level_cat,
+            lumtub_learning::level_cat::lumtub_level_cat,
             &json!({"answers": answers,
                 "pool": reals.iter().map(|i| self.items[*i].level).collect::<Vec<_>>(),
                 "top": self.top, "seconds": self.started.elapsed().as_secs_f64(),

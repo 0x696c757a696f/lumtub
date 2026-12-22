@@ -1,9 +1,9 @@
 //! YouTube search for the NSH shell: the InnerTube request the website
 //! sends (as `YoutubeListing.search` in lib/youtube_listing.dart does), and
-//! the core's listing parser (`lumtub_core::listing::page`) turned into the
+//! the core's listing parser (`lumtub_extractor::listing::page`) turned into the
 //! rows the search page shows.
 
-use lumtub_core::listing;
+use lumtub_extractor::listing;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 

@@ -1,5 +1,5 @@
 //! AirPlay 2 speakers playing the sound of a video together, in step
-//! (lib/cast/airplay_audio.dart): `lumtub_core::airplay::audio` decodes the
+//! (lib/cast/airplay_audio.dart): `lumtub_cast::airplay::audio` decodes the
 //! AAC stream the cast server serves and sends it to every speaker, each
 //! with its own volume; `set_volume` without a speaker sets them all. The
 //! core's calls block while the speakers answer, as the cast calls here do.
@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use std::ffi::{CStr, c_char};
 use std::sync::{Arc, Mutex};
 
-use lumtub_core::airplay::audio;
-use lumtub_core::taste::lumtub_string_free;
+use lumtub_cast::airplay::audio;
+use lumtub_ffi::lumtub_string_free;
 use serde_json::{Value, json};
 
 use crate::cast::{Device, Found, Media, Protocol, State, Status};

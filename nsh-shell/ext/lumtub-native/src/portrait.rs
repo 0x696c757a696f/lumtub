@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
-use lumtub_core::http;
+use lumtub_net::http;
 use serde_json::{Map, Value};
 
 use crate::search::VideoSummary;

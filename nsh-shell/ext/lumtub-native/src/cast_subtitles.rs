@@ -10,8 +10,8 @@ use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
-use lumtub_core::subtitle_rows::{self, Cue, Row};
-use lumtub_core::sync_crypto::hex;
+use lumtub_settings::sync_crypto::hex;
+use lumtub_subtitle::subtitle_rows::{self, Cue, Row};
 
 use crate::subtitle_list;
 
@@ -138,7 +138,7 @@ pub(crate) fn serve(
     let port = (*PORT.get_or_init(start)).clone()?;
     let lines = from(cues, offset);
     // A random path part, so another device on the network cannot guess the address.
-    let token = hex(&lumtub_core::vault::random(16).ok_or("no randomness")?);
+    let token = hex(&lumtub_platform::vault::random(16).ok_or("no randomness")?);
     let name = {
         let mut serial = SERIAL.lock().expect("lock poisoned by a panic");
         *serial += 1;

@@ -4,13 +4,13 @@
 //! none, or one address typed in.
 //! The core's HTTP client and yt-dlp take the address as it is; libmpv only
 //! speaks HTTP proxies, so a SOCKS one reaches it through the core's local
-//! bridge (`lumtub_core::socks`). When a proxy is set and cannot be used,
+//! bridge (`lumtub_net::socks`). When a proxy is set and cannot be used,
 //! requests fail rather than go out directly.
 
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use lumtub_core::socks;
+use lumtub_net::socks;
 
 /// How long a read of the system's setting is used before it is read again.
 const FRESH: Duration = Duration::from_secs(30);
@@ -223,7 +223,7 @@ fn configure_http(address: Option<&str>, system: bool) {
     .to_string();
     // SAFETY: `settings` is a live String; its pointer and length describe
     // its UTF-8 bytes for the length of the call, which copies them.
-    unsafe { lumtub_core::http::lumtub_http_configure(settings.as_ptr(), settings.len()) };
+    unsafe { lumtub_net::http::lumtub_http_configure(settings.as_ptr(), settings.len()) };
 }
 
 /// The proxy the last [route] found, if any.
@@ -348,15 +348,15 @@ fn pac(url: &str) -> Option<String> {
     if url.is_empty() {
         return None;
     }
-    let script = lumtub_core::pac::fetch(url)
+    let script = lumtub_platform::pac::fetch(url)
         .inspect_err(|e| crate::app_warn!("proxy: the PAC script could not be read: {e}"))
         .ok()?;
-    normalize(&lumtub_core::pac::proxy_in(&script)?)
+    normalize(&lumtub_platform::pac::proxy_in(&script)?)
 }
 
 #[cfg(windows)]
 fn system() -> Option<String> {
-    let setting = lumtub_core::system_proxy::read()?;
+    let setting = lumtub_platform::system_proxy::read()?;
     if setting.enabled && !setting.server.is_empty() {
         return parse_windows(&setting.server);
     }

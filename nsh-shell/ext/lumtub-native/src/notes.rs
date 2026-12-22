@@ -1,8 +1,8 @@
 //! The person's notes on a moment of a video (lib/local_db.dart `putNote`,
 //! `notes`, `forgetNote`), kept in lumtub.db beside the summaries.
 
-use lumtub_core::store::StoreError;
-use lumtub_core::store_texts;
+use lumtub_database::store::StoreError;
+use lumtub_database::store_texts;
 use nsh_core::prelude::*;
 
 use crate::youtube::message;

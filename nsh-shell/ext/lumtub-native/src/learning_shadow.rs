@@ -1,8 +1,8 @@
 //! 跟读录音 (lib/shadowing.dart, lib/app/learning_actions.dart): the learner
-//! says a subtitle line into the microphone (`lumtub_core::mic`, the same
+//! says a subtitle line into the microphone (`lumtub_learning::mic`, the same
 //! recorder the Flutter app uses), the take is kept in a temporary folder
 //! named by the line's start, and drawn beside the line as the video says it
-//! (`lumtub_core::shadow_score`): loudness, pitch, and in words how close
+//! (`lumtub_learning::shadow_score`): loudness, pitch, and in words how close
 //! it came. The video's sound of the line is cut out of the player's cache
 //! by the player (`player.rs` `lineSound`), which tells this module where
 //! the file is (`kept`). Takes live only while the page watches the video.
@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use lumtub_core::http;
-use lumtub_core::mic::{self, Part};
-use lumtub_core::shadow_score::lumtub_shadow_compare;
+use lumtub_learning::mic::{self, Part};
+use lumtub_learning::shadow_score::lumtub_shadow_compare;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 

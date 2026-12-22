@@ -17,9 +17,10 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use lumtub_core::sync_folder::{self, Failure, Run};
-use lumtub_core::sync_remote::Remote;
-use lumtub_core::{http, learning_sync};
+use lumtub_net::http;
+use lumtub_settings::learning_sync;
+use lumtub_settings::sync_folder::{self, Failure, Run};
+use lumtub_settings::sync_remote::Remote;
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 

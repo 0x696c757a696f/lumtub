@@ -19,10 +19,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use lumtub_core::failure::{FailureKind, classify};
-use lumtub_core::format_policy::Settings;
-use lumtub_core::http;
-use lumtub_core::live_chat;
+use lumtub_extractor::failure::{FailureKind, classify};
+use lumtub_extractor::live_chat;
+use lumtub_net::http;
+use lumtub_player::format_policy::Settings;
 use nsh_core::file_dialog::{FileFilter, OpenDialog};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
@@ -839,7 +839,7 @@ where
 // The bell and the watch history
 
 /// The most notifications kept from one page, as the core reads at most.
-const MAX_NOTICES: usize = lumtub_core::notifications::MAX_NOTICES;
+const MAX_NOTICES: usize = lumtub_extractor::notifications::MAX_NOTICES;
 
 /// The page in [json], which the core made of YouTube's answer
 /// (`NotificationBell._page`); a notification with no message is left out.
@@ -944,7 +944,7 @@ async fn ask_bell(ask: Value, language: &str, user_asked: bool) -> Result<Bell, 
 
 /// The id of a chat message, as the website makes it.
 fn client_message_id() -> String {
-    lumtub_core::vault::random(16)
+    lumtub_platform::vault::random(16)
         .map(|bytes| {
             bytes
                 .iter()

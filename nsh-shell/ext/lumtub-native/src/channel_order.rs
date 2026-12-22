@@ -1,7 +1,7 @@
 //! Orders YouTube does not offer for a channel tab (lib/channel_lengths.dart,
 //! lib/channel_sort.dart): Longest and Shortest, and Popular or Oldest on a
 //! tab that comes without their sort chips. The tab is read newest first
-//! and ordered by the core (lumtub_core::channel_lengths), which keeps what
+//! and ordered by the core (lumtub_extractor::channel_lengths), which keeps what
 //! was read in the cache folder the Flutter app uses, so the next time only
 //! the uploads since then are read. Also the length filter of a channel tab
 //! (`SearchDuration.admits`).
@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::search::{VideoSummary, clock, format_count};
 use crate::wander::core;
-use lumtub_core::channel_lengths::lumtub_channel_lengths;
+use lumtub_extractor::channel_lengths::lumtub_channel_lengths;
 
 /// How many videos one reading of the tab takes in (`ChannelSort.wholeTab`).
 pub(crate) const WHOLE_TAB: usize = 2000;

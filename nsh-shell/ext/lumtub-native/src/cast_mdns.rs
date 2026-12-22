@@ -1,7 +1,7 @@
 //! Minimal multicast DNS for finding Chromecasts and AirPlay receivers
 //! (lib/cast/mdns.dart): one
 //! PTR question for the service, and the PTR, SRV, TXT, A and AAAA records
-//! that come back, read by `lumtub_core::cast_lan`.
+//! that come back, read by `lumtub_cast::cast_lan`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use lumtub_core::cast_lan::mdns_records;
+use lumtub_cast::cast_lan::mdns_records;
 
 use crate::cast::{Emit, Found, Protocol};
 use crate::cast_chromecast::{self, Chromecast};

@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use lumtub_core::church_words::{Variant, church_words};
+use lumtub_subtitle::church_words::{Variant, church_words};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 
@@ -399,7 +399,7 @@ fn with_channels<T>(f: impl FnOnce(&mut Channels) -> (T, bool)) -> T {
     let (out, changed) = f(&mut shared.channels);
     if changed && !shared.saving {
         shared.saving = true;
-        lumtub_core::http::runtime().spawn(async {
+        lumtub_net::http::runtime().spawn(async {
             tokio::time::sleep(SAVE_AFTER).await;
             let mut shared = state();
             shared.saving = false;

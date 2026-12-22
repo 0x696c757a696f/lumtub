@@ -176,7 +176,7 @@ fn translated_url(url: &str, target: &str) -> String {
 /// language spoken, else its English one, else the first.
 pub(crate) fn with_offers(mut tracks: Vec<Track>) -> Vec<Track> {
     use crate::translate_lang::ALL;
-    use lumtub_core::subtitle_offer::{Target, missing};
+    use lumtub_subtitle::subtitle_offer::{Target, missing};
     let tags: Vec<Vec<&str>> = ALL
         .iter()
         .map(|l| {
@@ -207,7 +207,7 @@ pub(crate) fn with_offers(mut tracks: Vec<Track>) -> Vec<Track> {
         }
         let target = &targets[index];
         let from =
-            |i: &usize| own(*i) && !lumtub_core::subtitle_offer::speaks(&languages[*i], target);
+            |i: &usize| own(*i) && !lumtub_subtitle::subtitle_offer::speaks(&languages[*i], target);
         let source = spoken_in.filter(from).or_else(|| {
             let others: Vec<usize> = (0..tracks.len()).filter(from).collect();
             others
@@ -324,7 +324,7 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
         }
     }
     // The captions of a video's automatic dubs are machine translations.
-    let code = lumtub_core::innertube::spoken_caption_code(player);
+    let code = lumtub_extractor::innertube::spoken_caption_code(player);
     let (spoken, dubbed) = by_spoken(spoken, code.as_deref());
     if let Some(code) = &code {
         uploaded.sort_by_key(|t| !same_base(&t.language, code));

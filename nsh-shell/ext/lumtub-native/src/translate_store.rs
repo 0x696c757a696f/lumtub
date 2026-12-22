@@ -102,7 +102,7 @@ mod protector {
 #[cfg(not(windows))]
 mod protector {
     use super::VAULT_MAGIC;
-    use lumtub_core::vault;
+    use lumtub_platform::vault;
 
     pub fn protect(plain: &[u8]) -> Option<Vec<u8>> {
         let sealed = vault::Sealer::new(false, "Lumtub")?.seal(plain)?;
@@ -146,7 +146,7 @@ pub(crate) fn write_sealed(file: &Path, plain: &[u8]) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    lumtub_core::vault::write_private(file, &sealed).map_err(|e| e.to_string())
+    lumtub_platform::vault::write_private(file, &sealed).map_err(|e| e.to_string())
 }
 
 fn read_keys(file: &Path) -> HashMap<String, String> {
@@ -362,7 +362,7 @@ pub(crate) fn keep(scope: &str, target: &str, text: &str, translation: &str) {
     let key = Cache::key_of(scope, target, text);
     shared(|s| s.cache.put(&key, translation.to_owned(), now_ms()));
     if !SAVE_PENDING.swap(true, Ordering::AcqRel) {
-        lumtub_core::http::runtime().spawn(async {
+        lumtub_net::http::runtime().spawn(async {
             tokio::time::sleep(Duration::from_secs(3)).await;
             SAVE_PENDING.store(false, Ordering::Release);
             save();

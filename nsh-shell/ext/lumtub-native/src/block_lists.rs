@@ -8,10 +8,10 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, RwLock};
 use std::time::{Duration, SystemTime};
 
-use lumtub_core::filter::{Blocks, Channel};
-use lumtub_core::http;
-use lumtub_core::lists::{Action, List};
-use lumtub_core::lists_update;
+use lumtub_extractor::filter::{Blocks, Channel};
+use lumtub_extractor::lists::{Action, List};
+use lumtub_extractor::lists_update;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::json;
 
@@ -43,7 +43,7 @@ static LOADED: LazyLock<Loaded> = LazyLock::new(|| {
             (
                 lists_update::built_version(),
                 String::new(),
-                lumtub_core::lists::built_in().to_vec(),
+                lumtub_extractor::lists::built_in().to_vec(),
                 false,
             )
         },

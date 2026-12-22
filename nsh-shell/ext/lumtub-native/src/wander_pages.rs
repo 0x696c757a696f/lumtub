@@ -4,7 +4,7 @@
 //! core's store, a collection looked at before it is added, the favourites
 //! written out as one to share, and how the pool is spread.
 
-use lumtub_core::{wander, wander_store};
+use lumtub_discover::{wander, wander_store};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -275,7 +275,7 @@ pub(crate) fn make_card(
     from: &str,
 ) -> Result<String, String> {
     let answer = core(
-        lumtub_core::postcard::lumtub_postcard_make,
+        lumtub_discover::postcard::lumtub_postcard_make,
         &json!({ "id": id, "at": at, "m": message, "n": title, "f": from }),
     );
     match answer.get("link").and_then(Value::as_str) {
@@ -287,7 +287,7 @@ pub(crate) fn make_card(
 /// A moment of [seconds] as `m:ss` or `h:mm:ss`.
 pub(crate) fn moment(seconds: f64) -> String {
     let answer = core(
-        lumtub_core::postcard::lumtub_postcard_moment,
+        lumtub_discover::postcard::lumtub_postcard_moment,
         &json!({ "t": seconds.max(0.0) as u32 }),
     );
     text(&answer, "/at")
@@ -296,7 +296,7 @@ pub(crate) fn moment(seconds: f64) -> String {
 /// The postcard in [link], or why it does not read.
 pub(crate) fn read_card(link: String) -> Result<WanderCard, String> {
     let answer = core(
-        lumtub_core::postcard::lumtub_postcard_read,
+        lumtub_discover::postcard::lumtub_postcard_read,
         &json!({ "link": link }),
     );
     if let Some(error) = answer.get("error").and_then(Value::as_str) {
@@ -425,7 +425,7 @@ pub(crate) async fn look(url: String) -> WanderPreview {
     let work = move || {
         let url = url.trim().to_owned();
         let answer = core(
-            lumtub_core::wander_fetch::lumtub_wander_fetch,
+            lumtub_discover::wander_fetch::lumtub_wander_fetch,
             &json!({ "url": url }),
         );
         if let Some(error) = answer.get("error").and_then(Value::as_str) {
@@ -702,7 +702,7 @@ mod tests {
 
     #[test]
     fn a_postcard_link_is_read_with_its_moment_and_words() {
-        let link = lumtub_core::postcard::make(lumtub_core::postcard::Postcard {
+        let link = lumtub_discover::postcard::make(lumtub_discover::postcard::Postcard {
             v: 1,
             id: "dQw4w9WgXcQ".into(),
             t: 83,

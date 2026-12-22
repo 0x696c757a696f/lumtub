@@ -36,13 +36,13 @@ use crate::youtube::message;
 /// into keeps its symbols to itself.
 fn core_addresses() -> String {
     let emit: unsafe extern "C" fn(i64, i32, *const u8, usize) =
-        lumtub_core::python::lumtub_py_emit;
-    let exit: extern "C" fn(i64, i32) = lumtub_core::python::lumtub_py_exit;
+        lumtub_extractor::python::lumtub_py_emit;
+    let exit: extern "C" fn(i64, i32) = lumtub_extractor::python::lumtub_py_exit;
     let run: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char =
-        lumtub_core::js::lumtub_js_run;
+        lumtub_extractor::js::lumtub_js_run;
     let solve: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char =
-        lumtub_core::js::lumtub_js_solve;
-    let free: unsafe extern "C" fn(*mut std::ffi::c_char) = lumtub_core::taste::lumtub_string_free;
+        lumtub_extractor::js::lumtub_js_solve;
+    let free: unsafe extern "C" fn(*mut std::ffi::c_char) = lumtub_ffi::lumtub_string_free;
     serde_json::json!({
         "lumtub_py_emit": emit as usize,
         "lumtub_py_exit": exit as usize,
@@ -123,8 +123,8 @@ fn prepare() -> Result<Python, String> {
     static ROUTED: Once = Once::new();
     // SAFETY: [post] has the signature the core calls, and reads only the
     // messages the core makes (python.rs, http.rs `post`).
-    ROUTED.call_once(|| unsafe { lumtub_core::http::lumtub_http_init(post) });
-    lumtub_core::python::configure(lumtub_core::python::Config {
+    ROUTED.call_once(|| unsafe { lumtub_net::http::lumtub_http_init(post) });
+    lumtub_extractor::python::configure(lumtub_extractor::python::Config {
         library: text(&library),
         home: text(&home),
         temporary: text(&temporary),
@@ -324,7 +324,7 @@ impl Command {
                 exit: Some(exit),
             },
         );
-        if !lumtub_core::python::start(port, request.to_string()) {
+        if !lumtub_extractor::python::start(port, request.to_string()) {
             routes()
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
@@ -372,7 +372,7 @@ impl Child {
     /// comes at once.
     pub(crate) fn start_kill(&mut self) -> std::io::Result<()> {
         if self.code.is_none() {
-            lumtub_core::python::kill(self.port);
+            lumtub_extractor::python::kill(self.port);
         }
         Ok(())
     }
@@ -387,7 +387,7 @@ impl Drop for Child {
                 .unwrap_or_else(|e| e.into_inner())
                 .contains_key(&self.port);
         if running {
-            lumtub_core::python::kill(self.port);
+            lumtub_extractor::python::kill(self.port);
         }
     }
 }
@@ -500,7 +500,7 @@ const KIND_BYTES: i32 = 7;
 ///
 /// # Safety
 /// [message] is null or a message the core made, alive for this call.
-unsafe extern "C" fn post(port: i64, message: *mut lumtub_core::http::CObject) -> bool {
+unsafe extern "C" fn post(port: i64, message: *mut lumtub_net::http::CObject) -> bool {
     let message = message.cast::<Message>();
     if message.is_null() {
         return false;

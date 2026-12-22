@@ -1,7 +1,7 @@
 //! Google Cast (CASTV2) sender (lib/cast/chromecast.dart): a TLS connection
 //! to port 8009 carrying length-prefixed protobuf CastMessages whose
 //! payloads are JSON, driven through the Default Media Receiver. Messages
-//! are read by `lumtub_core::cast_lan`; only the five CastMessage fields in
+//! are read by `lumtub_cast::cast_lan`; only the five CastMessage fields in
 //! use are encoded here.
 //!
 //! One connection serves one request at a time: a call writes its message
@@ -14,7 +14,7 @@ use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use lumtub_core::cast_lan::{CastMessage, cast_frames};
+use lumtub_cast::cast_lan::{CastMessage, cast_frames};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{CryptoProvider, WebPkiSupportedAlgorithms};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};

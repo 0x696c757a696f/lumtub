@@ -7,7 +7,7 @@
 //! channels (their public Atom feeds, read by the core's `feed::parse`, as
 //! lib/channel_feed.dart does).
 
-use lumtub_core::{feed, listing, posts};
+use lumtub_extractor::{feed, listing, posts};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -92,7 +92,7 @@ pub(crate) fn newpipe_export(channels: &[(String, String)]) -> String {
 /// export [file], at most [max] of them (the core's
 /// `subscription_import::parse`, linear in the file).
 pub(crate) fn import(file: &[u8], max: usize) -> FollowImport {
-    let read = lumtub_core::subscription_import::parse(file);
+    let read = lumtub_extractor::subscription_import::parse(file);
     let over = read.channels.len().saturating_sub(max);
     FollowImport {
         channels: read
@@ -412,7 +412,7 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
                 published: video
                     .published
                     .as_deref()
-                    .and_then(lumtub_core::wander::parse_time)
+                    .and_then(lumtub_discover::wander::parse_time)
                     .map(|at| at as f64),
                 id: video.id.clone(),
                 kind: "video".to_owned(),

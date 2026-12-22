@@ -1,6 +1,6 @@
 //! AirPlay casting (lib/cast/airplay.dart): Apple TVs and TVs with AirPlay
 //! found by mDNS, paired with the PIN they show, and handed an address to
-//! play, by `lumtub_core::airplay` (SRP and ed25519 pairing, the encrypted
+//! play, by `lumtub_cast::airplay` (SRP and ed25519 pairing, the encrypted
 //! control connection). AirPlay 2 speakers without a picture (HomePod,
 //! AirPort Express 2, speakers and receivers with AirPlay 2) are found too,
 //! also as `_raop._tcp`, and marked audio only; the sound is sent to them
@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lumtub_core::airplay;
+use lumtub_cast::airplay;
 use serde_json::{Map, Value, json};
 
 use crate::cast::{Device, Emit, Found, Media, Protocol, State, Status};

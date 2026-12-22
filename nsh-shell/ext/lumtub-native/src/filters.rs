@@ -5,7 +5,7 @@
 //! not, as it was opened on purpose. The rules are also kept here as the
 //! app stores them, with what each change to them does.
 
-use lumtub_core::filter::{ShortInfo, is_short};
+use lumtub_extractor::filter::{ShortInfo, is_short};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 use std::collections::HashSet;

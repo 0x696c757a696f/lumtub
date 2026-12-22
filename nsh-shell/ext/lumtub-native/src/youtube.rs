@@ -1,5 +1,5 @@
 //! The module TSX calls for YouTube (`YouTube.search`, `YouTube.resolve`):
-//! requests go through the core's HTTP client (`lumtub_core::http`), so
+//! requests go through the core's HTTP client (`lumtub_net::http`), so
 //! they keep the app's proxy, DNS, certificate and pinning rules, its
 //! time limits and its body size cap; answers are parsed on the core's
 //! runtime, off the engine thread.
@@ -9,7 +9,8 @@ use std::future::Future;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use lumtub_core::{http, posts, quick};
+use lumtub_extractor::{posts, quick};
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::Value;
 use tokio::task::AbortHandle;
@@ -1083,7 +1084,7 @@ fn resolve_failed(id: &str, error: &str) {
         return;
     }
     let detail = plain(error);
-    let kind = lumtub_core::failure::classify(&[detail.as_str()]).kind;
+    let kind = lumtub_extractor::failure::classify(&[detail.as_str()]).kind;
     crate::app_error!("Playback failed {id} ({kind:?}): {detail}");
 }
 
@@ -1091,7 +1092,7 @@ fn resolve_failed(id: &str, error: &str) {
 /// as Settings allow, with the subtitles tried first when [subtitles].
 pub(crate) async fn found(
     id: String,
-    settings: lumtub_core::format_policy::Settings,
+    settings: lumtub_player::format_policy::Settings,
     subtitles: bool,
 ) -> Result<(Playable, stream::Addresses), String> {
     on_core(async move {
@@ -1105,7 +1106,7 @@ pub(crate) async fn found(
         let found = match from_youtube(&id, &settings, route.ytdlp.as_deref()).await {
             Ok(found) => found,
             Err(e) => {
-                use lumtub_core::failure::{FailureKind::*, classify};
+                use lumtub_extractor::failure::{FailureKind::*, classify};
                 let kind = classify(&[e.as_str()]).kind;
                 if kind == Upcoming {
                     return Err(message(NOT_STARTED, &[]));
@@ -1167,7 +1168,7 @@ pub(crate) async fn player(id: &str) -> Result<Value, String> {
 /// [id] from YouTube: the core's quick start, else yt-dlp.
 pub(crate) async fn from_youtube(
     id: &str,
-    settings: &lumtub_core::format_policy::Settings,
+    settings: &lumtub_player::format_policy::Settings,
     proxy: Option<&str>,
 ) -> Result<(Playable, stream::Addresses), String> {
     let started = Instant::now();
@@ -1183,7 +1184,7 @@ pub(crate) async fn from_youtube(
                 );
                 return Ok(found);
             }
-            let why = lumtub_core::video_facts::player_why(&player.to_string());
+            let why = lumtub_extractor::video_facts::player_why(&player.to_string());
             crate::app_info!("quick start of {id} left to yt-dlp ({why})");
         }
         Err(e) => crate::app_info!("quick start of {id} left to yt-dlp ({})", plain(&e)),

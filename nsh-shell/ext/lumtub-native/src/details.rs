@@ -2,9 +2,9 @@
 //! title and description in the interface language, its likes, views and
 //! day, and the videos YouTube suggests next. One `/next` request, the one
 //! the website's watch page makes (as lib/youtube_related.dart asks it),
-//! read by the core in one walk (`lumtub_core::innertube::next`).
+//! read by the core in one walk (`lumtub_extractor::innertube::next`).
 
-use lumtub_core::innertube::{self, Video};
+use lumtub_extractor::innertube::{self, Video};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -124,7 +124,7 @@ fn summary(video: &Video, language: &str, now: u64) -> Option<VideoSummary> {
             .age
             .as_deref()
             .filter(|_| !video.live)
-            .and_then(lumtub_core::listing::ago)
+            .and_then(lumtub_extractor::listing::ago)
             .and_then(|ago| now.checked_sub(ago))
             .map(|at| at as f64),
         id: video.id.clone(),
@@ -181,7 +181,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
         related,
         channel: channel::owner(answer, language),
         chapters: chapters(answer),
-        chat: lumtub_core::live_chat::answer(answer).start.is_some(),
+        chat: lumtub_extractor::live_chat::answer(answer).start.is_some(),
     }
 }
 

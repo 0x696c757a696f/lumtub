@@ -176,14 +176,14 @@ fn artwork(bytes: Option<&[u8]>) {
 /// certificate checks, which Android's would not follow), handed over if
 /// [now] still shows it.
 fn fetch_artwork(address: String, now: Arc<Mutex<Now>>) {
-    lumtub_core::http::runtime().spawn(async move {
-        let Ok(response) = lumtub_core::http::client().get(&address).send().await else {
+    lumtub_net::http::runtime().spawn(async move {
+        let Ok(response) = lumtub_net::http::client().get(&address).send().await else {
             return;
         };
         if !response.status().is_success() {
             return;
         }
-        let Some(bytes) = lumtub_core::http::read_capped(response).await else {
+        let Some(bytes) = lumtub_net::http::read_capped(response).await else {
             return;
         };
         let wanted = now
@@ -243,7 +243,7 @@ impl Controls for MediaControls {
         };
         if status == "playing" && !ASKED.swap(true, Ordering::Relaxed) {
             let asked = nsh_android::permissions::request(&[NOTIFICATIONS]);
-            lumtub_core::http::runtime().spawn(async move {
+            lumtub_net::http::runtime().spawn(async move {
                 if let Err(err) = asked.await {
                     crate::app_debug!("media controls: notifications not asked: {err}");
                 }

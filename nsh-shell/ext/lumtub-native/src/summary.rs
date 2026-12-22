@@ -3,14 +3,15 @@
 //! of it and a few of its most telling sentences, written by the AI
 //! interface set up under 翻译与 AI from the subtitles in the language
 //! spoken, each time checked against them by the core
-//! (`lumtub_core::insights`). A video without subtitles is summarized from
+//! (`lumtub_subtitle::insights`). A video without subtitles is summarized from
 //! its description and chapters. Summaries are kept per interface language
 //! in `data/lumtub.db`, the Flutter app's own file, and the last few in
 //! memory.
 
 use std::sync::{Arc, Mutex};
 
-use lumtub_core::{insights, store_texts};
+use lumtub_database::store_texts;
+use lumtub_subtitle::insights;
 use nsh_core::prelude::*;
 use reqwest::Url;
 use serde_json::{Value, json};
@@ -219,7 +220,7 @@ impl Overview {
 }
 
 /// A subtitle file as timed paragraphs, cut into requests of about a budget
-/// of characters (`lumtub_core::insights::transcript`).
+/// of characters (`lumtub_subtitle::insights::transcript`).
 struct Transcript {
     chunks: Vec<String>,
     cut: bool,

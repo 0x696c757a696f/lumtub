@@ -8,7 +8,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use lumtub_core::http;
+use lumtub_net::http;
 use reqwest::Url;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -108,7 +108,7 @@ impl Pkce {
 
 /// [length] random unreserved characters; none when the system has no randomness.
 pub(crate) fn random_token(length: usize) -> Option<String> {
-    let bytes = lumtub_core::vault::random(length)?;
+    let bytes = lumtub_platform::vault::random(length)?;
     // 256 is not a multiple of 66, so the first characters are a little likelier; a
     // verifier or state needs unpredictability, not uniformity.
     Some(

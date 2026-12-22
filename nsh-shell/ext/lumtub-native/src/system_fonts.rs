@@ -65,7 +65,7 @@ impl SystemFonts {
         static NAMES: tokio::sync::OnceCell<Vec<String>> = tokio::sync::OnceCell::const_new();
         NAMES
             .get_or_init(|| async {
-                lumtub_core::http::runtime()
+                lumtub_net::http::runtime()
                     .spawn_blocking(read)
                     .await
                     .unwrap_or_default()

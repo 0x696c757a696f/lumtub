@@ -13,8 +13,8 @@
 
 use std::time::Duration;
 
-use lumtub_core::level;
-use lumtub_core::vtt;
+use lumtub_learning::level;
+use lumtub_subtitle::vtt;
 use nsh_core::prelude::*;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
@@ -779,7 +779,7 @@ mod tests {
     #[test]
     #[ignore = "asks www.youtube.com"]
     fn live_a_graded_search_finds_english_videos_with_subtitles() {
-        lumtub_core::http::runtime().block_on(async {
+        lumtub_net::http::runtime().block_on(async {
             let ask = Ask {
                 hl: "en".into(),
                 gl: None,

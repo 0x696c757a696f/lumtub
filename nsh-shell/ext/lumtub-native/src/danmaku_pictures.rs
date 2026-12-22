@@ -13,7 +13,7 @@ use std::io::Cursor;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use lumtub_core::http;
+use lumtub_net::http;
 
 /// The side of a kept picture, in pixels.
 pub(crate) const SIDE: u32 = 64;

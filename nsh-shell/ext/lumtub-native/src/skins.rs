@@ -2,7 +2,7 @@
 //! (`setTheme`): the skin files are embedded at build time (`build.rs`) and
 //! converted on request (`skin_theme.rs`), so a new skin needs no code.
 
-use lumtub_core::skin_tsx;
+use lumtub_settings::skin_tsx;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
@@ -627,7 +627,7 @@ impl Skins {
     /// (by its `name`), to the skins folder; its id. A skin of the same id
     /// is replaced; a built-in one's id is refused.
     pub async fn import(file: Vec<u8>, name: String) -> Result<String, String> {
-        lumtub_core::http::runtime()
+        lumtub_net::http::runtime()
             .spawn_blocking(move || import_skin(&file, &name))
             .await
             .map_err(|_| "The import was stopped.".to_owned())?

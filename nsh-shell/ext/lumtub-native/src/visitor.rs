@@ -8,7 +8,7 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use lumtub_core::http;
+use lumtub_net::http;
 use serde_json::Value;
 
 /// The cookies every signed-out request carries.

@@ -212,7 +212,7 @@ impl Languages {
     /// `ui`, from the core's CLDR tables; empty for a tag it cannot name.
     pub fn names(ui: String, tags: Vec<String>) -> Vec<String> {
         let tags: Vec<&str> = tags.iter().take(MAX_NAMED).map(String::as_str).collect();
-        lumtub_core::language_names::language_names(&ui, tags)
+        lumtub_subtitle::language_names::language_names(&ui, tags)
             .into_iter()
             .map(Option::unwrap_or_default)
             .collect()

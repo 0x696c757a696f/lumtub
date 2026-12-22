@@ -6,7 +6,7 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::http;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 use tokio::sync::OnceCell;

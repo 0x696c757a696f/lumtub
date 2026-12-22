@@ -825,7 +825,7 @@ mod tests {
     #[ignore = "needs the network"]
     fn google_translates_a_sentence_into_japanese() {
         Translate::configure("{}".into());
-        let done = lumtub_core::http::runtime().block_on(async {
+        let done = lumtub_net::http::runtime().block_on(async {
             let job = Job::new("ja", "");
             translate_text(&job, "Subtitles and comments can be translated here.").await
         });

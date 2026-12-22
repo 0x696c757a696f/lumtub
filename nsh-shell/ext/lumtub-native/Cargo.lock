@@ -2948,6 +2948,122 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
 
 [[package]]
+name = "lumtub-cast"
+version = "0.1.0"
+dependencies = [
+ "curve25519-dalek",
+ "ed25519-dalek",
+ "getrandom 0.4.4",
+ "hmac",
+ "lumtub-extractor",
+ "lumtub-ffi",
+ "lumtub-player",
+ "lumtub-subtitle",
+ "num-bigint 0.5.1",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2",
+ "symphonia",
+]
+
+[[package]]
+name = "lumtub-database"
+version = "0.1.0"
+dependencies = [
+ "lumtub-ffi",
+ "rusqlite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lumtub-discover"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "lumtub-extractor",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-platform",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
+name = "lumtub-downloads"
+version = "0.1.0"
+dependencies = [
+ "lumtub-cast",
+ "lumtub-ffi",
+ "lumtub-player",
+ "lumtub-subtitle",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lumtub-extractor"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-platform",
+ "lumtub-player",
+ "quickjs-jit",
+ "regex",
+ "reqwest",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2",
+ "tokio",
+ "whatlang",
+ "windows-sys 0.101.0",
+ "zeroize",
+]
+
+[[package]]
+name = "lumtub-ffi"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lumtub-learning"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "crc32fast",
+ "fsrs",
+ "getrandom 0.4.4",
+ "libc",
+ "lindera",
+ "lumtub-extractor",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-subtitle",
+ "memmap2",
+ "regex",
+ "rusqlite",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2",
+ "tungstenite 0.30.0",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "lumtub-native"
 version = "0.1.0"
 dependencies = [
@@ -2960,7 +3076,18 @@ dependencies = [
  "image",
  "libc",
  "log",
- "lumtub_core",
+ "lumtub-cast",
+ "lumtub-database",
+ "lumtub-discover",
+ "lumtub-downloads",
+ "lumtub-extractor",
+ "lumtub-ffi",
+ "lumtub-learning",
+ "lumtub-net",
+ "lumtub-platform",
+ "lumtub-player",
+ "lumtub-settings",
+ "lumtub-subtitle",
  "ndk-context",
  "nsh-core",
  "nsh-platform-android",
@@ -2984,55 +3111,103 @@ dependencies = [
 ]
 
 [[package]]
-name = "lumtub_core"
+name = "lumtub-net"
 version = "0.1.0"
 dependencies = [
- "aes-gcm",
- "argon2",
- "bytes",
- "cpal",
- "crc32fast",
- "curve25519-dalek",
  "ed25519-dalek",
  "ed448-goldilocks",
- "flate2",
- "fsrs",
  "getrandom 0.4.4",
  "hickory-proto",
  "hkdf",
- "hmac",
  "jni 0.22.4",
- "libc",
- "lindera",
- "memmap2",
+ "lumtub-ffi",
  "ml-dsa",
- "num-bigint 0.5.1",
- "oo7",
- "quickjs-jit",
- "regex",
  "reqwest",
  "ring",
- "rusqlite",
  "rustls",
  "rustls-native-certs",
  "rustls-platform-verifier",
  "rustls-webpki",
+ "serde",
+ "serde_json",
+ "sha2",
+ "slh-dsa",
+ "tokio",
+ "webpki-root-certs",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "lumtub-platform"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "getrandom 0.4.4",
+ "libc",
+ "lumtub-ffi",
+ "lumtub-net",
+ "oo7",
+ "reqwest",
  "security-framework",
  "serde",
  "serde_json",
  "sevenz-rust2",
+ "tokio",
+ "windows-sys 0.101.0",
+ "zeroize",
+]
+
+[[package]]
+name = "lumtub-player"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "getrandom 0.4.4",
+ "libc",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-subtitle",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "windows 0.101.0",
+]
+
+[[package]]
+name = "lumtub-settings"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "crc32fast",
+ "flate2",
+ "getrandom 0.4.4",
+ "hkdf",
+ "hmac",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-platform",
+ "reqwest",
+ "serde_json",
  "sha1 0.11.0",
  "sha2",
- "slh-dsa",
- "symphonia",
  "tokio",
- "tungstenite 0.30.0",
- "webpki-root-certs",
- "whatlang",
- "windows 0.101.0",
- "windows-sys 0.101.0",
  "xaes-256-gcm",
  "zeroize",
+]
+
+[[package]]
+name = "lumtub-subtitle"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "lumtub-ffi",
+ "regex",
+ "serde",
+ "serde_json",
+ "whatlang",
 ]
 
 [[package]]

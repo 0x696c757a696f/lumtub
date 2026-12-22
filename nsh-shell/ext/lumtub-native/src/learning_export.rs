@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use base64::Engine;
-use lumtub_core::http;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -383,7 +383,7 @@ async fn anki_package(words: &[Word], scratch: &std::path::Path) -> Result<Strin
             "templates": [{"name": CARD_NAME, "front": FRONT, "back": BACK}], "css": css()},
         "deck": {"id": DECK_ID, "name": DECK_NAME}, "notes": notes, "media": media});
     let package = serde_json::from_value(package).map_err(|e| e.to_string())?;
-    lumtub_core::anki::write(&package)?;
+    lumtub_learning::anki::write(&package)?;
     Ok(out.display().to_string())
 }
 

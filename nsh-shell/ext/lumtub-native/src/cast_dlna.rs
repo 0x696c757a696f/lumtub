@@ -1,6 +1,6 @@
 //! DLNA / UPnP AV casting (lib/cast/dlna.dart): an SSDP search for media
 //! renderers, then SOAP calls to their AVTransport service. What devices
-//! send is read by `lumtub_core::cast_lan`; a device is asked only at the
+//! send is read by `lumtub_cast::cast_lan`; a device is asked only at the
 //! address its answer came from, never at a host it names.
 
 use std::collections::{HashMap, HashSet};
@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lumtub_core::cast_lan;
+use lumtub_cast::cast_lan;
 use reqwest::Url;
 use serde_json::Value;
 

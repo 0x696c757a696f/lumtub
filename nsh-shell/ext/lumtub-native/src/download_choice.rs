@@ -1,15 +1,15 @@
 //! What the download dialog offers (lib/ui/download_dialog.dart,
 //! lib/app/download_actions.dart `downloadFormats`): the streams a video
 //! really has, read with yt-dlp, and the codec, height and container picked
-//! from them by the core (`lumtub_core::downloads`). The streams of the
+//! from them by the core (`lumtub_downloads::downloads`). The streams of the
 //! last few videos asked are kept, so the dialog's every change answers at
 //! once.
 
 use std::sync::{Arc, Mutex};
 
-use lumtub_core::downloads::{Container, Formats, Plan, plan, plan_container};
-use lumtub_core::format_policy::{Codec, Strategy};
-use lumtub_core::http;
+use lumtub_downloads::downloads::{Container, Formats, Plan, plan, plan_container};
+use lumtub_net::http;
+use lumtub_player::format_policy::{Codec, Strategy};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -518,7 +518,7 @@ fn to_srt(vtt: &str) -> String {
             ms % 1000
         )
     };
-    lumtub_core::subtitles::cues(vtt)
+    lumtub_subtitle::subtitles::cues(vtt)
         .iter()
         .enumerate()
         .map(|(i, c)| {

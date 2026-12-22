@@ -6,7 +6,8 @@ use std::collections::VecDeque;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use lumtub_core::{http, suggestions};
+use lumtub_extractor::suggestions;
+use lumtub_net::http;
 use reqwest::{StatusCode, Url};
 use tokio::sync::watch;
 

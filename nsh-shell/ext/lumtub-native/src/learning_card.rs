@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
-use lumtub_core::http;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -51,7 +51,7 @@ fn find(language: &str, key: &str) -> Vec<Found> {
         return kept.clone();
     }
     let answer = core(
-        lumtub_core::lexicon::lumtub_lexicon_find,
+        lumtub_learning::lexicon::lumtub_lexicon_find,
         &json!({"language": language, "keys": [key]}),
     );
     let found: Vec<Found> = answer["found"][0]
@@ -115,7 +115,7 @@ fn cut(s: &State, language: &str, text: &str) -> Option<Vec<Token>> {
         return None;
     }
     let answer = core(
-        lumtub_core::words::lumtub_words,
+        lumtub_learning::words::lumtub_words,
         &json!({"language": language, "lines": [text]}),
     );
     let words = answer["lines"][0].as_array()?;
@@ -447,7 +447,7 @@ pub(crate) fn chances(s: &mut State, tokens: &[Token], listen: bool) -> Vec<f64>
         Value::Null
     } else {
         core(
-            lumtub_core::word_chance::lumtub_word_chances,
+            lumtub_learning::word_chance::lumtub_word_chances,
             &json!({"now": crate::learning_store::now_ms(), "listen": listen, "words": facts}),
         )
     };
@@ -892,8 +892,9 @@ impl WordCards {
                         let folder = folder.clone();
                         let _ = http::runtime()
                             .spawn_blocking(move || {
-                                let _ =
-                                    lumtub_core::learning_backup::write_atomic(&file, &sound, None);
+                                let _ = lumtub_settings::learning_backup::write_atomic(
+                                    &file, &sound, None,
+                                );
                                 trim_sounds(&folder, &file);
                             })
                             .await;
@@ -948,7 +949,7 @@ impl WordCards {
             )
             .await
             .map_err(|e| e.to_string())?;
-        let answer = lumtub_core::sentence_explanation::explanation(&reply);
+        let answer = lumtub_subtitle::sentence_explanation::explanation(&reply);
         let out = answer.to_string();
         let empty = answer.as_object().is_none_or(|o| {
             o.values().all(|v| {
@@ -1015,7 +1016,7 @@ fn rank(s: &State, texts: &[String], skip: &[String], lists: &[&Vec<String>]) ->
         return lists.iter().map(|l| (*l).clone()).collect();
     }
     let answer = core(
-        lumtub_core::senses::lumtub_senses_rank,
+        lumtub_learning::senses::lumtub_senses_rank,
         &json!({"texts": texts, "skip": skip, "lists": lists}),
     );
     let order = answer["order"].as_array();
@@ -1069,7 +1070,7 @@ fn phrases_of(language: &str, tokens: &[Token], at: usize) -> Vec<(String, Strin
         return Vec::new();
     };
     let answer = core(
-        lumtub_core::phrases::lumtub_lexicon_phrases,
+        lumtub_learning::phrases::lumtub_lexicon_phrases,
         &json!({"language": language, "tokens": words, "at": place}),
     );
     answer["matches"]
@@ -1734,7 +1735,7 @@ fn say_aloud(
         } else if service == "system" {
             let ask = |lang: &str| {
                 core(
-                    lumtub_core::speech::lumtub_speak,
+                    lumtub_learning::speech::lumtub_speak,
                     &json!({"text": text, "language": lang, "out": out}),
                 )
             };
@@ -1749,7 +1750,7 @@ fn say_aloud(
             match EDGE_VOICES.iter().find(|(l, _)| *l == language) {
                 None => Some("no voice".to_owned()),
                 Some((_, name)) => core(
-                    lumtub_core::edge_tts::lumtub_speak_online,
+                    lumtub_learning::edge_tts::lumtub_speak_online,
                     &json!({"text": text, "voice": name, "out": out}),
                 )["error"]
                     .as_str()

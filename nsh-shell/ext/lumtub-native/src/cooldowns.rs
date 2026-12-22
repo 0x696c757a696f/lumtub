@@ -17,8 +17,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::learning_backup::write_atomic;
-use lumtub_core::learning_sync::iso_ms;
+use lumtub_settings::learning_backup::write_atomic;
+use lumtub_settings::learning_sync::iso_ms;
 use serde_json::{Map, Value};
 
 use crate::learning_store::iso_of;

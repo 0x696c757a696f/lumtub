@@ -6,7 +6,7 @@
 //! The files are outside data: sizes and word counts are bounded by the
 //! core's reader.
 
-use lumtub_core::word_import;
+use lumtub_learning::word_import;
 use nsh_core::prelude::*;
 
 use crate::learning::state;

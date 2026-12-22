@@ -9,7 +9,7 @@
 //! the one cast session at a time with its status polled from the device,
 //! and the stream the device is handed: the
 //! picture and sound of a yt-dlp extraction joined by the core's cast
-//! server (`lumtub_core::cast`) into an MPEG transport stream, HLS, MP4 or
+//! server (`lumtub_cast::cast`) into an MPEG transport stream, HLS, MP4 or
 //! Matroska, or one progressive mp4 with both.
 //!
 //! The page polls: [Cast::found] for a search and [Cast::take] for the
@@ -21,9 +21,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use lumtub_core::cast::{Ask, Server};
-use lumtub_core::relay::Web;
-use lumtub_core::subtitle_rows::Cue;
+use lumtub_cast::cast::{Ask, Server};
+use lumtub_player::relay::Web;
+use lumtub_subtitle::subtitle_rows::Cue;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -266,7 +266,7 @@ pub struct CastSession {
 
 /// Runs [work], which blocks, away from the caller's thread.
 async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
-    lumtub_core::http::runtime()
+    lumtub_net::http::runtime()
         .spawn_blocking(work)
         .await
         .expect("a cast task panicked")
@@ -444,7 +444,7 @@ impl Joined {
     /// Resolves the video again and gives the cast server the new
     /// addresses of the two streams.
     fn renew(&self) {
-        let fresh = lumtub_core::http::runtime().handle().block_on(ytdlp::info(
+        let fresh = lumtub_net::http::runtime().handle().block_on(ytdlp::info(
             &self.video,
             &stream::settings(0, 0, 0),
             self.ytdlp_proxy.as_deref(),

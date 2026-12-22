@@ -15,7 +15,8 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{LazyLock, Mutex, RwLock};
 use std::time::{Duration, SystemTime};
 
-use lumtub_core::{http, innertube};
+use lumtub_extractor::innertube;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Map, Value};
 

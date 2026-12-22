@@ -18,7 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::http::{client, runtime};
+use lumtub_net::http::{client, runtime};
 use lumtub_ffi::{give_json, text};
 
 /// The request key YouTube's web player asks BotGuard with.

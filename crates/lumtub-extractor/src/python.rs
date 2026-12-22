@@ -11,7 +11,7 @@ use std::sync::Mutex;
 
 use serde::Deserialize;
 
-use crate::http::{Item, post};
+use lumtub_net::http::{Item, post};
 use lumtub_ffi::text;
 
 const RUNNER: &str = include_str!("python_runner.py");
@@ -424,7 +424,7 @@ mod tests {
                     std::env::var("LUMTUB_TEST_CORE").unwrap_or_else(|_| {
                         concat!(
                             env!("CARGO_MANIFEST_DIR"),
-                            "/target/debug/liblumtub_core.so"
+                            "/../../native/lumtub_core/target/debug/liblumtub_core.so"
                         )
                         .to_string()
                     }),

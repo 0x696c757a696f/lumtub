@@ -50,8 +50,8 @@ void main() {
   });
 
   test("yt-dlp's checksums count only with yt-dlp's signature", () {
-    final sums = File('native/lumtub_core/testdata/yt-dlp-SHA2-256SUMS').readAsStringSync();
-    final signature = File('native/lumtub_core/testdata/yt-dlp-SHA2-256SUMS.sig').readAsBytesSync();
+    final sums = File('crates/lumtub-extractor/testdata/yt-dlp-SHA2-256SUMS').readAsStringSync();
+    final signature = File('crates/lumtub-extractor/testdata/yt-dlp-SHA2-256SUMS.sig').readAsBytesSync();
     expect(ToolManager.verifyYtDlpSums(sums, signature, '2026.11.24.232900'), isNull);
     expect(ToolManager.verifyYtDlpSums(sums.replaceFirst('4', '5'), signature, '2026.11.24.232900'),
         contains('does not match'));

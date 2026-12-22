@@ -132,7 +132,7 @@ fn tag_time(tag: &str) -> Option<i64> {
     if year.len() != 4 || month.len() != 2 || day.len() != 2 {
         return None;
     }
-    crate::update::unix_seconds(&format!("{year}-{month}-{day}T00:00:00Z"))
+    lumtub_net::update::unix_seconds(&format!("{year}-{month}-{day}T00:00:00Z"))
 }
 
 /// Checks [signature] (the binary `SHA2-256SUMS.sig`) on [sums] with the

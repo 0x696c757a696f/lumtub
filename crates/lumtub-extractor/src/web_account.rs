@@ -21,9 +21,9 @@ use serde_json::{Value, json};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::browser_sign_in;
-use crate::http::{Item, client, post, read_capped, runtime};
+use lumtub_net::http::{Item, client, post, read_capped, runtime};
 use lumtub_ffi::{give_json, text};
-use crate::vault::{self, Failure, Guard, Sealer, Secret};
+use lumtub_platform::vault::{self, Failure, Guard, Sealer, Secret};
 
 /// Cookies by name, in the order they came; wiped when dropped.
 #[derive(Default)]

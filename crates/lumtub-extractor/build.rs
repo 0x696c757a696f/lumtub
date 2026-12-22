@@ -43,7 +43,7 @@ fn main() {
                 "    ({category:?}, {name:?}, include_str!({:?})),",
                 file.display().to_string()
             )
-            .unwrap();
+            .expect("write to a string");
         }
     }
     out.push_str("];\n");
@@ -68,11 +68,12 @@ fn main() {
         "cargo:rustc-env=LUMTUB_LISTS_VERSION={}",
         version.unwrap_or_else(|| "0".into())
     );
-    let target = Path::new(&std::env::var("OUT_DIR").unwrap()).join("lists_files.rs");
-    std::fs::write(target, out).unwrap();
+    let target = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("lists_files.rs");
+    std::fs::write(target, out).expect("write lists_files.rs");
     // QuickJS's version names the bytecode js.rs keeps, so bytecode an
     // earlier QuickJS wrote is never read back.
-    let lock = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.lock");
+    // The workspace's lockfile.
+    let lock = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../native/lumtub_core/Cargo.lock");
     println!("cargo:rerun-if-changed={}", lock.display());
     let quickjs = std::fs::read_to_string(&lock)
         .ok()

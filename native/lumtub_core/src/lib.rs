@@ -14,27 +14,16 @@
 
 pub mod airplay;
 pub mod anki;
-pub mod browser_sign_in;
 pub mod cast;
 pub mod cast_lan;
 pub mod cast_mkv;
-pub mod channel_lengths;
-pub mod comment_action;
-pub mod comments;
-pub mod counts;
 pub mod cut;
 pub mod downloads;
 mod edge_drm;
 pub mod edge_tts;
 pub mod embed;
-pub mod failure;
-pub mod feed;
 pub mod feed_mix;
-pub mod filter;
-pub mod innertube;
 pub mod join;
-#[cfg(any(feature = "quickjs", feature = "quickjs-jit"))]
-pub mod js;
 pub mod jsonc;
 pub mod key_lines;
 pub mod learner;
@@ -43,22 +32,11 @@ pub mod learning_sync;
 pub mod level;
 pub mod level_cat;
 pub mod lexicon;
-pub mod listing;
-pub mod lists;
-pub mod lists_update;
-pub mod live_chat;
 pub mod mapped;
 pub mod mic;
-pub mod notifications;
 pub mod packs;
 pub mod phrases;
-pub mod playlist_sync;
 pub mod postcard;
-pub mod posts;
-pub mod pot;
-#[cfg(unix)]
-pub mod python;
-pub mod quick;
 pub mod record;
 pub mod review;
 pub mod senses;
@@ -67,33 +45,28 @@ pub mod shared_sync;
 pub mod skin_tsx;
 pub mod speech;
 pub mod speech_cloud;
-pub mod stream_config;
 pub mod study_flow;
-pub mod subscription_import;
-pub mod subtitle_language;
-pub mod suggestions;
 pub mod sync_crypto;
 pub mod sync_folder;
 pub mod sync_remote;
 pub mod taste;
-pub mod tv_account;
-pub mod tv_browse;
-pub mod tv_history;
-pub mod video_facts;
 pub mod wander;
 pub mod wander_fetch;
 pub mod wander_found;
 pub mod wander_store;
-pub mod web_account;
 pub mod word_chance;
 pub mod word_import;
 pub mod words;
-pub mod ytdlp_signature;
 pub use lumtub_net::{ct, dns, hashes, http, loopback, netwatch, pins, redirect, roots, signing, socks, tls, trust_policy, update};
 pub use lumtub_platform::{last_run, pac, process_cpu, process_tree, redact, seven_zip, system_proxy, vault};
 pub use lumtub_database::{store, store_texts};
 pub use lumtub_subtitle::{ass, caption_lines, caption_sync, church_words, insights, language_names, sentence_explanation, subtitle_fonts, subtitle_offer, subtitle_rows, subtitles, vtt};
 pub use lumtub_player::{backup, cast_webm, danmaku, format_policy, hw_decode, relay, relay_hls, relay_live, relay_video, resolve_order, resolved, scrobble, stream_pick};
+#[cfg(any(feature = "quickjs", feature = "quickjs-jit"))]
+pub use lumtub_extractor::js;
+#[cfg(unix)]
+pub use lumtub_extractor::python;
+pub use lumtub_extractor::{browser_sign_in, channel_lengths, comment_action, comments, counts, failure, feed, filter, innertube, listing, lists, lists_update, live_chat, notifications, playlist_sync, posts, pot, quick, stream_config, subscription_import, subtitle_language, suggestions, tv_account, tv_browse, tv_history, video_facts, web_account, ytdlp_signature};
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]

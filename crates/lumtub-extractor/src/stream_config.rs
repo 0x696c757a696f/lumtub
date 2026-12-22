@@ -17,7 +17,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use lumtub_ffi::{give_json, text};
-use crate::{lists_update, signing};
+use crate::lists_update;
+use lumtub_net::signing;
 
 /// The name the file is signed under.
 pub const NAME: &str = "streams.json";
@@ -376,7 +377,7 @@ pub fn make(
 mod tests {
     use super::*;
 
-    const SECRET: crate::signing::Secret = [9; crate::signing::SECRET_LENGTH];
+    const SECRET: lumtub_net::signing::Secret = [9; lumtub_net::signing::SECRET_LENGTH];
 
     fn signed(config: &Config) -> (Vec<u8>, Vec<u8>) {
         let json = serde_json::to_vec(config).unwrap();

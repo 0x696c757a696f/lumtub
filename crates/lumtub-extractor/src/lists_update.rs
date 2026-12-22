@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::lists::{self, List};
-use crate::signing;
+use lumtub_net::signing;
 use lumtub_ffi::{give_json, text};
 
 /// The name the file is signed under.
@@ -96,7 +96,7 @@ pub(crate) fn split(kept: &[u8]) -> Option<(&[u8], &[u8])> {
 
 /// Whether the signed file [kept] carries a signature older than the
 /// `.sig3`.
-pub(crate) fn kept_older(kept: &Path) -> bool {
+pub fn kept_older(kept: &Path) -> bool {
     std::fs::read(kept)
         .ok()
         .and_then(|kept| split(&kept).map(|(_, s)| s.len() != signing::SIGNATURE_LENGTH))
@@ -278,7 +278,7 @@ pub unsafe extern "C" fn lumtub_lists_take(json: *const u8, length: usize) -> *m
 mod tests {
     use super::*;
 
-    const SECRET: crate::signing::Secret = [7; crate::signing::SECRET_LENGTH];
+    const SECRET: lumtub_net::signing::Secret = [7; lumtub_net::signing::SECRET_LENGTH];
 
     fn bundle(version: u64) -> Vec<u8> {
         serde_json::to_vec(&lists::Bundle {

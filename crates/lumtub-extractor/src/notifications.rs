@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::http::{Item, post, runtime};
+use lumtub_net::http::{Item, post, runtime};
 use crate::innertube::{at, text_of};
 use lumtub_ffi::text;
 use crate::web_account::{Request, signed};

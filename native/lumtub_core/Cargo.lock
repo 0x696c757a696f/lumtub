@@ -1728,6 +1728,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-extractor"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-platform",
+ "lumtub-player",
+ "quickjs-jit",
+ "regex",
+ "reqwest",
+ "ring",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tokio",
+ "whatlang",
+ "windows-sys 0.101.0",
+ "zeroize",
+]
+
+[[package]]
 name = "lumtub-ffi"
 version = "0.1.0"
 dependencies = [
@@ -1835,6 +1860,7 @@ dependencies = [
  "libc",
  "lindera",
  "lumtub-database",
+ "lumtub-extractor",
  "lumtub-ffi",
  "lumtub-net",
  "lumtub-platform",
@@ -1844,11 +1870,9 @@ dependencies = [
  "ml-dsa",
  "num-bigint 0.5.1",
  "oo7",
- "quickjs-jit",
  "regex",
  "reqwest",
  "ring",
- "rquickjs",
  "rusqlite",
  "rustls",
  "rustls-native-certs",

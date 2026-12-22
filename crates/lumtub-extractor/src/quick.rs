@@ -9,7 +9,7 @@ use std::ffi::c_char;
 
 use serde_json::{Map, Value, json};
 
-use crate::format_policy::{Audio, Codec, Settings};
+use lumtub_player::format_policy::{Audio, Codec, Settings};
 use crate::stream_config;
 
 /// The `/player` request body for [video_id], asked as the client in use
@@ -389,7 +389,7 @@ pub unsafe extern "C" fn lumtub_quick_info(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::resolved::{Ask, summary};
+    use lumtub_player::resolved::{Ask, summary};
 
     fn stream(itag: u32, mime: &str, height: u32, bitrate: u64) -> Value {
         let mut f = json!({"itag": itag, "url": format!("https://rr1.googlevideo.com/videoplayback?expire=1900003600&c=VISIONOS&itag={itag}"), "mimeType": mime, "bitrate": bitrate, "contentLength": "1000"});

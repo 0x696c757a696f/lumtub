@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::http::{Item, client, post, read_capped, runtime};
+use lumtub_net::http::{Item, client, post, read_capped, runtime};
 use crate::innertube::at;
 use lumtub_ffi::text;
 use crate::tv_account::{NoToken, access_token, base, forget_access};

@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::http::{Item, client, post, runtime};
+use lumtub_net::http::{Item, client, post, runtime};
 use lumtub_ffi::text;
 
 /// The YouTube TV app's own client. It is read from the TV app's script
@@ -650,7 +650,7 @@ mod store {
     pub fn save(file: &Path, credential: &Credential) -> Result<(), String> {
         let data = serde_json::to_vec(&json!({"refresh_token": credential.refresh, "client_id": credential.client_id, "client_secret": credential.client_secret})).map_err(|e| e.to_string())?;
         let sealed = protect::protect(&data).ok_or("the system could not encrypt the sign-in")?;
-        crate::vault::write_private(file, &sealed).map_err(|e| e.to_string())
+        lumtub_platform::vault::write_private(file, &sealed).map_err(|e| e.to_string())
     }
 
     #[cfg(windows)]
@@ -730,7 +730,7 @@ mod store {
     /// keychain or Secret Service keeps.
     #[cfg(not(windows))]
     mod protect {
-        use crate::vault::{Sealer, open};
+        use lumtub_platform::vault::{Sealer, open};
 
         pub fn protect(data: &[u8]) -> Option<Vec<u8>> {
             Sealer::new(false, "Lumtub")?.seal(data)

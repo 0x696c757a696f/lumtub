@@ -190,6 +190,7 @@ lumtub-database = { path = "../../crates/lumtub-database" }
 lumtub-subtitle = { path = "../../crates/lumtub-subtitle" }
 lumtub-player = { path = "../../crates/lumtub-player" }
 lumtub-extractor = { path = "../../crates/lumtub-extractor" }
+lumtub-cast = { path = "../../crates/lumtub-cast" }
 reqwest.workspace = true
 rustls.workspace = true
 rustls-platform-verifier.workspace = true

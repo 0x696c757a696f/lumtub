@@ -13,8 +13,9 @@
 //! from YouTube in chunks the way the loopback relay reads them. Only
 //! registered sessions are served, under random tokens.
 
-use crate::relay::{Fetch, Stop, Target, Web, drain, read_request_within, request};
-use crate::{cast_mkv, cast_webm};
+use lumtub_player::relay::{Fetch, Stop, Target, Web, drain, read_request_within, request};
+use crate::cast_mkv;
+use lumtub_player::cast_webm;
 use serde::Deserialize;
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufReader, ErrorKind, Read, Write};
@@ -64,7 +65,7 @@ pub struct Subtitles {
     /// The same lines styled, for a saved file: an ASS track in Matroska,
     /// fonts, sizes and colors in MP4.
     #[serde(skip)]
-    pub styled: Option<crate::ass::Styled>,
+    pub styled: Option<lumtub_subtitle::ass::Styled>,
 }
 
 #[derive(Deserialize)]
@@ -854,12 +855,12 @@ fn trak_box(timescale: u32, media: Media, entry: impl FnOnce(&mut Vec<u8>)) -> V
 /// centred at the bottom, white unless `styled` gives its look.
 fn text_trak(
     language: &str,
-    styled: Option<&crate::ass::Styled>,
+    styled: Option<&lumtub_subtitle::ass::Styled>,
     (width, height): (u16, u16),
 ) -> Vec<u8> {
     let look = styled.and_then(|s| s.main.as_ref().map(|l| (l, s.play_res_y)));
     let (bold, size, color) = look.map_or((0, 18, 0xffff_ffff), |(l, y)| {
-        (u8::from(l.bold), crate::ass::tx3g_size(l, y), l.color)
+        (u8::from(l.bold), lumtub_subtitle::ass::tx3g_size(l, y), l.color)
     });
     let font = look.map_or("Serif", |(l, _)| {
         if l.font.is_empty() {
@@ -918,7 +919,7 @@ fn picture_size(trak: &[u8]) -> (u16, u16) {
 
 /// The text track's one fragment: each cue a sample, and the gaps between
 /// cues empty samples, so it covers the whole video from 0.
-fn text_fragment(cues: &[(u64, u64, String)], styled: Option<&crate::ass::Styled>) -> Fragment {
+fn text_fragment(cues: &[(u64, u64, String)], styled: Option<&lumtub_subtitle::ass::Styled>) -> Fragment {
     let mut data = Vec::new();
     let mut samples = Vec::new();
     let mut at = 0u64;
@@ -928,7 +929,7 @@ fn text_fragment(cues: &[(u64, u64, String)], styled: Option<&crate::ass::Styled
         // language's look from where it starts.
         let (plain, second) = match styled {
             Some(s) if !text.is_empty() => {
-                let (plain, from) = crate::ass::plain(text);
+                let (plain, from) = lumtub_subtitle::ass::plain(text);
                 let look = from.zip(s.second.as_ref());
                 (plain, look.map(|(from, l)| (from, l, s.play_res_y)))
             }
@@ -944,7 +945,7 @@ fn text_fragment(cues: &[(u64, u64, String)], styled: Option<&crate::ass::Styled
         if let Some((from, look, y)) = second {
             let to = plain[..cut].chars().count();
             if from < to {
-                data.extend_from_slice(&crate::ass::styl(from, to, look, y));
+                data.extend_from_slice(&lumtub_subtitle::ass::styl(from, to, look, y));
             }
         }
         samples.push(Sample {
@@ -1116,7 +1117,7 @@ impl Address {
 const RENEW_WAIT: Duration = Duration::from_secs(60);
 
 /// A chunk's reply being opened on another thread.
-type Opening = std::thread::JoinHandle<Result<crate::relay::Body, Stop>>;
+type Opening = std::thread::JoinHandle<Result<lumtub_player::relay::Body, Stop>>;
 
 /// Bytes of one file read in order from a position, in chunks; the next
 /// chunk is asked for while the current one is read.
@@ -1126,7 +1127,7 @@ struct Reader {
     address: Arc<Address>,
     stop: Arc<AtomicBool>,
     position: u64,
-    body: Option<(crate::relay::Body, u64)>,
+    body: Option<(lumtub_player::relay::Body, u64)>,
     ahead: Option<(u64, u64, Opening)>,
 }
 
@@ -1505,7 +1506,7 @@ fn renumbered(trak: &[u8], id: u32) -> Vec<u8> {
 fn mp4_head(
     video: &Track,
     audio: &Track,
-    texts: &[(&str, Option<&crate::ass::Styled>)],
+    texts: &[(&str, Option<&lumtub_subtitle::ass::Styled>)],
     title: Option<&str>,
     cover: Option<&[u8]>,
 ) -> Vec<u8> {
@@ -2739,7 +2740,7 @@ impl Session {
             }
             Kind::Mp4 => {
                 let texts = self.texts();
-                let languages: Vec<(&str, Option<&crate::ass::Styled>)> = texts
+                let languages: Vec<(&str, Option<&lumtub_subtitle::ass::Styled>)> = texts
                     .iter()
                     .map(|t| (t.language.as_str(), t.styled.as_ref()))
                     .collect();
@@ -3438,7 +3439,7 @@ mod tests {
     #[test]
     fn text_track_keeps_the_box_and_the_bottom_margin() {
         let ass = "[Script Info]\nPlayResY: 720\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,40,&H00FFFFFF,&H000000FF,&H54000000,&H54000000,0,0,0,0,100,100,0,0,3,2,0,2,25,25,60,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hi\n";
-        let styled = crate::ass::parse(ass).unwrap();
+        let styled = lumtub_subtitle::ass::parse(ass).unwrap();
         let trak = text_trak("en", Some(&styled), (1920, 1080));
         assert_eq!(picture_size(&trak), (1920, 1080));
         let at = trak.windows(4).position(|w| w == b"tx3g").unwrap() + 4 + 8 + 4 + 2;

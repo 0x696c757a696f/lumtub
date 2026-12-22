@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::os::raw::c_char;
 
-use crate::feed::decode;
+use lumtub_extractor::feed::decode;
 use lumtub_ffi::{give, text};
 
 /// The largest Chromecast message accepted, as the Cast SDK caps them.
@@ -726,7 +726,7 @@ mod tests {
             let _ = ssdp(&text);
             let _ = description(&text);
             let _ = soap(&text);
-            let _ = crate::feed::parse(&text);
+            let _ = lumtub_extractor::feed::parse(&text);
         }
     }
 }

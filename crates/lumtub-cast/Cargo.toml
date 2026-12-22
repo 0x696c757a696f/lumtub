@@ -1,0 +1,27 @@
+[package]
+name = "lumtub-cast"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../native/lumtub_core"
+description = "Casting to TVs and speakers"
+
+[lints]
+workspace = true
+
+[dependencies]
+lumtub-extractor = { path = "../lumtub-extractor" }
+lumtub-ffi = { path = "../lumtub-ffi" }
+lumtub-player = { path = "../lumtub-player" }
+lumtub-subtitle = { path = "../lumtub-subtitle" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+ed25519-dalek.workspace = true
+hmac.workspace = true
+getrandom.workspace = true
+curve25519-dalek.workspace = true
+num-bigint.workspace = true
+ring.workspace = true
+symphonia.workspace = true

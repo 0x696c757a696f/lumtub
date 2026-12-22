@@ -12,16 +12,11 @@
     clippy::redundant_clone
 )]
 
-pub mod airplay;
 pub mod anki;
-pub mod cast;
-pub mod cast_lan;
-pub mod cast_mkv;
 pub mod cut;
 pub mod downloads;
 mod edge_drm;
 pub mod edge_tts;
-pub mod embed;
 pub mod feed_mix;
 pub mod join;
 pub mod jsonc;
@@ -67,6 +62,7 @@ pub use lumtub_extractor::js;
 #[cfg(unix)]
 pub use lumtub_extractor::python;
 pub use lumtub_extractor::{browser_sign_in, channel_lengths, comment_action, comments, counts, failure, feed, filter, innertube, listing, lists, lists_update, live_chat, notifications, playlist_sync, posts, pot, quick, stream_config, subscription_import, subtitle_language, suggestions, tv_account, tv_browse, tv_history, video_facts, web_account, ytdlp_signature};
+pub use lumtub_cast::{airplay, cast, cast_lan, cast_mkv, embed};
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]

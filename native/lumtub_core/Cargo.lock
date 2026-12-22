@@ -1718,6 +1718,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
 
 [[package]]
+name = "lumtub-cast"
+version = "0.1.0"
+dependencies = [
+ "curve25519-dalek",
+ "ed25519-dalek",
+ "getrandom 0.4.4",
+ "hmac",
+ "lumtub-extractor",
+ "lumtub-ffi",
+ "lumtub-player",
+ "lumtub-subtitle",
+ "num-bigint 0.5.1",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2",
+ "symphonia",
+]
+
+[[package]]
 name = "lumtub-database"
 version = "0.1.0"
 dependencies = [
@@ -1859,6 +1879,7 @@ dependencies = [
  "jni",
  "libc",
  "lindera",
+ "lumtub-cast",
  "lumtub-database",
  "lumtub-extractor",
  "lumtub-ffi",

@@ -329,16 +329,16 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
       // Minimising hides the window; "pause on minimise" resumes only what it
       // paused itself.
       onHide: () {
-        unawaited(controller.flushHistory());
+        unawaited(controller.flushForBackground());
         controller.cast.windowHidden = true;
         KeepAwake.hidden = true;
         if (Platform.isIOS || Platform.isAndroid) YoutubePlayerProbe.appHidden = true;
         unawaited(controller.setBackgroundAudioOnly(true));
-        // Nothing is drawn while hidden: decoded thumbnails go, and come
-        // back from the disk cache when the window does.
-        PaintingBinding.instance.imageCache
-          ..clear()
-          ..clearLiveImages();
+        // Nothing is drawn while hidden: decoded thumbnails off the page go,
+        // and come back from the disk cache when needed. Those on the page
+        // stay, so coming back shows them at once instead of loading and
+        // fading every card in again, which looked like the page reloading.
+        PaintingBinding.instance.imageCache.clear();
         if (controller.playing == null) controller.releaseMemory();
         final player = controller.player;
         // A TV left for another app does not play on behind it.

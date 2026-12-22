@@ -109,4 +109,38 @@ void main() {
     expect(feed.loading, isFalse);
     expect(feed.error, isNotNull);
   });
+
+  testWidgets('a half row waits for the next page while more may come', (tester) async {
+    tester.view.physicalSize = const Size(1280, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Kept from the last launch: reaching its end gathers more.
+    final feed = HomeFeed(NotInterested(null))
+      ..items = [
+        for (var i = 0; i < 10; i++)
+          VideoItem(
+              id: 'kept$i'.padRight(11, '0'),
+              title: '留下的 $i',
+              channel: '频道 $i',
+              channelId: 'UC$i',
+              url: 'u'),
+      ]
+      ..loadedAt = DateTime.now();
+    expect(feed.canGrow, isTrue);
+    final controller = AppController()
+      ..ready = true
+      ..homeFeed = feed;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: VideoActions(
+                controller: controller,
+                child: HomeFeedPage(controller: controller, onFocusSearch: () {})))));
+    await tester.pump();
+    final context = tester.element(find.byType(HomeFeedPage));
+    final columns = videoGridColumns(context, 1280);
+    expect(columns, greaterThan(1));
+    expect(10 % columns, isNot(0), reason: 'the test needs a half row');
+    expect(find.byType(VideoCard), findsNWidgets(10 - 10 % columns));
+    expect(tester.takeException(), isNull);
+  });
 }

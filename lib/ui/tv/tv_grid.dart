@@ -15,11 +15,15 @@ class TvGridDelegate extends SliverGridDelegate {
   /// The room a skin leaves round each card.
   final double padding;
 
+  /// How many cards a row [width] wide holds.
+  static int columnsFor(double width) =>
+      max(1, ((width + TvLayout.gap) / (TvLayout.cardWidth + TvLayout.gap)).floor());
+
   @override
   SliverGridLayout getLayout(SliverConstraints constraints) {
     const gap = TvLayout.gap;
     final width = constraints.crossAxisExtent;
-    final columns = max(1, ((width + gap) / (TvLayout.cardWidth + gap)).floor());
+    final columns = columnsFor(width);
     final itemWidth = (width - gap * (columns - 1)) / columns;
     final itemHeight = TvVideoCard.heightFor(itemWidth, scaler, padding: padding);
     return SliverGridRegularTileLayout(

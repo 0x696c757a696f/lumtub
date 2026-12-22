@@ -7,6 +7,8 @@ import {
   windowSize,
 } from 'nsh';
 import {back, canGoBack, page} from '../app/nav';
+import {pushed} from '../app/page-motion';
+import {pageSwipe} from '../app/page-swipe';
 import {rtl} from '../app/l10n';
 import {EASE_OUT, TIMES} from '../app/motion';
 import {tv} from '../app/tv';
@@ -34,6 +36,13 @@ export function EdgeSwipe(props: {
   const arrowY = signal(0);
   const follows = signal(true);
   const swiping = signal(false);
+  /** A pushed page: it alone follows the finger, the page before it drawn
+   * underneath (Flutter's own route swipe). */
+  const route = signal(false);
+  const stop = () => {
+    pageSwipe.set(undefined);
+    route.set(false);
+  };
   const toward = (along: number) => (rtl() ? -along : along);
   const active = () => (page(), canGoBack());
   /** The finger's way toward the end side, never past where it began. */
@@ -45,8 +54,34 @@ export function EdgeSwipe(props: {
       outputRange: rtl() ? [-10000, 0] : [0, 10000],
     });
   const settle = () => {
-    if (motionReduced()) x.set(0);
-    else void x.timing(0, {duration: TIMES.backSettle, easing: EASE_OUT});
+    if (motionReduced()) {
+      x.set(0);
+      stop();
+    } else
+      void x
+        .timing(0, {duration: TIMES.backSettle, easing: EASE_OUT})
+        .then(({finished}) => finished && stop());
+  };
+  /** Goes back; over a pushed page once it has gone the rest of the way. */
+  const leave = () => {
+    const gone = () => {
+      // The page before is in place first, then nothing moves any more.
+      back();
+      stop();
+      x.set(0);
+    };
+    if (!route() || motionReduced()) {
+      // Back in place first, in the same frame as the page before.
+      x.set(0);
+      back();
+      stop();
+    } else
+      void x
+        .timing(windowSize().width * (rtl() ? -1 : 1), {
+          duration: TIMES.swipeAway,
+          easing: EASE_OUT,
+        })
+        .then(gone);
   };
   return (
     <View
@@ -58,6 +93,11 @@ export function EdgeSwipe(props: {
           ? e => {
               swiping.set(true);
               follows.set(props.follows());
+              route.set(follows() && pushed(page()));
+              if (route()) {
+                x.set(0);
+                pageSwipe.set(x);
+              }
               arrowY.set(e.origin.y);
             }
           : undefined
@@ -70,9 +110,7 @@ export function EdgeSwipe(props: {
                 toward(e.translation.x) > far() ||
                 toward(e.velocity.x) > FLICK
               ) {
-                // Back in place first, in the same frame as the page before.
-                x.set(0);
-                back();
+                leave();
               } else settle();
             }
           : undefined
@@ -81,7 +119,7 @@ export function EdgeSwipe(props: {
       <View
         style={{
           flex: 1,
-          transform: [{translateX: follows() ? moved() : 0}],
+          transform: [{translateX: follows() && !route() ? moved() : 0}],
         }}
       >
         {props.children}

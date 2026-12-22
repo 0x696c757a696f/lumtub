@@ -291,7 +291,14 @@ function TvShelf(props: {
   action?: JSX.Element;
 }) {
   return (
-    <View style={{paddingTop: space.md}}>
+    <View
+      style={{
+        // A heading alone (For you's) leaves the rows below it as close as
+        // the Flutter app's `PageHeader` does, its button's height beyond it.
+        paddingTop: props.videos.length > 0 ? space.md : space.xs,
+        marginBottom: props.videos.length > 0 ? 0 : -(space.lg + space.xs),
+      }}
+    >
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
         <PageHeading title={props.title} />
         {props.action}
@@ -341,7 +348,8 @@ function DesktopShelf(props: {
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
-          alignItems: 'center',
+          // Bottoms lined up beside the heading (`HeadingLine`).
+          alignItems: isPhone() ? 'center' : 'flex-end',
           // On a phone the action goes under the heading (`PageHeader`).
           gap: isPhone() ? space.xs : space.md,
         }}

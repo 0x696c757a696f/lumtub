@@ -30,7 +30,6 @@ import {
 import {forcedDark, startAppearance} from './src/app/appearance';
 import {useTray} from './src/app/tray';
 import {startAppIcon} from './src/app/app-icon';
-import {usePageMotion} from './src/app/page-motion';
 import {history, startHistory} from './src/app/history';
 import {
   aiFilter,
@@ -68,6 +67,7 @@ import {NotificationsDialog} from './src/features/notifications';
 import {MINI_BAR, WatchPage, type WatchTarget} from './src/features/watch';
 import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
 import {EdgeSwipe} from './src/shell/EdgeSwipe';
+import {PageStack} from './src/shell/PageStack';
 import {StatusBar} from './src/shell/StatusBar';
 import {TopBar} from './src/shell/TopBar';
 import {menuBarKeys, ResizeEdges, WindowBars} from './src/shell/WindowBars';
@@ -126,6 +126,7 @@ import {DownloadDialogHost} from './src/features/download-dialog';
 import {SaveToYouTubeDialogs} from './src/features/youtube-actions';
 import {ExplorePage} from './src/features/explore';
 import {openVideo} from './src/app/queue';
+import {notePress} from './src/app/tap-origin';
 import {VideoMenuItems} from './src/features/video-menu';
 import {
   Dark,
@@ -156,6 +157,118 @@ import {
 
 /** When the app's code first ran. */
 const startedAt = Date.now();
+
+/** One page of the app, as [props.page] says. */
+function PageBody(props: {page: () => Page; railed: () => boolean}) {
+  const is = (name: Page['name']) => props.page().name === name;
+  const library = () =>
+    ['history', 'playlists', 'downloads'].includes(props.page().name);
+  const channel = () => {
+    const current = props.page();
+    return current.name === 'channel' ? current : undefined;
+  };
+  const listOpen = () => {
+    const current = props.page();
+    return current.name === 'playlist' ? current.id : undefined;
+  };
+  const youtubeList = () => {
+    const current = props.page();
+    return current.name === 'youtubePlaylist' ? current.playlist : undefined;
+  };
+  const settingsAt = () => {
+    const current = props.page();
+    return current.name === 'settings' ? current : undefined;
+  };
+  const review = () => {
+    const current = props.page();
+    return current.name === 'review' ? {video: current.video} : undefined;
+  };
+  const levelTest = () => {
+    const current = props.page();
+    return current.name === 'levelTest'
+      ? {language: current.language}
+      : undefined;
+  };
+  const query = () => {
+    const current = props.page();
+    return current.name === 'search' ? current.query : '';
+  };
+  return (
+    <>
+      <If when={!props.railed() && !tv() && library()}>
+        <LibraryTabs />
+      </If>
+      <If when={is('home')}>
+        <UpdateNotice />
+        <HomePage onOpen={openVideo} />
+      </If>
+      <If when={is('search')}>
+        <SearchResults query={query()} onOpen={openVideo} />
+      </If>
+      <If when={channel()}>
+        {c => (
+          <ChannelView channel={c().channel} tab={c().tab} onOpen={openVideo} />
+        )}
+      </If>
+      <If when={listOpen()}>
+        {id => <PlaylistView id={id()} onOpen={openVideo} />}
+      </If>
+      <If when={youtubeList()}>
+        {list => <YouTubePlaylistView playlist={list()} onOpen={openVideo} />}
+      </If>
+      <If when={is('gallery')}>
+        <GalleryPage />
+      </If>
+      <If when={is('settings')}>
+        <SettingsPage
+          category={settingsAt()?.category}
+          own={settingsAt()?.own}
+          sub={settingsAt()?.sub}
+        />
+      </If>
+      <If when={is('skins')}>
+        <SkinsPage />
+      </If>
+      <If when={is('watchStats')}>
+        <WatchStatsPage />
+      </If>
+      <If when={is('logs')}>
+        <LogsPage />
+      </If>
+      <If when={is('support')}>
+        <SupportPage />
+      </If>
+      <If when={is('explore')}>
+        <ExplorePage onOpen={openVideo} />
+      </If>
+      <If when={is('subscriptions')}>
+        <SubscriptionsPage onOpen={openVideo} />
+      </If>
+      <If when={is('history')}>
+        <HistoryPage onOpen={openVideo} />
+      </If>
+      <If when={is('playlists')}>
+        <PlaylistsPage />
+      </If>
+      <If when={is('downloads')}>
+        <DownloadsPage />
+      </If>
+      <If when={is('learning')}>
+        <LearningHome onOpen={openVideo} />
+      </If>
+      <If when={is('vocabulary')}>
+        <VocabularyPage />
+      </If>
+      <If when={review()}>{r => <ReviewPage video={r().video} />}</If>
+      <If when={levelTest()}>
+        {t => <LevelTestPage language={t().language} />}
+      </If>
+      <If when={is('levelVideos')}>
+        <LevelVideosPage onOpen={openVideo} />
+      </If>
+    </>
+  );
+}
 
 function App() {
   // The line the Android, iOS and Mac builds' start checks
@@ -357,7 +470,6 @@ function App() {
     (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
   /** A skin's tabs under the top bar take the bottom bar's place. */
   const tabsOnTop = () => !railed() && !tv() && token('tabs-top') === 1;
-  const pageMotion = usePageMotion(() => !railed() && !tv());
   effect(() => {
     if (is('watch')) return;
     untracked(() => {
@@ -366,18 +478,6 @@ function App() {
       if (win.state()?.mode === 'fullScreen') win.setMode('normal');
     });
   });
-  const channel = () => {
-    const current = page();
-    return current.name === 'channel' ? current : undefined;
-  };
-  const listOpen = () => {
-    const current = page();
-    return current.name === 'playlist' ? current.id : undefined;
-  };
-  const youtubeList = () => {
-    const current = page();
-    return current.name === 'youtubePlaylist' ? current.playlist : undefined;
-  };
   /** The page colour over the skin's backdrop under the pages: solid
    * while the desktop shows through the frame only, at the glass's alpha
    * while through the whole window. */
@@ -385,10 +485,6 @@ function App() {
     glassAlpha() < 1
       ? pageAt(glassWhole() ? glassAlpha() : 1)
       : pageAt(token('veil') * glassThinning());
-  const settingsAt = () => {
-    const current = page();
-    return current.name === 'settings' ? current : undefined;
-  };
   /** A settings page pushed over the shell, as Flutter's: no bars. */
   const settingsOwn = () => {
     const current = page();
@@ -399,26 +495,13 @@ function App() {
       ['skins', 'watchStats', 'logs'].includes(current.name)
     );
   };
-  const review = () => {
-    const current = page();
-    return current.name === 'review' ? {video: current.video} : undefined;
-  };
-  const levelTest = () => {
-    const current = page();
-    return current.name === 'levelTest'
-      ? {language: current.language}
-      : undefined;
-  };
-  const query = () => {
-    const current = page();
-    return current.name === 'search' ? current.query : '';
-  };
 
   return (
     <View
       class={platform.os === 'ios' ? 'bg-background' : ''}
       style={{flex: 1}}
       {...(touchFirst ? {} : menuBarKeys)}
+      onTouchStartCapture={notePress}
       onLayout={e => windowWidth.set(e.bounds.size.width)}
     >
       <EdgeSwipe follows={() => playing() === undefined}>
@@ -487,92 +570,12 @@ function App() {
                 paddingLeft: tv() && !is('watch') ? TV.navClosed : 0,
               }}
             >
-              <View
-                style={{
-                  flex: 1,
-                  flexDirection: 'column',
-                  display: is('watch') ? 'none' : 'flex',
-                  ...pageMotion,
-                }}
-              >
-                <If when={!railed() && !tv()}>
-                  <LibraryTabs />
-                </If>
-                <If when={is('home')}>
-                  <UpdateNotice />
-                  <HomePage onOpen={open} />
-                </If>
-                <If when={is('search')}>
-                  <SearchResults query={query()} onOpen={open} />
-                </If>
-                <If when={channel()}>
-                  {c => (
-                    <ChannelView
-                      channel={c().channel}
-                      tab={c().tab}
-                      onOpen={open}
-                    />
-                  )}
-                </If>
-                <If when={listOpen()}>
-                  {id => <PlaylistView id={id()} onOpen={open} />}
-                </If>
-                <If when={youtubeList()}>
-                  {list => (
-                    <YouTubePlaylistView playlist={list()} onOpen={open} />
-                  )}
-                </If>
-                <If when={is('gallery')}>
-                  <GalleryPage />
-                </If>
-                <If when={is('settings')}>
-                  <SettingsPage
-                    category={settingsAt()?.category}
-                    own={settingsAt()?.own}
-                    sub={settingsAt()?.sub}
-                  />
-                </If>
-                <If when={is('skins')}>
-                  <SkinsPage />
-                </If>
-                <If when={is('watchStats')}>
-                  <WatchStatsPage />
-                </If>
-                <If when={is('logs')}>
-                  <LogsPage />
-                </If>
-                <If when={is('support')}>
-                  <SupportPage />
-                </If>
-                <If when={is('explore')}>
-                  <ExplorePage onOpen={open} />
-                </If>
-                <If when={is('subscriptions')}>
-                  <SubscriptionsPage onOpen={open} />
-                </If>
-                <If when={is('history')}>
-                  <HistoryPage onOpen={open} />
-                </If>
-                <If when={is('playlists')}>
-                  <PlaylistsPage />
-                </If>
-                <If when={is('downloads')}>
-                  <DownloadsPage />
-                </If>
-                <If when={is('learning')}>
-                  <LearningHome onOpen={open} />
-                </If>
-                <If when={is('vocabulary')}>
-                  <VocabularyPage />
-                </If>
-                <If when={review()}>{r => <ReviewPage video={r().video} />}</If>
-                <If when={levelTest()}>
-                  {t => <LevelTestPage language={t().language} />}
-                </If>
-                <If when={is('levelVideos')}>
-                  <LevelVideosPage onOpen={open} />
-                </If>
-              </View>
+              <PageStack
+                hidden={is('watch')}
+                bottomTabs={() => !railed() && !tv()}
+                fill={pageAt(1)}
+                render={shown => <PageBody page={shown} railed={railed} />}
+              />
               <If when={playing()}>
                 {target => (
                   <WatchPage

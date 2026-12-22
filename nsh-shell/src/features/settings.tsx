@@ -974,7 +974,9 @@ function CategoryTile(props: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.lg,
-        paddingHorizontal: space.lg,
+        // A Material `ListTile`'s sides: 16 and 24.
+        paddingLeft: space.lg,
+        paddingRight: space.xl,
         paddingVertical: space.sm,
         minHeight: rowHeight(props.subtitle.length > 0),
       }}

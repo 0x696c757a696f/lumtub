@@ -22,6 +22,7 @@ export type PressableLook =
   | 'card'
   | 'thumbnail'
   | 'pill'
+  | 'tonal'
   | 'round'
   | 'bar'
   | 'tab'
@@ -40,6 +41,7 @@ const LOOK: Record<PressableLook, string> = {
   card: 'group rounded-(--radius-lg)',
   thumbnail: 'group rounded-(--radius-thumbnail)',
   pill: `bg-muted ${STATE_LAYER} rounded-full`,
+  tonal: `bg-muted ${STATE_LAYER} rounded-(--radius)`,
   round: 'rounded-full',
   tab: STATE_LAYER,
   edge: 'rounded-l-(--radius-lg) hover:bg-on-video/15',

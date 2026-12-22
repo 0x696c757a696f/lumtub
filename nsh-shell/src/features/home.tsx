@@ -211,7 +211,7 @@ function TvHero(props: {first: VideoSummary}) {
         style={{
           paddingLeft: space.xl,
           paddingRight: picture * 0.55,
-          paddingBottom: space.sm,
+          paddingBottom: space.sm + 2,
           gap: space.xs,
         }}
       >
@@ -223,7 +223,13 @@ function TvHero(props: {first: VideoSummary}) {
         </Text>
         <Text
           class="text-foreground font-display"
-          style={{fontSize: display.md, fontWeight: '700', numberOfLines: 2}}
+          style={{
+            fontSize: display.md,
+            fontWeight: '700',
+            lineHeight: 32,
+            marginBottom: space.xs + 2,
+            numberOfLines: 2,
+          }}
         >
           {titleFor(video())}
         </Text>

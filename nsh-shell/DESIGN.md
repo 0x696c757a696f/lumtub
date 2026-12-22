@@ -67,9 +67,10 @@ none while the system or Settings asks for less motion.
 | --- | --- | --- | --- |
 | Buttons, rows, chips, tabs (`Button`, `Tap`, `Pressable`, `OnOff`, `Swatch`) | Hover, press, selected | Colour wash, `transition-colors` | Instant |
 | Switch (`OnOff`) | On and off | Thumb slides, `transition-transform` | Instant |
-| Pages | A shell page changes | Cross-fade, 200 ms; between a phone's bottom tabs a slide of 8 % of the width with it, 320 ms `Ease.curve` (`PageSwitcher`; `app/page-motion.ts`) | 150 ms fade; none in low resource mode |
-| Pushed pages | Opened or gone back from | The chosen page transition: `FadeForwards` 450 ms, zoom 300 ms, slide 300 ms, Cupertino 500 ms (always on iOS). The page left is not drawn meanwhile | None |
-| Back swipe (iOS) | A drag from the start edge | The page follows the finger, or an arrow does while a video shows (`shell/EdgeSwipe.tsx`); goes back past a third of the width or 700 pt/s, else returns in 220 ms | Returns at once |
+| Pages | A shell page changes | Both drawn: cross-fade 200 ms; between a phone's bottom tabs each also slides 8 % of the width, 320 ms `Ease.curve` (`PageSwitcher`; `app/page-motion.ts`, `shell/PageStack.tsx`) | 150 ms cross-fade; none in low resource mode |
+| Pushed pages | Opened or gone back from | Both drawn, the chosen page transition: `FadeForwards` 450 ms (the page going fades out in its first quarter), zoom 300 ms (the other scales to 1.05 or 0.9), `FadeUpwards` 300 ms (the page under stays still), Cupertino 500 ms (the page under moves a third of the width; always on iOS). The page below is then kept, hidden, until gone back to; never more than that one | None |
+| Back swipe (iOS) | A drag from the start edge | Over a pushed page only it follows the finger, the page before moving from a third behind; let go past a third of the width or 700 pt/s it goes the rest in 350 ms. Over a shell page the whole window follows, or an arrow does while a video shows (`shell/EdgeSwipe.tsx`). Else it returns in 220 ms | Returns at once |
+| Dialogs (`ui/Modal.tsx`) | Opened and closed | Grows from 0.8 about the press just made (`app/tap-origin.ts`), else from 0.94 in place, 340 ms touch or 230 ms desktop `Ease.curve`; draws back in 150 ms ease-in. A dialog its caller removes outright only fades | Fade only |
 | Watch page tabs (touch) | Swiped or tapped | The pages and the underline follow the finger and settle on the `PageScrollPhysics` spring; a tapped tab 300 ms `Curves.ease` (`ui/SwipePager.tsx`) | Instant settle |
 | Dialogs (`Modal`) | Open and close | NSH's fade, growing from 94 % while opening (340 ms under a finger, 230 ms else) | NSH's own fade |
 | Video cards | Hover | Thumbnail grows, `transition-transform duration-200` | Instant |

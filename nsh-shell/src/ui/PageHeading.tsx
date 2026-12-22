@@ -38,7 +38,7 @@ export function PageHeading(props: {
       <If when={!tv() && props.subtitle}>
         <Text
           class="text-muted-foreground"
-          style={{fontSize: type.body, numberOfLines: 1}}
+          style={{fontSize: type.body, lineHeight: 20, numberOfLines: 1}}
         >
           {props.subtitle}
         </Text>

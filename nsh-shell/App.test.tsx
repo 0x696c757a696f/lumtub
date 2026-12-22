@@ -2510,6 +2510,7 @@ test('a channel is blocked by the link or the name typed in', async () => {
   await app.press('label:Settings');
   await app.press('role:tab[Filters & blocking]');
   await app.press('role:button[Blocked channels]');
+  await app.waitUntil(() => !app.shows('id:page-behind'));
   await app.press('label:Add');
   await app.type(
     'label:Channel link or full name',
@@ -2760,12 +2761,12 @@ test("on a phone back closes the settings' group first", async () => {
   await app.press('label:Settings');
   await app.press('role:tab[Controls & shortcuts]');
   await app.waitFor('text:Touch gestures on the video');
+  // Past the page's way in, which draws the page left under it.
+  await app.wait(500);
   // A page of its own: the shell's tabs and top bar are gone.
   expect(app.shows('role:tab[Home]')).toBe(false);
   expect(app.shows('role:button[Back]')).toBe(true);
   expect(app.shows('text:Mouse and touch on the video')).toBe(false);
-  // Past the page's way in.
-  await app.wait(500);
   // The choice keeps to the row, beside its name.
   const swipe = app.layout('text:Swipe up or down outside fullscreen');
   expect(swipe?.width).toBeGreaterThan(80);
@@ -2774,7 +2775,7 @@ test("on a phone back closes the settings' group first", async () => {
   ).toBeLessThanOrEqual(360 - 150);
   await app.back();
   await app.waitFor('role:tab[Playback settings]');
-  expect(app.shows('text:Touch gestures on the video')).toBe(false);
+  await app.waitUntil(() => !app.shows('text:Touch gestures on the video'));
 });
 
 test('nothing sticks out of a 360-point phone', async () => {
@@ -3131,4 +3132,50 @@ test('the rail keeps the section a watch page was opened from marked', async () 
   await app.waitFor('role:tab[Comments]');
   expect(app.accessibility('role:tab[History]')?.selected).toBe(true);
   expect(app.accessibility('role:tab[Home]')?.selected).toBe(false);
+});
+
+test('the page left stays drawn under the new one until it is in', async () => {
+  const app = await open('./App.tsx', {...desktop, clock: {}});
+  await app.clock!.runFor(1000);
+  app.clock!.pause();
+  await app.press('role:tab[History]');
+  expect(app.shows('id:page-behind')).toBe(true);
+  await app.clock!.runFor(600);
+  expect(app.shows('id:page-behind')).toBe(false);
+});
+
+test('a swipe over a pushed page draws the page under it, then drops it', async () => {
+  const app = await open('./App.tsx', {...phone, platform: 'ios'});
+  await app.press('label:Settings');
+  await app.press('text:Appearance');
+  await app.waitUntil(() => !app.shows('id:page-behind'));
+  await app.dragAndHold('id:back-edge', {x: 80, y: 0});
+  expect(app.shows('id:page-behind')).toBe(true);
+  await app.wait(300);
+  await app.drop();
+  await app.waitUntil(() => !app.shows('id:page-behind'));
+});
+
+test('with reduced motion a pushed page just takes its place', async () => {
+  const app = await open('./App.tsx', {
+    ...phone,
+    reducedMotion: true,
+    clock: {},
+  });
+  await app.press('label:Settings');
+  await app.clock!.runFor(1000);
+  app.clock!.pause();
+  await app.press('text:Appearance');
+  expect(app.shows('id:page-behind')).toBe(false);
+});
+
+test('a dialog stays while it draws back, then closes', async () => {
+  const app = await open('./App.tsx', {...desktop, clock: {}});
+  await app.keyboard.press('shift+/');
+  await app.waitFor('text:Play or pause');
+  app.clock!.pause();
+  await app.keyboard.press('escape');
+  expect(app.shows('text:Play or pause')).toBe(true);
+  await app.clock!.runFor(600);
+  expect(app.shows('text:Play or pause')).toBe(false);
 });

@@ -105,6 +105,11 @@ export function canGoBack(): boolean {
   return backStack.length > 0;
 }
 
+/** The page `back` would show. */
+export function previousPage(): Page | undefined {
+  return backStack[backStack.length - 1];
+}
+
 /** Goes back a page; false when there is nowhere to go. */
 export function back(): boolean {
   const previous = backStack.pop();

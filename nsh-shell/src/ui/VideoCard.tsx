@@ -15,6 +15,7 @@ import {WatchedBar} from './WatchedBar';
 import {watched as fractionWatched} from '../app/progress';
 import {tr, trMessage, trn} from '../app/l10n';
 import {formatAgo} from '../app/ago';
+import {isPhone, touchFirst} from '../app/form';
 import {startOf} from '../app/schedule';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
@@ -263,7 +264,7 @@ export function VideoCard(props: {
           <View
             style={{
               paddingHorizontal: 2,
-              paddingTop: dense() ? 6 : 11,
+              paddingTop: dense() ? 6 : isPhone() ? 11 : 12,
               paddingBottom: 4,
             }}
           >
@@ -284,7 +285,7 @@ export function VideoCard(props: {
                 <View
                   style={{
                     height: 20,
-                    marginTop: -2,
+                    marginTop: touchFirst ? -2 : 0,
                     flexDirection: 'row',
                     alignItems: 'center',
                   }}

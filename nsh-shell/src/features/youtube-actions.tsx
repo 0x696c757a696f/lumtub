@@ -83,28 +83,28 @@ export function RatingButton(props: {
     />
   ) : (
     <Pressable
-      look="pill"
+      look="tonal"
       accessibilityLabel={tip()}
       tooltip={tip()}
       disabled={off()}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.xs,
+        gap: space.sm,
         paddingHorizontal: space.md,
-        height: 32,
+        height: 40,
         opacity: off() ? 0.5 : 1,
       }}
       onPress={press}
     >
       <Icon
         name={props.rating === 'like' ? 'thumbsUp' : 'thumbsDown'}
-        size={16}
+        size={20}
         tone={selected() ? 'primary' : 'foreground'}
       />
       <Text
         class={selected() ? 'text-primary' : 'text-foreground'}
-        style={{fontSize: type.body}}
+        style={{fontSize: type.body, fontWeight: '500'}}
       >
         {props.count ? props.count : label()}
       </Text>

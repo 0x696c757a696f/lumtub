@@ -272,21 +272,23 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
       <ChipMenu label={playOrderNames()[playOrder()]} icon="repeat">
         <PlayOrderItems />
       </ChipMenu>
-      <RatingButton
-        video={props.video}
-        rating="like"
-        count={props.details.details?.likes}
-      />
-      <RatingButton
-        video={props.video}
-        rating="dislike"
-        count={dislikes()}
-        note={
-          dislikes()
-            ? tr("The dislike count is Return YouTube Dislike's estimate")
-            : undefined
-        }
-      />
+      <View style={{flexDirection: 'row', gap: space.xs}}>
+        <RatingButton
+          video={props.video}
+          rating="like"
+          count={props.details.details?.likes}
+        />
+        <RatingButton
+          video={props.video}
+          rating="dislike"
+          count={dislikes()}
+          note={
+            dislikes()
+              ? tr("The dislike count is Return YouTube Dislike's estimate")
+              : undefined
+          }
+        />
+      </View>
       {action(
         tr('Favorites'),
         'heart',
@@ -323,6 +325,11 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
         {action(tr('Copy link at current time'), 'timer', () =>
           copy(timestampLink(props.video.id, playingAt(), false) ?? link()),
         )}
+      </If>
+      {/* The Flutter app's row keeps the spacing of the link it has yet to
+          show. */}
+      <If when={!props.video.live && playingAt() < 1}>
+        <View style={{width: 0}} />
       </If>
       {action(
         tr('Open in browser'),
@@ -917,7 +924,7 @@ export function UpNext(props: {
                 style={{
                   fontSize: type.body,
                   lineHeight: 21,
-                  marginTop: space.sm + 1,
+                  marginTop: touchFirst ? space.sm + 1 : space.xs,
                 }}
               >
                 {related().length === 0

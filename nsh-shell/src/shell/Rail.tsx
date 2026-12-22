@@ -196,6 +196,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
                   ? type.small
                   : type.caption,
               fontWeight: selected() ? '700' : '400',
+              lineHeight: props.bottom ? undefined : 17,
               numberOfLines: 1,
             }}
           >

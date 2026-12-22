@@ -140,6 +140,7 @@ export function TvBars(props: {
             color: tint('on-video'),
             fontSize: display.sm,
             fontWeight: '700',
+            lineHeight: 36,
             numberOfLines: 2,
           }}
         >
@@ -151,6 +152,7 @@ export function TvBars(props: {
               marginTop: space.xs,
               color: tint('on-video', 0.7),
               fontSize: type.title,
+              fontWeight: '600',
               numberOfLines: 1,
             }}
           >
@@ -168,29 +170,32 @@ export function TvBars(props: {
           opacity: props.shown ? 1 : 0,
           backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE()})`,
           paddingHorizontal: TV.safeX,
-          paddingBottom: TV.safeY,
+          // The buttons stand where the Flutter app's do.
+          paddingBottom: TV.safeY + 3,
           paddingTop: space.xl,
           gap: space.sm,
         }}
       >
-        <VideoSeekBar
-          label={tr('Playback progress')}
-          position={props.position}
-          buffered={props.buffered}
-          length={props.length}
-          marks={props.marks}
-          onSeek={props.onSeek}
-        />
-        <Text
-          class="font-mono"
-          style={{
-            color: tint('on-video'),
-            fontSize: type.body,
-            fontVariant: ['tabular-nums'],
-          }}
-        >
-          {props.live ? tr('Live now') : props.time}
-        </Text>
+        <View>
+          <VideoSeekBar
+            label={tr('Playback progress')}
+            position={props.position}
+            buffered={props.buffered}
+            length={props.length}
+            marks={props.marks}
+            onSeek={props.onSeek}
+          />
+          <Text
+            class="font-mono"
+            style={{
+              color: tint('on-video'),
+              fontSize: type.body,
+              fontVariant: ['tabular-nums'],
+            }}
+          >
+            {props.live ? tr('Live now') : props.time}
+          </Text>
+        </View>
         <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
           <TvButton
             icon={props.playing ? 'pauseFill' : 'playFill'}

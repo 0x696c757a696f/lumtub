@@ -7,6 +7,7 @@ import {
   Popover as BasePopover,
   type PopoverProps,
 } from 'nsh/base';
+import {touchFirst} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {createRipple} from './Ripple';
@@ -69,8 +70,8 @@ export function ChipMenu(props: {
             // A Material chip's: its picture at 8, its words 8 from it
             // and 16 from the end.
             gap: space.sm,
-            paddingLeft: props.iconOnly ? 0 : space.sm,
-            paddingRight: props.iconOnly ? 0 : space.lg,
+            paddingLeft: props.iconOnly ? 0 : touchFirst ? space.sm : 15,
+            paddingRight: props.iconOnly ? 0 : touchFirst ? space.lg : space.md,
             width: props.iconOnly ? control.md : undefined,
             height: props.iconOnly ? control.md : 32,
             marginVertical: fingerMargin(props.iconOnly ? control.md : 32),

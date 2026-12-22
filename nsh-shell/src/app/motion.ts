@@ -21,8 +21,13 @@ export const TIMES = {
   /** A dialog coming in, under a finger and with a mouse. */
   dialogTouch: 340,
   dialog: 230,
+  /** A dialog going (`dialogAnimation`'s reverse). */
+  dialogClose: 150,
   /** A back swipe let go too early. */
   backSettle: 220,
+  /** A swiped pushed page going the rest of the way
+   * (`kDroppedSwipePageAnimationDuration`). */
+  swipeAway: 350,
   /** A tapped tab (`kTabScrollDuration`). */
   tab: 300,
   /** Page transitions: Material's `FadeForwards`, `Zoom`, `FadeUpwards` and
@@ -38,6 +43,8 @@ export const PAGE_SPRING = {stiffness: 100, damping: 15.56, mass: 0.5};
 
 /** A tapped dialog grows from this size in place (`DialogGrowth.inPlace`). */
 export const DIALOG_FROM = 0.94;
+/** A dialog from a press grows from this size (`DialogGrowth.fromPress`). */
+export const DIALOG_FROM_PRESS = 0.8;
 /** A page between the bottom bar's tabs slides in this part of its width
  * (`PageSwitcher.distance`). */
 export const TAB_PAGE_SLIDE = 0.08;

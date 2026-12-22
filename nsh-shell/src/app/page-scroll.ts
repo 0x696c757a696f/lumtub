@@ -27,6 +27,13 @@ export function scrollKeys(): {
   };
 }
 
+/** Remembers the list the keys move now, for a page kept under another:
+ * calling the result gives them back to it. */
+export function keptScrollKeys(): () => void {
+  const kept = {list, top, view};
+  return () => ({list, top, view} = kept);
+}
+
 /** Moves the list by [pages] pages, to its start for -Infinity and its end
  * for Infinity. */
 export function scrollPage(pages: number): void {

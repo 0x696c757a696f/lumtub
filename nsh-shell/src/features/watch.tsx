@@ -38,7 +38,7 @@ import {
   type VideoSummary,
 } from 'lumtub-native';
 import {keepAboveOnKde} from '../app/keep-above';
-import {account, finishWatching, noteWatching, ratingOf} from '../app/account';
+import {finishWatching, noteWatching} from '../app/account';
 import {language, tr} from '../app/l10n';
 import {
   back,
@@ -48,7 +48,6 @@ import {
   type WatchTarget,
 } from '../app/nav';
 import {say} from '../app/say';
-import {shareLink} from '../app/share';
 import {playbackText} from '../app/failures';
 import {afterEnd, goesOn, hasNext, nextVideo, openPrevious} from '../app/queue';
 import {PipControls, usePipWindow} from './pip';
@@ -101,7 +100,6 @@ import {
   middleClick,
   smallPlayerSwipe,
   progressLine,
-  showHeatmap,
   useAdjustment,
   danmaku,
   speakSubtitles,
@@ -116,7 +114,7 @@ import {type ChatFeed, followChat} from '../app/chat';
 import {flyBullets} from '../app/danmaku';
 import {UpcomingCard} from './upcoming-card';
 import {ChatPanel} from './chat';
-import {castSession, leaveCast} from '../app/cast';
+import {leaveCast} from '../app/cast';
 import {askCast, CastBar} from './cast';
 import {difficultyRevision, resumeStudy} from '../app/learning-study';
 import {askDecodingWith, decoding} from '../app/decoding';
@@ -139,16 +137,15 @@ import {lightsOff} from '../app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from '../app/form';
 import {tv, tvArrows} from '../app/tv';
 import {TvBars} from './player-tv';
+import {LearningEdge, PlayerBars, SHADE} from './player-bars';
 import {WaitingBars} from './waiting-bars';
 import {type TouchPlayer, TouchSurface} from './player-touch';
-import {likeFromPlayer} from './youtube-actions';
 import {bindShortcuts} from '../app/shortcuts';
 import {shortcutHelpOpen} from './shortcut-help';
 import {noteDraft} from './video-notes';
 import {clock} from '../app/clock';
 import {barChapters} from '../app/summary';
-import {ChapterMenu, chapterAt, chapterStep} from './chapters';
-import {storyboardPreview} from './storyboard';
+import {chapterStep} from './chapters';
 import {
   SubtitlePanel,
   SubtitleStylePanel,
@@ -157,31 +154,18 @@ import {
 import {SubtitleListPanel} from './subtitle-list';
 import {useSavedSpeech, withSpeech} from '../app/speech';
 import {type PlayerFigures, PlayerStats} from './player-stats';
-import {
-  contains,
-  FAVORITES,
-  remove,
-  toggle as toggleList,
-  WATCH_LATER,
-} from '../app/playlists';
+import {contains, remove, WATCH_LATER} from '../app/playlists';
 import {
   Button,
   Dark,
-  Icon,
-  type IconName,
   moving,
   Notice,
   Pressable,
-  pressTarget,
   ProgressBar,
   space,
-  slopFor,
   Spinner,
   tint,
   type,
-  VideoSeekBar,
-  VideoSelect,
-  VideoSlider,
 } from '../ui';
 import {
   SIDE_PANEL,
@@ -303,8 +287,6 @@ const SKIPPED_SHOWN = 3000;
 const RECORD_EVERY = 5000;
 /** How long after its lines are read a video's difficulty is worked out, in ms. */
 const READ_AFTER = 4000;
-/** The controls' gradient, transparent to 75 % black. */
-const SHADE = () => tint('video', 0.75);
 /** The room at the sides of a framed picture (`AppStyle.pagePadding`). */
 const PICTURE_MARGIN = space.xl;
 /** Where the mini player sits over the page: 320 wide, 16:9, in the
@@ -394,6 +376,13 @@ export function WatchPage(props: {
     maxHeight.set(height);
   };
   const id = () => ('video' in props.target ? props.target.video.id : '');
+  const targetVideo = () =>
+    'video' in props.target ? props.target.video : undefined;
+  /** Where the channel's speed and volume are remembered; empty for none. */
+  const key = () => {
+    const video = targetVideo();
+    return video ? channelKey(video.channelId, video.channel) : '';
+  };
   /** [ready] with the subtitles 语音识别 made for the video. */
   const withSpeechOf = (ready: Playable | undefined) =>
     ready && withSpeech(id(), ready);
@@ -574,6 +563,10 @@ export function WatchPage(props: {
                 else={
                   <PlayerFrame
                     mini={props.mini ?? false}
+                    id={id()}
+                    video={targetVideo()}
+                    likes={details()?.likes}
+                    channelKey={key()}
                     title={title()}
                     channel={channel()}
                     failed
@@ -612,6 +605,10 @@ export function WatchPage(props: {
                   else={
                     <PlayerFrame
                       mini={props.mini ?? false}
+                      id={id()}
+                      video={targetVideo()}
+                      likes={details()?.likes}
+                      channelKey={key()}
                       title={title()}
                       channel={channel()}
                       live={live()}
@@ -634,14 +631,7 @@ export function WatchPage(props: {
                       playable={withSpeech(id(), ready())}
                       title={title()}
                       channel={channel()}
-                      channelKey={
-                        'video' in props.target
-                          ? channelKey(
-                              props.target.video.channelId,
-                              props.target.video.channel,
-                            )
-                          : ''
-                      }
+                      channelKey={key()}
                       thumbnail={thumbnail()}
                       live={live()}
                       mini={props.mini ?? false}
@@ -655,9 +645,7 @@ export function WatchPage(props: {
                       chapters={barChapters(id(), details()?.chapters ?? [])}
                       chat={chat}
                       hasChat={details()?.chat ?? false}
-                      video={
-                        'video' in props.target ? props.target.video : undefined
-                      }
+                      video={targetVideo()}
                       likes={details()?.likes}
                       onQuality={chooseQuality}
                       onProgress={playedTo}
@@ -730,33 +718,6 @@ export function WatchPage(props: {
         </View>
       </If>
     </View>
-  );
-}
-
-/** The handle on the picture's right edge that opens the learning drawer
- * (lib/ui/learning_drawer.dart `LearningDrawerHandle`): a narrow dark tab
- * with the cap and a caret, not a button of words. */
-function LearningHandle(props: {onPress: () => void}) {
-  return (
-    <Pressable
-      look="edge"
-      accessibilityLabel={tr('Learning')}
-      tooltip={tr('Learning')}
-      hitSlop={slopFor(space.xl + space.sm)}
-      onPress={props.onPress}
-      style={{
-        // A narrow tab: its touch area is wider, not its drawing.
-        minWidth: 0,
-        alignItems: 'center',
-        gap: space.xs,
-        paddingHorizontal: space.xs + 2,
-        paddingVertical: space.md,
-        backgroundColor: tint('video', 0.65),
-      }}
-    >
-      <Icon name="graduationCap" size={20} tone="on-video" />
-      <Icon name="caretLeft" size={12} tone="on-video" />
-    </Pressable>
   );
 }
 
@@ -839,6 +800,11 @@ function PlayerFrame(props: {
   live?: boolean;
   failed?: boolean;
   hasNext?: boolean;
+  /** The video, its id, likes and channel's key, for the bars. */
+  id: string;
+  video?: VideoSummary;
+  likes?: string | null;
+  channelKey: string;
   onNext?: () => void;
   picture: JSX.Element;
   children?: JSX.Element;
@@ -877,6 +843,11 @@ function PlayerFrame(props: {
         {props.picture}
         <If when={!props.mini}>
           <WaitingBars
+            id={props.id}
+            video={props.video}
+            likes={props.likes}
+            channelKey={props.channelKey}
+            boxWidth={box().width}
             title={props.title}
             channel={props.channel}
             live={props.live ?? false}
@@ -1476,102 +1447,30 @@ function Playing(props: {
   cleanup(() => {
     if (rotationLocked()) void Phone.lockOrientation('');
   });
-  /** A phone not in full screen has the compact bar: the seek bar between
-   * play and the time (`_bottomBar`); a narrow one has fewer buttons. */
-  const compact = () => isPhone() && !fullscreenNow();
-  const narrow = () =>
-    compact() || (isPhone() && fullscreenNow() && box().width < 600);
-  /** The bar's buttons' width: a finger's on a phone. */
-  const bw = () => (isPhone() ? pressTarget : filling() ? 42 : 35);
-  const seekBar = () => (
-    <VideoSeekBar
-      label={tr('Position')}
-      position={position()}
-      buffered={buffered()}
-      length={length()}
-      marks={props.chapters.map(c => c.start)}
-      heat={showHeatmap() ? props.playable.heatmap : ''}
-      preview={storyboardPreview(props.playable)}
-      labelOf={
-        props.chapters.length > 0
-          ? t =>
-              `${clock(t)} · ${props.chapters[chapterAt(props.chapters, t)]?.title ?? ''}`
-          : undefined
-      }
-      onSeek={s => (seek(s), showBars())}
-    />
-  );
-  /** A status icon on the bar: what is on besides the picture. */
-  const status = (icon: IconName, label: string) => (
-    <View
-      accessible
-      role="image"
-      accessibilityLabel={label}
-      style={{paddingHorizontal: space.xs}}
-    >
-      <Icon name={icon} size={18} fill color={tint('on-video')} />
-    </View>
-  );
-  const playButton = () => (
-    <Button
-      label={playing() ? tr('Pause (Space)') : tr('Play (Space)')}
-      icon={playing() ? 'pauseFill' : 'playFill'}
-      iconOnly
-      variant="video"
-      width={isPhone() ? 48 : 42}
-      iconSize={26}
-      onPress={() => (toggle(), showBars())}
-    />
-  );
-  const timeText = () => (
-    <Text
-      style={{
-        color: tint('on-video'),
-        fontSize: compact() ? type.caption : type.menu,
-        fontVariant: ['tabular-nums'],
-        marginLeft: compact() ? 0 : space.sm,
-      }}
-      class="font-mono"
-    >
-      {`${time()} / ${total()}`}
-    </Text>
-  );
-  const subtitleButtons = () => (
-    <If when={props.playable.subtitles.length > 0}>
-      <Button
-        label={tr('Subtitles')}
-        icon={subtitle() >= 0 ? 'closedCaptioning' : 'subtitlesSlash'}
-        iconOnly
-        fill={subtitle() >= 0}
-        variant="video"
-        active={captionPanel() !== ''}
-        width={bw()}
-        iconSize={22}
-        onPress={() =>
-          captionPanel() === ''
-            ? showCaptionPanel('subtitles')
-            : captionPanel.set('')
-        }
-      />
-      <If when={subtitle() >= 0 || secondShown() >= 0}>
-        <Button
-          label={tr('Subtitle list')}
-          icon="textAlignLeft"
-          iconOnly
-          variant="video"
-          active={listOpen()}
-          width={bw()}
-          iconSize={20}
-          onPress={() => (showBars(), showList())}
-        />
-      </If>
-    </If>
-  );
-  const learningButtons = (few: boolean) => (
+  function cast() {
+    askCast({
+      id: props.id,
+      title: props.title,
+      channel: props.channel,
+      thumbnail: props.thumbnail,
+      live: props.live,
+      position: position(),
+      source: props.playable.source,
+      subtitle: subtitle(),
+      second: secondShown(),
+      language:
+        props.playable.subtitles[subtitle() < 0 ? secondShown() : subtitle()]
+          ?.language ?? '',
+      pause: () => player?.command('pause', {on: true}),
+      seek,
+    });
+  }
+  /** The buttons for a line, [width] wide, [few] of them on a narrow bar. */
+  const lineControls = (few: boolean, width: number) => (
     <If when={learningControls()}>
       <LineControls
         study={study}
-        width={bw()}
+        width={width}
         iconSize={20}
         few={few}
         looping={panel().loopB !== null}
@@ -1584,25 +1483,6 @@ function Playing(props: {
       />
     </If>
   );
-  const fullscreenButton = () => (
-    <Button
-      label={
-        fullscreenNow() && !compact()
-          ? tr('Exit fullscreen (F)')
-          : tr('Fullscreen (F)')
-      }
-      icon={fullscreenNow() && !compact() ? 'cornersIn' : 'cornersOut'}
-      iconOnly
-      variant="video"
-      width={bw()}
-      iconSize={24}
-      onPress={fullScreen}
-    />
-  );
-  /** The like, comments, favorites and share buttons, in the top bar of a
-   * phone's fullscreen (`_countButtons`). */
-  const sideButtons = () =>
-    isPhone() && fullscreenNow() && props.video && box().width >= 600;
 
   // Settings' "Pause when minimized / play when restored", else "Audio
   // only when minimized": no picture is decoded while it cannot be seen.
@@ -2523,417 +2403,66 @@ function Playing(props: {
               />
             }
           >
-            <>
-              <View
-                class={moving('transition-all duration-200')}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  opacity: shown() ? 1 : 0,
-                  transform: [{translateY: shown() ? 0 : -24}],
-                  backgroundImage: `linear-gradient(to top, transparent, ${SHADE()})`,
-                  paddingHorizontal: space.sm,
-                  paddingTop: space.xs,
-                  paddingBottom: space.xl,
-                  pointerEvents: 'box-none',
-                }}
-              >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    pointerEvents: shown() ? 'box-none' : 'none',
-                  }}
-                >
-                  <Button
-                    label={fullscreenNow() ? tr('Exit fullscreen') : tr('Back')}
-                    icon="arrowLeft"
-                    iconOnly
-                    variant="video"
-                    width={bw()}
-                    iconSize={20}
-                    onPress={() => (
-                      showBars(),
-                      fullscreenNow() ? fullScreen() : back()
-                    )}
-                  />
-                  <If when={!isPhone() || fullscreenNow()}>
-                    <Button
-                      label={tr('Home')}
-                      icon="house"
-                      iconOnly
-                      fill
-                      variant="video"
-                      width={bw()}
-                      iconSize={20}
-                      onPress={() => {
-                        if (fullscreenNow()) fullScreen();
-                        navigate({name: 'home'});
-                      }}
-                    />
-                  </If>
-                  <Text
-                    style={{
-                      flex: 1,
-                      color: tint('on-video'),
-                      fontSize: filling() ? type.title : type.body,
-                      fontWeight: '500',
-                      numberOfLines: 1,
-                      paddingLeft: space.sm,
-                    }}
-                  >
-                    {props.title}
-                  </Text>
-                  <If when={sideButtons() ? props.video : undefined}>
-                    {video => (
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          pointerEvents: shown() ? 'auto' : 'none',
-                        }}
-                      >
-                        <CountButton
-                          label={tr('Like')}
-                          icon="thumbsUp"
-                          count={props.likes}
-                          active={
-                            account().active && ratingOf(video().id) === 'like'
-                          }
-                          onPress={() => (showBars(), likeFromPlayer(video()))}
-                        />
-                        <If when={showComments()}>
-                          <CountButton
-                            label={tr('Comments')}
-                            icon="chatCircle"
-                            onPress={() => {
-                              fullScreen();
-                              sideTab.set('comments');
-                            }}
-                          />
-                        </If>
-                        <CountButton
-                          label={tr('Favorites')}
-                          icon="heart"
-                          active={contains(FAVORITES, video().id)}
-                          onPress={() => (
-                            showBars(),
-                            toggleList(FAVORITES, video())
-                          )}
-                        />
-                        <CountButton
-                          label={tr('Share')}
-                          icon="share"
-                          onPress={() => {
-                            showBars();
-                            void shareLink(
-                              `https://www.youtube.com/watch?v=${video().id}`,
-                            );
-                          }}
-                        />
-                      </View>
-                    )}
-                  </If>
-                  <If when={panel().pinned}>
-                    {status('pushPin', tr('Window pinned on top'))}
-                  </If>
-                  <If when={panel().audioOnly}>
-                    {status('headphones', tr('Playing audio only'))}
-                  </If>
-                  <If when={panel().sleep !== SLEEP_OFF}>
-                    {status('moonStars', tr('Sleep timer on'))}
-                  </If>
-                  <If when={!isPhone() && !filling()}>
-                    <Button
-                      label={
-                        lightsOff() ? tr('Lights on (B)') : tr('Lights off (B)')
-                      }
-                      icon="lightbulb"
-                      iconOnly
-                      fill={lightsOff()}
-                      variant="video"
-                      active={lightsOff()}
-                      width={bw()}
-                      iconSize={19}
-                      onPress={() => (lightsOff.set(!lightsOff()), showBars())}
-                    />
-                  </If>
-                  <Button
-                    label={tr('Cast')}
-                    icon={castSession().active ? 'airplay' : 'screencast'}
-                    iconOnly
-                    variant="video"
-                    active={castSession().active}
-                    width={bw()}
-                    iconSize={19}
-                    onPress={() => (
-                      askCast({
-                        id: props.id,
-                        title: props.title,
-                        channel: props.channel,
-                        thumbnail: props.thumbnail,
-                        live: props.live,
-                        position: position(),
-                        source: props.playable.source,
-                        subtitle: subtitle(),
-                        second: secondShown(),
-                        language:
-                          props.playable.subtitles[
-                            subtitle() < 0 ? secondShown() : subtitle()
-                          ]?.language ?? '',
-                        pause: () => player?.command('pause', {on: true}),
-                        seek,
-                      }),
-                      showBars()
-                    )}
-                  />
-                  <If when={!isPhone() || fullscreenNow()}>
-                    <Button
-                      label={tr('Picture in picture')}
-                      icon="browsers"
-                      iconOnly
-                      variant="video"
-                      width={bw()}
-                      iconSize={19}
-                      onPress={togglePip}
-                    />
-                  </If>
-                  <Button
-                    label={tr('More settings')}
-                    icon="slidersHorizontal"
-                    iconOnly
-                    variant="video"
-                    active={panelOpen()}
-                    width={bw()}
-                    iconSize={20}
-                    onPress={() => (
-                      panelOpen.set(!panelOpen()),
-                      listOpen.set(false),
-                      showBars()
-                    )}
-                  />
-                </View>
-              </View>
-              <View
-                class={moving('transition-all duration-200')}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  opacity: shown() ? 1 : 0,
-                  transform: [{translateY: shown() ? 0 : 24}],
-                  backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE()})`,
-                  paddingTop: compact() ? space.md : space.lg,
-                  paddingBottom: compact()
-                    ? 2
-                    : filling()
-                      ? space.md
-                      : space.sm,
-                  paddingHorizontal: compact()
-                    ? space.xs
-                    : filling()
-                      ? space.lg
-                      : space.sm,
-                  pointerEvents: shown() ? 'auto' : 'none',
-                }}
-                onMouseEnter={() => overBar.set(true)}
-                onMouseLeave={() => (overBar.set(false), showBars())}
-              >
-                <If
-                  when={compact()}
-                  else={
-                    <>
-                      <View style={{paddingHorizontal: space.sm}}>
-                        {seekBar()}
-                      </View>
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          marginTop: 2,
-                        }}
-                      >
-                        {playButton()}
-                        <If when={props.hasNext}>
-                          <Button
-                            label={tr('Next (Shift+N)')}
-                            icon="skipForward"
-                            fill
-                            iconOnly
-                            variant="video"
-                            width={bw()}
-                            iconSize={22}
-                            onPress={() => (showBars(), props.onNext())}
-                          />
-                        </If>
-                        <If when={!isPhone()}>
-                          <Button
-                            label={
-                              muted() || volume() === 0
-                                ? tr('Unmute (M)')
-                                : tr('Mute (M)')
-                            }
-                            icon={
-                              muted() || volume() === 0
-                                ? 'speakerSlash'
-                                : volume() < 50
-                                  ? 'speakerLow'
-                                  : 'speakerHigh'
-                            }
-                            iconOnly
-                            fill
-                            variant="video"
-                            width={bw()}
-                            iconSize={22}
-                            onPress={() => setMuted(!muted())}
-                          />
-                          <VolumeSlider
-                            value={muted() ? 0 : volume()}
-                            onChange={setVolume}
-                          />
-                        </If>
-                        <View
-                          style={{width: isPhone() ? space.sm : space.xs}}
-                        />
-                        <If when={props.live} else={timeText()}>
-                          <LiveButton behind={liveBehind()} onPress={goLive} />
-                        </If>
-                        <If
-                          when={props.chapters.length > 0}
-                          else={<View style={{flex: 1}} />}
-                        >
-                          <View
-                            style={{flex: 1, flexDirection: 'row', minWidth: 0}}
-                          >
-                            <ChapterMenu
-                              id={props.id}
-                              chapters={props.chapters}
-                              position={position()}
-                              onSeek={s => (seek(s), showBars())}
-                            />
-                          </View>
-                        </If>
-                        <Button
-                          label={
-                            danmaku().enabled
-                              ? tr('Turn off bullet chat')
-                              : tr('Turn on bullet chat')
-                          }
-                          icon={danmaku().enabled ? 'chats' : 'chatCircleSlash'}
-                          iconOnly
-                          fill={danmaku().enabled}
-                          variant="video"
-                          width={bw()}
-                          iconSize={22}
-                          onPress={() => (
-                            useDanmaku({enabled: !danmaku().enabled}),
-                            showBars()
-                          )}
-                        />
-                        <If when={danmaku().enabled && !narrow()}>
-                          <Button
-                            label={tr('Bullet chat settings')}
-                            icon="slidersHorizontal"
-                            iconOnly
-                            variant="video"
-                            active={danmakuOpen()}
-                            width={bw()}
-                            iconSize={20}
-                            onPress={() => (
-                              danmakuOpen.set(!danmakuOpen()),
-                              panelOpen.set(false),
-                              listOpen.set(false),
-                              showBars()
-                            )}
-                          />
-                        </If>
-                        {subtitleButtons()}
-                        {learningButtons(narrow())}
-                        <If when={!narrow()}>
-                          <SpeedMenu value={speed()} onChange={setSpeed} />
-                          <If when={props.playable.qualities.length > 0}>
-                            <QualityMenu
-                              playable={props.playable}
-                              value={props.maxHeight}
-                              onChange={h => props.onQuality(h, position())}
-                            />
-                          </If>
-                        </If>
-                        <If when={!filling() && !isPhone()}>
-                          <If
-                            when={
-                              playerLayout() === 'theater' &&
-                              !theaterPanelOpen() &&
-                              box().width >= THEATER_BESIDE
-                            }
-                          >
-                            <Button
-                              label={tr('Expand')}
-                              icon="sidebar"
-                              iconOnly
-                              variant="video"
-                              width={bw()}
-                              iconSize={20}
-                              onPress={() => (
-                                theaterPanelOpen.set(true),
-                                showBars()
-                              )}
-                            />
-                          </If>
-                          <Button
-                            label={
-                              playerLayout() === 'theater'
-                                ? tr('Exit theater mode (T)')
-                                : tr('Theater mode (T)')
-                            }
-                            icon="frameCorners"
-                            iconOnly
-                            variant="video"
-                            active={playerLayout() === 'theater'}
-                            width={bw()}
-                            iconSize={22}
-                            onPress={() =>
-                              playerLayout.set(
-                                playerLayout() === 'theater'
-                                  ? 'normal'
-                                  : 'theater',
-                              )
-                            }
-                          />
-                        </If>
-                        <If when={!touchFirst}>
-                          <Button
-                            label={tr('Fill the window (W)')}
-                            icon="arrowsOutSimple"
-                            iconOnly
-                            variant="video"
-                            active={filling()}
-                            width={bw()}
-                            iconSize={22}
-                            onPress={fill}
-                          />
-                        </If>
-                        {fullscreenButton()}
-                      </View>
-                    </>
-                  }
-                >
-                  <View style={{flexDirection: 'row', alignItems: 'center'}}>
-                    {playButton()}
-                    <View style={{flex: 1, paddingHorizontal: space.xs + 2}}>
-                      {seekBar()}
-                    </View>
-                    {timeText()}
-                    {subtitleButtons()}
-                    {learningButtons(true)}
-                    {fullscreenButton()}
-                  </View>
-                </If>
-              </View>
-            </>
+            <PlayerBars
+              ready
+              shown={shown()}
+              id={props.id}
+              title={props.title}
+              live={props.live}
+              video={props.video}
+              likes={props.likes}
+              boxWidth={box().width}
+              playable={props.playable}
+              playing={playing()}
+              position={position()}
+              buffered={buffered()}
+              length={length()}
+              time={time()}
+              total={total()}
+              chapters={props.chapters}
+              hasNext={props.hasNext}
+              muted={muted()}
+              volume={volume()}
+              speed={speed()}
+              maxHeight={props.maxHeight}
+              behind={liveBehind()}
+              subtitle={subtitle()}
+              second={secondShown()}
+              captionsOpen={captionPanel() !== ''}
+              listOpen={listOpen()}
+              danmakuOpen={danmakuOpen()}
+              moreOpen={panelOpen()}
+              pinned={panel().pinned}
+              audioOnly={panel().audioOnly}
+              sleeping={panel().sleep !== SLEEP_OFF}
+              lineControls={lineControls}
+              onShow={showBars}
+              onHover={over => overBar.set(over)}
+              onToggle={toggle}
+              onNext={() => props.onNext()}
+              onSeek={seek}
+              onMute={() => setMuted(!muted())}
+              onVolume={setVolume}
+              onSpeed={setSpeed}
+              onQuality={h => props.onQuality(h, position())}
+              onGoLive={goLive}
+              onCaptions={() =>
+                captionPanel() === ''
+                  ? showCaptionPanel('subtitles')
+                  : captionPanel.set('')
+              }
+              onList={showList}
+              onDanmakuPanel={() => (
+                danmakuOpen.set(!danmakuOpen()),
+                panelOpen.set(false),
+                listOpen.set(false)
+              )}
+              onMore={() => (panelOpen.set(!panelOpen()), listOpen.set(false))}
+              onCast={cast}
+              onPip={togglePip}
+              onFill={fill}
+              onFullScreen={fullScreen}
+            />
           </If>
         </If>
         <If
@@ -2997,21 +2526,10 @@ function Playing(props: {
             !locked()
           }
         >
-          <View
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: 0,
-              bottom: 0,
-              justifyContent: 'center',
-              opacity: shown() ? 1 : 0,
-              transform: [{translateX: shown() ? 0 : 40}],
-              pointerEvents: shown() ? 'box-none' : 'none',
-            }}
-            class={moving('transition-all duration-200')}
-          >
-            <LearningHandle onPress={() => (openDrawer(true), showBars())} />
-          </View>
+          <LearningEdge
+            shown={shown()}
+            onPress={() => (openDrawer(true), showBars())}
+          />
         </If>
         <If when={drawerOpen() && learningMode() && !props.mini && !pip()}>
           <View
@@ -3094,44 +2612,8 @@ function Playing(props: {
 
 /** The mini player's buttons over its picture (lib/ui/mini_player.dart):
  * back to the watch page, play or pause, and close. */
-/** An icon that acts on the video with its count beside it, over the
- * picture (`_CountButton`). */
-function CountButton(props: {
-  label: string;
-  icon: IconName;
-  count?: string | null;
-  active?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <View style={{flexDirection: 'row', alignItems: 'center'}}>
-      <Button
-        label={props.label}
-        icon={props.icon}
-        iconOnly
-        fill={props.active}
-        variant="video"
-        active={props.active}
-        iconSize={24}
-        width={42}
-        onPress={props.onPress}
-      />
-      <If when={props.count}>
-        <Text
-          style={{
-            color: tint('on-video'),
-            fontSize: type.caption,
-            fontWeight: '600',
-            marginLeft: -space.xs,
-          }}
-        >
-          {props.count}
-        </Text>
-      </If>
-    </View>
-  );
-}
-
+/** The mini player's buttons over its picture (lib/ui/mini_player.dart):
+ * back to the watch page, play or pause, and close. */
 function MiniControls(props: {
   shown: boolean;
   playing: boolean;
@@ -3310,120 +2792,5 @@ function MiniBar(props: {
       />
       <View style={{width: space.xs}} />
     </>
-  );
-}
-
-/** The live stream's way back to its newest moment (lib/ui/player_controls_bottom.dart
- * `_LiveButton`): a red dot while at the edge, grey and "Back to live" once
- * behind it. */
-function LiveButton(props: {behind: boolean; onPress: () => void}) {
-  return (
-    <Pressable
-      look="video"
-      accessibilityLabel={tr('Jump to the newest moment (End)')}
-      tooltip={tr('Jump to the newest moment (End)')}
-      onPress={props.onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 8,
-        paddingVertical: 6,
-        minHeight: pressTarget,
-      }}
-    >
-      <View
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: props.behind ? tint('on-video', 0.54) : tint('live'),
-        }}
-      />
-      <Text
-        class="text-on-video"
-        style={{fontSize: type.menu, fontWeight: '600'}}
-      >
-        {props.behind ? tr('Back to live') : tr('Live')}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** The volume beside the mute button (lib/ui/player_controls_bottom.dart
- * `_VolumeControl`), white over the video. */
-function VolumeSlider(props: {
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <View style={{width: 84, height: 20, justifyContent: 'center'}}>
-      <VideoSlider
-        label={tr('Player volume')}
-        value={props.value}
-        max={volumeMax()}
-        onChange={props.onChange}
-      />
-    </View>
-  );
-}
-
-/** The quality menu (lib/ui/player_controls_bottom.dart `_qualityMenu`):
- * Auto, then the heights the video has here; it shows the height playing. */
-function QualityMenu(props: {
-  playable: Playable;
-  value: number;
-  onChange: (height: number) => void;
-}) {
-  const items = () => [
-    {value: '0', title: tr('Auto')},
-    ...props.playable.qualities.map(q => ({
-      value: String(q.height),
-      title: q.label,
-    })),
-  ];
-  const shown = () =>
-    props.playable.qualities.find(q => q.height === props.playable.height)
-      ?.label ??
-    (props.playable.height > 0 ? `${props.playable.height}P` : tr('Auto'));
-  return (
-    <VideoSelect
-      label={tr('Quality')}
-      items={items()}
-      value={String(props.value)}
-      onChange={value => props.onChange(Number(value))}
-      style={{minWidth: 56}}
-    >
-      <Text
-        class="text-on-video"
-        style={{fontSize: type.body, fontWeight: '600'}}
-      >
-        {shown()}
-      </Text>
-    </VideoSelect>
-  );
-}
-
-/** The speed menu: "1X", "1.5X" (lib/ui/player_controls_bottom.dart `_speedMenu`). */
-function SpeedMenu(props: {value: number; onChange: (value: number) => void}) {
-  const label = (speed: number) => `${Number(speed.toFixed(2))}X`;
-  return (
-    <VideoSelect
-      label={tr('Speed')}
-      items={(speeds().includes(props.value)
-        ? speeds()
-        : [...speeds(), props.value].sort((a, b) => a - b)
-      ).map(s => ({value: String(s), title: label(s)}))}
-      value={String(props.value)}
-      onChange={value => value && props.onChange(Number(value))}
-      style={{minWidth: 44}}
-    >
-      <Text
-        class="text-on-video"
-        style={{fontSize: type.body, fontWeight: '600'}}
-      >
-        {label(props.value)}
-      </Text>
-    </VideoSelect>
   );
 }

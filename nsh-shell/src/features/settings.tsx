@@ -344,6 +344,7 @@ import {
   space,
   STATE_LAYER,
   Swatch,
+  Tap,
   TextInput,
   Tick,
   type,
@@ -2741,6 +2742,36 @@ function entries(id: string): Entry[] {
           row: () => <SpeedSettings />,
         },
         {
+          title: tr('Autoplay'),
+          row: () => (
+            <SwitchRow
+              icon="playFill"
+              title={tr('Autoplay')}
+              subtitle={tr('Start playing as soon as a video opens')}
+              checked={autoPlay()}
+              onChange={on => useSwitch(autoPlay, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Playback order'),
+          words: tr('Autoplay next, loop'),
+          row: () => (
+            <SettingRow
+              icon="repeat"
+              title={tr('Playback order')}
+              pick={{
+                items: PLAY_ORDERS.map(o => ({
+                  value: o,
+                  title: playOrderNames()[o],
+                })),
+                value: playOrder(),
+                onChange: v => usePlayOrder(v as PlayOrder),
+              }}
+            />
+          ),
+        },
+        {
           title: tr('Resume from last position'),
           words: tr('Resume progress'),
           row: () => (
@@ -2760,33 +2791,50 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr('Playback order'),
-          words: tr('Autoplay next, loop'),
+          title: tr('In-app mini player'),
+          words: tr('mini player leave watch page floating'),
           row: () => (
-            <SettingRow
-              icon="repeat"
-              title={tr('Playback order')}
-              subtitle={tr('Current: {0}', playOrderNames()[playOrder()])}
-              pick={{
-                items: PLAY_ORDERS.map(o => ({
-                  value: o,
-                  title: playOrderNames()[o],
-                })),
-                value: playOrder(),
-                onChange: v => usePlayOrder(v as PlayOrder),
-              }}
+            <SwitchRow
+              icon="pictureInpicture"
+              title={tr('In-app mini player')}
+              subtitle={tr(
+                'Keep the video playing in the mini player when leaving the watch page; off stops playback',
+              )}
+              checked={miniPlayer()}
+              onChange={on => useSwitch(miniPlayer, on)}
             />
           ),
         },
         {
-          title: tr('Autoplay'),
+          title: tr('Remove from Watch later when finished'),
+          words: tr('watch later auto remove'),
           row: () => (
             <SwitchRow
-              icon="playCircle"
-              title={tr('Autoplay')}
-              subtitle={tr('Start playing as soon as a video opens')}
-              checked={autoPlay()}
-              onChange={on => useSwitch(autoPlay, on)}
+              icon="clock"
+              title={tr('Remove from Watch later when finished')}
+              subtitle={tr(
+                'Videos in Watch later leave the list once played to the end',
+              )}
+              checked={watchLaterAutoRemove()}
+              onChange={on => useSwitch(watchLaterAutoRemove, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Remember speed and volume per channel'),
+          words: tr('channel speed volume'),
+          row: () => (
+            <SwitchRow
+              icon="slidersHorizontal"
+              title={tr('Remember speed and volume per channel')}
+              subtitle={tr(
+                "The speed and volume you set on a channel's videos are used again the next time that channel plays",
+              )}
+              checked={rememberChannelPlayback()}
+              onChange={on => {
+                if (!on) forgetChannels();
+                useSwitch(rememberChannelPlayback, on);
+              }}
             />
           ),
         },
@@ -2849,54 +2897,6 @@ function entries(id: string): Entry[] {
                 })),
                 value: String(lightsOffDim()),
                 onChange: v => useLightsOffDim(Number(v)),
-              }}
-            />
-          ),
-        },
-        {
-          title: tr('In-app mini player'),
-          words: tr('mini player leave watch page floating'),
-          row: () => (
-            <SwitchRow
-              icon="pictureInpicture"
-              title={tr('In-app mini player')}
-              subtitle={tr(
-                'Keep the video playing in the mini player when leaving the watch page; off stops playback',
-              )}
-              checked={miniPlayer()}
-              onChange={on => useSwitch(miniPlayer, on)}
-            />
-          ),
-        },
-        {
-          title: tr('Remove from Watch later when finished'),
-          words: tr('watch later auto remove'),
-          row: () => (
-            <SwitchRow
-              icon="clock"
-              title={tr('Remove from Watch later when finished')}
-              subtitle={tr(
-                'Videos in Watch later leave the list once played to the end',
-              )}
-              checked={watchLaterAutoRemove()}
-              onChange={on => useSwitch(watchLaterAutoRemove, on)}
-            />
-          ),
-        },
-        {
-          title: tr('Remember speed and volume per channel'),
-          words: tr('channel speed volume'),
-          row: () => (
-            <SwitchRow
-              icon="slidersHorizontal"
-              title={tr('Remember speed and volume per channel')}
-              subtitle={tr(
-                "The speed and volume you set on a channel's videos are used again the next time that channel plays",
-              )}
-              checked={rememberChannelPlayback()}
-              onChange={on => {
-                if (!on) forgetChannels();
-                useSwitch(rememberChannelPlayback, on);
               }}
             />
           ),
@@ -6267,103 +6267,149 @@ function ShortcutRow(props: {action: string; title: string}) {
   );
 }
 
-/** The speed list and the default speed (lib/ui/pages/settings_subpages.dart
- * `openPlaySpeed`): a speed's button makes it the default; the others can
- * be deleted. The player's speed menu offers this list. */
+/** The speeds' row, which opens their list and the default one
+ * (lib/ui/pages/settings_subpages.dart `openPlaySpeed`): a speed's button
+ * asks to make it the default or delete it. The player's speed menu offers
+ * this list. */
 function SpeedSettings() {
-  const typed = signal('');
-  const refused = signal(false);
-  const label = (speed: number) => `${Number(speed.toFixed(2))}x`;
-  const add = () => {
-    const ok = typed().trim() !== '' && addSpeed(Number(typed().trim()));
-    refused.set(!ok);
-    if (ok) typed.set('');
+  const open = signal(false);
+  const adding = signal(false);
+  /** The speed whose choices are asked, 0 for none. */
+  const chosen = signal(0);
+  const trimmed = (speed: number) => Number(speed.toFixed(2));
+  const label = (speed: number) => `${trimmed(speed)}x`;
+  const tip = (text: string) => (
+    <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+      {text}
+    </Text>
+  );
+  const add = (text?: string) => {
+    adding.set(false);
+    const value = text?.trim();
+    if (value && !addSpeed(Number(value)))
+      say(tr('Speed must be between 0.1 and 5'));
   };
+  const removable = () => speeds().length > 1 && chosen() !== defaultSpeed();
   return (
-    <View>
+    <>
       <SettingRow
         icon="gauge"
         title={tr('Speed settings')}
         subtitle={tr(
           'Default {0}x, {1} presets available',
-          Number(defaultSpeed().toFixed(2)),
+          trimmed(defaultSpeed()),
           speeds().length,
         )}
+        onPress={() => open.set(true)}
+      />
+      <Modal
+        open={open()}
+        title={tr('Speed settings')}
+        onClose={() => open.set(false)}
+        width={480}
+        actions={
+          <>
+            <Button
+              label={tr('Reset')}
+              variant="ghost"
+              onPress={async () => {
+                const sure = await confirm(
+                  tr('Reset speed?'),
+                  tr(
+                    'Restores the default speed list and sets the default speed back to 1x.',
+                  ),
+                  tr('Reset'),
+                  false,
+                );
+                if (sure) resetSpeeds();
+              }}
+            />
+            <Button
+              label={tr('Close')}
+              variant="ghost"
+              onPress={() => open.set(false)}
+            />
+          </>
+        }
       >
-        <Button
-          label={tr('Reset')}
-          onPress={async () => {
-            const sure = await confirm(
-              tr('Reset speed?'),
-              tr(
-                'Restores the default speed list and sets the default speed back to 1x.',
-              ),
-              tr('Reset'),
-              false,
-            );
-            if (sure) resetSpeeds();
-          }}
-        />
-      </SettingRow>
-      <View
-        style={{
-          paddingLeft: 64,
-          paddingRight: space.lg,
-          paddingBottom: space.sm,
-          gap: space.sm,
-        }}
-      >
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr(
-            'Tap the buttons below to set the default (preferred) speed or delete it',
+        <View style={{gap: space.md}}>
+          {tip(
+            tr(
+              'Tap the buttons below to set the default (preferred) speed or delete it',
+            ),
           )}
-        </Text>
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
-          <Each of={speeds()} key={(s: number) => String(s)}>
-            {speed => (
-              <View style={{flexDirection: 'row', alignItems: 'center'}}>
+          <View>
+            <Text
+              class="text-popover-foreground"
+              style={{fontSize: type.title}}
+            >
+              {tr('Default speed')}
+            </Text>
+            {tip(label(defaultSpeed()))}
+          </View>
+          <View
+            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+          >
+            <Text
+              class="text-popover-foreground"
+              style={{flex: 1, fontSize: type.title, fontWeight: '600'}}
+            >
+              {tr('Speed list')}
+            </Text>
+            <Button
+              label={tr('Add')}
+              variant="ghost"
+              onPress={() => adding.set(true)}
+            />
+          </View>
+          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+            <Each of={speeds()} key={(s: number) => String(s)}>
+              {speed => (
                 <Button
                   label={label(speed())}
                   variant={speed() === defaultSpeed() ? 'primary' : 'secondary'}
-                  onPress={() => useDefaultSpeed(speed())}
+                  onPress={() => chosen.set(speed())}
                 />
-                <If when={speed() !== defaultSpeed() && speeds().length > 1}>
-                  <Button
-                    label={`${tr('Delete this item')} ${label(speed())}`}
-                    icon="x"
-                    iconOnly
-                    variant="ghost"
-                    onPress={() => removeSpeed(speed())}
-                  />
-                </If>
-              </View>
-            )}
-          </Each>
+              )}
+            </Each>
+          </View>
+          {tip(tr("The speed menu in the player's bottom bar uses this list."))}
         </View>
-        <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+      </Modal>
+      <Modal
+        open={chosen() !== 0}
+        title={label(chosen())}
+        onClose={() => chosen.set(0)}
+        width={360}
+      >
+        <Tap
+          label={tr('Set as default speed')}
+          onPress={() => (useDefaultSpeed(chosen()), chosen.set(0))}
         >
-          <TextInput
-            value={typed()}
-            placeholder={tr('Between 0.1 and 5')}
-            accessibilityLabel={tr('Custom speed')}
-            maxLength={8}
-            onChange={e => (typed.set(e.value), refused.set(false))}
-            onSubmit={add}
-            style={{width: 160}}
-          />
-          <Button label={tr('Add speed')} onPress={add} />
-          <If when={refused()}>
-            <Text class="text-destructive" style={{fontSize: type.caption}}>
-              {tr('Speed must be between 0.1 and 5')}
-            </Text>
-          </If>
-        </View>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr("The speed menu in the player's bottom bar uses this list.")}
-        </Text>
-      </View>
-    </View>
+          <Text class="text-popover-foreground" style={{fontSize: type.title}}>
+            {tr('Set as default speed')}
+          </Text>
+        </Tap>
+        <Tap
+          label={tr('Delete this item')}
+          disabled={!removable()}
+          onPress={() => (removeSpeed(chosen()), chosen.set(0))}
+        >
+          <Text class="text-popover-foreground" style={{fontSize: type.title}}>
+            {tr('Delete this item')}
+          </Text>
+        </Tap>
+      </Modal>
+      <If when={adding()}>
+        <Prompt
+          title={tr('Add speed')}
+          label={tr('Custom speed')}
+          confirm={tr('Confirm')}
+          help={() => tr('Between 0.1 and 5')}
+          onDone={add}
+        />
+      </If>
+    </>
   );
 }
 

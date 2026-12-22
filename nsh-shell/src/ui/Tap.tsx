@@ -10,6 +10,7 @@ export function Tap(props: {
   label: string;
   onPress: () => void;
   selected?: boolean;
+  disabled?: boolean;
   children?: JSX.Element;
 }) {
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
@@ -19,9 +20,10 @@ export function Tap(props: {
       {...stop?.props}
       role={props.selected == null ? undefined : 'radio'}
       selected={props.selected}
+      disabled={props.disabled}
       accessibilityLabel={props.label}
       onPress={props.onPress}
-      class={`rounded-(--radius) ${STATE_LAYER} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
+      class={`rounded-(--radius) ${STATE_LAYER} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-38 ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         minHeight: stop ? TV.focusMin : fingers() ? pressTarget : undefined,
         justifyContent: stop || fingers() ? 'center' : undefined,

@@ -433,17 +433,27 @@ test('speeds are added, made the default and deleted, and playback switches kept
   await app.press('label:Settings');
   await app.press('role:tab[Playback settings]');
   await app.waitFor('text:Default 1x, 8 presets available');
+  await app.press('role:button[Speed settings]');
+  await app.press('role:button[Add]');
   await app.type('label:Custom speed', '7');
-  await app.press('role:button[Add speed]');
+  await app.press('role:button[Confirm]');
   await app.waitFor('text:Speed must be between 0.1 and 5');
-  await app.clear('label:Custom speed');
+  await app.press('role:button[Add]');
   await app.type('label:Custom speed', '1.1');
-  await app.press('role:button[Add speed]');
+  await app.press('role:button[Confirm]');
   await app.waitFor('text:Default 1x, 9 presets available');
   await app.press('role:button[1.1x]');
+  await app.press('role:button[Set as default speed]');
   await app.waitFor('text:Default 1.1x, 9 presets available');
-  await app.press('role:button[Delete this item 3x]');
+  await app.press('role:button[3x]');
+  await app.press('role:button[Delete this item]');
   await app.waitFor('text:Default 1.1x, 8 presets available');
+  await app.press('role:button[1.1x]');
+  expect(app.accessibility('role:button[Delete this item]')?.disabled).toBe(
+    true,
+  );
+  await app.press('role:button[Set as default speed]');
+  await app.press('role:button[Close]');
   await app.press('role:switch[Lights off while playing]');
   await app.press('role:switch[Remember speed and volume per channel]');
   await app.press('role:switch[Pause when minimized / play when restored]');
@@ -461,6 +471,7 @@ test('speeds are added, made the default and deleted, and playback switches kept
     kept.lightsOffDim,
   ]).toEqual([1.1, true, false, true, 95]);
   // Resetting the speeds asks first.
+  await app.press('role:button[Speed settings]');
   let asked = '';
   app.onDialog(dialog => ((asked = dialog.message ?? ''), 'Cancel'));
   await app.press('role:button[Reset]');

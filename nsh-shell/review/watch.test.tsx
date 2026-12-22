@@ -527,3 +527,27 @@ test("a TV's player fills the screen with one row of large round buttons, choice
   await app.waitFor('role:tab[Home]');
   expect(app.shows('role:button[Speed]')).toBe(false);
 });
+
+test('the player has its controls while the video is fetched, off where they cannot act yet', async () => {
+  const app = await open('./waiting-app.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  for (const label of [
+    'Play (Space)',
+    'Mute (M)',
+    'Turn on bullet chat',
+    'Subtitles',
+    'Speed',
+    'Quality',
+    'Cast',
+    'Picture in picture',
+    'More settings',
+  ]) {
+    expect([label, app.accessibility(`label:${label}`)?.disabled]).toEqual([
+      label,
+      true,
+    ]);
+  }
+  for (const label of ['Theater mode (T)', 'Fullscreen (F)']) {
+    expect(app.accessibility(`label:${label}`)?.disabled).not.toBe(true);
+  }
+});

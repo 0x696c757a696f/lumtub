@@ -3,6 +3,7 @@ import {Menu} from 'nsh/base';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {MenuItem} from './Menu';
+import {createRipple} from './Ripple';
 import {menuPopup} from './VideoMenu';
 import {fingerMargin, slopFor, space, STATE_LAYER, type} from './tokens';
 
@@ -20,6 +21,7 @@ export function TextMenu(props: {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.label;
   const on = () => !props.plain && props.value !== props.items[0]?.value;
+  const ripple = createRipple();
   return (
     <Menu
       accessibilityLabel={props.label}
@@ -29,7 +31,10 @@ export function TextMenu(props: {
       popupClass={menuPopup()}
       trigger={
         <View
-          class={`${STATE_LAYER} rounded-full`}
+          class={ripple.classes(`${STATE_LAYER} rounded-full`)}
+          onPressDown={ripple.down}
+          onPressUp={ripple.up}
+          onLayout={ripple.measure}
           hitSlop={slopFor(32)}
           style={{
             flexDirection: 'row',
@@ -40,6 +45,7 @@ export function TextMenu(props: {
             marginVertical: fingerMargin(32),
           }}
         >
+          {ripple.layer(() => `${STATE_LAYER} rounded-full`)}
           <Icon
             name={props.icon}
             size={18}

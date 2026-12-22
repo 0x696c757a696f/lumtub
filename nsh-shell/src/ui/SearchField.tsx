@@ -31,8 +31,10 @@ export function SearchField(props: SearchFieldProps) {
         height: control.field,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingLeft: space.md,
-        gap: space.sm,
+        // The settings search's icon and words stand where Flutter's
+        // `prefixIcon` puts them.
+        paddingLeft: props.page ? space.md + 1 : space.md,
+        gap: props.page ? space.lg + 3 : space.sm,
       }}
     >
       <Icon name="magnifyingGlass" size={20} tone="muted-foreground" />

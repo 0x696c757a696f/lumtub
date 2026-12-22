@@ -1,9 +1,9 @@
 // A checkbox (Flutter's Checkbox / CheckboxListTile): the box alone, or a
 // row whose whole width ticks it when it has children.
-import type {JSX} from 'nsh';
-import {Checkbox} from 'nsh/base';
+import {type JSX, View} from 'nsh';
 import {Checkbox as M3Checkbox} from 'nsh-m3';
 import {Icon} from './Icon';
+import {RippleButton} from './Ripple';
 import {M3_RING, m3Look} from './m3';
 import {BUTTON_LAYER, fingerSize, space} from './tokens';
 
@@ -11,18 +11,30 @@ export function Tick(props: {
   checked: boolean;
   label: string;
   disabled?: boolean;
+  /** The box after the words, as a `CheckboxListTile`'s. */
+  trailing?: boolean;
   onChange: (checked: boolean) => void;
   children?: JSX.Element;
 }) {
+  const box = () => (
+    <View
+      class={`w-4.5 h-4.5 rounded-sm border-[1.5px] items-center justify-center ${props.checked ? 'bg-foreground border-foreground' : 'border-muted-foreground'}`}
+    >
+      <If when={props.checked}>
+        <Icon name="check" size={14} tone="background" />
+      </If>
+    </View>
+  );
   return (
     <If
-      when={m3Look()}
+      when={m3Look() && !props.trailing}
       else={
-        <Checkbox
-          checked={props.checked}
+        <RippleButton
+          role="checkbox"
+          accessibilityState={{checked: props.checked}}
           disabled={props.disabled}
           accessibilityLabel={props.label}
-          onChange={e => props.onChange(e.checked)}
+          onPress={() => props.onChange(!props.checked)}
           class={`rounded-(--radius-lg) ${BUTTON_LAYER} ${fingerSize()} focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-38`}
           style={{
             flexDirection: 'row',
@@ -32,15 +44,11 @@ export function Tick(props: {
             paddingHorizontal: space.sm,
             flexShrink: 1,
           }}
-          indicatorClass="w-4.5 h-4.5 rounded-sm border-[1.5px] border-muted-foreground checked:bg-foreground checked:border-foreground items-center justify-center"
-          indicator={
-            <If when={props.checked}>
-              <Icon name="check" size={14} tone="background" />
-            </If>
-          }
         >
+          <If when={!props.trailing}>{box()}</If>
           {props.children}
-        </Checkbox>
+          <If when={props.trailing}>{box()}</If>
+        </RippleButton>
       }
     >
       <M3Checkbox

@@ -302,6 +302,7 @@ export function TopBar() {
             flexDirection: 'row',
             alignItems: 'center',
             padding: 4,
+            minWidth: 38,
           }}
         >
           <Logo name={width() >= WIDE} />
@@ -425,7 +426,9 @@ export function TopBar() {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 2,
+          // A finger's buttons stand side by side, 4 after the search box.
+          gap: touchFirst ? 0 : 2,
+          marginLeft: touchFirst && width() < WIDE ? -space.xs : 0,
           display: searching() ? 'none' : 'flex',
         }}
       >

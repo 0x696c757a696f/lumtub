@@ -9,6 +9,7 @@ import {
 } from 'nsh/base';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
+import {createRipple} from './Ripple';
 import {menuItem, menuPopup, popupSurface} from './VideoMenu';
 import {
   control,
@@ -44,6 +45,7 @@ export function ChipMenu(props: {
   iconOnly?: boolean;
   children: JSX.Element;
 }) {
+  const ripple = createRipple();
   return (
     <Menu
       accessibilityLabel={props.label}
@@ -53,7 +55,12 @@ export function ChipMenu(props: {
       popupClass={menuPopup()}
       trigger={
         <View
-          class={`${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`}
+          class={ripple.classes(
+            `${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`,
+          )}
+          onPressDown={ripple.down}
+          onPressUp={ripple.up}
+          onLayout={ripple.measure}
           hitSlop={slopFor(props.iconOnly ? control.md : 32)}
           style={{
             flexDirection: 'row',
@@ -69,6 +76,10 @@ export function ChipMenu(props: {
             marginVertical: fingerMargin(props.iconOnly ? control.md : 32),
           }}
         >
+          {ripple.layer(
+            () =>
+              `${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`,
+          )}
           <Icon
             name={props.icon}
             size={props.iconOnly ? 24 : 18}

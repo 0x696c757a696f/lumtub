@@ -41,7 +41,9 @@ import {
   type IconName,
   MenuItem,
   MenuSeparator,
+  control,
   createPager,
+  fingerMargin,
   fingers,
   FittingTabs,
   OnOff,
@@ -147,7 +149,7 @@ function ChannelRow(props: {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: space.sm,
+              gap: fingers() ? 10 : space.sm,
               flexShrink: 1,
             }}
           >
@@ -447,6 +449,11 @@ function DesktopDetails(props: DetailsProps) {
   );
 }
 
+/** An equal share of a phone's row of actions. */
+function Slot(props: {children?: JSX.Element}) {
+  return <View style={{flex: 1, minWidth: 0}}>{props.children}</View>;
+}
+
 /** A phone's details (`_PhoneDetails`, `_PhoneActions`): the channel, the
  * title folded to two lines with a caret that unfolds it and the
  * description, how often and when it was watched, and a row of the main
@@ -485,7 +492,7 @@ function PhoneDetails(props: DetailsProps) {
     <View
       style={{
         paddingHorizontal: space.xl,
-        paddingTop: space.xs,
+        paddingTop: space.xs + 1,
         gap: space.sm,
       }}
     >
@@ -496,10 +503,16 @@ function PhoneDetails(props: DetailsProps) {
         look="row"
         accessibilityLabel={open() ? tr('Collapse') : tr('Expand')}
         onPress={() => open.set(!open())}
-        style={{flexDirection: 'row', alignItems: 'flex-start', gap: space.sm}}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          gap: space.sm,
+          marginTop: 1,
+        }}
       >
-        <View style={{flex: 1, gap: space.xs}}>
+        <View style={{flex: 1, gap: space.sm}}>
           <Translatable
+            gap={2}
             text={title()}
             rite={() => Church.playing()}
             render={(text, look) => (
@@ -525,7 +538,9 @@ function PhoneDetails(props: DetailsProps) {
             </Text>
           </If>
         </View>
-        <Icon name={open() ? 'caretUp' : 'caretDown'} size={18} />
+        <View style={{marginTop: 2}}>
+          <Icon name={open() ? 'caretUp' : 'caretDown'} size={18} />
+        </View>
       </Pressable>
       <If when={open() && description()}>
         <Translatable
@@ -543,26 +558,24 @@ function PhoneDetails(props: DetailsProps) {
       </If>
       <If when={props.video}>
         {video => (
-          <Scroll horizontal>
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: space.xs,
-                paddingTop: space.md,
-              }}
-            >
+          <View style={{flexDirection: 'row', paddingTop: space.md - 3}}>
+            <Slot>
               <RatingButton
                 video={video()}
                 rating="like"
                 count={props.details?.likes}
                 stacked
               />
+            </Slot>
+            <Slot>
               <RatingButton
                 video={video()}
                 rating="dislike"
                 count={dislikes()}
                 stacked
               />
+            </Slot>
+            <Slot>
               <StackedAction
                 icon="heart"
                 fill
@@ -570,6 +583,8 @@ function PhoneDetails(props: DetailsProps) {
                 selected={contains(FAVORITES, video().id)}
                 onPress={() => saveIn(FAVORITES, video())}
               />
+            </Slot>
+            <Slot>
               <StackedAction
                 icon="clock"
                 fill
@@ -577,6 +592,8 @@ function PhoneDetails(props: DetailsProps) {
                 selected={contains(WATCH_LATER, video().id)}
                 onPress={() => saveIn(WATCH_LATER, video())}
               />
+            </Slot>
+            <Slot>
               <StackedAction
                 icon={video().live ? 'radioButton' : 'downloadSimple'}
                 label={tr('Downloads')}
@@ -584,6 +601,8 @@ function PhoneDetails(props: DetailsProps) {
                   video().live ? recordLive(video()) : askDownload(video())
                 }
               />
+            </Slot>
+            <Slot>
               <StackedAction icon="dotsThreeVertical" label={tr('More')}>
                 <SaveItems video={video()} />
                 <MenuSeparator />
@@ -631,8 +650,8 @@ function PhoneDetails(props: DetailsProps) {
                 <MenuSeparator />
                 <PlayOrderItems />
               </StackedAction>
-            </View>
-          </Scroll>
+            </Slot>
+          </View>
         )}
       </If>
       <If when={summaryOpen() ? props.video : undefined}>
@@ -842,20 +861,26 @@ export function UpNext(props: {
     );
     return out;
   };
+  // The switch is drawn at three quarters in a place 60 wide (Flutter's
+  // `Transform.scale` of its Switch).
   const autoplay = () => (
-    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+    <View style={{flexDirection: 'row', alignItems: 'center'}}>
       <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
         {tr('Autoplay next')}
       </Text>
-      <OnOff
-        label={tr('Autoplay next')}
-        checked={playOrder() === 'autoPlayRelated'}
-        onChange={on => usePlayOrder(on ? 'autoPlayRelated' : 'pause')}
-      />
+      <View style={{width: 60, alignItems: 'center'}}>
+        <View class="scale-75">
+          <OnOff
+            label={tr('Autoplay next')}
+            checked={playOrder() === 'autoPlayRelated'}
+            onChange={on => usePlayOrder(on ? 'autoPlayRelated' : 'pause')}
+          />
+        </View>
+      </View>
     </View>
   );
   const heading = () => (
-    <View style={{paddingHorizontal: space.xs, paddingBottom: space.sm}}>
+    <View style={{paddingLeft: space.xs, paddingBottom: space.sm}}>
       <If
         when={playingList()}
         else={
@@ -892,7 +917,7 @@ export function UpNext(props: {
                 style={{
                   fontSize: type.body,
                   lineHeight: 21,
-                  marginTop: space.sm,
+                  marginTop: space.sm + 1,
                 }}
               >
                 {related().length === 0
@@ -983,8 +1008,8 @@ export function UpNext(props: {
               alignItems: 'center',
               gap: space.sm,
               paddingHorizontal: space.xs,
-              paddingTop: space.lg,
-              paddingBottom: space.sm,
+              paddingTop: space.lg + 2,
+              paddingBottom: space.sm + 1,
             }}
           >
             <Text
@@ -1004,7 +1029,15 @@ export function UpNext(props: {
         );
       case 'related-choices':
         return (
-          <View style={{paddingHorizontal: space.xs, paddingBottom: space.sm}}>
+          // A finger's room round the chips overlaps the lines beside them,
+          // so they stand where they are drawn.
+          <View
+            style={{
+              paddingHorizontal: space.xs,
+              paddingBottom: space.sm,
+              marginVertical: -fingerMargin(control.sm),
+            }}
+          >
             <Scroll horizontal>
               <View style={{flexDirection: 'row'}}>
                 <Chips
@@ -1190,7 +1223,8 @@ export function WatchPanel(props: {
           class="bg-border"
           style={{
             height: 1,
-            marginVertical: space.md,
+            marginTop: space.lg - 1,
+            marginBottom: space.md + 1,
             marginHorizontal: space.xl,
           }}
         />

@@ -133,6 +133,7 @@ test('a font choice reaches the theme without losing the skin', async () => {
   await app.press('role:combobox[Font]');
   await app.waitFor('role:option[System default]');
   await app.press('role:option[System default]');
+  await app.press('role:button[Back]');
   expect(app.shows('label:Skins')).toBe(true);
   await app.waitFor('text:System default · font size 100%');
 });
@@ -464,19 +465,19 @@ test('speeds are added, made the default and deleted, and playback switches kept
   await app.press('role:button[Add]');
   await app.type('label:Custom speed', '1.1');
   await app.press('role:button[Confirm]');
-  await app.waitFor('text:Default 1x, 9 presets available');
+  await app.waitFor('role:button[1.1x]');
   await app.press('role:button[1.1x]');
   await app.press('role:button[Set as default speed]');
-  await app.waitFor('text:Default 1.1x, 9 presets available');
   await app.press('role:button[3x]');
   await app.press('role:button[Delete this item]');
-  await app.waitFor('text:Default 1.1x, 8 presets available');
+  await app.waitFor('role:button[3x]', {state: 'gone'});
   await app.press('role:button[1.1x]');
   expect(app.accessibility('role:button[Delete this item]')?.disabled).toBe(
     true,
   );
   await app.press('role:button[Set as default speed]');
-  await app.press('role:button[Close]');
+  await app.press('role:button[Back]');
+  await app.waitFor('text:Default 1.1x, 8 presets available');
   await app.press('role:switch[Lights off while playing]');
   await app.press('role:switch[Remember speed and volume per channel]');
   await app.press('role:switch[Pause when minimized / play when restored]');
@@ -501,9 +502,10 @@ test('speeds are added, made the default and deleted, and playback switches kept
   expect(asked).toBe(
     'Restores the default speed list and sets the default speed back to 1x.',
   );
-  expect(app.shows('text:Default 1.1x, 8 presets available')).toBe(true);
+  expect(app.shows('role:button[1.1x]')).toBe(true);
   app.onDialog(() => 'Reset');
   await app.press('role:button[Reset]');
+  await app.press('role:button[Back]');
   await app.waitFor('text:Default 1x, 8 presets available');
 });
 
@@ -552,10 +554,12 @@ test('custom mpv options, audio filter and picture adjustments are checked and k
   expect(
     app.shows("text:script=evil.lua: Lumtub doesn't allow setting this option"),
   ).toBe(true);
+  await app.press('role:button[Video and A/V sync adjustments]');
   await app.press('role:combobox[Brightness]');
   await app.waitFor('role:option[+10]');
   await app.press('role:option[+10]');
   await app.waitFor('text:Adjusted');
+  await app.press('role:button[Back]');
   await app.press('role:tab[Sound]');
   await app.press('role:combobox[Volume normalization]');
   await app.waitFor('role:option[Custom]');
@@ -764,7 +768,7 @@ test('SponsorBlock has its own page, its categories live once on', async () => {
   await app.press('role:tab[YouTube extras]');
   await app.press('role:button[SponsorBlock]');
   await app.press('role:switch[Enable SponsorBlock]');
-  await app.press('role:switch[Intro]');
+  await app.press('role:checkbox[Intro]');
   await app.press('role:button[Back]');
   await app.waitFor('text:On · Skipping 4 segment types, click to configure');
   expect(app.shows('role:switch[Show dislikes]')).toBe(true);
@@ -775,7 +779,7 @@ test('filters keep keywords and a shortest length', async () => {
   await app.press('label:Settings');
   await app.press('role:tab[Filters & blocking]');
   await app.type('label:Keywords', 'spoiler');
-  await app.press('label:Add >> nth=1');
+  await app.press('label:Add');
   await app.waitFor('text:1 keywords');
   expect(app.shows('text:spoiler')).toBe(true);
   await app.press('label:Remove');
@@ -1834,6 +1838,7 @@ test('a named Piped server is asked for when none is kept, and the fallback swit
   await app.type('label:Enter address manually…', 'pipedapi.example.org/');
   await app.waitFor('text:Will use https://pipedapi.example.org');
   await app.press('role:button[Save]');
+  await app.press('role:button[Back]');
   await app.waitFor('text:Current: https://pipedapi.example.org');
   await app.press('label:Fall back to Piped or Invidious when YouTube refuses');
   await app.waitUntil(
@@ -1891,6 +1896,7 @@ test("the religious groups' lists tick on and off, entries one by one, and membe
   await app.press('role:tab[Filters & blocking]');
   await app.press('label:Block controversial religious groups');
   await app.waitFor('text:Groups to block');
+  await app.press('role:button[Back]');
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('On, ') && t.includes('groups blocked')),
   );
@@ -1900,6 +1906,7 @@ test("the religious groups' lists tick on and off, entries one by one, and membe
   );
   const before = JSON.parse(app.storage().filters ?? '{}');
   expect(before.blockGroups).toBe(true);
+  await app.press('label:Block controversial religious groups');
   await app.press('role:checkbox[Church of Almighty God]');
   await app.waitUntil(
     () =>
@@ -1930,6 +1937,7 @@ test('privacy lists the servers, switches them and clears the chosen local data'
   await app.waitUntil(
     () => JSON.parse(app.storage().preferences ?? '{}').sponsorBlock === true,
   );
+  await app.press('role:button[Back]');
   await app.press('label:Clear local data');
   await app.press('role:checkbox[Playback progress]');
   await app.press('label:Clear local data >> label:Clear');
@@ -1963,6 +1971,7 @@ test('storage shows the cache, the folders and resets nothing until confirmed', 
   await app.press('label:Components & data packs');
   await app.waitFor('text:Check for updates now');
   app.onDialog(() => 'Cancel');
+  await app.press('role:button[Back]');
   await app.press('label:Reset all settings');
 });
 
@@ -1981,6 +1990,7 @@ test('Lumtub updates itself on request and lists its data packs', async () => {
   await app.waitFor('text:Data packs');
   await app.waitFor('text:No data packs yet');
   await app.waitFor('text:Check the data pack list');
+  await app.press('role:button[Back]');
   await app.press('role:tab[About]');
   await app.waitFor('text:Check for updates');
   await app.waitFor(
@@ -2499,14 +2509,15 @@ test('a channel is blocked by the link or the name typed in', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Filters & blocking]');
-  await app.press('label:Add >> nth=0');
+  await app.press('role:button[Blocked channels]');
+  await app.press('label:Add');
   await app.type(
     'label:Channel link or full name',
     'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv',
   );
   await app.press('role:button[Block]');
   await app.waitFor('text:Blocked “UCabcdefghijklmnopqrstuv”');
-  await app.press('label:Add >> nth=0');
+  await app.press('label:Add');
   await app.type('label:Channel link or full name', 'Some Channel');
   await app.press('role:button[Block]');
   await app.waitFor('text:Blocked by name');

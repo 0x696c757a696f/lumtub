@@ -352,6 +352,7 @@ import {
   VIDEO_LAYOUTS,
   videoLayout,
 } from '../ui';
+import {createRipple} from '../ui/Ripple';
 import {
   AddBlocked,
   BlockedChannelList,
@@ -841,7 +842,50 @@ function subTitle(sub: SettingsSub): string {
       return tr('Customize shortcuts');
     case 'sponsorblock':
       return tr('SponsorBlock');
+    case 'speed':
+      return tr('Speed settings');
+    case 'font':
+      return tr('App font');
+    case 'picture':
+      return tr('Video and A/V sync adjustments');
+    case 'blocked':
+      return tr('Blocked channels');
+    case 'groups':
+      return tr('Block controversial religious groups');
+    case 'media':
+      return tr('Block state propaganda media');
+    case 'piped':
+      return tr('Piped servers');
+    case 'invidious':
+      return tr('Invidious instance');
+    case 'components':
+      return tr('Components & data packs');
+    case 'servers':
+      return tr('Connected servers');
   }
+}
+
+/** The blocked channels and the ones not recommended
+ * (`openBlockedChannels`). */
+function BlockedPage() {
+  return (
+    <View>
+      <SettingRow
+        icon="prohibit"
+        title={tr('Blocked channels')}
+        subtitle={tr(
+          'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
+        )}
+      >
+        <AddBlocked />
+      </SettingRow>
+      <If when={blockedChannels().length > 0}>
+        <BlockedChannelList />
+      </If>
+      <SettingRow icon="thumbsDown" title={tr('Channels not recommended')} />
+      <UnrecommendedList />
+    </View>
+  );
 }
 
 /** A heading inside a settings page (`_header`). */
@@ -939,7 +983,14 @@ function CategoryTile(props: {
       <View style={{flex: 1}}>
         <Text
           class="text-foreground"
-          style={{fontSize: type.title, lineHeight: 24, fontWeight: '600'}}
+          style={{
+            fontSize: type.title,
+            lineHeight: 24,
+            fontWeight: '600',
+            // Over a second line the name stands 2 points higher.
+            marginTop: props.subtitle ? -2 : 0,
+            marginBottom: props.subtitle ? 2 : 0,
+          }}
         >
           {props.title}
         </Text>
@@ -1417,10 +1468,7 @@ function rangeLabels(
 /** Piped servers / Invidious instances (lib/ui/pages/relay_servers_page.dart):
  * the fastest server automatically or one, each server's last speed, and
  * the public list downloaded again. */
-function RelayServers(props: {
-  kind: 'piped' | 'invidious';
-  open: Signal<boolean>;
-}) {
+function RelayServers(props: {kind: 'piped' | 'invidious'; page?: boolean}) {
   const piped = props.kind === 'piped';
   const list = signal<RelayList>(Relays.servers(props.kind));
   const busy = signal('');
@@ -1441,11 +1489,14 @@ function RelayServers(props: {
         : invidiousServer()
       : '';
   const automatic = () => playbackSource() === `${props.kind}Auto`;
-  const toggle = () => {
-    props.open.set(!props.open());
-    if (props.open() && !list().servers.some(server => server.tried))
-      void run(tr('Testing speed…'), false);
-  };
+  // The page opens with the servers' speeds asked once.
+  effect(() => {
+    if (props.page)
+      untracked(() => {
+        if (!list().servers.some(server => server.tried))
+          void run(tr('Testing speed…'), false);
+      });
+  });
   const typedServer = () => Relays.normalize(typed());
   const updated = () => {
     const at = list().updated;
@@ -1484,29 +1535,27 @@ function RelayServers(props: {
   );
   return (
     <View>
-      <SettingRow
-        icon="gauge"
-        title={title}
-        subtitle={
-          custom() !== ''
-            ? tr('Current: {0}', custom())
-            : piped
-              ? tr(
-                  'Current: automatically picks the fastest server. You can run a speed test or choose manually; the list updates daily',
-                )
-              : tr(
-                  'Current: automatically selects the fastest instance. You can run speed tests or choose manually; the list updates daily.',
-                )
-        }
-        onPress={toggle}
-      >
-        <Icon
-          name={props.open() ? 'caretUp' : 'caretDown'}
-          size={16}
-          tone="muted-foreground"
+      <If when={!props.page}>
+        <SettingRow
+          icon="gauge"
+          title={title}
+          subtitle={
+            custom() !== ''
+              ? tr('Current: {0}', custom())
+              : piped
+                ? tr(
+                    'Current: automatically picks the fastest server. You can run a speed test or choose manually; the list updates daily',
+                  )
+                : tr(
+                    'Current: automatically selects the fastest instance. You can run speed tests or choose manually; the list updates daily.',
+                  )
+          }
+          onPress={() =>
+            navigate({name: 'settings', category: 'network', sub: props.kind})
+          }
         />
-      </SettingRow>
-      <If when={props.open()}>
+      </If>
+      <If when={props.page}>
         <View
           style={{
             paddingLeft: space.xl,
@@ -1656,8 +1705,6 @@ function RelayServers(props: {
 type RelayServerRow = RelayList['servers'][number];
 
 /** Whether each network's server list is open; 播放来源 opens one. */
-const pipedOpen = signal(false);
-const invidiousOpen = signal(false);
 
 /** 播放来源 (`playbackSource`): a named-server choice opens that
  * network's list when no server is named yet. */
@@ -1910,8 +1957,7 @@ function NetworkCheckRow() {
 /** 屏蔽争议宗教团体 / 屏蔽国家宣传媒体 (lib/ui/pages/settings_subpages.dart
  * `_openBlockList`): the switch, each list ticked or not, and a list's
  * entries ticked one by one. */
-function BlockListRows(props: {media: boolean}) {
-  const open = signal(false);
+function BlockListRows(props: {media: boolean; page?: boolean}) {
   const shown = signal('');
   const master = () => (props.media ? blockStateMedia() : blockGroups());
   const groups = () => (
@@ -1942,28 +1988,30 @@ function BlockListRows(props: {media: boolean}) {
   );
   return (
     <View>
-      <SettingRow
-        icon={props.media ? 'megaphone' : 'prohibit'}
-        title={title}
-        subtitle={
-          !master()
-            ? tr('Off')
-            : props.media
-              ? tr('On, blocking {0} kinds of media', onCount())
-              : tr(
-                  "On, {0} groups blocked; a search for a channel's exact name still finds it",
-                  onCount(),
-                )
-        }
-        onPress={() => open.set(!open())}
-      >
-        <Icon
-          name={open() ? 'caretUp' : 'caretDown'}
-          size={16}
-          tone="muted-foreground"
+      <If when={!props.page}>
+        <SettingRow
+          icon={props.media ? 'megaphone' : 'prohibit'}
+          title={title}
+          subtitle={
+            !master()
+              ? tr('Off')
+              : props.media
+                ? tr('On, blocking {0} kinds of media', onCount())
+                : tr(
+                    "On, {0} groups blocked; a search for a channel's exact name still finds it",
+                    onCount(),
+                  )
+          }
+          onPress={() =>
+            navigate({
+              name: 'settings',
+              category: 'filters',
+              sub: props.media ? 'media' : 'groups',
+            })
+          }
         />
-      </SettingRow>
-      <If when={open()}>
+      </If>
+      <If when={props.page}>
         <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
           <SwitchRow
             icon={props.media ? 'megaphone' : 'prohibit'}
@@ -2363,6 +2411,8 @@ export function SettingRow(props: {
       {props.children}
     </>
   );
+  const ripple = createRipple();
+  const look = `${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`;
   return (
     <If
       when={props.pick}
@@ -2392,9 +2442,13 @@ export function SettingRow(props: {
           onChange={pick().onChange}
         >
           <View
-            class={`${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
+            class={ripple.classes(look)}
+            onPressDown={ripple.down}
+            onPressUp={ripple.up}
+            onLayout={ripple.measure}
             style={style()}
           >
+            {ripple.layer(() => look)}
             {body()}
           </View>
         </PickMenu>
@@ -2774,6 +2828,26 @@ function subEntries(sub: SettingsSub): Entry[] {
       return sponsorEntries();
     case 'subtitles':
       return subtitleEntries();
+    case 'speed':
+      return [{title: '', row: () => <SpeedPage />}];
+    case 'font':
+      return [{title: '', row: () => <FontPage />}];
+    case 'picture':
+      return [{title: '', row: () => <AdjustmentRows />}];
+    case 'blocked':
+      return [{title: '', row: () => <BlockedPage />}];
+    case 'groups':
+      return [{title: '', row: () => <BlockListRows media={false} page />}];
+    case 'media':
+      return [{title: '', row: () => <BlockListRows media={true} page />}];
+    case 'piped':
+      return [{title: '', row: () => <RelayServers kind="piped" page />}];
+    case 'invidious':
+      return [{title: '', row: () => <RelayServers kind="invidious" page />}];
+    case 'components':
+      return [{title: '', row: () => <ComponentsRow page />}];
+    case 'servers':
+      return [{title: '', row: () => <ConnectedServers page />}];
   }
 }
 
@@ -2934,14 +3008,28 @@ function sponsorEntries(): Entry[] {
     ...SPONSOR_CATEGORIES.map(category => ({
       title: tr(category.name),
       row: () => (
-        <SwitchRow
-          icon="scissors"
-          title={tr(category.name)}
-          subtitle={tr(category.detail)}
-          disabled={off()}
-          checked={sponsorCategories().includes(category.id)}
-          onChange={on => useSponsorCategory(category.id, on)}
-        />
+        <View style={{paddingHorizontal: space.sm}}>
+          <Tick
+            trailing
+            label={tr(category.name)}
+            disabled={off()}
+            checked={sponsorCategories().includes(category.id)}
+            onChange={on => useSponsorCategory(category.id, on)}
+          >
+            <Icon name="scissors" size={24} tone="foreground" />
+            <View style={{flex: 1, gap: 2}}>
+              <Text
+                class="text-foreground"
+                style={{fontSize: type.title, fontWeight: '600'}}
+              >
+                {tr(category.name)}
+              </Text>
+              <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+                {tr(category.detail)}
+              </Text>
+            </View>
+          </Tick>
+        </View>
       ),
     })),
     tipEntry(() =>
@@ -3022,7 +3110,19 @@ function entries(id: string): Entry[] {
         {
           title: tr('Speed settings'),
           words: tr('Playback speed'),
-          row: () => <SpeedSettings />,
+          row: () => (
+            <OpenRow
+              icon="gauge"
+              title={tr('Speed settings')}
+              subtitle={tr(
+                'Default {0}x, {1} presets available',
+                Number(defaultSpeed().toFixed(2)),
+                speeds().length,
+              )}
+              category="play"
+              sub="speed"
+            />
+          ),
         },
         {
           title: tr('Autoplay'),
@@ -3548,7 +3648,21 @@ function entries(id: string): Entry[] {
           words: tr(
             'brightness contrast saturation gamma hue audio delay audio-delay',
           ),
-          row: () => <AdjustmentRows />,
+          row: () => (
+            <OpenRow
+              icon="slidersHorizontal"
+              title={tr('Video and A/V sync adjustments')}
+              subtitle={
+                picture().some(v => v !== 0) || audioDelayMs() !== 0
+                  ? tr('Adjusted')
+                  : tr(
+                      'Brightness, contrast, saturation, gamma, hue, audio delay',
+                    )
+              }
+              category="picture"
+              sub="picture"
+            />
+          ),
         },
         {
           title: tr('Custom mpv options'),
@@ -4230,25 +4344,15 @@ function entries(id: string): Entry[] {
           title: tr('Blocked channels'),
           words: tr('blocklist not recommended'),
           row: () => (
-            <View>
-              <SettingRow
-                icon="prohibit"
-                title={tr('Blocked channels')}
-                subtitle={tr(
-                  'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
-                )}
-              >
-                <AddBlocked />
-              </SettingRow>
-              <If when={blockedChannels().length > 0}>
-                <BlockedChannelList />
-              </If>
-              <SettingRow
-                icon="thumbsDown"
-                title={tr('Channels not recommended')}
-              />
-              <UnrecommendedList />
-            </View>
+            <OpenRow
+              icon="prohibit"
+              title={tr('Blocked channels')}
+              subtitle={tr(
+                'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
+              )}
+              category="filters"
+              sub="blocked"
+            />
           ),
         },
         {
@@ -5240,7 +5344,7 @@ function entries(id: string): Entry[] {
           row: () => (
             <PlaybackSourceRow
               open={kind =>
-                (kind === 'piped' ? pipedOpen : invidiousOpen).set(true)
+                navigate({name: 'settings', category: 'network', sub: kind})
               }
             />
           ),
@@ -5263,12 +5367,12 @@ function entries(id: string): Entry[] {
         {
           title: tr('Piped servers'),
           words: tr('Piped server speed test list update instance'),
-          row: () => <RelayServers kind="piped" open={pipedOpen} />,
+          row: () => <RelayServers kind="piped" />,
         },
         {
           title: tr('Invidious instance'),
           words: tr('Invidious instance speed test list update instance'),
-          row: () => <RelayServers kind="invidious" open={invidiousOpen} />,
+          row: () => <RelayServers kind="invidious" />,
         },
         {
           title: tr('Buffering mode'),
@@ -5825,8 +5929,7 @@ function entries(id: string): Entry[] {
 /** Asks [title] with [description], then runs [clear] on Clear. */
 /** Which servers Lumtub connects to and what each learns, opened in place
  * (`openPrivacyConnections`). */
-function ConnectedServers() {
-  const open = signal(false);
+function ConnectedServers(props: {page?: boolean}) {
   const notInUse = tr('Not in use');
   const relay = () =>
     PLAYBACK_SOURCES.find(p => p.id === playbackSource() && p.id !== 'youtube');
@@ -5860,21 +5963,19 @@ function ConnectedServers() {
   );
   return (
     <View>
-      <SettingRow
-        icon="network"
-        title={tr('Connected servers')}
-        subtitle={tr(
-          'Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here',
-        )}
-        onPress={() => open.set(!open())}
-      >
-        <Icon
-          name={open() ? 'caretUp' : 'caretDown'}
-          size={16}
-          tone="muted-foreground"
+      <If when={!props.page}>
+        <SettingRow
+          icon="network"
+          title={tr('Connected servers')}
+          subtitle={tr(
+            'Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here',
+          )}
+          onPress={() =>
+            navigate({name: 'settings', category: 'privacy', sub: 'servers'})
+          }
         />
-      </SettingRow>
-      <If when={open()}>
+      </If>
+      <If when={props.page}>
         <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
           <Text
             class="text-muted-foreground"
@@ -6035,24 +6136,21 @@ function ClearLocalDataRow() {
 }
 
 /** yt-dlp and Deno in use, opened in place (`openComponents`). */
-function ComponentsRow() {
-  const open = signal(false);
+function ComponentsRow(props: {page?: boolean}) {
   const status = () => componentStatus();
   return (
     <View>
-      <SettingRow
-        icon="puzzlePiece"
-        title={tr('Components & data packs')}
-        subtitle={`yt-dlp ${status().ytDlp ?? tr('Not installed')}`}
-        onPress={() => open.set(!open())}
-      >
-        <Icon
-          name={open() ? 'caretUp' : 'caretDown'}
-          size={16}
-          tone="muted-foreground"
+      <If when={!props.page}>
+        <SettingRow
+          icon="puzzlePiece"
+          title={tr('Components & data packs')}
+          subtitle={`yt-dlp ${status().ytDlp ?? tr('Not installed')}`}
+          onPress={() =>
+            navigate({name: 'settings', category: 'storage', sub: 'components'})
+          }
         />
-      </SettingRow>
-      <If when={open()}>
+      </If>
+      <If when={props.page}>
         <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
           <SettingRow
             icon="terminal"
@@ -6482,8 +6580,7 @@ function ShortcutRow(props: {action: string; title: string}) {
  * (lib/ui/pages/settings_subpages.dart `openPlaySpeed`): a speed's button
  * asks to make it the default or delete it. The player's speed menu offers
  * this list. */
-function SpeedSettings() {
-  const open = signal(false);
+function SpeedPage() {
   const adding = signal(false);
   /** The speed whose choices are asked, 0 for none. */
   const chosen = signal(0);
@@ -6503,90 +6600,63 @@ function SpeedSettings() {
   const removable = () => speeds().length > 1 && chosen() !== defaultSpeed();
   return (
     <>
-      <SettingRow
-        icon="gauge"
-        title={tr('Speed settings')}
-        subtitle={tr(
-          'Default {0}x, {1} presets available',
-          trimmed(defaultSpeed()),
-          speeds().length,
-        )}
-        onPress={() => open.set(true)}
-      />
-      <Modal
-        open={open()}
-        title={tr('Speed settings')}
-        onClose={() => open.set(false)}
-        width={480}
-        actions={
-          <>
-            <Button
-              label={tr('Reset')}
-              variant="ghost"
-              onPress={async () => {
-                const sure = await confirm(
-                  tr('Reset speed?'),
-                  tr(
-                    'Restores the default speed list and sets the default speed back to 1x.',
-                  ),
-                  tr('Reset'),
-                  false,
-                );
-                if (sure) resetSpeeds();
-              }}
-            />
-            <Button
-              label={tr('Close')}
-              variant="ghost"
-              onPress={() => open.set(false)}
-            />
-          </>
-        }
-      >
-        <View style={{gap: space.md}}>
-          {tip(
-            tr(
-              'Tap the buttons below to set the default (preferred) speed or delete it',
-            ),
-          )}
-          <View>
-            <Text
-              class="text-popover-foreground"
-              style={{fontSize: type.title}}
-            >
-              {tr('Default speed')}
-            </Text>
-            {tip(label(defaultSpeed()))}
-          </View>
-          <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-          >
-            <Text
-              class="text-popover-foreground"
-              style={{flex: 1, fontSize: type.title, fontWeight: '600'}}
-            >
-              {tr('Speed list')}
-            </Text>
-            <Button
-              label={tr('Add')}
-              variant="ghost"
-              onPress={() => adding.set(true)}
-            />
-          </View>
-          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
-            <Each of={speeds()} key={(s: number) => String(s)}>
-              {speed => (
-                <Button
-                  label={label(speed())}
-                  variant={speed() === defaultSpeed() ? 'primary' : 'secondary'}
-                  onPress={() => chosen.set(speed())}
-                />
-              )}
-            </Each>
-          </View>
-          {tip(tr("The speed menu in the player's bottom bar uses this list."))}
+      <View style={{gap: space.md, paddingHorizontal: space.lg}}>
+        <View style={{alignItems: 'flex-end'}}>
+          <Button
+            label={tr('Reset')}
+            variant="ghost"
+            onPress={async () => {
+              const sure = await confirm(
+                tr('Reset speed?'),
+                tr(
+                  'Restores the default speed list and sets the default speed back to 1x.',
+                ),
+                tr('Reset'),
+                false,
+              );
+              if (sure) resetSpeeds();
+            }}
+          />
         </View>
-      </Modal>
+        {tip(
+          tr(
+            'Tap the buttons below to set the default (preferred) speed or delete it',
+          ),
+        )}
+        <View>
+          <Text class="text-foreground" style={{fontSize: type.title}}>
+            {tr('Default speed')}
+          </Text>
+          {tip(label(defaultSpeed()))}
+        </View>
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+        >
+          <Text
+            class="text-foreground"
+            style={{flex: 1, fontSize: type.title, fontWeight: '600'}}
+          >
+            {tr('Speed list')}
+          </Text>
+          <Button
+            label={tr('Add')}
+            variant="ghost"
+            onPress={() => adding.set(true)}
+          />
+        </View>
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+          <Each of={speeds()} key={(s: number) => String(s)}>
+            {speed => (
+              <Button
+                label={label(speed())}
+                variant={speed() === defaultSpeed() ? 'primary' : 'secondary'}
+                onPress={() => chosen.set(speed())}
+              />
+            )}
+          </Each>
+        </View>
+        {tip(tr("The speed menu in the player's bottom bar uses this list."))}
+      </View>
       <Modal
         open={chosen() !== 0}
         title={label(chosen())}
@@ -7180,70 +7250,62 @@ function WarmHoursRow() {
   );
 }
 
-/** The app's font and text size: the row opens the font list and a size
- * slider (`openFontSettings`). */
-function FontRow() {
-  const open = signal(false);
+/** The app's font list and text size (`openFontSettings`). */
+function FontPage() {
   const choices = computed(fontChoices);
   return (
-    <>
-      <SettingRow
-        icon="textbox"
-        title={tr('App font')}
-        subtitle={tr(
-          '{0} · font size {1}%',
-          choices().find(f => f.value === font())?.title ??
-            (font() === 'auto' || !font() ? tr('System default') : font()),
-          Math.round(textScale() * 100),
-        )}
-        onPress={() => open.set(true)}
+    <View style={{gap: space.md, paddingHorizontal: space.lg}}>
+      <View style={{alignItems: 'flex-end'}}>
+        <Button
+          label={tr('Reset')}
+          variant="ghost"
+          onPress={() => {
+            useFont('auto');
+            useTextScale(1);
+          }}
+        />
+      </View>
+      <Picker
+        label={tr('Font')}
+        searchLabel={tr('Search')}
+        icon="textAa"
+        items={choices()}
+        value={font()}
+        onChange={useFont}
       />
-      <Modal
-        open={open()}
-        title={tr('App font')}
-        onClose={() => open.set(false)}
-        actions={
-          <>
-            <Button
-              label={tr('Reset')}
-              variant="ghost"
-              onPress={() => {
-                useFont('auto');
-                useTextScale(1);
-              }}
-            />
-            <Button label={tr('OK')} onPress={() => open.set(false)} />
-          </>
-        }
-      >
-        <View style={{gap: space.md}}>
-          <Picker
-            label={tr('Font')}
-            searchLabel={tr('Search')}
-            icon="textAa"
-            items={choices()}
-            value={font()}
-            onChange={useFont}
-          />
-          <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-          >
-            <ValueSlider
-              label={tr('Font size')}
-              value={textScale()}
-              min={TEXT_SCALES[0]}
-              max={TEXT_SCALES[TEXT_SCALES.length - 1]}
-              step={0.05}
-              onChange={v => useTextScale(Math.round(v * 100) / 100)}
-              onChangeEnd={v => useTextScale(Math.round(v * 100) / 100)}
-            />
-            <Text class="text-foreground" style={{fontSize: type.body}}>
-              {Math.round(textScale() * 100)}%
-            </Text>
-          </View>
-        </View>
-      </Modal>
-    </>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+        <ValueSlider
+          label={tr('Font size')}
+          value={textScale()}
+          min={TEXT_SCALES[0]}
+          max={TEXT_SCALES[TEXT_SCALES.length - 1]}
+          step={0.05}
+          onChange={v => useTextScale(Math.round(v * 100) / 100)}
+          onChangeEnd={v => useTextScale(Math.round(v * 100) / 100)}
+        />
+        <Text class="text-foreground" style={{fontSize: type.body}}>
+          {Math.round(textScale() * 100)}%
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function FontRow() {
+  const choices = computed(fontChoices);
+  return (
+    <OpenRow
+      icon="textbox"
+      title={tr('App font')}
+      subtitle={tr(
+        '{0} · font size {1}%',
+        choices().find(f => f.value === font())?.title ??
+          (font() === 'auto' || !font() ? tr('System default') : font()),
+        Math.round(textScale() * 100),
+      )}
+      category="style"
+      sub="font"
+    />
   );
 }
 

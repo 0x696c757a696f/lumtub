@@ -49,6 +49,102 @@ function corners(classes: string): string {
     .join(' ');
 }
 
+/** The ripple of one control: its press handlers and the layer it draws.
+ * [tap] is for a press that reported no press down (a key on some
+ * platforms): a whole ripple from the centre, as Flutter's. */
+export function createRipple() {
+  const box = signal<Box>({width: 0, height: 0});
+  const at = signal({x: 0, y: 0});
+  const grow = createAnimatedValue(0);
+  const fadeIn = createAnimatedValue(0);
+  const fadeOut = createAnimatedValue(0);
+  const circle = () => rippleCircle(box());
+  const scale = () =>
+    grow.interpolate({inputRange: [0, 1], outputRange: [circle().from, 1]});
+  const travel = (from: number, to: number) =>
+    grow.interpolate({
+      inputRange: [0, 1],
+      outputRange: [from, to].map(c => c - circle().diameter / 2),
+    });
+  const ease = Easing.bezier(0.25, 0.1, 0.25, 1);
+  let downed = false;
+
+  /** A key's press has no position: the ripple starts at the centre. */
+  function down(e?: {position?: {x: number; y: number}}) {
+    downed = true;
+    at.set(e?.position ?? {x: box().width / 2, y: box().height / 2});
+    grow.set(0);
+    fadeIn.set(0);
+    fadeOut.set(1);
+    void fadeIn.timing(1, {duration: RIPPLE.fadeIn, easing: Easing.linear});
+    void grow.timing(1, {duration: RIPPLE.unconfirmed, easing: ease});
+  }
+  function up() {
+    void grow.timing(1, {duration: RIPPLE.radius, easing: ease});
+    void fadeOut.timing(0, {
+      delay: RIPPLE.hold,
+      duration: RIPPLE.fadeOut,
+      easing: Easing.linear,
+    });
+  }
+
+  return {
+    down,
+    up,
+    tap() {
+      if (!downed) {
+        down();
+        up();
+      }
+      downed = false;
+    },
+    measure(e: {bounds: {size: Box}}) {
+      box.set(e.bounds.size);
+    },
+    /** The control's [classes] without their flat wash while it ripples. */
+    classes(classes: string): string {
+      if (!rippling()) return classes;
+      return classes
+        .replace('active:bg-ink-pressed', '')
+        .replace(
+          /active:bg-(chip-selected|chip|foreground)\/(33|70)/,
+          (_, c: string) => (c === 'foreground' ? `active:bg-${c}/18` : ''),
+        );
+    },
+    /** The circle, cut to the corners of the control's [classes]; the
+     * control's first child. */
+    layer(classes: () => string) {
+      return (
+        <If when={rippling()}>
+          <View
+            accessible={false}
+            class={`absolute inset-0 overflow-hidden ${corners(classes())}`}
+            style={{pointerEvents: 'none', opacity: fadeOut}}
+          >
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: circle().diameter,
+                height: circle().diameter,
+                borderRadius: circle().diameter / 2,
+                backgroundColor: token('ink-pressed'),
+                opacity: fadeIn,
+                transform: [
+                  {translateX: travel(at().x, box().width / 2)},
+                  {translateY: travel(at().y, box().height / 2)},
+                  {scale: scale()},
+                ],
+              }}
+            />
+          </View>
+        </If>
+      );
+    },
+  };
+}
+
 // A view rather than the button, whose press does not say where it was.
 function Rippled(props: ButtonProps) {
   const [, rest] = split(props, [
@@ -69,43 +165,12 @@ function Rippled(props: ButtonProps) {
     'onLayout',
     'children',
   ]);
-  const box = signal<Box>({width: 0, height: 0});
-  const at = signal({x: 0, y: 0});
-  const grow = createAnimatedValue(0);
-  const fadeIn = createAnimatedValue(0);
-  const fadeOut = createAnimatedValue(0);
-  const circle = () => rippleCircle(box());
-  const scale = () =>
-    grow.interpolate({inputRange: [0, 1], outputRange: [circle().from, 1]});
-  const travel = (from: number, to: number) =>
-    grow.interpolate({
-      inputRange: [0, 1],
-      outputRange: [from, to].map(c => c - circle().diameter / 2),
-    });
-  // The flat wash gives way to the ripple; `selected:` is said by the state.
+  const ripple = createRipple();
+  // `selected:` is said by the state, not by the view.
   const classes = () =>
-    String(props.class ?? '')
-      .replace('active:bg-ink-pressed', '')
-      .replace('active:bg-foreground/33', 'active:bg-foreground/18')
+    ripple
+      .classes(String(props.class ?? ''))
       .replace(/selected:(\S+)/g, (_, c: string) => (props.selected ? c : ''));
-  const ease = Easing.bezier(0.25, 0.1, 0.25, 1);
-
-  function down(position: {x: number; y: number}) {
-    at.set(position);
-    grow.set(0);
-    fadeIn.set(0);
-    fadeOut.set(1);
-    void fadeIn.timing(1, {duration: RIPPLE.fadeIn, easing: Easing.linear});
-    void grow.timing(1, {duration: RIPPLE.unconfirmed, easing: ease});
-  }
-  function up() {
-    void grow.timing(1, {duration: RIPPLE.radius, easing: ease});
-    void fadeOut.timing(0, {
-      delay: RIPPLE.hold,
-      duration: RIPPLE.fadeOut,
-      easing: Easing.linear,
-    });
-  }
 
   return (
     <View
@@ -123,43 +188,24 @@ function Rippled(props: ButtonProps) {
         busy: props.busy ?? props.accessibilityState?.busy,
         expanded: props.expanded ?? props.accessibilityState?.expanded,
       }}
-      onPress={() => props.onPress?.()}
+      onPress={() => {
+        ripple.tap();
+        props.onPress?.();
+      }}
       onPressDown={e => {
-        down(e.position);
+        ripple.down(e);
         props.onPressDown?.();
       }}
       onPressUp={() => {
-        up();
+        ripple.up();
         props.onPressUp?.();
       }}
       onLayout={e => {
-        box.set(e.bounds.size);
+        ripple.measure(e);
         props.onLayout?.(e);
       }}
     >
-      <View
-        accessible={false}
-        class={`absolute inset-0 overflow-hidden ${corners(classes())}`}
-        style={{pointerEvents: 'none', opacity: fadeOut}}
-      >
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            width: circle().diameter,
-            height: circle().diameter,
-            borderRadius: circle().diameter / 2,
-            backgroundColor: token('ink-pressed'),
-            opacity: fadeIn,
-            transform: [
-              {translateX: travel(at().x, box().width / 2)},
-              {translateY: travel(at().y, box().height / 2)},
-              {scale: scale()},
-            ],
-          }}
-        />
-      </View>
+      {ripple.layer(classes)}
       {props.children}
     </View>
   );

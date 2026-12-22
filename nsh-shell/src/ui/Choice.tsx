@@ -14,6 +14,7 @@ import {
   type,
 } from './tokens';
 import {POPOVER_LOOK} from './VideoMenu';
+import {createRipple} from './Ripple';
 
 /** A small menu of a few choices, its trigger showing the one chosen (the
  * Flutter app's search and explore filter menus), or only [icon] for a
@@ -36,9 +37,16 @@ export function Choice(props: {
 }) {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.label;
+  const ripple = createRipple();
   const changed = () =>
     props.changed ??
     (props.lead !== undefined && props.value !== props.items[0]?.value);
+  const look = () =>
+    props.bare
+      ? `rounded-(--radius) ${BUTTON_LAYER}`
+      : changed()
+        ? 'bg-chip-selected border border-chip-selected-border rounded-(--radius) hover:bg-chip-selected/92 active:bg-chip-selected/70'
+        : 'bg-chip border border-chip-border rounded-(--radius) hover:bg-chip/92 active:bg-chip/70';
   return (
     <Select
       accessibilityLabel={props.label}
@@ -54,13 +62,10 @@ export function Choice(props: {
       trigger={
         <View
           hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
-          class={
-            props.bare
-              ? `rounded-(--radius) ${BUTTON_LAYER}`
-              : changed()
-                ? 'bg-chip-selected border border-chip-selected-border rounded-(--radius) hover:bg-chip-selected/92 active:bg-chip-selected/70'
-                : 'bg-chip border border-chip-border rounded-(--radius) hover:bg-chip/92 active:bg-chip/70'
-          }
+          class={ripple.classes(look())}
+          onPressDown={ripple.down}
+          onPressUp={ripple.up}
+          onLayout={ripple.measure}
           style={{
             height: control.sm,
             marginVertical: fingerMargin(control.sm),
@@ -81,6 +86,7 @@ export function Choice(props: {
               : {}),
           }}
         >
+          {ripple.layer(look)}
           <If when={props.lead}>
             {lead => (
               <Icon

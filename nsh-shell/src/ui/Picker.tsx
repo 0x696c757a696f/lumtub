@@ -3,6 +3,7 @@ import {Select} from 'nsh/base';
 import {PHONE_BELOW} from '../app/form';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
+import {createRipple} from './Ripple';
 import {
   control,
   space,
@@ -59,6 +60,7 @@ export function Picker(props: {
 }) {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.value;
+  const ripple = createRipple();
   return (
     <Select
       accessibilityLabel={props.label}
@@ -73,7 +75,12 @@ export function Picker(props: {
       trigger={
         <View
           hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
-          class={`bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`}
+          class={ripple.classes(
+            `bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`,
+          )}
+          onPressDown={ripple.down}
+          onPressUp={ripple.up}
+          onLayout={ripple.measure}
           style={{
             height: control.sm,
             marginVertical: fingerMargin(control.sm),
@@ -88,6 +95,10 @@ export function Picker(props: {
             paddingRight: space.xs,
           }}
         >
+          {ripple.layer(
+            () =>
+              `bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`,
+          )}
           <Icon name={props.icon} size={16} tone="muted-foreground" />
           <Text
             class="text-foreground"

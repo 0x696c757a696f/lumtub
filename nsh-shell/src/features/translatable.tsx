@@ -49,6 +49,8 @@ export function Translatable(props: {
   /** The Church's rite the text belongs to, as `Church` gives it, when
    * known; else the text's own words say. */
   rite?: () => string;
+  /** The room between the text and its button, in points. */
+  gap?: number;
 }) {
   const translation = signal<string | undefined>(undefined);
   const into = signal('');
@@ -158,7 +160,7 @@ export function Translatable(props: {
     </If>
   );
   return (
-    <View style={{gap: space.xs, alignItems: 'stretch'}}>
+    <View style={{gap: props.gap ?? space.xs, alignItems: 'stretch'}}>
       <If when={translationFirst()}>{besideView()}</If>
       {props.render(
         shown() !== undefined && !bilingualTranslation()

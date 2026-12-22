@@ -13,6 +13,7 @@ import {
   token,
   untracked,
   View,
+  windowSize,
 } from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {BackHandler} from 'nsh/mobile';
@@ -41,7 +42,12 @@ import {
   subtitlesByService,
 } from './src/app/preferences';
 import {lightsOff} from './src/app/lights';
-import {isPhone, touchFirst, watchesLikePhone} from './src/app/form';
+import {
+  isPhone,
+  PHONE_BELOW,
+  touchFirst,
+  watchesLikePhone,
+} from './src/app/form';
 import {language, startLanguage, tr} from './src/app/l10n';
 import {
   back,
@@ -386,7 +392,12 @@ function App() {
   /** A settings page pushed over the shell, as Flutter's: no bars. */
   const settingsOwn = () => {
     const current = page();
-    return current.name === 'settings' && !!(current.own || current.sub);
+    if (current.name === 'settings') return !!(current.own || current.sub);
+    // Flutter pushes these over the whole screen.
+    return (
+      windowSize().width < PHONE_BELOW &&
+      ['skins', 'watchStats', 'logs'].includes(current.name)
+    );
   };
   const review = () => {
     const current = page();

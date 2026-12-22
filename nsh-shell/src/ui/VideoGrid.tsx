@@ -4,6 +4,7 @@ import {VideoCard} from './VideoCard';
 import {TvVideoCard} from './TvVideoCard';
 import {tv, TV} from '../app/tv';
 import {scrollKeys} from '../app/page-scroll';
+import {isPhone} from '../app/form';
 import {Button} from './Button';
 import {PageHeading} from './PageHeading';
 import {tr} from '../app/l10n';
@@ -329,7 +330,11 @@ function DesktopShelf(props: {
   const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
   return (
     <View
-      style={{paddingTop: space.sm, gap: space.lg}}
+      style={{
+        // The heading's ink stands where `PageHeader`'s does.
+        paddingTop: isPhone() ? space.sm + 1 : space.sm,
+        gap: isPhone() ? space.lg - 1 : space.lg,
+      }}
       onLayout={e => width.set(e.bounds.size.width)}
     >
       <View
@@ -337,7 +342,8 @@ function DesktopShelf(props: {
           flexDirection: 'row',
           flexWrap: 'wrap',
           alignItems: 'center',
-          gap: space.md,
+          // On a phone the action goes under the heading (`PageHeader`).
+          gap: isPhone() ? space.xs : space.md,
         }}
       >
         <PageHeading title={props.title} subtitle={props.subtitle} />

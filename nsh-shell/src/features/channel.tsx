@@ -34,6 +34,7 @@ import {
   syncFollowToYoutube,
 } from '../app/preferences';
 import {Menu} from 'nsh/base';
+import {createRipple} from '../ui/Ripple';
 import {
   feedError,
   feedLoading,
@@ -63,6 +64,7 @@ import {
   VideoGrid,
   slopFor,
   PageHeading,
+  fingers,
 } from '../ui';
 import {menuPopup} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
@@ -94,6 +96,7 @@ export function ChannelMenu(props: {
   browser?: boolean;
 }) {
   const blocked = () => isBlocked(props.channel.id);
+  const ripple = createRipple();
   return (
     <Menu
       accessibilityLabel={tr('More')}
@@ -103,16 +106,20 @@ export function ChannelMenu(props: {
       popupClass={menuPopup()}
       trigger={
         <View
-          class={`${STATE_LAYER} rounded-full`}
+          class={ripple.classes(`${STATE_LAYER} rounded-full`)}
+          onPressDown={ripple.down}
+          onPressUp={ripple.up}
+          onLayout={ripple.measure}
           hitSlop={slopFor(32)}
           style={{
-            width: 32,
+            width: fingers() ? 48 : 32,
             height: 32,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name="dotsThreeVertical" size={18} />
+          {ripple.layer(() => `${STATE_LAYER} rounded-full`)}
+          <Icon name="dotsThreeVertical" size={fingers() ? 24 : 18} />
         </View>
       }
     >
@@ -188,7 +195,13 @@ export function FollowButton(props: {
     }
   };
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: props.compact ? space.md : space.xs,
+      }}
+    >
       <Button
         label={isFollowing(props.channel.id) ? tr('Following') : tr('Follow')}
         icon={isFollowing(props.channel.id) ? 'check' : 'plus'}

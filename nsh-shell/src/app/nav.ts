@@ -41,7 +41,17 @@ export type SettingsSub =
   | 'subtitles'
   | 'translation'
   | 'sponsorblock'
-  | 'shortcuts';
+  | 'shortcuts'
+  | 'speed'
+  | 'font'
+  | 'picture'
+  | 'blocked'
+  | 'groups'
+  | 'media'
+  | 'piped'
+  | 'invidious'
+  | 'components'
+  | 'servers';
 
 export type Page =
   | {name: Section}

@@ -1,5 +1,5 @@
 import {View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
+import {RippleButton} from './Ripple';
 import {fingerSize, moving} from './tokens';
 
 /** A round patch of [rgb] (0xRRGGBB). With [onPress] it is a choice named
@@ -26,13 +26,13 @@ export function Swatch(props: {
   return (
     <If when={props.onPress} else={patch()}>
       {press => (
-        <BaseButton
+        <RippleButton
           accessibilityLabel={props.label}
           onPress={press()}
           class={`rounded-full items-center justify-center ${fingerSize()} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring`}
         >
           {patch()}
-        </BaseButton>
+        </RippleButton>
       )}
     </If>
   );

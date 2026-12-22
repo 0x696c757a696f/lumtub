@@ -1,6 +1,7 @@
 import {type JSX, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
 import {fingers, pressTarget, space} from './tokens';
+import {createRipple} from './Ripple';
 import {POPOVER_LOOK} from './VideoMenu';
 
 /** A choice among [items] from the player's bar (quality, subtitles,
@@ -17,6 +18,7 @@ export function VideoSelect(props: {
   disabled?: boolean;
   children: JSX.Element;
 }) {
+  const ripple = createRipple();
   return (
     <Select
       disabled={props.disabled}
@@ -33,6 +35,9 @@ export function VideoSelect(props: {
       trigger={
         <View
           class="rounded-(--radius) hover:bg-on-video/15"
+          onPressDown={ripple.down}
+          onPressUp={ripple.up}
+          onLayout={ripple.measure}
           style={{
             height: fingers() ? pressTarget : 36,
             alignItems: 'center',
@@ -42,6 +47,7 @@ export function VideoSelect(props: {
             ...(fingers() ? {minWidth: pressTarget} : {}),
           }}
         >
+          {ripple.layer(() => 'rounded-(--radius)')}
           {props.children}
         </View>
       }

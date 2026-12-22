@@ -91,7 +91,7 @@ Open items only; what is not named is done by the last audits
 | Area | Status | Open |
 | --- | --- | --- |
 | Shell, navigation | partial | Swipe back (code exists in `shell/EdgeSwipe.tsx`, iOS only; reported not working, unverified). Page transitions (`app/page-motion.ts` exists; reported "no animation", unverified; default transition vs Flutter's unchecked). Logo wordmark has no stroke, and only its widest shadow. Menus, popovers, selects do not animate. Page keys (top, bottom, page up/down) only on video grids. |
-| Pressables (all pages) | partial | No ripple for `press: ripple` skins; press, hover and focus timing and shape never compared with Flutter control by control. Card and primary-button "thickness" shadow lighter than Flutter. |
+| Pressables (all pages) | partial | Menu and select-list items draw no ripple (nsh reports no press on them); ripple, press, hover and focus timing and shape never compared with Flutter frame by frame. Card and primary-button "thickness" shadow lighter than Flutter. |
 | Home | partial | Reason wording differs from Flutter ("{0} you follow just posted", "Just watched X, up next"; unsure). "Picking from your watch history…" subtitle. Old installs keep Continue/Recent on from an earlier default. Possible first fetch before settings are read (seen in the shot script only). |
 | Explore | partial | Language-check state ("Checked {0} videos, none in {1}"). Manage-categories hint and drag. Phone chip row scrolls without Flutter's edge fade. |
 | Search | done | — |
@@ -105,7 +105,7 @@ Open items only; what is not named is done by the last audits
 | Library, playlists, history | partial | Whole-playlist reverse with progress, partial-failure banner, "Untitled playlist" (unsure). YouTube/library sync document in a sync folder (`library_sync.dart`; unsure). |
 | Downloads | partial | Phone download location (no folder picker on phones). "Reading subtitles…" state. Downloaded-file codec notice. |
 | Account, sync | partial | iOS Google sign-in session (`ASWebAuthenticationSession`). "Sign in (optional)" wording (unsure). |
-| Settings | partial | Categories, row order and the phone's pushed pages as Flutter's; Subtitle settings, Translation & AI, SponsorBlock and shortcuts are pages. Open: live subtitle preview and second-subtitle font, colour, opacity; Speed, Font, picture adjustments, block lists, relay servers, components are still inline or dialogs, not pages. Phone appearance bars, TV speed row. Move existing cache. mpv.conf notes, Reinstall components, privacy notes (unsure). Runtime icon change. Never seen on the iPhone. |
+| Settings | partial | Categories, row order and pushed pages as Flutter's. Open: live subtitle preview and second-subtitle font, colour, opacity; a block group's entries are not a page of their own; Translation & AI row order unchecked. Phone appearance bars, TV speed row. Move existing cache. mpv.conf notes, Reinstall components, privacy notes (unsure). Runtime icon change. Never seen on the iPhone. |
 | Skins, appearance | partial | All 48 skins compared on home, watch and settings, desktop and phone; tablet, TV and other pages not. CJK weight 600 is not bold on the Linux host. Ripple press. Wordmark stroke. Menu bar clock follows the host's locale. Textures missing on the user's iPhone (cause inferred). |
 | TV | partial | New menus (`TextMenu`, `Choice`, `ChipMenu`) do not use `tvStop`; remote reach of the subscriptions sort menu unverified. Filter chips drawn 56 high (kept deviation). |
 | Casting | done (unverified on a real TV) | — |
@@ -126,7 +126,7 @@ pending.
    transitions run on iOS (find why the existing code shows nothing).
 3. Full screen: leave works, status bar hidden, rotate.
 4. Picture in picture subtitles and subtitle size, confirmed on the iPhone.
-5. Settings sub-pages left inline (section 3, Settings); the pushed
+5. The pushed settings pages checked on the iPhone.
    pages checked on the iPhone.
 6. macOS test race and the iOS simulator step, so every run publishes all
    packages.

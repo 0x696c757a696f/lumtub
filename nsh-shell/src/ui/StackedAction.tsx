@@ -3,6 +3,7 @@ import {Menu} from 'nsh/base';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {Pressable} from './Pressable';
+import {createRipple} from './Ripple';
 import {space, type} from './tokens';
 
 /** The sheet at the bottom of the screen the menu is in. */
@@ -23,17 +24,24 @@ export function StackedAction(props: {
   tooltip?: string;
   children?: JSX.Element;
 }) {
-  const face = (
+  const ripple = createRipple();
+  const face = () => (
     <View
+      onPressDown={props.children ? ripple.down : undefined}
+      onPressUp={props.children ? ripple.up : undefined}
+      onLayout={props.children ? ripple.measure : undefined}
       style={{
         alignItems: 'center',
-        gap: space.xs,
+        gap: space.xs + 2,
         minWidth: 56,
         paddingHorizontal: space.xs,
         paddingVertical: space.xs,
         opacity: props.disabled ? 0.38 : 1,
       }}
     >
+      <If when={props.children}>
+        {ripple.layer(() => 'rounded-(--radius-lg)')}
+      </If>
       <Icon
         name={props.icon}
         size={22}
@@ -54,7 +62,7 @@ export function StackedAction(props: {
       presentation="sheet"
       popupClass={SHEET}
       backdropClass="bg-scrim/40"
-      trigger={face}
+      trigger={face()}
     >
       {props.children}
     </Menu>
@@ -65,7 +73,7 @@ export function StackedAction(props: {
       disabled={props.disabled}
       onPress={props.onPress}
     >
-      {face}
+      {face()}
     </Pressable>
   );
 }

@@ -21,3 +21,21 @@ test('controls drawn for the ripple still take presses', async () => {
   await app.press('role:tab[History]');
   expect(app.texts()).not.toEqual(home);
 });
+
+test('a ripple skin keeps a checkbox ticking and a menu trigger opening', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {skin: 'paper'},
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[YouTube extras]');
+  await app.press('role:button[SponsorBlock]');
+  await app.press('role:switch[Enable SponsorBlock]');
+  await app.press('role:checkbox[Intro]');
+  await app.press('role:button[Back]');
+  await app.waitFor('text:On · Skipping 4 segment types, click to configure');
+  await app.press('role:tab[Appearance]');
+  await app.press('label:App font');
+  await app.press('role:combobox[Font]');
+  await app.waitFor('role:option[System default]');
+});

@@ -1,5 +1,5 @@
 import {Image, signal, Text, token, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
+import {RippleButton} from './Ripple';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {Choice} from './Choice';
@@ -149,7 +149,7 @@ export function VideoCard(props: {
         class={`group ${press.class()}`}
         style={{width: props.width, ...paddingUnderBorder('card', pad())}}
       >
-        <BaseButton
+        <RippleButton
           accessibilityLabel={[
             spokenTitle(titleFor(props.video), translation()),
             why()?.text ?? '',
@@ -263,7 +263,7 @@ export function VideoCard(props: {
           <View
             style={{
               paddingHorizontal: 2,
-              paddingTop: dense() ? 6 : 10,
+              paddingTop: dense() ? 6 : 11,
               paddingBottom: 4,
             }}
           >
@@ -284,6 +284,7 @@ export function VideoCard(props: {
                 <View
                   style={{
                     height: 20,
+                    marginTop: -2,
                     flexDirection: 'row',
                     alignItems: 'center',
                   }}
@@ -330,7 +331,7 @@ export function VideoCard(props: {
               {when => <WatchedLine when={when()} />}
             </If>
           </View>
-        </BaseButton>
+        </RippleButton>
         <If when={!playlist()}>
           <View
             style={{

@@ -18,7 +18,7 @@ import {
 import {remember} from '../app/history';
 import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
-import {Avatar, Button, Modal, Spinner, Tap, space, type} from '../ui';
+import {Avatar, Button, Modal, Spinner, Tap, fingers, space, type} from '../ui';
 
 /** The unread count drawn on the bell: up to 99, then "99+" (`bellCount`). */
 export function bellLabel(count: number): string {
@@ -115,8 +115,9 @@ export function BellButton() {
             class="bg-primary rounded-full"
             style={{
               position: 'absolute',
-              top: 0,
-              right: 0,
+              // On the icon of a finger's 48-point button.
+              top: fingers() ? 8 : 0,
+              right: fingers() ? 4 : 0,
               minWidth: 18,
               height: 18,
               paddingHorizontal: 4,

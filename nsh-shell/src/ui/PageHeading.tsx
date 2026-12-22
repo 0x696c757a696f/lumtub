@@ -29,6 +29,7 @@ export function PageHeading(props: {
         style={{
           fontSize: type.heading,
           fontWeight: tv() ? '600' : '700',
+          lineHeight: tv() ? undefined : 32,
           numberOfLines: 1,
         }}
       >

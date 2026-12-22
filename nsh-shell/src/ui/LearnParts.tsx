@@ -2,7 +2,7 @@
 // step of the study, a panel's section, and a switch of its options
 // (lib/ui/learning_drawer.dart, lib/ui/study_bar.dart).
 import {type JSX, Text, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
+import {RippleButton} from './Ripple';
 import {cardInk, cardQuiet, WORD_COLORS} from './GlassCard';
 import {Icon} from './Icon';
 import {Button} from './Button';
@@ -33,7 +33,7 @@ export function LearnTabs(props: {
     >
       <Each of={props.items}>
         {item => (
-          <BaseButton
+          <RippleButton
             role="tab"
             accessibilityLabel={item().label}
             accessibilityState={{selected: props.value === item().value}}
@@ -60,7 +60,7 @@ export function LearnTabs(props: {
             >
               {item().label}
             </Text>
-          </BaseButton>
+          </RippleButton>
         )}
       </Each>
     </View>
@@ -116,7 +116,7 @@ export function LearnTap(props: {
   children?: JSX.Element;
 }) {
   return (
-    <BaseButton
+    <RippleButton
       accessibilityLabel={props.label}
       onPress={props.onPress}
       class={`${props.glow ? '' : 'hover:bg-on-video/10'} ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring`}
@@ -133,7 +133,7 @@ export function LearnTap(props: {
       }}
     >
       {props.children}
-    </BaseButton>
+    </RippleButton>
   );
 }
 
@@ -258,7 +258,7 @@ export function StepCard(props: StepProps) {
       }
     >
       {press => (
-        <BaseButton
+        <RippleButton
           accessibilityLabel={`${props.number}. ${props.title}, ${props.detail}`}
           accessibilityState={{selected: now()}}
           onPress={press()}
@@ -266,7 +266,7 @@ export function StepCard(props: StepProps) {
           style={{alignItems: 'stretch'}}
         >
           {body}
-        </BaseButton>
+        </RippleButton>
       )}
     </If>
   );

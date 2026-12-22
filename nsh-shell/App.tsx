@@ -330,7 +330,6 @@ function App() {
     const dark = is('watch') && darkWatchPage();
     untracked(() => forcedDark.set(dark));
   });
-  const pageMotion = usePageMotion();
   const windowWidth = signal(RAIL_MIN_WIDTH);
   // What the home page had three seconds in, so one that looks empty after
   // an update can be told apart from one still loading.
@@ -348,6 +347,7 @@ function App() {
   const railed = () =>
     navigationStyle() === 'rail' ||
     (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
+  const pageMotion = usePageMotion(() => !railed() && !tv());
   effect(() => {
     if (is('watch')) return;
     untracked(() => {
@@ -396,181 +396,193 @@ function App() {
 
   return (
     <View
+      class={platform.os === 'ios' ? 'bg-background' : ''}
       style={{flex: 1}}
       {...(touchFirst ? {} : menuBarKeys)}
       onLayout={e => windowWidth.set(e.bounds.size.width)}
     >
-      <Surface
-        part="window"
-        class="bg-background"
-        style={{
-          flex: 1,
-          // Below the status bar and the camera's cutout; the sides and
-          // the bottom too beside the rail (the bottom bar keeps clear of
-          // the gesture bar itself).
-          // A TV keeps its pages inside the part every set shows (`_TvFrame`).
-          ...(filling()
-            ? {}
-            : tv()
-              ? {paddingHorizontal: TV.safeX, paddingVertical: TV.safeY}
-              : railed()
-                ? {padding: 'env(safe-area-inset-top)'}
-                : {paddingTop: 'env(safe-area-inset-top)'}),
-        }}
-      >
-        <SkinDecorations above={false} />
-        <If when={!filling() && !watchingOnPhone() && !tv()}>
-          <View>
-            <If when={!touchFirst}>
-              <WindowBars />
-            </If>
-            <TopBar />
-            <If when={is('watch')}>
-              <Dark />
-            </If>
-          </View>
-        </If>
-        <View style={{flex: 1, flexDirection: 'row'}}>
-          <If
-            when={
-              railed() &&
-              !tv() &&
-              !filling() &&
-              !watchingOnPhone() &&
-              !(
-                is('watch') &&
-                (playerLayout() === 'theater' || watchHidesRail())
-              )
-            }
-          >
+      <EdgeSwipe follows={() => playing() === undefined}>
+        <Surface
+          part="window"
+          class="bg-background"
+          style={{
+            flex: 1,
+            // Below the status bar and the camera's cutout; the sides and
+            // the bottom too beside the rail (the bottom bar keeps clear of
+            // the gesture bar itself).
+            // A TV keeps its pages inside the part every set shows (`_TvFrame`).
+            ...(filling()
+              ? {}
+              : tv()
+                ? {paddingHorizontal: TV.safeX, paddingVertical: TV.safeY}
+                : railed()
+                  ? {padding: 'env(safe-area-inset-top)'}
+                  : {paddingTop: 'env(safe-area-inset-top)'}),
+          }}
+        >
+          <SkinDecorations above={false} />
+          <If when={!filling() && !watchingOnPhone() && !tv()}>
             <View>
-              <Rail />
+              <If when={!touchFirst}>
+                <WindowBars />
+              </If>
+              <TopBar />
               <If when={is('watch')}>
                 <Dark />
               </If>
             </View>
           </If>
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: veiled(),
-              paddingBottom: miniBar() ? MINI_BAR : 0,
-              // A TV's side menu lies over the page's start.
-              paddingLeft: tv() && !is('watch') ? TV.navClosed : 0,
-              ...pageMotion,
-            }}
-          >
-            <If when={!railed() && !tv()}>
-              <LibraryTabs />
+          <View style={{flex: 1, flexDirection: 'row'}}>
+            <If
+              when={
+                railed() &&
+                !tv() &&
+                !filling() &&
+                !watchingOnPhone() &&
+                !(
+                  is('watch') &&
+                  (playerLayout() === 'theater' || watchHidesRail())
+                )
+              }
+            >
+              <View>
+                <Rail />
+                <If when={is('watch')}>
+                  <Dark />
+                </If>
+              </View>
             </If>
-            <If when={is('home')}>
-              <UpdateNotice />
-              <HomePage onOpen={open} />
-            </If>
-            <If when={is('search')}>
-              <SearchResults query={query()} onOpen={open} />
-            </If>
-            <If when={channel()}>
-              {c => (
-                <ChannelView
-                  channel={c().channel}
-                  tab={c().tab}
-                  onOpen={open}
-                />
-              )}
-            </If>
-            <If when={listOpen()}>
-              {id => <PlaylistView id={id()} onOpen={open} />}
-            </If>
-            <If when={youtubeList()}>
-              {list => <YouTubePlaylistView playlist={list()} onOpen={open} />}
-            </If>
-            <If when={is('gallery')}>
-              <GalleryPage />
-            </If>
-            <If when={is('settings')}>
-              <SettingsPage category={settingsGroup()} />
-            </If>
-            <If when={is('skins')}>
-              <SkinsPage />
-            </If>
-            <If when={is('watchStats')}>
-              <WatchStatsPage />
-            </If>
-            <If when={is('logs')}>
-              <LogsPage />
-            </If>
-            <If when={is('support')}>
-              <SupportPage />
-            </If>
-            <If when={is('explore')}>
-              <ExplorePage onOpen={open} />
-            </If>
-            <If when={is('subscriptions')}>
-              <SubscriptionsPage onOpen={open} />
-            </If>
-            <If when={is('history')}>
-              <HistoryPage onOpen={open} />
-            </If>
-            <If when={is('playlists')}>
-              <PlaylistsPage />
-            </If>
-            <If when={is('downloads')}>
-              <DownloadsPage />
-            </If>
-            <If when={is('learning')}>
-              <LearningHome onOpen={open} />
-            </If>
-            <If when={is('vocabulary')}>
-              <VocabularyPage />
-            </If>
-            <If when={review()}>{r => <ReviewPage video={r().video} />}</If>
-            <If when={levelTest()}>
-              {t => <LevelTestPage language={t().language} />}
-            </If>
-            <If when={is('levelVideos')}>
-              <LevelVideosPage onOpen={open} />
-            </If>
-            <If when={playing()}>
-              {target => (
-                <WatchPage
-                  target={target()}
-                  mini={!is('watch')}
-                  onOpen={open}
-                  onExpand={() => expand(target())}
-                  onClose={() => playing.set(undefined)}
-                />
-              )}
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: veiled(),
+                paddingBottom: miniBar() ? MINI_BAR : 0,
+                // A TV's side menu lies over the page's start.
+                paddingLeft: tv() && !is('watch') ? TV.navClosed : 0,
+              }}
+            >
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: 'column',
+                  display: is('watch') ? 'none' : 'flex',
+                  ...pageMotion,
+                }}
+              >
+                <If when={!railed() && !tv()}>
+                  <LibraryTabs />
+                </If>
+                <If when={is('home')}>
+                  <UpdateNotice />
+                  <HomePage onOpen={open} />
+                </If>
+                <If when={is('search')}>
+                  <SearchResults query={query()} onOpen={open} />
+                </If>
+                <If when={channel()}>
+                  {c => (
+                    <ChannelView
+                      channel={c().channel}
+                      tab={c().tab}
+                      onOpen={open}
+                    />
+                  )}
+                </If>
+                <If when={listOpen()}>
+                  {id => <PlaylistView id={id()} onOpen={open} />}
+                </If>
+                <If when={youtubeList()}>
+                  {list => (
+                    <YouTubePlaylistView playlist={list()} onOpen={open} />
+                  )}
+                </If>
+                <If when={is('gallery')}>
+                  <GalleryPage />
+                </If>
+                <If when={is('settings')}>
+                  <SettingsPage category={settingsGroup()} />
+                </If>
+                <If when={is('skins')}>
+                  <SkinsPage />
+                </If>
+                <If when={is('watchStats')}>
+                  <WatchStatsPage />
+                </If>
+                <If when={is('logs')}>
+                  <LogsPage />
+                </If>
+                <If when={is('support')}>
+                  <SupportPage />
+                </If>
+                <If when={is('explore')}>
+                  <ExplorePage onOpen={open} />
+                </If>
+                <If when={is('subscriptions')}>
+                  <SubscriptionsPage onOpen={open} />
+                </If>
+                <If when={is('history')}>
+                  <HistoryPage onOpen={open} />
+                </If>
+                <If when={is('playlists')}>
+                  <PlaylistsPage />
+                </If>
+                <If when={is('downloads')}>
+                  <DownloadsPage />
+                </If>
+                <If when={is('learning')}>
+                  <LearningHome onOpen={open} />
+                </If>
+                <If when={is('vocabulary')}>
+                  <VocabularyPage />
+                </If>
+                <If when={review()}>{r => <ReviewPage video={r().video} />}</If>
+                <If when={levelTest()}>
+                  {t => <LevelTestPage language={t().language} />}
+                </If>
+                <If when={is('levelVideos')}>
+                  <LevelVideosPage onOpen={open} />
+                </If>
+              </View>
+              <If when={playing()}>
+                {target => (
+                  <WatchPage
+                    target={target()}
+                    mini={!is('watch')}
+                    onOpen={open}
+                    onExpand={() => expand(target())}
+                    onClose={() => playing.set(undefined)}
+                  />
+                )}
+              </If>
+            </View>
+            <If when={tv() && !is('watch')}>
+              <TvNav onSearch={openTvSearch} />
             </If>
           </View>
-          <If when={tv() && !is('watch')}>
-            <TvNav onSearch={openTvSearch} />
+          <If when={!railed() && !tv() && !filling() && !watchingOnPhone()}>
+            <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
+              <BottomBar />
+              <If when={is('watch')}>
+                <Dark />
+              </If>
+            </View>
           </If>
-        </View>
-        <If when={!railed() && !tv() && !filling() && !watchingOnPhone()}>
-          <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
-            <BottomBar />
-            <If when={is('watch')}>
-              <Dark />
-            </If>
-          </View>
-        </If>
-        <If when={!filling() && showStatusBar() && !touchFirst}>
-          <View>
-            <StatusBar
-              text={said() || tr('Ready')}
-              action={saidAction()}
-              onDismiss={said() ? dismissSaid : undefined}
-            />
-            <If when={is('watch')}>
-              <Dark />
-            </If>
-          </View>
-        </If>
-      </Surface>
+          <If when={!filling() && showStatusBar() && !touchFirst}>
+            <View>
+              <StatusBar
+                text={said() || tr('Ready')}
+                action={saidAction()}
+                onDismiss={said() ? dismissSaid : undefined}
+              />
+              <If when={is('watch')}>
+                <Dark />
+              </If>
+            </View>
+          </If>
+        </Surface>
+      </EdgeSwipe>
       <SkinDecorations above />
       <ResizeEdges />
-      <EdgeSwipe />
       <If when={settingUp()}>
         <ComponentSetup />
       </If>

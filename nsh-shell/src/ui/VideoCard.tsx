@@ -5,6 +5,8 @@ import {Button} from './Button';
 import {Choice} from './Choice';
 import {Icon} from './Icon';
 import {DifficultyBadge} from './DifficultyBadge';
+import {DurationBadge} from './DurationBadge';
+import {pressScale} from './press-scale';
 import {Surface} from './Surface';
 import {compact, fingers, moving, space, type} from './tokens';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
@@ -20,7 +22,6 @@ import {spokenTitle, TitleText} from './TitleText';
 import {tint} from './colors';
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
-const LIVE_RED = () => tint('live');
 
 /** Views, or people watching a live stream, in the language shown; a
  * playlist's videos. */
@@ -126,6 +127,7 @@ export function VideoCard(props: {
   /** Compact type and margins; a skin's card surface keeps the roomy ones
    * (`videoCardsCompact`). */
   const dense = () => compact() && !(pad() > 0);
+  const press = pressScale();
   /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
   const missing = signal(false);
   const inner = () => Math.max(0, props.width - pad() * 2);
@@ -143,7 +145,8 @@ export function VideoCard(props: {
       <Surface
         part="card"
         hover
-        class="group rounded-(--radius-lg)"
+        corner="radius-lg"
+        class={`group ${press.class()}`}
         style={{width: props.width, padding: pad()}}
       >
         <BaseButton
@@ -161,7 +164,9 @@ export function VideoCard(props: {
             .filter(part => part)
             .join(', ')}
           onPress={() => props.onOpen(props.video)}
-          class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
+          onPressDown={press.down}
+          onPressUp={press.up}
+          class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-primary"
           style={{width: inner()}}
         >
           <View
@@ -248,34 +253,11 @@ export function VideoCard(props: {
               <WatchedBar id={props.video.id} />
             </If>
             <If when={badge()}>
-              <View
-                style={{
-                  position: 'absolute',
-                  right: 8,
-                  bottom: 6,
-                  borderRadius: 4,
-                  paddingHorizontal: 4,
-                  paddingVertical: 1,
-                  // Over the views' shade the length needs no box.
-                  backgroundColor: props.video.live
-                    ? LIVE_RED()
-                    : views() && !statusOf(props.video)
-                      ? 'transparent'
-                      : tint('video', 0.72),
-                }}
-              >
-                <Text
-                  class="font-mono"
-                  style={{
-                    color: tint('on-video'),
-                    fontSize: type.caption,
-                    fontWeight: '500',
-                    fontVariant: ['tabular-nums'],
-                  }}
-                >
-                  {badge()}
-                </Text>
-              </View>
+              <DurationBadge
+                label={badge()}
+                live={props.video.live}
+                onShade={!!views() && !statusOf(props.video)}
+              />
             </If>
           </View>
           <View

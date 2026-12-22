@@ -1,6 +1,15 @@
-import {type JSX, Scroll, Text, View} from 'nsh';
+import {
+  createMotion,
+  effect,
+  type JSX,
+  Scroll,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
 import {Dialog} from 'nsh/base';
-import {display, space} from './tokens';
+import {display, fingers, motionReduced, space} from './tokens';
+import {DIALOG_FROM, EASE, TIMES} from '../app/motion';
 import {TvLayer} from '../app/tv';
 
 /** A dialog over the page (`showAppDialog`'s AlertDialog): a title in
@@ -14,6 +23,16 @@ export function Modal(props: {
   children?: JSX.Element;
   actions?: JSX.Element;
 }) {
+  // It grows a little into place as it fades in (`DialogGrowth`).
+  const grow = createMotion();
+  effect(() => {
+    if (!props.open || untracked(motionReduced)) return;
+    void grow.play({
+      duration: untracked(fingers) ? TIMES.dialogTouch : TIMES.dialog,
+      easing: EASE,
+      keyframes: {scale: [DIALOG_FROM, 1]},
+    });
+  });
   return (
     <Dialog
       open={props.open}
@@ -32,6 +51,7 @@ export function Modal(props: {
         maxHeight: '80%',
         padding: space.xl,
         gap: space.md,
+        transform: grow.transform,
       }}
     >
       <Text

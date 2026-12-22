@@ -164,11 +164,10 @@ export function PlayerBars(props: {
     <Text
       style={{
         color: tint('on-video'),
-        fontSize: compact() ? type.caption : type.menu,
+        fontSize: type.caption,
         fontVariant: ['tabular-nums'],
         marginLeft: compact() ? 0 : space.sm,
       }}
-      class="font-mono"
     >
       {`${props.time} / ${props.total}`}
     </Text>

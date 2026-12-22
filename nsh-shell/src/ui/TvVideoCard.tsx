@@ -1,3 +1,4 @@
+import {DurationBadge} from './DurationBadge';
 import {Image, signal, Text, token, View} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {skinSurface} from './Surface';
@@ -11,7 +12,6 @@ import {translatedTitle} from '../app/titles';
 import {tvStop, TV} from '../app/tv';
 import {age, readReason} from './VideoCard';
 import {spokenTitle, TitleText} from './TitleText';
-import {tint} from './colors';
 
 /** The video whose card has the remote's focus, for the details above the
  * home page's rows (`tvFocusedVideo`). */
@@ -141,31 +141,12 @@ export function TvVideoCard(props: {
             <MembersBadge top />
           </If>
           <If when={badge()}>
-            <View
-              style={{
-                position: 'absolute',
-                right: space.sm,
-                bottom: space.sm,
-                borderRadius: 4,
-                paddingHorizontal: 4,
-                paddingVertical: 1,
-                backgroundColor: props.video.live
-                  ? tint('live')
-                  : tint('video', 0.8),
-              }}
-            >
-              <Text
-                class="font-mono"
-                style={{
-                  color: tint('on-video'),
-                  fontSize: type.caption,
-                  fontWeight: '600',
-                  fontVariant: ['tabular-nums'],
-                }}
-              >
-                {badge()}
-              </Text>
-            </View>
+            <DurationBadge
+              label={badge()}
+              live={props.video.live}
+              right={space.sm}
+              bottom={space.sm}
+            />
           </If>
         </View>
         <View style={{paddingHorizontal: 2}}>

@@ -175,7 +175,6 @@ function ForYouFeed(props: {
               label={tr('Shuffle')}
               icon="shuffle"
               variant="ghost"
-              size="sm"
               onPress={() => shuffles.set(shuffles() + 1)}
             />
             <Button
@@ -183,7 +182,6 @@ function ForYouFeed(props: {
               icon="arrowsClockwise"
               iconOnly
               variant="ghost"
-              size="sm"
               onPress={() => round.set(round() + 1)}
             />
           </ButtonRow>

@@ -863,15 +863,18 @@ function CategoryTile(props: {
       }}
     >
       <Icon name={props.icon} size={24} tone="foreground" />
-      <View style={{flex: 1, gap: 2}}>
+      <View style={{flex: 1}}>
         <Text
           class="text-foreground"
-          style={{fontSize: type.title, fontWeight: '600'}}
+          style={{fontSize: type.title, lineHeight: 24, fontWeight: '600'}}
         >
           {props.title}
         </Text>
         <If when={props.subtitle.length > 0}>
-          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption, lineHeight: 16, fontWeight: '600'}}
+          >
             {props.subtitle}
           </Text>
         </If>

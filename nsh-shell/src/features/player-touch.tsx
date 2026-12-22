@@ -1,8 +1,9 @@
-import {cleanup, PanResponder, signal, Text, View} from 'nsh';
+import {cleanup, PanResponder, platform, signal, Text, View} from 'nsh';
 import {Phone} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {clock} from '../app/clock';
 import {nudge, tick} from '../app/haptics';
+import {BACK_EDGE} from '../shell/EdgeSwipe';
 import {space, tint, type} from '../ui';
 
 /** How far, in points, a finger moves before it swipes rather than taps
@@ -124,6 +125,9 @@ export function TouchSurface(props: {player: TouchPlayer}) {
 
   const responder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
+    // A finger down at the screen's edge is left to the back swipe.
+    onShouldBlockNativeResponder: e =>
+      !(platform.os === 'ios' && e.pageX <= BACK_EDGE),
     onPanResponderGrant: e => {
       axis = '';
       to = undefined;

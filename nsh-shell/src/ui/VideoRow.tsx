@@ -2,7 +2,9 @@ import {Image, Text, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
-import {space, STATE_LAYER, type} from './tokens';
+import {DurationBadge} from './DurationBadge';
+import {pressScale} from './press-scale';
+import {pressMotion, space, STATE_LAYER, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
@@ -11,7 +13,6 @@ import {age, audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {spokenTitle, TitleText} from './TitleText';
-import {tint} from './colors';
 
 /** The width of a row's picture, in points (16:9): a list's, and the one
  * beside a video (`CompactVideoTile`). */
@@ -53,9 +54,13 @@ export function VideoRow(props: {
     ]
       .filter(part => part)
       .join(' · ');
+  const press = pressScale();
   return (
     <WithVideoMenu video={props.video} onOpen={() => props.onOpen(props.video)}>
-      <View class="group" style={{flexDirection: 'row', alignItems: 'center'}}>
+      <View
+        class={`group ${press.class()}`}
+        style={{flexDirection: 'row', alignItems: 'center'}}
+      >
         <BaseButton
           accessibilityLabel={[
             spokenTitle(titleFor(props.video), translation()),
@@ -68,7 +73,9 @@ export function VideoRow(props: {
             .filter(part => part)
             .join(', ')}
           onPress={() => props.onOpen(props.video)}
-          class={`rounded-(--radius-lg) ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
+          onPressDown={press.down}
+          onPressUp={press.up}
+          class={`rounded-(--radius-lg) ${STATE_LAYER} ${pressMotion()} focus-visible:ring-2 focus-visible:ring-ring`}
           style={{
             flex: 1,
             flexDirection: 'row',
@@ -92,21 +99,12 @@ export function VideoRow(props: {
                 style={{width: '100%', height: '100%', objectFit: 'cover'}}
               />
               <If when={status() || props.video.length}>
-                <Text
-                  class="text-on-video rounded-sm"
-                  style={{
-                    position: 'absolute',
-                    right: 4,
-                    bottom: 4,
-                    paddingHorizontal: 4,
-                    fontSize: type.small,
-                    backgroundColor: props.video.live
-                      ? tint('live')
-                      : tint('video', 0.75),
-                  }}
-                >
-                  {status() || props.video.length}
-                </Text>
+                <DurationBadge
+                  label={status() || props.video.length}
+                  live={props.video.live}
+                  right={4}
+                  bottom={4}
+                />
               </If>
               <If when={props.video.members}>
                 <MembersBadge />

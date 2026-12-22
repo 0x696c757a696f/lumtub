@@ -41,6 +41,8 @@ import {
   type IconName,
   MenuItem,
   MenuSeparator,
+  createPager,
+  fingers,
   FittingTabs,
   OnOff,
   Pressable,
@@ -1054,6 +1056,9 @@ export function UpNext(props: {
   );
 }
 
+/** The tab the panel was last on. */
+let lastTab: string | undefined;
+
 /** The tabs beside or under the video (lib/ui/pages/watch_page.dart
  * `_SidePanel`): what plays next, the comments when the video is one of
  * YouTube's, the chat and the subtitle list. On a phone-shaped page
@@ -1079,7 +1084,14 @@ export function WatchPanel(props: {
   trailing?: JSX.Element;
 }) {
   type Id = 'intro' | 'next' | 'comments' | 'chat' | 'subtitles';
-  const tab = signal<Id>(props.intro ? 'intro' : 'next');
+  // The tab stays chosen while the player's states, and the next video, make
+  // the panel anew (`sidePanelTab`).
+  const tab = signal<Id>(
+    (lastTab as Id | undefined) ?? (props.intro ? 'intro' : 'next'),
+  );
+  effect(() => {
+    lastTab = tab();
+  });
   // The player's Comments and subtitle list buttons ask for a tab
   // (`sidePanelTab`).
   effect(() => {
@@ -1106,6 +1118,15 @@ export function WatchPanel(props: {
   };
   const shown = (): Id | undefined =>
     (tabs().find(t => t.id === tab())?.id ?? tabs()[0]?.id) as Id | undefined;
+  // A finger swipes between the tabs where the bar stays put over them
+  // (`TabBarView`); elsewhere the bar scrolls with the list under it.
+  const fixed = () => !!props.intro || (fingers() && !props.header);
+  const pager = createPager({
+    ids: () => tabs().map(t => t.id),
+    value: shown,
+    onChange: id => tab.set(id as Id),
+    swipes: fingers,
+  });
   const bar = (
     <View>
       <If when={!props.intro}>{props.header}</If>
@@ -1116,6 +1137,7 @@ export function WatchPanel(props: {
             tabs={tabs()}
             value={shown()}
             height={props.intro ? 48 : 40}
+            position={fixed() ? pager.position : undefined}
             onChange={id => tab.set(id as Id)}
           />
         </View>
@@ -1154,34 +1176,57 @@ export function WatchPanel(props: {
       </If>
     );
   };
+  const subtitles = () => (
+    <If when={subtitlesTab()}>
+      {source => (
+        <SubtitleListPanel
+          inline
+          of={source().of()}
+          position={source().position()}
+          onSeek={source().onSeek}
+          onClose={() => undefined}
+          offer={source().offer()}
+        />
+      )}
+    </If>
+  );
   return (
     <If
       when={shown() !== undefined}
       else={<Scroll style={{flex: 1}}>{props.header}</Scroll>}
     >
-      <View style={{flex: 1}}>
-        <If when={props.intro}>{bar}</If>
-        <If when={shown() === 'intro'}>{overview()}</If>
-        <If when={shown() === 'next'}>{next(bar)}</If>
-        <If when={shown() === 'comments'}>
-          <Comments id={props.id} header={props.intro ? undefined : bar} />
-        </If>
-        <If when={shown() === 'chat' ? props.chat : undefined}>
-          {chat => chat()(props.intro ? <View /> : bar)}
-        </If>
-        <If when={shown() === 'subtitles' ? subtitlesTab() : undefined}>
-          {source => (
-            <SubtitleListPanel
-              inline
-              of={source().of()}
-              position={source().position()}
-              onSeek={source().onSeek}
-              onClose={() => undefined}
-              offer={source().offer()}
-            />
+      <If
+        when={fixed()}
+        else={
+          <View style={{flex: 1}}>
+            <If when={shown() === 'next'}>{next(bar)}</If>
+            <If when={shown() === 'comments'}>
+              <Comments id={props.id} header={bar} />
+            </If>
+            <If when={shown() === 'chat' ? props.chat : undefined}>
+              {chat => chat()(bar)}
+            </If>
+            <If when={shown() === 'subtitles'}>{subtitles()}</If>
+          </View>
+        }
+      >
+        <View style={{flex: 1}}>
+          {bar}
+          {pager.view(id =>
+            id === 'intro' ? (
+              overview()
+            ) : id === 'next' ? (
+              next()
+            ) : id === 'comments' ? (
+              <Comments id={props.id} />
+            ) : id === 'chat' ? (
+              <If when={props.chat}>{chat => chat()(<View />)}</If>
+            ) : (
+              subtitles()
+            ),
           )}
-        </If>
-      </View>
+        </View>
+      </If>
     </If>
   );
 }

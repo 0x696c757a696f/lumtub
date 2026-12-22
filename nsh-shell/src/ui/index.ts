@@ -51,6 +51,7 @@ export {
   slopFor,
   space,
   STATE_LAYER,
+  BUTTON_LAYER,
   type,
 } from './tokens';
 export {VideoCard} from './VideoCard';
@@ -68,6 +69,7 @@ export {menuItem, menuPopup, videoMenu, WithVideoMenu} from './VideoMenu';
 export {Choice} from './Choice';
 export {Chips} from './Chips';
 export {FittingTabs, type TabItem} from './FittingTabs';
+export {createPager, type Pager} from './SwipePager';
 export {inkOf, type Ink, Meter, Panel} from './Panel';
 export {Tap} from './Tap';
 export {StackedAction} from './StackedAction';

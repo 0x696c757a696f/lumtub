@@ -58,7 +58,8 @@ embedded at build time and converted on request (`Skins.theme`).
 ## Motion inventory
 
 Durations come from `motion` in `src/ui/tokens.ts` (120, 200, 320 ms, the
-Flutter app's) or the `duration-200` step; every transition is written
+Flutter app's), the curves and other times from `src/app/motion.ts`, or the
+`duration-200` step; every transition is written
 through `moving()` and every timed value through `duration()`, which give
 none while the system or Settings asks for less motion.
 
@@ -66,8 +67,11 @@ none while the system or Settings asks for less motion.
 | --- | --- | --- | --- |
 | Buttons, rows, chips, tabs (`Button`, `Tap`, `Pressable`, `OnOff`, `Swatch`) | Hover, press, selected | Colour wash, `transition-colors` | Instant |
 | Switch (`OnOff`) | On and off | Thumb slides, `transition-transform` | Instant |
-| Pages | A page opens | The chosen page transition (fade, zoom, slide, Cupertino; `app/page-motion.ts`), 250–350 ms | None |
-| Dialogs (`Modal`) | Open and close | `animation="fade"` | NSH's own fade |
+| Pages | A shell page changes | Cross-fade, 200 ms; between a phone's bottom tabs a slide of 8 % of the width with it, 320 ms `Ease.curve` (`PageSwitcher`; `app/page-motion.ts`) | 150 ms fade; none in low resource mode |
+| Pushed pages | Opened or gone back from | The chosen page transition: `FadeForwards` 450 ms, zoom 300 ms, slide 300 ms, Cupertino 500 ms (always on iOS). The page left is not drawn meanwhile | None |
+| Back swipe (iOS) | A drag from the start edge | The page follows the finger, or an arrow does while a video shows (`shell/EdgeSwipe.tsx`); goes back past a third of the width or 700 pt/s, else returns in 220 ms | Returns at once |
+| Watch page tabs (touch) | Swiped or tapped | The pages and the underline follow the finger and settle on the `PageScrollPhysics` spring; a tapped tab 300 ms `Curves.ease` (`ui/SwipePager.tsx`) | Instant settle |
+| Dialogs (`Modal`) | Open and close | NSH's fade, growing from 94 % while opening (340 ms under a finger, 230 ms else) | NSH's own fade |
 | Video cards | Hover | Thumbnail grows, `transition-transform duration-200` | Instant |
 | Seek bar | Hover, drag | Track thickens, thumb grows (`transition-all`) | Instant |
 | Player bars, picture in picture, TV bars | Shown and hidden | Fade, `transition-opacity duration-200` | Instant |

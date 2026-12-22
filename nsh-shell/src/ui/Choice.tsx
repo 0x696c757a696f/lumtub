@@ -10,7 +10,7 @@ import {
   fingers,
   pressTarget,
   space,
-  STATE_LAYER,
+  BUTTON_LAYER,
   type,
 } from './tokens';
 import {POPOVER_LOOK} from './VideoMenu';
@@ -56,10 +56,10 @@ export function Choice(props: {
           hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
           class={
             props.bare
-              ? `rounded-(--radius) ${STATE_LAYER}`
+              ? `rounded-(--radius) ${BUTTON_LAYER}`
               : changed()
-                ? 'bg-primary border border-primary rounded-(--radius) hover:bg-primary/90'
-                : `bg-card border border-border rounded-(--radius) ${STATE_LAYER}`
+                ? 'bg-chip-selected border border-chip-selected-border rounded-(--radius) hover:bg-chip-selected/92 active:bg-chip-selected/70'
+                : 'bg-chip border border-chip-border rounded-(--radius) hover:bg-chip/92 active:bg-chip/70'
           }
           style={{
             height: control.sm,
@@ -86,7 +86,9 @@ export function Choice(props: {
               <Icon
                 name={lead()}
                 size={16}
-                tone={changed() ? 'primary-foreground' : 'foreground'}
+                tone={
+                  changed() ? 'chip-selected-foreground' : 'chip-foreground'
+                }
               />
             )}
           </If>
@@ -95,7 +97,9 @@ export function Choice(props: {
             else={
               <Text
                 class={
-                  changed() ? 'text-primary-foreground' : 'text-foreground'
+                  changed()
+                    ? 'text-chip-selected-foreground'
+                    : 'text-chip-foreground'
                 }
                 style={{fontSize: type.body, numberOfLines: 1}}
               >
@@ -109,7 +113,7 @@ export function Choice(props: {
             <Icon
               name="caretDown"
               size={14}
-              tone={changed() ? 'primary-foreground' : 'foreground'}
+              tone={changed() ? 'chip-selected-foreground' : 'chip-foreground'}
             />
           </If>
         </View>

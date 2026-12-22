@@ -82,11 +82,17 @@ export function fingerSize(): string {
   return fingers() ? 'min-w-12 min-h-12' : '';
 }
 
-/** The state layer of content that can be pressed: its own colour over it at
- * 8% on hover and keyboard focus and 18% pressed (`overlayColor` of
- * lib/ui/theme.dart). */
+/** The washes of content that can be pressed (rows, tiles, cards): the
+ * theme's `hoverColor`, `focusColor` and `splashColor` of lib/ui/theme.dart,
+ * which come with the skin and its `controls.press`. */
 export const STATE_LAYER =
-  'hover:bg-foreground/8 focus-visible:bg-foreground/8 active:bg-foreground/18';
+  'hover:bg-ink-hover focus-visible:bg-ink-focus active:bg-ink-pressed';
+
+/** The overlay of a Material button, segment, tab or menu item: the text
+ * colour at 8% on hover and focus; a press draws the highlight and the flat
+ * splash, 18% each, one over the other. */
+export const BUTTON_LAYER =
+  'hover:bg-foreground/8 focus-visible:bg-foreground/8 active:bg-foreground/33';
 
 /** Durations, in milliseconds (the Flutter app's `Motion` tokens). */
 export const motion = {fast: 120, normal: 200, slow: 320} as const;
@@ -103,6 +109,14 @@ export function motionReduced(): boolean {
 /** [classes] (transitions), none while animations are reduced. */
 export function moving(classes: string): string {
   return motionReduced() ? '' : classes;
+}
+
+/** The transition of a press: the wash comes in at once and fades out
+ * after it is let go (lib/ui/flat_press.dart). */
+export function pressMotion(): string {
+  return moving(
+    'transition-colors duration-250 hover:duration-50 active:duration-50',
+  );
 }
 
 /** A duration of [motion], 0 while animations are reduced. */

@@ -313,7 +313,7 @@ function DesktopShelf(props: {
   const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
   return (
     <View
-      style={{paddingTop: space.lg, gap: space.md}}
+      style={{paddingTop: space.sm, gap: space.lg}}
       onLayout={e => width.set(e.bounds.size.width)}
     >
       <View

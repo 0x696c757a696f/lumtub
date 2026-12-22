@@ -60,11 +60,18 @@ const MAX_BACK = 50;
 
 export const page = signal<Page>({name: 'home'});
 const backStack: Page[] = [];
+let popped: Page | undefined;
+
+/** Whether [p] was reached by going back. */
+export function isPop(p: Page): boolean {
+  return p === popped;
+}
 
 /** Shows [next], keeping where the app was for `back`. */
 export function navigate(next: Page) {
   const current = page();
   if (JSON.stringify(current) === JSON.stringify(next)) return;
+  popped = undefined;
   backStack.push(current);
   if (backStack.length > MAX_BACK) backStack.shift();
   page.set(next);
@@ -79,6 +86,7 @@ export function canGoBack(): boolean {
 export function back(): boolean {
   const previous = backStack.pop();
   if (!previous) return false;
+  popped = previous;
   page.set(previous);
   return true;
 }

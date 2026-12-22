@@ -1,5 +1,6 @@
 import {Text, token} from 'nsh';
 import {fillOnly, icons, type IconName} from './icons';
+import {plainSkin} from './Surface';
 
 /** The theme roles an icon is drawn in. */
 export type IconTone =
@@ -46,7 +47,10 @@ export function Icon(props: IconProps) {
     props.name in fillOnly
       ? fillOnly[props.name as keyof typeof fillOnly]
       : icons[props.name as keyof typeof icons];
-  const filled = () => props.fill || props.name in fillOnly;
+  /** The skin's icon style and finish (`SkinIcons`): every icon filled,
+   * with its shadows, left out in Low resource mode. */
+  const filled = () =>
+    props.fill || props.name in fillOnly || Number(token('icon-filled')) === 1;
   return (
     <Text
       accessible={false}
@@ -59,6 +63,16 @@ export function Icon(props: IconProps) {
         textAlign: 'center',
         pointerEvents: 'none',
         color: props.color ?? token(props.tone ?? 'foreground'),
+        textShadow: plainSkin()
+          ? 'none'
+          : [
+              {
+                x: Number(token('icon-shadow-x')),
+                y: Number(token('icon-shadow-y')),
+                blur: Number(token('icon-shadow-blur')),
+                color: token('icon-shadow'),
+              },
+            ],
       }}
     >
       {String.fromCodePoint(code())}

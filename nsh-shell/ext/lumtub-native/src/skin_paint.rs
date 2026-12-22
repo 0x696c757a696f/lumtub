@@ -44,9 +44,20 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
         "navSelected" => "/controls/navSelected",
         "tabBar" => "/window/tabs/surface",
         "tabSelected" => "/window/tabs/selected",
+        "durationBadge" => "/cards/durationBadge",
+        "playerFrame" => "/player/frame",
+        "playerLcd" => "/player/lcd",
         _ => return None,
     };
     side.pointer(path).filter(|v| !v.is_null())
+}
+
+/// Whether the skin gives [part] a look of its own for [state] (`hover`,
+/// `pressed`); without one a button washes itself.
+pub(crate) fn has_state(side: &Value, part: &str, state: &str) -> bool {
+    surface_at(side, part)
+        .and_then(|s| s.get(state))
+        .is_some_and(Value::is_object)
 }
 
 /// The surface of [part], or of `part:hover` / `part:pressed` as
@@ -105,7 +116,7 @@ pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
 
 /// A colour of the skin under the warm light, as SVG wants it: the colour
 /// and its opacity apart.
-fn paint(color: Color, warmth: f64) -> (String, f64) {
+pub(crate) fn paint(color: Color, warmth: f64) -> (String, f64) {
     let c = warm_color(color, warmth);
     let opaque = Color { a: 1.0, ..c };
     (opaque.hex(), (c.a * 1000.0).round() / 1000.0)

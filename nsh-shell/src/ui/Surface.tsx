@@ -120,6 +120,11 @@ function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
   return edgeCache.get(key) ?? null;
 }
 
+/** Whether the skin draws a look of its own for [part] in [state]. */
+export function skinHasState(part: string, state: string): boolean {
+  return Skins.hasState(skin(), part, state, colorScheme() === 'dark');
+}
+
 const pictureCache = new Map<string, SkinPicture[]>();
 
 /** The pictures the skin lays under [part]'s fill (`Skins.pictures`). */
@@ -252,6 +257,9 @@ export function Surface(props: {
   hover?: boolean;
   class?: string;
   style?: ViewStyle;
+  /** The theme's radius its corners take, unless the surface sets its
+   * own (`SkinBox`'s `radius`). */
+  corner?: 'radius' | 'radius-lg';
   /** Hears the box's width as it is laid out. */
   onWidth?: (width: number) => void;
   children?: JSX.Element;
@@ -260,6 +268,13 @@ export function Surface(props: {
   const look = skinSurface(() =>
     props.hover && hovered() ? `${props.part}:hover` : props.part,
   );
+  const corner = () =>
+    props.corner ? parseFloat(String(token(props.corner))) : undefined;
+  const boxStyle = (): ViewStyle => ({
+    borderRadius: corner(),
+    ...props.style,
+    ...look.style(),
+  });
   return (
     <View
       class={props.class}
@@ -269,11 +284,11 @@ export function Surface(props: {
       }}
       onMouseEnter={props.hover ? () => hovered.set(true) : undefined}
       onMouseLeave={props.hover ? () => hovered.set(false) : undefined}
-      style={{...props.style, ...look.style()}}
+      style={boxStyle()}
     >
       {look.layer(
-        typeof props.style?.borderRadius === 'number'
-          ? props.style.borderRadius
+        typeof boxStyle().borderRadius === 'number'
+          ? (boxStyle().borderRadius as number)
           : undefined,
       )}
       {props.children}

@@ -33,7 +33,7 @@ import {bindShortcuts} from '../app/shortcuts';
 import {BellButton} from '../features/notifications';
 
 /** The bar's height: the Flutter app's top bar. */
-export const TOP_BAR_HEIGHT = 64;
+export const TOP_BAR_HEIGHT = 60;
 /** From this width the logo shows the app's name (`_AppShell` `wide`). */
 const WIDE = 720;
 
@@ -229,7 +229,9 @@ export function TopBar() {
           onFocusIn={() => focused.set(true)}
           onFocusOut={() => focused.set(false)}
           testID="top-search"
-          class="bg-card border border-border rounded-(--radius-lg) focus-within:border-ring"
+          // A filled field: the theme's surface, its low container in the
+          // dark (`inputDecorationTheme`).
+          class={`${colorScheme() === 'dark' ? 'bg-card' : 'bg-background'} border border-border rounded-(--radius) focus-within:border-ring`}
           style={{
             width: '100%',
             maxWidth: 640,

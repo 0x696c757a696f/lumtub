@@ -12,6 +12,7 @@ import {
   Surface,
   type,
 } from '../ui';
+import {pressScale} from '../ui/press-scale';
 import {tr} from '../app/l10n';
 import {railIconsOnly} from '../app/looks';
 import {learningMode} from '../app/preferences';
@@ -94,7 +95,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
   };
   const fill = () => {
     if (material() || tabs()) return '';
-    if (!selected()) return 'group-hover:bg-foreground/8';
+    if (!selected()) return 'group-hover:bg-ink-hover';
     return plated() ? 'bg-nav-selected' : 'bg-selected';
   };
   const icon = () => (
@@ -105,6 +106,8 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       tone={tone()}
     />
   );
+  // A rail item sinks a little while it is held.
+  const press = pressScale(94);
   return (
     <Pressable
       look="card"
@@ -113,6 +116,8 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       tooltip={named() ? undefined : tr(props.entry.label)}
       selected={selected()}
       onPress={go}
+      onPressDown={press.down}
+      onPressUp={press.up}
       style={{
         // The rail's width less its sides' padding.
         width: props.bottom
@@ -125,11 +130,10 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       }}
     >
       <View
-        class={`rounded-(--radius-lg) ${moving('transition-colors')} ${fill()}`}
+        class={`rounded-(--radius) ${moving('transition-colors')} ${props.bottom ? '' : press.class()} ${fill()}`}
         onLayout={e => plate.measure(e.bounds.size.width, e.bounds.size.height)}
         style={{
           ...plate.style(),
-          boxShadow: undefined,
           flex: props.bottom ? 1 : undefined,
           paddingVertical: props.bottom ? 0 : space.sm,
           alignItems: 'center',
@@ -137,10 +141,10 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
           gap: 2,
         }}
       >
-        {plate.layer(token('radius'))}
+        {plate.layer(parseFloat(String(token('radius'))))}
         <If when={material()} else={icon()}>
           <View
-            class={`rounded-(--radius) ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-foreground/8'}`}
+            class={`rounded-(--radius) ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-ink-hover'}`}
             style={{
               width: 64,
               height: 32,

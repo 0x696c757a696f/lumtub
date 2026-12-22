@@ -810,6 +810,40 @@ impl Skins {
         })
     }
 
+    /// Whether skin `id` draws its own look for `part` in `state`.
+    pub fn has_state(id: String, part: String, state: String, dark: bool) -> bool {
+        side_of(&id, dark).is_some_and(|side| skin_paint::has_state(&side, &part, &state))
+    }
+
+    /// What skin `id` puts under the picture on the watch page.
+    pub fn player(id: String, dark: bool) -> Option<crate::skin_player::SkinPlayer> {
+        crate::skin_player::player(&side_of(&id, dark)?, crate::warm::warmth())
+    }
+
+    /// The pictures of a skin's deck and display (`skin_player`), as SVG
+    /// documents: `part` is body, screen, groove, fill, knob, meter,
+    /// column or a button (play, pause, back, forward, each also
+    /// `:hover` or `:pressed`); "" when the skin has none.
+    pub fn player_picture(id: String, part: String, dark: bool, width: f64) -> String {
+        use crate::skin_player as drawn;
+        let warmth = crate::warm::warmth();
+        side_of(&id, dark)
+            .and_then(|side| match part.as_str() {
+                "body" => drawn::deck_body(&side, width, warmth),
+                "screen" => drawn::deck_screen(&side, width, warmth),
+                "groove" => drawn::deck_groove(&side, width, false, warmth),
+                "fill" => drawn::deck_groove(&side, width, true, warmth),
+                "knob" => drawn::deck_knob(&side, warmth),
+                "meter" => drawn::meter(&side, false, warmth),
+                "column" => drawn::meter(&side, true, warmth),
+                button => {
+                    let (kind, state) = button.split_once(':').unwrap_or((button, ""));
+                    drawn::deck_button(&side, kind, state, warmth)
+                }
+            })
+            .unwrap_or_default()
+    }
+
     /// The shadows, border and radius of skin `id`'s `part`, as
     /// `Skins.surface` names parts; none when the skin has no such surface.
     pub fn edges(id: String, part: String, dark: bool) -> Option<SurfaceEdges> {

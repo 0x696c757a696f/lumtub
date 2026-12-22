@@ -158,6 +158,102 @@ fn readable(start: Color, toward: Color, min: f64, against: &[Color]) -> Color {
         .unwrap_or(toward)
 }
 
+/// Black or white, whichever stands out more from `ground`.
+fn extreme(ground: Color) -> Color {
+    if contrast(Color::WHITE, ground) >= contrast(Color::BLACK, ground) {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    }
+}
+
+/// `color` at `alpha`.
+fn faded(color: Color, alpha: f64) -> Color {
+    Color { a: alpha, ..color }
+}
+
+/// `top` laid over `under`, both see-through (`Color.alphaBlend`).
+fn blended(top: Color, under: Color) -> Color {
+    let a = top.a + under.a * (1.0 - top.a);
+    if a == 0.0 {
+        return top;
+    }
+    let mix = |t: f64, u: f64| (t * top.a + u * under.a * (1.0 - top.a)) / a;
+    Color {
+        r: mix(top.r, under.r),
+        g: mix(top.g, under.g),
+        b: mix(top.b, under.b),
+        a,
+    }
+}
+
+/// The washes over rows, tiles and cards under the pointer, a press and the
+/// keyboard's or remote's focus (`hoverColor`, `splashColor` by
+/// `controls.press`, `focusColor` of lib/ui/theme.dart).
+fn ink(side: &Value, out: &mut Map<String, Value>, text: Color, accent: Color) {
+    let legacy = side.get("legacy").and_then(Value::as_bool) == Some(true);
+    let press = side.pointer("/controls/press").and_then(Value::as_str);
+    let hover = if legacy {
+        faded(text, 0.07)
+    } else {
+        blended(faded(accent, 0.10), faded(text, 0.04))
+    };
+    let pressed = match press {
+        _ if legacy => faded(text, 0.14),
+        Some("glow") => faded(accent, 0.38),
+        Some("ripple") => faded(text, 0.16),
+        _ => blended(faded(accent, 0.18), faded(text, 0.08)),
+    };
+    let focus = if crate::skins::device() == "tv" {
+        faded(text, 0.2)
+    } else if legacy {
+        faded(text, 0.10)
+    } else {
+        faded(accent, 0.16)
+    };
+    for (key, value) in [
+        ("ink-hover", hover),
+        ("ink-pressed", pressed),
+        ("ink-focus", focus),
+    ] {
+        out.insert(key.into(), json!(value.hex()));
+    }
+}
+
+/// How the skin's icons are drawn (`SkinIcons`): filled, and the shadow of
+/// its finish, its offset, blur and colour (clear without one). A view's
+/// text takes one shadow, so a finish of two keeps its wider one.
+fn icon_finish(side: &Value, dark: bool, out: &mut Map<String, Value>, accent: Color) {
+    let get = |key: &str| {
+        side.pointer(&format!("/icons/{key}"))
+            .and_then(Value::as_str)
+    };
+    let light = faded(Color::WHITE, if dark { 0.25 } else { 0.85 });
+    let shade = faded(Color::BLACK, if dark { 0.7 } else { 0.35 });
+    let (x, y, blur, color) = match get("effect") {
+        Some("emboss") => (0.6, 1.0, 1.0, shade),
+        Some("engrave") => (0.0, 1.0, 0.0, light),
+        Some("gel") => (0.0, 1.5, 2.5, faded(shade, shade.a * 0.8)),
+        Some("glow") => {
+            let glow = get("glow").and_then(Color::parse).unwrap_or(accent);
+            (0.0, 0.0, 6.0, faded(glow, 0.85))
+        }
+        _ => (0.0, 0.0, 0.0, faded(Color::BLACK, 0.0)),
+    };
+    for (key, value) in [
+        ("icon-shadow-x", x),
+        ("icon-shadow-y", y),
+        ("icon-shadow-blur", blur),
+    ] {
+        out.insert(key.into(), json!(value));
+    }
+    out.insert("icon-shadow".into(), json!(color.hex()));
+    out.insert(
+        "icon-filled".into(),
+        json!(u8::from(get("style") == Some("fill"))),
+    );
+}
+
 /// The theme tokens of one side (the light or the dark one) of a skin,
 /// read with `skin_tsx::side`; none when it lacks the colours every skin
 /// has (page, text, accent).
@@ -250,7 +346,18 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             &[page, card],
         ),
     );
-    put("ring", accent);
+    // Where the keyboard or the remote is, and a focused field's line:
+    // the text colour, soft where that is enough (`focusRingColor`).
+    let ring = [0.55, 0.7, 0.85]
+        .into_iter()
+        .map(|alpha| blended(faded(text, alpha), page))
+        .find(|&c| contrast(c, page) >= 3.2)
+        .unwrap_or(text);
+    put("ring", ring);
+    put(
+        "progress",
+        crate::skin_player::progress(side).unwrap_or(accent),
+    );
     put("reason", reason);
     out.insert("radius".into(), json!(length(radius("controlRadius", 6.0))));
     out.insert("radius-lg".into(), json!(length(radius("cardRadius", 8.0))));
@@ -260,6 +367,48 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     );
     window_bars(side, &mut out, card, text, selected, on_selected);
     tab_bar(side, &mut out, page, card, [text, accent, muted_text]);
+    // Chips are flat (`chipTheme`): the skin's chip colour or the page's,
+    // the chosen one its chosen colour or the text's.
+    let fill_of = |surface: &str| {
+        side.pointer(surface)
+            .and_then(|s| s.get("fill").or(Some(s)))
+            .and_then(fill_color)
+    };
+    let border_of = |surface: &str| {
+        side.pointer(&format!("{surface}/border"))
+            .and_then(|b| b.get("color").or(Some(b)))
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+    };
+    let chip = fill_of("/controls/chip").unwrap_or(page);
+    let chip_selected = fill_of("/controls/chipSelected").unwrap_or(text);
+    for (key, value) in [
+        ("chip", chip),
+        (
+            "chip-border",
+            border_of("/controls/chip").unwrap_or(hairline),
+        ),
+        ("chip-selected", chip_selected),
+        (
+            "chip-selected-border",
+            border_of("/controls/chipSelected").unwrap_or(chip_selected),
+        ),
+    ] {
+        out.insert(key.into(), json!(value.hex()));
+    }
+    ink(side, &mut out, text, accent);
+    icon_finish(side, dark, &mut out, accent);
+    // The words on the length badge (`cards.durationText`, else white).
+    let badge = fill_of("/cards/durationBadge").map(|c| c.over(1.0, page));
+    let asked = side
+        .pointer("/cards/durationText")
+        .and_then(Value::as_str)
+        .and_then(Color::parse)
+        .unwrap_or(Color::WHITE);
+    let duration = badge.map_or(asked, |fill| {
+        readable(asked, extreme(fill), TEXT_CONTRAST, &[fill])
+    });
+    out.insert("duration-foreground".into(), json!(duration.hex()));
     // The words on the skin's buttons and chips, readable on their fills.
     let secondary = raised(if dark { 0.08 } else { 0.05 });
     for (token, surface, words, plain_fill, plain_words) in [
@@ -277,19 +426,13 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             accent,
             on_accent,
         ),
-        (
-            "chip-foreground",
-            "/controls/chip",
-            "chipText",
-            secondary,
-            text,
-        ),
+        ("chip-foreground", "/controls/chip", "chipText", page, text),
         (
             "chip-selected-foreground",
             "/controls/chipSelected",
             "chipSelectedText",
-            accent,
-            on_accent,
+            text,
+            page,
         ),
     ] {
         let fill = side
@@ -302,14 +445,9 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             .and_then(Value::as_str)
             .and_then(Color::parse)
             .unwrap_or(plain_words);
-        let toward = if contrast(Color::WHITE, fill) >= contrast(Color::BLACK, fill) {
-            Color::WHITE
-        } else {
-            Color::BLACK
-        };
         out.insert(
             token.into(),
-            json!(readable(asked, toward, TEXT_CONTRAST, &[fill]).hex()),
+            json!(readable(asked, extreme(fill), TEXT_CONTRAST, &[fill]).hex()),
         );
     }
     // The TV's side menu (docs/TV.md section 6): the skin's rail words on
@@ -1187,6 +1325,8 @@ mod tests {
             "border",
             "input",
             "ring",
+            "progress",
+            "progress",
             "radius",
             "radius-lg",
             "radius-thumbnail",
@@ -1245,6 +1385,19 @@ mod tests {
             "primary-button-foreground",
             "chip-foreground",
             "chip-selected-foreground",
+            "chip",
+            "chip-border",
+            "chip-selected",
+            "chip-selected-border",
+            "ink-hover",
+            "ink-pressed",
+            "ink-focus",
+            "icon-shadow",
+            "icon-shadow-x",
+            "icon-shadow-y",
+            "icon-shadow-blur",
+            "icon-filled",
+            "duration-foreground",
         ];
         let fixed = FIXED_ROLES
             .iter()

@@ -53,22 +53,29 @@ export function ChipMenu(props: {
       popupClass={menuPopup()}
       trigger={
         <View
-          class={`${props.iconOnly ? '' : 'bg-muted'} ${STATE_LAYER} rounded-full`}
+          class={`${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`}
           hitSlop={slopFor(props.iconOnly ? control.md : 32)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: space.xs,
-            paddingHorizontal: props.iconOnly ? 0 : space.md,
+            // A Material chip's: its picture at 8, its words 8 from it
+            // and 16 from the end.
+            gap: space.sm,
+            paddingLeft: props.iconOnly ? 0 : space.sm,
+            paddingRight: props.iconOnly ? 0 : space.lg,
             width: props.iconOnly ? control.md : undefined,
             height: props.iconOnly ? control.md : 32,
             marginVertical: fingerMargin(props.iconOnly ? control.md : 32),
           }}
         >
-          <Icon name={props.icon} size={props.iconOnly ? 24 : 16} />
+          <Icon
+            name={props.icon}
+            size={props.iconOnly ? 24 : 18}
+            tone={props.iconOnly ? 'foreground' : 'chip-foreground'}
+          />
           <If when={!props.iconOnly}>
-            <Text class="text-foreground" style={{fontSize: type.body}}>
+            <Text class="text-chip-foreground" style={{fontSize: type.body}}>
               {props.label}
             </Text>
           </If>

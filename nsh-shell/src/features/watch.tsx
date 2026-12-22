@@ -154,6 +154,7 @@ import {
   SubtitleStylePanel,
   subtitleNames,
 } from './subtitle-panel';
+import {SkinUnderPicture, skinFrameInset} from './player-skin';
 import {SubtitleListPanel} from './subtitle-list';
 import {useSavedSpeech, withSpeech} from '../app/speech';
 import {type PlayerFigures, PlayerStats} from './player-stats';
@@ -790,10 +791,12 @@ const framedNow = () =>
 function pictureSize(
   box: {width: number; height: number},
   framed: boolean,
+  inset = 0,
 ): {width: number; height: number} {
-  const room = Math.max(0, box.width - (framed ? PICTURE_MARGIN * 2 : 0));
+  const width = Math.max(0, box.width - inset * 2);
+  const room = Math.max(0, width - (framed ? PICTURE_MARGIN * 2 : 0));
   const height = Math.min((room * 9) / 16, Math.max(240, box.height * 0.72));
-  return {width: framed ? (height * 16) / 9 : box.width, height};
+  return {width: framed ? (height * 16) / 9 : width, height};
 }
 
 /** The way back over a framed picture. */
@@ -843,7 +846,8 @@ function PlayerFrame(props: {
   effect(() => {
     if (tv() && !props.mini) untracked(() => playerLayout.set('fill'));
   });
-  const size = () => pictureSize(box(), framed());
+  const size = () =>
+    pictureSize(box(), framed(), filled() || props.mini ? 0 : skinFrameInset());
   return (
     <View
       style={{flex: 1}}
@@ -854,37 +858,51 @@ function PlayerFrame(props: {
       <If when={framed()}>
         <BackRow />
       </If>
-      <View
-        testID="picture"
-        class={framed() ? 'rounded-(--radius-lg)' : ''}
-        style={{
-          ...(props.mini || filled()
-            ? {flex: 1}
-            : framed()
-              ? {...size(), alignSelf: 'center', overflow: 'hidden'}
-              : {height: size().height}),
-          backgroundColor: tint('video'),
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+      <SkinUnderPicture
+        on={!props.mini && !filled()}
+        fill={props.mini || filled()}
+        width={framed() ? size().width : undefined}
+        title={props.title}
+        channel={props.channel}
+        playing={false}
+        position={0}
+        length={0}
+        volume={100}
+        onToggle={() => {}}
+        onSeek={() => {}}
       >
-        {props.picture}
-        <If when={!props.mini}>
-          <WaitingBars
-            id={props.id}
-            video={props.video}
-            likes={props.likes}
-            channelKey={props.channelKey}
-            boxWidth={box().width}
-            title={props.title}
-            channel={props.channel}
-            live={props.live ?? false}
-            failed={props.failed ?? false}
-            hasNext={props.hasNext ?? false}
-            onNext={() => props.onNext?.()}
-          />
-        </If>
-      </View>
+        <View
+          testID="picture"
+          class={framed() ? 'rounded-(--radius-lg)' : ''}
+          style={{
+            ...(props.mini || filled()
+              ? {flex: 1}
+              : framed()
+                ? {...size(), alignSelf: 'center', overflow: 'hidden'}
+                : {height: size().height}),
+            backgroundColor: tint('video'),
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {props.picture}
+          <If when={!props.mini}>
+            <WaitingBars
+              id={props.id}
+              video={props.video}
+              likes={props.likes}
+              channelKey={props.channelKey}
+              boxWidth={box().width}
+              title={props.title}
+              channel={props.channel}
+              live={props.live ?? false}
+              failed={props.failed ?? false}
+              hasNext={props.hasNext ?? false}
+              onNext={() => props.onNext?.()}
+            />
+          </If>
+        </View>
+      </SkinUnderPicture>
       <If when={!filled()}>{props.children}</If>
     </View>
   );
@@ -1958,12 +1976,15 @@ function Playing(props: {
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */
   const framed = () => !props.mini && framedNow();
+  /** The skin's frame and what it puts under the picture: not in full
+   * screen, picture in picture or the mini player. */
+  const skinned = () => !filling() && !props.mini && !pip();
+  const inset = () => (skinned() ? skinFrameInset() : 0);
   const pictureHeight = () =>
     filling() || props.mini
       ? box().height
-      : pictureSize(box(), framed()).height;
-  const pictureWidth = () =>
-    framed() ? pictureSize(box(), true).width : box().width;
+      : pictureSize(box(), framed(), inset()).height;
+  const pictureWidth = () => pictureSize(box(), framed(), inset()).width;
   const pictureStyle = () =>
     bar()
       ? {width: ((MINI_BAR - 2) * 16) / 9, height: MINI_BAR - 2, marginTop: 2}
@@ -2072,603 +2093,644 @@ function Playing(props: {
       <If when={framed()}>
         <BackRow />
       </If>
-      <View
-        testID="picture"
-        class={framed() ? 'rounded-(--radius-lg)' : ''}
-        style={{
-          ...pictureStyle(),
-          backgroundColor: tint('video'),
-          cursor: shown() ? 'auto' : 'none',
+      <SkinUnderPicture
+        on={skinned()}
+        fill={filling() || (Boolean(props.mini) && !bar())}
+        width={framed() ? pictureWidth() : undefined}
+        title={props.title}
+        channel={props.channel}
+        playing={playing()}
+        position={position()}
+        length={length()}
+        volume={muted() ? 0 : volume()}
+        onToggle={() => {
+          toggle();
         }}
-        onMouseMove={showBars}
-        onMouseLeave={() => (playing() || pip()) && shown.set(false)}
-        onTouchStartCapture={e => touched.set(e.pointerType !== 'mouse')}
-        onWheel={e => !props.mini && !pip() && !locked() && wheel(e)}
-        onContextMenu={() =>
-          !props.mini && !pip() && !locked() && rightClicked()
-        }
-        onMouseUp={e => !props.mini && !pip() && !locked() && middleClicked(e)}
+        onSeek={seek}
       >
-        <Player
-          ref={node => {
-            player = node;
-            const on = untracked(subtitlesShown) && !untracked(hiding);
-            const [main, second] = [
-              on && !untracked(learningLine) && untracked(libassSubtitles),
-              on && !untracked(blurring) && untracked(libassSubtitles),
-            ];
-            if (!on || !main || !second)
-              node.command('subtitlesShown', {on, main, second});
+        <View
+          testID="picture"
+          class={framed() ? 'rounded-(--radius-lg)' : ''}
+          style={{
+            ...pictureStyle(),
+            backgroundColor: tint('video'),
+            cursor: shown() ? 'auto' : 'none',
           }}
-          onAspect={e => {
-            aspect.set(e.aspect);
-            fps.set(e.fps);
-          }}
-          onPip={e => {
-            // Android shrinks the whole page into the window; iOS takes
-            // only the picture.
-            if (!ANDROID) return systemPip.set(e.on);
-            if (e.on) playerLayout.set('pip');
-            else if (playerLayout() === 'pip') playerLayout.set('normal');
-          }}
-          onButton={e => e.button === 'next' && props.onNext()}
-          hasNext={props.hasNext}
-          source={props.playable.source}
-          title={props.title}
-          channel={props.channel}
-          thumbnail={props.thumbnail}
-          accessibilityLabel={props.title}
-          onState={e => {
-            if (e.state === 'ended' && state() !== 'ended') {
-              if (exitFullscreenOnEnd() && !props.goesOn && fullscreenNow())
-                fullScreen();
-              if (panel().sleep === SLEEP_AFTER) {
-                change({sleep: SLEEP_OFF});
-                say(tr('Sleep timer: current video finished'));
-              } else {
-                props.onEnded(length());
-              }
-            }
-            state.set(e.state);
-            if (
-              e.state === 'playing' ||
-              e.state === 'paused' ||
-              e.state === 'ended'
-            )
-              pictureFor.set(props.playable.source);
-            if (
-              e.state === 'playing' &&
-              startedFor() !== props.playable.source
-            ) {
-              startedFor.set(props.playable.source);
-              openedAt = Date.now();
-              PictureHealth.reset();
-              setTimeout(() => player?.command('stats', {}), 500);
-            }
-            // Settings' "Lights off while playing".
-            if (
-              autoLightsOff() &&
-              (e.state === 'playing' || e.state === 'paused')
-            )
-              lightsOff.set(e.state === 'playing');
-            if (e.state === 'playing' && !started) {
-              started = true;
-              // Settings' Autoplay off: the video opens paused on its
-              // first picture.
-              if (!autoPlay()) player?.command('toggle');
-              if (!tv() && autoFullscreen() && !fullscreenNow()) fullScreen();
-              // Settings' SponsorBlock: the marked parts are skipped by the
-              // player as it reaches them.
-              if (sponsorBlock() && props.id) {
-                void Extras.skipSegments(props.id, sponsorCategories()).then(
-                  segments => {
-                    if (segments.length > 0)
-                      player?.command('skips', {segments});
-                  },
-                );
-              }
-              if (speed() !== 1) player?.command('speed', {value: speed()});
-              // Settings' Skip silence, never for a livestream.
-              if (skipSilence() && !props.live)
-                player?.command('silence', {on: true});
-              if (volumeBalance() > 0) balance();
-              if (volume() !== 100)
-                player?.command('volume', {value: volume()});
-              if (playOrder() === 'singleCycle')
-                player?.command('loop', {on: true});
-              const look = panel();
-              if (look.mirrored || look.rotation !== 0 || look.zoom !== 1)
-                applyPicture();
-              if (look.fit !== 'contain') applyFit();
-              if (look.audioOnly) player?.command('audioOnly', {on: true});
-              if (subtitlesOn() && subtitle() < 0) {
-                const list = props.playable.subtitles;
-                const want =
-                  subtitleLanguage() === 'interface'
-                    ? language()
-                    : subtitleLanguage();
-                const index = Subtitles.auto(
-                  list.map(s => s.language),
-                  list.map(s => s.kind),
-                  want,
-                  subtitleMode(),
-                  // The languages understood: the interface's and the first
-                  // subtitle's unless chosen (`understood`).
-                  knownLanguages().length > 0
-                    ? knownLanguages()
-                    : [language(), want],
-                  secondLanguage() === 'interface'
-                    ? language()
-                    : secondLanguage(),
-                  subtitleOriginal(),
-                );
-                if (index >= 0) setSubtitle(index);
-              }
-            }
-            if (
-              e.state === 'playing' &&
-              subtitle() >= 0 &&
-              subtitleShownFor !== props.playable.source
-            ) {
-              setSubtitle(
-                Math.min(subtitle(), props.playable.subtitles.length - 1),
-              );
-            }
-            if (e.state === 'playing' && props.resume > 0) {
-              seek(props.resume);
-              props.onResumed();
-            }
-            if (e.state === 'error')
-              Logs.write('error', `Playback failed ${props.id}: ${e.message}`);
-            failure.set(e.message ?? '');
-            if (e.state !== 'playing') shown.set(true);
-            else showBars();
-          }}
-          onSkipped={e => {
-            if (!sponsorNotice()) return;
-            const name = SPONSOR_CATEGORIES.find(
-              c => c.id === e.category,
-            )?.name;
-            skipped.set(tr('Skipped {0}', name ? tr(name) : e.category));
-            if (skippedTimer) clearTimeout(skippedTimer);
-            skippedTimer = setTimeout(() => skipped.set(''), SKIPPED_SHOWN);
-          }}
-          onTracks={e => change({audioTracks: e.audio})}
-          onSubText={e => {
-            // Settings' "Pause after each line": the line ended.
-            if (
-              pauseEachLine() &&
-              !e.text &&
-              untracked(panel).subtitleText &&
-              playing()
-            )
-              toggle();
-            change({subtitleText: e.text});
-            // Settings' "Read subtitles aloud".
-            if (speakSubtitles() && e.text) announce(e.text);
-          }}
-          onSecondText={e => secondText.set(e.text)}
-          onLineSound={study.cut}
-          onStats={e => (
-            figures.set(e),
-            decoding.set(e),
-            stepDownIfDropping(e)
-          )}
-          onLoop={e => {
-            if (e.a !== null && e.b !== null) change({loopA: e.a, loopB: e.b});
-            else if (untracked(panel).loopB !== null)
-              change({loopA: null, loopB: null});
-          }}
-          onProgress={e => {
-            position.set(e.position);
-            playingAt.set(e.position);
-            buffered.set(e.buffered);
-            if (e.duration > 0) length.set(e.duration);
-            if (e.duration > 0)
-              props.onProgress(e.position, e.duration, state() === 'playing');
-            time.set(e.time);
-            total.set(e.length);
-            study.tick(e.position);
-          }}
-          style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
-        />
-        <If when={!pictureUp() && state() !== 'error'}>
-          <OpeningStill thumbnail={props.thumbnail} />
-        </If>
-        <If when={!pip() && !(touchFirst && !props.mini)}>
-          <View
-            accessible={false}
-            style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
-            onPress={() => (bar() ? props.onExpand() : (toggle(), showBars()))}
-          />
-        </If>
-        <If when={touchFirst && !props.mini && !pip() && !locked()}>
-          <TouchSurface player={touchPlayer} />
-        </If>
-        <If when={locked() && !props.mini && !pip()}>
-          <View
-            accessible={false}
-            style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
-            onPress={showBars}
-          />
-        </If>
-        <If
-          when={
-            !libassSubtitles() &&
-            subtitlesShown() &&
-            !hiding() &&
-            !(learningLine() && blurring())
+          onMouseMove={showBars}
+          onMouseLeave={() => (playing() || pip()) && shown.set(false)}
+          onTouchStartCapture={e => touched.set(e.pointerType !== 'mouse')}
+          onWheel={e => !props.mini && !pip() && !locked() && wheel(e)}
+          onContextMenu={() =>
+            !props.mini && !pip() && !locked() && rightClicked()
+          }
+          onMouseUp={e =>
+            !props.mini && !pip() && !locked() && middleClicked(e)
           }
         >
-          <UiSubtitle
-            text={learningLine() ? '' : panel().subtitleText}
-            second={blurring() ? '' : secondText()}
-            height={pictureHeight()}
-            bars={shown()}
-          />
-        </If>
-        <If when={learningLine() || blurring()}>
-          <LearningLine
-            text={hiding() ? '' : panel().subtitleText}
-            second={hiding() ? '' : secondText()}
-            blur={blurring()}
-            words={learningLine() && !hiding()}
-            revealed={revealed()}
-            onRevealed={on => revealed.set(on)}
-            ask={asked()}
-            around={around}
-            id={props.id}
+          <Player
+            ref={node => {
+              player = node;
+              const on = untracked(subtitlesShown) && !untracked(hiding);
+              const [main, second] = [
+                on && !untracked(learningLine) && untracked(libassSubtitles),
+                on && !untracked(blurring) && untracked(libassSubtitles),
+              ];
+              if (!on || !main || !second)
+                node.command('subtitlesShown', {on, main, second});
+            }}
+            onAspect={e => {
+              aspect.set(e.aspect);
+              fps.set(e.fps);
+            }}
+            onPip={e => {
+              // Android shrinks the whole page into the window; iOS takes
+              // only the picture.
+              if (!ANDROID) return systemPip.set(e.on);
+              if (e.on) playerLayout.set('pip');
+              else if (playerLayout() === 'pip') playerLayout.set('normal');
+            }}
+            onButton={e => e.button === 'next' && props.onNext()}
+            hasNext={props.hasNext}
+            source={props.playable.source}
             title={props.title}
-            width={pictureWidth()}
-            height={pictureHeight()}
-            bars={shown()}
-            playing={playing()}
-            position={position()}
-            volume={volume()}
-            onToggle={toggle}
+            channel={props.channel}
+            thumbnail={props.thumbnail}
+            accessibilityLabel={props.title}
+            onState={e => {
+              if (e.state === 'ended' && state() !== 'ended') {
+                if (exitFullscreenOnEnd() && !props.goesOn && fullscreenNow())
+                  fullScreen();
+                if (panel().sleep === SLEEP_AFTER) {
+                  change({sleep: SLEEP_OFF});
+                  say(tr('Sleep timer: current video finished'));
+                } else {
+                  props.onEnded(length());
+                }
+              }
+              state.set(e.state);
+              if (
+                e.state === 'playing' ||
+                e.state === 'paused' ||
+                e.state === 'ended'
+              )
+                pictureFor.set(props.playable.source);
+              if (
+                e.state === 'playing' &&
+                startedFor() !== props.playable.source
+              ) {
+                startedFor.set(props.playable.source);
+                openedAt = Date.now();
+                PictureHealth.reset();
+                setTimeout(() => player?.command('stats', {}), 500);
+              }
+              // Settings' "Lights off while playing".
+              if (
+                autoLightsOff() &&
+                (e.state === 'playing' || e.state === 'paused')
+              )
+                lightsOff.set(e.state === 'playing');
+              if (e.state === 'playing' && !started) {
+                started = true;
+                // Settings' Autoplay off: the video opens paused on its
+                // first picture.
+                if (!autoPlay()) player?.command('toggle');
+                if (!tv() && autoFullscreen() && !fullscreenNow()) fullScreen();
+                // Settings' SponsorBlock: the marked parts are skipped by the
+                // player as it reaches them.
+                if (sponsorBlock() && props.id) {
+                  void Extras.skipSegments(props.id, sponsorCategories()).then(
+                    segments => {
+                      if (segments.length > 0)
+                        player?.command('skips', {segments});
+                    },
+                  );
+                }
+                if (speed() !== 1) player?.command('speed', {value: speed()});
+                // Settings' Skip silence, never for a livestream.
+                if (skipSilence() && !props.live)
+                  player?.command('silence', {on: true});
+                if (volumeBalance() > 0) balance();
+                if (volume() !== 100)
+                  player?.command('volume', {value: volume()});
+                if (playOrder() === 'singleCycle')
+                  player?.command('loop', {on: true});
+                const look = panel();
+                if (look.mirrored || look.rotation !== 0 || look.zoom !== 1)
+                  applyPicture();
+                if (look.fit !== 'contain') applyFit();
+                if (look.audioOnly) player?.command('audioOnly', {on: true});
+                if (subtitlesOn() && subtitle() < 0) {
+                  const list = props.playable.subtitles;
+                  const want =
+                    subtitleLanguage() === 'interface'
+                      ? language()
+                      : subtitleLanguage();
+                  const index = Subtitles.auto(
+                    list.map(s => s.language),
+                    list.map(s => s.kind),
+                    want,
+                    subtitleMode(),
+                    // The languages understood: the interface's and the first
+                    // subtitle's unless chosen (`understood`).
+                    knownLanguages().length > 0
+                      ? knownLanguages()
+                      : [language(), want],
+                    secondLanguage() === 'interface'
+                      ? language()
+                      : secondLanguage(),
+                    subtitleOriginal(),
+                  );
+                  if (index >= 0) setSubtitle(index);
+                }
+              }
+              if (
+                e.state === 'playing' &&
+                subtitle() >= 0 &&
+                subtitleShownFor !== props.playable.source
+              ) {
+                setSubtitle(
+                  Math.min(subtitle(), props.playable.subtitles.length - 1),
+                );
+              }
+              if (e.state === 'playing' && props.resume > 0) {
+                seek(props.resume);
+                props.onResumed();
+              }
+              if (e.state === 'error')
+                Logs.write(
+                  'error',
+                  `Playback failed ${props.id}: ${e.message}`,
+                );
+              failure.set(e.message ?? '');
+              if (e.state !== 'playing') shown.set(true);
+              else showBars();
+            }}
+            onSkipped={e => {
+              if (!sponsorNotice()) return;
+              const name = SPONSOR_CATEGORIES.find(
+                c => c.id === e.category,
+              )?.name;
+              skipped.set(tr('Skipped {0}', name ? tr(name) : e.category));
+              if (skippedTimer) clearTimeout(skippedTimer);
+              skippedTimer = setTimeout(() => skipped.set(''), SKIPPED_SHOWN);
+            }}
+            onTracks={e => change({audioTracks: e.audio})}
+            onSubText={e => {
+              // Settings' "Pause after each line": the line ended.
+              if (
+                pauseEachLine() &&
+                !e.text &&
+                untracked(panel).subtitleText &&
+                playing()
+              )
+                toggle();
+              change({subtitleText: e.text});
+              // Settings' "Read subtitles aloud".
+              if (speakSubtitles() && e.text) announce(e.text);
+            }}
+            onSecondText={e => secondText.set(e.text)}
+            onLineSound={study.cut}
+            onStats={e => (
+              figures.set(e),
+              decoding.set(e),
+              stepDownIfDropping(e)
+            )}
+            onLoop={e => {
+              if (e.a !== null && e.b !== null)
+                change({loopA: e.a, loopB: e.b});
+              else if (untracked(panel).loopB !== null)
+                change({loopA: null, loopB: null});
+            }}
+            onProgress={e => {
+              position.set(e.position);
+              playingAt.set(e.position);
+              buffered.set(e.buffered);
+              if (e.duration > 0) length.set(e.duration);
+              if (e.duration > 0)
+                props.onProgress(e.position, e.duration, state() === 'playing');
+              time.set(e.time);
+              total.set(e.length);
+              study.tick(e.position);
+            }}
+            style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
           />
-        </If>
-        <If
-          when={
-            pictureUp() && (state() === 'loading' || state() === 'buffering')
-          }
-        >
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              right: 0,
-              bottom: 0,
-              alignItems: 'center',
-              justifyContent: 'center',
-              pointerEvents: 'none',
-            }}
-          >
-            <Spinner size={40} onPrimary />
-          </View>
-        </If>
-        <If when={skipped()}>
-          <View
-            role="status"
-            style={{
-              position: 'absolute',
-              left: space.md,
-              top: space.md,
-              borderRadius: 6,
-              paddingHorizontal: space.sm,
-              paddingVertical: space.xs,
-              backgroundColor: SHADE(),
-              pointerEvents: 'none',
-            }}
-          >
-            <Text style={{color: tint('on-video'), fontSize: type.body}}>
-              {skipped()}
-            </Text>
-          </View>
-        </If>
-        <If when={state() === 'error'}>
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              right: 0,
-              bottom: 0,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text
-              role="alert"
-              style={{
-                color: tint('on-video'),
-                fontSize: type.body,
-                textAlign: 'center',
-                maxWidth: 480,
-              }}
-            >
-              {playbackText(failure())}
-            </Text>
-          </View>
-        </If>
-        <If when={lineShown()}>
-          <View
-            accessible={false}
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 2,
-              backgroundColor: tint('on-video', 0.25),
-              pointerEvents: 'none',
-            }}
-          >
+          <If when={!pictureUp() && state() !== 'error'}>
+            <OpeningStill thumbnail={props.thumbnail} />
+          </If>
+          <If when={!pip() && !(touchFirst && !props.mini)}>
             <View
-              class="bg-primary"
+              accessible={false}
               style={{
-                width: `${Math.min(1, position() / length()) * 100}%`,
-                height: '100%',
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
               }}
+              onPress={() =>
+                bar() ? props.onExpand() : (toggle(), showBars())
+              }
             />
-          </View>
-        </If>
-        <If when={pip() && !SYSTEM_PIP}>
-          <PipControls
-            shown={shown()}
-            title={props.title}
-            playing={playing()}
-            position={position()}
-            buffered={buffered()}
-            length={length()}
-            shortSide={Math.min(box().width, box().height)}
-            onToggle={() => (toggle(), showBars())}
-            onSeek={s => (seek(s), showBars())}
-            onLeave={togglePip}
-          />
-        </If>
-        <If
-          when={!props.mini && !pip() && !locked()}
-          else={
-            <If when={props.mini && !bar()}>
-              <MiniControls
-                shown={shown()}
-                playing={playing()}
-                title={props.title}
-                onToggle={() => (toggle(), showBars())}
-                onExpand={props.onExpand}
-                onClose={props.onClose}
-              />
-              <MiniLine played={length() > 0 ? position() / length() : 0} />
-            </If>
-          }
-        >
+          </If>
+          <If when={touchFirst && !props.mini && !pip() && !locked()}>
+            <TouchSurface player={touchPlayer} />
+          </If>
+          <If when={locked() && !props.mini && !pip()}>
+            <View
+              accessible={false}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+              }}
+              onPress={showBars}
+            />
+          </If>
           <If
-            when={!tv()}
-            else={
-              <TvBars
-                shown={shown()}
-                title={props.title}
-                channel={props.channel}
-                playing={playing()}
-                live={props.live}
-                position={position()}
-                buffered={buffered()}
-                length={length()}
-                time={`${time()} / ${total()}`}
-                marks={props.chapters.map(c => c.start)}
-                hasNext={props.hasNext}
-                danmaku={danmaku().enabled}
-                speed={() => ({
-                  title: tr('Speed'),
-                  rows: speeds().map(v => ({label: `${v}X`, value: v})),
-                  current: speed(),
-                  onPick: setSpeed,
-                })}
-                quality={() => ({
-                  title: tr('Quality'),
-                  rows: [
-                    {label: tr('Auto'), value: 0},
-                    ...props.playable.qualities.map(q => ({
-                      label: q.label,
-                      value: q.height,
-                    })),
-                  ],
-                  current: props.maxHeight,
-                  onPick: h => props.onQuality(h, position()),
-                })}
-                subtitles={() => ({
-                  title: tr('Subtitles'),
-                  rows: [
-                    {label: tr('Subtitles off'), value: -1},
-                    ...props.playable.subtitles.map((sub, i) => ({
-                      label: subtitleName(sub, i),
-                      value: i,
-                    })),
-                  ],
-                  current: subtitle(),
-                  onPick: setSubtitle,
-                })}
-                onToggle={toggle}
-                onNext={props.onNext}
-                onSeek={s => (seek(s), showBars())}
-                onDanmaku={toggleDanmaku}
-                onMore={() => (
-                  panelOpen.set(!panelOpen()),
-                  listOpen.set(false)
-                )}
-                onShow={showBars}
-                focusPlay={focus => (focusPlay = focus)}
-              />
+            when={
+              !libassSubtitles() &&
+              subtitlesShown() &&
+              !hiding() &&
+              !(learningLine() && blurring())
             }
           >
-            <PlayerBars
-              ready
-              shown={shown()}
+            <UiSubtitle
+              text={learningLine() ? '' : panel().subtitleText}
+              second={blurring() ? '' : secondText()}
+              height={pictureHeight()}
+              bars={shown()}
+            />
+          </If>
+          <If when={learningLine() || blurring()}>
+            <LearningLine
+              text={hiding() ? '' : panel().subtitleText}
+              second={hiding() ? '' : secondText()}
+              blur={blurring()}
+              words={learningLine() && !hiding()}
+              revealed={revealed()}
+              onRevealed={on => revealed.set(on)}
+              ask={asked()}
+              around={around}
               id={props.id}
               title={props.title}
-              live={props.live}
-              video={props.video}
-              likes={props.likes}
-              boxWidth={box().width}
-              playable={props.playable}
+              width={pictureWidth()}
+              height={pictureHeight()}
+              bars={shown()}
+              playing={playing()}
+              position={position()}
+              volume={volume()}
+              onToggle={toggle}
+            />
+          </If>
+          <If
+            when={
+              pictureUp() && (state() === 'loading' || state() === 'buffering')
+            }
+          >
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              <Spinner size={40} onPrimary />
+            </View>
+          </If>
+          <If when={skipped()}>
+            <View
+              role="status"
+              style={{
+                position: 'absolute',
+                left: space.md,
+                top: space.md,
+                borderRadius: 6,
+                paddingHorizontal: space.sm,
+                paddingVertical: space.xs,
+                backgroundColor: SHADE(),
+                pointerEvents: 'none',
+              }}
+            >
+              <Text style={{color: tint('on-video'), fontSize: type.body}}>
+                {skipped()}
+              </Text>
+            </View>
+          </If>
+          <If when={state() === 'error'}>
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text
+                role="alert"
+                style={{
+                  color: tint('on-video'),
+                  fontSize: type.body,
+                  textAlign: 'center',
+                  maxWidth: 480,
+                }}
+              >
+                {playbackText(failure())}
+              </Text>
+            </View>
+          </If>
+          <If when={lineShown()}>
+            <View
+              accessible={false}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 2,
+                backgroundColor: tint('on-video', 0.25),
+                pointerEvents: 'none',
+              }}
+            >
+              <View
+                class="bg-primary"
+                style={{
+                  width: `${Math.min(1, position() / length()) * 100}%`,
+                  height: '100%',
+                }}
+              />
+            </View>
+          </If>
+          <If when={pip() && !SYSTEM_PIP}>
+            <PipControls
+              shown={shown()}
+              title={props.title}
               playing={playing()}
               position={position()}
               buffered={buffered()}
               length={length()}
-              time={time()}
-              total={total()}
-              chapters={props.chapters}
-              hasNext={props.hasNext}
-              muted={muted()}
-              volume={volume()}
-              speed={speed()}
-              maxHeight={props.maxHeight}
-              behind={liveBehind()}
-              subtitle={subtitle()}
-              second={secondShown()}
-              captionsOpen={captionPanel() !== ''}
-              listOpen={listOpen()}
-              danmakuOpen={danmakuOpen()}
-              moreOpen={panelOpen()}
-              pinned={panel().pinned}
-              audioOnly={panel().audioOnly}
-              sleeping={panel().sleep !== SLEEP_OFF}
-              lineControls={lineControls}
-              onShow={showBars}
-              onHover={over => overBar.set(over)}
-              onToggle={toggle}
-              onNext={() => props.onNext()}
-              onSeek={seek}
-              onMute={() => setMuted(!muted())}
-              onVolume={setVolume}
-              onVolumeOpen={open => (volumeOpen.set(open), showBars())}
-              onSpeed={setSpeed}
-              onQuality={h => props.onQuality(h, position())}
-              onGoLive={goLive}
-              onCaptions={() =>
-                captionPanel() === ''
-                  ? showCaptionPanel('subtitles')
-                  : captionPanel.set('')
-              }
-              onList={showList}
-              onDanmakuPanel={() => (
-                danmakuOpen.set(!danmakuOpen()),
-                panelOpen.set(false),
-                listOpen.set(false)
-              )}
-              onMore={() => (panelOpen.set(!panelOpen()), listOpen.set(false))}
-              onCast={cast}
-              onPip={togglePip}
-              onFill={fill}
-              onFullScreen={fullScreen}
+              shortSide={Math.min(box().width, box().height)}
+              onToggle={() => (toggle(), showBars())}
+              onSeek={s => (seek(s), showBars())}
+              onLeave={togglePip}
             />
           </If>
-        </If>
-        <If
-          when={
-            !tv() &&
-            !props.mini &&
-            !pip() &&
-            (locked() || fullscreenNow() || (touched() && !isPhone()))
-          }
-        >
-          <View
-            style={{
-              position: 'absolute',
-              left: space.md,
-              top: 0,
-              bottom: 0,
-              justifyContent: 'center',
-              gap: space.md,
-              opacity: shown() ? 1 : 0,
-              pointerEvents: shown() ? 'box-none' : 'none',
-            }}
+          <If
+            when={!props.mini && !pip() && !locked()}
+            else={
+              <If when={props.mini && !bar()}>
+                <MiniControls
+                  shown={shown()}
+                  playing={playing()}
+                  title={props.title}
+                  onToggle={() => (toggle(), showBars())}
+                  onExpand={props.onExpand}
+                  onClose={props.onClose}
+                />
+                <MiniLine played={length() > 0 ? position() / length() : 0} />
+              </If>
+            }
           >
-            <Button
-              label={locked() ? tr('Unlock') : tr('Lock')}
-              icon={locked() ? 'lock' : 'lockOpen'}
-              iconOnly
-              variant="video"
-              active={locked()}
-              onPress={toggleLock}
-            />
-            <If when={isPhone() && !locked()}>
-              <Button
-                label={
-                  rotationLocked()
-                    ? tr('Rotate with the phone')
-                    : tr('Lock screen rotation')
+            <If
+              when={!tv()}
+              else={
+                <TvBars
+                  shown={shown()}
+                  title={props.title}
+                  channel={props.channel}
+                  playing={playing()}
+                  live={props.live}
+                  position={position()}
+                  buffered={buffered()}
+                  length={length()}
+                  time={`${time()} / ${total()}`}
+                  marks={props.chapters.map(c => c.start)}
+                  hasNext={props.hasNext}
+                  danmaku={danmaku().enabled}
+                  speed={() => ({
+                    title: tr('Speed'),
+                    rows: speeds().map(v => ({label: `${v}X`, value: v})),
+                    current: speed(),
+                    onPick: setSpeed,
+                  })}
+                  quality={() => ({
+                    title: tr('Quality'),
+                    rows: [
+                      {label: tr('Auto'), value: 0},
+                      ...props.playable.qualities.map(q => ({
+                        label: q.label,
+                        value: q.height,
+                      })),
+                    ],
+                    current: props.maxHeight,
+                    onPick: h => props.onQuality(h, position()),
+                  })}
+                  subtitles={() => ({
+                    title: tr('Subtitles'),
+                    rows: [
+                      {label: tr('Subtitles off'), value: -1},
+                      ...props.playable.subtitles.map((sub, i) => ({
+                        label: subtitleName(sub, i),
+                        value: i,
+                      })),
+                    ],
+                    current: subtitle(),
+                    onPick: setSubtitle,
+                  })}
+                  onToggle={toggle}
+                  onNext={props.onNext}
+                  onSeek={s => (seek(s), showBars())}
+                  onDanmaku={toggleDanmaku}
+                  onMore={() => (
+                    panelOpen.set(!panelOpen()),
+                    listOpen.set(false)
+                  )}
+                  onShow={showBars}
+                  focusPlay={focus => (focusPlay = focus)}
+                />
+              }
+            >
+              <PlayerBars
+                ready
+                shown={shown()}
+                id={props.id}
+                title={props.title}
+                live={props.live}
+                video={props.video}
+                likes={props.likes}
+                boxWidth={box().width}
+                playable={props.playable}
+                playing={playing()}
+                position={position()}
+                buffered={buffered()}
+                length={length()}
+                time={time()}
+                total={total()}
+                chapters={props.chapters}
+                hasNext={props.hasNext}
+                muted={muted()}
+                volume={volume()}
+                speed={speed()}
+                maxHeight={props.maxHeight}
+                behind={liveBehind()}
+                subtitle={subtitle()}
+                second={secondShown()}
+                captionsOpen={captionPanel() !== ''}
+                listOpen={listOpen()}
+                danmakuOpen={danmakuOpen()}
+                moreOpen={panelOpen()}
+                pinned={panel().pinned}
+                audioOnly={panel().audioOnly}
+                sleeping={panel().sleep !== SLEEP_OFF}
+                lineControls={lineControls}
+                onShow={showBars}
+                onHover={over => overBar.set(over)}
+                onToggle={toggle}
+                onNext={() => props.onNext()}
+                onSeek={seek}
+                onMute={() => setMuted(!muted())}
+                onVolume={setVolume}
+                onVolumeOpen={open => (volumeOpen.set(open), showBars())}
+                onSpeed={setSpeed}
+                onQuality={h => props.onQuality(h, position())}
+                onGoLive={goLive}
+                onCaptions={() =>
+                  captionPanel() === ''
+                    ? showCaptionPanel('subtitles')
+                    : captionPanel.set('')
                 }
-                icon={rotationLocked() ? 'lockSimple' : 'deviceRotate'}
-                iconOnly
-                variant="video"
-                active={rotationLocked()}
-                onPress={() => void toggleRotation()}
+                onList={showList}
+                onDanmakuPanel={() => (
+                  danmakuOpen.set(!danmakuOpen()),
+                  panelOpen.set(false),
+                  listOpen.set(false)
+                )}
+                onMore={() => (
+                  panelOpen.set(!panelOpen()),
+                  listOpen.set(false)
+                )}
+                onCast={cast}
+                onPip={togglePip}
+                onFill={fill}
+                onFullScreen={fullScreen}
               />
             </If>
-          </View>
-        </If>
-        <If when={learningMode() && !props.mini && !pip() && !props.live}>
-          <StudyBar
-            study={study}
-            position={position()}
-            width={pictureWidth()}
-          />
-        </If>
-        <If
-          when={
-            learningMode() &&
-            !props.mini &&
-            !pip() &&
-            !drawerOpen() &&
-            !locked()
-          }
-        >
-          <LearningEdge
-            shown={shown()}
-            onPress={() => (openDrawer(true), showBars())}
-          />
-        </If>
-        <If when={drawerOpen() && learningMode() && !props.mini && !pip()}>
-          <View
-            style={{
-              position: 'absolute',
-              right: space.md,
-              top: space.md,
-              pointerEvents: 'box-none',
-            }}
+          </If>
+          <If
+            when={
+              !tv() &&
+              !props.mini &&
+              !pip() &&
+              (locked() || fullscreenNow() || (touched() && !isPhone()))
+            }
           >
-            <LearningDrawer
+            <View
+              style={{
+                position: 'absolute',
+                left: space.md,
+                top: 0,
+                bottom: 0,
+                justifyContent: 'center',
+                gap: space.md,
+                opacity: shown() ? 1 : 0,
+                pointerEvents: shown() ? 'box-none' : 'none',
+              }}
+            >
+              <Button
+                label={locked() ? tr('Unlock') : tr('Lock')}
+                icon={locked() ? 'lock' : 'lockOpen'}
+                iconOnly
+                variant="video"
+                active={locked()}
+                onPress={toggleLock}
+              />
+              <If when={isPhone() && !locked()}>
+                <Button
+                  label={
+                    rotationLocked()
+                      ? tr('Rotate with the phone')
+                      : tr('Lock screen rotation')
+                  }
+                  icon={rotationLocked() ? 'lockSimple' : 'deviceRotate'}
+                  iconOnly
+                  variant="video"
+                  active={rotationLocked()}
+                  onPress={() => void toggleRotation()}
+                />
+              </If>
+            </View>
+          </If>
+          <If when={learningMode() && !props.mini && !pip() && !props.live}>
+            <StudyBar
               study={study}
-              id={props.id}
-              live={Boolean(props.live)}
               position={position()}
-              playing={playing()}
-              looping={panel().loopB !== null}
-              loopA={panel().loopA}
-              loopB={panel().loopB}
-              second={secondShown() >= 0}
-              maxHeight={Math.max(240, pictureHeight() - space.md * 2)}
-              onSeek={seek}
-              onLoopLine={loopLine}
-              onMarkLoop={markLoop}
-              onClearLoop={() => (
-                change({loopA: null, loopB: null}),
-                player?.command('abLoop', {})
-              )}
-              onOpenList={() => (openDrawer(false), showList())}
-              onWord={sentence => asked.set({sentence, serial: (asking += 1)})}
-              onClose={() => openDrawer(false)}
+              width={pictureWidth()}
             />
-          </View>
-        </If>
-        <If when={panel().stats && !props.mini && !pip()}>
-          <PlayerStats figures={figures()} top={filling() ? 64 : 52} />
-        </If>
-        <If when={!sheet()}>{panels()}</If>
-      </View>
+          </If>
+          <If
+            when={
+              learningMode() &&
+              !props.mini &&
+              !pip() &&
+              !drawerOpen() &&
+              !locked()
+            }
+          >
+            <LearningEdge
+              shown={shown()}
+              onPress={() => (openDrawer(true), showBars())}
+            />
+          </If>
+          <If when={drawerOpen() && learningMode() && !props.mini && !pip()}>
+            <View
+              style={{
+                position: 'absolute',
+                right: space.md,
+                top: space.md,
+                pointerEvents: 'box-none',
+              }}
+            >
+              <LearningDrawer
+                study={study}
+                id={props.id}
+                live={Boolean(props.live)}
+                position={position()}
+                playing={playing()}
+                looping={panel().loopB !== null}
+                loopA={panel().loopA}
+                loopB={panel().loopB}
+                second={secondShown() >= 0}
+                maxHeight={Math.max(240, pictureHeight() - space.md * 2)}
+                onSeek={seek}
+                onLoopLine={loopLine}
+                onMarkLoop={markLoop}
+                onClearLoop={() => (
+                  change({loopA: null, loopB: null}),
+                  player?.command('abLoop', {})
+                )}
+                onOpenList={() => (openDrawer(false), showList())}
+                onWord={sentence =>
+                  asked.set({sentence, serial: (asking += 1)})
+                }
+                onClose={() => openDrawer(false)}
+              />
+            </View>
+          </If>
+          <If when={panel().stats && !props.mini && !pip()}>
+            <PlayerStats figures={figures()} top={filling() ? 64 : 52} />
+          </If>
+          <If when={!sheet()}>{panels()}</If>
+        </View>
+      </SkinUnderPicture>
       <If when={bar()}>
         <MiniBar
           playing={playing()}

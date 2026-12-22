@@ -2719,7 +2719,8 @@ test('nothing sticks out of a 360-point phone', async () => {
   );
   const app = await open('./App.tsx', phone);
   const sweep = async (page: string) => {
-    await app.wait(300);
+    // Past the page's way in (320 ms between a phone's tabs).
+    await app.wait(500);
     expect({page, out: await overflowing(app, 360)}).toEqual({page, out: []});
   };
   await sweep('home');
@@ -2950,4 +2951,99 @@ test('an iPhone has an edge strip for going back and an Android phone does not',
   expect(ios.shows('role:tab[Home]')).toBe(true);
   const android = await open('./App.tsx', phone);
   expect(android.shows('role:tab[Home]')).toBe(true);
+});
+
+const keptVideo = {
+  id: 'aaaaaaaaaaa',
+  title: 'Kept video',
+  channel: 'Channel',
+  channelId: 'UCx',
+  seconds: 100,
+  views: null,
+  live: false,
+  length: '1:40',
+  count: '',
+  thumbnail: '',
+};
+
+/** A phone on the watch page of a video opened from the watch history. */
+async function watching(platform: 'ios' | 'android') {
+  const app = await open('./App.tsx', {
+    platform,
+    width: 393,
+    height: 852,
+    storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+  });
+  await app.press('role:tab[Library]');
+  await app.press('text:Kept video >> nth=0');
+  await app.waitFor('role:tab[Comments]');
+  return app;
+}
+
+test("a swipe across a phone's watch page turns to the next tab and back", async () => {
+  const app = await watching('ios');
+  const selected = (tab: string) =>
+    app.accessibility(`role:tab[${tab}]`)?.selected;
+  expect(selected('Overview')).toBe(true);
+  // Held short of halfway and let go at rest, the page goes back.
+  await app.dragAndHold('id:swipe-pager', {x: -150, y: 0});
+  await app.wait(300);
+  await app.drop();
+  await app.wait(1000);
+  expect(selected('Overview')).toBe(true);
+  await app.drag('id:swipe-pager', {x: -250, y: 0});
+  await app.waitUntil(() => selected('Comments') === true);
+  expect(app.shows('id:tab-underline')).toBe(true);
+  // An up and down drag stays with the page's list.
+  await app.drag('id:swipe-pager', {x: -20, y: -250});
+  await app.wait(500);
+  expect(selected('Comments')).toBe(true);
+  await app.drag('id:swipe-pager', {x: 250, y: 0});
+  await app.waitUntil(() => selected('Overview') === true);
+  // A tapped tab goes there too.
+  await app.press('role:tab[Comments]');
+  await app.waitUntil(() => selected('Comments') === true);
+  await app.waitUntil(() => !app.shows('text:Up next'));
+});
+
+test('a swipe from the edge of an iPhone goes back, a short one does not', async () => {
+  const app = await watching('ios');
+  // Held short of a third of the width and let go at rest.
+  await app.dragAndHold('id:back-edge', {x: 80, y: 0});
+  await app.wait(300);
+  await app.drop();
+  await app.wait(500);
+  expect(app.shows('role:tab[Comments]')).toBe(true);
+  expect(app.accessibility('role:tab[Overview]')?.selected).toBe(true);
+  await app.drag('id:back-edge', {x: 250, y: 0});
+  await app.waitFor('role:tab[Library]');
+  await app.waitFor('text:Watch history');
+});
+
+test("Android's back leaves the watch page and the tabs still swipe", async () => {
+  const app = await watching('android');
+  await app.drag('id:swipe-pager', {x: -250, y: 0});
+  await app.waitUntil(
+    () => app.accessibility('role:tab[Comments]')?.selected === true,
+  );
+  await app.back();
+  await app.waitFor('text:Watch history');
+});
+
+test("a skin's deck or display sits under the picture and follows the skin", async () => {
+  const app = await open('./App.tsx', {
+    platform: 'ios',
+    width: 393,
+    height: 852,
+    storage: {
+      skin: 'aero',
+      history: JSON.stringify([{video: keptVideo, at: Date.now()}]),
+    },
+  });
+  await app.press('role:tab[Library]');
+  await app.press('text:Kept video >> nth=0');
+  await app.waitFor('role:tab[Comments]');
+  // Aero's deck: its own screen, with the time in two figures each.
+  await app.waitFor('text:/^00:00 \\/ /');
+  expect(app.layout('label:Forward 10 s')?.height ?? 0).toBeGreaterThan(20);
 });

@@ -34,9 +34,9 @@ export function ValueSlider(props: {
           onChangeEnd={e => props.onChangeEnd(one(e.value))}
           style={{flex: 1, height: fingers() ? pressTarget : 24}}
           trackClass={`${fingers() ? 'h-12' : 'h-5'} justify-center px-1.75 disabled:opacity-38`}
-          indicatorClass="h-1.5 rounded-full bg-input/40"
+          indicatorClass="h-1 rounded-full bg-foreground/12"
           rangeClass="rounded-full bg-primary"
-          thumbClass="w-3.5 h-3.5 rounded-full bg-primary border-2 border-card hover:brightness-105 focus-visible:outline-3 focus-visible:outline-ring/50"
+          thumbClass="w-3.5 h-3.5 rounded-full bg-primary focus-visible:outline-3 focus-visible:outline-ring/50"
         />
       }
     >

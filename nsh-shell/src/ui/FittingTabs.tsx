@@ -1,5 +1,6 @@
-import {Scroll, signal, Text, View} from 'nsh';
+import {type AnimatedNode, Scroll, signal, Text, View} from 'nsh';
 import {Tab as M3Tab, Tabs as M3Tabs} from 'nsh-m3';
+import {rtl} from '../app/l10n';
 import {tv} from '../app/tv';
 import {M3_RING, m3Look} from './m3';
 import {Pressable} from './Pressable';
@@ -28,6 +29,35 @@ function labelWidth(label: string): number {
   return width;
 }
 
+/** The moving underline's width before it is scaled to a label's. */
+const LINE = 100;
+/** How finely the underline's way between two tabs is sampled. */
+const STEPS = 8;
+
+/** The underline's transform along [position] (tabs), over labels from
+ * [ends] to [ends]: it stretches as it goes, the end ahead leaving first
+ * (Material's elastic indicator, `_applyElasticEffect`). */
+function slide(position: AnimatedNode, ends: number[][]) {
+  const inputRange: number[] = [];
+  const centers: number[] = [];
+  const scales: number[] = [];
+  for (let step = 0; step <= (ends.length - 1) * STEPS; step++) {
+    const tab = Math.min(Math.floor(step / STEPS), ends.length - 2);
+    const t = step / STEPS - tab;
+    const [from, to] = [ends[tab], ends[tab + 1]];
+    const left =
+      from[0] + (to[0] - from[0]) * (1 - Math.cos((t * Math.PI) / 2));
+    const right = from[1] + (to[1] - from[1]) * Math.sin((t * Math.PI) / 2);
+    inputRange.push(step / STEPS);
+    centers.push((left + right - LINE) / 2);
+    scales.push((right - left) / LINE);
+  }
+  return [
+    {translateX: position.interpolate({inputRange, outputRange: centers})},
+    {scaleX: position.interpolate({inputRange, outputRange: scales})},
+  ];
+}
+
 /** A row of tabs under which the chosen one has an underline (the Flutter
  * app's `FittingTabBar`): they share the width when every label fits its
  * share, else sit side by side with less padding and scroll when still too
@@ -38,6 +68,9 @@ export function FittingTabs(props: {
   value: string | undefined;
   onChange: (id: string) => void;
   height?: number;
+  /** Which tab the pages under are at, between two on the way: one
+   * underline that follows it, in place of each tab's own. */
+  position?: () => AnimatedNode | undefined;
 }) {
   const room = signal(0);
   const height = () => props.height ?? 40;
@@ -53,51 +86,99 @@ export function FittingTabs(props: {
       PADDINGS[PADDINGS.length - 1]
     );
   };
-  const tab = (entry: TabItem) => (
-    <Pressable
-      look="tab"
-      role="tab"
-      accessibilityLabel={entry.label}
-      selected={props.value === entry.id}
-      onPress={() => props.onChange(entry.id)}
-      style={{
-        flex: fills() ? 1 : undefined,
-        height: height(),
-        paddingHorizontal: padding(),
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{height: '100%', justifyContent: 'center'}}>
-        <Text
-          class={
-            props.value === entry.id
-              ? 'text-foreground'
-              : 'text-muted-foreground'
-          }
-          style={{
-            fontSize: type.body,
-            lineHeight: 20,
-            fontWeight: props.value === entry.id ? '600' : '400',
-            numberOfLines: 1,
-          }}
-        >
-          {entry.label}
-        </Text>
+  /** Where each tab and its label lie, for the underline that moves. */
+  const boxes = signal<Record<string, {x?: number; label?: number[]}>>({});
+  const measured = (id: string, part: {x?: number; label?: number[]}) =>
+    boxes.set({...boxes(), [id]: {...boxes()[id], ...part}});
+  const line = () => {
+    const position = props.position?.();
+    if (!position || props.tabs.length < 2) return undefined;
+    const all = boxes();
+    const ends: number[][] = [];
+    for (const t of props.tabs) {
+      const box = all[t.id];
+      if (box?.x === undefined || !box.label) return undefined;
+      const left = box.x + box.label[0];
+      ends.push([left, left + box.label[1]]);
+    }
+    return slide(position, ends);
+  };
+  const underline = (
+    <If when={line()}>
+      {moved => (
         <View
           accessible={false}
-          class={`bg-foreground rounded-t-full ${moving('transition-opacity duration-200')}`}
+          testID="tab-underline"
+          class="bg-foreground rounded-t-full"
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
+            // The left edge in either direction: tabs are measured from it.
+            ...(rtl() ? {right: 0} : {left: 0}),
             bottom: 0,
             height: 3,
-            opacity: props.value === entry.id ? 1 : 0,
+            width: LINE,
+            transform: moved(),
           }}
         />
-      </View>
-    </Pressable>
+      )}
+    </If>
+  );
+  const tab = (entry: TabItem) => (
+    <View
+      style={{flex: fills() ? 1 : undefined}}
+      onLayout={e => measured(entry.id, {x: e.bounds.origin.x})}
+    >
+      <Pressable
+        look="tab"
+        role="tab"
+        accessibilityLabel={entry.label}
+        selected={props.value === entry.id}
+        onPress={() => props.onChange(entry.id)}
+        style={{
+          height: height(),
+          paddingHorizontal: padding(),
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{height: '100%', justifyContent: 'center'}}
+          onLayout={e =>
+            measured(entry.id, {
+              label: [e.bounds.origin.x, e.bounds.size.width],
+            })
+          }
+        >
+          <Text
+            class={
+              props.value === entry.id
+                ? 'text-foreground'
+                : 'text-muted-foreground'
+            }
+            style={{
+              fontSize: type.body,
+              lineHeight: 20,
+              fontWeight: props.value === entry.id ? '600' : '400',
+              numberOfLines: 1,
+            }}
+          >
+            {entry.label}
+          </Text>
+          <View
+            accessible={false}
+            class={`bg-foreground rounded-t-full ${moving('transition-opacity duration-200')}`}
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 3,
+              opacity: !line() && props.value === entry.id ? 1 : 0,
+            }}
+          />
+        </View>
+      </Pressable>
+    </View>
   );
   return (
     <If
@@ -117,6 +198,7 @@ export function FittingTabs(props: {
                   <Each of={props.tabs} key={(t: TabItem) => t.id}>
                     {entry => tab(entry())}
                   </Each>
+                  {underline}
                 </View>
               </Scroll>
             }
@@ -125,6 +207,7 @@ export function FittingTabs(props: {
               <Each of={props.tabs} key={(t: TabItem) => t.id}>
                 {entry => tab(entry())}
               </Each>
+              {underline}
             </View>
           </If>
         </View>

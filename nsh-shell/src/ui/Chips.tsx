@@ -7,10 +7,10 @@ import type {IconName} from './icons';
 import {
   control,
   fingerMargin,
-  moving,
+  BUTTON_LAYER,
+  pressMotion,
   slopFor,
   space,
-  STATE_LAYER,
   type,
 } from './tokens';
 
@@ -76,7 +76,7 @@ export function Chips<T>(props: {
             disabled={props.disabled?.(item())}
             hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
             onPress={() => pick(item())}
-            class={`${props.selected(item()) ? 'bg-selected' : STATE_LAYER} ${index() > 0 ? 'border-l border-border' : ''} ${moving('transition-colors')} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring`}
+            class={`${props.selected(item()) ? 'bg-selected' : BUTTON_LAYER} ${index() > 0 ? 'border-l border-border' : ''} ${pressMotion()} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring`}
             style={{
               height: control.sm,
               flexShrink: 1,

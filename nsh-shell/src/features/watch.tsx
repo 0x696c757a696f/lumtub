@@ -931,6 +931,9 @@ function Playing(props: {
   let started = false;
   const shown = signal(true);
   const overBar = signal(false);
+  const volumeOpen = signal(false);
+  /** The last press on the picture was a finger's or a pen's (`_touched`). */
+  const touched = signal(false);
   /** The picture's width over its height, once mpv knows it. */
   const aspect = signal(Number.NaN);
   /** The video's frames a second, 0 while unknown. */
@@ -1028,7 +1031,7 @@ function Playing(props: {
     // Settings' "Playback controls display time"; 0 never hides them.
     if (controlsHide() === 0) return;
     hideTimer = setTimeout(() => {
-      if (playing() && !overBar()) shown.set(false);
+      if (playing() && !overBar() && !volumeOpen()) shown.set(false);
     }, controlsHide() * 1000);
   }
 
@@ -1983,6 +1986,7 @@ function Playing(props: {
         }}
         onMouseMove={showBars}
         onMouseLeave={() => (playing() || pip()) && shown.set(false)}
+        onTouchStartCapture={e => touched.set(e.pointerType !== 'mouse')}
         onWheel={e => !props.mini && !pip() && wheel(e)}
         onContextMenu={() => !props.mini && !pip() && rightClicked()}
         onMouseUp={e => !props.mini && !pip() && middleClicked(e)}
@@ -2443,6 +2447,7 @@ function Playing(props: {
               onSeek={seek}
               onMute={() => setMuted(!muted())}
               onVolume={setVolume}
+              onVolumeOpen={open => (volumeOpen.set(open), showBars())}
               onSpeed={setSpeed}
               onQuality={h => props.onQuality(h, position())}
               onGoLive={goLive}
@@ -2471,7 +2476,7 @@ function Playing(props: {
             !tv() &&
             !props.mini &&
             !pip() &&
-            (locked() || fullscreenNow() || !isPhone())
+            (locked() || fullscreenNow() || (touched() && !isPhone()))
           }
         >
           <View

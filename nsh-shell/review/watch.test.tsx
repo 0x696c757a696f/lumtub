@@ -551,3 +551,46 @@ test('the player has its controls while the video is fetched, off where they can
     expect(app.accessibility(`label:${label}`)?.disabled).not.toBe(true);
   }
 });
+
+test('the volume slider opens beside its button, under the pointer or for a while after a press', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Mute (M)');
+  const width = () => app.layout('id:volume')?.width ?? 0;
+  expect(width()).toBe(0);
+  await app.hover('label:Mute (M)');
+  await app.waitUntil(() => width() === 96);
+  await app.hover('label:Speed');
+  await app.waitUntil(() => width() === 0);
+  await app.press('label:Mute (M)');
+  await app.waitUntil(() => width() === 96);
+  await app.hover('label:Speed');
+  await app.waitFor('label:Unmute (M)');
+  expect(width()).toBe(96);
+  await app.wait(4200);
+  await app.waitUntil(() => width() === 0);
+});
+
+test('the keyboard opens the volume slider as it reaches it', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Mute (M)');
+  const width = () => app.layout('id:volume')?.width ?? 0;
+  for (let i = 0; i < 60 && width() === 0; i++) await app.keyboard.press('tab');
+  await app.waitUntil(() => width() === 96);
+});
+
+test('a tablet shows the lock only once the picture was touched', async () => {
+  const app = await open('../App.tsx', {
+    platform: 'android',
+    width: 1194,
+    height: 834,
+  });
+  await app.waitFor('id:touch-surface');
+  expect(app.shows('label:Lock')).toBe(false);
+  await app.touch([
+    {
+      id: 1,
+      actions: [{type: 'down', target: 'id:touch-surface'}, {type: 'up'}],
+    },
+  ]);
+  await app.waitFor('label:Lock');
+});

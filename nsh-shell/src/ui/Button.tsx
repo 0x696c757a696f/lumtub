@@ -57,6 +57,10 @@ export interface ButtonProps {
   size?: ButtonSize;
   disabled?: boolean;
   busy?: boolean;
+  /** Not usable yet, as while its video is fetched: a press does nothing and
+   * a screen reader says it is unavailable, but it is drawn at full
+   * strength, as the Flutter app's player controls are. */
+  waiting?: boolean;
   /** Draws the icon filled (a selected state, a player control). */
   fill?: boolean;
   /** Marks it on, as a toggle (theater mode). */
@@ -130,7 +134,7 @@ const M3_KINDS: Partial<Record<ButtonVariant, M3Kind>> = {
  * button (focus, keys, screen readers) drawn in the skin's colours. */
 export function Button(props: ButtonProps) {
   const kind = () =>
-    m3Look() && !tv() && !props.width
+    m3Look() && !tv() && !props.width && !props.waiting
       ? M3_KINDS[props.variant ?? 'secondary']
       : undefined;
   return (
@@ -242,14 +246,14 @@ function SkinButton(props: ButtonProps) {
       accessibilityState={
         props.active === undefined ? undefined : {selected: props.active}
       }
-      disabled={props.disabled}
+      disabled={props.disabled || props.waiting}
       busy={props.busy}
       hitSlop={slopFor(height())}
       onPress={props.onPress}
       onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      class={`${inverse() ? INVERSE : surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
+      class={`${inverse() ? INVERSE : surface[variant()]} rounded-(--radius) ${moving('transition-colors')} ${props.waiting ? '' : 'disabled:opacity-38'} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         height: height(),
         minWidth: width(),

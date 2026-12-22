@@ -13,6 +13,7 @@ export function VideoSelect(props: {
   value: string;
   onChange: (value: string) => void;
   style?: ViewStyle;
+  /** Not usable yet: drawn at full strength, said to be unavailable. */
   disabled?: boolean;
   children: JSX.Element;
 }) {
@@ -33,7 +34,6 @@ export function VideoSelect(props: {
         <View
           class="rounded-(--radius) hover:bg-on-video/15"
           style={{
-            opacity: props.disabled ? 0.38 : 1,
             height: fingers() ? pressTarget : 36,
             alignItems: 'center',
             justifyContent: 'center',
@@ -68,10 +68,7 @@ export function VideoSlider(props: {
       onChange={e =>
         props.onChange(Array.isArray(e.value) ? e.value[0] : e.value)
       }
-      style={{
-        height: fingers() ? pressTarget : 20,
-        opacity: props.disabled ? 0.38 : 1,
-      }}
+      style={{height: fingers() ? pressTarget : 20}}
       trackClass={`${fingers() ? 'h-12' : 'h-5'} justify-center px-1.5`}
       indicatorClass="h-1 rounded-full bg-on-video/30"
       rangeClass="rounded-full bg-on-video"

@@ -1,9 +1,9 @@
 // The bars over the player's picture, on desktops, phones and tablets
 // (lib/ui/player_controls.dart, player_controls_bottom.dart). They are the
 // same while the video is fetched as while it plays: until [ready], what
-// needs the video is drawn disabled.
+// needs the video is drawn the same but does not act.
 
-import {type JSX, Text, View} from 'nsh';
+import {cleanup, type JSX, signal, Text, View} from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {type Chapter, type Playable, type VideoSummary} from 'lumtub-native';
 import {account, ratingOf} from '../app/account';
@@ -95,6 +95,8 @@ export function PlayerBars(props: {
   onSeek: (seconds: number) => void;
   onMute: () => void;
   onVolume: (value: number) => void;
+  /** The volume slider opened or closed: the bars stay while it is open. */
+  onVolumeOpen: (open: boolean) => void;
   onSpeed: (value: number) => void;
   onQuality: (height: number) => void;
   onGoLive: () => void;
@@ -154,7 +156,7 @@ export function PlayerBars(props: {
       variant="video"
       width={isPhone() ? 48 : 42}
       iconSize={26}
-      disabled={!props.ready}
+      waiting={!props.ready}
       onPress={() => (props.onToggle(), props.onShow())}
     />
   );
@@ -182,7 +184,7 @@ export function PlayerBars(props: {
         active={props.captionsOpen}
         width={bw()}
         iconSize={22}
-        disabled={!props.ready}
+        waiting={!props.ready}
         onPress={props.onCaptions}
       />
       <If when={props.subtitle >= 0 || props.second >= 0}>
@@ -361,7 +363,7 @@ export function PlayerBars(props: {
               active={castSession().active}
               width={bw()}
               iconSize={19}
-              disabled={!props.ready}
+              waiting={!props.ready}
               onPress={() => (props.onCast(), props.onShow())}
             />
             <If when={!isPhone() || fullscreenNow()}>
@@ -372,7 +374,7 @@ export function PlayerBars(props: {
                 variant="video"
                 width={bw()}
                 iconSize={19}
-                disabled={!props.ready}
+                waiting={!props.ready}
                 onPress={props.onPip}
               />
             </If>
@@ -384,7 +386,7 @@ export function PlayerBars(props: {
               active={props.moreOpen}
               width={bw()}
               iconSize={20}
-              disabled={!props.ready}
+              waiting={!props.ready}
               onPress={() => (props.onMore(), props.onShow())}
             />
           </If>
@@ -439,31 +441,13 @@ export function PlayerBars(props: {
                     />
                   </If>
                   <If when={!isPhone()}>
-                    <Button
-                      label={
-                        props.muted || props.volume === 0
-                          ? tr('Unmute (M)')
-                          : tr('Mute (M)')
-                      }
-                      icon={
-                        props.muted || props.volume === 0
-                          ? 'speakerSlash'
-                          : props.volume < 50
-                            ? 'speakerLow'
-                            : 'speakerHigh'
-                      }
-                      iconOnly
-                      fill
-                      variant="video"
+                    <VolumeControl
                       width={bw()}
-                      iconSize={22}
-                      disabled={!props.ready}
-                      onPress={() => props.onMute()}
-                    />
-                    <VolumeSlider
-                      value={props.muted ? 0 : props.volume}
-                      disabled={!props.ready}
+                      volume={props.muted ? 0 : props.volume}
+                      waiting={!props.ready}
+                      onMute={props.onMute}
                       onChange={props.onVolume}
+                      onOpen={props.onVolumeOpen}
                     />
                   </If>
                   <View style={{width: isPhone() ? space.sm : space.xs}} />
@@ -499,7 +483,7 @@ export function PlayerBars(props: {
                     variant="video"
                     width={bw()}
                     iconSize={22}
-                    disabled={!props.ready}
+                    waiting={!props.ready}
                     onPress={() => (
                       useDanmaku({enabled: !danmaku().enabled}),
                       props.onShow()
@@ -514,7 +498,7 @@ export function PlayerBars(props: {
                       active={props.danmakuOpen}
                       width={bw()}
                       iconSize={20}
-                      disabled={!props.ready}
+                      waiting={!props.ready}
                       onPress={() => (props.onDanmakuPanel(), props.onShow())}
                     />
                   </If>
@@ -741,22 +725,95 @@ function LiveButton(props: {
   );
 }
 
-/** The volume beside the mute button (lib/ui/player_controls_bottom.dart
- * `_VolumeControl`), white over the video. */
-function VolumeSlider(props: {
-  value: number;
-  disabled?: boolean;
+/** How long a press of the mute button keeps the volume slider open, ms. */
+const VOLUME_TAPPED = 4000;
+
+/** The mute button with the volume slider opening beside it
+ * (lib/ui/player_controls_bottom.dart `_VolumeControl`): while the pointer
+ * is over them or drags it, while the keyboard focus is in them, and for a
+ * while after a press of the button. Shut, the slider takes no room but
+ * stays for the keyboard and screen readers. */
+function VolumeControl(props: {
+  width: number;
+  /** 0 while muted. */
+  volume: number;
+  waiting: boolean;
+  onMute: () => void;
   onChange: (value: number) => void;
+  onOpen: (open: boolean) => void;
 }) {
+  const hovered = signal(false);
+  const focused = signal(false);
+  const tapped = signal(false);
+  const dragged = signal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let reported = false;
+  const open = () => hovered() || focused() || tapped() || dragged();
+  const change = (part: typeof hovered, on: boolean) => {
+    part.set(on);
+    const now = open();
+    if (now === reported) return;
+    reported = now;
+    props.onOpen(now);
+  };
+  cleanup(() => {
+    if (timer) clearTimeout(timer);
+    if (reported) props.onOpen(false);
+  });
+  const press = () => {
+    props.onMute();
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => change(tapped, false), VOLUME_TAPPED);
+    change(tapped, true);
+  };
   return (
-    <View style={{width: 84, height: 20, justifyContent: 'center'}}>
-      <VideoSlider
-        label={tr('Player volume')}
-        value={props.value}
-        max={volumeMax()}
-        disabled={props.disabled}
-        onChange={props.onChange}
+    <View
+      style={{flexDirection: 'row', alignItems: 'center'}}
+      onMouseEnter={() => change(hovered, true)}
+      onMouseLeave={() => change(hovered, false)}
+      // A click presses without focusing: the focus here is the keyboard's,
+      // but for a slider a pointer has hold of.
+      onFocusIn={() => !hovered() && !dragged() && change(focused, true)}
+      onFocusOut={() => change(focused, false)}
+      onTouchStartCapture={() => change(dragged, true)}
+      onTouchEndCapture={() => change(dragged, false)}
+      onTouchCancelCapture={() => change(dragged, false)}
+    >
+      <Button
+        label={props.volume === 0 ? tr('Unmute (M)') : tr('Mute (M)')}
+        icon={
+          props.volume === 0
+            ? 'speakerSlash'
+            : props.volume < 50
+              ? 'speakerLow'
+              : 'speakerHigh'
+        }
+        iconOnly
+        fill
+        variant="video"
+        width={props.width}
+        iconSize={22}
+        waiting={props.waiting}
+        onPress={press}
       />
+      <View
+        testID="volume"
+        class={moving('transition-all duration-200')}
+        style={{
+          width: open() ? 96 : 0,
+          height: touchFirst ? pressTarget : 20,
+          justifyContent: 'center',
+          overflow: 'hidden',
+        }}
+      >
+        <VideoSlider
+          label={tr('Player volume')}
+          value={props.volume}
+          max={volumeMax()}
+          disabled={props.waiting}
+          onChange={props.onChange}
+        />
+      </View>
     </View>
   );
 }

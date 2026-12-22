@@ -87,6 +87,7 @@ export function WaitingBars(props: {
         onSeek={IDLE}
         onMute={IDLE}
         onVolume={IDLE}
+        onVolumeOpen={IDLE}
         onSpeed={IDLE}
         onQuality={IDLE}
         onGoLive={IDLE}

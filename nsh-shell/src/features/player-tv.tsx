@@ -139,7 +139,7 @@ export function TvBars(props: {
           style={{
             color: tint('on-video'),
             fontSize: display.sm,
-            fontWeight: '600',
+            fontWeight: '700',
             numberOfLines: 2,
           }}
         >

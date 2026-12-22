@@ -28,8 +28,8 @@ export function StackedAction(props: {
       style={{
         alignItems: 'center',
         gap: space.xs,
-        minWidth: 64,
-        paddingHorizontal: space.sm,
+        minWidth: 56,
+        paddingHorizontal: space.xs,
         paddingVertical: space.xs,
         opacity: props.disabled ? 0.38 : 1,
       }}

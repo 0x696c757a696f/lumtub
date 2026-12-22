@@ -26,6 +26,7 @@ import {
   Tick,
   type,
   VideoGrid,
+  PageHeading,
 } from '../ui';
 
 /** The width of a picture in 选择 mode, in points (16:9). */
@@ -72,18 +73,11 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
           flexWrap: 'wrap',
         }}
       >
-        <View style={{flex: 1, gap: 2, minWidth: 200}}>
-          <Text
-            role="header"
-            class="text-foreground font-display"
-            style={{fontSize: type.heading, fontWeight: '700'}}
-          >
-            {tr('Watch history')}
-          </Text>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr('Watch history in your YouTube account')}
-          </Text>
-        </View>
+        <PageHeading
+          title={tr('Watch history')}
+          subtitle={tr('Watch history in your YouTube account')}
+          minWidth={200}
+        />
         <Button
           label={tr('Manage on YouTube')}
           icon="arrowSquareOut"
@@ -219,20 +213,15 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
           flexWrap: 'wrap',
         }}
       >
-        <View style={{flex: 1, gap: 2, minWidth: 200}}>
-          <Text
-            role="header"
-            class="text-foreground font-display"
-            style={{fontSize: type.heading, fontWeight: '700'}}
-          >
-            {tr('Watch history')}
-          </Text>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {selecting()
+        <PageHeading
+          title={tr('Watch history')}
+          subtitle={
+            selecting()
               ? tr('{0} selected', selected().size)
-              : tr('{0} videos · Saved on this device only', history().length)}
-          </Text>
-        </View>
+              : tr('{0} videos · Saved on this device only', history().length)
+          }
+          minWidth={200}
+        />
         <If
           when={selecting()}
           else={

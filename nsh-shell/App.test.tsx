@@ -116,13 +116,13 @@ test('the interface language changes every label in place', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Appearance]');
-  await app.press('role:combobox[Interface language]');
+  await app.press('role:combobox[Language]');
   await app.waitFor('role:option[简体中文]');
   await app.press('role:option[简体中文]');
   await app.waitFor('role:tab[首页]');
   expect(app.shows('role:tab[订阅]')).toBe(true);
   expect(app.shows('label:搜索 YouTube')).toBe(true);
-  expect(app.shows('role:combobox[界面语言]')).toBe(true);
+  expect(app.shows('role:combobox[语言]')).toBe(true);
 });
 
 test('a font choice reaches the theme without losing the skin', async () => {
@@ -766,6 +766,8 @@ test('home shows unfinished and recent videos above the feed', async () => {
   });
   const app = await open('./App.tsx', {
     ...desktop,
+    // Tall enough for both rows' titles.
+    height: 1000,
     storage: {
       preferences: JSON.stringify(HOME_ROWS),
       history: JSON.stringify([
@@ -859,6 +861,12 @@ test('downloads show where files go and say when there are none', async () => {
   await app.waitFor('text:Open folder');
   expect(app.shows('text:No downloads yet')).toBe(true);
   expect(app.shows('role:button[Change location]')).toBe(true);
+  // What to do about an empty list, as the Flutter app's page says it.
+  expect(
+    app.shows(
+      'text:Choose "Download" in a video\'s menu or on its watch page. The video is saved on this computer and plays offline afterwards.',
+    ),
+  ).toBe(true);
 });
 
 test('the shortcut help lists the keys and closes with Escape', async () => {
@@ -2743,6 +2751,14 @@ test("a TV has the side menu in the Flutter app's order, inside the safe area, a
   expect(app.shows('role:tab[Learning]')).toBe(false);
   expect(app.shows('role:button[Notifications]')).toBe(false);
   expect(app.accessibility('role:tab[Home]')?.selected).toBe(true);
+});
+
+test("a TV's settings list the groups' names alone, with no search box", async () => {
+  const app = await open('./App.tsx', {...tvSet, storage: onTv});
+  await app.press('role:tab[Settings]');
+  await app.waitFor('text:Playback settings');
+  expect(app.shows('label:Search settings')).toBe(false);
+  expect(app.shows('text:SponsorBlock, dislikes, DeArrow')).toBe(false);
 });
 
 test("a TV's remote moves from the rows to the menu and back, rows keep the card left, and Back goes to the menu", async () => {

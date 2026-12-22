@@ -1,13 +1,14 @@
-import {computed, type JSX, List, Scroll, signal, Text, View} from 'nsh';
+import {computed, type JSX, List, Scroll, signal, View} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {VideoCard} from './VideoCard';
 import {TvVideoCard} from './TvVideoCard';
 import {tv, TV} from '../app/tv';
 import {scrollKeys} from '../app/page-scroll';
 import {Button} from './Button';
+import {PageHeading} from './PageHeading';
 import {tr} from '../app/l10n';
 import {VideoRow} from './VideoRow';
-import {compact, space, type} from './tokens';
+import {compact, space} from './tokens';
 
 /** The narrowest card, in points (the Flutter app's `cardWidth`), and the
  * gap between cards: its grid (lib/ui/video_card.dart `VideoGrid`). */
@@ -270,30 +271,30 @@ function TvShelf(props: {
   title: string;
   videos: VideoSummary[];
   onOpen: (video: VideoSummary) => void;
+  action?: JSX.Element;
 }) {
   return (
     <View style={{paddingTop: space.md}}>
-      <Text
-        role="header"
-        class="text-foreground font-display"
-        style={{fontSize: type.heading, fontWeight: '700', numberOfLines: 1}}
-      >
-        {props.title}
-      </Text>
-      <Scroll horizontal style={{marginHorizontal: -TV.gap}}>
-        <View style={{flexDirection: 'row', gap: TV.gap, padding: TV.gap}}>
-          <Each of={props.videos} key={(v: VideoSummary) => v.id}>
-            {video => (
-              <TvVideoCard
-                video={video()}
-                width={TV.cardWidth}
-                group={`shelf:${props.title}`}
-                onOpen={props.onOpen}
-              />
-            )}
-          </Each>
-        </View>
-      </Scroll>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
+        <PageHeading title={props.title} />
+        {props.action}
+      </View>
+      <If when={props.videos.length > 0}>
+        <Scroll horizontal style={{marginHorizontal: -TV.gap}}>
+          <View style={{flexDirection: 'row', gap: TV.gap, padding: TV.gap}}>
+            <Each of={props.videos} key={(v: VideoSummary) => v.id}>
+              {video => (
+                <TvVideoCard
+                  video={video()}
+                  width={TV.cardWidth}
+                  group={`shelf:${props.title}`}
+                  onOpen={props.onOpen}
+                />
+              )}
+            </Each>
+          </View>
+        </Scroll>
+      </If>
     </View>
   );
 }
@@ -315,24 +316,15 @@ function DesktopShelf(props: {
       style={{paddingTop: space.lg, gap: space.md}}
       onLayout={e => width.set(e.bounds.size.width)}
     >
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
-        <View style={{flex: 1, gap: 2}}>
-          <Text
-            role="header"
-            class="text-foreground font-display"
-            style={{fontSize: type.title, fontWeight: '700'}}
-          >
-            {props.title}
-          </Text>
-          <If when={props.subtitle}>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              {props.subtitle}
-            </Text>
-          </If>
-        </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: space.md,
+        }}
+      >
+        <PageHeading title={props.title} subtitle={props.subtitle} />
         {props.action}
       </View>
       <View style={{flexDirection: 'row', gap: gap(), paddingBottom: space.sm}}>

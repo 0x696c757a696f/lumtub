@@ -13,6 +13,7 @@ import {
 } from '../app/account';
 import {orderPlaylists, orderVideos} from '../app/list-order';
 import {language, tr, trn} from '../app/l10n';
+import {tv, TV} from '../app/tv';
 import {navigate} from '../app/nav';
 import {openList} from '../app/queue';
 import {
@@ -65,6 +66,7 @@ import {
   tint,
   type,
   VideoGrid,
+  PageHeading,
 } from '../ui';
 
 /** The gap between playlist cards, as the video grid's; they are as narrow
@@ -169,7 +171,12 @@ export function PlaylistsPage() {
     ];
   };
   const columns = () =>
-    Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
+    Math.max(
+      1,
+      Math.floor(
+        (width() + GAP) / ((tv() ? TV.cardWidth : minCardWidth()) + GAP),
+      ),
+    );
   const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
   const rows = () => {
     const out: Playlist[][] = [];
@@ -189,18 +196,11 @@ export function PlaylistsPage() {
         flexWrap: 'wrap',
       }}
     >
-      <View style={{flex: 1, gap: 2, minWidth: 200}}>
-        <Text
-          role="header"
-          class="text-foreground font-display"
-          style={{fontSize: type.heading, fontWeight: '700'}}
-        >
-          {tr('Playlist')}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr('Saved on this device only')}
-        </Text>
-      </View>
+      <PageHeading
+        title={tr('Playlist')}
+        subtitle={tr('Saved on this device only')}
+        minWidth={200}
+      />
       <If when={playlists().length > 3}>
         <SortMenu
           label={tr('Playlist order')}
@@ -575,20 +575,13 @@ export function PlaylistView(props: {
         paddingBottom: space.lg,
       }}
     >
-      <View style={{flex: 1, gap: 2, minWidth: 160}}>
-        <Text
-          role="header"
-          class="text-foreground font-display"
-          style={{fontSize: type.heading, fontWeight: '700', numberOfLines: 1}}
-        >
-          {listName(l)}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {[trn(l.items.length, '{0} video', '{0} videos'), length(l)]
-            .filter(part => part)
-            .join(' · ')}
-        </Text>
-      </View>
+      <PageHeading
+        title={listName(l)}
+        subtitle={[trn(l.items.length, '{0} video', '{0} videos'), length(l)]
+          .filter(part => part)
+          .join(' · ')}
+        minWidth={160}
+      />
       <If when={l.items.length > 1}>
         <SortMenu
           label={tr('Video order')}

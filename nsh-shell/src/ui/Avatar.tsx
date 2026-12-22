@@ -8,7 +8,7 @@ export function Avatar(props: {
 }) {
   return (
     <View
-      class="bg-muted rounded-full"
+      class="bg-selected rounded-full"
       style={{
         width: props.size,
         height: props.size,
@@ -21,8 +21,8 @@ export function Avatar(props: {
         when={props.channel.avatar}
         else={
           <Text
-            class="text-muted-foreground"
-            style={{fontSize: props.size / 2.4}}
+            class="text-selected-foreground"
+            style={{fontSize: props.size / 2.4, fontWeight: '600'}}
           >
             {(props.channel.name || '?').slice(0, 1)}
           </Text>

@@ -13,8 +13,10 @@ import {translatedTitle} from '../app/titles';
 import {spokenTitle, TitleText} from './TitleText';
 import {tint} from './colors';
 
-/** The width of a row's picture, in points (16:9). */
+/** The width of a row's picture, in points (16:9): a list's, and the one
+ * beside a video (`CompactVideoTile`). */
 const PICTURE = 168;
+const SMALL_PICTURE = 152;
 
 /**
  * A video as one row of a list (lib/ui/video_card.dart `VideoRow`): a
@@ -26,6 +28,8 @@ export function VideoRow(props: {
   video: VideoSummary;
   onOpen: (video: VideoSummary) => void;
   text?: boolean;
+  /** The smaller row of a video's related list. */
+  small?: boolean;
   /** Why the home feed shows it, as [VideoCard]'s. */
   reason?: string;
   watched?: string;
@@ -36,6 +40,8 @@ export function VideoRow(props: {
     () => titleFor(props.video),
     () => props.video,
   );
+  const picture = () => (props.small ? SMALL_PICTURE : PICTURE);
+  const fine = () => (props.small ? type.caption : type.body);
   const why = () => readReason(props.reason);
   const status = () => statusOf(props.video);
   const details = () =>
@@ -66,8 +72,8 @@ export function VideoRow(props: {
           style={{
             flex: 1,
             flexDirection: 'row',
-            gap: space.md,
-            padding: space.sm,
+            gap: props.small ? space.sm : space.md,
+            padding: props.small ? space.xs : space.sm,
             alignItems: 'flex-start',
           }}
         >
@@ -75,8 +81,8 @@ export function VideoRow(props: {
             <View
               class="bg-muted rounded-(--radius-thumbnail)"
               style={{
-                width: PICTURE,
-                height: (PICTURE * 9) / 16,
+                width: picture(),
+                height: (picture() * 9) / 16,
                 overflow: 'hidden',
               }}
             >
@@ -108,17 +114,27 @@ export function VideoRow(props: {
               <WatchedBar id={props.video.id} />
             </View>
           </If>
-          <View style={{flex: 1, gap: space.xs, paddingTop: 2}}>
+          <View
+            style={{
+              flex: 1,
+              gap: props.small ? 2 : space.xs,
+              paddingTop: props.small ? 0 : 2,
+            }}
+          >
             <TitleText
               text={titleFor(props.video)}
               translation={translation()}
               lines={props.text ? 1 : 2}
-              look={{fontSize: type.title, fontWeight: '600'}}
+              look={
+                props.small
+                  ? {fontSize: type.caption, lineHeight: 16, fontWeight: '500'}
+                  : {fontSize: type.title, fontWeight: '600'}
+              }
             />
             <If when={!props.text && props.video.channel}>
               <Text
                 class="text-muted-foreground"
-                style={{fontSize: type.body, numberOfLines: 1}}
+                style={{fontSize: fine(), numberOfLines: 1}}
               >
                 {props.video.channel}
               </Text>

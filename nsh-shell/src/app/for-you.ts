@@ -1,7 +1,8 @@
 // What "For you" and Explore's For you and New creators learn from
 // (`HomeFeed._tasteHistory`): the history, Favorites, the followed channels
 // and the searches made, on this device.
-import type {ForYouAsk} from 'lumtub-native';
+import {signal} from 'nsh';
+import type {ForYouAsk, VideoSummary} from 'lumtub-native';
 import {feedVideos} from './feed';
 import {follows} from './follows';
 import {history} from './history';
@@ -11,6 +12,10 @@ import {FAVORITES, playlist} from './playlists';
 import {feedShorts} from './preferences';
 import {watched} from './progress';
 import {searches} from './searches';
+
+/** The videos the home page's "For you" holds, for the watch page's related
+ * list (`HomeFeed.items`). */
+export const forYouVideos = signal<VideoSummary[]>([]);
 
 /** The most history entries "For you" learns from. */
 const TASTE_HISTORY = 600;

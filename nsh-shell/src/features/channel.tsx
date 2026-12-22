@@ -62,6 +62,7 @@ import {
   type,
   VideoGrid,
   slopFor,
+  PageHeading,
 } from '../ui';
 import {menuPopup} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
@@ -788,7 +789,7 @@ function StripItem(props: {
 }) {
   return (
     <Pressable
-      look="row"
+      look="tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
       tooltip={props.label}
@@ -1100,19 +1101,21 @@ export function SubscriptionsPage(props: {
     <View
       style={{paddingTop: space.lg, paddingBottom: space.lg, gap: space.md}}
     >
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <View style={{flex: 1, gap: 2}}>
-          <Text
-            role="header"
-            class="text-foreground font-display"
-            style={{fontSize: type.heading, fontWeight: '700'}}
-          >
-            {tr('Subscriptions')}
-          </Text>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr('{0} channels · Saved on this device only', follows().length)}
-          </Text>
-        </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: space.sm,
+        }}
+      >
+        <PageHeading
+          title={tr('Subscriptions')}
+          subtitle={tr(
+            '{0} channels · Saved on this device only',
+            follows().length,
+          )}
+        />
         <If when={!feedLoading()} else={<Spinner label={tr('Loading…')} />}>
           <Button
             label={tr('Import from file')}

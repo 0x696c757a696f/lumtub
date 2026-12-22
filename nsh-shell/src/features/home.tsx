@@ -12,7 +12,7 @@ import {
   View,
 } from 'nsh';
 import {YouTube, type ForYou, type VideoSummary} from 'lumtub-native';
-import {forYouAsk} from '../app/for-you';
+import {forYouAsk, forYouVideos} from '../app/for-you';
 import {touchFirst} from '../app/form';
 import {focusSearch} from '../shell/TopBar';
 import {forget, history} from '../app/history';
@@ -38,7 +38,7 @@ import {
   VideoShelf,
 } from '../ui';
 import {tvFocusedVideo} from '../ui/TvVideoCard';
-import {audience, readReason, ReasonTag} from '../ui/VideoCard';
+import {age, audience, readReason, ReasonTag} from '../ui/VideoCard';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {tv, TV} from '../app/tv';
 import {Feed, PagedList} from './feed';
@@ -100,7 +100,11 @@ function ForYouFeed(props: {
   );
   effect(() => {
     const now = reasons();
-    untracked(() => heroReasons.set(now));
+    const videos = feed().videos;
+    untracked(() => {
+      heroReasons.set(now);
+      forYouVideos.set(videos);
+    });
   });
   const pageOf = (start: number): ForYouPage => {
     const end = start + PAGE;
@@ -154,9 +158,13 @@ function ForYouFeed(props: {
       {props.header()}
       <VideoShelf
         title={tr('For you')}
-        subtitle={tr(
-          'Picked on this device from what you watch; right-click a video for "Not interested"',
-        )}
+        subtitle={
+          touchFirst
+            ? undefined
+            : tr(
+                'Picked on this device from what you watch; right-click a video for "Not interested"',
+              )
+        }
         videos={[]}
         onOpen={props.onOpen}
         action={
@@ -233,7 +241,7 @@ export const heroReasons = signal(new Map<string, string>());
 function TvHero(props: {first: VideoSummary}) {
   const video = () => tvFocusedVideo() ?? props.first;
   const facts = () =>
-    [audience(video()), video().live ? '' : video().length]
+    [audience(video()), age(video()), video().live ? '' : video().length]
       .filter(part => part)
       .join(' · ');
   const picture = (TV.heroHeight * 16) / 9;
@@ -282,7 +290,7 @@ function TvHero(props: {first: VideoSummary}) {
         </Text>
         <Text
           class="text-foreground font-display"
-          style={{fontSize: display.sm, fontWeight: '600', numberOfLines: 2}}
+          style={{fontSize: display.md, fontWeight: '700', numberOfLines: 2}}
         >
           {titleFor(video())}
         </Text>
@@ -295,7 +303,7 @@ function TvHero(props: {first: VideoSummary}) {
             </Text>
           </If>
           <If when={readReason(heroReasons().get(video().id))}>
-            {reason => <ReasonTag label={reason().label} />}
+            {reason => <ReasonTag label={reason().text} wide />}
           </If>
         </View>
       </View>
@@ -426,7 +434,7 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
     </If>
   );
   // A TV's home: what the focused card is about above, the rows under it.
-  const first = () => unfinished()[0] ?? recent()[0];
+  const first = () => unfinished()[0] ?? recent()[0] ?? forYouVideos()[0];
   return (
     <View style={{flex: 1}}>
       <If when={tv() ? first() : undefined}>

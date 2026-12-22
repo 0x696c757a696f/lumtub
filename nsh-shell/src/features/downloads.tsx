@@ -1,4 +1,4 @@
-import {effect, Image, List, signal, Text, View} from 'nsh';
+import {effect, Image, List, platform, signal, Text, View} from 'nsh';
 import {
   Downloads,
   type DownloadItem,
@@ -12,7 +12,15 @@ import {say} from '../app/say';
 import {clock} from '../app/clock';
 import {touchFirst} from '../app/form';
 import {formatBytes} from '../app/local-data';
-import {AlertDialog, Button, Notice, ProgressBar, space, type} from '../ui';
+import {
+  AlertDialog,
+  Button,
+  Notice,
+  ProgressBar,
+  space,
+  type,
+  PageHeading,
+} from '../ui';
 
 /** How often the list is read while the page is open, in milliseconds. */
 const REFRESH = 1000;
@@ -124,44 +132,45 @@ export function DownloadsPage() {
       list.set(Downloads.list());
     }
   };
-  const header = (
+  const header = () => (
     <View
       style={{paddingTop: space.lg, paddingBottom: space.lg, gap: space.xs}}
     >
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
-        <View style={{flex: 1, gap: 2}}>
-          <Text
-            role="header"
-            class="text-foreground font-display"
-            style={{fontSize: type.heading, fontWeight: '700'}}
-          >
-            {tr('Downloads')}
-          </Text>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr(
-              '{0} videos · up to {1} at a time',
-              list().items.length,
-              list().concurrent,
-            )}
-          </Text>
-        </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: space.md,
+        }}
+      >
+        <PageHeading
+          title={tr('Downloads')}
+          subtitle={tr(
+            '{0} videos · up to {1} at a time',
+            list().items.length,
+            list().concurrent,
+          )}
+        />
         <If when={!touchFirst}>
           <Button
             label={tr('Change location')}
             icon="folderOpen"
-            variant="ghost"
+            variant="secondary"
             onPress={async () => {
               const folder = await Downloads.changeDirectory();
               if (folder) list.set(Downloads.list());
             }}
           />
         </If>
-        <Button
-          label={tr('Open folder')}
-          icon="folderOpen"
-          variant="ghost"
-          onPress={() => Downloads.reveal(null)}
-        />
+        <If when={platform.os !== 'android' && platform.os !== 'ios'}>
+          <Button
+            label={tr('Open folder')}
+            icon="arrowSquareOut"
+            variant="primary"
+            onPress={() => Downloads.reveal(null)}
+          />
+        </If>
       </View>
       <Text
         class="text-muted-foreground select-text"
@@ -173,22 +182,35 @@ export function DownloadsPage() {
   );
   return (
     <View style={{flex: 1}}>
-      <List
-        each={list().items}
-        keyExtractor={item => item.id}
-        header={header}
-        footer={
-          <If when={list().items.length === 0}>
-            <Notice icon="arrowCircleDown" title={tr('No downloads yet')} />
-          </If>
+      <If
+        when={list().items.length === 0}
+        else={
+          <List
+            each={list().items}
+            keyExtractor={item => item.id}
+            header={header()}
+            style={{flex: 1}}
+            contentClass="px-6 pb-6"
+          >
+            {item => (
+              <DownloadRow
+                item={item()}
+                onAct={act}
+                onDelete={i => void drop(i)}
+              />
+            )}
+          </List>
         }
-        style={{flex: 1}}
-        contentClass="px-6 pb-6"
       >
-        {item => (
-          <DownloadRow item={item()} onAct={act} onDelete={i => void drop(i)} />
-        )}
-      </List>
+        <View style={{paddingHorizontal: space.xl}}>{header()}</View>
+        <Notice
+          icon="arrowCircleDown"
+          title={tr('No downloads yet')}
+          detail={tr(
+            'Choose "Download" in a video\'s menu or on its watch page. The video is saved on this computer and plays offline afterwards.',
+          )}
+        />
+      </If>
     </View>
   );
 }

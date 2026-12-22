@@ -1,6 +1,6 @@
-import {signal, Text, View} from 'nsh';
+import {signal, View} from 'nsh';
 import {YouTube, type VideoSummary} from 'lumtub-native';
-import {Button, Choice, Notice, space, type, VideoGrid} from '../ui';
+import {Button, Choice, Notice, space, VideoGrid, PageHeading} from '../ui';
 import {ChannelRow} from './channel';
 import {PagedList} from './feed';
 import {DURATIONS} from '../app/durations';
@@ -72,30 +72,18 @@ export function SearchResults(props: {
     );
   const header = (found: () => VideoSummary[], loading: () => boolean) => (
     <View style={{paddingTop: space.lg, gap: space.md}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
-        <View style={{flex: 1, gap: 2}}>
-          <Text
-            role="header"
-            class="text-foreground font-display"
-            style={{
-              fontSize: type.heading,
-              fontWeight: '700',
-              numberOfLines: 1,
-            }}
-          >
-            {`“${props.query}”`}
-          </Text>
-          <If when={loading() ? tr('Searching…') : counted(found())}>
-            {subtitle => (
-              <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.caption}}
-              >
-                {subtitle()}
-              </Text>
-            )}
-          </If>
-        </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: space.md,
+        }}
+      >
+        <PageHeading
+          title={`“${props.query}”`}
+          subtitle={loading() ? tr('Searching…') : counted(found())}
+        />
         <Button
           label={tr('Back (Alt+←)')}
           icon="arrowLeft"

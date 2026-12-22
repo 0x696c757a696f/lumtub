@@ -1,3 +1,4 @@
+import {forYouVideos} from '../app/for-you';
 import {
   Clipboard,
   computed,
@@ -72,7 +73,6 @@ import {ChannelMenu, FollowButton, openChannel} from './channel';
 import {Comments} from './comments';
 import {type SubtitleListSource, SubtitleListPanel} from './subtitle-list';
 import {titleFor} from '../app/dearrow';
-import {feedVideos} from '../app/feed';
 import {shortcutHelpOpen} from './shortcut-help';
 import {SummaryDialog} from './summary-dialog';
 import {Translatable} from './translatable';
@@ -765,7 +765,7 @@ export function UpNext(props: {
         {
           id: 'forYou' as const,
           label: tr('For you'),
-          videos: feedVideos().filter(v => v.id !== video?.id),
+          videos: forYouVideos().filter(v => v.id !== video?.id),
         },
         {
           id: 'recent' as const,
@@ -988,19 +988,27 @@ export function UpNext(props: {
       case 'related-choices':
         return (
           <View style={{paddingHorizontal: space.sm, paddingBottom: space.sm}}>
-            <Chips
-              items={choices()}
-              label={c => c.label}
-              selected={c => c.id === picked()}
-              onPick={c => picked.set(c.id)}
-            />
+            <Scroll horizontal>
+              <View style={{flexDirection: 'row'}}>
+                <Chips
+                  items={choices()}
+                  label={c => c.label}
+                  selected={c => c.id === picked()}
+                  onPick={c => picked.set(c.id)}
+                />
+              </View>
+            </Scroll>
           </View>
         );
       case 'next':
         return (
           <View style={{flexDirection: 'row', alignItems: 'center'}}>
             <View style={{flex: 1}}>
-              <VideoRow video={entry.video} onOpen={v => props.onOpen(v)} />
+              <VideoRow
+                small
+                video={entry.video}
+                onOpen={v => props.onOpen(v)}
+              />
             </View>
             <Button
               label={tr('Remove from Up next')}
@@ -1019,12 +1027,13 @@ export function UpNext(props: {
               entry.at === place() ? 'bg-selected rounded-(--radius-lg)' : ''
             }
           >
-            <VideoRow video={entry.video} onOpen={v => props.onOpen(v)} />
+            <VideoRow small video={entry.video} onOpen={v => props.onOpen(v)} />
           </View>
         );
       default:
         return (
           <VideoRow
+            small
             video={entry.video}
             onOpen={v => props.onOpen(v, narrowed())}
           />

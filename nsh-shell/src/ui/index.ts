@@ -16,6 +16,7 @@ export {Snack} from './Snack';
 export {Spinner} from './Spinner';
 export {m3Look} from './m3';
 export {OnOff} from './OnOff';
+export {PageHeading} from './PageHeading';
 export {Swatch} from './Swatch';
 export {Tick} from './Tick';
 export {spokenTitle, TitleText} from './TitleText';

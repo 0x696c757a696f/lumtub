@@ -60,6 +60,7 @@ import {
   space,
   TextInput,
   type,
+  PageHeading,
 } from '../ui';
 import {Feed} from './feed';
 import {WanderView} from './wander';
@@ -221,7 +222,7 @@ function TileItem(props: {
 }) {
   return (
     <Pressable
-      look="row"
+      look="tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
       tooltip={
@@ -344,6 +345,7 @@ function ZoneStrip(
 ) {
   let scroll: ScrollRef | undefined;
   let offset = 0;
+  const atStart = signal(true);
   const by = (tiles: number) => {
     offset = Math.max(
       0,
@@ -356,17 +358,23 @@ function ZoneStrip(
   };
   return (
     <View style={{flexDirection: 'row', alignItems: 'center'}}>
-      <Button
-        label={tr('Scroll left')}
-        icon="caretLeft"
-        iconOnly
-        variant="ghost"
-        onPress={() => by(-4)}
-      />
+      <View style={{opacity: atStart() ? 0 : 1}}>
+        <Button
+          label={tr('Scroll left')}
+          icon="caretLeft"
+          iconOnly
+          variant="ghost"
+          disabled={atStart()}
+          onPress={() => by(-4)}
+        />
+      </View>
       <Scroll
         ref={(r: ScrollRef) => (scroll = r)}
         horizontal
-        onScroll={e => (offset = e.offset.x)}
+        onScroll={e => {
+          offset = e.offset.x;
+          atStart.set(offset <= 0);
+        }}
         style={{flex: 1}}
       >
         <View style={{flexDirection: 'row'}}>
@@ -783,18 +791,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         paddingTop: space.lg,
       }}
     >
-      <View style={{flex: 1, minWidth: 200, gap: 2}}>
-        <Text
-          role="header"
-          class="text-foreground font-display"
-          style={{fontSize: type.heading, fontWeight: '700'}}
-        >
-          {tr('Explore')}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {subtitle}
-        </Text>
-      </View>
+      <PageHeading title={tr('Explore')} subtitle={subtitle} minWidth={200} />
       <Halves />
     </View>
   );
@@ -828,6 +825,9 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       label={m => tr(m.label)}
       selected={m => m.value === mode()}
       onPick={m => mode.set(m.value)}
+      // One joined control where the orders share a line with the filters
+      // (`SegmentedButton`); a TV's remote and a phone's strip take chips.
+      segmented={!tv() && !narrow()}
     />
   );
   /** The period and the other filters, each a menu (`_filters`). */

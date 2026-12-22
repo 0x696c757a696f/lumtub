@@ -28,10 +28,25 @@ export function Notice(props: NoticeProps) {
         padding: space.xl,
       }}
     >
-      <Icon name={props.icon} size={32} tone="muted-foreground" />
+      <View
+        class="bg-selected rounded-full"
+        style={{
+          width: 72,
+          height: 72,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={props.icon} size={34} tone="selected-foreground" />
+      </View>
       <Text
         class="text-foreground"
-        style={{fontSize: type.title, fontWeight: '600', textAlign: 'center'}}
+        style={{
+          marginTop: space.xs,
+          fontSize: type.titleLarge,
+          fontWeight: '600',
+          textAlign: 'center',
+        }}
       >
         {props.title}
       </Text>

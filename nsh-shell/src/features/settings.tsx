@@ -718,21 +718,22 @@ export function SettingsPage(props: {category?: string}) {
 
   const list = () => (
     <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.xl}}>
-      <View
-        style={{
-          paddingHorizontal: space.lg,
-          paddingTop: space.sm,
-          paddingBottom: space.md,
-        }}
-      >
-        <SearchField
-          value={query()}
-          placeholder={tr('Search settings')}
-          pill
-          onChange={v => query.set(v)}
-          onSubmit={() => {}}
-        />
-      </View>
+      <If when={!tv()}>
+        <View
+          style={{
+            paddingHorizontal: space.lg,
+            paddingTop: space.sm,
+            paddingBottom: space.md,
+          }}
+        >
+          <SearchField
+            value={query()}
+            placeholder={tr('Search settings')}
+            onChange={v => query.set(v)}
+            onSubmit={() => {}}
+          />
+        </View>
+      </If>
       <If when={!searching() || wide()}>
         <View role="tablist" accessibilityLabel={tr('Settings')}>
           <Each of={CATEGORIES}>
@@ -741,7 +742,7 @@ export function SettingsPage(props: {category?: string}) {
                 <CategoryTile
                   title={tr(c().title)}
                   subtitle={
-                    c().id === 'account' || c().id === 'about'
+                    tv() || c().id === 'account' || c().id === 'about'
                       ? ''
                       : tr(c().subtitle)
                   }
@@ -779,9 +780,9 @@ export function SettingsPage(props: {category?: string}) {
     <View style={{flex: 1}} onLayout={e => width.set(e.bounds.size.width)}>
       <If when={wide()}>
         <View style={{flex: 1, flexDirection: 'row'}}>
-          <View style={{flex: 4}}>{list()}</View>
+          <View style={{flex: tv() ? 3 : 4}}>{list()}</View>
           <View class="bg-border" style={{width: 1}} />
-          <View style={{flex: 6}}>
+          <View style={{flex: tv() ? 7 : 6}}>
             <If when={searching()}>
               <Scroll
                 style={{flex: 1}}
@@ -865,7 +866,7 @@ function CategoryTile(props: {
           {props.title}
         </Text>
         <If when={props.subtitle.length > 0}>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
             {props.subtitle}
           </Text>
         </If>
@@ -2272,7 +2273,7 @@ export function SettingRow(props: {
         <If when={subtitle().length > 0}>
           <Text
             class="text-muted-foreground select-text"
-            style={{fontSize: type.caption}}
+            style={{fontSize: type.body}}
           >
             {subtitle()}
           </Text>
@@ -5126,11 +5127,12 @@ function entries(id: string): Entry[] {
     case 'style':
       return [
         {
-          title: tr('Interface language'),
+          title: tr('Language'),
+          words: 'Language 语言 English 简体中文',
           row: () => (
             <SettingRow
-              icon="globe"
-              title={tr('Interface language')}
+              icon="translate"
+              title={tr('Language')}
               pick={{
                 items: [
                   {value: 'system', title: tr('Follow system')},

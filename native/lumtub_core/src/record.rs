@@ -19,7 +19,7 @@ use serde::Deserialize;
 use crate::cast_webm::{self, children, element};
 use crate::relay::{Fetch, Target, Web};
 use crate::relay_live::{End, follow, newest};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// How long a refused address may wait for the app to bring a new one.
 const RENEW_WAIT: Duration = Duration::from_secs(120);

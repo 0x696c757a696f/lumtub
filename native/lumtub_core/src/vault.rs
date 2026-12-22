@@ -1139,9 +1139,9 @@ pub unsafe extern "C" fn lumtub_vault_seal(
     length: usize,
 ) -> *mut std::os::raw::c_char {
     // SAFETY: `text` points to `length` readable bytes, per this function's `# Safety`.
-    let plain = unsafe { crate::taste::text(text, length) };
+    let plain = unsafe { lumtub_ffi::text(text, length) };
     match Sealer::new(false, "Lumtub").and_then(|sealer| sealer.seal(plain.as_bytes())) {
-        Some(sealed) => crate::taste::give(sealed.iter().map(|b| format!("{b:02x}")).collect()),
+        Some(sealed) => lumtub_ffi::give(sealed.iter().map(|b| format!("{b:02x}")).collect()),
         None => std::ptr::null_mut(),
     }
 }
@@ -1157,7 +1157,7 @@ pub unsafe extern "C" fn lumtub_vault_open(
     length: usize,
 ) -> *mut std::os::raw::c_char {
     // SAFETY: `hex` points to `length` readable bytes, per this function's `# Safety`.
-    let hex = unsafe { crate::taste::text(hex, length) };
+    let hex = unsafe { lumtub_ffi::text(hex, length) };
     if hex.len() % 2 != 0 {
         return std::ptr::null_mut();
     }
@@ -1170,7 +1170,7 @@ pub unsafe extern "C" fn lumtub_vault_open(
     };
     match open(&sealed, "Lumtub") {
         Ok((plain, _)) => std::str::from_utf8(&plain).map_or(std::ptr::null_mut(), |text| {
-            crate::taste::give(text.to_owned())
+            lumtub_ffi::give(text.to_owned())
         }),
         Err(_) => std::ptr::null_mut(),
     }

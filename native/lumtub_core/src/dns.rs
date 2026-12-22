@@ -17,7 +17,7 @@ use hickory_proto::op::{Message, Query, ResponseCode};
 use hickory_proto::rr::{Name, RData, RecordType};
 use serde::Deserialize;
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// TTLs are held to this range: short ones would query on nearly every
 /// request, long ones would keep an address a CDN has moved away from.

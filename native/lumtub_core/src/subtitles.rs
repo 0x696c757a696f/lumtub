@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::ffi::c_char;
 use std::sync::LazyLock;
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// One line of a track: start and end in milliseconds, and its text.
 #[derive(Debug, PartialEq)]

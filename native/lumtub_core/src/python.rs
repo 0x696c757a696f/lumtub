@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use serde::Deserialize;
 
 use crate::http::{Item, post};
-use crate::taste::text;
+use lumtub_ffi::text;
 
 const RUNNER: &str = include_str!("python_runner.py");
 const STDOUT: i64 = 1;

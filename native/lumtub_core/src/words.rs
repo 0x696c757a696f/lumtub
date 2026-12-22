@@ -28,7 +28,7 @@ use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 use serde::{Deserialize, Serialize};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// Most lines cut in one call.
 const MOST_LINES: usize = 2000;

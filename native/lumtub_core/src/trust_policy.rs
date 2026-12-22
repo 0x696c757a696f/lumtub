@@ -262,7 +262,7 @@ pub unsafe extern "C" fn lumtub_trust_policy(
     signature_len: usize,
 ) -> *mut std::os::raw::c_char {
     if json.is_null() || signature.is_null() || json_len > MAX_BYTES || signature_len > 1 << 16 {
-        return crate::taste::give_json(&Outcome {
+        return lumtub_ffi::give_json(&Outcome {
             ok: false,
             newer: false,
             version: 0,
@@ -278,7 +278,7 @@ pub unsafe extern "C" fn lumtub_trust_policy(
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    crate::taste::give_json(&take(json, signature, now))
+    lumtub_ffi::give_json(&take(json, signature, now))
 }
 
 #[cfg(test)]

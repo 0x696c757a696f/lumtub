@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use slh_dsa::Shake256s;
 use std::os::raw::c_char;
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// The context string of ML-DSA and SLH-DSA; for Ed25519 the message's first
 /// line does the same, keeping these signatures apart from anything else

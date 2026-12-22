@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use std::ffi::c_char;
 
 use crate::review::{retrievability, state_of};
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The most words one request may hold.
 const MAX_WORDS: usize = 1_000_000;

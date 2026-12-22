@@ -259,9 +259,9 @@ pub unsafe extern "C" fn lumtub_roots_pem(
     len: usize,
 ) -> *mut std::os::raw::c_char {
     // SAFETY: `name` points to `len` readable bytes, per this function's `# Safety`.
-    let name = unsafe { crate::taste::text(name, len) };
+    let name = unsafe { lumtub_ffi::text(name, len) };
     if name == "pinned" {
-        return pinned_pem().map_or(std::ptr::null_mut(), crate::taste::give);
+        return pinned_pem().map_or(std::ptr::null_mut(), lumtub_ffi::give);
     }
     let (roots, countries) = name.split_once(':').unwrap_or((name, ""));
     let countries: Vec<&str> = countries.split(',').collect();
@@ -270,7 +270,7 @@ pub unsafe extern "C" fn lumtub_roots_pem(
         .ok()
         .and_then(|roots| pem(roots, restrict))
     {
-        Some(text) => crate::taste::give(text),
+        Some(text) => lumtub_ffi::give(text),
         None => std::ptr::null_mut(),
     }
 }

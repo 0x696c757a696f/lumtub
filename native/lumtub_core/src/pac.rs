@@ -4,7 +4,7 @@
 //! `PROXY host:port` or `SOCKS5 host:port` string in the script, and
 //! YouTube is always among the proxied sites.
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 use std::io::Read;
 use std::os::raw::c_char;
 use std::time::Duration;

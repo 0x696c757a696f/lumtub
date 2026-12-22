@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::os::raw::c_char;
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// The `x.y.z` at the start of a version such as `0.2.1-72ec49d`.
 fn numbers(version: &str) -> Option<[u64; 3]> {

@@ -20,7 +20,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::c_char;
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// The most a document from outside may hold before it is refused.
 pub(crate) const MAX_DOCUMENT: usize = 64 << 20;

@@ -11,7 +11,7 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use std::os::raw::c_char;
 
 use crate::feed::decode;
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// The largest Chromecast message accepted, as the Cast SDK caps them.
 pub const MAX_CAST_MESSAGE: usize = 1 << 20;

@@ -13,7 +13,7 @@ use std::os::raw::c_char;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// Most rows kept in one call, whatever the caller's `keep`.
 const MOST_EVENTS: usize = 1_000_000;

@@ -26,7 +26,7 @@ use tokio::runtime::Runtime;
 use tokio::sync::Notify;
 use tokio::task::AbortHandle;
 
-use crate::taste::text;
+use lumtub_ffi::text;
 
 // Dart_CObject from dart_native_api.h, only the kinds sent here.
 const K_NULL: i32 = 0;
@@ -278,9 +278,9 @@ pub fn runtime() -> &'static Runtime {
 }
 
 /// The body of [response], or None when it fails or passes
-/// [crate::taste::MAX_BODY].
+/// [lumtub_ffi::MAX_BODY].
 pub async fn read_capped(response: reqwest::Response) -> Option<Vec<u8>> {
-    read_capped_to(response, crate::taste::MAX_BODY).await
+    read_capped_to(response, lumtub_ffi::MAX_BODY).await
 }
 
 /// [read_capped] with a limit of its own, for an answer known to be small.

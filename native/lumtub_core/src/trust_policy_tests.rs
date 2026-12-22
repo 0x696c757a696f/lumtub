@@ -249,7 +249,7 @@ fn taken_back(answer: *mut std::os::raw::c_char) -> String {
         let text = std::ffi::CStr::from_ptr(answer)
             .to_string_lossy()
             .into_owned();
-        crate::taste::lumtub_string_free(answer);
+        lumtub_ffi::lumtub_string_free(answer);
         text
     }
 }

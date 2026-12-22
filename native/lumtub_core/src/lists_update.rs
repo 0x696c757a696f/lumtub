@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 
 use crate::lists::{self, List};
 use crate::signing;
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// The name the file is signed under.
 pub const NAME: &str = "lists.json";

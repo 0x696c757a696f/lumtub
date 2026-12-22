@@ -445,7 +445,7 @@ fn now() -> u64 {
 /// lumtub_string_free.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_tls_pins() -> *mut std::os::raw::c_char {
-    crate::taste::give(json(now(), true, Restrict::OFF).to_string())
+    lumtub_ffi::give(json(now(), true, Restrict::OFF).to_string())
 }
 
 /// [json] for now: [pinned] unless the system's store is used, [countries]
@@ -470,7 +470,7 @@ pub unsafe extern "C" fn lumtub_tls_checks(
         std::str::from_utf8(bytes).unwrap_or("")
     };
     let list: Vec<&str> = text.split(',').collect();
-    crate::taste::give(json(now(), pinned, Restrict::new(&list)).to_string())
+    lumtub_ffi::give(json(now(), pinned, Restrict::new(&list)).to_string())
 }
 
 #[cfg(test)]

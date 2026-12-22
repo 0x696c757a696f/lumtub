@@ -17,7 +17,7 @@ use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use serde::Deserialize;
 
 use crate::cast_webm::{CLUSTER, element};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 const EBML: u32 = 0x1a45_dfa3;
 const SEGMENT: u32 = 0x1853_8067;

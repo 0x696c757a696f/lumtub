@@ -8,7 +8,7 @@ use std::os::raw::c_char;
 
 use serde::Deserialize;
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 

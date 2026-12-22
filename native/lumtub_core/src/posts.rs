@@ -8,7 +8,7 @@ use std::os::raw::c_char;
 
 use crate::comments::{Rating, button_rating, display, find_string, https, plain_text, token};
 use crate::innertube::at;
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The `ytInitialData` object embedded in a YouTube page.
 pub fn initial_data(html: &str) -> Option<Value> {

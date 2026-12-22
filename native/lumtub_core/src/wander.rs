@@ -22,7 +22,7 @@ use std::sync::{LazyLock, Mutex, RwLock};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// The format version this library reads and writes.
 pub const SCHEMA_VERSION: u64 = 1;

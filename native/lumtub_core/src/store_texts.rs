@@ -9,7 +9,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::store::{StoreError, error_json, with_db};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Where a transcript came from.
 pub const ORIGINS: &[&str] = &["human", "youtube-auto", "machine-local", "machine-cloud"];

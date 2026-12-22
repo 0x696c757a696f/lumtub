@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::http::{client, runtime};
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// The request key YouTube's web player asks BotGuard with.
 const REQUEST_KEY: &str = "O43z0dpjhgX20SCx4KAo";

@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 use std::ffi::c_char;
 
-use crate::taste::give;
+use lumtub_ffi::give;
 
 /// One piece of recognized text: [text] carries a leading space where a
 /// word starts after another, times in milliseconds from the part's start.
@@ -485,7 +485,7 @@ pub unsafe extern "C" fn lumtub_speech_segments(json: *const u8, length: usize) 
     // serde_json stops at 128 levels of nesting.
     let input: Value =
         // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
-        serde_json::from_str(unsafe { crate::taste::outside(json, length) }).unwrap_or(Value::Null);
+        serde_json::from_str(unsafe { lumtub_ffi::outside(json, length) }).unwrap_or(Value::Null);
     let kind = input.get("kind").and_then(Value::as_str).unwrap_or("");
     give(speech_segments(kind, input.get("answer").unwrap_or(&Value::Null)).to_string())
 }

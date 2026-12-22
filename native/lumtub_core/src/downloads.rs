@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::format_policy::Codec;
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// A video-only stream.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -446,7 +446,7 @@ struct Answer<'a> {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn lumtub_download_formats(info: *const u8, length: usize) -> *mut c_char {
     // SAFETY: `info` points to `length` readable bytes, per this function's `# Safety`.
-    let info = serde_json::from_str::<Value>(unsafe { crate::taste::outside(info, length) })
+    let info = serde_json::from_str::<Value>(unsafe { lumtub_ffi::outside(info, length) })
         .unwrap_or(Value::Null);
     give_json(&Formats::parse(&info))
 }

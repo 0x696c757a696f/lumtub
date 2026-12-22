@@ -15,7 +15,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use sevenz_rust2::{ArchiveReader, EntryDecision, Password};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// Most memory the decoders' dictionaries and the headers may take, in
 /// KiB. libmpv archives use LZMA2 dictionaries of at most 64 MiB.

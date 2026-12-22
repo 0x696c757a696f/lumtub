@@ -18,7 +18,7 @@ use std::ffi::c_char;
 
 use serde::Deserialize;
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 pub const WIDTH: f64 = 1920.0;
 pub const HEIGHT: f64 = 1080.0;

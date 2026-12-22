@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 use std::os::raw::c_char;
 
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The public-key packet of "Simon Sawicki (yt-dlp signing key)".
 const PUBLIC_KEY: &[u8] = include_bytes!("../keys/yt-dlp.pub");

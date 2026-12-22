@@ -14,7 +14,7 @@ use std::cmp::Ordering;
 use std::ffi::c_char;
 
 use crate::format_policy::{Audio, Codec, Settings, Strategy};
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The most formats one pick reads; a yt-dlp answer lists a few hundred.
 const MAX_FORMATS: usize = 10_000;

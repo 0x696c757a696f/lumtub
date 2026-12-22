@@ -10,7 +10,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::os::raw::c_char;
 
-use crate::taste::{give, give_json, text};
+use lumtub_ffi::{give, give_json, text};
 
 /// The first four hex digits of the SHA-256 of [video_id].
 pub fn hash_prefix(video_id: &str) -> String {
@@ -200,7 +200,7 @@ pub unsafe extern "C" fn lumtub_sponsor_segments(json: *const u8, length: usize)
     }
     // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
     // Safety`.
-    let Ok(ask) = serde_json::from_str::<Ask>(unsafe { crate::taste::outside(json, length) })
+    let Ok(ask) = serde_json::from_str::<Ask>(unsafe { lumtub_ffi::outside(json, length) })
     else {
         return std::ptr::null_mut();
     };
@@ -223,7 +223,7 @@ pub unsafe extern "C" fn lumtub_dearrow_branding(json: *const u8, length: usize)
     }
     // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
     // Safety`.
-    let input = unsafe { crate::taste::outside(json, length) };
+    let input = unsafe { lumtub_ffi::outside(json, length) };
     // The video id, a newline and the answer as it came, which spares the
     // app escaping the answer into JSON; or the older JSON object.
     if let Some((video_id, body)) = input.split_once('\n')
@@ -326,7 +326,7 @@ mod tests {
                 .unwrap()
                 .to_owned();
             // SAFETY: `out` came from `lumtub_dearrow_branding` and is freed only here.
-            unsafe { crate::taste::lumtub_string_free(out) };
+            unsafe { lumtub_ffi::lumtub_string_free(out) };
             text
         };
         let answer =

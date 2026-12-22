@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::c_char;
 
 use crate::subtitles::{Cue, cues};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// `m:ss`, or `h:mm:ss` from an hour on.
 fn clock(ms: u64) -> String {
@@ -539,7 +539,7 @@ pub fn speech_vtt(input: &Value) -> String {
 pub unsafe extern "C" fn lumtub_speech_vtt(json: *const u8, length: usize) -> *mut c_char {
     let input: Value =
         // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
-        serde_json::from_str(unsafe { crate::taste::outside(json, length) }).unwrap_or(Value::Null);
+        serde_json::from_str(unsafe { lumtub_ffi::outside(json, length) }).unwrap_or(Value::Null);
     give(speech_vtt(&input))
 }
 
@@ -551,7 +551,7 @@ pub unsafe extern "C" fn lumtub_speech_vtt(json: *const u8, length: usize) -> *m
 pub unsafe extern "C" fn lumtub_summary_transcript(json: *const u8, length: usize) -> *mut c_char {
     let input: Value =
         // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
-        serde_json::from_str(unsafe { crate::taste::outside(json, length) }).unwrap_or(Value::Null);
+        serde_json::from_str(unsafe { lumtub_ffi::outside(json, length) }).unwrap_or(Value::Null);
     let source = input.get("source").and_then(Value::as_str).unwrap_or("");
     let budget = input
         .get("budget")
@@ -574,7 +574,7 @@ pub unsafe extern "C" fn lumtub_summary_transcript(json: *const u8, length: usiz
 pub unsafe extern "C" fn lumtub_overview_check(json: *const u8, length: usize) -> *mut c_char {
     let input: Value =
         // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
-        serde_json::from_str(unsafe { crate::taste::outside(json, length) }).unwrap_or(Value::Null);
+        serde_json::from_str(unsafe { lumtub_ffi::outside(json, length) }).unwrap_or(Value::Null);
     let source = input.get("source").and_then(Value::as_str).unwrap_or("");
     give(overview_check(source, input.get("overview").unwrap_or(&Value::Null)).to_string())
 }

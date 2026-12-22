@@ -7,7 +7,7 @@ use std::os::raw::c_char;
 
 use crate::comments::{Emojis, display, emoji_run, find_string};
 use crate::innertube::text_of;
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 #[derive(Serialize, Debug, PartialEq, Clone, Copy)]
 #[serde(rename_all = "camelCase")]
@@ -565,7 +565,7 @@ pub fn answer(value: &Value) -> Answer {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn lumtub_live_chat_answer(json: *const u8, length: usize) -> *mut c_char {
     // SAFETY: the caller gives [length] bytes at [json].
-    let value = serde_json::from_str::<Value>(unsafe { crate::taste::outside(json, length) })
+    let value = serde_json::from_str::<Value>(unsafe { lumtub_ffi::outside(json, length) })
         .unwrap_or(Value::Null);
     give_json(&answer(&value))
 }
@@ -631,7 +631,7 @@ fn send_body(send: &Send) -> Value {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn lumtub_live_chat_composer(json: *const u8, length: usize) -> *mut c_char {
     // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
-    let answer = serde_json::from_str::<Value>(unsafe { crate::taste::outside(json, length) })
+    let answer = serde_json::from_str::<Value>(unsafe { lumtub_ffi::outside(json, length) })
         .unwrap_or(Value::Null);
     give_json(&composer(&answer))
 }

@@ -12,7 +12,7 @@ use std::os::raw::c_char;
 use crate::counts;
 use crate::innertube::{self, at, seconds, text_of};
 use crate::listing::count;
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 #[derive(Serialize, Debug, Default, PartialEq)]
 pub struct Page {

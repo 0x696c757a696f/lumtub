@@ -96,6 +96,6 @@ pub fn read() -> Option<SystemProxy> {
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_system_proxy() -> *mut c_char {
     read().map_or(std::ptr::null_mut(), |proxy| {
-        crate::taste::give_json(&proxy)
+        lumtub_ffi::give_json(&proxy)
     })
 }

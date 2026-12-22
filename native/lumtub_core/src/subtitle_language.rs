@@ -13,7 +13,7 @@ use std::ffi::c_char;
 
 use crate::filter::Language;
 use crate::innertube::{language_of_code, text_language};
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The most subtitle codes read; YouTube lists a few dozen at most.
 const MAX_TRACKS: usize = 400;

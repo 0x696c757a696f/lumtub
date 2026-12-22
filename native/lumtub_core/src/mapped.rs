@@ -9,7 +9,7 @@ use std::fs::File;
 
 use memmap2::Mmap;
 
-use crate::taste::text;
+use lumtub_ffi::text;
 
 /// Maps the file at the UTF-8 path `path` (`len` bytes) for reading.
 /// Null when it cannot be opened or is empty. Give the handle to

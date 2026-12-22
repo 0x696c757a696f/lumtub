@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::ffi::c_char;
 use std::sync::LazyLock;
 
-use crate::taste::{give, give_json, outside};
+use lumtub_ffi::{give, give_json, outside};
 
 fn pattern(source: &str) -> Regex {
     Regex::new(source).expect("a constant pattern compiles")

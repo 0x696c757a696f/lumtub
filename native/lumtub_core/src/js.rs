@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// What browsers and Deno have and QuickJS lacks, that yt-dlp-ejs uses:
 /// `structuredClone` (its preprocessing clones syntax trees since yt-dlp

@@ -7,7 +7,7 @@
 use std::os::raw::c_char;
 use std::sync::RwLock;
 
-use crate::taste::text;
+use lumtub_ffi::text;
 
 static LANGUAGE: RwLock<String> = RwLock::new(String::new());
 

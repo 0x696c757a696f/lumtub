@@ -18,7 +18,7 @@ use crate::cast::{Ask, Kind, Session};
 use crate::cast_webm;
 use crate::record::Unindexed;
 use crate::relay::{Fetch, Target};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Local files read like YouTube's streams: the address is the path and
 /// the byte range comes after `&range=`. A recorded live stream is read

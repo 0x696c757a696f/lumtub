@@ -212,7 +212,7 @@ pub fn handle(ask: &str) -> Json {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn lumtub_airplay(json: *const u8, len: usize) -> *mut std::os::raw::c_char {
     // SAFETY: The caller passes `json` pointing at `len` readable bytes, as this function requires.
-    crate::taste::give_json(&handle(unsafe { crate::taste::text(json, len) }))
+    lumtub_ffi::give_json(&handle(unsafe { lumtub_ffi::text(json, len) }))
 }
 
 #[cfg(test)]

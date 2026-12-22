@@ -647,7 +647,7 @@ pub fn built_in() -> &'static [List] {
 /// The built-in lists as JSON (a [Bundle] with version 0), for the app.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_lists() -> *mut std::ffi::c_char {
-    crate::taste::give_json(&Bundle {
+    lumtub_ffi::give_json(&Bundle {
         version: 0,
         built: "",
         lists: built_in(),

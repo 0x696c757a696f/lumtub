@@ -8,7 +8,7 @@ use serde::Serialize;
 use std::os::raw::c_char;
 use std::sync::LazyLock;
 
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct FeedVideo {

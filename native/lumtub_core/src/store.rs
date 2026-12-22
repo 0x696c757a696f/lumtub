@@ -22,7 +22,7 @@ use std::os::raw::c_char;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS entry(

@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use crate::caption_lines::{
     clause_tail, join, joins_unspaced, sentence_end, spaced, unspaced, width,
 };
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// One cue: its timing line and its text on one line.
 #[derive(Debug, Clone, PartialEq, Serialize)]

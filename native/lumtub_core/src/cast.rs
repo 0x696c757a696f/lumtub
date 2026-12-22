@@ -3361,13 +3361,13 @@ pub unsafe extern "C" fn lumtub_cast_register(json: *const u8, len: usize) -> *m
         None => Err("not started".to_string()),
         Some(server) if server.port() == 0 => Err("not started".to_string()),
         // SAFETY: `json` points to `len` readable bytes, per this function's `# Safety`.
-        Some(server) => match serde_json::from_str::<Ask>(unsafe { crate::taste::text(json, len) })
+        Some(server) => match serde_json::from_str::<Ask>(unsafe { lumtub_ffi::text(json, len) })
         {
             Ok(ask) => server.register(ask),
             Err(e) => Err(e.to_string()),
         },
     };
-    crate::taste::give_json(&match answer {
+    lumtub_ffi::give_json(&match answer {
         Ok((path, start)) => serde_json::json!({ "path": path, "start": start }),
         Err(error) => serde_json::json!({ "error": error }),
     })
@@ -3396,7 +3396,7 @@ pub unsafe extern "C" fn lumtub_cast_renew(json: *const u8, len: usize) -> u32 {
     let (Some(server), Ok(renewals)) = (
         SERVER.get(),
         // SAFETY: `json` points to `len` readable bytes, per this function's `# Safety`.
-        serde_json::from_str::<Vec<Renewal>>(unsafe { crate::taste::text(json, len) }),
+        serde_json::from_str::<Vec<Renewal>>(unsafe { lumtub_ffi::text(json, len) }),
     ) else {
         return 0;
     };
@@ -3410,7 +3410,7 @@ pub unsafe extern "C" fn lumtub_cast_renew(json: *const u8, len: usize) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_cast_log() -> *mut c_char {
     let lines = SERVER.get().map(Server::take_log).unwrap_or_default();
-    crate::taste::give_json(&lines)
+    lumtub_ffi::give_json(&lines)
 }
 
 #[cfg(test)]

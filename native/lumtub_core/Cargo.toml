@@ -9,63 +9,41 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+# The facade's lints are in src/lib.rs; the crates under crates/ take the
+# workspace's.
+[lints]
+
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101", features = [
-  "Win32_Foundation",
-  "Win32_Security",
-  "Win32_Security_Authorization",
-  "Win32_Security_Cryptography",
-  "Win32_Storage_FileSystem",
-  "Win32_System_JobObjects",
-  "Win32_System_Memory",
-  "Win32_System_Registry",
-  "Win32_System_Threading",
-  "Win32_UI_Shell",
-  "Win32_UI_WindowsAndMessaging",
-] }
-windows = { version = "0.101.0", features = [
-  # Read aloud (speech.rs): the system's OneCore voices.
-  "Foundation",
-  "Foundation_Collections",
-  "Media",
-  "Media_Core",
-  "Media_SpeechSynthesis",
-  "Storage_Streams",
-  "Win32_System_WinRT",
-  "Win32_Graphics_Direct3D",
-  "Win32_Graphics_Direct3D11",
-  "Win32_Graphics_Dxgi",
-  "Win32_Graphics_Dxgi_Common",
-] }
+windows-sys.workspace = true
+windows.workspace = true
 
 # Android's own certificate check runs in the JVM: tls.rs hands the
 # verifier the app's context (MainActivity.initTls).
 [target.'cfg(target_os = "android")'.dependencies]
-jni = { version = "0.22.4", default-features = false }
+jni.workspace = true
 
 # rquickjs ships no prebuilt bindings for the phone targets; bindgen makes
 # them from QuickJS's header at build time (needs libclang).
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-rquickjs = { version = "0.15", default-features = false, features = ["std", "bindgen"], optional = true }
+rquickjs = { workspace = true, features = ["bindgen"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2.191"
+libc.workspace = true
 
 [target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
-# The system's certificates as a file, for yt-dlp (roots::pem).
-rustls-native-certs = "0.8.5"
+rustls-native-certs.workspace = true
 
 # Shadowing recordings (mic.rs); Linux and Android load their audio library themselves.
 [target.'cfg(any(windows, target_os = "macos", target_os = "ios"))'.dependencies]
-cpal = "0.18"
+cpal.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
-security-framework = { version = "3.7.0", features = ["OSX_10_15"] }
+security-framework.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-oo7 = { version = "0.7.0", default-features = false, features = ["tokio", "native_crypto"] }
+oo7.workspace = true
 
-# Dev and test builds keep line tables for this crate (file:line in
+# Dev and test builds keep line tables for the workspace's crates (file:line in
 # backtraces and debugger steps) and no debug info for dependencies.
 # Measured on Linux: a clean dev build of the library took 2.4 GB and 97 s
 # with full debug info, 1.4 GB and 76 s with this. Release builds and CI
@@ -95,7 +73,60 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-[dependencies]
+[workspace]
+members = ["../../crates/*"]
+default-members = [".", "../../crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+# The lints of lib.rs, for every crate under crates/.
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"
+needless_for_each = "warn"
+redundant_clone = "warn"
+
+[workspace.dependencies]
+windows-sys = { version = "0.101", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_JobObjects",
+  "Win32_System_Memory",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+windows = { version = "0.101.0", features = [
+  # Read aloud (speech.rs): the system's OneCore voices.
+  "Foundation",
+  "Foundation_Collections",
+  "Media",
+  "Media_Core",
+  "Media_SpeechSynthesis",
+  "Storage_Streams",
+  "Win32_System_WinRT",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+] }
+jni = { version = "0.22.4", default-features = false }
+# QuickJS, for yt-dlp's challenge solver (js.rs).
+rquickjs = { version = "0.15", default-features = false, features = ["std"] }
+libc = "0.2.191"
+# The system's certificates as a file, for yt-dlp (roots::pem).
+rustls-native-certs = "0.8.5"
+cpal = "0.18"
+security-framework = { version = "3.7.0", features = ["OSX_10_15"] }
+oo7 = { version = "0.7.0", default-features = false, features = ["tokio", "native_crypto"] }
 reqwest = { version = "0.13", default-features = false, features = ["http2", "gzip", "brotli", "deflate", "socks", "system-proxy", "rustls-no-provider"] }
 # Every HTTPS connection the core makes is rustls with aws-lc-rs, which
 # offers the X25519MLKEM768 hybrid first (tls.rs). ring stays for AirPlay.
@@ -147,10 +178,8 @@ lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }
 # Read-only maps of the learning dictionaries' indexes (mapped.rs); the
 # version Lindera already uses.
 memmap2 = "0.9"
-# QuickJS inside the core, for yt-dlp's challenge solver (js.rs).
-rquickjs = { version = "0.15", default-features = false, features = ["std"], optional = true }
 # NSH's own QuickJS for js.rs, at the exact version the NSH checkout pins.
-quickjs_jit = { package = "quickjs-jit", version = "=0.15.1", default-features = false, features = ["std"], optional = true }
+quickjs_jit = { package = "quickjs-jit", version = "=0.15.1", default-features = false, features = ["std"] }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
 sevenz-rust2 = { version = "0.27", default-features = false }
@@ -158,10 +187,51 @@ sevenz-rust2 = { version = "0.27", default-features = false }
 # in the core, as the app ships no ffmpeg. MPL-2.0, listed in NOTICE.
 symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4"] }
 
+[dependencies]
+lumtub-ffi = { path = "../../crates/lumtub-ffi" }
+reqwest.workspace = true
+rustls.workspace = true
+rustls-platform-verifier.workspace = true
+webpki-root-certs.workspace = true
+webpki.workspace = true
+bytes.workspace = true
+hickory-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+sha1.workspace = true
+fsrs.workspace = true
+crc32fast.workspace = true
+tungstenite.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+ml-dsa.workspace = true
+slh-dsa.workspace = true
+ed25519-dalek.workspace = true
+ed448-goldilocks.workspace = true
+zeroize.workspace = true
+aes-gcm.workspace = true
+argon2.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+flate2.workspace = true
+getrandom.workspace = true
+curve25519-dalek.workspace = true
+num-bigint.workspace = true
+ring.workspace = true
+whatlang.workspace = true
+regex.workspace = true
+lindera.workspace = true
+memmap2.workspace = true
+rquickjs = { workspace = true, optional = true }
+quickjs_jit = { workspace = true, optional = true }
+xaes-256-gcm.workspace = true
+sevenz-rust2.workspace = true
+symphonia.workspace = true
+
 [dev-dependencies]
 # seven_zip.rs tests write their own archives.
-sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress"] }
+sevenz-rust2 = { workspace = true, features = ["compress"] }
 
 [build-dependencies]
-# build.rs deflates the language name tables (language_names.rs).
-flate2 = "1.1"
+flate2.workspace = true

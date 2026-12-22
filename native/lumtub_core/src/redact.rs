@@ -3,7 +3,7 @@
 
 use std::os::raw::c_char;
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Names whose values are secret, in queries, forms and JSON. A name that
 /// starts with another comes before it.

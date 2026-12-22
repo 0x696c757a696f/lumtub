@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::ffi::c_char;
 
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 use crate::vtt::dart_trim;
 
 /// The most lines a request may hold on one side.

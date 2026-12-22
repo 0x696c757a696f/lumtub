@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// The most a package holds, so a damaged book cannot fill the disk.
 const MAX_NOTES: usize = 100_000;

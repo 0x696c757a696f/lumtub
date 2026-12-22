@@ -503,7 +503,7 @@ pub fn probe() -> Option<Decoders> {
 /// [probe] as JSON, or null where it cannot ask the GPU.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_hw_decoders() -> *mut c_char {
-    probe().map_or(std::ptr::null_mut(), |d| crate::taste::give_json(&d))
+    probe().map_or(std::ptr::null_mut(), |d| lumtub_ffi::give_json(&d))
 }
 
 #[cfg(test)]

@@ -540,7 +540,7 @@ fn socks4(socket: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> std::
 pub unsafe extern "C" fn lumtub_socks_start(url: *const u8, len: usize) -> *mut Bridge {
     // SAFETY: The caller passes `url` pointing at `len` readable bytes, per this function's `#
     // Safety`.
-    let Some(proxy) = Proxy::parse(unsafe { crate::taste::text(url, len) }) else {
+    let Some(proxy) = Proxy::parse(unsafe { lumtub_ffi::text(url, len) }) else {
         return std::ptr::null_mut();
     };
     Bridge::start(proxy).map_or(std::ptr::null_mut(), |b| Box::into_raw(Box::new(b)))
@@ -566,7 +566,7 @@ pub unsafe extern "C" fn lumtub_socks_port(bridge: *const Bridge) -> u16 {
 pub unsafe extern "C" fn lumtub_socks_token(bridge: *const Bridge) -> *mut std::os::raw::c_char {
     // SAFETY: `bridge` is null or came from `lumtub_socks_start` and is not closed, per this
     // function's `# Safety`.
-    crate::taste::give(unsafe { bridge.as_ref() }.map_or(String::new(), |b| b.token().to_owned()))
+    lumtub_ffi::give(unsafe { bridge.as_ref() }.map_or(String::new(), |b| b.token().to_owned()))
 }
 
 /// Stops the bridge, drops its connections and frees it.

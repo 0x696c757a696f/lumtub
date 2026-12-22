@@ -13,7 +13,7 @@ use std::ffi::c_char;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::taste::give_json;
+use lumtub_ffi::give_json;
 
 /// The most an answer may be: Invidious's are about 100 KB, Piped's a
 /// little more with related videos.

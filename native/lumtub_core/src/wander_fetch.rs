@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 use crate::wander::{self, MAX_BYTES};
 
 /// Redirects followed.

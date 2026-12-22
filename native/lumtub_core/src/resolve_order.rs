@@ -13,7 +13,7 @@ use std::os::raw::c_char;
 
 use serde::{Deserialize, Serialize};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// One way of asking yt-dlp for a video.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]

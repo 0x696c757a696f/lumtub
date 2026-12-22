@@ -153,8 +153,8 @@ pub unsafe extern "C" fn lumtub_playlist_moves(json: *const u8, len: usize) -> *
         per_request: Option<usize>,
     }
     // SAFETY: `json` points to `len` readable bytes, per this function's `# Safety`.
-    match serde_json::from_str::<Full>(unsafe { crate::taste::text(json, len) }) {
-        Ok(full) => crate::taste::give_json(&Value::Array(requests(
+    match serde_json::from_str::<Full>(unsafe { lumtub_ffi::text(json, len) }) {
+        Ok(full) => lumtub_ffi::give_json(&Value::Array(requests(
             &full.ask.current,
             &full.ask.wanted,
             full.per_request.unwrap_or(100),

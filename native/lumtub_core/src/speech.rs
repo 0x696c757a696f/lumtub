@@ -9,7 +9,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// At most this many characters are read: a word or a subtitle line.
 const MAX_CHARS: usize = 400;

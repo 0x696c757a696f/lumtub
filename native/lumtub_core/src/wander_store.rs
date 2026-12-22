@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::feed::FeedVideo;
 use crate::learning_backup::write_atomic;
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 use crate::wander::{
     self, Collection, Filters, Followed, HeatWeights, Mode, Related, Source, SystemRandom,
 };

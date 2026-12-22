@@ -15,7 +15,7 @@ use std::os::raw::c_char;
 use serde::{Deserialize, Serialize};
 
 use crate::lexicon::{Lexicon, open_lexicons};
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// Most context texts read.
 const MOST_TEXTS: usize = 16;

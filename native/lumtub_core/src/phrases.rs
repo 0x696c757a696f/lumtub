@@ -20,7 +20,7 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
 use crate::lexicon::{Lexicon, open_lexicons};
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// Most words a phrase may have to be indexed.
 const MOST_WORDS: usize = 6;

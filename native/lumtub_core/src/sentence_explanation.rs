@@ -8,7 +8,7 @@ use std::ffi::c_char;
 
 use serde_json::{Map, Value, json};
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Most characters of a reply read at all.
 const MAX_REPLY: usize = 64 * 1024;
@@ -181,7 +181,7 @@ pub fn explanation(reply: &str) -> Value {
 }
 
 /// [explanation] of the model's reply, given as UTF-8 text; answers the
-/// explanation as JSON. Free it with [crate::taste::lumtub_string_free].
+/// explanation as JSON. Free it with [lumtub_ffi::lumtub_string_free].
 ///
 /// # Safety
 /// [reply] points at [length] readable bytes.

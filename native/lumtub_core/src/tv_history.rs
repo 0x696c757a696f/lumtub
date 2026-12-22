@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::http::{Item, client, post, read_capped, runtime};
 use crate::innertube::at;
-use crate::taste::text;
+use lumtub_ffi::text;
 use crate::tv_account::{NoToken, access_token, base, forget_access};
 
 /// SmartTube's `TV_DOWNGRADED`: the TV client the history works with.

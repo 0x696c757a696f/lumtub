@@ -17,7 +17,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::learning_backup::write_atomic;
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Left in the logs folder while a run lasts.
 const MARKER: &str = "lumtub-running";

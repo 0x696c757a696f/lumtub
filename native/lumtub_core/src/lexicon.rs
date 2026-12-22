@@ -19,7 +19,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 
 use crate::phrases::PhraseIndex;
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// The pack format this build reads.
 pub const VERSION: &str = "1";

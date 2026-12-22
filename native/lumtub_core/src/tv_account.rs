@@ -17,7 +17,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::http::{Item, client, post, runtime};
-use crate::taste::text;
+use lumtub_ffi::text;
 
 /// The YouTube TV app's own client. It is read from the TV app's script
 /// each sign-in, as SmartTube and YouTube.js do; these are for when that

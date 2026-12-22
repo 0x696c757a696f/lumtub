@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 use std::ffi::c_char;
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Where the ability grid starts and ends, and its step.
 const GRID_FROM: f64 = -6.0;

@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::c_char;
 use std::sync::LazyLock;
 
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 use crate::vtt::dart_trim;
 
 /// The most lines, words or titles one request may hold.

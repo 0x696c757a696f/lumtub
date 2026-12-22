@@ -179,16 +179,16 @@ pub unsafe extern "C" fn lumtub_language_names(
 ) -> *mut std::ffi::c_char {
     // SAFETY: the caller passes `ui_length` bytes at `ui`, as `# Safety`
     // asks.
-    let ui = unsafe { crate::taste::text(ui, ui_length) };
+    let ui = unsafe { lumtub_ffi::text(ui, ui_length) };
     // SAFETY: the caller passes `tags_length` bytes at `tags`, as `# Safety`
     // asks.
-    let tags = unsafe { crate::taste::text(tags, tags_length) };
+    let tags = unsafe { lumtub_ffi::text(tags, tags_length) };
     let names = language_names(ui, tags.split('\n'));
     let lines: Vec<String> = names
         .into_iter()
         .map(|name| name.unwrap_or_default().replace(['\n', '\0'], " "))
         .collect();
-    crate::taste::give(lines.join("\n"))
+    lumtub_ffi::give(lines.join("\n"))
 }
 
 #[cfg(test)]

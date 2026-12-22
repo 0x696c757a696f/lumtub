@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use std::os::raw::c_char;
 
 use crate::filter::{Language, alike, is_latin, reading};
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The value at [path] of nested objects.
 pub(crate) fn at<'a>(node: &'a Value, path: &[&str]) -> Option<&'a Value> {

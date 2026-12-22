@@ -545,12 +545,12 @@ pub unsafe extern "C" fn lumtub_church_words(
     original_length: usize,
 ) -> *mut std::ffi::c_char {
     // SAFETY: the caller passes `length` bytes at `text`, as `# Safety` asks.
-    let text = unsafe { crate::taste::text(text, length) };
+    let text = unsafe { lumtub_ffi::text(text, length) };
     // SAFETY: the caller passes `original_length` bytes at `original`, as
     // `# Safety` asks.
-    let original = unsafe { crate::taste::text(original, original_length) };
+    let original = unsafe { lumtub_ffi::text(original, original_length) };
     match church_words(text, original, Variant::of(variant)) {
-        Some(out) => crate::taste::give(out.replace('\0', "")),
+        Some(out) => lumtub_ffi::give(out.replace('\0', "")),
         None => std::ptr::null_mut(),
     }
 }

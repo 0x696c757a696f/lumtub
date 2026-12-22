@@ -12,7 +12,7 @@
 use serde::Deserialize;
 use std::ffi::c_char;
 
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The most subtitles read; YouTube lists a few hundred at most.
 const MAX_TRACKS: usize = 2_000;

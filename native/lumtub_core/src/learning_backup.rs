@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::learning_sync::{self, KINDS, MAX_DOCUMENT};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// The folders beside the vocabulary book whose files travel along.
 pub const FOLDERS: [&str; 3] = ["vocabulary-frames", "vocabulary-sounds", "explanations"];

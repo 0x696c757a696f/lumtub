@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::os::raw::c_char;
 
 use crate::innertube::{at, members_only, seconds};
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// `simpleText`, or the joined `runs` of [node].
 fn get_text(node: Option<&Value>) -> Option<String> {

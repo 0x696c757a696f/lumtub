@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::os::raw::c_char;
 
 use crate::innertube::at;
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// Text from `simpleText`, `runs` or `content`.
 pub(crate) fn plain_text(node: Option<&Value>) -> String {

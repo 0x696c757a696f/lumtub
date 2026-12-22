@@ -829,7 +829,7 @@ fn stop(session: u64) {
 }
 
 fn answer(result: Result<Json, String>) -> *mut std::os::raw::c_char {
-    crate::taste::give_json(&result.unwrap_or_else(|error| json!({ "error": error })))
+    lumtub_ffi::give_json(&result.unwrap_or_else(|error| json!({ "error": error })))
 }
 
 /// Starts playing the sound at an address on AirPlay 2 speakers, given as
@@ -850,7 +850,7 @@ pub unsafe extern "C" fn lumtub_airplay_audio_start(
     len: usize,
 ) -> *mut std::os::raw::c_char {
     // SAFETY: The caller passes `json` pointing at `len` readable bytes, as this function requires.
-    answer(start(unsafe { crate::taste::text(json, len) }))
+    answer(start(unsafe { lumtub_ffi::text(json, len) }))
 }
 
 /// Plays another address (`url`, `skipMs` in JSON) on the speakers of
@@ -865,7 +865,7 @@ pub unsafe extern "C" fn lumtub_airplay_audio_seek(
     len: usize,
 ) -> *mut std::os::raw::c_char {
     // SAFETY: The caller passes `json` pointing at `len` readable bytes, as this function requires.
-    answer(seek(session, unsafe { crate::taste::text(json, len) }))
+    answer(seek(session, unsafe { lumtub_ffi::text(json, len) }))
 }
 
 /// Pauses [session]; false when there is none.
@@ -892,7 +892,7 @@ pub unsafe extern "C" fn lumtub_airplay_audio_volume(
     len: usize,
 ) -> bool {
     // SAFETY: The caller passes `json` pointing at `len` readable bytes, as this function requires.
-    let text = unsafe { crate::taste::text(json, len) };
+    let text = unsafe { lumtub_ffi::text(json, len) };
     match serde_json::from_str::<VolumeAsk>(text) {
         Ok(ask) => steer(session, Control::Volume(ask.receiver, ask.volume)),
         Err(_) => false,
@@ -912,7 +912,7 @@ pub extern "C" fn lumtub_airplay_audio_stop(session: u64) {
 /// `timing` (NTP or PTP) and `error`, and `error`.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_airplay_audio_status(session: u64) -> *mut std::os::raw::c_char {
-    crate::taste::give_json(&status(session))
+    lumtub_ffi::give_json(&status(session))
 }
 
 #[cfg(test)]

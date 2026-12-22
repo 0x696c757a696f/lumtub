@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::sync::LazyLock;
 
-use crate::taste::give_json;
+use lumtub_ffi::give_json;
 
 /// The largest file read; real exports are far smaller.
 pub const MAX_FILE: usize = 20 << 20;

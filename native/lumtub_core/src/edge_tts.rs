@@ -20,7 +20,7 @@ use tungstenite::Message;
 use tungstenite::client::IntoClientRequest;
 use tungstenite::http::HeaderValue;
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 const HOST: &str = "speech.platform.bing.com";
 const TRUSTED_CLIENT_TOKEN: &str = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";

@@ -11,7 +11,7 @@ use std::ffi::c_char;
 
 use serde::{Deserialize, Serialize};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 use crate::wander::is_video_id;
 
 /// Where postcard links point.

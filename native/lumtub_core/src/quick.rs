@@ -335,8 +335,8 @@ pub fn info(player: &Value, settings: &Settings) -> Option<Value> {
 pub unsafe extern "C" fn lumtub_quick_request(id: *const u8, len: usize) -> *mut c_char {
     // SAFETY: The caller passes `id` pointing at `len` readable bytes, per this function's `#
     // Safety`.
-    let id = unsafe { crate::taste::text(id, len) };
-    crate::taste::give_json(&json!({
+    let id = unsafe { lumtub_ffi::text(id, len) };
+    lumtub_ffi::give_json(&json!({
         "body": request(id),
         "headers": headers(),
         "tv": crate::tv_history::anonymous_player(id)
@@ -371,17 +371,17 @@ pub unsafe extern "C" fn lumtub_quick_info(
     // SAFETY: The caller passes `settings` pointing at `settings_len` readable bytes, per this
     // function's `# Safety`.
     let settings: Settings =
-        serde_json::from_str(unsafe { crate::taste::text(settings, settings_len) })
+        serde_json::from_str(unsafe { lumtub_ffi::text(settings, settings_len) })
             .unwrap_or_default();
     // SAFETY: The caller passes `player` pointing at `player_len` readable bytes, per this
     // function's `# Safety`.
     let Ok(player) =
-        serde_json::from_str::<Value>(unsafe { crate::taste::outside(player, player_len) })
+        serde_json::from_str::<Value>(unsafe { lumtub_ffi::outside(player, player_len) })
     else {
         return std::ptr::null_mut();
     };
     match info(&player, &settings) {
-        Some(info) => crate::taste::give_json(&info),
+        Some(info) => lumtub_ffi::give_json(&info),
         None => std::ptr::null_mut(),
     }
 }

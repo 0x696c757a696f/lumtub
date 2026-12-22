@@ -23,7 +23,7 @@ use crate::learning_backup::{self, LiveMedia};
 use crate::learning_sync::{self, MAX_DOCUMENT, SYNC_KINDS};
 use crate::sync_crypto::{self, Keys, Recipe};
 use crate::sync_remote::{Condition, Put, Remote, RemoteError};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Bytes of media one run moves at most.
 const BUDGET: u64 = 48 << 20;

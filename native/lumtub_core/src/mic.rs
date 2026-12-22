@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// The longest take kept, in seconds; anything after it is dropped.
 const LONGEST_SECONDS: usize = 180;

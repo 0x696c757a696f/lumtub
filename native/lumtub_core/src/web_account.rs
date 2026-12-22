@@ -22,7 +22,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 use crate::browser_sign_in;
 use crate::http::{Item, client, post, read_capped, runtime};
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 use crate::vault::{self, Failure, Guard, Sealer, Secret};
 
 /// Cookies by name, in the order they came; wiped when dropped.
@@ -427,7 +427,7 @@ impl Unsent {
 }
 
 /// Posts [request] to InnerTube as the signed-in website: the HTTP status
-/// and the body, read up to [crate::taste::MAX_BODY]. Only [ENDPOINTS] are
+/// and the body, read up to [lumtub_ffi::MAX_BODY]. Only [ENDPOINTS] are
 /// sent.
 pub(crate) async fn signed(request: Request) -> Result<(u16, Vec<u8>), Unsent> {
     if !ENDPOINTS.contains(&request.endpoint.as_str()) {
@@ -1335,7 +1335,7 @@ pub unsafe extern "C" fn lumtub_web_channels(
 ) -> *mut std::os::raw::c_char {
     // SAFETY: `body` points to `length` readable bytes, per this function's `# Safety`.
     let answer: Value =
-        serde_json::from_str(unsafe { crate::taste::outside(body, length) }).unwrap_or_default();
+        serde_json::from_str(unsafe { lumtub_ffi::outside(body, length) }).unwrap_or_default();
     let chosen = session().page_id.clone();
     give_json(&channels(&answer, chosen.as_deref()))
 }
@@ -1605,7 +1605,7 @@ mod tests {
         // SAFETY: `options` is a live `String` and the pointer and length are its own; the returned
         // string comes from `give` and is freed once.
         unsafe {
-            crate::taste::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
+            lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
         };
         assert_eq!(status()["signedIn"], false);
         let jar = read_cookies("SAPISID=abc; LOGIN_INFO=x");
@@ -1619,7 +1619,7 @@ mod tests {
         // SAFETY: `options` is a live `String` and the pointer and length are its own; the returned
         // string comes from `give` and is freed once.
         unsafe {
-            crate::taste::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
+            lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
         };
         assert_eq!(
             status(),
@@ -1630,14 +1630,14 @@ mod tests {
             // SAFETY: `json` is a live `&str` and the pointer and length are its own; the returned
             // string comes from `give` and is freed once.
             unsafe {
-                crate::taste::lumtub_string_free(lumtub_web_set_channel(json.as_ptr(), json.len()))
+                lumtub_ffi::lumtub_string_free(lumtub_web_set_channel(json.as_ptr(), json.len()))
             };
         };
         set(r#"{"pageId": "1234567890"}"#);
         set(r#"{"pageId": "12 34"}"#);
         // SAFETY: as above.
         unsafe {
-            crate::taste::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
+            lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
         };
         assert_eq!(status()["pageId"], "1234567890");
         assert_eq!(

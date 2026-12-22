@@ -12,7 +12,7 @@ use std::ffi::c_char;
 use std::sync::OnceLock;
 
 use crate::key_lines::{Line, key_lines};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// The algorithm each review log row names.
 pub const VERSION: &str = "fsrs7";

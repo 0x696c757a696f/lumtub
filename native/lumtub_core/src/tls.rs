@@ -563,7 +563,7 @@ pub fn apply(builder: reqwest::ClientBuilder, tls: Tls) -> reqwest::ClientBuilde
 /// newest first. Free it with lumtub_string_free.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_tls_seen() -> *mut c_char {
-    crate::taste::give_json(&seen())
+    lumtub_ffi::give_json(&seen())
 }
 
 /// Gives the Android certificate check the app's context; called once from

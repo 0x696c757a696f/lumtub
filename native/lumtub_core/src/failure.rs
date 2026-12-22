@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::ffi::c_char;
 use std::sync::LazyLock;
 
-use crate::taste::{give_json, outside, text};
+use lumtub_ffi::{give_json, outside, text};
 
 /// The most of one message read; yt-dlp's stderr of a failed run is a few
 /// kilobytes.

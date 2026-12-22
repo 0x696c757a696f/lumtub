@@ -10,7 +10,7 @@ use std::ffi::c_char;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// Longer than this (in characters) is a sentence or a definition, not a word.
 pub const MAX_CHARS: usize = 48;
@@ -305,7 +305,7 @@ struct Request {
 /// `{language, list}` or `{language, fields}`, answered as `{"words"}`; or
 /// the words and levels of a list, from `{language, list, levels: true}`,
 /// answered as `{"levels": [[word, level]]}`; `{"error"}` when the request
-/// does not parse. Free it with [crate::taste::lumtub_string_free].
+/// does not parse. Free it with [lumtub_ffi::lumtub_string_free].
 ///
 /// # Safety
 /// [json] points at [length] readable bytes.

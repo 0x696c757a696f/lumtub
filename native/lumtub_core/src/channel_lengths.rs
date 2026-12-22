@@ -25,7 +25,7 @@ use std::io::{Read, Write};
 use std::os::raw::c_char;
 use std::path::{Path, PathBuf};
 
-use crate::taste::{give_json, text};
+use lumtub_ffi::{give_json, text};
 
 /// Videos kept for one channel tab.
 pub const MAX_ITEMS: usize = 20_000;
@@ -411,7 +411,7 @@ mod tests {
             .unwrap()
             .to_owned();
         // SAFETY: `out` came from the export and is freed once, after its last use.
-        unsafe { crate::taste::lumtub_string_free(out) };
+        unsafe { lumtub_ffi::lumtub_string_free(out) };
         Some(text)
     }
 

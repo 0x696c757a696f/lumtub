@@ -7,7 +7,7 @@
 use std::ffi::c_char;
 
 use crate::subtitles::{Cue, cues};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 /// How far apart two fragments of one sentence may be.
 const GAP: i64 = 1200;

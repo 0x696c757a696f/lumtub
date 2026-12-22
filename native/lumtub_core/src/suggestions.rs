@@ -6,7 +6,7 @@ use std::ffi::c_char;
 
 use serde_json::Value;
 
-use crate::taste::give_json;
+use lumtub_ffi::give_json;
 
 /// The most an answer may be: a real one is well under 2 KB.
 pub const MAX_ANSWER: usize = 64 << 10;

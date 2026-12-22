@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 
 use crate::subtitles::{cues, time};
-use crate::taste::{give, outside};
+use lumtub_ffi::{give, outside};
 
 /// How far apart in time a caption and the speech it matches may be.
 const WINDOW: i64 = 30_000;

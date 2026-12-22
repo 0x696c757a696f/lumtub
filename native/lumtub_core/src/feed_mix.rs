@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::ffi::c_char;
 
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The most lanes, and the most ids in one request.
 const MAX_LANES: usize = 16;

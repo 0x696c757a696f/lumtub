@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::http::{Item, post, runtime};
 use crate::innertube::{at, text_of};
-use crate::taste::text;
+use lumtub_ffi::text;
 use crate::web_account::{Request, signed};
 
 /// The most nodes and depth walked in one answer.

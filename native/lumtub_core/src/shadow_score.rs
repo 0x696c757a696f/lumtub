@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use std::ffi::c_char;
 
 use crate::mic::{read_wav, resample};
-use crate::taste::{give, text};
+use lumtub_ffi::{give, text};
 
 const RATE: u32 = 16_000;
 const HOP: usize = 160;

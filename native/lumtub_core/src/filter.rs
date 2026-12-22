@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Deserialize;
 
-use crate::taste::text;
+use lumtub_ffi::text;
 
 /// The languages a title can read as, in the order of Lumtub's
 /// `ExploreLanguage`; [Language::Any] when the title gives nothing to go by.

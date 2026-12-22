@@ -1232,11 +1232,11 @@ pub unsafe extern "C" fn lumtub_relay_register(json: *const u8, len: usize) -> *
     };
     // SAFETY: The caller passes `json` pointing at `len` readable bytes, per this function's `#
     // Safety`.
-    match serde_json::from_str::<Target>(unsafe { crate::taste::text(json, len) })
+    match serde_json::from_str::<Target>(unsafe { lumtub_ffi::text(json, len) })
         .ok()
         .and_then(|t| relay.register(t))
     {
-        Some(address) => crate::taste::give(address),
+        Some(address) => lumtub_ffi::give(address),
         None => std::ptr::null_mut(),
     }
 }
@@ -1245,7 +1245,7 @@ pub unsafe extern "C" fn lumtub_relay_register(json: *const u8, len: usize) -> *
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_relay_log() -> *mut c_char {
     let lines = RELAY.get().map(Relay::take_log).unwrap_or_default();
-    crate::taste::give_json(&lines)
+    lumtub_ffi::give_json(&lines)
 }
 
 #[cfg(test)]

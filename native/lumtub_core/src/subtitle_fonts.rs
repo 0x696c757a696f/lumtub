@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::sync::LazyLock;
 
-use crate::taste::{give_json, outside};
+use lumtub_ffi::{give_json, outside};
 
 /// The scripts outside Noto Sans CJK that have a font of their own, with
 /// their characters, in the order they are looked for.

@@ -58,7 +58,9 @@ export function RatingButton(props: {
         : off()
           ? tr('The uploader turned off likes and dislikes for this video')
           : selected()
-            ? tr('Cancel {0}', label())
+            ? props.rating === 'like'
+              ? tr('Remove like')
+              : tr('Remove dislike')
             : label(),
       props.note,
     ]

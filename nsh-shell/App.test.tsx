@@ -880,6 +880,35 @@ test('downloads show where files go and say when there are none', async () => {
   ).toBe(true);
 });
 
+test('a line explanation pins beside the video, takes the next line and closes with the video', async () => {
+  const app = await open('./review/explanation-app.tsx', desktop);
+  await app.press('label:First');
+  await app.waitFor('label:Pin beside the video');
+  await app.press('label:Pin beside the video');
+  await app.waitFor('label:Unpin');
+  // Nothing is in the way of the page any more.
+  await app.press('label:Second');
+  await app.waitFor('text:The second line.');
+  expect(app.shows('label:Unpin')).toBe(true);
+  await app.press('label:Other video');
+  await app.waitUntil(() => !app.shows('label:Unpin'));
+});
+
+test('the page keys move a settings group', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Playback settings]');
+  await app.waitFor('role:switch[Autoplay]');
+  const top = () => app.layout('role:switch[Autoplay]')?.y ?? 0;
+  await app.waitUntil(() => top() !== 0);
+  const before = top();
+  await app.keyboard.press('pagedown');
+  await app.waitUntil(() => top() < before);
+  await app.keyboard.press('pageup');
+  // A page back from the end of the list is short of where it began.
+  await app.waitUntil(() => top() > before - 100);
+});
+
 test('the shortcut help lists the keys and closes with Escape', async () => {
   const app = await open('./App.tsx', desktop);
   await app.keyboard.press('shift+/');
@@ -2210,6 +2239,11 @@ test('the review page turns a saved word over, grades it and says when it is don
   await app.keyboard.press('space');
   await app.waitFor('text:Remembered');
   expect(app.texts()).toContain('Forgot');
+  expect(Reviews.today(0, null).autoplay).toBe(true);
+  await app.press('role:switch[Play the line by itself]');
+  await app.waitUntil(() => !Reviews.today(0, null).autoplay);
+  await app.press('role:switch[Play the line by itself]');
+  await app.waitUntil(() => Reviews.today(0, null).autoplay);
   await app.press('label:Focus mode: no numbers (F)');
   await app.waitFor('label:Leave focus mode (F)');
   await app.press('label:Leave focus mode (F)');

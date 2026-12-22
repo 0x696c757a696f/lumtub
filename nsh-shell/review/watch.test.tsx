@@ -253,7 +253,7 @@ test('picture in picture makes the window a small picture and Escape puts it bac
   ).toBe(true);
   expect(app.shows('role:tab[Home]')).toBe(false);
   expect(app.shows('label:More settings')).toBe(false);
-  for (const label of ['Back 10 s', 'Forward 10 s', 'Position'])
+  for (const label of ['Back 10 s', 'Forward 10 s', 'Playback progress'])
     expect(app.shows(`label:${label}`)).toBe(true);
   await app.keyboard.press('escape');
   expect(app.shows('role:tab[Home]')).toBe(true);
@@ -576,6 +576,19 @@ test('the keyboard opens the volume slider as it reaches it', async () => {
   const width = () => app.layout('id:volume')?.width ?? 0;
   for (let i = 0; i < 60 && width() === 0; i++) await app.keyboard.press('tab');
   await app.waitUntil(() => width() === 96);
+});
+
+test('a desktop shows the lock in full screen, and it holds the picture', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fullscreen (F)');
+  expect(app.shows('label:Lock')).toBe(false);
+  await app.press('label:Fullscreen (F)');
+  await app.waitFor('label:Lock');
+  await app.press('label:Lock');
+  await app.waitFor('label:Unlock');
+  expect(app.shows('label:Fullscreen (F)')).toBe(false);
+  await app.press('label:Unlock');
+  await app.waitFor('label:Lock');
 });
 
 test('a tablet shows the lock only once the picture was touched', async () => {

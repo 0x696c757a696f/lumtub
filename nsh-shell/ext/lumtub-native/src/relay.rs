@@ -695,6 +695,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             heatmap: String::new(),
             storyboard: None,
             subtitles: Vec::new(),
+            audio_languages: Vec::new(),
         },
         Addresses {
             video: video.0.clone(),

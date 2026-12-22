@@ -1,4 +1,5 @@
 import {effect, Image, List, platform, signal, Text, View} from 'nsh';
+import {scrollKeys} from '../app/page-scroll';
 import {
   Downloads,
   type DownloadItem,
@@ -191,6 +192,7 @@ export function DownloadsPage() {
             header={header()}
             style={{flex: 1}}
             contentClass="px-6 pb-6"
+            {...scrollKeys()}
           >
             {item => (
               <DownloadRow

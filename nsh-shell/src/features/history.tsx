@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'nsh';
+import {scrollKeys} from '../app/page-scroll';
 import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
 import {formatAgo} from '../app/ago';
@@ -331,6 +332,7 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
           footer={nothingFound}
           style={{flex: 1}}
           contentClass="px-6 pb-6"
+          {...scrollKeys()}
         >
           {video => (
             <SelectRow

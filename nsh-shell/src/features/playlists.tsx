@@ -1,4 +1,5 @@
 import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
+import {scrollKeys} from '../app/page-scroll';
 import {Account, ListOrder, YouTube, type VideoSummary} from 'lumtub-native';
 import {
   account,
@@ -224,6 +225,7 @@ export function PlaylistsPage() {
       onLayout={e => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
       <List
+        {...scrollKeys()}
         each={rows()}
         keyExtractor={row => row.map(l => l.id).join()}
         header={header}

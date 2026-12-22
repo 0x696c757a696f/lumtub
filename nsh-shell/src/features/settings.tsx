@@ -21,6 +21,7 @@ import {
   type ViewRef,
   windowSize,
 } from 'nsh';
+import {scrollKeys} from '../app/page-scroll';
 import {Application} from 'nsh/desktop';
 import {BackHandler} from 'nsh/mobile';
 import {
@@ -771,6 +772,7 @@ export function SettingsPage(props: {category?: string}) {
       <Scroll
         style={{flex: 1}}
         contentStyle={{paddingVertical: space.sm, paddingBottom: space.xl}}
+        {...scrollKeys()}
       >
         <Rows entries={rows} />
       </Scroll>
@@ -791,6 +793,7 @@ export function SettingsPage(props: {category?: string}) {
                   paddingVertical: space.sm,
                   paddingBottom: space.xl,
                 }}
+                {...scrollKeys()}
               >
                 <Rows entries={matching()} />
               </Scroll>

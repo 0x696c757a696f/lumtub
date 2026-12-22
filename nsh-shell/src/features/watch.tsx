@@ -326,14 +326,17 @@ export function WatchPage(props: {
   const maxHeight = signal(defaultQuality() || droppedCap());
   /** Where to go on once a new quality opens, in seconds. */
   const resume = signal(0);
+  /** The sound language chosen for one video; others follow Settings. */
+  const audioPick = signal<{id: string; code: string} | undefined>(undefined);
   const playable = resource(
-    () => [props.target, maxHeight()] as const,
-    async ([target, height]): Promise<Playable> => {
+    () => [props.target, maxHeight(), audioPick()] as const,
+    async ([target, height, pick]): Promise<Playable> => {
       if ('playable' in target) return target.playable;
       const resolved = await YouTube.resolve(
         target.video.id,
         height,
         untracked(subtitlesOn),
+        pick?.id === target.video.id ? pick.code : null,
       );
       useSavedSpeech(target.video.id, resolved);
       return resolved;
@@ -374,6 +377,10 @@ export function WatchPage(props: {
     if (height === 0) droppedCap.set(0);
     resume.set(at);
     maxHeight.set(height);
+  };
+  const chooseAudio = (code: string, at: number) => {
+    resume.set(at);
+    audioPick.set({id: id(), code});
   };
   const id = () => ('video' in props.target ? props.target.video.id : '');
   const targetVideo = () =>
@@ -648,6 +655,7 @@ export function WatchPage(props: {
                       video={targetVideo()}
                       likes={details()?.likes}
                       onQuality={chooseQuality}
+                      onAudio={chooseAudio}
                       onProgress={playedTo}
                       hasNext={hasNext(related())}
                       goesOn={goesOn(playOrder(), related())}
@@ -887,6 +895,8 @@ function Playing(props: {
   resume: number;
   onResumed: () => void;
   onQuality: (height: number, at: number) => void;
+  /** Plays the video again from `at` in the sound language `code`. */
+  onAudio: (code: string, at: number) => void;
   /** The video is at [position] of [duration] seconds, [playing] or not. */
   onProgress: (position: number, duration: number, playing: boolean) => void;
   /** The video, [duration] seconds long, played to its end. */
@@ -1398,6 +1408,10 @@ function Playing(props: {
       navigate({name: 'settings', category: 'picture'})
     ),
     setAudioTrack: (id: number) => player?.command('audioTrack', {id}),
+    setAudioLanguage: (code: string) => {
+      panelOpen.set(false);
+      props.onAudio(code, position());
+    },
     setSleep,
     openSubtitleSettings: () => showCaptionPanel('style'),
     screenshot: () => (panelOpen.set(false), void screenshot()),
@@ -1955,6 +1969,7 @@ function Playing(props: {
       <If when={panelOpen() && !props.mini && !pip()}>
         <MorePanel
           state={panel()}
+          languages={props.playable.audioLanguages}
           actions={panelActions}
           onReloadWith={panelActions.reload}
         />
@@ -1987,9 +2002,11 @@ function Playing(props: {
         onMouseMove={showBars}
         onMouseLeave={() => (playing() || pip()) && shown.set(false)}
         onTouchStartCapture={e => touched.set(e.pointerType !== 'mouse')}
-        onWheel={e => !props.mini && !pip() && wheel(e)}
-        onContextMenu={() => !props.mini && !pip() && rightClicked()}
-        onMouseUp={e => !props.mini && !pip() && middleClicked(e)}
+        onWheel={e => !props.mini && !pip() && !locked() && wheel(e)}
+        onContextMenu={() =>
+          !props.mini && !pip() && !locked() && rightClicked()
+        }
+        onMouseUp={e => !props.mini && !pip() && !locked() && middleClicked(e)}
       >
         <Player
           ref={node => {
@@ -2472,7 +2489,6 @@ function Playing(props: {
         </If>
         <If
           when={
-            touchFirst &&
             !tv() &&
             !props.mini &&
             !pip() &&

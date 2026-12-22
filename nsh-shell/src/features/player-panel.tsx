@@ -1,5 +1,6 @@
 import {cleanup, type JSX, keymap, Scroll, signal, Text, View} from 'nsh';
-import {tr} from '../app/l10n';
+import {type AudioLanguage, Languages} from 'lumtub-native';
+import {language, tr} from '../app/l10n';
 import {watchesLikePhone} from '../app/form';
 import {
   AUDIO_QUALITIES,
@@ -101,6 +102,8 @@ export interface PanelActions {
   setZoom: (factor: number) => void;
   openPictureSettings: () => void;
   setAudioTrack: (id: number) => void;
+  /** A sound language of `Playable.audioLanguages`, '' for the original. */
+  setAudioLanguage: (code: string) => void;
   setSleep: (choice: number) => void;
   openSubtitleSettings: () => void;
   screenshot: () => void;
@@ -151,10 +154,35 @@ export function trackName(track: AudioTrack): string {
 export function MorePanel(props: {
   state: PanelState;
   actions: PanelActions;
+  /** The languages the video's sound comes in. */
+  languages: AudioLanguage[];
   onReloadWith: () => void;
 }) {
   const s = () => props.state;
   const a = props.actions;
+  /** Each language as `audioLanguageLabel` names it: "Spanish (US)
+   * (original)". */
+  const languageItems = () => {
+    const names = Languages.names(
+      language(),
+      props.languages.map(l => l.base),
+    );
+    return props.languages.map((l, i) => {
+      const name = names[i] || l.base;
+      const label = l.region ? `${name} (${l.region})` : name;
+      return {
+        value: l.code,
+        title:
+          l.kind === 'original'
+            ? tr('{0} (original)', label)
+            : l.kind === 'auto'
+              ? tr('{0} (automatic dub)', label)
+              : l.kind === 'described'
+                ? tr('{0} (audio description)', label)
+                : label,
+      };
+    });
+  };
   const loopLabel = () =>
     s().loopA !== null && s().loopB !== null
       ? tr('A-B looping')
@@ -276,7 +304,23 @@ export function MorePanel(props: {
               onChange={v => (useFormats({audio: v}), props.onReloadWith())}
             />
           </Row>
-          <If when={s().audioTracks.length > 1}>
+          <If when={props.languages.length > 1}>
+            <Row icon="musicNotes" label={tr('Audio track')}>
+              <Choice
+                label={tr('Audio track')}
+                items={languageItems()}
+                value={props.languages.find(l => l.selected)?.code ?? ''}
+                onChange={code => {
+                  const chosen = props.languages.find(l => l.code === code);
+                  if (chosen)
+                    a.setAudioLanguage(
+                      chosen.kind === 'original' ? '' : chosen.code,
+                    );
+                }}
+              />
+            </Row>
+          </If>
+          <If when={props.languages.length <= 1 && s().audioTracks.length > 1}>
             <Row icon="musicNotes" label={tr('Audio track')}>
               <Choice
                 label={tr('Audio track')}

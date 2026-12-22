@@ -1040,8 +1040,15 @@ impl YouTube {
     /// quality menu offered). With 播放来源 on Piped or Invidious and no
     /// `subtitles` it comes from there first; when YouTube refuses, from
     /// those not tried yet, if Settings allow. Rejects with a sentence to
-    /// show when the video cannot be started this way.
-    pub async fn resolve(id: String, max_height: f64, subtitles: bool) -> Result<Playable, String> {
+    /// show when the video cannot be started this way. `audio` is the
+    /// sound language chosen for this video (`Playable.audioLanguages`),
+    /// none for the one Settings give.
+    pub async fn resolve(
+        id: String,
+        max_height: f64,
+        subtitles: bool,
+        audio: Option<String>,
+    ) -> Result<Playable, String> {
         if !search::is_video_id(&id) {
             return Err(message("That is not a YouTube video.", &[]));
         }
@@ -1051,7 +1058,10 @@ impl YouTube {
         } else {
             0
         };
-        let settings = stream::settings(width, height, chosen);
+        let mut settings = stream::settings(width, height, chosen);
+        if let Some(code) = audio.filter(|c| is_language(c)) {
+            settings.audio_language = code;
+        }
         crate::app_info!("Opening {id}");
         let (mut playable, addresses) = found(id.clone(), settings, subtitles)
             .await
@@ -1059,6 +1069,11 @@ impl YouTube {
         playable.source = stream::keep(addresses) as f64;
         Ok(playable)
     }
+}
+
+/// Whether `code` can go into yt-dlp's format expression as a language.
+fn is_language(code: &str) -> bool {
+    code.len() <= 16 && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 /// Why video [id] did not resolve, in the log.

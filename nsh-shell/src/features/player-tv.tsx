@@ -174,7 +174,7 @@ export function TvBars(props: {
         }}
       >
         <VideoSeekBar
-          label={tr('Position')}
+          label={tr('Playback progress')}
           position={props.position}
           buffered={props.buffered}
           length={props.length}

@@ -10,7 +10,7 @@ export function SeekBar(props: {
 }) {
   return (
     <ValueSlider
-      label={tr('Position')}
+      label={tr('Playback progress')}
       value={props.position}
       min={0}
       max={Math.max(props.length, 1)}

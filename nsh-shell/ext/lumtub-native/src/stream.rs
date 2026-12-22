@@ -52,6 +52,65 @@ pub struct Playable {
     /// The frames the seek bar previews; none for a video without them.
     pub storyboard: Option<Storyboard>,
     pub subtitles: Vec<Subtitle>,
+    /// The languages the sound comes in, the original first; empty when
+    /// the video has one.
+    pub audio_languages: Vec<AudioLanguage>,
+}
+
+/// One language of a video's sound, for the audio track menu.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct AudioLanguage {
+    /// What `YouTube.resolve` takes: `en`, `es-US`, `en-desc`.
+    pub code: String,
+    /// The language subtag, to name it by.
+    pub base: String,
+    /// The rest of the code (a region), empty for none.
+    pub region: String,
+    /// `original`, `dub`, `auto`, `described`, or empty.
+    pub kind: String,
+    /// The one these addresses were picked for.
+    pub selected: bool,
+}
+
+/// The sound languages of `info`, the one `wanted` picks marked
+/// (`_chosenLanguage`): that code or one beginning with it, `desc` for any
+/// described one, else the original.
+fn audio_languages(info: &Value, wanted: &str) -> Vec<AudioLanguage> {
+    let tracks = resolved::audio_tracks(info);
+    let wanted = wanted.to_lowercase();
+    let described = wanted.contains("desc");
+    let asked = match wanted.as_str() {
+        "" => None,
+        "desc" => tracks.iter().position(|t| t.kind == "described"),
+        _ => tracks
+            .iter()
+            .position(|t| t.language.to_lowercase() == wanted)
+            .or_else(|| {
+                tracks.iter().position(|t| {
+                    t.language.to_lowercase().starts_with(&wanted)
+                        && (described || t.kind != "described")
+                })
+            }),
+    };
+    let selected = asked
+        .or_else(|| tracks.iter().position(|t| t.kind == "original"))
+        .unwrap_or(0);
+    tracks
+        .into_iter()
+        .enumerate()
+        .map(|(i, track)| {
+            let mut parts = track.language.split('-').filter(|p| *p != "desc");
+            let base = parts.next().unwrap_or_default().to_owned();
+            let region = parts.collect::<Vec<_>>().join("-");
+            AudioLanguage {
+                code: track.language,
+                base,
+                region,
+                kind: track.kind.to_owned(),
+                selected: i == selected,
+            }
+        })
+        .collect()
 }
 
 /// A subtitle the menu offers; its address stays on the Rust side.
@@ -317,6 +376,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .map_or_else(String::new, |values| heat_svg(&values)),
         storyboard: storyboard::of(info),
         subtitles: menu,
+        audio_languages: audio_languages(info, &settings.audio_language),
     };
     let addresses = Addresses {
         video: url(video)?.to_owned(),
@@ -410,6 +470,32 @@ mod tests {
                 {"url": "https://v.example/audio", "vcodec": "none", "acodec": "mp4a.40.2"}
             ]
         })
+    }
+
+    #[test]
+    fn the_sound_languages_mark_the_one_asked_for() {
+        let audio = |language: &str, note: &str| json!({"vcodec": "none", "acodec": "opus", "language": language, "format_note": note});
+        let info = json!({"formats": [
+            audio("es-US", "dubbed"),
+            audio("en", "original (default)"),
+            audio("en-desc", "descriptive"),
+        ]});
+        let chosen = |wanted: &str| {
+            audio_languages(&info, wanted)
+                .into_iter()
+                .find(|t| t.selected)
+                .map(|t| t.code)
+        };
+        assert_eq!(chosen("").as_deref(), Some("en"));
+        assert_eq!(chosen("es").as_deref(), Some("es-US"));
+        assert_eq!(chosen("desc").as_deref(), Some("en-desc"));
+        assert_eq!(chosen("fr").as_deref(), Some("en"));
+        let spanish = &audio_languages(&info, "")[1];
+        assert_eq!(
+            (spanish.base.as_str(), spanish.region.as_str()),
+            ("es", "US")
+        );
+        assert!(audio_languages(&json!({"formats": [audio("en", "")]}), "").is_empty());
     }
 
     #[test]

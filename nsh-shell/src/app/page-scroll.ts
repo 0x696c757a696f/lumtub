@@ -1,20 +1,25 @@
 // The page's list the scroll keys move (lib/ui/key_scroll.dart).
-import {type ListRef} from 'nsh';
+import {type ListRef, type ScrollRef, windowSize} from 'nsh';
 
 /** The part of the view one page moves. */
 const PAGE = 0.85;
 
-let list: ListRef | undefined;
+let list: ListRef | ScrollRef | undefined;
 let top = 0;
 let view = 0;
 
-/** What a list gives to follow: its ref and its scroll events. */
+/** What a list or scroll view gives to follow: its ref and its scroll
+ * events. */
 export function scrollKeys(): {
-  ref: (ref: ListRef) => void;
+  ref: (ref: ListRef | ScrollRef) => void;
   onScroll: (e: {offset: {y: number}; size: {height: number}}) => void;
 } {
   return {
-    ref: ref => (list = ref),
+    ref: ref => {
+      list = ref;
+      top = 0;
+      view = 0;
+    },
     onScroll: e => {
       top = e.offset.y;
       view = e.size.height;
@@ -26,11 +31,11 @@ export function scrollKeys(): {
  * for Infinity. */
 export function scrollPage(pages: number): void {
   if (pages === Infinity) list?.scrollToEnd({animated: true});
-  else if (pages === -Infinity)
-    list?.scrollToOffset({offset: 0, animated: true});
+  else if (pages === -Infinity) list?.scrollTo({y: 0, animated: true});
   else
-    list?.scrollToOffset({
-      offset: Math.max(0, top + pages * PAGE * view),
+    list?.scrollTo({
+      // Until the first scroll says how tall the view is, the window is.
+      y: Math.max(0, top + pages * PAGE * (view || windowSize().height)),
       animated: true,
     });
 }

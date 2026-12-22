@@ -41,6 +41,7 @@ import {
   inkOf,
   LineExplanation,
   Meter,
+  OnOff,
   PageBar,
   Panel,
   Pressable,
@@ -536,13 +537,15 @@ export function ReviewPage(props: {video?: string}) {
   const done = signal(0);
   const shown = signal(false);
   const focus = signal(first.focus);
+  /** Each card's line is read as the card comes up (播放原句). */
+  const autoplay = signal(first.autoplay);
   let since = Date.now();
   const current = () => queue()[0];
   /** Reads the line aloud, when the learner leaves it to play by itself
    * or asks [force] (`_playLine`). */
   const hear = (force: boolean) => {
     const card = current();
-    if (!card?.sentence || !(force || first.autoplay)) return;
+    if (!card?.sentence || !(force || autoplay())) return;
     void WordCards.say(card.sentence, card.language, 100);
   };
   hear(false);
@@ -575,6 +578,10 @@ export function ReviewPage(props: {video?: string}) {
       if (Math.abs(g.dx) >= 60) grade(g.dx > 0 ? 3 : 1);
     },
   });
+  const useAutoplay = (on: boolean) => {
+    autoplay.set(on);
+    Reviews.setAutoplay(on);
+  };
   const toggleFocus = () => {
     focus.set(!focus());
     Reviews.setFocus(focus());
@@ -681,6 +688,31 @@ export function ReviewPage(props: {video?: string}) {
                       </View>
                     </Panel>
                   </If>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'flex-end',
+                      gap: space.sm,
+                    }}
+                  >
+                    <Icon
+                      name="speakerHigh"
+                      size={14}
+                      tone="muted-foreground"
+                    />
+                    <Text
+                      class="text-muted-foreground"
+                      style={{fontSize: type.caption}}
+                    >
+                      {tr('Play the line by itself')}
+                    </Text>
+                    <OnOff
+                      label={tr('Play the line by itself')}
+                      checked={autoplay()}
+                      onChange={useAutoplay}
+                    />
+                  </View>
                   <View style={{flex: 1}} {...swipe.panHandlers}>
                     <WordFace
                       card={card()}

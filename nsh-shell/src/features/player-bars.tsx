@@ -121,7 +121,7 @@ export function PlayerBars(props: {
   const bw = () => (isPhone() ? pressTarget : filling() ? 42 : 35);
   const seekBar = () => (
     <VideoSeekBar
-      label={tr('Position')}
+      label={tr('Playback progress')}
       position={props.position}
       buffered={props.buffered}
       length={props.length}

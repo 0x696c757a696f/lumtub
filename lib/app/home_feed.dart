@@ -181,8 +181,11 @@ class HomeFeed extends ChangeNotifier {
   /// the last one, which has nothing more to show.
   bool get gathered => _longTaste != null;
 
-  bool get stale =>
-      loadedAt == null || DateTime.now().difference(loadedAt!) > const Duration(minutes: 30);
+  /// How long a feed is shown again as it was: after this, opening the
+  /// home page or starting the app gathers again.
+  static const staleAfter = Duration(minutes: 30);
+
+  bool get stale => loadedAt == null || DateTime.now().difference(loadedAt!) > staleAfter;
 
   /// Shows the feed saved by the last launch while a new one is gathered;
   /// [filter] drops what was hidden since.
@@ -201,20 +204,31 @@ class HomeFeed extends ChangeNotifier {
         for (final MapEntry(:key, :value) in (data['reasons'] as Map? ?? const {}).entries)
           '$key': '$value'
       };
+      // Counted from when it was last on screen: a feed the system ended
+      // the app under a minute ago is the same feed, not an old one.
+      if (data['shownAt'] case final String at) {
+        loadedAt = DateTime.tryParse(at);
+      }
       _notify();
     } catch (_) {
       // No feed saved yet, or an unreadable one: gather as usual.
     }
   }
 
+  /// Keeps the feed shown now for the next launch, as the app goes to the
+  /// background, where the system may end it without notice.
+  Future<void> keepShown() => _save();
+
   Future<void> _save() async {
     final file = cacheFile;
     if (file == null || items.isEmpty) return;
     final kept = items.take(cachedItems).toList();
+    final shownAt = DateTime.now().toUtc().toIso8601String();
     try {
       await file.parent.create(recursive: true);
       final partial = File('${file.path}.partial');
       await partial.writeAsString(jsonEncode({
+        'shownAt': shownAt,
         'items': [for (final item in kept) item.toJson()],
         'reasons': {
           for (final item in kept)
@@ -266,6 +280,7 @@ class HomeFeed extends ChangeNotifier {
       bool keep = false,
       bool ahead = false}) async {
     final generation = ++_generation;
+    _dryUntil = null;
     _sources = sources;
     _filter = filter;
     // A refresh that finds nothing new leaves these on the page.
@@ -493,20 +508,51 @@ class HomeFeed extends ChangeNotifier {
   }
 
   /// The next page at the end of the feed, gathering more first when the
-  /// lanes run low.
+  /// lanes run low. A round of suggestions can bring only videos already
+  /// shown, so up to [_expandRounds] are asked for (4 requests each, at
+  /// most [maxConcurrentSources] at once) before the call gives up; one
+  /// that brought no page waits [_dryPause] before the next try, so a
+  /// source that keeps failing is not asked on every frame.
   /// The list scrolling near its end calls this on every frame, so once
   /// nothing is left to show or to gather from it changes nothing and
   /// rebuilds nothing.
   Future<void> loadMore() async {
     if (loading || loadingMore || _longTaste == null) return;
+    final dry = _dryUntil;
+    if (dry != null && DateTime.now().isBefore(dry)) return;
     var expanded = false;
-    if (_remaining < pageSize && _sources != null && _hasSeeds) {
-      loadingMore = expanded = true;
-      _notify();
+    for (var round = 0;
+        round < _expandRounds && _remaining < pageSize && _sources != null && _hasSeeds;
+        round++) {
+      if (!expanded) {
+        loadingMore = expanded = true;
+        _notify();
+      }
       await _expand();
-      loadingMore = false;
+      if (_disposed) return;
     }
-    if (_appendPage() || expanded) _notify();
+    loadingMore = false;
+    final added = _appendPage();
+    _dryUntil = added ? null : DateTime.now().add(_dryPause);
+    if (added || expanded) _notify();
+  }
+
+  /// Rounds of suggestions one [loadMore] asks for at most.
+  static const _expandRounds = 3;
+
+  /// How long [loadMore] waits after a call that found nothing new.
+  static const _dryPause = Duration(seconds: 10);
+  DateTime? _dryUntil;
+
+  /// Whether more videos may still come at the end of the feed: a list
+  /// shows only whole rows while they may, so the last row is not left
+  /// half empty until the next page comes.
+  bool get canGrow {
+    if (loading || gathering || loadingMore) return true;
+    // Kept from the last launch: reaching its end gathers more.
+    if (!gathered) return items.isNotEmpty;
+    if (_dryUntil != null) return false;
+    return _remaining > 0 || (_hasSeeds && !(_sources?.youtubeOnly ?? false));
   }
 
   /// 换一批: a new first page, picked with different chance, without the
@@ -515,6 +561,7 @@ class HomeFeed extends ChangeNotifier {
     if (_longTaste == null) return;
     _filter = filter ?? _filter;
     _taken.addAll(items.map((item) => item.id));
+    _dryUntil = null;
     _seed++;
     _placed.clear();
     seenFrom = null;
@@ -704,8 +751,22 @@ class HomeFeed extends ChangeNotifier {
   /// The most pages [_appendPage] reads past those hidden entirely.
   static const _pagesTried = 8;
 
-  /// Videos shown whose neighbours [_expand] has not asked for yet.
-  Iterable<VideoItem> get _seeds => items.reversed.where((item) => !_expanded.contains(item.id));
+  /// Videos whose neighbours [_expand] has not asked for yet: the newest
+  /// shown and the watch history in turn, so the feed goes on when the
+  /// suggestions next to those shown bring only videos already shown.
+  /// Linear in the two lists.
+  Iterable<VideoItem> get _seeds sync* {
+    final shown = items.reversed.iterator;
+    final watched = (_sources?.history.take(_tasteHistory) ?? const <VideoItem>[]).iterator;
+    for (var more = true; more;) {
+      more = false;
+      for (final list in [shown, watched]) {
+        if (!list.moveNext()) continue;
+        more = true;
+        if (!_expanded.contains(list.current.id)) yield list.current;
+      }
+    }
+  }
 
   /// Asks for the suggestions next to a few videos already shown, so the
   /// feed can go on: close ones feed the recent lane, the rest explore.

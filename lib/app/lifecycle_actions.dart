@@ -2,9 +2,11 @@ part of 'app_controller.dart';
 
 /// Starting the app up, updating it and shutting it down.
 extension LifecycleActions on AppController {
-  /// Writes the watch history now, for when the app may be ended without
-  /// [shutdown] (Android in the background).
-  Future<void> flushHistory() => _history?.flush() ?? Future.value();
+  /// Writes the watch history and the home feed now, for when the app may
+  /// be ended without [shutdown] (Android and iOS in the background).
+  Future<void> flushForBackground() async {
+    await (_history?.flush() ?? Future.value(), homeFeed?.keepShown() ?? Future.value()).wait;
+  }
 
   /// Makes the local relay listen again where the system took its socket
   /// away, as iOS does to a suspended app; checked whenever the app comes

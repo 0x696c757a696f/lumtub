@@ -443,6 +443,10 @@ extension NavigationActions on AppController {
   /// Gathers recommendations again when they are old, or when [force]d;
   /// with [keep], the videos shown stay and new ones follow them.
   /// With [ahead], new videos come first and those seen before follow.
+  /// Unforced, it never takes away videos the user was looking at: a feed
+  /// kept from a run the system ended in the background (as phones do) is
+  /// shown again as it was, and an old one gathered in this run keeps its
+  /// videos with the new ones after them.
   Future<void> refreshHomeFeed({bool force = false, bool keep = false, bool ahead = false}) async {
     final feed = homeFeed;
     final repository = _repository;
@@ -457,7 +461,14 @@ extension NavigationActions on AppController {
     if (!force && !feed.stale && feed.items.isNotEmpty) return;
     // The last launch's feed shows while a new one is gathered.
     await feed.restore(filter: visible);
-    if (!force && !preferences.homeAutoRefresh && feed.items.isNotEmpty) return;
+    if (!force && feed.items.isNotEmpty) {
+      // Phones end apps in the background without telling: left less than
+      // [HomeFeed.staleAfter] ago, the same feed goes on, gathered further
+      // only once its end is reached. A desktop launch is a new start.
+      final endedInBackground = Platform.isIOS || Platform.isAndroid;
+      if (!preferences.homeAutoRefresh || (endedInBackground && !feed.stale)) return;
+      if (feed.gathered) keep = true;
+    }
     if (library != null && library.channels.isNotEmpty && library.feed.isEmpty) {
       await library.refreshFeed().timeout(const Duration(seconds: 20), onTimeout: () {});
     }

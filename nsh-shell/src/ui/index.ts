@@ -14,6 +14,7 @@ export {ValueSlider} from './ValueSlider';
 export {PickMenu, Picker, type PickerItem} from './Picker';
 export {Snack} from './Snack';
 export {Spinner} from './Spinner';
+export {Delayed, Skeleton, SkeletonBox, SkeletonGrid} from './Skeleton';
 export {m3Look} from './m3';
 export {OnOff} from './OnOff';
 export {PageHeading} from './PageHeading';

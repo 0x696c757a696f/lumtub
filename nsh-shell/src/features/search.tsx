@@ -6,6 +6,7 @@ import {PagedList} from './feed';
 import {isPhone} from '../app/form';
 import {DURATIONS} from '../app/durations';
 import {language, tr, trn} from '../app/l10n';
+import {tick} from '../app/haptics';
 import {back} from '../app/nav';
 
 /** The search filters (lib/search_options.dart), each with "any" first. */
@@ -110,7 +111,10 @@ export function SearchResults(props: {
               size="sm"
               variant={kind() === k().value ? 'primary' : 'secondary'}
               active={kind() === k().value}
-              onPress={() => kind.set(k().value)}
+              onPress={() => {
+                if (k().value !== kind()) tick();
+                kind.set(k().value);
+              }}
             />
           )}
         </Each>

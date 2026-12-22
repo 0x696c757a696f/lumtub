@@ -9,7 +9,15 @@ import {
 } from 'nsh';
 import {type SkinPicture, Skins, type SurfaceEdges} from 'lumtub-native';
 import {skin, warmNow} from '../app/appearance';
+import {touchFirst} from '../app/form';
 import {glassAlpha, glassOn, glassState} from '../app/glass';
+
+/** How a picture drawn at its box's own size is fitted. A phone draws a
+ * stretched vector picture with its short side as long as the box's long
+ * side, which for a page-high one is several times the pixels shown and
+ * past what it will draw; at its own size it is drawn once per pixel. A
+ * window being resized stretches the last picture until the next is made. */
+const DRAWN_FIT = touchFirst ? 'none' : 'fill';
 
 /** 低占用模式 (and Reduce Transparency): skins drawn plainly, without
  * patterns, the window's pictures or ornaments (`SurfaceDecoration.plain`,
@@ -250,7 +258,7 @@ export function skinSurface(part: () => string) {
               top: 0,
               width: '100%',
               height: '100%',
-              objectFit: 'fill',
+              objectFit: DRAWN_FIT,
               opacity: see(),
               borderRadius: style().borderRadius ?? radius,
             }}
@@ -366,7 +374,7 @@ export function SkinDecorations(props: {above: boolean}) {
           <Image
             src={url()}
             accessible={false}
-            style={{width: '100%', height: '100%', objectFit: 'fill'}}
+            style={{width: '100%', height: '100%', objectFit: DRAWN_FIT}}
           />
         )}
       </If>

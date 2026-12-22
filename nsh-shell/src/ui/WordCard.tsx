@@ -17,6 +17,7 @@ import {OnOff} from './OnOff';
 import {Spinner} from './Spinner';
 import {display, space, type} from './tokens';
 import {tint} from './colors';
+import {felt} from '../app/haptics';
 
 /** The meanings of an entry shown before "All meanings". */
 const FEW = 3;
@@ -286,7 +287,7 @@ export function WordCard(props: WordCardProps) {
               size="sm"
               variant="video"
               active={c().marked}
-              onPress={props.onKnown}
+              onPress={felt(props.onKnown)}
             />
           </If>
           <If when={c().canAdd}>
@@ -301,7 +302,7 @@ export function WordCard(props: WordCardProps) {
               size="sm"
               variant={c().kept ? 'video' : 'primary'}
               disabled={c().kept}
-              onPress={props.onAdd}
+              onPress={felt(props.onAdd)}
             />
           </If>
           <Button
@@ -382,7 +383,7 @@ export function WordCard(props: WordCardProps) {
                           icon="plus"
                           size="sm"
                           variant="video"
-                          onPress={() => props.onSaveLine?.()}
+                          onPress={felt(() => props.onSaveLine?.())}
                         />
                       </View>
                     }

@@ -8,7 +8,7 @@ import {DifficultyBadge} from './DifficultyBadge';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
 import {Surface, paddingUnderBorder} from './Surface';
-import {compact, fingers, moving, space, type} from './tokens';
+import {compact, duration, fingers, moving, space, type} from './tokens';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
@@ -189,6 +189,7 @@ export function VideoCard(props: {
               }
               onError={() => missing.set(true)}
               accessible={false}
+              fadeDuration={duration('normal')}
               class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
               style={{width: '100%', height: '100%', objectFit: 'cover'}}
             />

@@ -46,6 +46,7 @@ import {
 } from '../app/explore-filters';
 import {forYouAsk} from '../app/for-you';
 import {language, tr} from '../app/l10n';
+import {knock} from '../app/haptics';
 import {tv} from '../app/tv';
 import {
   dismiss,
@@ -173,7 +174,13 @@ function RailItem(props: {
           : props.label
       }
       onPress={props.onPress}
-      onContextMenu={props.onRemove}
+      onContextMenu={
+        props.onRemove &&
+        (() => {
+          knock();
+          props.onRemove?.();
+        })
+      }
       style={{
         height: 42,
         flexDirection: 'row',
@@ -234,7 +241,13 @@ function TileItem(props: {
           : props.label
       }
       onPress={props.onPress}
-      onContextMenu={props.onRemove}
+      onContextMenu={
+        props.onRemove &&
+        (() => {
+          knock();
+          props.onRemove?.();
+        })
+      }
       style={{
         width: TILE_WIDTH,
         height: 84,

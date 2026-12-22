@@ -1,7 +1,7 @@
 import {Text, View} from 'nsh';
 import {retrySetup, setupError} from '../app/components';
 import {tr, trMessage} from '../app/l10n';
-import {Notice, Spinner, space, type} from '../ui';
+import {Notice, space, type, ProgressBar} from '../ui';
 
 /** What the first start shows while yt-dlp and Deno are downloaded, and
  * when that fails, with Retry (lib/ui/app_shell.dart `_SetupView`). */
@@ -49,7 +49,13 @@ export function ComponentSetup() {
                 tr('Preparing components…'),
               )}
             </Text>
-            <Spinner label={tr('Preparing player components')} />
+            <View style={{width: 240}}>
+              <ProgressBar
+                value={0}
+                indeterminate
+                label={tr('Preparing player components')}
+              />
+            </View>
           </View>
         }
       >

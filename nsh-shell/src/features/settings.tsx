@@ -110,6 +110,7 @@ import {
   trn,
   useLanguage,
 } from '../app/l10n';
+import {felt, tick} from '../app/haptics';
 import {clearNotInterested, notInterested} from '../app/not-interested';
 import {
   DEFAULT_SUBTITLE_LOOK,
@@ -2345,8 +2346,10 @@ export function subtitleStyleEntries(): Entry[] {
               color={look().color}
               onDone={color => {
                 colorAsked.set(false);
-                if (color !== undefined && color !== look().color)
+                if (color !== undefined && color !== look().color) {
+                  tick();
                   useSubtitleLook({color});
+                }
               }}
             />
           </If>
@@ -2422,7 +2425,7 @@ export function subtitleStyleEntries(): Entry[] {
             'Add a semi-transparent black background behind subtitles instead of an outline',
           )}
           checked={look().background}
-          onChange={on => useSubtitleLook({background: on})}
+          onChange={felt(on => useSubtitleLook({background: on}))}
         />
       ),
     },
@@ -2434,7 +2437,7 @@ export function subtitleStyleEntries(): Entry[] {
           icon="textB"
           title={tr('Bold')}
           checked={look().bold}
-          onChange={on => useSubtitleLook({bold: on})}
+          onChange={felt(on => useSubtitleLook({bold: on}))}
         />
       ),
     },
@@ -2447,7 +2450,7 @@ export function subtitleStyleEntries(): Entry[] {
         >
           <Button
             label={tr('Restore default style')}
-            onPress={() => useSubtitleLook({...DEFAULT_SUBTITLE_LOOK})}
+            onPress={felt(() => useSubtitleLook({...DEFAULT_SUBTITLE_LOOK}))}
           />
         </SettingRow>
       ),

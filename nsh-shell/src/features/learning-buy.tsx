@@ -46,6 +46,7 @@ import {
 } from '../ui';
 import {KnownImportDialog} from './known-import';
 import {LicenseDialog} from './learning-settings';
+import {felt} from '../app/haptics';
 
 const zh = () => language().startsWith('zh');
 
@@ -401,9 +402,8 @@ function ShareCodes(props: {codes: string[]}) {
               icon="copy"
               variant="ghost"
               size="sm"
-              onPress={() => (
-                void Clipboard.writeText(code()),
-                say(tr('Copied'))
+              onPress={felt(
+                () => (void Clipboard.writeText(code()), say(tr('Copied'))),
               )}
             />
           </View>
@@ -788,7 +788,7 @@ function ConfirmDialog(props: {
           <Button
             label={tr('Copy')}
             variant="ghost"
-            onPress={() => void Clipboard.writeText(record)}
+            onPress={felt(() => void Clipboard.writeText(record))}
           />
           <Button
             label={tr('Done')}

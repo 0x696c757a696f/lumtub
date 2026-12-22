@@ -26,6 +26,9 @@ pub struct CommentRow {
     pub text: String,
     /// The author's picture; empty when the answer has none.
     pub avatar: String,
+    /// The author's channel, which the picture and name open; empty when
+    /// the answer does not say.
+    pub channel_id: String,
     /// When it was written, as YouTube wrote it ("3 days ago").
     pub published: String,
     /// Likes in short ("1.2K"); empty for none.
@@ -36,6 +39,10 @@ pub struct CommentRow {
     pub pinned: bool,
     /// Hearted by the video's creator.
     pub hearted: bool,
+    /// The creator's picture on the heart; empty when the answer has none.
+    pub heart_avatar: String,
+    /// YouTube's own "liked by" words; empty when unsaid.
+    pub heart_tooltip: String,
     /// Written by the video's creator.
     pub by_uploader: bool,
     /// What the cookie sign-in replies with; none signed out.
@@ -118,6 +125,13 @@ fn token(token: Option<String>) -> Option<String> {
     token.filter(|t| !t.is_empty() && t.len() <= MAX_TOKEN)
 }
 
+/// A picture's address, empty unless it is a secure one of a sane length.
+fn picture(address: Option<String>) -> String {
+    address
+        .filter(|a| a.starts_with("https://") && a.len() <= MAX_TOKEN)
+        .unwrap_or_default()
+}
+
 /// The rows in a read page.
 fn rows(page: comments::Page) -> CommentPage {
     let comments = page
@@ -129,10 +143,10 @@ fn rows(page: comments::Page) -> CommentPage {
             id: cut(&c.id, MAX_SHORT),
             author: cut(&c.author, MAX_SHORT),
             text: cut(&c.text, MAX_TEXT),
-            avatar: c
-                .avatar
-                .filter(|a| a.starts_with("https://") && a.len() <= MAX_TOKEN)
-                .unwrap_or_default(),
+            avatar: picture(c.avatar),
+            channel_id: cut(&c.channel_id.unwrap_or_default(), MAX_SHORT),
+            heart_avatar: picture(c.heart_avatar),
+            heart_tooltip: cut(&c.heart_tooltip.unwrap_or_default(), MAX_SHORT),
             published: cut(&c.published, MAX_SHORT),
             likes: cut(&c.likes, MAX_SHORT),
             replies: c.reply_count.max(0) as f64,
@@ -239,6 +253,14 @@ mod tests {
     }
 
     #[test]
+    fn only_a_secure_picture_is_kept() {
+        let secure = "https://example.com/a.jpg";
+        assert_eq!(picture(Some(secure.into())), secure);
+        assert_eq!(picture(Some("http://example.com/a.jpg".into())), "");
+        assert_eq!(picture(None), "");
+    }
+
+    #[test]
     fn a_long_token_is_dropped() {
         assert_eq!(token(Some("x".repeat(MAX_TOKEN + 1))), None);
         assert_eq!(token(Some(String::new())), None);
@@ -257,6 +279,9 @@ mod tests {
             replies_token: None,
             pinned: false,
             hearted: false,
+            channel_id: String::new(),
+            heart_avatar: String::new(),
+            heart_tooltip: String::new(),
             by_uploader: false,
             reply_params: None,
         }

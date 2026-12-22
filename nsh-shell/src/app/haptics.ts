@@ -18,3 +18,11 @@ export function knock() {
 export function nudge() {
   if (touchFirst && !tv()) Haptics.impact('light');
 }
+
+/** [run], felt as a pick when it is called. */
+export function felt<A extends unknown[]>(run: (...args: A) => void) {
+  return (...args: A) => {
+    tick();
+    run(...args);
+  };
+}

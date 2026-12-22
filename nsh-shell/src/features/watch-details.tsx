@@ -49,11 +49,14 @@ import {
   OnOff,
   Pressable,
   space,
-  Spinner,
   StackedAction,
   type TabItem,
   type,
   VideoRow,
+  ProgressBar,
+  Delayed,
+  Skeleton,
+  SkeletonBox,
 } from '../ui';
 import {account} from '../app/account';
 import {playing, playingAt, timestampLink} from '../app/nav';
@@ -216,11 +219,31 @@ interface DetailsProps {
   title: string;
   channel: string;
   details?: WatchDetails;
+  /** The details are still being read. */
+  loading?: boolean;
   video?: VideoSummary;
   /** What plays, which AI 总结 reads the subtitles of. */
   playable?: Playable;
   /** Plays from [seconds], as a time in AI 总结 is pressed. */
   onSeek: (seconds: number) => void;
+}
+
+/** Lines standing in for the description while the details are read
+ * (`_Details`). */
+function DescriptionSkeleton() {
+  return (
+    <Delayed>
+      <Skeleton>
+        <View style={{gap: space.xs}}>
+          <SkeletonBox width={220} height={14} />
+          <View style={{height: space.xs}} />
+          <SkeletonBox />
+          <SkeletonBox />
+          <SkeletonBox width={260} />
+        </View>
+      </Skeleton>
+    </Delayed>
+  );
 }
 
 /** The play orders as a menu's items, the chosen one ticked. */
@@ -420,6 +443,9 @@ function DesktopDetails(props: DetailsProps) {
       <View style={{flexDirection: 'row', alignItems: 'center'}}>
         <ChannelRow channel={props.channel} details={props.details} wide />
       </View>
+      <If when={props.loading && !props.details}>
+        <DescriptionSkeleton />
+      </If>
       <If when={facts() || description()}>
         <View
           class="bg-muted rounded-(--radius-lg)"
@@ -558,6 +584,9 @@ function PhoneDetails(props: DetailsProps) {
           <Icon name={open() ? 'caretUp' : 'caretDown'} size={18} />
         </View>
       </Pressable>
+      <If when={props.loading && !props.details}>
+        <DescriptionSkeleton />
+      </If>
       <If when={open() && description()}>
         <Translatable
           text={description()}
@@ -991,7 +1020,9 @@ export function UpNext(props: {
   const footer = () => (
     <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
       <If when={props.loading}>
-        <Spinner label={tr('Loading…')} />
+        <View style={{alignSelf: 'stretch'}}>
+          <ProgressBar value={0} indeterminate label={tr('Loading…')} />
+        </View>
       </If>
       <If when={!props.loading && props.error}>
         <Text
@@ -1150,6 +1181,8 @@ export function WatchPanel(props: {
   chatFirst?: boolean;
   /** The panel stands in a column beside the video. */
   beside?: boolean;
+  /** The video's channel, for the comments it liked. */
+  creator?: {name: string; avatar?: string};
   /** At the end of the tab row. */
   trailing?: JSX.Element;
 }) {
@@ -1277,7 +1310,7 @@ export function WatchPanel(props: {
           <View style={{flex: 1}}>
             <If when={shown() === 'next'}>{next(bar)}</If>
             <If when={shown() === 'comments'}>
-              <Comments id={props.id} header={bar} />
+              <Comments id={props.id} header={bar} creator={props.creator} />
             </If>
             <If when={shown() === 'chat' ? props.chat : undefined}>
               {chat => chat()(bar)}
@@ -1294,7 +1327,7 @@ export function WatchPanel(props: {
             ) : id === 'next' ? (
               next()
             ) : id === 'comments' ? (
-              <Comments id={props.id} />
+              <Comments id={props.id} creator={props.creator} />
             ) : id === 'chat' ? (
               <If when={props.chat}>{chat => chat()(<View />)}</If>
             ) : (

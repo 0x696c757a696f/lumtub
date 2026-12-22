@@ -5,6 +5,7 @@ import {SubtitleStyle} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {SUBTITLE_COLORS} from '../app/preferences';
 import {dismiss, Button, Modal, Prompt, space, Swatch, TextField} from '../ui';
+import {felt} from '../app/haptics';
 
 /** The label of colour [rgb], `#RRGGBB`. */
 export const colorLabel = (rgb: number) =>
@@ -80,7 +81,7 @@ export function SubtitleColorDialog(props: {
               rgb={rgb()}
               label={colorLabel(rgb())}
               selected={rgb() === color()}
-              onPress={() => pick(rgb())}
+              onPress={felt(() => pick(rgb()))}
             />
           )}
         </Each>

@@ -16,6 +16,7 @@ import {
   type VideoSummary,
   type WanderPick,
 } from 'lumtub-native';
+import {scrollKeys} from '../app/page-scroll';
 import {language, tr} from '../app/l10n';
 import {contains, FAVORITES, toggle} from '../app/playlists';
 import {CollectionsPage, PoolPage} from './wander-collections';
@@ -36,6 +37,7 @@ import {isPhone} from '../app/form';
 import {tv} from '../app/tv';
 import {Avatar} from '../ui/Avatar';
 import {tint} from '../ui/colors';
+import {felt} from '../app/haptics';
 
 /** The stage's width from which the ways stand in a rail beside it, in
  * points (`useSideRail`); under it they are a strip over it. */
@@ -324,7 +326,7 @@ function Postcard(props: {
         }
         icon="heart"
         fill={contains(FAVORITES, props.pick.id)}
-        onPress={() => toggle(FAVORITES, asVideo(props.pick))}
+        onPress={felt(() => toggle(FAVORITES, asVideo(props.pick)))}
       />
       <Button
         label={tr('Postcard')}
@@ -1109,7 +1111,11 @@ export function WanderView(props: {
       SIDE_RAIL_FROM;
 
   const wanderPage = () => (
-    <Scroll style={{flex: 1}} contentStyle={{paddingBottom: 48}}>
+    <Scroll
+      style={{flex: 1}}
+      contentStyle={{paddingBottom: 48}}
+      {...scrollKeys()}
+    >
       <View
         onLayout={e => room.set(e.bounds.size.width)}
         style={{paddingHorizontal: space.xl}}
@@ -1154,7 +1160,7 @@ export function WanderView(props: {
                         icon={item().icon}
                         variant={way() === item().way ? 'primary' : 'secondary'}
                         active={way() === item().way}
-                        onPress={() => pickWay(item().way)}
+                        onPress={felt(() => pickWay(item().way))}
                       />
                     )}
                   </Each>
@@ -1217,7 +1223,7 @@ export function WanderView(props: {
                       role="tab"
                       selected={selected()}
                       accessibilityLabel={tr(item().label)}
-                      onPress={() => pickWay(item().way)}
+                      onPress={felt(() => pickWay(item().way))}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',

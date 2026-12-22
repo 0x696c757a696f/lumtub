@@ -4,8 +4,13 @@ import {REVEAL} from '../app/motion';
 
 /** Content taking a spinner's or a placeholder's place (`Reveal`): it fades
  * in while settling from a hair smaller, once, when first made. There at
- * once while animations are reduced. */
-export function Reveal(props: {gap?: number; children?: JSX.Element}) {
+ * once while animations are reduced. [fill] takes the room a list has and
+ * only fades (`SliverReveal`). */
+export function Reveal(props: {
+  gap?: number;
+  fill?: boolean;
+  children?: JSX.Element;
+}) {
   const m = createMotion(
     motionReduced()
       ? {}
@@ -13,12 +18,21 @@ export function Reveal(props: {gap?: number; children?: JSX.Element}) {
           enter: {
             duration: REVEAL.duration,
             easing: REVEAL.easing,
-            keyframes: {opacity: [0, 1], scale: [REVEAL.scale, 1]},
+            keyframes: props.fill
+              ? {opacity: [0, 1]}
+              : {opacity: [0, 1], scale: [REVEAL.scale, 1]},
           },
         },
   );
   return (
-    <View style={{gap: props.gap, opacity: m.opacity, transform: m.transform}}>
+    <View
+      style={{
+        flex: props.fill ? 1 : undefined,
+        gap: props.gap,
+        opacity: m.opacity,
+        transform: m.transform,
+      }}
+    >
       {props.children}
     </View>
   );

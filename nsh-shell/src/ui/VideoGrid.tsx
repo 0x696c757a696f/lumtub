@@ -1,9 +1,9 @@
-import {computed, type JSX, List, Scroll, signal, View} from 'nsh';
+import {computed, type JSX, List, Scroll, signal, untracked, View} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {VideoCard} from './VideoCard';
 import {TvVideoCard} from './TvVideoCard';
 import {tv, TV} from '../app/tv';
-import {scrollKeys} from '../app/page-scroll';
+import {pageRefresh, scrollKeys} from '../app/page-scroll';
 import {isPhone} from '../app/form';
 import {Button} from './Button';
 import {PageHeading} from './PageHeading';
@@ -26,12 +26,12 @@ export type VideoLayout = (typeof VIDEO_LAYOUTS)[number]['id'];
 export const videoLayout = signal<VideoLayout>('grid');
 /** The gap between cards and between rows; tighter in compact mode
  * (`gridGap`, `_gridRowGap`). */
-const gap = () => (compact() ? space.sm : space.lg);
-const rowGap = () => (compact() ? space.md : space.lg);
+export const gap = () => (compact() ? space.sm : space.lg);
+export const rowGap = () => (compact() ? space.md : space.lg);
 
 /** How many cards fit in [width]: in compact mode the narrowest card is
  * 0.8 of the chosen width, at most 136 on a phone (`VideoGrid` layout). */
-function columnsIn(width: number): number {
+export function columnsIn(width: number): number {
   const base = minCardWidth();
   const narrowest = !compact()
     ? base
@@ -79,6 +79,9 @@ export function VideoGrid(props: {
   const videos = computed(() => props.videos);
   const reasons = computed(() => props.reasons);
   const watched = computed(() => props.watched);
+  if (untracked(() => props.onRefresh)) {
+    pageRefresh(() => props.onRefresh?.());
+  }
   const width = signal(0);
   const columns = () => columnsIn(width());
   const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
@@ -217,6 +220,7 @@ function TvGrid(props: {
   const columns = () =>
     Math.max(1, Math.floor((width() + TV.gap) / (TV.cardWidth + TV.gap)));
   const cardWidth = () => (width() - TV.gap * (columns() - 1)) / columns();
+  const keys = scrollKeys();
   const rows = () => {
     const out: VideoSummary[][] = [];
     const shown = props.wholeRows ? wholeRows(videos(), columns()) : videos();
@@ -228,7 +232,9 @@ function TvGrid(props: {
     <Scroll
       style={{flex: 1}}
       contentStyle={{paddingHorizontal: space.xl, paddingBottom: space.xl}}
+      ref={keys.ref}
       onScroll={e => {
+        keys.onScroll(e);
         if (e.contentSize.height - e.offset.y - e.size.height < NEAR_END)
           props.onEnd?.();
       }}

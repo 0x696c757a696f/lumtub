@@ -208,7 +208,8 @@ export function ImmersiveSwitch() {
     <Button
       label={tr('Immersive translation')}
       icon="translate"
-      variant="ghost"
+      variant={immersiveTranslation() ? 'chosen' : 'chip'}
+      iconSize={16}
       size="sm"
       active={immersiveTranslation()}
       onPress={() => useSwitch(immersiveTranslation, !immersiveTranslation())}

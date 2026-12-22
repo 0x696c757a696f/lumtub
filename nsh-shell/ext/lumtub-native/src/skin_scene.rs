@@ -1047,4 +1047,20 @@ mod tests {
         }
         assert!(drawn >= 20, "only {drawn} drawn");
     }
+
+    /// A phone draws the ornaments at the window's size in pixels, which
+    /// NSH refuses past its budget of layers: nothing is drawn then. The
+    /// skin with the most layers stands for the rest (drawing every skin
+    /// at this size takes minutes).
+    #[test]
+    fn the_heaviest_ornaments_fit_a_phone_s_pixels() {
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../skins/scholar/skin.jsonc");
+        let source = std::fs::read_to_string(file).expect("scholar");
+        let skin = lumtub_settings::skin_tsx::read(&source).expect("skin");
+        let side = lumtub_settings::skin_tsx::side(&skin, "phone", "dark");
+        let svg = decorations(&side, 430.0, 932.0, false, 0.0).expect("ornaments");
+        let drawn = nsh_core::svg::rasterize_scaled(svg.as_bytes(), 3.0);
+        assert!(drawn.is_ok(), "{:?}", drawn.err());
+    }
 }

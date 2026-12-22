@@ -18,6 +18,7 @@ import {
   type,
 } from '../ui';
 import {englishName, packName} from './learning-settings';
+import {felt} from '../app/haptics';
 
 type Stage = 'pick' | 'loading' | 'missing' | 'intro' | 'asking' | 'done';
 
@@ -216,7 +217,7 @@ export function LevelTestPage(props: {language?: string}) {
                 <Button
                   label={tr('Start the test')}
                   variant="primary"
-                  onPress={start}
+                  onPress={felt(start)}
                 />
               </View>
             </Panel>
@@ -246,7 +247,7 @@ export function LevelTestPage(props: {language?: string}) {
                       variant="ghost"
                       size="sm"
                       disabled={v().answered === 0}
-                      onPress={undo}
+                      onPress={felt(undo)}
                     />
                   </View>
                 </Panel>
@@ -278,14 +279,14 @@ export function LevelTestPage(props: {language?: string}) {
                     <View style={{flex: 1}}>
                       <Button
                         label={tr("Don't know")}
-                        onPress={() => answer(false)}
+                        onPress={felt(() => answer(false))}
                       />
                     </View>
                     <View style={{flex: 1}}>
                       <Button
                         label={tr('Know it')}
                         variant="primary"
-                        onPress={() => answer(true)}
+                        onPress={felt(() => answer(true))}
                       />
                     </View>
                   </View>
@@ -369,7 +370,7 @@ export function LevelTestPage(props: {language?: string}) {
                               levelText(picked(), Math.max(1, v().level)),
                             )}
                             variant="primary"
-                            onPress={apply}
+                            onPress={felt(apply)}
                           />
                         }
                       >
@@ -380,7 +381,7 @@ export function LevelTestPage(props: {language?: string}) {
                           onPress={() => back()}
                         />
                       </If>
-                      <Button label={tr('Test again')} onPress={start} />
+                      <Button label={tr('Test again')} onPress={felt(start)} />
                     </View>
                   </View>
                   <View

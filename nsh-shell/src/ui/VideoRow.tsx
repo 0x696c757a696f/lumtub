@@ -3,7 +3,7 @@ import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
-import {pressMotion, space, STATE_LAYER, type} from './tokens';
+import {duration, pressMotion, space, STATE_LAYER, type} from './tokens';
 import {RippleButton} from './Ripple';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
@@ -96,6 +96,7 @@ export function VideoRow(props: {
               <Image
                 src={thumbnailFor(props.video)}
                 accessible={false}
+                fadeDuration={duration('normal')}
                 style={{width: '100%', height: '100%', objectFit: 'cover'}}
               />
               <If when={status() || props.video.length}>

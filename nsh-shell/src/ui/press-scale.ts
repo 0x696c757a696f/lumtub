@@ -12,6 +12,6 @@ export function pressScale(to: 97 | 94 = 97) {
     class: () =>
       motionReduced()
         ? ''
-        : `transition-transform duration-120 ${held() ? (to === 94 ? 'scale-94' : 'scale-97') : ''}`,
+        : `transition-transform duration-120 ease-out ${held() ? (to === 94 ? 'scale-94' : 'scale-97') : ''}`,
   };
 }

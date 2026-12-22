@@ -20,12 +20,14 @@ import {
 } from 'lumtub-native';
 import {account, postComment} from '../app/account';
 import {language, tr, trMessage, trn} from '../app/l10n';
+import {openChannel} from './channel';
 import {
   expanding,
   Reveal,
   Button,
   Chips,
   EmojiButton,
+  Icon,
   Pressable,
   SearchField,
   space,
@@ -37,9 +39,11 @@ import {EASE_POINTS, EXPAND} from '../app/motion';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
 /** The avatar's size beside a comment, in points. */
-const AVATAR = 36;
+const AVATAR = 32;
 /** A reply's avatar. */
 const REPLY_AVATAR = 24;
+/** The creator's picture on a hearted comment. */
+const HEART_AVATAR = 22;
 /** The most comments "Load all comments and search" reads (`loadAll`). */
 const LOAD_ALL_MOST = 3000;
 /** How long typing pauses before the search looks through the comments. */
@@ -47,6 +51,11 @@ const SEARCH_SETTLE_MS = 250;
 /** The panel width from which the orders share the heading's line
  * (`CommentsView`). */
 const HEADING_ROW_WIDTH = 520;
+
+interface Creator {
+  name: string;
+  avatar?: string;
+}
 
 /** The comments under video [id], or under community post [id] with
  * [post] (lib/ui/comments_view.dart): popular or latest first, a page at a
@@ -56,6 +65,9 @@ export function Comments(props: {
   id: string;
   post?: boolean;
   header?: JSX.Element;
+  /** The channel of the video or post, whose picture marks the comments it
+   * liked. */
+  creator?: Creator;
 }) {
   const newest = signal(false);
   const more = signal<CommentRow[]>([]);
@@ -187,7 +199,7 @@ export function Comments(props: {
       <View
         style={{
           gap: space.xs,
-          paddingHorizontal: space.lg,
+          paddingHorizontal: space.xl,
           paddingBottom: space.sm,
         }}
       >
@@ -256,7 +268,7 @@ export function Comments(props: {
     first()?.count ? tr('Comments · {0}', first()!.count) : tr('Comments');
   const composer = (
     <If when={canWrite()}>
-      <View style={{paddingHorizontal: space.lg}}>
+      <View style={{paddingHorizontal: space.xl}}>
         <Composer
           hint={tr('Add a comment…')}
           onSubmit={publish}
@@ -275,9 +287,9 @@ export function Comments(props: {
           flexDirection: roomy() ? 'row' : 'column',
           alignItems: roomy() ? 'center' : 'flex-start',
           gap: space.sm,
-          paddingHorizontal: space.lg,
+          paddingHorizontal: space.xl,
           paddingTop: space.sm,
-          paddingBottom: space.xs,
+          paddingBottom: space.sm,
         }}
       >
         <Text
@@ -375,6 +387,7 @@ export function Comments(props: {
       {comment => (
         <CommentView
           comment={comment()}
+          creator={props.creator}
           post={props.post === true}
           video={canWrite() ? props.id : undefined}
         />
@@ -389,6 +402,7 @@ function CommentView(props: {
   post: boolean;
   reply?: boolean;
   video?: string;
+  creator?: Creator;
 }) {
   const open = signal(false);
   const replying = signal(false);
@@ -434,53 +448,76 @@ function CommentView(props: {
     }
     return posted;
   };
-  const marks = () =>
-    [
-      props.comment.pinned ? tr('Pinned') : '',
-      props.comment.hearted ? tr('Liked by creator') : '',
-    ]
-      .filter(m => m)
-      .join(' · ');
+  const openAuthor = () => {
+    const id = props.comment.channelId;
+    if (id)
+      openChannel({id, name: props.comment.author.replace(/^@/, '')} as never);
+  };
+  const heartLabel = () =>
+    props.creator?.name
+      ? tr('Hearted by {0}', props.creator.name)
+      : props.comment.heartTooltip || tr('Liked by creator');
+  const heartImage = () =>
+    props.comment.heartAvatar || props.creator?.avatar || '';
+  const repliesLabel = () =>
+    open()
+      ? tr('Hide replies')
+      : props.comment.replies > 0
+        ? trn(props.comment.replies, '{0} reply', '{0} replies')
+        : tr('View replies');
   return (
     <View
       style={{
         flexDirection: 'row',
         gap: space.md,
-        paddingHorizontal: props.reply ? 0 : space.lg,
+        paddingHorizontal: props.reply ? 0 : space.xl,
         paddingVertical: space.sm,
       }}
     >
-      <If
-        when={props.comment.avatar}
-        else={
-          <View
+      <Pressable
+        look="inline"
+        accessibilityLabel={props.comment.author}
+        disabled={!props.comment.channelId}
+        onPress={openAuthor}
+        style={{width: size(), height: size(), alignSelf: 'flex-start'}}
+      >
+        <If
+          when={props.comment.avatar}
+          else={
+            <View
+              class="bg-muted rounded-full"
+              style={{width: size(), height: size()}}
+            />
+          }
+        >
+          <Image
+            src={props.comment.avatar}
+            accessible={false}
             class="bg-muted rounded-full"
             style={{width: size(), height: size()}}
           />
-        }
-      >
-        <Image
-          src={props.comment.avatar}
-          accessible={false}
-          class="bg-muted rounded-full"
-          style={{width: size(), height: size()}}
-        />
-      </If>
-      <View style={{flex: 1, gap: 2}}>
-        <If when={marks()}>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {marks()}
-          </Text>
         </If>
+      </Pressable>
+      <View style={{flex: 1}}>
         <View
-          style={{flexDirection: 'row', gap: space.sm, alignItems: 'baseline'}}
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: space.sm,
+          }}
         >
+          <If when={props.comment.pinned}>
+            <Text class="text-primary" style={{fontSize: type.caption}}>
+              {tr('Pinned')}
+            </Text>
+          </If>
           <Text
             class={
               props.comment.byUploader ? 'text-primary' : 'text-foreground'
             }
             style={{
-              fontSize: type.body,
+              fontSize: type.caption,
               fontWeight: '600',
               flexShrink: 1,
               numberOfLines: 1,
@@ -492,96 +529,170 @@ function CommentView(props: {
             {props.comment.published}
           </Text>
         </View>
-        <Translatable
-          text={props.comment.text}
-          rite={() => (props.post ? '' : Church.playing())}
-          render={(text, look) => (
-            <Text
-              class={`${look || 'text-foreground'} select-text`}
-              style={{fontSize: type.body}}
-            >
-              {text}
-            </Text>
-          )}
-        />
-        <If when={props.comment.likes}>
+        <View style={{paddingTop: space.xs}}>
+          <Translatable
+            text={props.comment.text}
+            rite={() => (props.post ? '' : Church.playing())}
+            render={(text, look) => (
+              <Text
+                class={`${look || 'text-foreground'} select-text`}
+                style={{fontSize: type.body, lineHeight: type.body * 1.45}}
+              >
+                {text}
+              </Text>
+            )}
+          />
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            minHeight: 28,
+            paddingTop: space.xs,
+          }}
+        >
+          <Icon name="thumbsUp" size={14} tone="muted-foreground" />
           <Text
             class="text-muted-foreground"
-            style={{fontSize: type.caption}}
-          >{`${tr('Like')} ${props.comment.likes}`}</Text>
-        </If>
-        <If
-          when={
-            props.video && !props.reply && !props.comment.id.startsWith('own:')
-          }
-        >
-          <View style={{flexDirection: 'row'}}>
-            <Button
-              label={tr('Reply')}
-              variant="ghost"
-              size="inline"
+            accessibilityLabel={`${tr('Like')} ${props.comment.likes || '0'}`}
+            style={{fontSize: type.caption, marginLeft: space.xs}}
+          >
+            {props.comment.likes || '0'}
+          </Text>
+          <If when={props.comment.hearted}>
+            <View
+              accessible
+              accessibilityLabel={heartLabel()}
+              style={{width: 26, height: 24, marginLeft: space.md}}
+            >
+              <If
+                when={heartImage()}
+                else={
+                  <View
+                    class="bg-muted rounded-full"
+                    style={{width: HEART_AVATAR, height: HEART_AVATAR}}
+                  />
+                }
+              >
+                <Image
+                  src={heartImage()}
+                  accessible={false}
+                  class="bg-muted rounded-full"
+                  style={{width: HEART_AVATAR, height: HEART_AVATAR}}
+                />
+              </If>
+              <View style={{position: 'absolute', right: 0, bottom: -1}}>
+                <Icon name="heart" fill size={12} tone="destructive" />
+              </View>
+            </View>
+          </If>
+          <If
+            when={
+              props.video &&
+              !props.reply &&
+              !props.comment.id.startsWith('own:')
+            }
+          >
+            <Pressable
+              look="plain"
+              accessibilityLabel={tr('Reply')}
               onPress={() => replying.set(!replying())}
+              style={{
+                marginLeft: space.sm,
+                paddingHorizontal: space.sm,
+                justifyContent: 'center',
+              }}
+            >
+              <Text
+                class="text-foreground"
+                style={{fontSize: type.caption, fontWeight: '500'}}
+              >
+                {tr('Reply')}
+              </Text>
+            </Pressable>
+          </If>
+        </View>
+        <If when={replying()}>
+          <View style={{paddingTop: space.sm}}>
+            <Composer
+              hint={tr('Reply to {0}…', props.comment.author)}
+              autoFocus
+              onSubmit={reply}
+              onCancel={() => replying.set(false)}
             />
           </View>
-        </If>
-        <If when={replying()}>
-          <Composer
-            hint={tr('Reply to {0}…', props.comment.author)}
-            autoFocus
-            onSubmit={reply}
-            onCancel={() => replying.set(false)}
-          />
         </If>
         <If when={!props.reply && props.comment.repliesToken}>
           <View style={{flexDirection: 'row', paddingTop: space.xs}}>
             <Pressable
-              look="inline"
+              look={open() ? 'plain' : 'inline'}
               hitSlop={{top: 10, bottom: 10}}
-              accessibilityLabel={
-                open()
-                  ? tr('Hide replies')
-                  : trn(props.comment.replies, '{0} reply', '{0} replies')
-              }
+              accessibilityLabel={repliesLabel()}
               onPress={toggle}
-              style={{paddingHorizontal: space.md, paddingVertical: space.sm}}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 2,
+                paddingHorizontal: open() ? 0 : 10,
+                paddingVertical: 6,
+              }}
             >
+              <If when={open()}>
+                <Icon name="caretUp" size={18} tone="primary" />
+              </If>
               <Text
                 class="text-primary"
                 style={{fontSize: type.caption, fontWeight: '600'}}
               >
-                {open()
-                  ? tr('Hide replies')
-                  : trn(props.comment.replies, '{0} reply', '{0} replies')}
+                {repliesLabel()}
               </Text>
+              <If when={!open()}>
+                <Icon name="caretRight" size={14} tone="primary" />
+              </If>
             </Pressable>
           </View>
         </If>
         <If when={open()}>
-          <Reveal gap={space.xs}>
-            <Each of={replies()} key={(r: CommentRow) => r.id}>
-              {reply => (
-                <CommentView comment={reply()} post={props.post} reply />
-              )}
-            </Each>
-            <If when={loading()}>
-              <Spinner label={tr('Loading…')} />
-            </If>
-            <If when={!loading() && (next() || failed() !== undefined)}>
-              <View style={{flexDirection: 'row'}}>
-                <Button
-                  label={
-                    failed() !== undefined ? tr('Retry') : tr('More replies')
-                  }
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => {
-                    const token = next() ?? props.comment.repliesToken;
-                    if (token) void load(token);
-                  }}
-                />
-              </View>
-            </If>
-          </Reveal>
+          <View
+            class="bg-foreground/5 rounded-lg"
+            style={{
+              marginTop: space.xs,
+              paddingLeft: 10,
+              paddingRight: space.sm,
+              paddingVertical: 2,
+            }}
+          >
+            <Reveal gap={space.xs}>
+              <Each of={replies()} key={(r: CommentRow) => r.id}>
+                {reply => (
+                  <CommentView
+                    comment={reply()}
+                    creator={props.creator}
+                    post={props.post}
+                    reply
+                  />
+                )}
+              </Each>
+              <If when={loading()}>
+                <Spinner label={tr('Loading…')} />
+              </If>
+              <If when={!loading() && (next() || failed() !== undefined)}>
+                <View style={{flexDirection: 'row'}}>
+                  <Button
+                    label={
+                      failed() !== undefined ? tr('Retry') : tr('More replies')
+                    }
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => {
+                      const token = next() ?? props.comment.repliesToken;
+                      if (token) void load(token);
+                    }}
+                  />
+                </View>
+              </If>
+            </Reveal>
+          </View>
         </If>
       </View>
     </View>
@@ -598,8 +709,11 @@ function ownComment(text: string): CommentRow {
     published: tr('Just now'),
     likes: '',
     replies: 0,
+    channelId: '',
     pinned: false,
     hearted: false,
+    heartAvatar: '',
+    heartTooltip: '',
     byUploader: false,
   };
 }
@@ -666,6 +780,9 @@ function Composer(props: {
           gap: space.xs,
         }}
       >
+        <If when={!sending()}>
+          <EmojiButton onPick={put} />
+        </If>
         <If when={props.thanksFor}>
           {video => (
             <Button
@@ -683,9 +800,6 @@ function Composer(props: {
           )}
         </If>
         <View style={{flex: 1}} />
-        <If when={!sending()}>
-          <EmojiButton onPick={put} />
-        </If>
         <If when={props.onCancel}>
           <Button
             label={tr('Cancel')}

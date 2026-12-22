@@ -36,6 +36,7 @@ import {
 } from '../ui';
 import {packName} from './learning-settings';
 import {clock} from './review';
+import {felt} from '../app/haptics';
 
 /** The weeks the heat map shows. */
 const WEEKS = 26;
@@ -638,7 +639,7 @@ function WordRow(props: {card: BookCard; onChange: () => void}) {
           icon="trash"
           iconOnly
           variant="ghost"
-          onPress={() => (Reviews.remove(w().key), props.onChange())}
+          onPress={felt(() => (Reviews.remove(w().key), props.onChange()))}
         />
       </View>
     </Panel>

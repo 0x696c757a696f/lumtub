@@ -50,6 +50,7 @@ import {
 import {Price} from './learning-buy';
 import {packName} from './learning-settings';
 import {studyClock, type LearningStudy} from './study';
+import {felt, tick} from '../app/haptics';
 
 type Tab = 'study' | 'words' | 'lines';
 /** The tab open last, for the next time the drawer opens. */
@@ -180,7 +181,10 @@ export function LearningDrawer(props: LearningDrawerProps) {
       <LearnTabs
         items={items()}
         value={tab()}
-        onChange={v => tab.set(v as Tab)}
+        onChange={v => {
+          if (v !== tab()) tick();
+          tab.set(v as Tab);
+        }}
       />
       <Scroll
         style={{flexShrink: 1}}
@@ -457,7 +461,7 @@ function StudySection(props: LearningDrawerProps) {
             label={tr('Stop studying')}
             variant="soft"
             size="sm"
-            onPress={study.stop}
+            onPress={felt(study.stop)}
           />
         </If>
       </View>
@@ -525,21 +529,25 @@ function StudySection(props: LearningDrawerProps) {
           <Button
             label={resume() ? tr('Go on') : tr('Start studying')}
             variant="learn"
-            onPress={() => (
-              props.onClose(),
-              study.start({resume: resume() !== undefined})
+            onPress={felt(
+              () => (
+                props.onClose(),
+                study.start({resume: resume() !== undefined})
+              ),
             )}
           />
           <If when={resume()}>
             <Button
               label={tr('From the start')}
               variant="soft"
-              onPress={() => (props.onClose(), study.start({fromStart: true}))}
+              onPress={felt(
+                () => (props.onClose(), study.start({fromStart: true})),
+              )}
             />
             <Button
               label={tr('Forget')}
               variant="soft"
-              onPress={study.forget}
+              onPress={felt(study.forget)}
             />
           </If>
         </View>

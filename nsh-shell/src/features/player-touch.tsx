@@ -1,10 +1,18 @@
-import {cleanup, PanResponder, platform, signal, Text, View} from 'nsh';
+import {
+  createAnimatedValue,
+  cleanup,
+  PanResponder,
+  platform,
+  signal,
+  Text,
+  View,
+} from 'nsh';
 import {Phone} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {clock} from '../app/clock';
 import {nudge, tick} from '../app/haptics';
 import {BACK_EDGE} from '../shell/EdgeSwipe';
-import {space, tint, type} from '../ui';
+import {space, tint, type, duration} from '../ui';
 
 /** How far, in points, a finger moves before it swipes rather than taps
  * (Flutter's `kTouchSlop`). */
@@ -15,7 +23,7 @@ const SLOP = 18;
 const HOLD_AFTER = 500;
 const DOUBLE_TAP_WITHIN = 300;
 /** How long what a gesture did stays over the picture, in milliseconds. */
-const FEEDBACK_SHOWN = 800;
+const FEEDBACK_SHOWN = 700;
 
 /** What the gestures read and change of the player. */
 export interface TouchPlayer {
@@ -54,6 +62,9 @@ export interface TouchPlayer {
 export function TouchSurface(props: {player: TouchPlayer}) {
   const p = props.player;
   const feedback = signal('');
+  // The bubble fades in and out; a new value while it shows changes it in
+  // place (`_FeedbackBubble`).
+  const bubble = createAnimatedValue(0);
   const box = {width: 0, height: 0};
   let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
@@ -68,10 +79,19 @@ export function TouchSurface(props: {player: TouchPlayer}) {
   let spread = 0;
   let pinched = 0;
 
+  const fade = (to: number) =>
+    bubble.timing(to, {duration: duration('normal'), easing: 'linear'});
   const show = (text: string) => {
     feedback.set(text);
+    void fade(1);
     if (feedbackTimer) clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => feedback.set(''), FEEDBACK_SHOWN);
+    feedbackTimer = setTimeout(
+      () =>
+        void fade(0).then(({finished}) => {
+          if (finished) feedback.set('');
+        }),
+      FEEDBACK_SHOWN,
+    );
   };
   const distance = (touches: {pageX: number; pageY: number}[]) =>
     touches.length < 2
@@ -219,6 +239,7 @@ export function TouchSurface(props: {player: TouchPlayer}) {
             alignItems: 'center',
             justifyContent: 'center',
             pointerEvents: 'none',
+            opacity: bubble,
           }}
         >
           <View

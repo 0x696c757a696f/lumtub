@@ -19,6 +19,7 @@ import {
   WORD_COLORS,
 } from '../ui';
 import {studyClock, type LearningStudy} from './study';
+import {felt} from '../app/haptics';
 
 /** The lengths of a part, and the speeds of shadowing, the Flutter app's. */
 const PART_LENGTHS = [60, 90, 120, 150, 180];
@@ -93,7 +94,7 @@ export function StudyBar(props: StudyBarProps) {
                   iconOnly
                   size="sm"
                   variant="video"
-                  onPress={study.stop}
+                  onPress={felt(study.stop)}
                 />
               </View>
               <View style={{flexDirection: 'row', gap: space.xs}}>
@@ -113,7 +114,9 @@ export function StudyBar(props: StudyBarProps) {
                               : 'later'
                         }
                         onPress={
-                          i() === r().step ? undefined : () => study.goTo(i())
+                          i() === r().step
+                            ? undefined
+                            : felt(() => study.goTo(i()))
                         }
                       />
                     </View>
@@ -165,11 +168,15 @@ function Body(props: StudyBarProps) {
       label={tr('Again')}
       icon="arrowCounterClockwise"
       variant="soft"
-      onPress={study.replay}
+      onPress={felt(study.replay)}
     />
   );
   const skip = () => (
-    <Button label={tr('Skip this step')} variant="soft" onPress={study.skip} />
+    <Button
+      label={tr('Skip this step')}
+      variant="soft"
+      onPress={felt(study.skip)}
+    />
   );
   return (
     <View style={{gap: space.sm}}>
@@ -194,15 +201,19 @@ function Body(props: StudyBarProps) {
             <Button
               label={tr('Next part')}
               variant="learn"
-              onPress={study.nextUnit}
+              onPress={felt(study.nextUnit)}
             />
           </If>
           <Button
             label={tr('Study this part again')}
             variant="soft"
-            onPress={() => study.goTo(0)}
+            onPress={felt(() => study.goTo(0))}
           />
-          <Button label={tr('Finish')} variant="soft" onPress={study.stop} />
+          <Button
+            label={tr('Finish')}
+            variant="soft"
+            onPress={felt(study.stop)}
+          />
         </Row>
       </If>
       <If when={step() === 0}>
@@ -218,7 +229,7 @@ function Body(props: StudyBarProps) {
               label={tr('Show subtitles')}
               icon="eye"
               variant="soft"
-              onPress={study.reveal}
+              onPress={felt(study.reveal)}
             />
           </If>
           {again()}
@@ -236,7 +247,7 @@ function Body(props: StudyBarProps) {
           <Button
             label={hard() ? tr('Hard line') : tr('Mark as hard')}
             variant={hard() ? 'stop' : 'soft'}
-            onPress={study.toggleHard}
+            onPress={felt(study.toggleHard)}
           />
           <Text style={{color: WORD_COLORS.hard, fontSize: type.caption}}>
             {tr('{0} hard lines', run().hard)}
@@ -255,7 +266,7 @@ function Body(props: StudyBarProps) {
               <Button
                 label={tr('About {0}%', p())}
                 variant="soft"
-                onPress={() => study.rate(p())}
+                onPress={felt(() => study.rate(p()))}
               />
             )}
           </Each>
@@ -336,19 +347,19 @@ function Shadowing(props: StudyBarProps) {
           label={tr('Again')}
           icon="arrowCounterClockwise"
           variant="soft"
-          onPress={study.replay}
+          onPress={felt(study.replay)}
         />
         <If when={run().chunk + 1 < run().chunks}>
           <Button
             label={tr('A little more')}
             variant="soft"
-            onPress={study.longer}
+            onPress={felt(study.longer)}
           />
         </If>
         <Button
           label={last() ? tr('Done shadowing') : tr('Next line')}
           variant="learn"
-          onPress={study.nextLine}
+          onPress={felt(study.nextLine)}
         />
         <Button
           label={recording() ? tr('Stop recording') : tr('Record yourself')}

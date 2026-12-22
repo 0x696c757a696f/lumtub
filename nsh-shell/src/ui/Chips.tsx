@@ -28,8 +28,9 @@ export function Chips<T>(props: {
   trailing?: JSX.Element;
   segmented?: boolean;
 }) {
+  // Felt when the pick changes, as the Flutter app's chips and segments.
   const pick = (item: T) => {
-    tick();
+    if (!props.selected(item)) tick();
     props.onPick(item);
   };
   const chips = () => (

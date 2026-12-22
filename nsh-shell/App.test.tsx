@@ -74,6 +74,12 @@ test('the gallery shows every component and Escape leaves it', async () => {
   expect(app.accessibility('role:tab[Home]')?.selected).toBe(true);
 });
 
+test('a placeholder waits a moment and is read as one loading word', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.keyboard.press('ctrl+shift+g');
+  await app.waitFor('role:progressbar[Loading…]');
+});
+
 test('a skin recolours the window in place', async () => {
   const app = await open('./App.tsx', desktop);
   await app.type('label:Search YouTube', 'kept');
@@ -871,7 +877,12 @@ test('For you kept from the last launch shows whole rows, one Shuffle button, an
   await app.setLifecycle('background');
   const saved = () => JSON.parse(app.storage().forYou ?? '{}');
   await app.waitUntil(() => saved().shownAt > shownAt);
-  expect(saved().videos.length).toBe(10);
+  // The kept videos first; a next page read meanwhile follows them.
+  expect(
+    saved()
+      .videos.slice(0, 10)
+      .map((v: {id: string}) => v.id),
+  ).toEqual(videos.map(v => v.id));
   await app.setLifecycle('active');
   expect(app.shows('text:Kept 0')).toBe(true);
 });
@@ -3242,4 +3253,63 @@ test('a dialog stays while it draws back, then closes', async () => {
   expect(app.shows('text:Play or pause')).toBe(true);
   await app.clock!.runFor(600);
   expect(app.shows('text:Play or pause')).toBe(false);
+});
+
+for (const [form, size] of [
+  ['phone', {platform: 'ios', width: 430, height: 800}],
+  ['desktop', desktop],
+] as const) {
+  test(`pressing Home again on a ${form} goes to the top, and from the top loads new videos`, async () => {
+    const video = (i: number) => ({
+      id: `again${String(i).padStart(6, '0')}`,
+      kind: 'video',
+      title: `Kept ${i}`,
+      channel: 'A channel',
+      channelId: 'UCx',
+      seconds: 600,
+      views: null,
+      live: false,
+      length: '10:00',
+      count: '',
+      thumbnail: '',
+      members: false,
+    });
+    const videos = Array.from({length: 40}, (_, i) => video(i));
+    const app = await open('./App.tsx', {
+      ...size,
+      storage: {
+        history: JSON.stringify([{video: video(99), at: 1}]),
+        forYou: JSON.stringify({
+          shownAt: Date.now() - 60_000,
+          videos,
+          reasons: videos.map(() => ''),
+        }),
+      },
+    });
+    await app.waitFor('text:Kept 0');
+    const rest = app.layout('text:Kept 0')!.y;
+    if (form === 'phone') await app.scroll('text:Kept 0', 600);
+    else await app.keyboard.press('pagedown');
+    await app.waitUntil(() => app.layout('text:Kept 0')?.y !== rest);
+    await app.press('role:tab[Home]');
+    await app.waitUntil(() => app.layout('text:Kept 0')?.y === rest);
+    // Any read under way ends first.
+    await app.waitUntil(() => app.enabled('label:Shuffle'), {timeout: 30000});
+    await app.press('role:tab[Home]');
+    // Shuffle waits while the feed is read.
+    expect(app.enabled('label:Shuffle')).toBe(false);
+  });
+}
+
+test('pressing Explore again goes to the top of its page', async () => {
+  const app = await open('./App.tsx', {...desktop, height: 420});
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  const mark = 'text:Wander · one video at a time from collections people made';
+  await app.waitFor(mark);
+  const rest = app.layout(mark)!.y;
+  await app.scroll(mark, 300);
+  expect(app.layout(mark)?.y ?? -1).not.toBe(rest);
+  await app.press('role:tab[Explore]');
+  await app.waitUntil(() => app.layout(mark)?.y === rest);
 });

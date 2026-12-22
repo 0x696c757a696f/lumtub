@@ -1,8 +1,17 @@
 import {effect, type JSX, resource, signal, Text, untracked, View} from 'nsh';
 import type {SearchPage, VideoSummary} from 'lumtub-native';
-import {Button, Notice, Spinner, VideoGrid, space, type} from '../ui';
+import {
+  Button,
+  Notice,
+  Reveal,
+  SkeletonGrid,
+  VideoGrid,
+  space,
+  type,
+} from '../ui';
 import {hideWatched} from '../app/filters';
 import {tr, trMessage} from '../app/l10n';
+import {pageRefresh} from '../app/page-scroll';
 import {finished} from '../app/progress';
 import {withoutAi} from '../app/ai-filter';
 
@@ -32,6 +41,8 @@ export function Feed<P extends SearchPage>(props: {
   key: string;
   halt?: () => boolean;
   rest?: (shown: number) => JSX.Element;
+  /** Rows of placeholder cards while the first page loads (3). */
+  skeletonRows?: number;
   first: () => Promise<P>;
   next?: (page: number, continuation: string | null) => Promise<P> | null;
   onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
@@ -82,6 +93,8 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   halt?: () => boolean;
   /** Below the items, after what loading shows. */
   rest?: (shown: number) => JSX.Element;
+  /** Rows of placeholder cards while the first page loads (3). */
+  skeletonRows?: number;
 }) {
   const more = signal<T[]>([]);
   const continuation = signal<string | null>(null);
@@ -160,6 +173,8 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
     halted = now;
   });
 
+  pageRefresh(() => first.refetch());
+
   const head = untracked(() => props.header?.(videos, first.loading));
 
   /** [content] under the header, for the states without the grid. */
@@ -175,11 +190,7 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   return (
     <If
       when={!first.loading() || videos().length > 0}
-      else={framed(
-        <Centered>
-          <Spinner label={tr('Loading…')} />
-        </Centered>,
-      )}
+      else={framed(<SkeletonGrid rows={props.skeletonRows} />)}
     >
       <If
         when={!first.error()}
@@ -197,72 +208,57 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
         )}
       >
         <If when={videos().length > 0} else={framed(props.empty)}>
-          {untracked(() =>
-            props.list(
-              videos,
-              () => void loadMore(),
-              head,
-              <View>
-                <If when={loadingMore()}>
-                  <Centered>
-                    <Spinner label={tr('Loading…')} />
-                  </Centered>
-                </If>
-                <If when={moreError() !== null}>
-                  <View
-                    role="alert"
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: space.md,
-                      padding: space.lg,
-                    }}
-                  >
-                    <Text
-                      class="text-destructive"
-                      style={{fontSize: type.body, flexShrink: 1}}
-                    >
-                      {tr("Couldn't load more: {0}", trMessage(moreError()))}
-                    </Text>
-                    <Button
-                      label={tr('Retry')}
-                      icon="arrowClockwise"
-                      variant="secondary"
-                      onPress={() => {
-                        moreError.set(null);
-                        void loadMore();
+          <Reveal fill>
+            {untracked(() =>
+              props.list(
+                videos,
+                () => void loadMore(),
+                head,
+                <View>
+                  <If when={loadingMore()}>
+                    <SkeletonGrid rows={1} flush />
+                  </If>
+                  <If when={moreError() !== null}>
+                    <View
+                      role="alert"
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: space.md,
+                        padding: space.lg,
                       }}
-                    />
-                  </View>
-                </If>
-                {props.rest?.(videos().length)}
-              </View>,
-              {
-                get refreshing() {
-                  return first.loading();
+                    >
+                      <Text
+                        class="text-destructive"
+                        style={{fontSize: type.body, flexShrink: 1}}
+                      >
+                        {tr("Couldn't load more: {0}", trMessage(moreError()))}
+                      </Text>
+                      <Button
+                        label={tr('Retry')}
+                        icon="arrowClockwise"
+                        variant="secondary"
+                        onPress={() => {
+                          moreError.set(null);
+                          void loadMore();
+                        }}
+                      />
+                    </View>
+                  </If>
+                  {props.rest?.(videos().length)}
+                </View>,
+                {
+                  get refreshing() {
+                    return first.loading();
+                  },
+                  onRefresh: () => first.refetch(),
                 },
-                onRefresh: () => first.refetch(),
-              },
-            ),
-          )}
+              ),
+            )}
+          </Reveal>
         </If>
       </If>
     </If>
-  );
-}
-
-function Centered(props: {children?: JSX.Element}) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        padding: space.xl,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {props.children}
-    </View>
   );
 }

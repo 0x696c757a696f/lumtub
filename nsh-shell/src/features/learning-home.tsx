@@ -10,6 +10,7 @@ import {
   type PackRow,
   type VideoSummary,
 } from 'lumtub-native';
+import {scrollKeys} from '../app/page-scroll';
 import {formatAgo} from '../app/ago';
 import {language as interfaceLanguage, tr, trMessage} from '../app/l10n';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
@@ -47,10 +48,10 @@ import {
   Meter,
   Panel,
   space,
-  Spinner,
   Tap,
   type,
   VideoCard,
+  SkeletonGrid,
 } from '../ui';
 import {PackCard} from './learning-buy';
 import {packName, stopped} from './learning-settings';
@@ -418,7 +419,7 @@ function Picks(props: {
       />
       <If
         when={!loading() || items().length > 0}
-        else={<Spinner label={tr('Loading…')} />}
+        else={<SkeletonGrid rows={1} flush />}
       >
         <If
           when={items().length > 0}
@@ -872,6 +873,7 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
     <Scroll
       style={{flex: 1}}
       contentStyle={{alignItems: 'center', paddingBottom: 40}}
+      {...scrollKeys()}
     >
       <View
         onLayout={e => width.set(e.bounds.size.width)}

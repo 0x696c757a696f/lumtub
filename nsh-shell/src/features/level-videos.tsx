@@ -39,13 +39,14 @@ import {
   Notice,
   PageBar,
   Panel,
-  Spinner,
   space,
   type,
   VideoGrid,
+  ProgressBar,
 } from '../ui';
 import {PagedList} from './feed';
 import {packName} from './learning-settings';
+import {felt} from '../app/haptics';
 
 /** How many videos one page of the list holds. */
 const PAGE = 20;
@@ -348,7 +349,7 @@ export function LevelVideosPage(props: {
     <Button
       label={tr('See graded listening instead')}
       variant="ghost"
-      onPress={() => set(() => kind.set('graded'))}
+      onPress={felt(() => set(() => kind.set('graded')))}
     />
   );
   const empty = (): JSX.Element => (
@@ -465,7 +466,7 @@ export function LevelVideosPage(props: {
           />
         </If>
         <If when={block() === 'dictionary' && busy()}>
-          <Spinner label={tr('Loading…')} />
+          <ProgressBar value={0} indeterminate label={tr('Loading…')} />
         </If>
         {toGraded()}
       </View>
@@ -479,6 +480,7 @@ export function LevelVideosPage(props: {
         when={kind() === 'native' && block() !== ''}
         else={
           <PagedList
+            skeletonRows={2}
             key={key()}
             first={() => load(PAGE)}
             next={page => (found()?.more ? load(PAGE * (page + 1)) : null)}

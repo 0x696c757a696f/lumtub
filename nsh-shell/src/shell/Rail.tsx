@@ -20,6 +20,8 @@ import {
 } from '../ui';
 import {pressScale} from '../ui/press-scale';
 import {tr} from '../app/l10n';
+import {tick} from '../app/haptics';
+import {selectSection} from '../app/page-scroll';
 import {railIconsOnly} from '../app/looks';
 import {learningMode} from '../app/preferences';
 
@@ -75,14 +77,12 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
     library() ? isLibrary(marked()) : marked() === props.entry.section;
   const named = () => props.bottom || !railIconsOnly();
   const go = () => {
+    // The bottom bar's taps are felt when they change the tab
+    // (`_selectBottom`).
+    if (props.bottom && !selected()) tick();
+    if (!library()) return selectSection(props.entry.section);
     const now = sectionOf(page());
-    navigate({
-      name: library()
-        ? isLibrary(now)
-          ? now!
-          : lastLibrary
-        : props.entry.section,
-    });
+    navigate({name: isLibrary(now) ? now! : lastLibrary});
   };
   // The bottom bar is the skin's own tabs (`SkinTabBar`) when it draws
   // them, else Material's (`NavigationBar`): a pill behind the icon alone.

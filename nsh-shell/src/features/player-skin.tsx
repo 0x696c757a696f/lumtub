@@ -87,7 +87,10 @@ function Drawn(props: {
         top: props.top,
         width: props.width,
         height: props.height,
-        objectFit: 'fill',
+        // Each picture is made at its box's size. At its own size a phone
+        // decodes it at the screen's scale; covering the box, a wide one is
+        // decoded many times larger and, with a blur, refused as too big.
+        objectFit: 'none',
         pointerEvents: 'none',
       }}
     />

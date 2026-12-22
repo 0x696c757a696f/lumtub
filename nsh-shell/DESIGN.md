@@ -76,11 +76,13 @@ none while the system or Settings asks for less motion.
 | Seek bar | Hover, drag | Track thickens, thumb grows (`transition-all`) | Instant |
 | Player bars, picture in picture, TV bars | Shown and hidden | Fade, `transition-opacity duration-200` | Instant |
 | TV side menu, TV cards | Focus moves | Fill and scale, `duration-200` | Instant |
-| Spinner | Work running | `animate-spin` | Still |
+| Spinner | Work running, where the Flutter app has one; over the picture only while it buffers, after 400 ms | `animate-spin` | Still |
 | Menus, popovers, selects (`ui/VideoMenu.tsx`, `ui/Menu.tsx`) | Opened and closed | As popups: grow from 0.75 at the anchor's corner while fading in, 300 ms ease-out; fade out 200 ms (`PopupMenuButton`'s, approximated: it grows width and height apart) | Instant |
 | Bottom sheets (a phone's stacked-action menus and selects) | Opened, closed, dragged | NSH's own slide and scrim; its timing and thresholds are not settable (Flutter: 250 ms in, 200 ms out, closes past half its height or 700 pt/s; NSH: past 30 % or 800 pt/s) | Instant |
 | Comment replies, settings groups that fold, a review card's answer (`ui/Reveal.tsx`) | Opened and closed | Sizes move: replies 320 ms `Ease.curve` and their box fades in from 0.98 over 200 ms, settings groups 200 ms ease-in (`ExpansionTile`), the answer 220 ms `easeOutCubic` | Instant |
-| Lists | Rows arrive | none: rows appear at once, as the Flutter app's | — |
+| Lists | The first page or the next is loading | Placeholder cards with a highlight sweeping them every 1200 ms, shown after 400 ms and coming in over 300 ms (`ui/Skeleton.tsx`); what arrives fades in over 200 ms | The highlight stands still; 150 ms fade |
+| Pictures | Loaded | Fade in over 200 ms | Instant |
+| Touch player feedback (seek, volume, speed) | Shown and gone | Fade 200 ms, shown 700 ms | Instant |
 | Play and pause, other glyphs | Glyph changes | none: swapped in place, as the Flutter app's | — |
 
 ## Legacy look and accent: nsh-m3

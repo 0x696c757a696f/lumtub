@@ -46,6 +46,7 @@ import {
 import {explainLine} from './line-explanation';
 import {SpeechOffer} from './speech-offer';
 import {noteDraft} from './video-notes';
+import {felt} from '../app/haptics';
 
 /** The list's width beside the picture (`showSubtitleList`). */
 const WIDTH = 430;
@@ -264,7 +265,7 @@ export function SubtitleListPanel(props: {
           iconOnly
           variant="ghost"
           active={bySentence()}
-          onPress={() => (bySentence.set(!bySentence()), match.set(-1))}
+          onPress={felt(() => (bySentence.set(!bySentence()), match.set(-1)))}
         />
         <Button
           label={tr('Export as CSV')}
@@ -305,7 +306,7 @@ export function SubtitleListPanel(props: {
             iconOnly
             variant="ghost"
             size="sm"
-            onPress={() => step(-1)}
+            onPress={felt(() => step(-1))}
           />
           <Button
             label={tr('Next match')}
@@ -313,7 +314,7 @@ export function SubtitleListPanel(props: {
             iconOnly
             variant="ghost"
             size="sm"
-            onPress={() => step(1)}
+            onPress={felt(() => step(1))}
           />
         </View>
       </If>
@@ -452,7 +453,7 @@ export function SubtitleListPanel(props: {
                   label={tr('Back to the current line')}
                   icon="crosshair"
                   variant="secondary"
-                  onPress={() => follow.set(true)}
+                  onPress={felt(() => follow.set(true))}
                 />
               </View>
             </If>
@@ -496,7 +497,7 @@ function Line(props: {
         look="plain"
         accessibilityLabel={`${clock(props.line.start)}, ${props.line.text}`}
         style={{flex: 1, flexDirection: 'row', gap: space.xs}}
-        onPress={props.onPress}
+        onPress={felt(props.onPress)}
       >
         <Text
           class="text-muted-foreground"

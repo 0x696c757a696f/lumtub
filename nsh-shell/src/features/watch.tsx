@@ -172,6 +172,7 @@ import {
   tint,
   type,
   fingers,
+  Delayed,
 } from '../ui';
 import {
   SIDE_PANEL,
@@ -509,6 +510,7 @@ export function WatchPage(props: {
       beside={wide() || theaterSide()}
       chatFirst={live() || theaterSide()}
       trailing={trailing}
+      creator={details()?.channel ?? undefined}
     />
   );
   const below = () => {
@@ -517,6 +519,7 @@ export function WatchPage(props: {
         title={title()}
         channel={channel()}
         details={details()}
+        loading={details.loading()}
         video={'video' in props.target ? props.target.video : undefined}
         playable={withSpeechOf(playable())}
         onSeek={s => chat.seek.set(s)}
@@ -2434,11 +2437,7 @@ function Playing(props: {
               onToggle={toggle}
             />
           </If>
-          <If
-            when={
-              pictureUp() && (state() === 'loading' || state() === 'buffering')
-            }
-          >
+          <If when={pictureUp() && state() === 'buffering'}>
             <View
               style={{
                 position: 'absolute',
@@ -2451,7 +2450,9 @@ function Playing(props: {
                 pointerEvents: 'none',
               }}
             >
-              <Spinner size={40} onPrimary />
+              <Delayed>
+                <Spinner size={36} onPrimary />
+              </Delayed>
             </View>
           </If>
           <If when={skipped()}>

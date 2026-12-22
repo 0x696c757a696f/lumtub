@@ -24,11 +24,11 @@ import {
   Notice,
   SearchField,
   space,
-  Spinner,
   Tick,
   type,
   VideoGrid,
   PageHeading,
+  SkeletonGrid,
 } from '../ui';
 
 /** The width of a picture in 选择 mode, in points (16:9). */
@@ -100,7 +100,7 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
   const footer = (
     <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
       <If when={videos.loading()}>
-        <Spinner label={tr('Loading…')} />
+        <SkeletonGrid rows={(videos() ?? []).length > 0 ? 1 : 3} flush />
       </If>
       <If when={!videos.loading() && videos.error()}>
         <Text

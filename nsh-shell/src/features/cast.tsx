@@ -27,11 +27,11 @@ import {
   Modal,
   Prompt,
   SeekBar,
-  Spinner,
   space,
   Tick,
   type,
   ValueSlider,
+  ProgressBar,
 } from '../ui';
 import {SettingRow, SwitchRow} from './settings';
 
@@ -223,13 +223,17 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
         <If when={searching()}>
           <View
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
               gap: space.md,
               paddingVertical: space.sm,
             }}
           >
-            <Spinner size={20} />
+            <View style={{alignSelf: 'stretch'}}>
+              <ProgressBar
+                value={0}
+                indeterminate
+                label={tr('Searching for devices…')}
+              />
+            </View>
             <Text class="text-muted-foreground" style={{fontSize: type.body}}>
               {tr('Searching for devices…')}
             </Text>

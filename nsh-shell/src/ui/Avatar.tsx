@@ -1,4 +1,5 @@
 import {Image, Text, View} from 'nsh';
+import {duration} from './tokens';
 
 /** A channel's round picture, its initial while there is none
  * (`ChannelAvatar`). */
@@ -31,6 +32,7 @@ export function Avatar(props: {
         <Image
           src={props.channel.avatar}
           accessible={false}
+          fadeDuration={duration('normal')}
           style={{width: '100%', height: '100%', objectFit: 'cover'}}
         />
       </If>

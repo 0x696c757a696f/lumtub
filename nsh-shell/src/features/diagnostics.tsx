@@ -17,9 +17,9 @@ import {
   Icon,
   type IconName,
   Modal,
-  Spinner,
   space,
   type,
+  ProgressBar,
 } from '../ui';
 import {SettingRow} from './settings';
 
@@ -240,7 +240,11 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
           onRun={() => void test()}
         />
         <If when={testing() !== undefined}>
-          <Spinner label={tr('Testing {0}…', testing() ?? '')} />
+          <ProgressBar
+            value={0}
+            indeterminate
+            label={tr('Testing {0}…', testing() ?? '')}
+          />
         </If>
         <Each of={samples()}>
           {s => (

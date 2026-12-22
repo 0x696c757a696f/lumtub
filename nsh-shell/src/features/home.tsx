@@ -129,6 +129,7 @@ function ForYouFeed(props: {
     <PagedList
       key={`for-you:${language()}:${round()}`}
       live
+      skeletonRows={2}
       first={first}
       next={() => moreForYou().then(() => ({continuation: null}))}
       items={() => forYou().videos}
@@ -360,6 +361,7 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
         >
           <Feed
             key={`home:${language()}`}
+            skeletonRows={2}
             first={() => YouTube.home(seed, 0, language())}
             next={page =>
               page < 20 ? YouTube.home(seed, page, language()) : null

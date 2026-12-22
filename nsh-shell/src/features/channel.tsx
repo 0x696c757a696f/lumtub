@@ -18,6 +18,7 @@ import {
   type PostSummary,
   type VideoSummary,
 } from 'lumtub-native';
+import {toTop} from '../app/page-scroll';
 import {isPhone} from '../app/form';
 import {channelSort, keepChannelSort} from '../app/channel-sorts';
 import {DURATIONS} from '../app/durations';
@@ -66,6 +67,7 @@ import {
   slopFor,
   PageHeading,
   fingers,
+  SkeletonGrid,
 } from '../ui';
 import {menuPopup, POPUP_MOTION} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
@@ -494,6 +496,8 @@ export function ChannelView(props: {
                 variant={t() === tab() ? 'chosen' : 'chip'}
                 active={t() === tab()}
                 onPress={() => {
+                  // The tab shown, pressed again, goes to its top.
+                  if (t() === tab()) return void toTop();
                   tick();
                   pickTab(t());
                 }}
@@ -1246,13 +1250,7 @@ export function SubscriptionsPage(props: {
           when={feedError()}
           else={
             <If when={videos().length === 0}>
-              {feedLoading() ? (
-                <View style={{padding: space.xl, alignItems: 'center'}}>
-                  <Spinner label={tr('Loading…')} />
-                </View>
-              ) : (
-                empty()
-              )}
+              {feedLoading() ? <SkeletonGrid rows={3} flush /> : empty()}
             </If>
           }
         >

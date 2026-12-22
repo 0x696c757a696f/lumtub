@@ -18,6 +18,7 @@ import {
 } from '../ui';
 import {Heading, Link, PlayerPanel} from './player-panel';
 import {subtitleStyleEntries} from './settings';
+import {felt} from '../app/haptics';
 
 /** The names of [subtitles] in the interface language (the core's CLDR
  * names, YouTube's own name where it has none), with their kind unless
@@ -154,7 +155,7 @@ export function SubtitlePanel(props: {
         look="row"
         selected={selected()}
         accessibilityLabel={text}
-        onPress={() => choose(index)}
+        onPress={felt(() => choose(index))}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -267,7 +268,7 @@ export function SubtitlePanel(props: {
                     label={tr('More languages ({0})', translated().length)}
                     icon="caretDown"
                     variant="secondary"
-                    onPress={() => allLanguages.set(true)}
+                    onPress={felt(() => allLanguages.set(true))}
                   />
                 </View>
               }

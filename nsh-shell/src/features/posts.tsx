@@ -5,6 +5,7 @@ import {
   type PostSummary,
   type VideoSummary,
 } from 'lumtub-native';
+import {scrollKeys} from '../app/page-scroll';
 import {tr} from '../app/l10n';
 import {Avatar, Button, Icon, Pressable, space, type, VideoRow} from '../ui';
 import {Comments} from './comments';
@@ -146,8 +147,11 @@ export function postList(
   open: () => PostSummary | null,
   onComments: (post: PostSummary) => void,
 ): ListOf<PostSummary> {
-  return (posts, onEnd, header, footer) => (
+  return (posts, onEnd, header, footer, refresh) => (
     <List
+      onRefresh={refresh.onRefresh}
+      refreshing={refresh.refreshing}
+      {...scrollKeys()}
       each={posts()}
       keyExtractor={p => p.id}
       onLoadMore={onEnd}

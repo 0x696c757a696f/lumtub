@@ -5,6 +5,7 @@
 
 import {Scroll, signal, Text, token, View} from 'nsh';
 import {navigate, page, sectionOf} from '../app/nav';
+import {selectSection} from '../app/page-scroll';
 import {tr} from '../app/l10n';
 import {focusPage, tvGroup, tvStop, TV} from '../app/tv';
 import {bellAvailable, unseen} from '../app/account';
@@ -162,7 +163,7 @@ export function TvNav(props: {onSearch: () => void}) {
       icon: e.icon,
       label: tr(e.label),
       selected: () => sectionOf(page()) === e.section,
-      onSelect: () => open(() => navigate({name: e.section})),
+      onSelect: () => open(() => selectSection(e.section)),
       role: 'tab',
     }));
   const bottom = (): Entry[] => [

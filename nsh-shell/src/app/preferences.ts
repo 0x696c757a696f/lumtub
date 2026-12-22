@@ -844,11 +844,20 @@ function save(): void {
   void Storage.setItem(KEY, Preferences.stored(current()));
 }
 
+let read = (): void => {};
+/** Settles once the kept settings are read, so a start that depends on
+ * one (the home feed's `homeAutoRefresh`) does not act on its default. */
+export const preferencesRead = new Promise<void>(done => (read = done));
+
 /** Reads the kept settings and hands them to the Rust side. A TV starts
  * with learning off and its parts hidden (docs/TV.md section 5). */
 export async function startPreferences(): Promise<void> {
-  const raw = await Storage.getItem(KEY).catch(() => null);
-  take(raw ?? '', tv());
+  try {
+    const raw = await Storage.getItem(KEY).catch(() => null);
+    take(raw ?? '', tv());
+  } finally {
+    read();
+  }
 }
 
 /** Takes the settings [stored] holds. */

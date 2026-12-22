@@ -22,6 +22,7 @@ import {dismiss, notInterested} from '../app/not-interested';
 import {
   focusHome,
   homeAutoRefresh,
+  preferencesRead,
   homeContinue,
   homeFeed,
   homeRecent,
@@ -114,6 +115,7 @@ function ForYouFeed(props: {
     };
   };
   const first = async (): Promise<ForYouPage> => {
+    await preferencesRead;
     const ask = forYouAsk();
     const asked = untracked(round) !== gatheredRound;
     const kept =

@@ -180,7 +180,7 @@ impl Remote {
     }
 
     fn request(&self, method: Method, url: Url) -> RequestBuilder {
-        let builder = crate::http::client().request(method, url).timeout(TIMEOUT);
+        let builder = lumtub_net::http::client().request(method, url).timeout(TIMEOUT);
         match self {
             Remote::WebDav { user, password, .. } => builder.basic_auth(user, Some(password)),
             Remote::Dropbox { token }
@@ -275,7 +275,7 @@ impl Remote {
                     .ok_or_else(|| RemoteError::Other("OneDrive gave no download link".into()))?;
                 // The link carries its own short-lived grant; the token
                 // stays with Microsoft Graph.
-                let response = crate::http::client()
+                let response = lumtub_net::http::client()
                     .get(link)
                     .timeout(TIMEOUT)
                     .send()

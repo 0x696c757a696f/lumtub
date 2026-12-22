@@ -13,15 +13,7 @@
 )]
 
 pub mod feed_mix;
-pub mod jsonc;
-pub mod learning_backup;
-pub mod learning_sync;
 pub mod postcard;
-pub mod shared_sync;
-pub mod skin_tsx;
-pub mod sync_crypto;
-pub mod sync_folder;
-pub mod sync_remote;
 pub mod taste;
 pub mod wander;
 pub mod wander_fetch;
@@ -40,6 +32,7 @@ pub use lumtub_extractor::{browser_sign_in, channel_lengths, comment_action, com
 pub use lumtub_cast::{airplay, cast, cast_lan, cast_mkv, embed};
 pub use lumtub_downloads::{cut, downloads, join, record};
 pub use lumtub_learning::{anki, edge_tts, key_lines, learner, level, level_cat, lexicon, mapped, mic, packs, phrases, review, senses, shadow_score, speech, speech_cloud, study_flow, word_chance, word_import, words};
+pub use lumtub_settings::{jsonc, learning_backup, learning_sync, shared_sync, skin_tsx, sync_crypto, sync_folder, sync_remote};
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]

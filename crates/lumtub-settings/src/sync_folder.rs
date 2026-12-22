@@ -614,7 +614,7 @@ pub async fn run(run: Run<'_>) -> Result<Done, Failure> {
 fn sync(request: &Value) -> Result<Value, Failure> {
     let remote = Remote::from_json(request.get("remote").unwrap_or(&Value::Null))
         .map_err(|e| failure("bad-url", e))?;
-    let runtime = crate::http::runtime();
+    let runtime = lumtub_net::http::runtime();
     match request.get("op").and_then(Value::as_str) {
         Some("key") => {
             let password = request

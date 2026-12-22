@@ -81,7 +81,7 @@ const CUE_TIME: u32 = 0xb3;
 const CUE_POSITIONS: u32 = 0xb7;
 const CUE_TRACK: u32 = 0xf7;
 const CUE_CLUSTER: u32 = 0xf1;
-pub(crate) const CLUSTER: u32 = 0x1f43_b675;
+pub const CLUSTER: u32 = 0x1f43_b675;
 const TIMECODE: u32 = 0xe7;
 const SIMPLE_BLOCK: u32 = 0xa3;
 const BLOCK_GROUP: u32 = 0xa0;
@@ -91,10 +91,10 @@ const REFERENCE: u32 = 0xfb;
 /// An element: its id, where its data starts and ends (`end` may lie past
 /// the bytes read, or is `usize::MAX` for an unknown size).
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Element {
-    pub(crate) id: u32,
-    pub(crate) data: usize,
-    pub(crate) end: usize,
+pub struct Element {
+    pub id: u32,
+    pub data: usize,
+    pub end: usize,
 }
 
 fn vint(b: &[u8], at: usize, keep_marker: bool) -> Option<(u64, usize)> {
@@ -114,7 +114,7 @@ fn vint(b: &[u8], at: usize, keep_marker: bool) -> Option<(u64, usize)> {
     Some((value, length))
 }
 
-pub(crate) fn element(b: &[u8], at: usize) -> Option<Element> {
+pub fn element(b: &[u8], at: usize) -> Option<Element> {
     let (id, n) = vint(b, at, true)?;
     if n > 4 {
         return None;
@@ -136,7 +136,7 @@ pub(crate) fn element(b: &[u8], at: usize) -> Option<Element> {
 
 /// The elements one after another in `b[from..to]`, stopping at one that
 /// does not fit.
-pub(crate) fn children(b: &[u8], from: usize, to: usize) -> Vec<Element> {
+pub fn children(b: &[u8], from: usize, to: usize) -> Vec<Element> {
     let mut found = Vec::new();
     let mut at = from;
     while at < to {

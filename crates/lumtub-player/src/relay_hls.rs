@@ -223,7 +223,7 @@ pub fn rewrite(
     // player does not fetch it on its own either.
     let refused = |url: &reqwest::Url| {
         base.as_ref()
-            .is_some_and(|base| crate::redirect::check(base, url).is_err())
+            .is_some_and(|base| lumtub_net::redirect::check(base, url).is_err())
     };
     let resolve = |reference: &str| -> Option<Result<String, Refused>> {
         let url = match &base {

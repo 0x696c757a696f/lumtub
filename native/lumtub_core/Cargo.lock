@@ -1783,6 +1783,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-player"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "getrandom 0.4.4",
+ "libc",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-subtitle",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "lumtub-subtitle"
 version = "0.1.0"
 dependencies = [
@@ -1819,6 +1838,7 @@ dependencies = [
  "lumtub-ffi",
  "lumtub-net",
  "lumtub-platform",
+ "lumtub-player",
  "lumtub-subtitle",
  "memmap2",
  "ml-dsa",

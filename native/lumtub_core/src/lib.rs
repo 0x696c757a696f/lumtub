@@ -14,18 +14,15 @@
 
 pub mod airplay;
 pub mod anki;
-pub mod backup;
 pub mod browser_sign_in;
 pub mod cast;
 pub mod cast_lan;
 pub mod cast_mkv;
-pub mod cast_webm;
 pub mod channel_lengths;
 pub mod comment_action;
 pub mod comments;
 pub mod counts;
 pub mod cut;
-pub mod danmaku;
 pub mod downloads;
 mod edge_drm;
 pub mod edge_tts;
@@ -34,8 +31,6 @@ pub mod failure;
 pub mod feed;
 pub mod feed_mix;
 pub mod filter;
-pub mod format_policy;
-pub mod hw_decode;
 pub mod innertube;
 pub mod join;
 #[cfg(any(feature = "quickjs", feature = "quickjs-jit"))]
@@ -65,14 +60,7 @@ pub mod pot;
 pub mod python;
 pub mod quick;
 pub mod record;
-pub mod relay;
-pub mod relay_hls;
-pub mod relay_live;
-pub mod relay_video;
-pub mod resolve_order;
-pub mod resolved;
 pub mod review;
-pub mod scrobble;
 pub mod senses;
 pub mod shadow_score;
 pub mod shared_sync;
@@ -80,7 +68,6 @@ pub mod skin_tsx;
 pub mod speech;
 pub mod speech_cloud;
 pub mod stream_config;
-pub mod stream_pick;
 pub mod study_flow;
 pub mod subscription_import;
 pub mod subtitle_language;
@@ -106,6 +93,7 @@ pub use lumtub_net::{ct, dns, hashes, http, loopback, netwatch, pins, redirect, 
 pub use lumtub_platform::{last_run, pac, process_cpu, process_tree, redact, seven_zip, system_proxy, vault};
 pub use lumtub_database::{store, store_texts};
 pub use lumtub_subtitle::{ass, caption_lines, caption_sync, church_words, insights, language_names, sentence_explanation, subtitle_fonts, subtitle_offer, subtitle_rows, subtitles, vtt};
+pub use lumtub_player::{backup, cast_webm, danmaku, format_policy, hw_decode, relay, relay_hls, relay_live, relay_video, resolve_order, resolved, scrobble, stream_pick};
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]

@@ -83,7 +83,7 @@ fn number(value: Option<&Value>) -> i64 {
         Some(Value::Number(n)) => n
             .as_i64()
             .unwrap_or_else(|| n.as_f64().map_or(0, |f| f as i64)),
-        other => crate::vtt::dart_int(&dart_text(other)).unwrap_or(0),
+        other => lumtub_subtitle::vtt::dart_int(&dart_text(other)).unwrap_or(0),
     }
 }
 
@@ -108,7 +108,7 @@ fn codec_of(codec: &str, mime: &str) -> String {
 /// The container of a MIME type with parameters: `video/mp4; codecs=…` →
 /// `video/mp4`.
 fn container(mime: &str) -> String {
-    crate::vtt::dart_trim(mime.split(';').next().unwrap_or("")).to_owned()
+    lumtub_subtitle::vtt::dart_trim(mime.split(';').next().unwrap_or("")).to_owned()
 }
 
 fn list<'a>(

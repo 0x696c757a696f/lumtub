@@ -18,11 +18,11 @@ pub enum Codec {
 
 impl Codec {
     /// The order codecs are listed in when nothing else decides.
-    pub(crate) const ALL: [Codec; 4] = [Codec::Av1, Codec::Vp9, Codec::H264, Codec::Vp8];
+    pub const ALL: [Codec; 4] = [Codec::Av1, Codec::Vp9, Codec::H264, Codec::Vp8];
 
     /// The family of a codec name such as `av01.0.08M.08` or `avc1.640028`;
     /// none for audio-only (`none`), missing or unknown codecs.
-    pub(crate) fn of(name: &str) -> Option<Codec> {
+    pub fn of(name: &str) -> Option<Codec> {
         let name = name.trim().to_lowercase();
         Codec::ALL
             .into_iter()
@@ -395,7 +395,7 @@ impl Settings {
     /// codec HDR comes in (VP9 profile 2, AV1) decodes in hardware: the
     /// frames go to the screen without a GPU pass then. Not with the low
     /// resource strategy, as a 10-bit stream is the larger download.
-    pub(crate) fn prefers_hdr(&self) -> bool {
+    pub fn prefers_hdr(&self) -> bool {
         match self.hdr {
             Hdr::Auto => {
                 self.strategy == Strategy::Quality

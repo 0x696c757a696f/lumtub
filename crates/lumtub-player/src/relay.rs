@@ -7,10 +7,10 @@
 //!
 //! Every connection runs on its own thread, so the stream's bytes never
 //! pass through Dart. TLS is the operating system's (SChannel on Windows)
-//! unless another certificate list was chosen (see [crate::roots]).
+//! unless another certificate list was chosen (see [lumtub_net::roots]).
 
 use lumtub_net::encoding::query;
-use crate::loopback::Loopback;
+use lumtub_net::loopback::Loopback;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, VecDeque};
@@ -104,8 +104,8 @@ pub trait Fetch: Send + Sync {
 /// HTTP with the app's TLS, one client per proxy and certificate list.
 #[derive(Default)]
 pub struct Web {
-    clients: Mutex<HashMap<(Option<String>, crate::tls::Tls), reqwest::Client>>,
-    /// The [crate::netwatch::generation] the clients were made on.
+    clients: Mutex<HashMap<(Option<String>, lumtub_net::tls::Tls), reqwest::Client>>,
+    /// The [lumtub_net::netwatch::generation] the clients were made on.
     network: AtomicU64,
 }
 
@@ -114,11 +114,11 @@ const ANSWER_WAIT: Duration = Duration::from_secs(20);
 
 impl Web {
     fn client(&self, proxy: &Option<String>) -> Result<reqwest::Client, String> {
-        let tls = crate::tls::current();
+        let tls = lumtub_net::tls::current();
         let key = (proxy.clone(), tls);
         let mut clients = self.clients.lock().expect("lock poisoned by a panic");
         // A new network: the pools hold connections over the old route.
-        let network = crate::netwatch::generation();
+        let network = lumtub_net::netwatch::generation();
         if self.network.swap(network, Ordering::AcqRel) != network {
             clients.clear();
         }
@@ -136,9 +136,9 @@ impl Web {
             .no_gzip()
             .no_brotli()
             .no_deflate()
-            .redirect(crate::redirect::policy())
+            .redirect(lumtub_net::redirect::policy())
             // Encrypted DNS, when it is on, finds YouTube's stream servers too.
-            .dns_resolver(Arc::new(crate::dns::LiveResolver));
+            .dns_resolver(Arc::new(lumtub_net::dns::LiveResolver));
         builder = match proxy {
             Some(p) => builder.proxy(reqwest::Proxy::all(p).map_err(|e| e.to_string())?),
             None => builder.no_proxy(),
@@ -146,7 +146,7 @@ impl Web {
         // The system's certificate store unless another list was chosen, as
         // libmpv and the rest of the app: a proxy or security tool that
         // inspects HTTPS installs its own root there.
-        let client = crate::tls::apply(builder, tls)
+        let client = lumtub_net::tls::apply(builder, tls)
             .build()
             .map_err(|e| e.to_string())?;
         // One per proxy and security setting in use; settings changed back
@@ -217,7 +217,7 @@ impl Web {
         if let Some(ua) = &target.user_agent {
             request = request.header("User-Agent", ua);
         }
-        let reply = crate::http::runtime()
+        let reply = lumtub_net::http::runtime()
             .block_on(async { tokio::time::timeout(ANSWER_WAIT, request.send()).await })
             .map_err(|_| "no answer in 20 s".to_string())?
             .map_err(|e| e.to_string())?;
@@ -243,7 +243,7 @@ impl Web {
             Box::new(Reply {
                 reply,
                 piece: bytes::Bytes::new(),
-                network: crate::netwatch::generation(),
+                network: lumtub_net::netwatch::generation(),
             }),
         ))
     }
@@ -297,13 +297,13 @@ impl Read for Reply {
         while self.piece.is_empty() {
             // Not ready within the check: nothing of the body is lost, the
             // next call waits for the same piece.
-            let next = crate::http::runtime()
+            let next = lumtub_net::http::runtime()
                 .block_on(async { tokio::time::timeout(NETWORK_CHECK, self.reply.chunk()).await });
             match next {
                 Ok(Ok(Some(piece))) => self.piece = piece,
                 Ok(Ok(None)) => return Ok(0),
                 Ok(Err(e)) => return Err(std::io::Error::other(e)),
-                Err(_) if crate::netwatch::generation() != self.network => {
+                Err(_) if lumtub_net::netwatch::generation() != self.network => {
                     return Err(std::io::Error::other("the network changed"));
                 }
                 Err(_) => {}
@@ -401,7 +401,7 @@ impl Relay {
             .drain(..)
             .collect();
         lines.extend(crate::backup::take_log());
-        lines.extend(crate::netwatch::take_log());
+        lines.extend(lumtub_net::netwatch::take_log());
         lines
     }
 }
@@ -842,7 +842,7 @@ pub(crate) fn read_request(reader: &mut BufReader<TcpStream>) -> Option<Request>
 
 /// Reads a request head that has to arrive whole within `total`, so a slow
 /// client cannot hold a connection.
-pub(crate) fn read_request_within(
+pub fn read_request_within(
     reader: &mut BufReader<TcpStream>,
     total: Option<Duration>,
 ) -> Option<Request> {
@@ -872,7 +872,7 @@ pub(crate) fn read_request_within(
     Some((method, path, headers))
 }
 
-pub(crate) enum Stop {
+pub enum Stop {
     /// libmpv hung up, most often to seek.
     Client,
     /// YouTube's side failed.
@@ -883,7 +883,7 @@ pub(crate) enum Stop {
 }
 
 impl Stop {
-    pub(crate) fn why(&self) -> String {
+    pub fn why(&self) -> String {
         match self {
             Stop::Client => "libmpv hung up".into(),
             Stop::Upstream(message) => message.clone(),
@@ -895,7 +895,7 @@ impl Stop {
     }
 }
 
-pub(crate) type Body = Box<dyn Read + Send>;
+pub type Body = Box<dyn Read + Send>;
 
 /// Bytes moved from a YouTube reply to its drained copy at a time.
 const PIECE: usize = 64 << 10;
@@ -911,7 +911,7 @@ struct Drained {
     at: usize,
 }
 
-pub(crate) fn drain(mut body: Body, limit: u64) -> Body {
+pub fn drain(mut body: Body, limit: u64) -> Body {
     let (tx, rx) = std::sync::mpsc::sync_channel((limit / PIECE as u64 + 1) as usize);
     std::thread::spawn(move || {
         loop {
@@ -1074,7 +1074,7 @@ fn copy(
     Ok(())
 }
 
-pub(crate) fn request(
+pub fn request(
     fetch: &dyn Fetch,
     target: &Target,
     from: u64,

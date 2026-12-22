@@ -1,0 +1,16 @@
+//! Player logic without a UI: format choice, hardware decoding facts, the
+//! local relay a player reads from and danmaku layout.
+
+pub mod backup;
+pub mod cast_webm;
+pub mod danmaku;
+pub mod format_policy;
+pub mod hw_decode;
+pub mod relay;
+pub mod relay_hls;
+pub mod relay_live;
+pub mod relay_video;
+pub mod resolve_order;
+pub mod resolved;
+pub mod scrobble;
+pub mod stream_pick;

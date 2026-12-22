@@ -62,8 +62,7 @@ enum Miss {
 /// What of a fragment after the first carries the stream on: from the first
 /// WebM cluster, or from the first MP4 `moof`; all of it when neither is
 /// found.
-#[cfg(test)]
-pub(crate) fn continuation_len(bytes: &[u8]) -> usize {
+pub fn continuation_len(bytes: &[u8]) -> usize {
     continuation(bytes).len()
 }
 
@@ -366,7 +365,7 @@ pub(crate) fn stream(
 
 /// How [follow] ended.
 #[derive(Debug, PartialEq)]
-pub(crate) enum End {
+pub enum End {
     /// Asked to stop, or the writer would take no more.
     Stopped,
     /// Fragment `sq` was refused: the address has expired.
@@ -380,7 +379,7 @@ pub(crate) enum End {
 /// they are behind `newest`, and hands each to `put` in order: the first
 /// whole when `whole_first`, the rest from their first cluster or `moof`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn follow(
+pub fn follow(
     target: &Target,
     fetch: &dyn Fetch,
     first: u64,
@@ -458,7 +457,7 @@ pub(crate) fn follow(
 
 /// The newest fragment of [target], asking again a few times while
 /// YouTube's server does not answer; or why there is none.
-pub(crate) fn newest(
+pub fn newest(
     target: &Target,
     fetch: &dyn Fetch,
     log: &dyn Fn(String),

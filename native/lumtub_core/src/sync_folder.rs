@@ -448,7 +448,7 @@ pub async fn run(run: Run<'_>) -> Result<Done, Failure> {
                         return Ok::<_, RemoteError>(Err(media.hash));
                     };
                     let written = tokio::task::spawn_blocking(move || {
-                        learning_backup::write_atomic(&path, &data, Some(media.time)).map(|_| path)
+                        lumtub_platform::atomic::write_atomic(&path, &data, Some(media.time)).map(|_| path)
                     })
                     .await
                     .map_err(|e| RemoteError::Other(e.to_string()))?
@@ -597,7 +597,7 @@ pub async fn run(run: Run<'_>) -> Result<Done, Failure> {
         }
         if let Some(path) = run.index {
             let text = json!({ "v": 1, "files": next_index }).to_string();
-            let _ = learning_backup::write_atomic(path, text.as_bytes(), None);
+            let _ = lumtub_platform::atomic::write_atomic(path, text.as_bytes(), None);
         }
         return Ok(Done {
             stores: merged,

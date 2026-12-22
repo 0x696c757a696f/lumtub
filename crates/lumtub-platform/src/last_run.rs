@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::learning_backup::write_atomic;
+use crate::atomic::write_atomic;
 use lumtub_ffi::{give, text};
 
 /// Left in the logs folder while a run lasts.

@@ -60,12 +60,12 @@ pub fn fetch(url: &str) -> Result<String, String> {
     }
     let builder = reqwest::Client::builder()
         .no_proxy()
-        .redirect(crate::redirect::policy())
+        .redirect(lumtub_net::redirect::policy())
         .timeout(Duration::from_secs(5));
-    let client = crate::tls::apply(builder, crate::tls::current())
+    let client = lumtub_net::tls::apply(builder, lumtub_net::tls::current())
         .build()
         .map_err(|e| e.to_string())?;
-    crate::http::runtime().block_on(async {
+    lumtub_net::http::runtime().block_on(async {
         let mut response = client.get(url).send().await.map_err(|e| e.to_string())?;
         if !response.status().is_success() {
             return Err(format!("HTTP {}", response.status().as_u16()));

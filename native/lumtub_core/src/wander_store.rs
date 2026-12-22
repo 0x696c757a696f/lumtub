@@ -21,7 +21,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::feed::FeedVideo;
-use crate::learning_backup::write_atomic;
+use lumtub_platform::atomic::write_atomic;
 use lumtub_ffi::{give_json, text};
 use crate::wander::{
     self, Collection, Filters, Followed, HeatWeights, Mode, Related, Source, SystemRandom,

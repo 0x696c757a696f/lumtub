@@ -16,9 +16,10 @@ use std::ffi::c_char;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::learning_sync::{self, KINDS, MAX_DOCUMENT};
+pub use lumtub_platform::atomic::{time_of_ms, write_atomic};
 use lumtub_ffi::{give, text};
 
 /// The folders beside the vocabulary book whose files travel along.
@@ -45,10 +46,6 @@ pub fn plain_name(name: &str) -> bool {
 pub fn epoch_ms(time: SystemTime) -> i64 {
     time.duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
-}
-
-pub fn time_of_ms(ms: i64) -> SystemTime {
-    UNIX_EPOCH + Duration::from_millis(u64::try_from(ms).unwrap_or(0))
 }
 
 /// The files of [folders] by `folder/name`, with size and modification
@@ -95,31 +92,6 @@ pub fn media_path(folders: &HashMap<String, PathBuf>, relative: &str) -> Option<
         return None;
     }
     Some(folders.get(folder)?.join(name))
-}
-
-/// Writes [data] to [path] through a file beside it, so a reader never
-/// sees half of it, and dates it [modified].
-pub fn write_atomic(path: &Path, data: &[u8], modified: Option<i64>) -> io::Result<()> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    let mut partial = path.as_os_str().to_owned();
-    partial.push(".part");
-    let partial = PathBuf::from(partial);
-    let result = (|| {
-        let mut file = File::create(&partial)?;
-        file.write_all(data)?;
-        if let Some(ms) = modified {
-            file.set_modified(time_of_ms(ms))?;
-        }
-        file.sync_all()?;
-        drop(file);
-        fs::rename(&partial, path)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(&partial);
-    }
-    result
 }
 
 struct Entry {

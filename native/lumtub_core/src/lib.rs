@@ -86,8 +86,6 @@ pub mod shared_sync;
 pub mod skin_tsx;
 pub mod speech;
 pub mod speech_cloud;
-pub mod store;
-pub mod store_texts;
 pub mod stream_config;
 pub mod stream_pick;
 pub mod study_flow;
@@ -118,6 +116,7 @@ pub mod words;
 pub mod ytdlp_signature;
 pub use lumtub_net::{ct, dns, hashes, http, loopback, netwatch, pins, redirect, roots, signing, socks, tls, trust_policy, update};
 pub use lumtub_platform::{last_run, pac, process_cpu, process_tree, redact, seven_zip, system_proxy, vault};
+pub use lumtub_database::{store, store_texts};
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]

@@ -12,7 +12,7 @@ pub(crate) const HOPS: usize = 10;
 
 /// Why a redirect is refused; reqwest names it in the request's error.
 #[derive(Debug)]
-pub(crate) struct Refused(pub &'static str);
+pub struct Refused(pub &'static str);
 
 impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -23,7 +23,7 @@ impl std::fmt::Display for Refused {
 impl std::error::Error for Refused {}
 
 /// The policy for a client: every hop is checked against the first address.
-pub(crate) fn policy() -> reqwest::redirect::Policy {
+pub fn policy() -> reqwest::redirect::Policy {
     reqwest::redirect::Policy::custom(|attempt| {
         if attempt.previous().len() >= HOPS {
             return attempt.error(Refused("too many redirects"));
@@ -39,7 +39,7 @@ pub(crate) fn policy() -> reqwest::redirect::Policy {
 }
 
 /// Whether a request that started at [first] may go on to [next].
-pub(crate) fn check(first: &Url, next: &Url) -> Result<(), &'static str> {
+pub fn check(first: &Url, next: &Url) -> Result<(), &'static str> {
     if !matches!(next.scheme(), "http" | "https") {
         return Err("not http");
     }
@@ -60,7 +60,7 @@ pub(crate) fn check(first: &Url, next: &Url) -> Result<(), &'static str> {
 /// Whether [host] is this PC or on the local network: loopback, private,
 /// link-local, `0.0.0.0/8`, shared (`100.64.0.0/10`), `localhost` or
 /// `.local`, as `isLocalHost` in the app.
-pub(crate) fn is_local(host: &str) -> bool {
+pub fn is_local(host: &str) -> bool {
     let host = host.trim_end_matches('.').to_ascii_lowercase();
     if host.is_empty()
         || host == "localhost"

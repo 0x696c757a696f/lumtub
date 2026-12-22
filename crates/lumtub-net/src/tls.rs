@@ -18,7 +18,7 @@
 //! that fails is refused; nothing falls back to a looser check.
 //!
 //! libmpv reads YouTube through the core's relay, live HLS included
-//! (crate::relay_hls). yt-dlp keeps its own OpenSSL, which the app points
+//! (lumtub-player's `relay_hls`). yt-dlp keeps its own OpenSSL, which the app points
 //! at the same certificate list (roots::pem), pins and key exchange groups.
 
 use crate::pins::{Pins, Restrict, Rules};

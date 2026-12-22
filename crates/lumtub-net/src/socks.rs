@@ -48,7 +48,7 @@ impl Proxy {
         let (login, address) = rest.rsplit_once('@').unwrap_or(("", rest));
         let (user, pass) = login.split_once(':').unwrap_or((login, ""));
         let (host, port) = split_host_port(address)?;
-        let decode = |s: &str| crate::relay::decode(&s.replace('+', "%2B"));
+        let decode = |s: &str| crate::encoding::decode(&s.replace('+', "%2B"));
         Some(Proxy {
             host,
             port,
@@ -90,7 +90,7 @@ impl Bridge {
         let token: String = secret.iter().map(|b| format!("{b:02x}")).collect();
         let login: Arc<[u8]> = format!(
             "Basic {}",
-            crate::edge_tts::base64(format!("{USER}:{token}").as_bytes())
+            crate::encoding::base64(format!("{USER}:{token}").as_bytes())
         )
         .into_bytes()
         .into();
@@ -652,7 +652,7 @@ mod tests {
         let pair = format!("{USER}:{}", bridge.token());
         format!(
             "Proxy-Authorization: Basic {}",
-            crate::edge_tts::base64(pair.as_bytes())
+            crate::encoding::base64(pair.as_bytes())
         )
     }
 

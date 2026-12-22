@@ -72,14 +72,14 @@ pub type PostCObject = unsafe extern "C" fn(port: i64, message: *mut CObject) ->
 static POST: RwLock<Option<PostCObject>> = RwLock::new(None);
 
 /// A message element; the Dart VM copies it while posting.
-pub(crate) enum Item {
+pub enum Item {
     Int(i64),
     Text(String),
     Bytes(Vec<u8>),
     Null,
 }
 
-pub(crate) fn post(port: i64, items: Vec<Item>) -> bool {
+pub fn post(port: i64, items: Vec<Item>) -> bool {
     let Some(send) = *POST.read().expect("lock poisoned by a panic") else {
         return false;
     };
@@ -224,7 +224,7 @@ fn with_proxy(
 /// redirects and name lookups the caller sets itself; None when the proxy
 /// cannot be set up, so nothing leaves directly. Whether a proxy is in use
 /// comes back with it, since the proxy then looks up names.
-pub(crate) fn outside_builder() -> Option<(reqwest::ClientBuilder, bool)> {
+pub fn outside_builder() -> Option<(reqwest::ClientBuilder, bool)> {
     let last = LAST.read().expect("lock poisoned by a panic").clone();
     let settings = last.unwrap_or(Settings {
         proxy: None,
@@ -518,7 +518,7 @@ pub unsafe extern "C" fn lumtub_http_configure(json: *const u8, length: usize) {
 }
 
 /// The proxy the app's settings send traffic through, when one is set.
-pub(crate) fn proxy_address() -> Option<String> {
+pub fn proxy_address() -> Option<String> {
     LAST.read()
         .expect("lock poisoned by a panic")
         .as_ref()

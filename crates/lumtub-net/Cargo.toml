@@ -1,0 +1,40 @@
+[package]
+name = "lumtub-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../native/lumtub_core"
+description = "Transport"
+
+[lints]
+workspace = true
+
+[dependencies]
+lumtub-ffi = { path = "../lumtub-ffi" }
+reqwest.workspace = true
+rustls.workspace = true
+rustls-platform-verifier.workspace = true
+webpki-root-certs.workspace = true
+webpki.workspace = true
+hickory-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+ml-dsa.workspace = true
+slh-dsa.workspace = true
+ed25519-dalek.workspace = true
+ed448-goldilocks.workspace = true
+hkdf.workspace = true
+getrandom.workspace = true
+ring.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni.workspace = true
+
+[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
+rustls-native-certs.workspace = true

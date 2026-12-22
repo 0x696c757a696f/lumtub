@@ -77,7 +77,7 @@ fn format(raw: &Value) -> Option<Format<'_>> {
     let track = raw.get("audioTrack");
     // Some clients leave `xtags` and `audioTrack` out of the format and
     // only the address carries them (`xtags=acont=dubbed:lang=es`).
-    let url_tags = crate::relay::query(url, "xtags");
+    let url_tags = lumtub_net::encoding::query(url, "xtags");
     let url_tag = |name: &str| {
         url_tags.as_deref().and_then(|tags| {
             tags.split(':')

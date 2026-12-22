@@ -60,7 +60,7 @@ pub fn backup(url: &str) -> Option<String> {
     if !replica.starts_with('r') || !is_label(replica) || domain != "googlevideo.com" {
         return None;
     }
-    let servers = crate::relay::query(url, "mn")?;
+    let servers = lumtub_net::encoding::query(url, "mn")?;
     let next = servers
         .split(',')
         .map(str::trim)

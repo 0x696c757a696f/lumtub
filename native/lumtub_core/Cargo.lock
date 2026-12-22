@@ -1726,6 +1726,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-net"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "ed448-goldilocks",
+ "getrandom 0.4.4",
+ "hickory-proto",
+ "hkdf",
+ "jni",
+ "lumtub-ffi",
+ "ml-dsa",
+ "reqwest",
+ "ring",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-platform-verifier",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "sha2",
+ "slh-dsa",
+ "tokio",
+ "webpki-root-certs",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "lumtub_core"
 version = "0.1.0"
 dependencies = [
@@ -1747,6 +1774,7 @@ dependencies = [
  "libc",
  "lindera",
  "lumtub-ffi",
+ "lumtub-net",
  "memmap2",
  "ml-dsa",
  "num-bigint 0.5.1",

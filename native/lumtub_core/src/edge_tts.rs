@@ -8,6 +8,7 @@
 //! (the Sec-MS-GEC token went to v2 in October 2026); a refusal is an
 //! error the app answers with the computer's own voice.
 
+use lumtub_net::encoding::base64;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::os::raw::c_char;
@@ -380,7 +381,7 @@ fn tunnel(proxy: &str, host: &str, port: u16) -> Result<TcpStream, Failure> {
     socket.set_read_timeout(Some(TIMEOUT)).map_err(other)?;
     let mut ask = format!("CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\n");
     if !login.is_empty() {
-        let login = crate::relay::decode(&login.replace('+', "%2B"));
+        let login = lumtub_net::encoding::decode(&login.replace('+', "%2B"));
         ask.push_str(&format!(
             "Proxy-Authorization: Basic {}\r\n",
             base64(login.as_bytes())
@@ -406,24 +407,6 @@ fn tunnel(proxy: &str, host: &str, port: u16) -> Result<TcpStream, Failure> {
     }
     drop(reader);
     Ok(socket)
-}
-
-pub(crate) fn base64(data: &[u8]) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::new();
-    for chunk in data.chunks(3) {
-        let n = (chunk[0] as u32) << 16
-            | (*chunk.get(1).unwrap_or(&0) as u32) << 8
-            | *chunk.get(2).unwrap_or(&0) as u32;
-        for i in 0..4 {
-            if i <= chunk.len() {
-                out.push(TABLE[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
 }
 
 #[derive(Serialize)]

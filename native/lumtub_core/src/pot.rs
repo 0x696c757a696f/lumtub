@@ -180,7 +180,7 @@ fn visitor_data(id: &str, at: u64) -> String {
         }
         message.push(low | 0x80);
     }
-    crate::edge_tts::base64(&message)
+    lumtub_net::encoding::base64(&message)
         .replace('+', "-")
         .replace('/', "_")
         .replace('=', "%3D")
@@ -423,7 +423,7 @@ mod tests {
     use super::*;
 
     fn scramble(text: &str) -> String {
-        crate::edge_tts::base64(&text.bytes().map(|b| b.wrapping_sub(97)).collect::<Vec<_>>())
+        lumtub_net::encoding::base64(&text.bytes().map(|b| b.wrapping_sub(97)).collect::<Vec<_>>())
     }
 
     #[test]

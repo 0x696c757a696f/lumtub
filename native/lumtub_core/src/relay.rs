@@ -9,6 +9,7 @@
 //! pass through Dart. TLS is the operating system's (SChannel on Windows)
 //! unless another certificate list was chosen (see [crate::roots]).
 
+use lumtub_net::encoding::query;
 use crate::loopback::Loopback;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -523,39 +524,6 @@ fn is_media_type(text: &str) -> bool {
         && text.len() <= 128
         && text.contains('/')
         && text.bytes().all(|b| b == b' ' || b.is_ascii_graphic())
-}
-
-pub(crate) fn query(url: &str, name: &str) -> Option<String> {
-    let query = url.split_once('?')?.1.split('#').next()?;
-    query.split('&').find_map(|pair| {
-        let (key, value) = pair.split_once('=')?;
-        (key == name).then(|| decode(value))
-    })
-}
-
-pub(crate) fn decode(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'%' if i + 2 < bytes.len() => match std::str::from_utf8(&bytes[i + 1..i + 3])
-                .ok()
-                .and_then(|h| u8::from_str_radix(h, 16).ok())
-            {
-                Some(b) => {
-                    out.push(b);
-                    i += 3;
-                    continue;
-                }
-                None => out.push(b'%'),
-            },
-            b'+' => out.push(b' '),
-            b => out.push(b),
-        }
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// What a `Range` header asks for out of a stream's bytes.

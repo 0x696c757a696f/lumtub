@@ -189,6 +189,7 @@ symphonia = { version = "0.6.1", default-features = false, features = ["aac", "i
 
 [dependencies]
 lumtub-ffi = { path = "../../crates/lumtub-ffi" }
+lumtub-net = { path = "../../crates/lumtub-net" }
 reqwest.workspace = true
 rustls.workspace = true
 rustls-platform-verifier.workspace = true

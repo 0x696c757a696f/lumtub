@@ -678,6 +678,7 @@ impl Running {
                         self.mpv.set_property(name, &value);
                     }
                     place_second(&self.mpv);
+                    subtitle_files::restyle_second(self.files());
                 }
             }
             "restyle" => {
@@ -685,6 +686,7 @@ impl Running {
                     self.mpv.set_property(name, &value);
                 }
                 place_second(&self.mpv);
+                subtitle_files::restyle_second(self.files());
             }
             "skips" => {
                 let list = args

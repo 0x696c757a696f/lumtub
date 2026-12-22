@@ -3,7 +3,12 @@
 // `subtitleViewFor`): plain text with the look of Settings, which takes
 // fewer resources than libass but draws no styled (ASS) subtitles.
 import {Text, View} from 'nsh';
-import {secondScale, subtitleLook} from '../app/preferences';
+import {
+  secondColor,
+  secondOpacity,
+  secondScale,
+  subtitleLook,
+} from '../app/preferences';
 import {tint} from '../ui';
 
 /** mpv's margin under a line, in canvas units of 720 (`sub-margin-y`). */
@@ -29,10 +34,16 @@ export function UiSubtitle(props: {
       (props.height * MARGIN) / 720;
     return props.bars ? Math.max(place, BARS) : place;
   };
-  const color = () => `#${look().color.toString(16).padStart(6, '0')}`;
-  const line = (text: string, scale: number) => (
+  const color = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
+  const line = (
+    text: string,
+    scale: number,
+    rgb: () => number,
+    opacity: () => number,
+  ) => (
     <View
       style={{
+        opacity: opacity(),
         paddingHorizontal: look().background ? Math.max(8, size() * 0.36) : 0,
         paddingVertical: look().background ? Math.max(2, size() * 0.14) : 0,
         borderRadius: Math.max(8, size() * 0.24),
@@ -46,7 +57,7 @@ export function UiSubtitle(props: {
           fontSize: size() * scale,
           fontWeight: look().bold ? '700' : '400',
           fontFamily: look().font || undefined,
-          color: color(),
+          color: color(rgb()),
           textAlign: 'center',
           textShadow: look().background
             ? 'none'
@@ -69,11 +80,19 @@ export function UiSubtitle(props: {
         gap: 4,
         paddingHorizontal: 12,
         pointerEvents: 'none',
-        opacity: look().opacity,
       }}
     >
-      <If when={props.second}>{line(props.second, secondScale())}</If>
-      <If when={props.text}>{line(props.text, 1)}</If>
+      <If when={props.second}>
+        {line(props.second, secondScale(), secondColor, secondOpacity)}
+      </If>
+      <If when={props.text}>
+        {line(
+          props.text,
+          1,
+          () => look().color,
+          () => look().opacity,
+        )}
+      </If>
     </View>
   );
 }

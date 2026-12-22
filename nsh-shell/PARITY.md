@@ -105,7 +105,7 @@ Open items only; what is not named is done by the last audits
 | Library, playlists, history | partial | Whole-playlist reverse with progress, partial-failure banner, "Untitled playlist" (unsure). YouTube/library sync document in a sync folder (`library_sync.dart`; unsure). |
 | Downloads | partial | Phone download location (no folder picker on phones). "Reading subtitles…" state. Downloaded-file codec notice. |
 | Account, sync | partial | iOS Google sign-in session (`ASWebAuthenticationSession`). "Sign in (optional)" wording (unsure). |
-| Settings | partial | No settings entry inside the settings page reported by the user (structure vs Flutter's sub-pages unchecked). Phone appearance page is a full page in Flutter, keeps bars in NSH. TV speed row. Move existing cache. mpv.conf notes, Reinstall components, privacy notes (unsure). Runtime icon change. |
+| Settings | partial | Categories, row order and the phone's pushed pages as Flutter's; Subtitle settings, Translation & AI, SponsorBlock and shortcuts are pages. Open: live subtitle preview and second-subtitle font, colour, opacity; Speed, Font, picture adjustments, block lists, relay servers, components are still inline or dialogs, not pages. Phone appearance bars, TV speed row. Move existing cache. mpv.conf notes, Reinstall components, privacy notes (unsure). Runtime icon change. Never seen on the iPhone. |
 | Skins, appearance | partial | All 48 skins compared on home, watch and settings, desktop and phone; tablet, TV and other pages not. CJK weight 600 is not bold on the Linux host. Ripple press. Wordmark stroke. Menu bar clock follows the host's locale. Textures missing on the user's iPhone (cause inferred). |
 | TV | partial | New menus (`TextMenu`, `Choice`, `ChipMenu`) do not use `tvStop`; remote reach of the subscriptions sort menu unverified. Filter chips drawn 56 high (kept deviation). |
 | Casting | done (unverified on a real TV) | — |
@@ -126,8 +126,8 @@ pending.
    transitions run on iOS (find why the existing code shows nothing).
 3. Full screen: leave works, status bar hidden, rotate.
 4. Picture in picture subtitles and subtitle size, confirmed on the iPhone.
-5. Settings structure as Flutter's (sections, sub-pages, the entry the
-   user could not find).
+5. Settings sub-pages left inline (section 3, Settings); the pushed
+   pages checked on the iPhone.
 6. macOS test race and the iOS simulator step, so every run publishes all
    packages.
 

@@ -12,7 +12,6 @@ import {
   windowSize,
 } from 'nsh';
 import {motion, motionReduced} from '../ui';
-import {isPhone} from './form';
 import {rtl} from './l10n';
 import {lowResource, pageTransition, type PageTransition} from './looks';
 import {
@@ -40,8 +39,7 @@ const PUSHED: Page['name'][] = [
 ];
 
 function pushed(p: Page): boolean {
-  // A phone's settings group is a page of its own (`openSettingsCategory`).
-  if (p.name === 'settings') return !!p.category && isPhone();
+  if (p.name === 'settings') return !!(p.own || p.sub);
   return PUSHED.includes(p.name);
 }
 
@@ -79,7 +77,7 @@ function keyOf(p: Page): string {
     case 'search':
       return `search:${p.query}`;
     case 'settings':
-      return `settings:${p.category ?? ''}`;
+      return `settings:${p.category ?? ''}:${p.own ?? ''}:${p.sub ?? ''}`;
     default:
       return p.name;
   }

@@ -5,8 +5,11 @@
 //! weight. The letters, the room below and the outline follow the size of
 //! the player, as the Flutter app's subtitle view does (lib/libass_layout.dart
 //! `LibassLook`). A change reaches a playing video at once. The second subtitle
-//! (mpv's `secondary-sid`) takes the first one's look at its own size and
-//! sits just above it (lib/libass_layout.dart `secondaryPosition`).
+//! (mpv's `secondary-sid`) has its own font, colour, opacity and size, with
+//! the first one's outline and weight, and sits just above it
+//! (lib/libass_layout.dart `secondaryPosition`). mpv has one style for both,
+//! so the second one is loaded as an ASS copy of its own ([second_ass],
+//! lib/libass_layout.dart `secondAss`).
 
 use crate::system_access::SystemSettings;
 use nsh_core::prelude::*;
@@ -20,6 +23,9 @@ const CANVAS: f64 = 720.0;
 
 /// The room libass leaves at each side of a line, in canvas units.
 const SIDE: f64 = 25.0;
+
+/// A letter of [second_ass] at `secondary-sub-scale` 1, in canvas units.
+const SECOND_EM: f64 = 20.0;
 
 /// The most characters of a cue measured for its lines.
 const MAX_CUE: usize = 2000;
@@ -39,6 +45,10 @@ pub(crate) struct Style {
     bold: bool,
     /// The second subtitle's size, times the first one's font.
     second_scale: f64,
+    second_font: String,
+    /// 0xRRGGBB.
+    second_color: u32,
+    second_opacity: f64,
 }
 
 impl Default for Style {
@@ -53,6 +63,9 @@ impl Default for Style {
             background: false,
             bold: false,
             second_scale: 0.9,
+            second_font: DEFAULT_FONT.into(),
+            second_color: 0xff_e7a8,
+            second_opacity: 0.95,
         }
     }
 }
@@ -224,7 +237,7 @@ impl Style {
             border: Some(border).filter(|b| (0.0..=8.0).contains(b))?,
             background,
             bold,
-            second_scale: Style::default().second_scale,
+            ..Style::default()
         })
     }
 
@@ -271,7 +284,10 @@ impl Style {
             ("sub-pos", "100".into()),
             ("sub-border-size", format!("{:.1}", look.border)),
             ("sub-margin-y", look.margin.to_string()),
-            ("secondary-sub-scale", format!("{:.2}", self.second_scale)),
+            // The second one's copy carries its own style, which mpv's
+            // default (`strip`) would take away.
+            ("secondary-sub-ass-override", "scale".into()),
+            ("secondary-sub-scale", format!("{:.3}", look.em / SECOND_EM)),
             (
                 "secondary-sub-pos",
                 format!("{:.1}", self.second_position("", 16.0 / 9.0)),
@@ -442,62 +458,46 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
     // A 16:9 player 720 tall (`LibassLook.standard`).
     let em = 32.0 * (1280.0f64 * 720.0 / (1920.0 * 1080.0)).sqrt();
     let margin = (24.0 + f64::from(100 - look.position.min(100)) * 4.0).round();
-    let font = if look.font.is_empty() {
-        "sans-serif".to_owned()
-    } else {
-        look.font.clone()
+    let family = |font: &str| {
+        if font.is_empty() {
+            "sans-serif".to_owned()
+        } else {
+            font.to_owned()
+        }
     };
-    let colour = |rgb: u32, opacity: f64| {
-        let alpha = (255.0 * (1.0 - opacity.clamp(0.0, 1.0))).round() as u32;
-        format!(
-            "&H{alpha:02X}{:02X}{:02X}{:02X}",
-            rgb & 0xff,
-            (rgb >> 8) & 0xff,
-            (rgb >> 16) & 0xff
-        )
-    };
-    let stamp = |ms: u64| {
-        let cs = (ms as f64 / 10.0).round() as u64;
-        format!(
-            "{}:{:02}:{:02}.{:02}",
-            cs / 360_000,
-            cs / 6000 % 60,
-            cs / 100 % 60,
-            cs % 100
-        )
-    };
-    let edge = if look.background {
-        colour(0, 0.67 * look.opacity)
-    } else {
-        colour(0, look.opacity)
-    };
-    let style_line = |name: &str, scale: f64| {
+    let (font, second_font) = (family(&look.font), family(&look.second_font));
+    let style_line = |name: &str, font: &str, scale: f64, rgb: u32, opacity: f64| {
+        let edge = if look.background {
+            ass_color(0, 0.67 * opacity)
+        } else {
+            ass_color(0, opacity)
+        };
         let width = if look.background {
             em * scale * 0.12
         } else {
             0.7 * look.border * scale
         };
-        let size = em * scale * line_ems(&font);
+        let size = em * scale * line_ems(font);
         format!(
             "Style: {name},{},{size:.2},{},&H000000FF,{edge},{edge},{},0,0,0,100,100,0,0,{},{width:.2},0,2,25,25,{margin},1",
             font.replace(',', " "),
-            colour(look.color, look.opacity),
+            ass_color(rgb, opacity),
             if look.bold { -1 } else { 0 },
             if look.background { 3 } else { 1 },
         )
     };
-    let text = |line: &str, scale: f64| {
-        let room = ((ASS_WIDTH - 2.0 * SIDE) / (em * scale)).floor();
-        wrap(line, room)
-            .replace('{', "(")
-            .replace('}', ")")
-            .replace("\r\n", "\\N")
-            .replace('\n', "\\N")
-    };
+    let text =
+        |line: &str, scale: f64| ass_text(line, ((ASS_WIDTH - 2.0 * SIDE) / (em * scale)).floor());
     let mut out = format!(
-        "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n{}\n{}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
-        style_line("Default", look.scale),
-        style_line("Second", look.scale * look.second_scale),
+        "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\n{STYLE_FORMAT}\n{}\n{}\n\n[Events]\n{EVENT_FORMAT}\n",
+        style_line("Default", &font, look.scale, look.color, look.opacity),
+        style_line(
+            "Second",
+            &second_font,
+            look.second_scale,
+            look.second_color,
+            look.second_opacity,
+        ),
     );
     for (start, end, top, bottom) in lines {
         let mut parts = Vec::new();
@@ -505,19 +505,101 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
             parts.push(text(top, look.scale));
         }
         if !bottom.is_empty() {
-            parts.push(format!(
-                "{{\\rSecond}}{}",
-                text(bottom, look.scale * look.second_scale)
-            ));
+            parts.push(format!("{{\\rSecond}}{}", text(bottom, look.second_scale)));
         }
         out.push_str(&format!(
             "Dialogue: 0,{},{},Default,,0,0,0,,{}\n",
-            stamp(*start),
-            stamp(*end),
+            ass_stamp(*start),
+            ass_stamp(*end),
             parts.join("\\N")
         ));
     }
     out
+}
+
+/// The second subtitle's [cues] (start and end in ms, text) as an ASS file
+/// in its own look, on a canvas as wide as the player. Its letters are
+/// [SECOND_EM] units, which `secondary-sub-scale` sizes to the player; with
+/// a libmpv that has none (`scaled` false) they are sized here.
+pub(crate) fn second_ass(cues: &[(u64, u64, &str)], scaled: bool) -> String {
+    let view = *view().read().expect("lock poisoned by a panic");
+    let style = style();
+    style.second_copy(style.look_now(), view.width / view.height, cues, scaled)
+}
+
+impl Style {
+    fn second_copy(
+        &self,
+        look: Look,
+        aspect: f64,
+        cues: &[(u64, u64, &str)],
+        scaled: bool,
+    ) -> String {
+        let font = font_for_system(&self.second_font);
+        let unit = if scaled { SECOND_EM } else { look.em };
+        let size = unit * self.second_scale * line_ems(&font);
+        let opacity = self.second_opacity;
+        let edge = ass_color(0, if self.background { 0.67 } else { 1.0 } * opacity);
+        let width = if self.background {
+            unit * 0.12
+        } else {
+            look.border / look.em.max(1.0) * unit
+        };
+        let across = (CANVAS * aspect.clamp(0.3, 4.0)).round();
+        let room = ((across - 2.0 * SIDE) / (look.em * self.second_scale).max(1.0)).floor();
+        let mut out = format!(
+            "[Script Info]\nScriptType: v4.00+\nPlayResX: {across}\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\n{STYLE_FORMAT}\nStyle: Default,{},{size:.2},{},&H000000FF,{edge},{edge},{},0,0,0,100,100,0,0,{},{width:.2},0,2,25,25,0,1\n\n[Events]\n{EVENT_FORMAT}\n",
+            font.replace(',', " "),
+            ass_color(self.second_color, opacity),
+            if self.bold { -1 } else { 0 },
+            if self.background { 3 } else { 1 },
+        );
+        for (start, end, text) in cues {
+            out.push_str(&format!(
+                "Dialogue: 0,{},{},Default,,0,0,0,,{}\n",
+                ass_stamp(*start),
+                ass_stamp(*end),
+                ass_text(text, room)
+            ));
+        }
+        out
+    }
+}
+
+const STYLE_FORMAT: &str = "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding";
+const EVENT_FORMAT: &str =
+    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text";
+
+/// [rgb] at [opacity] as ASS's `&HAABBGGRR`.
+fn ass_color(rgb: u32, opacity: f64) -> String {
+    let alpha = (255.0 * (1.0 - opacity.clamp(0.0, 1.0))).round() as u32;
+    format!(
+        "&H{alpha:02X}{:02X}{:02X}{:02X}",
+        rgb & 0xff,
+        (rgb >> 8) & 0xff,
+        (rgb >> 16) & 0xff
+    )
+}
+
+fn ass_stamp(ms: u64) -> String {
+    let cs = (ms as f64 / 10.0).round() as u64;
+    format!(
+        "{}:{:02}:{:02}.{:02}",
+        cs / 360_000,
+        cs / 6000 % 60,
+        cs / 100 % 60,
+        cs % 100
+    )
+}
+
+/// [line] broken to [room] ems, with ASS's own line breaks; braces would
+/// open override tags.
+fn ass_text(line: &str, room: f64) -> String {
+    wrap(line, room)
+        .replace('{', "(")
+        .replace('}', ")")
+        .replace("\r\n", "\\N")
+        .replace('\n', "\\N")
 }
 
 /// [ass] with each Dialogue line's times (ms) mapped by [shift]; a line
@@ -632,8 +714,31 @@ impl SubtitleStyle {
         let mut kept = kept().write().expect("lock poisoned by a panic");
         *kept = Style {
             second_scale: kept.second_scale,
+            second_font: std::mem::take(&mut kept.second_font),
+            second_color: kept.second_color,
+            second_opacity: kept.second_opacity,
             ..style
         };
+        true
+    }
+
+    /// Draws the second subtitle in [font] (empty for the default), colour
+    /// [color] (0xRRGGBB) at [opacity]; false, and nothing changed, when one
+    /// is not offered.
+    pub fn set_second_look(font: String, color: f64, opacity: f64) -> bool {
+        let Some(font) = clean_font(&font) else {
+            return false;
+        };
+        if color.fract() != 0.0
+            || !(0.0..=f64::from(0xff_ffffu32)).contains(&color)
+            || !(0.0..=1.0).contains(&opacity)
+        {
+            return false;
+        }
+        let mut kept = kept().write().expect("lock poisoned by a panic");
+        kept.second_font = font;
+        kept.second_color = color as u32;
+        kept.second_opacity = opacity;
         true
     }
 
@@ -689,6 +794,22 @@ mod tests {
             shifted,
             "[Events]\nDialogue: 0,0:00:02.00,0:00:03.00,Default,,0,0,0,,c"
         );
+    }
+
+    #[test]
+    fn the_second_subtitle_s_copy_has_its_own_colour_and_size() {
+        let style = Style::default();
+        let view = View::default();
+        let look = style.look(view, false, 1.0);
+        let ass = style.second_copy(look, 16.0 / 9.0, &[(1000, 2500, "a {b}\nc")], true);
+        // 0xFFE7A8 at 0.95, BGR in ASS.
+        assert!(ass.contains("PlayResX: 1280"), "{ass}");
+        assert!(ass.contains(",&H0DA8E7FF,"), "{ass}");
+        assert!(ass.contains("Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,a (b)\\Nc"));
+        let size = 20.0 * 0.9 * line_ems(&font_for_system(DEFAULT_FONT));
+        assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
+        let options = style.options();
+        assert!(options.contains(&("secondary-sub-ass-override", "scale".to_string())));
     }
 
     #[test]

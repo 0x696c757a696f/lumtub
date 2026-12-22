@@ -1,10 +1,10 @@
 import {Image, Text, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
 import {pressMotion, space, STATE_LAYER, type} from './tokens';
+import {RippleButton} from './Ripple';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
@@ -61,7 +61,7 @@ export function VideoRow(props: {
         class={`group ${press.class()}`}
         style={{flexDirection: 'row', alignItems: 'center'}}
       >
-        <BaseButton
+        <RippleButton
           accessibilityLabel={[
             spokenTitle(titleFor(props.video), translation()),
             why()?.text ?? '',
@@ -168,7 +168,7 @@ export function VideoRow(props: {
               {when => <WatchedLine when={when()} />}
             </If>
           </View>
-        </BaseButton>
+        </RippleButton>
         <If when={props.onRemove}>
           {remove => (
             <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100">

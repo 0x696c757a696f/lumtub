@@ -1,5 +1,5 @@
 import {type JSX, List, signal, Text, View} from 'nsh';
-import {Translate} from 'lumtub-native';
+import {Summary, Translate} from 'lumtub-native';
 import {language, tr} from '../app/l10n';
 import {
   bilingualTranslation,
@@ -68,6 +68,15 @@ const speechModel = () => text('speechModel').trim() || speechPreset().model;
  * service behind translation and translated subtitles, the one AI
  * interface AI translation and AI summary share, and how translations
  * show. */
+/** What the row that opens "Translation & AI" says now. */
+export function translationSummary(): string {
+  return tr(
+    'Translation: {0} · AI: {1}',
+    tr(serviceRow().label),
+    Summary.can() ? aiModel() : tr('Not set'),
+  );
+}
+
 export function translationEntries(): Entry[] {
   const words = tr('Translation & AI');
   const entry = (title: string, row: () => JSX.Element): Entry => ({

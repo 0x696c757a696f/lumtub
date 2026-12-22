@@ -70,6 +70,12 @@ const RULES: &[(&str, Rule)] = &[
     ("subtitleLanguage", Text("interface", 16)),
     ("subtitleOriginal", Flag(false)),
     ("secondarySubtitleLanguageV2", Text("interface", 16)),
+    (
+        "secondaryFont",
+        Text(if cfg!(windows) { "Microsoft YaHei" } else { "" }, 64),
+    ),
+    ("secondaryColor", AtLeast(0xff_e7a8, 0, 0xff_ffff)),
+    ("secondaryOpacity", Clamp(0.95, 0.1, 1.0)),
     ("proxyMode", Choice("system", &["system", "none", "manual"])),
     ("proxyAddress", Text("", 300)),
     (
@@ -308,6 +314,9 @@ const PLAYER_KEYS: &[&str] = &[
     "subtitleBackground",
     "subtitleBold",
     "secondaryScale",
+    "secondaryFont",
+    "secondaryColor",
+    "secondaryOpacity",
     "pipSubtitles",
     "miniPlayerSubtitles",
     "learningMode",
@@ -620,6 +629,11 @@ fn hand_over(app: &mut Map<String, Value>) {
         look["bold"] == true,
     );
     SubtitleStyle::set_second(number("secondaryScale"));
+    SubtitleStyle::set_second_look(
+        text("secondaryFont"),
+        number("secondaryColor"),
+        number("secondaryOpacity"),
+    );
     Account::set_sign_in_when_blocked(flag("signInWhenBlocked"));
     let device = AudioOutput::set(text("audioDevice"));
     let translation = value("translation");

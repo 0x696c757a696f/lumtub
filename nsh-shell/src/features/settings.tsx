@@ -23,7 +23,6 @@ import {
 } from 'nsh';
 import {scrollKeys} from '../app/page-scroll';
 import {Application} from 'nsh/desktop';
-import {BackHandler} from 'nsh/mobile';
 import {
   AudioOutput,
   type AudioDevice,
@@ -273,7 +272,6 @@ import {
   subtitleLanguage,
   subtitleOriginal,
   subtitleMode,
-  subtitlesOn,
   pipSubtitles,
   miniPlayerSubtitles,
   useSmallSubtitles,
@@ -345,6 +343,7 @@ import {
   SearchField,
   space,
   STATE_LAYER,
+  PageBar,
   Swatch,
   Tap,
   TextInput,
@@ -368,13 +367,19 @@ import {exportFollows, importFollows} from './follow-import';
 import {updateBell} from '../app/account';
 import {AccountSettings, SignOutRow} from './account-settings';
 import {installedFonts, loadInstalledFonts} from '../app/system-fonts';
-import {KnownLanguagesRow, SubtitleModeRow} from './subtitle-auto';
+import {KnownLanguagesRow, modeTitle, SubtitleModeRow} from './subtitle-auto';
 import {PlaybackTestRow} from './playback-test';
 import {ScrobbleSettings} from './scrobble-settings';
 import {decoding, inspect} from '../app/decoding';
-import {navigate, playing} from '../app/nav';
+import {navigate, playing, type SettingsSub} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
-import {isTablet, PHONE_BELOW, touchFirst, windowFrame} from '../app/form';
+import {
+  isTablet,
+  PHONE_BELOW,
+  SETTINGS_WIDE,
+  touchFirst,
+  windowFrame,
+} from '../app/form';
 import {tv} from '../app/tv';
 import {say} from '../app/say';
 import {forgetChannels} from '../app/channel-playback';
@@ -431,7 +436,7 @@ import {
 import {learningEntries} from './learning-settings';
 import {PacksSection, UpdateCheckRow} from './update-settings';
 import {SyncRow} from './learning-sync';
-import {translationEntries} from './translation-settings';
+import {translationEntries, translationSummary} from './translation-settings';
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -587,10 +592,6 @@ function diagnostics(): string {
   ].join('\n');
 }
 
-/** At least this wide, the groups and the chosen group's settings sit
- * side by side (`SettingsPage.wideWidth`). */
-const WIDE = 720;
-
 /** One setting: its name, for the search, and its row. */
 export interface Entry {
   title: string;
@@ -599,10 +600,6 @@ export interface Entry {
   row: () => JSX.Element;
 }
 
-/** Settings (lib/ui/pages/settings_page.dart): a search box and the groups
- * at the left, the chosen group's settings at the right; in a narrow
- * window the groups alone, a group opening in their place. The settings
- * this build applies have rows; the rest of a group's are still to come. */
 /** 窗口透明 (the Skins page's "Window transparency"): the switch, then
  * while on, how clear, where, and whether to blur. */
 /** Whether the window can show what is behind it: a desktop's, or an
@@ -674,15 +671,21 @@ export function GlassRows() {
   );
 }
 
-export function SettingsPage(props: {category?: string}) {
+/** Settings (lib/ui/pages/settings_page.dart): a search box and the groups
+ * at the left, the chosen group's settings at the right; in a narrow
+ * window the groups alone, a group opening as a page of its own ([own]),
+ * over the list kept as it was. [sub] is a page inside a group. */
+export function SettingsPage(props: {
+  category?: string;
+  own?: boolean;
+  sub?: SettingsSub;
+}) {
   const width = signal(0);
   // The account first (Flutter's `initial`); a TV's focus starts on the
   // first group.
   const chosen = signal(tv() ? 'play' : 'account');
-  /** In a narrow window, the group opened, or none for the list. */
-  const opened = signal<string | null>(null);
   const query = signal('');
-  const wide = () => width() >= WIDE;
+  const wide = () => width() >= SETTINGS_WIDE;
   const searching = () => query().trim().length > 0;
 
   const matching = () => {
@@ -703,21 +706,26 @@ export function SettingsPage(props: {category?: string}) {
   };
 
   const choose = (id: string) => {
+    if (!wide()) {
+      navigate({name: 'settings', category: id, own: true});
+      return;
+    }
     query.set('');
     chosen.set(id);
-    if (!wide()) opened.set(id);
   };
-  // Android's back closes a group opened in a narrow window first.
-  BackHandler.on('press', () => {
-    if (wide() || opened() === null) return false;
-    opened.set(null);
-    return true;
-  });
   // The menu bar opens a group (About, Storage, Controls & shortcuts).
   effect(() => {
     const category = props.category;
-    if (category) untracked(() => choose(category));
+    const inside = !!(props.own || props.sub);
+    if (category)
+      untracked(() => {
+        chosen.set(category);
+        if (!inside) query.set('');
+      });
   });
+  const covered = () => !!(props.own || props.sub);
+  const title = (id: string) =>
+    tr(CATEGORIES.find(c => c.id === id)?.title ?? '');
 
   const list = () => (
     <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.xl}}>
@@ -768,74 +776,138 @@ export function SettingsPage(props: {category?: string}) {
     </Scroll>
   );
 
-  const group = (id: string) => {
-    const rows = entries(id);
-    return (
-      <Scroll
-        style={{flex: 1}}
-        contentStyle={{paddingVertical: space.sm, paddingBottom: space.xl}}
-        {...scrollKeys()}
-      >
-        <Rows entries={rows} />
-      </Scroll>
-    );
-  };
+  const scrolled = (rows: Entry[]) => (
+    <Scroll
+      style={{flex: 1}}
+      contentStyle={{paddingVertical: space.sm, paddingBottom: space.xl}}
+      {...scrollKeys()}
+    >
+      <Rows entries={rows} />
+    </Scroll>
+  );
+  const group = (id: string) => scrolled(entries(id));
 
   return (
     <View style={{flex: 1}} onLayout={e => width.set(e.bounds.size.width)}>
-      <If when={wide()}>
-        <View style={{flex: 1, flexDirection: 'row'}}>
-          <View style={{flex: tv() ? 3 : 4}}>{list()}</View>
-          <View class="bg-border" style={{width: 1}} />
-          <View style={{flex: tv() ? 7 : 6}}>
-            <If when={searching()}>
-              <Scroll
-                style={{flex: 1}}
-                contentStyle={{
-                  paddingVertical: space.sm,
-                  paddingBottom: space.xl,
-                }}
-                {...scrollKeys()}
-              >
-                <Rows entries={matching()} />
-              </Scroll>
-            </If>
-            <If when={!searching()}>{group(chosen())}</If>
-          </View>
-        </View>
-      </If>
-      <If when={!wide()}>
-        <If when={opened() === null}>{list()}</If>
-        <If when={opened() !== null}>
-          <View style={{flex: 1}}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                padding: space.sm,
-              }}
-            >
-              <Button
-                label={tr('Back')}
-                icon="arrowLeft"
-                iconOnly
-                variant="ghost"
-                onPress={() => opened.set(null)}
-              />
-              <Text
-                role="header"
-                class="text-foreground"
-                style={{fontSize: type.title, fontWeight: '600'}}
-              >
-                {tr(CATEGORIES.find(c => c.id === opened())?.title ?? '')}
-              </Text>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: 'column',
+          display: covered() ? 'none' : 'flex',
+        }}
+      >
+        <If when={wide()}>
+          <View style={{flex: 1, flexDirection: 'row'}}>
+            <View style={{flex: tv() ? 3 : 4}}>{list()}</View>
+            <View class="bg-border" style={{width: 1}} />
+            <View style={{flex: tv() ? 7 : 6}}>
+              <If when={searching()}>{scrolled(matching())}</If>
+              <If when={!searching()}>{group(chosen())}</If>
             </View>
-            {group(opened() ?? 'style')}
           </View>
         </If>
+        <If when={!wide()}>{list()}</If>
+      </View>
+      <If when={props.own}>
+        <View style={{...PUSHED, display: props.sub ? 'none' : 'flex'}}>
+          <PageBar title={title(props.category ?? '')} />
+          {group(props.category ?? '')}
+        </View>
+      </If>
+      <If when={props.sub}>
+        <View style={PUSHED}>
+          <PageBar title={subTitle(props.sub!)} />
+          {scrolled(subEntries(props.sub!))}
+        </View>
       </If>
     </View>
+  );
+}
+
+/** A pushed page: down to the screen's edge, clear of the gesture bar. */
+const PUSHED = {
+  flex: 1,
+  flexDirection: 'column',
+  paddingBottom: 'env(safe-area-inset-bottom)',
+} as const;
+
+function subTitle(sub: SettingsSub): string {
+  switch (sub) {
+    case 'subtitles':
+      return tr('Subtitle settings');
+    case 'translation':
+      return tr('Translation & AI');
+    case 'shortcuts':
+      return tr('Customize shortcuts');
+    case 'sponsorblock':
+      return tr('SponsorBlock');
+  }
+}
+
+/** A heading inside a settings page (`_header`). */
+function headerEntry(title: string): Entry {
+  return {
+    title,
+    row: () => (
+      <Text
+        role="header"
+        class="text-primary"
+        style={{
+          fontSize: type.body,
+          fontWeight: '600',
+          paddingHorizontal: space.lg,
+          paddingTop: space.lg,
+          paddingBottom: space.xs,
+        }}
+      >
+        {title}
+      </Text>
+    ),
+  };
+}
+
+/** A note inside a settings page (`_tip`). */
+function tipEntry(text: () => string): Entry {
+  return {
+    title: '',
+    row: () => (
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: space.sm,
+          paddingHorizontal: space.lg,
+          paddingVertical: space.md,
+        }}
+      >
+        <Icon name="info" size={16} tone="muted-foreground" />
+        <Text
+          class="text-muted-foreground"
+          style={{flex: 1, fontSize: type.caption, lineHeight: 18}}
+        >
+          {text()}
+        </Text>
+      </View>
+    ),
+  };
+}
+
+/** A row that opens the page [sub] of [category]. */
+function OpenRow(props: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  category: string;
+  sub: SettingsSub;
+}) {
+  return (
+    <SettingRow
+      icon={props.icon}
+      title={props.title}
+      subtitle={props.subtitle}
+      onPress={() =>
+        navigate({name: 'settings', category: props.category, sub: props.sub})
+      }
+    />
   );
 }
 
@@ -2677,6 +2749,209 @@ const proxyModes = (): {value: ProxyMode; title: string}[] => [
 ];
 
 /** The rows of group [id] this build has. */
+/** What the rows that open the subtitle and translation pages say now. */
+function subtitleSummary(): string {
+  const tag = subtitleLanguage();
+  const name = subtitleOriginal()
+    ? tr("Video's own language")
+    : tag === 'interface'
+      ? tr('Interface language ({0})', languageName(language()))
+      : languageName(tag);
+  return `${modeTitle(subtitleMode())} · ${name} · ${subtitleLook().scale.toFixed(1)}×`;
+}
+
+const languageName = (tag: string) =>
+  Languages.names(language(), [tag])[0] || tag;
+
+/** The rows of a page inside a group. */
+function subEntries(sub: SettingsSub): Entry[] {
+  switch (sub) {
+    case 'shortcuts':
+      return shortcutEntries();
+    case 'translation':
+      return translationEntries();
+    case 'sponsorblock':
+      return sponsorEntries();
+    case 'subtitles':
+      return subtitleEntries();
+  }
+}
+
+/** "Subtitle settings" (`openSubtitleSettings`). */
+function subtitleEntries(): Entry[] {
+  // The first style's four rows, the general ones, then the second's size.
+  const style = subtitleStyleEntries();
+  return [
+    {
+      title: tr('Turn on subtitles automatically'),
+      row: () => <SubtitleModeRow />,
+    },
+    ...(subtitleMode() === 'foreign'
+      ? [
+          {
+            title: tr('Languages I understand'),
+            row: () => <KnownLanguagesRow />,
+          },
+        ]
+      : []),
+    {
+      title: tr('First subtitle language'),
+      words: tr('Subtitle language'),
+      row: () => <SubtitleLanguageRow />,
+    },
+    {
+      title: tr('Second subtitle language'),
+      words: tr('Subtitle language'),
+      row: () => <SecondLanguageRow />,
+    },
+    tipEntry(() =>
+      subtitleMode() === 'off'
+        ? tr(
+            'Turn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.',
+          )
+        : tr(
+            'The first subtitle is shown in the first subtitle language, translated by YouTube when the video has none in it. The second subtitle appears above it; "Video\'s own language" is the subtitle in the language spoken in the video. It is hidden when it matches the first.',
+          ),
+    ),
+    headerEntry(tr('First subtitle style')),
+    ...style.slice(0, 4),
+    headerEntry(tr('Second subtitle style')),
+    ...style.slice(-1),
+    headerEntry(tr('General')),
+    {
+      title: tr('Subtitles rendered by mpv (libass)'),
+      row: () => (
+        <SwitchRow
+          icon="stack"
+          title={tr('Subtitles rendered by mpv (libass)')}
+          subtitle={tr(
+            'Supports styled subtitles; when off, the UI draws them, using fewer resources',
+          )}
+          checked={libassSubtitles()}
+          onChange={on => useSwitch(libassSubtitles, on)}
+        />
+      ),
+    },
+    {
+      title: tr('Subtitles in picture in picture'),
+      row: () => (
+        <SwitchRow
+          icon="pictureInpicture"
+          title={tr('Subtitles in picture in picture')}
+          checked={pipSubtitles()}
+          onChange={on => useSmallSubtitles({pip: on})}
+        />
+      ),
+    },
+    {
+      title: tr('Subtitles in the mini player'),
+      row: () => (
+        <SwitchRow
+          icon="closedCaptioning"
+          title={tr('Subtitles in the mini player')}
+          checked={miniPlayerSubtitles()}
+          onChange={on => useSmallSubtitles({mini: on})}
+        />
+      ),
+    },
+    ...style.slice(4, -1),
+    tipEntry(() =>
+      tr(
+        'Subtitles are fetched by yt-dlp; auto-generated subtitles are used when no manual ones exist. Language and enable settings take effect from the next video; styles apply immediately.',
+      ),
+    ),
+  ];
+}
+
+/** "Customize shortcuts" (`showShortcutSettings`). */
+function shortcutEntries(): Entry[] {
+  return [
+    {
+      title: tr('Reset all'),
+      row: () => (
+        <SettingRow
+          icon="keyboard"
+          title={tr('Customize shortcuts')}
+          subtitle={tr('0-9 and the media keys stay as they are.')}
+        >
+          <Button label={tr('Reset all')} onPress={() => useShortcutReset()} />
+        </SettingRow>
+      ),
+    },
+    ...shortcutNames().map(entry => ({
+      title: entry.title,
+      row: () => <ShortcutRow action={entry.action} title={entry.title} />,
+    })),
+  ];
+}
+
+/** "SponsorBlock" (`openSponsorBlock`). */
+function sponsorEntries(): Entry[] {
+  const off = () => !sponsorBlock();
+  return [
+    {
+      title: tr('Enable SponsorBlock'),
+      row: () => (
+        <SwitchRow
+          icon="airplaneTakeoff"
+          title={tr('Enable SponsorBlock')}
+          subtitle={tr(
+            'Automatically skip sponsors, self-promotion and other segments',
+          )}
+          checked={sponsorBlock()}
+          onChange={on => useSwitch(sponsorBlock, on)}
+        />
+      ),
+    },
+    {
+      title: tr('Show a notice when skipping'),
+      row: () => (
+        <SwitchRow
+          icon="bell"
+          title={tr('Show a notice when skipping')}
+          disabled={off()}
+          checked={sponsorNotice()}
+          onChange={on => useSwitch(sponsorNotice, on)}
+        />
+      ),
+    },
+    {
+      title: tr('Cut them out of downloads'),
+      row: () => (
+        <SwitchRow
+          icon="scissors"
+          title={tr('Cut them out of downloads')}
+          subtitle={tr(
+            'Downloaded videos leave these segments out, cut at keyframes without encoding again',
+          )}
+          disabled={off()}
+          checked={sponsorCut()}
+          onChange={on => useSwitch(sponsorCut, on)}
+        />
+      ),
+    },
+    headerEntry(tr('Segment types to skip')),
+    ...SPONSOR_CATEGORIES.map(category => ({
+      title: tr(category.name),
+      row: () => (
+        <SwitchRow
+          icon="scissors"
+          title={tr(category.name)}
+          subtitle={tr(category.detail)}
+          disabled={off()}
+          checked={sponsorCategories().includes(category.id)}
+          onChange={on => useSponsorCategory(category.id, on)}
+        />
+      ),
+    })),
+    tipEntry(() =>
+      tr(
+        'Segment data comes from the SponsorBlock community (sponsor.ajay.app). Lookups send only the first 4 characters of the video ID hash, never your account or watch history.',
+      ),
+    ),
+  ];
+}
+
 function entries(id: string): Entry[] {
   switch (id) {
     case 'account':
@@ -2996,6 +3271,57 @@ function entries(id: string): Entry[] {
     case 'sound':
       return [
         {
+          title: tr('Default audio quality'),
+          words: tr('audio bitrate data saver'),
+          row: () => (
+            <SettingRow
+              icon="musicNotes"
+              title={tr('Default audio quality')}
+              subtitle={tr(
+                'Current: {0}',
+                tr(
+                  AUDIO_QUALITIES.find(a => a.id === audioQuality())?.name ??
+                    'Highest',
+                ),
+              )}
+              pick={{
+                items: AUDIO_QUALITIES.map(a => ({
+                  value: a.id,
+                  title: tr(a.name),
+                })),
+                value: audioQuality(),
+                onChange: v => useFormats({audio: v}),
+              }}
+            />
+          ),
+        },
+        {
+          title: tr('Dubbed audio'),
+          row: () => (
+            <SettingRow
+              icon="musicNotes"
+              title={tr('Dubbed audio')}
+              subtitle={tr(
+                'Current: {0}',
+                tr(DUBBED_AUDIO.find(d => d.id === dubbedAudio())!.name),
+              )}
+              pick={{
+                items: DUBBED_AUDIO.map(d => ({
+                  value: d.id,
+                  title: tr(d.name),
+                })),
+                value: dubbedAudio(),
+                onChange: useDubbedAudio,
+              }}
+            />
+          ),
+        },
+        {
+          title: tr('Audio output device'),
+          words: tr('Sound card headphones speakers'),
+          row: () => <AudioDeviceRow />,
+        },
+        {
           title: tr('Player volume'),
           row: () => (
             <SettingRow
@@ -3009,11 +3335,6 @@ function entries(id: string): Entry[] {
               }}
             />
           ),
-        },
-        {
-          title: tr('Audio output device'),
-          words: tr('Sound card headphones speakers'),
-          row: () => <AudioDeviceRow />,
         },
         {
           title: tr('Max volume'),
@@ -3097,52 +3418,6 @@ function entries(id: string): Entry[] {
               },
             ]
           : []),
-        {
-          title: tr('Default audio quality'),
-          words: tr('audio bitrate data saver'),
-          row: () => (
-            <SettingRow
-              icon="musicNotes"
-              title={tr('Default audio quality')}
-              subtitle={tr(
-                'Current: {0}',
-                tr(
-                  AUDIO_QUALITIES.find(a => a.id === audioQuality())?.name ??
-                    'Highest',
-                ),
-              )}
-              pick={{
-                items: AUDIO_QUALITIES.map(a => ({
-                  value: a.id,
-                  title: tr(a.name),
-                })),
-                value: audioQuality(),
-                onChange: v => useFormats({audio: v}),
-              }}
-            />
-          ),
-        },
-        {
-          title: tr('Dubbed audio'),
-          row: () => (
-            <SettingRow
-              icon="musicNotes"
-              title={tr('Dubbed audio')}
-              subtitle={tr(
-                'Current: {0}',
-                tr(DUBBED_AUDIO.find(d => d.id === dubbedAudio())!.name),
-              )}
-              pick={{
-                items: DUBBED_AUDIO.map(d => ({
-                  value: d.id,
-                  title: tr(d.name),
-                })),
-                value: dubbedAudio(),
-                onChange: useDubbedAudio,
-              }}
-            />
-          ),
-        },
       ];
     case 'picture':
       return [
@@ -3292,55 +3567,20 @@ function entries(id: string): Entry[] {
           title: tr('SponsorBlock'),
           words: tr('SponsorBlock skip sponsor ads'),
           row: () => (
-            <View>
-              <SwitchRow
-                icon="airplaneTakeoff"
-                title={tr('SponsorBlock')}
-                subtitle={
-                  sponsorBlock()
-                    ? tr(
-                        'On · Skipping {0} segment types, click to configure',
-                        sponsorCategories().length,
-                      )
-                    : undefined
-                }
-                checked={sponsorBlock()}
-                onChange={on => useSwitch(sponsorBlock, on)}
-              />
-              <If when={sponsorBlock()}>
-                <SwitchRow
-                  icon="bell"
-                  title={tr('Show a notice when skipping')}
-                  checked={sponsorNotice()}
-                  onChange={on => useSwitch(sponsorNotice, on)}
-                />
-                <SwitchRow
-                  icon="scissors"
-                  title={tr('Cut them out of downloads')}
-                  subtitle={tr(
-                    'Downloaded videos leave these segments out, cut at keyframes without encoding again',
-                  )}
-                  checked={sponsorCut()}
-                  onChange={on => useSwitch(sponsorCut, on)}
-                />
-                <Each
-                  of={[...SPONSOR_CATEGORIES]}
-                  key={(c: (typeof SPONSOR_CATEGORIES)[number]) => c.id}
-                >
-                  {category => (
-                    <View style={{paddingLeft: 40}}>
-                      <SwitchRow
-                        icon="scissors"
-                        title={tr(category().name)}
-                        subtitle={tr(category().detail)}
-                        checked={sponsorCategories().includes(category().id)}
-                        onChange={on => useSponsorCategory(category().id, on)}
-                      />
-                    </View>
-                  )}
-                </Each>
-              </If>
-            </View>
+            <OpenRow
+              icon="airplaneTakeoff"
+              title={tr('SponsorBlock')}
+              subtitle={
+                sponsorBlock()
+                  ? tr(
+                      'On · Skipping {0} segment types, click to configure',
+                      sponsorCategories().length,
+                    )
+                  : tr('Off')
+              }
+              category="enhance"
+              sub="sponsorblock"
+            />
           ),
         },
         {
@@ -3740,6 +3980,41 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr('Most replayed curve'),
+          words: tr('heatmap progress bar most replayed'),
+          row: () => (
+            <SwitchRow
+              icon="chartBar"
+              title={tr(
+                'Show the "Most replayed" curve above the progress bar',
+              )}
+              subtitle={tr(
+                'Only popular videos have it; shows which parts are replayed most',
+              )}
+              checked={showHeatmap()}
+              onChange={on => useSwitch(showHeatmap, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Thin progress line'),
+          words: tr('progress bar mini hidden'),
+          row: () => (
+            <ChoiceRow
+              icon="lineSegment"
+              title={tr('Thin progress line')}
+              list={PROGRESS_LINES}
+              setting={progressLine}
+              subtitle={name =>
+                tr(
+                  'Now: {0}; a thin line at the bottom of the picture while the controls are hidden',
+                  name,
+                )
+              }
+            />
+          ),
+        },
+        {
           title: tr('Enable keyboard controls'),
           words: tr('Keyboard shortcuts'),
           row: () => (
@@ -3812,41 +4087,6 @@ function entries(id: string): Entry[] {
                 value: String(volumeStep()),
                 onChange: v => useVolumeStep(Number(v)),
               }}
-            />
-          ),
-        },
-        {
-          title: tr('Most replayed curve'),
-          words: tr('heatmap progress bar most replayed'),
-          row: () => (
-            <SwitchRow
-              icon="chartBar"
-              title={tr(
-                'Show the "Most replayed" curve above the progress bar',
-              )}
-              subtitle={tr(
-                'Only popular videos have it; shows which parts are replayed most',
-              )}
-              checked={showHeatmap()}
-              onChange={on => useSwitch(showHeatmap, on)}
-            />
-          ),
-        },
-        {
-          title: tr('Thin progress line'),
-          words: tr('progress bar mini hidden'),
-          row: () => (
-            <ChoiceRow
-              icon="lineSegment"
-              title={tr('Thin progress line')}
-              list={PROGRESS_LINES}
-              setting={progressLine}
-              subtitle={name =>
-                tr(
-                  'Now: {0}; a thin line at the bottom of the picture while the controls are hidden',
-                  name,
-                )
-              }
             />
           ),
         },
@@ -3932,6 +4172,21 @@ function entries(id: string): Entry[] {
                 },
               ]),
         {
+          title: tr('Customize shortcuts'),
+          words: tr('Keyboard shortcuts'),
+          row: () => (
+            <OpenRow
+              icon="keyboard"
+              title={tr('Customize shortcuts')}
+              subtitle={tr(
+                'Choose the keys for seeking, volume, fullscreen and more',
+              )}
+              category="controls"
+              sub="shortcuts"
+            />
+          ),
+        },
+        {
           title: tr('Right click on the video'),
           words: `${tr('mouse back')} ${tr('Fill the window')}`,
           row: () => (
@@ -3968,27 +4223,6 @@ function entries(id: string): Entry[] {
             />
           ),
         },
-        {
-          title: tr('Customize shortcuts'),
-          words: tr('Keyboard shortcuts'),
-          row: () => (
-            <SettingRow
-              icon="keyboard"
-              title={tr('Customize shortcuts')}
-              subtitle={`${tr('Choose the keys for seeking, volume, fullscreen and more')}\n${tr('0-9 and the media keys stay as they are.')}`}
-            >
-              <Button
-                label={tr('Reset all')}
-                onPress={() => useShortcutReset()}
-              />
-            </SettingRow>
-          ),
-        },
-        ...shortcutNames().map(entry => ({
-          title: entry.title,
-          words: `${tr('Keyboard shortcuts')} ${entry.page ? tr('Every page') : tr('Player')}`,
-          row: () => <ShortcutRow action={entry.action} title={entry.title} />,
-        })),
       ];
     case 'filters':
       return [
@@ -4814,61 +5048,17 @@ function entries(id: string): Entry[] {
     case 'subtitles':
       return [
         {
-          title: tr('Turn on subtitles automatically'),
-          row: () => <SubtitleModeRow />,
-        },
-        ...(subtitleMode() === 'foreign'
-          ? [
-              {
-                title: tr('Languages I understand'),
-                row: () => <KnownLanguagesRow />,
-              },
-            ]
-          : []),
-        {
-          title: tr('First subtitle language'),
-          words: tr('Subtitle language'),
-          row: () => <SubtitleLanguageRow />,
-        },
-        {
-          title: tr('Second subtitle language'),
-          words: tr('Subtitle language'),
-          row: () => <SecondLanguageRow />,
-        },
-        ...subtitleStyleEntries(),
-        {
-          title: tr('Subtitles rendered by mpv (libass)'),
-          row: () => (
-            <SwitchRow
-              icon="stack"
-              title={tr('Subtitles rendered by mpv (libass)')}
-              subtitle={tr(
-                'Supports styled subtitles; when off, the UI draws them, using fewer resources',
-              )}
-              checked={libassSubtitles()}
-              onChange={on => useSwitch(libassSubtitles, on)}
-            />
+          title: tr('Subtitle settings'),
+          words: tr(
+            'Turn on subtitles automatically, subtitle language, subtitle size',
           ),
-        },
-        {
-          title: tr('Subtitles in picture in picture'),
           row: () => (
-            <SwitchRow
-              icon="pictureInpicture"
-              title={tr('Subtitles in picture in picture')}
-              checked={pipSubtitles()}
-              onChange={on => useSmallSubtitles({pip: on})}
-            />
-          ),
-        },
-        {
-          title: tr('Subtitles in the mini player'),
-          row: () => (
-            <SwitchRow
-              icon="closedCaptioning"
-              title={tr('Subtitles in the mini player')}
-              checked={miniPlayerSubtitles()}
-              onChange={on => useSmallSubtitles({mini: on})}
+            <OpenRow
+              icon="subtitles"
+              title={tr('Subtitle settings')}
+              subtitle={subtitleSummary()}
+              category="subtitles"
+              sub="subtitles"
             />
           ),
         },
@@ -4902,7 +5092,20 @@ function entries(id: string): Entry[] {
             />
           ),
         },
-        ...translationEntries(),
+        {
+          title: tr('Translation & AI'),
+          words:
+            '翻译目标语言 沉浸式翻译 双语对照 译文 翻译服务 AI 总结 接口 模型 语音识别 Whisper Groq 没有字幕 DeepL 微软 LibreTranslate AI OpenAI DeepSeek Claude Gemini 通义千问 Ollama prompt 提示词 API 密钥',
+          row: () => (
+            <OpenRow
+              icon="translate"
+              title={tr('Translation & AI')}
+              subtitle={translationSummary()}
+              category="subtitles"
+              sub="translation"
+            />
+          ),
+        },
       ];
     case 'learning':
       return learningEntries();
@@ -4912,6 +5115,77 @@ function entries(id: string): Entry[] {
           title: tr('Network proxy'),
           words: tr('proxy Clash v2rayN system proxy http-proxy'),
           row: () => <ProxyRow />,
+        },
+        {
+          title: tr('Encrypted DNS'),
+          words: tr(
+            'DNS DoH DNS-over-HTTPS Cloudflare Google Quad9 encrypted poisoning',
+          ),
+          row: () => <EncryptedDnsRow />,
+        },
+        {
+          title: tr('Certificate authorities'),
+          words: tr(
+            'certificate CA root TLS HTTPS Mozilla Google Chrome Firefox',
+          ),
+          row: () => (
+            <SettingRow
+              icon="sealCheck"
+              title={tr('Certificate authorities')}
+              subtitle={tr(
+                "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not",
+                tr(
+                  ROOTS.find(r => r.id === certificateRoots())?.name ??
+                    'System',
+                ),
+              )}
+              pick={{
+                items: ROOTS.map(r => ({value: r.id, title: tr(r.name)})),
+                value: certificateRoots(),
+                onChange: v => useSecurity({roots: v}),
+              }}
+            />
+          ),
+        },
+        {
+          title: tr('Restricted CA trust'),
+          words: tr(
+            'restricted CA trust jurisdiction country certificate authority China MITM',
+          ),
+          row: () => <RestrictRow />,
+        },
+        {
+          title: tr('Post-quantum encryption'),
+          words: tr(
+            'post-quantum quantum ML-KEM Kyber X25519MLKEM768 TLS 1.3 key exchange',
+          ),
+          row: () => (
+            <SettingRow
+              icon="lockSimple"
+              title={tr('Post-quantum encryption')}
+              subtitle={[
+                tr(
+                  "Now: {0}. Lumtub's HTTPS connections (YouTube's pages and data, yt-dlp, videos and live streams, encrypted DNS, updates) offer the X25519MLKEM768 key exchange first, which a future quantum computer can't break; servers without it use a classic exchange. Require refuses servers without it and TLS 1.2. Piped and Invidious servers are not covered",
+                  tr(
+                    QUANTUM.find(q => q.id === postQuantum())?.name ??
+                      'Prefer (default)',
+                  ),
+                ),
+                postQuantum() === 'require'
+                  ? tr(
+                      "With Require, videos don't play and updates aren't found: YouTube's video servers and GitHub don't offer post-quantum encryption yet",
+                    )
+                  : '',
+              ]
+                .filter(t => t)
+                .join('\n')}
+              pick={{
+                items: QUANTUM.map(q => ({value: q.id, title: tr(q.name)})),
+                value: postQuantum(),
+                onChange: v => useSecurity({quantum: v}),
+              }}
+            />
+          ),
         },
         {
           title: tr('IPv4 only'),
@@ -4928,6 +5202,35 @@ function entries(id: string): Entry[] {
                   name,
                 )
               }
+            />
+          ),
+        },
+        {
+          title: tr('Ask again with my account when blocked'),
+          words: tr('bot not a bot blocked sign in cookies account'),
+          row: () => (
+            <SwitchRow
+              icon="key"
+              title={tr('Ask again with my account when blocked')}
+              subtitle={tr(
+                "When YouTube takes this network for a bot, the video you open or download is asked for once more with the browser sign-in's account, and for the next 30 minutes videos are asked for with the account right away (at most 20 times an hour). YouTube then knows the account watched it, and an account used often from a shared address may be flagged too",
+              )}
+              checked={signInWhenBlocked()}
+              onChange={useSignInWhenBlocked}
+            />
+          ),
+        },
+        {
+          title: tr('Key exchange by site'),
+          words: tr('post-quantum TLS key exchange X25519MLKEM768 sites hosts'),
+          row: () => (
+            <SettingRow
+              icon="key"
+              title={tr('Key exchange by site')}
+              subtitle={tr(
+                'What each site agreed on the last time Lumtub connected to it',
+              )}
+              onPress={() => void showKeyExchanges()}
             />
           ),
         },
@@ -4954,21 +5257,6 @@ function entries(id: string): Entry[] {
               )}
               checked={relayFallback()}
               onChange={useRelayFallback}
-            />
-          ),
-        },
-        {
-          title: tr('Ask again with my account when blocked'),
-          words: tr('bot not a bot blocked sign in cookies account'),
-          row: () => (
-            <SwitchRow
-              icon="key"
-              title={tr('Ask again with my account when blocked')}
-              subtitle={tr(
-                "When YouTube takes this network for a bot, the video you open or download is asked for once more with the browser sign-in's account, and for the next 30 minutes videos are asked for with the account right away (at most 20 times an hour). YouTube then knows the account watched it, and an account used often from a shared address may be flagged too",
-              )}
-              checked={signInWhenBlocked()}
-              onChange={useSignInWhenBlocked}
             />
           ),
         },
@@ -5045,91 +5333,6 @@ function entries(id: string): Entry[] {
           title: tr('Network check'),
           words: tr('diagnostics network test proxy exit address connection'),
           row: () => <NetworkCheckRow />,
-        },
-        {
-          title: tr('Encrypted DNS'),
-          words: tr(
-            'DNS DoH DNS-over-HTTPS Cloudflare Google Quad9 encrypted poisoning',
-          ),
-          row: () => <EncryptedDnsRow />,
-        },
-        {
-          title: tr('Restricted CA trust'),
-          words: tr(
-            'restricted CA trust jurisdiction country certificate authority China MITM',
-          ),
-          row: () => <RestrictRow />,
-        },
-        {
-          title: tr('Certificate authorities'),
-          words: tr(
-            'certificate CA root TLS HTTPS Mozilla Google Chrome Firefox',
-          ),
-          row: () => (
-            <SettingRow
-              icon="sealCheck"
-              title={tr('Certificate authorities')}
-              subtitle={tr(
-                "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not",
-                tr(
-                  ROOTS.find(r => r.id === certificateRoots())?.name ??
-                    'System',
-                ),
-              )}
-              pick={{
-                items: ROOTS.map(r => ({value: r.id, title: tr(r.name)})),
-                value: certificateRoots(),
-                onChange: v => useSecurity({roots: v}),
-              }}
-            />
-          ),
-        },
-        {
-          title: tr('Post-quantum encryption'),
-          words: tr(
-            'post-quantum quantum ML-KEM Kyber X25519MLKEM768 TLS 1.3 key exchange',
-          ),
-          row: () => (
-            <SettingRow
-              icon="lockSimple"
-              title={tr('Post-quantum encryption')}
-              subtitle={[
-                tr(
-                  "Now: {0}. Lumtub's HTTPS connections (YouTube's pages and data, yt-dlp, videos and live streams, encrypted DNS, updates) offer the X25519MLKEM768 key exchange first, which a future quantum computer can't break; servers without it use a classic exchange. Require refuses servers without it and TLS 1.2. Piped and Invidious servers are not covered",
-                  tr(
-                    QUANTUM.find(q => q.id === postQuantum())?.name ??
-                      'Prefer (default)',
-                  ),
-                ),
-                postQuantum() === 'require'
-                  ? tr(
-                      "With Require, videos don't play and updates aren't found: YouTube's video servers and GitHub don't offer post-quantum encryption yet",
-                    )
-                  : '',
-              ]
-                .filter(t => t)
-                .join('\n')}
-              pick={{
-                items: QUANTUM.map(q => ({value: q.id, title: tr(q.name)})),
-                value: postQuantum(),
-                onChange: v => useSecurity({quantum: v}),
-              }}
-            />
-          ),
-        },
-        {
-          title: tr('Key exchange by site'),
-          words: tr('post-quantum TLS key exchange X25519MLKEM768 sites hosts'),
-          row: () => (
-            <SettingRow
-              icon="key"
-              title={tr('Key exchange by site')}
-              subtitle={tr(
-                'What each site agreed on the last time Lumtub connected to it',
-              )}
-              onPress={() => void showKeyExchanges()}
-            />
-          ),
         },
       ];
     case 'style':
@@ -6441,19 +6644,11 @@ function SecondLanguageRow() {
   };
   const value = () => secondLanguage() || 'never';
   const shown = () => items().find(i => i.value === value())?.title ?? value();
-  const tip = () =>
-    subtitlesOn()
-      ? tr(
-          'The first subtitle is shown in the first subtitle language, translated by YouTube when the video has none in it. The second subtitle appears above it; "Video\'s own language" is the subtitle in the language spoken in the video. It is hidden when it matches the first.',
-        )
-      : tr(
-          'Turn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.',
-        );
   return (
     <SettingRow
       icon="closedCaptioning"
       title={tr('Second subtitle language')}
-      subtitle={`${tr('Current: {0}', shown())}\n${tip()}`}
+      subtitle={tr('Current: {0}', shown())}
       pick={{
         items: items(),
         value: value(),

@@ -3,6 +3,7 @@ import {KnownImport, Learning, type PackRow} from 'lumtub-native';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
+import {askLearning} from '../app/learning-buy';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
 import {
@@ -653,6 +654,22 @@ export function learningEntries(): Entry[] {
           />
         ),
         '生词 在学 已会 着色 颜色 new learning known words colours',
+      ),
+      entry(
+        tr('Import known words'),
+        () => (
+          <SettingRow
+            icon="fileArrowUp"
+            title={tr('Import known words')}
+            subtitle={tr('From an Anki deck you have studied, or a word list')}
+            onPress={() =>
+              learningState().unlocked
+                ? askLearning({name: 'known'})
+                : showLocked()
+            }
+          />
+        ),
+        '导入 已会 熟词 Anki 词表 import known words list',
       ),
       entry(
         tr('Romanization above Korean'),

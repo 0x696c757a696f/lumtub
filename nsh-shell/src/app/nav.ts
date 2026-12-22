@@ -37,10 +37,23 @@ export type Section =
   | 'downloads'
   | 'learning';
 
+export type SettingsSub =
+  | 'subtitles'
+  | 'translation'
+  | 'sponsorblock'
+  | 'shortcuts';
+
 export type Page =
   | {name: Section}
   | {name: 'search'; query: string}
-  | {name: 'settings'; category?: string}
+  // [own]: a phone's group as a page of its own; [sub]: a page inside a
+  // group (Flutter's pushed settings pages).
+  | {
+      name: 'settings';
+      category?: string;
+      own?: boolean;
+      sub?: SettingsSub;
+    }
   | {name: 'watch'; video?: VideoSummary; playable?: Playable}
   | {name: 'channel'; channel: ChannelSummary; tab?: 'posts'}
   | {name: 'playlist'; id: string}

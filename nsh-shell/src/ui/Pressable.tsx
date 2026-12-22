@@ -1,5 +1,6 @@
 import {split} from 'nsh';
-import {Button as BaseButton, type ButtonProps} from 'nsh/base';
+import {type ButtonProps} from 'nsh/base';
+import {RippleButton} from './Ripple';
 import {fingerSize, moving, STATE_LAYER} from './tokens';
 
 /** How a block of content that can be pressed looks; each has the
@@ -59,7 +60,7 @@ export function Pressable(
 ) {
   const [own, rest] = split(props, ['look']);
   return (
-    <BaseButton
+    <RippleButton
       {...rest}
       class={`${LOOK[own.look ?? 'row']} ${RING} ${own.look === 'inline' ? '' : fingerSize()} ${moving('transition-colors')}`}
     />

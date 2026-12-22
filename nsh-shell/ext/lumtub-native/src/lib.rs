@@ -332,7 +332,7 @@ pub use crate::storyboard::{Sheet, Storyboard, Storyboards, Tile};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitle_list::SubtitleList;
-pub use crate::subtitles::Subtitles;
+pub use crate::subtitles::{SubtitleChoice, Subtitles};
 pub use crate::summary::{Overview, OverviewChapter, OverviewQuote, Summary};
 pub use crate::sun::{Sun, SunToday};
 pub use crate::system_access::{SystemAccess, SystemSettings};

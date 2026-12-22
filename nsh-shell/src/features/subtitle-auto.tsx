@@ -22,7 +22,7 @@ import {Button, Modal, Tick, type} from '../ui';
 import {SettingRow} from './settings';
 
 /** The Flutter app's `SubtitleMode.label`s. */
-function modeTitle(mode: SubtitleMode): string {
+export function modeTitle(mode: SubtitleMode): string {
   switch (mode) {
     case 'off':
       return tr("Don't turn on automatically");

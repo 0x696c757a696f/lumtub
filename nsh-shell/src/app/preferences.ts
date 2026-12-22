@@ -25,6 +25,7 @@ import {
   Preferences,
   Relays,
   SubtitleStyle,
+  Subtitles,
   Translate,
 } from 'lumtub-native';
 
@@ -341,6 +342,9 @@ export const subtitleOriginal = kept<boolean>('subtitleOriginal');
 export const secondLanguage = kept<string>('secondarySubtitleLanguageV2');
 /** The second subtitle's size, times the first one's font. */
 export const secondScale = kept<number>('secondaryScale');
+/** The second subtitle's colour (0xRRGGBB) and opacity. */
+export const secondColor = kept<number>('secondaryColor');
+export const secondOpacity = kept<number>('secondaryOpacity');
 export const proxyMode = kept<ProxyMode>('proxyMode');
 /** The address typed in for the manual proxy. */
 export const proxyAddress = kept<string>('proxyAddress');
@@ -1177,6 +1181,35 @@ export function useSubtitleLook(change: Partial<SubtitleLook>): void {
 export function useSecondLanguage(tag: string): void {
   if (tag.length > 16) return;
   secondLanguage.set(tag);
+  save();
+}
+
+/** Keeps the pick of subtitle `index` (-1 off) in the watch page's panel, as
+ * the first one or the second, for later videos; [shown] is the interface's
+ * language. */
+export function rememberSubtitle(
+  subtitles: {language: string; kind: string}[],
+  primary: boolean,
+  index: number,
+  shown: string,
+): void {
+  const next = Subtitles.remember(
+    subtitles.map(s => s.language),
+    subtitles.map(s => s.kind),
+    primary,
+    index,
+    {
+      mode: subtitleMode(),
+      original: subtitleOriginal(),
+      language: subtitleLanguage(),
+      second: secondLanguage(),
+    },
+    shown,
+  );
+  subtitleMode.set(next.mode as SubtitleMode);
+  subtitleOriginal.set(next.original);
+  subtitleLanguage.set(next.language);
+  secondLanguage.set(next.second);
   save();
 }
 

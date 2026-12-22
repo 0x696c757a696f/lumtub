@@ -218,6 +218,11 @@ fn ink(side: &Value, out: &mut Map<String, Value>, text: Color, accent: Color) {
     ] {
         out.insert(key.into(), json!(value.hex()));
     }
+    // `InkRipple` instead of the flat press.
+    out.insert(
+        "press-ripple".into(),
+        json!(u8::from(!legacy && press == Some("ripple"))),
+    );
 }
 
 /// How the skin's icons are drawn (`SkinIcons`): filled, and the shadow of
@@ -1417,6 +1422,7 @@ mod tests {
             "icon-shadow-y",
             "icon-shadow-blur",
             "icon-filled",
+            "press-ripple",
             "duration-foreground",
         ];
         let fixed = FIXED_ROLES

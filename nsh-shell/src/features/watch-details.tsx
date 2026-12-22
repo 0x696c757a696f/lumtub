@@ -171,7 +171,7 @@ function ChannelRow(props: {
               class="text-foreground hover:underline"
               style={{
                 fontSize: type.body,
-                fontWeight: '500',
+                fontWeight: '600',
                 flexShrink: 1,
                 numberOfLines: 1,
               }}

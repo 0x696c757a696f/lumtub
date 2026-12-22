@@ -17,6 +17,7 @@
 //! only a weak hold on libmpv, so stopping the player is never kept waiting.
 
 use std::collections::HashMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once, Weak};
@@ -153,6 +154,7 @@ pub(crate) fn add(
     added: impl FnOnce(&Mpv) + Send + 'static,
 ) {
     let generation = player.generation.load(Ordering::SeqCst);
+    let second = std::ptr::eq(slot, &SECOND);
     let show = move |player: &Player, path: &str| {
         if slot.is(ask)
             && let Some(mpv) = player.live(generation)
@@ -161,19 +163,109 @@ pub(crate) fn add(
             added(&mpv);
         }
     };
-    if !translates_itself(url) {
+    if !second && !translates_itself(url) {
         show(player, url);
         return;
     }
     let (player, url) = (player.clone(), url.to_owned());
     http::runtime().spawn(async move {
-        let path = path_for(&player, generation, &url)
-            .await
-            .unwrap_or_else(|e| {
-                crate::app_warn!("subtitles: translating a track failed: {e}");
-                url.clone()
-            });
+        let mut path = if translates_itself(&url) {
+            path_for(&player, generation, &url)
+                .await
+                .unwrap_or_else(|e| {
+                    crate::app_warn!("subtitles: translating a track failed: {e}");
+                    url.clone()
+                })
+        } else {
+            fetched(&url).await.unwrap_or_else(|| url.clone())
+        };
+        // The second one is shown as its copy in its own style.
+        if second
+            && slot.is(ask)
+            && let Some(mpv) = player.live(generation)
+            && let Some((copy, _)) = style_copy(&mpv, &path)
+        {
+            *SECOND_SOURCE.lock().expect("lock poisoned by a panic") = Some(path);
+            path = copy;
+        }
         show(&player, &path);
+    });
+}
+
+/// The file the second subtitle shown was made from.
+static SECOND_SOURCE: Mutex<Option<String>> = Mutex::new(None);
+
+/// The most of a subtitle file read for its copy, in bytes.
+const MAX_SOURCE: u64 = 8 * 1024 * 1024;
+
+/// The track at [url] as a file of its own, moved to the speech as [get]
+/// does; none for a local file or one that cannot be had.
+async fn fetched(url: &str) -> Option<String> {
+    if !url.starts_with("https://") {
+        return None;
+    }
+    let text = get(url).await.ok()?;
+    let file = file_of(&format!("plain\0{url}")).ok()?;
+    save(&file, &text).ok()?;
+    Some(file.to_string_lossy().into_owned())
+}
+
+/// Where the styled copy of the second subtitle from [source] is.
+fn copy_of(source: &str) -> Option<PathBuf> {
+    Some(
+        file_of(&format!("second\0{source}"))
+            .ok()?
+            .with_extension("ass"),
+    )
+}
+
+/// Writes the styled copy of [source] as the style is now: its path, and
+/// whether it changed. None when [source] holds no cues to copy.
+fn style_copy(mpv: &Mpv, source: &str) -> Option<(String, bool)> {
+    let mut text = String::new();
+    std::fs::File::open(source)
+        .ok()?
+        .take(MAX_SOURCE)
+        .read_to_string(&mut text)
+        .ok()?;
+    // Automatic captions roll: only their new lines are kept.
+    let cues = if core_cues::rolls(&text) {
+        core_cues::cues(&text)
+    } else {
+        core_cues::cues_in(&text, true)
+    };
+    if cues.is_empty() {
+        return None;
+    }
+    let lines: Vec<(u64, u64, &str)> = cues
+        .iter()
+        .map(|c| (c.start, c.end, c.text.as_str()))
+        .collect();
+    let scaled = mpv.string("secondary-sub-scale", 32).is_some();
+    let ass = crate::sub_style::second_ass(&lines, scaled);
+    let copy = copy_of(source)?;
+    let changed = std::fs::read_to_string(&copy).ok().as_deref() != Some(ass.as_str());
+    if changed {
+        save(&copy, &ass).ok()?;
+    }
+    Some((copy.to_string_lossy().into_owned(), changed))
+}
+
+/// Makes the second subtitle's copy again for the style or player size now,
+/// off the calling thread, and loads it if that changed it.
+pub(crate) fn restyle_second(player: Player) {
+    let generation = player.generation.load(Ordering::SeqCst);
+    http::runtime().spawn_blocking(move || {
+        let source = SECOND_SOURCE
+            .lock()
+            .expect("lock poisoned by a panic")
+            .clone();
+        if let Some(source) = source
+            && let Some(mpv) = player.live(generation)
+            && let Some((copy, true)) = style_copy(&mpv, &source)
+        {
+            reload_track(&player, generation, &copy);
+        }
     });
 }
 
@@ -779,10 +871,24 @@ fn tracks_of(mpv: &Mpv, path: &str) -> Vec<(i64, String, String)> {
         .collect()
 }
 
+/// Loads [path], which grew, again: as the second subtitle's styled copy
+/// when that is what is shown of it.
+fn reload(player: &Player, generation: u64, path: &str) -> bool {
+    if let Some(mpv) = player.live(generation)
+        && let Some(copy) = copy_of(path)
+        && let copy = copy.to_string_lossy().into_owned()
+        && !tracks_of(&mpv, &copy).is_empty()
+    {
+        style_copy(&mpv, path);
+        return reload_track(player, generation, &copy);
+    }
+    reload_track(player, generation, path)
+}
+
 /// Swaps the loaded track of [path] for the file's new contents, keeping it
 /// where it was shown: main, second or not at all (mpv's `sub-reload` would
 /// select it as the main one). False when no track of it is loaded.
-fn reload(player: &Player, generation: u64, path: &str) -> bool {
+fn reload_track(player: &Player, generation: u64, path: &str) -> bool {
     let Some(mpv) = player.live(generation) else {
         return false;
     };

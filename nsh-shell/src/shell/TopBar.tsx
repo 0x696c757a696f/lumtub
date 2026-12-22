@@ -6,6 +6,7 @@ import {
   token,
   View,
   type ViewRef,
+  windowSize,
 } from 'nsh';
 import {Skins, type SkinLogo} from 'lumtub-native';
 import {skin, warmNow} from '../app/appearance';
@@ -27,7 +28,7 @@ import {
 import {account, syncAccount, syncing} from '../app/account';
 import {tr} from '../app/l10n';
 import {incognito, toggleIncognito} from '../app/preferences';
-import {touchFirst} from '../app/form';
+import {touchFirst, SETTINGS_WIDE} from '../app/form';
 import {forgetSearch, rememberSearch, useSearchOptions} from '../app/searches';
 import {bindShortcuts} from '../app/shortcuts';
 import {BellButton} from '../features/notifications';
@@ -40,6 +41,16 @@ const WIDE = 720;
 let field: {focus(): void; blur(): void} | undefined;
 
 /** Puts the keyboard in the search box (File › Search or open a link…). */
+/** [category]'s settings: a page of its own in a narrow window, else
+ * beside the other groups (`openSettingsCategory`). */
+function openSettingsGroup(category: string) {
+  navigate({
+    name: 'settings',
+    category,
+    own: windowSize().width < SETTINGS_WIDE,
+  });
+}
+
 export function focusSearch(): void {
   field?.focus();
 }
@@ -454,7 +465,7 @@ export function TopBar() {
             onPress={() =>
               account().active
                 ? menu.set(!menu())
-                : navigate({name: 'settings', category: 'account'})
+                : openSettingsGroup('account')
             }
           />
         </View>
@@ -513,7 +524,7 @@ export function TopBar() {
               accessibilityLabel={tr('Account settings')}
               onPress={() => {
                 menu.set(false);
-                navigate({name: 'settings', category: 'account'});
+                openSettingsGroup('account');
               }}
               style={{
                 flexDirection: 'row',

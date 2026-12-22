@@ -1,5 +1,4 @@
 import {type JSX, signal, Text, token, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {
   Button as M3Button,
   IconButton as M3IconButton,
@@ -22,6 +21,7 @@ import {
   space,
   type,
 } from './tokens';
+import {RippleButton} from './Ripple';
 import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
@@ -285,7 +285,7 @@ function SkinButton(props: ButtonProps) {
     return props.size === 'sm' || variant() === 'ghost' ? space.md : space.lg;
   };
   return (
-    <BaseButton
+    <RippleButton
       {...stop?.props}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       tooltip={props.iconOnly ? props.label : undefined}
@@ -374,7 +374,7 @@ function SkinButton(props: ButtonProps) {
           {props.label}
         </Text>
       </If>
-    </BaseButton>
+    </RippleButton>
   );
 }
 

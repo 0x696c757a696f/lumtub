@@ -12,6 +12,10 @@ export const touchFirst = platform.os === 'android' || platform.os === 'ios';
  * (Flutter's `WindowFrame.supported`). */
 export const windowFrame = !touchFirst;
 
+/** At least this wide, the settings groups and the chosen group's rows sit
+ * side by side (`SettingsPage.wideWidth`). */
+export const SETTINGS_WIDE = 720;
+
 /** The short side under which a touch screen is a phone's, in points. */
 export const PHONE_BELOW = 600;
 

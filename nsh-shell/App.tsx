@@ -379,9 +379,14 @@ function App() {
     glassAlpha() < 1
       ? pageAt(glassWhole() ? glassAlpha() : 1)
       : pageAt(token('veil') * glassThinning());
-  const settingsGroup = () => {
+  const settingsAt = () => {
     const current = page();
-    return current.name === 'settings' ? current.category : undefined;
+    return current.name === 'settings' ? current : undefined;
+  };
+  /** A settings page pushed over the shell, as Flutter's: no bars. */
+  const settingsOwn = () => {
+    const current = page();
+    return current.name === 'settings' && !!(current.own || current.sub);
   };
   const review = () => {
     const current = page();
@@ -425,7 +430,9 @@ function App() {
           }}
         >
           <SkinDecorations above={false} />
-          <If when={!filling() && !watchingOnPhone() && !tv()}>
+          <If
+            when={!filling() && !watchingOnPhone() && !tv() && !settingsOwn()}
+          >
             <View>
               <If when={!touchFirst}>
                 <WindowBars />
@@ -446,6 +453,7 @@ function App() {
                 !tv() &&
                 !filling() &&
                 !watchingOnPhone() &&
+                !settingsOwn() &&
                 !(
                   is('watch') &&
                   (playerLayout() === 'theater' || watchHidesRail())
@@ -507,7 +515,11 @@ function App() {
                   <GalleryPage />
                 </If>
                 <If when={is('settings')}>
-                  <SettingsPage category={settingsGroup()} />
+                  <SettingsPage
+                    category={settingsAt()?.category}
+                    own={settingsAt()?.own}
+                    sub={settingsAt()?.sub}
+                  />
                 </If>
                 <If when={is('skins')}>
                   <SkinsPage />
@@ -572,6 +584,7 @@ function App() {
               !tv() &&
               !filling() &&
               !watchingOnPhone() &&
+              !settingsOwn() &&
               !tabsOnTop()
             }
           >

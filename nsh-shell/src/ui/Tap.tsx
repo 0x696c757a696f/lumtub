@@ -1,6 +1,6 @@
 import {type JSX} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {fingers, moving, pressTarget, space, STATE_LAYER} from './tokens';
+import {RippleButton} from './Ripple';
 import {tv, tvStop, TV} from '../app/tv';
 
 /** A block of content that can be pressed, named [label] for screen
@@ -16,7 +16,7 @@ export function Tap(props: {
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
   return (
-    <BaseButton
+    <RippleButton
       {...stop?.props}
       role={props.selected == null ? undefined : 'radio'}
       selected={props.selected}
@@ -34,6 +34,6 @@ export function Tap(props: {
       }}
     >
       {props.children}
-    </BaseButton>
+    </RippleButton>
   );
 }

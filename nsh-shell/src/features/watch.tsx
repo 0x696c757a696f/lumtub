@@ -78,6 +78,7 @@ import {
   SPONSOR_CATEGORIES,
   sponsorBlock,
   sponsorCategories,
+  rememberSubtitle,
   secondLanguage,
   secondScale,
   subtitleLanguage,
@@ -1046,9 +1047,13 @@ function Playing(props: {
   const skipped = signal('');
   let skippedTimer: ReturnType<typeof setTimeout> | undefined;
   let subtitleShownFor = 0;
+  /** The second language the panel's last pick left (`setSecond`). */
+  let pickedSecond: string | undefined;
   // The second subtitle follows Settings' language for it.
   effect(() => {
-    secondLanguage();
+    const want = secondLanguage();
+    if (want === pickedSecond) return;
+    pickedSecond = undefined;
     untracked(() => {
       if (subtitleShownFor === props.playable.source) showSecond();
     });
@@ -1231,12 +1236,16 @@ function Playing(props: {
   function setSecond(index: number) {
     secondShown.set(index);
     player?.command('second', {source: props.playable.source, index});
+    rememberSubtitle(props.playable.subtitles, false, index, language());
+    // The setting it left must not move this video's pick.
+    pickedSecond = secondLanguage();
   }
   /** The panel's choice for the first, which leaves the second as it is. */
   function setFirst(index: number) {
     subtitle.set(index);
     subtitleShownFor = props.playable.source;
     player?.command('subtitle', {source: props.playable.source, index});
+    rememberSubtitle(props.playable.subtitles, true, index, language());
   }
   /** C: hides subtitles, or shows the last chosen (else the first). */
   let lastSubtitle = 0;

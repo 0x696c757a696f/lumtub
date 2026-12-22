@@ -350,6 +350,7 @@ test('the subtitle style is chosen, kept and restored', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Subtitle settings]');
   await app.press('role:combobox[Subtitle size]');
   await app.waitFor('role:option[1.5×]');
   await app.press('role:option[1.5×]');
@@ -374,6 +375,7 @@ test('subtitles turn on by a four-way mode, with the languages understood, and t
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Subtitle settings]');
   expect(app.shows('role:button[Languages I understand]')).toBe(false);
   await app.press('role:combobox[Turn on subtitles automatically]');
   await app.waitFor('role:option[On when human-made subtitles exist]');
@@ -403,8 +405,9 @@ test("the second subtitle's language and size are chosen and kept", async () => 
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Subtitle settings]');
   await app.waitFor(
-    'text:Current: Interface language (English)\nTurn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.',
+    'text:Turn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.',
   );
   await app.press('role:combobox[Second subtitle language]');
   await app.waitFor(
@@ -432,6 +435,7 @@ test("the first subtitle can be in the video's own language", async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Subtitle settings]');
   await app.press('role:combobox[First subtitle language]');
   await app.waitFor("role:option[Video's own language]");
   await app.press("role:option[Video's own language]");
@@ -508,6 +512,7 @@ test("a shortcut's keys are added, taken from another action, kept and reset", a
   const app = await open('./App.tsx', {...desktop, platform: 'linux'});
   await app.press('label:Settings');
   await app.press('role:tab[Controls & shortcuts]');
+  await app.press('role:button[Customize shortcuts]');
   await app.press('label:Add a key: Mute');
   await app.waitFor('label:Press a key: Mute');
   await app.keyboard.press('t');
@@ -753,14 +758,14 @@ test("the subscription feed's refresh is set and kept, and follows are exported"
   expect([kept.feedAutoRefresh, kept.recordHistory]).toEqual([false, false]);
 });
 
-test('SponsorBlock offers its categories once on', async () => {
+test('SponsorBlock has its own page, its categories live once on', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[YouTube extras]');
-  expect(app.shows('role:switch[Sponsor]')).toBe(false);
-  await app.press('role:switch[SponsorBlock]');
-  await app.waitFor('role:switch[Sponsor]');
+  await app.press('role:button[SponsorBlock]');
+  await app.press('role:switch[Enable SponsorBlock]');
   await app.press('role:switch[Intro]');
+  await app.press('role:button[Back]');
   await app.waitFor('text:On · Skipping 4 segment types, click to configure');
   expect(app.shows('role:switch[Show dislikes]')).toBe(true);
 });
@@ -2340,6 +2345,7 @@ test('the translation service, its key and how translations show are chosen and 
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Translation & AI]');
   await app.press('label:Translation service');
   await app.press('role:option[DeepL]');
   await app.press('label:API key >> nth=0');
@@ -2363,6 +2369,7 @@ test('the speech recognition service, its address, model and key are chosen and 
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Translation & AI]');
   await app.press('label:Speech recognition service');
   await app.press('role:option[Deepgram (Nova-3)]');
   await app.waitFor('text:https://api.deepgram.com/v1');
@@ -2538,6 +2545,7 @@ test('the subtitle font may be one typed in and the colour a typed #RRGGBB', asy
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Subtitle settings]');
   await app.press('role:combobox[First subtitle style · Font]');
   await app.press('role:option[Other font…]');
   await app.type(
@@ -2741,7 +2749,12 @@ test("on a phone back closes the settings' group first", async () => {
   await app.press('label:Settings');
   await app.press('role:tab[Controls & shortcuts]');
   await app.waitFor('text:Touch gestures on the video');
+  // A page of its own: the shell's tabs and top bar are gone.
+  expect(app.shows('role:tab[Home]')).toBe(false);
+  expect(app.shows('role:button[Back]')).toBe(true);
   expect(app.shows('text:Mouse and touch on the video')).toBe(false);
+  // Past the page's way in.
+  await app.wait(500);
   // The choice keeps to the row, beside its name.
   const swipe = app.layout('text:Swipe up or down outside fullscreen');
   expect(swipe?.width).toBeGreaterThan(80);

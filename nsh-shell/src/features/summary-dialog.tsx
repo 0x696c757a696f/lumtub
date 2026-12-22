@@ -253,7 +253,11 @@ export function SummaryDialog(props: {
               variant="ghost"
               onPress={() => (
                 props.onClose(),
-                navigate({name: 'settings', category: 'subtitles'})
+                navigate({
+                  name: 'settings',
+                  category: 'subtitles',
+                  sub: 'translation',
+                })
               )}
             />
           </If>

@@ -485,6 +485,83 @@ pub(crate) fn by_service() -> bool {
     BY_SERVICE.load(Ordering::Relaxed) && !crate::translate::subtitles_on_google()
 }
 
+/// The subtitle settings a choice in the watch page's subtitle panel
+/// leaves (`rememberSubtitleChoice`), in the words `Preferences` keeps.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct SubtitleChoice {
+    /// `subtitleMode`.
+    pub mode: String,
+    /// `subtitleOriginal`.
+    pub original: bool,
+    /// `subtitleLanguage`: a tag, or `interface`.
+    pub language: String,
+    /// `secondarySubtitleLanguageV2`: a tag, `interface`, `original` or
+    /// empty for none.
+    pub second: String,
+}
+
+/// [now] after subtitle [index] (-1 for off) was picked as the first one
+/// (`primary`) or the second, so later videos open the same way; [interface]
+/// is the interface's language.
+fn remembered(
+    languages: &[String],
+    kinds: &[String],
+    primary: bool,
+    index: Option<usize>,
+    now: SubtitleChoice,
+    interface: &str,
+) -> SubtitleChoice {
+    let picked = index.and_then(|i| Some((i, languages.get(i)?, kinds.get(i)?)));
+    let original = picked.is_some_and(|(i, ..)| original(languages, kinds) == Some(i));
+    let known = |tag: &str| {
+        crate::translate_lang::ALL
+            .iter()
+            .find(|l| speaks(tag, l.code))
+            .map(|l| l.code.to_owned())
+    };
+    let mut next = now.clone();
+    if primary {
+        let Some((_, tag, kind)) = picked else {
+            next.mode = "off".to_owned();
+            return next;
+        };
+        // Uploaded subtitles alone would miss an automatic one chosen.
+        next.mode = match now.mode.as_str() {
+            "manual" if kind == "uploaded" => "manual",
+            "foreign" => "foreign",
+            _ => "always",
+        }
+        .to_owned();
+        next.original = original;
+        let current = if now.language == "interface" {
+            interface
+        } else {
+            &now.language
+        };
+        if !original
+            && !speaks(tag, current)
+            && let Some(code) = known(tag)
+        {
+            next.language = code;
+        }
+    } else {
+        match picked {
+            None => next.second = String::new(),
+            Some(_) if original => next.second = "original".to_owned(),
+            Some((_, tag, _)) => {
+                if let Some(code) = known(tag) {
+                    next.second = code;
+                }
+            }
+        }
+        // A second subtitle needs the first one on to come back by itself.
+        if picked.is_some() && now.mode == "off" {
+            next.mode = "always".to_owned();
+        }
+    }
+    next
+}
+
 /// Subtitle choices for TSX.
 #[module]
 pub struct Subtitles;
@@ -495,6 +572,22 @@ impl Subtitles {
     /// added from now on.
     pub fn set_by_service(on: bool) {
         BY_SERVICE.store(on, Ordering::Relaxed);
+    }
+
+    /// The settings `mode`, `original`, `language` and `second` after
+    /// subtitle `index` (-1 for off) was picked in the watch page's panel as
+    /// the first one (`primary`) or the second ([SubtitleChoice]).
+    pub fn remember(
+        languages: Vec<String>,
+        kinds: Vec<String>,
+        primary: bool,
+        index: f64,
+        now: SubtitleChoice,
+        shown: String,
+    ) -> SubtitleChoice {
+        let languages: Vec<String> = languages.into_iter().take(MAX_TRACKS).collect();
+        let index = (index >= 0.0).then_some(index as usize);
+        remembered(&languages, &kinds, primary, index, now, &shown)
     }
 
     /// The place, in a video's subtitles given by their `languages` and
@@ -658,6 +751,46 @@ mod tests {
         assert!(understands("zh-TW", &tags(&["zh-CN"])));
         assert!(understands("zho", &tags(&["zh"])));
         assert!(!understands("", &tags(&["en"])));
+    }
+
+    #[test]
+    fn what_the_panel_picks_is_kept_for_the_next_video() {
+        let tags = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let languages = tags(&["ja", "ja", "fr", "zh-Hans"]);
+        let kinds = tags(&["uploaded", "automatic", "translated", "translated"]);
+        let now = |mode: &str| SubtitleChoice {
+            mode: mode.to_owned(),
+            original: false,
+            language: "interface".to_owned(),
+            second: "interface".to_owned(),
+        };
+        let pick = |primary, index, mode: &str| {
+            remembered(&languages, &kinds, primary, index, now(mode), "zh-CN")
+        };
+        assert_eq!(pick(true, None, "always").mode, "off");
+        // The language of the interface stays "interface".
+        let chinese = pick(true, Some(3), "off");
+        assert_eq!(
+            (chinese.mode.as_str(), chinese.language.as_str()),
+            ("always", "interface")
+        );
+        let french = pick(true, Some(2), "manual");
+        assert_eq!(
+            (french.mode.as_str(), french.language.as_str()),
+            ("always", "fr")
+        );
+        assert_eq!(pick(true, Some(0), "manual").mode, "manual");
+        assert_eq!(pick(true, Some(2), "foreign").mode, "foreign");
+        let spoken = pick(true, Some(0), "always");
+        assert!(spoken.original && spoken.language == "interface");
+        assert_eq!(pick(false, None, "off").second, "");
+        assert_eq!(pick(false, None, "off").mode, "off");
+        assert_eq!(pick(false, Some(0), "off").second, "original");
+        let second = pick(false, Some(2), "off");
+        assert_eq!(
+            (second.second.as_str(), second.mode.as_str()),
+            ("fr", "always")
+        );
     }
 
     #[test]

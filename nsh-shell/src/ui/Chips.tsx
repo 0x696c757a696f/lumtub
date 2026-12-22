@@ -1,5 +1,4 @@
 import {type JSX, Text, View} from 'nsh';
-import {Button as BaseButton} from 'nsh/base';
 import {tick} from '../app/haptics';
 import {Button} from './Button';
 import {Icon} from './Icon';
@@ -13,6 +12,7 @@ import {
   space,
   type,
 } from './tokens';
+import {RippleButton} from './Ripple';
 
 /** A wrapping row of choice chips, the chosen one filled (the Flutter app's
  * `ChoiceChip` rows), with [trailing] after them; [segmented] joins them
@@ -70,7 +70,7 @@ export function Chips<T>(props: {
     >
       <Each of={props.items}>
         {(item, index) => (
-          <BaseButton
+          <RippleButton
             accessibilityLabel={props.label(item())}
             accessibilityState={{selected: props.selected(item())}}
             disabled={props.disabled?.(item())}
@@ -109,7 +109,7 @@ export function Chips<T>(props: {
             >
               {props.label(item())}
             </Text>
-          </BaseButton>
+          </RippleButton>
         )}
       </Each>
     </View>

@@ -1,9 +1,9 @@
 {
   "cssVars": {
     "theme": {
-      "font-sans": "Inter Variable, Noto Sans SC, Lumtub Blank, system-ui",
-      "font-display": "Inter Variable, Noto Sans SC, Lumtub Blank, system-ui",
-      "font-mono": "Inter Variable, Noto Sans SC, Lumtub Blank, system-ui"
+      "font-sans": "Inter Variable, Noto Sans SC, PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Source Han Sans SC, Lumtub Blank, system-ui",
+      "font-display": "Inter Variable, Noto Sans SC, PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Source Han Sans SC, Lumtub Blank, system-ui",
+      "font-mono": "Inter Variable, Noto Sans SC, PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Source Han Sans SC, Lumtub Blank, system-ui"
     },
     "light": {
       "background": "#e8f4ef",
@@ -81,6 +81,7 @@
       "ink-hover": "#0b584323",
       "ink-pressed": "#0b58433f",
       "ink-focus": "#0a6e5329",
+      "press-ripple": 0,
       "icon-shadow-x": 0.0,
       "icon-shadow-y": 0.0,
       "icon-shadow-blur": 0.0,
@@ -218,6 +219,7 @@
       "ink-hover": "#82e5c423",
       "ink-pressed": "#82e5c43f",
       "ink-focus": "#5fe0b629",
+      "press-ripple": 0,
       "icon-shadow-x": 0.0,
       "icon-shadow-y": 0.0,
       "icon-shadow-blur": 0.0,

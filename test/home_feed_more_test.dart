@@ -92,4 +92,17 @@ void main() {
     expect(wholeRows(items.take(3).toList(), 4), [0, 1, 2]);
     expect(wholeRows(items, 1), items);
   });
+
+  test('换一批 tells when few videos are left to pick from', () async {
+    final feed = HomeFeed(NotInterested(null));
+    addTearDown(feed.dispose);
+    await feed.refresh(HomeFeedSources(
+      history: const [],
+      related: (_) async => const [],
+      channelUploads: (_) async => const [],
+      search: (_) async => [for (var i = 0; i < 12; i++) _video('few$i')],
+    ));
+    expect(feed.items, isNotEmpty);
+    expect(feed.runningLow, isTrue);
+  });
 }

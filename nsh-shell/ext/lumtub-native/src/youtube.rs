@@ -150,7 +150,7 @@ pub(crate) async fn read_source(
     Ok(match fetch {
         home::Fetch::Related(id) => {
             let answer = innertube("next", &headers, &details::request(id, language)).await?;
-            details::read(&answer, id, language, 0).related
+            details::read(&answer, id, language, now()).related
         }
         home::Fetch::Uploads(id) => {
             let answer = innertube(
@@ -173,6 +173,13 @@ pub(crate) async fn read_source(
             search::page(&innertube("search", &headers, &body).await?, language).videos
         }
     })
+}
+
+/// Seconds since 1970, which "3 hours ago" is counted back from.
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }
 
 /// POSTs [body] to InnerTube's [name] endpoint with [headers] and reads the
@@ -824,10 +831,7 @@ impl YouTube {
         on_core(async move {
             let answer =
                 innertube("next", &web_headers(), &details::request(&id, &language)).await?;
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs());
-            Ok(details::read(&answer, &id, &language, now))
+            Ok(details::read(&answer, &id, &language, now()))
         })
         .await
     }

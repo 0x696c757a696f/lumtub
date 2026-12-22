@@ -23,7 +23,7 @@
 //! stops (see `player.rs`), then the callbacks go.
 
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use nsh_android::jni::JNIEnv;
 use nsh_android::jni::objects::{GlobalRef, JObjectArray, JValue};
@@ -159,6 +159,9 @@ impl Player {
         let running = player::start(&video_options(), Arc::clone(&emit), Box::new(|_: &Mpv| {}));
         let output = Arc::new(Mutex::new(Output::default()));
         let mpv = running.as_ref().map(|running| Arc::clone(&running.mpv));
+        if let Some(mpv) = &mpv {
+            watch_memory(&context, mpv);
+        }
         let made = context.with_env(|env| {
             let view = env.new_object(
                 "android/view/SurfaceView",
@@ -249,6 +252,54 @@ impl Player {
             pip,
         }
     }
+}
+
+/// The player now open, for the system's memory warnings.
+static OPEN: Mutex<Weak<Mpv>> = Mutex::new(Weak::new());
+
+/// `ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW` and
+/// `TRIM_MEMORY_UI_HIDDEN`, which only says the app is out of sight.
+const TRIM_RUNNING_LOW: i32 = 10;
+const TRIM_UI_HIDDEN: i32 = 20;
+
+/// Gives [mpv] the smaller cache when Android says memory is short
+/// (`onTrimMemory`); the callbacks are registered once, for good.
+fn watch_memory(context: &ComponentContext, mpv: &Arc<Mpv>) {
+    static REGISTERED: OnceLock<bool> = OnceLock::new();
+    *OPEN.lock().unwrap_or_else(|e| e.into_inner()) = Arc::downgrade(mpv);
+    REGISTERED.get_or_init(|| {
+        context
+            .with_env(|env| {
+                let callbacks = proxy::implement(
+                    env,
+                    &["android.content.ComponentCallbacks2"],
+                    move |env, method, args| {
+                        let short = match method {
+                            "onLowMemory" => true,
+                            "onTrimMemory" => int_arg(env, args, 0).is_some_and(|level| {
+                                level >= TRIM_RUNNING_LOW && level != TRIM_UI_HIDDEN
+                            }),
+                            _ => false,
+                        };
+                        let open = OPEN.lock().unwrap_or_else(|e| e.into_inner()).upgrade();
+                        if short && let Some(mpv) = open {
+                            crate::app_info!("player: the system is short of memory");
+                            crate::engine_options::background(&mpv, true);
+                        }
+                        Ok(None)
+                    },
+                )?;
+                env.call_method(
+                    context.android_context().as_obj(),
+                    "registerComponentCallbacks",
+                    "(Landroid/content/ComponentCallbacks;)V",
+                    &[JValue::Object(callbacks.as_obj())],
+                )?;
+                Ok(())
+            })
+            .inspect_err(|err| crate::app_warn!("player: no memory warnings: {err}"))
+            .is_ok()
+    });
 }
 
 impl NativeComponent for Player {

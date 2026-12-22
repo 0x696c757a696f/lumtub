@@ -2,6 +2,7 @@
 // desktop window. No network: search and playback need YouTube and are
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
 import {expect, open, test, type App} from 'nsh/test';
+import {between} from './src/app/glide';
 import {M3} from 'nsh-m3';
 import type {AccessibilityNode} from 'nsh/test';
 import {
@@ -3313,3 +3314,60 @@ test('pressing Explore again goes to the top of its page', async () => {
   await app.press('role:tab[Explore]');
   await app.waitUntil(() => app.layout(mark)?.y === rest);
 });
+
+for (const reducedMotion of [false, true]) {
+  test(`a card's picture ${reducedMotion ? 'does not grow' : 'grows'} into the player${reducedMotion ? ' under reduced motion' : ''}`, async () => {
+    const app = await open('./App.tsx', {
+      ...desktop,
+      reducedMotion,
+      clock: {},
+      storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+    });
+    await app.press('role:tab[History]');
+    await app.clock!.runFor(1000);
+    app.clock!.pause();
+    await app.press('text:Kept video >> nth=0');
+    await app.clock!.runFor(60);
+    expect(app.shows('id:video-flight')).toBe(!reducedMotion);
+    await app.clock!.runFor(1000);
+    expect(app.shows('id:video-flight')).toBe(false);
+    // Back: the player shrinks into the mini player, which grows back.
+    await app.press('label:Back >> nth=0');
+    await app.clock!.runFor(60);
+    expect(app.shows('id:video-flight')).toBe(!reducedMotion);
+  });
+}
+
+test('the mark stretches toward the new choice and draws together on arrival', async () => {
+  const from = {x: 0, y: 0, width: 64, height: 32};
+  const to = {x: 0, y: 100, width: 64, height: 32};
+  const half = between(from, to, 0.5);
+  expect(half.height).toBeGreaterThan(32);
+  expect(half.width).toBeLessThan(64);
+  expect(between(from, to, 1)).toEqual(to);
+});
+
+for (const [form, size] of [
+  ['rail', desktop],
+  ['bottom bar', {platform: 'android', width: 430, height: 800}],
+] as const) {
+  test(`Material's ${form} has one mark that travels to the page chosen`, async () => {
+    const app = await open('./App.tsx', {...size, storage: {skin: ''}});
+    await app.waitFor('id:glide-mark');
+    const over = (tab: string) => {
+      const mark = app.layout('id:glide-mark')!;
+      const place = app.layout(`role:tab[${tab}]`)!;
+      const x = mark.x + mark.width / 2;
+      const y = mark.y + mark.height / 2;
+      return (
+        x > place.x &&
+        x < place.x + place.width &&
+        y > place.y &&
+        y < place.y + place.height
+      );
+    };
+    await app.waitUntil(() => over('Home'));
+    await app.press('role:tab[Explore]');
+    await app.waitUntil(() => over('Explore'));
+  });
+}

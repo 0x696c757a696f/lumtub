@@ -1,4 +1,4 @@
-import {Image, signal, Text, token, View} from 'nsh';
+import {Image, signal, Text, token, View, type ViewRef} from 'nsh';
 import {RippleButton} from './Ripple';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
@@ -12,6 +12,7 @@ import {compact, duration, fingers, moving, space, type} from './tokens';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
+import {openFrom} from '../app/stage';
 import {watched as fractionWatched} from '../app/progress';
 import {tr, trMessage, trn} from '../app/l10n';
 import {formatAgo} from '../app/ago';
@@ -129,6 +130,10 @@ export function VideoCard(props: {
    * (`videoCardsCompact`). */
   const dense = () => compact() && !(pad() > 0);
   const press = pressScale();
+  let thumbnail: ViewRef | undefined;
+  const open = () => {
+    openFrom(thumbnail, () => props.onOpen(props.video));
+  };
   /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
   const missing = signal(false);
   const inner = () => Math.max(0, props.width - pad() * 2);
@@ -141,7 +146,7 @@ export function VideoCard(props: {
       video={props.video}
       width={props.width}
       disabled={playlist()}
-      onOpen={() => props.onOpen(props.video)}
+      onOpen={open}
     >
       <Surface
         part="card"
@@ -164,13 +169,14 @@ export function VideoCard(props: {
           ]
             .filter(part => part)
             .join(', ')}
-          onPress={() => props.onOpen(props.video)}
+          onPress={open}
           onPressDown={press.down}
           onPressUp={press.up}
           class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-primary"
           style={{width: inner()}}
         >
           <View
+            ref={(view: ViewRef) => (thumbnail = view)}
             class="bg-muted rounded-(--radius-thumbnail)"
             style={{
               width: inner(),
@@ -344,10 +350,7 @@ export function VideoCard(props: {
                 pad() + 4 + (props.watched ? 18 : 0) + (metaHeight() - 24) / 2,
             }}
           >
-            <VideoMenuButton
-              video={props.video}
-              onOpen={() => props.onOpen(props.video)}
-            />
+            <VideoMenuButton video={props.video} onOpen={open} />
           </View>
         </If>
         <If when={props.onRemove}>

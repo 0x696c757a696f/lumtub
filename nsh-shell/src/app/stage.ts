@@ -1,0 +1,75 @@
+// Where a video was last shown, so that the next place it shows in can grow
+// out of that one, as the Flutter app's (lib/ui/video_morph.dart
+// `VideoStage`): a card's picture into the watch page's player, the player
+// into the mini player in the corner, and the mini player back.
+
+import type {MotionSpec, ViewRef} from 'nsh';
+import {motionReduced} from '../ui/tokens';
+import {touchFirst} from './form';
+import {lowResource} from './looks';
+import {EASE} from './motion';
+
+export type Rect = {x: number; y: number; width: number; height: number};
+
+/** A place pressed longer ago is no longer where the video comes from. */
+const FRESH = 600;
+
+/** The watch page's player and the mini player, as last laid out. */
+export const places: {watch?: Rect; mini?: Rect} = {};
+
+let launch: {at: number; rect: Rect} | undefined;
+
+/** Where [view] is in the window, none while it does not show. */
+export async function rectOf(
+  view: ViewRef | undefined,
+): Promise<Rect | undefined> {
+  const m = await view?.measure();
+  const size = m?.bounds.size;
+  if (!size || size.width <= 0 || size.height <= 0) return undefined;
+  return {...m.pagePosition, ...size};
+}
+
+/** Opens a video from the [picture] pressed, noting where it was
+ * (`launchFromCard`) before the page holding it goes. */
+export function openFrom(picture: ViewRef | undefined, open: () => void) {
+  if (!picture || !stageDuration()) return open();
+  // A picture that cannot be measured still opens its video.
+  void rectOf(picture)
+    .catch(() => undefined)
+    .then(rect => {
+      if (rect) launch = {at: Date.now(), rect};
+      open();
+    });
+}
+
+/** The place [openFrom] noted just now, once. */
+export function takeLaunch(): Rect | undefined {
+  const noted = launch;
+  launch = undefined;
+  return noted && Date.now() - noted.at <= FRESH ? noted.rect : undefined;
+}
+
+/** How long the video takes from one place to the next
+ * (`VideoStage.duration`), 0 where it is simply there. */
+export function stageDuration(): number {
+  if (motionReduced() || lowResource()) return 0;
+  return touchFirst ? 450 : 320;
+}
+
+/** A view at [to] starting over [from], at its size, and moving into its
+ * own (`GrowFrom`); about the view's middle, so the same way as Flutter's
+ * transform about its corner. */
+export function grow(from: Rect, to: Rect, duration: number): MotionSpec {
+  const dx = from.x + from.width / 2 - (to.x + to.width / 2);
+  const dy = from.y + from.height / 2 - (to.y + to.height / 2);
+  return {
+    duration,
+    easing: EASE,
+    keyframes: {
+      translateX: [dx, 0],
+      translateY: [dy, 0],
+      scaleX: [from.width / to.width, 1],
+      scaleY: [from.height / to.height, 1],
+    },
+  };
+}

@@ -1,11 +1,12 @@
 import {DurationBadge} from './DurationBadge';
-import {Image, signal, Text, token, View} from 'nsh';
+import {Image, signal, Text, token, View, type ViewRef} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {skinSurface} from './Surface';
 import {moving, space, type} from './tokens';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
+import {openFrom} from '../app/stage';
 import {tr} from '../app/l10n';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
@@ -50,9 +51,10 @@ export function TvVideoCard(props: {
     onFocused: () => tvFocusedVideo.set(props.video),
   });
   const menu = signal(false);
+  let thumbnail: ViewRef | undefined;
   const open = () => {
     returnTo = props.video.id;
-    props.onOpen(props.video);
+    openFrom(thumbnail, () => props.onOpen(props.video));
   };
   if (returnTo === props.video.id) {
     returnTo = '';
@@ -68,7 +70,7 @@ export function TvVideoCard(props: {
     <WithVideoMenu
       video={props.video}
       width={props.width}
-      onOpen={() => props.onOpen(props.video)}
+      onOpen={open}
       open={menu()}
       onOpenChange={open => menu.set(open)}
     >
@@ -117,6 +119,7 @@ export function TvVideoCard(props: {
         {look.layer()}
         <View
           testID={stop.focused() ? 'tv-focus' : undefined}
+          ref={(view: ViewRef) => (thumbnail = view)}
           class="bg-muted rounded-(--radius-thumbnail)"
           style={{
             width: inner(),

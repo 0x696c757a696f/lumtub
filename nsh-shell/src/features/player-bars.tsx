@@ -45,6 +45,9 @@ import {storyboardPreview} from './storyboard';
 import {sideTab, THEATER_BESIDE, theaterPanelOpen} from './watch-details';
 import {likeFromPlayer} from './youtube-actions';
 
+/** The bars' way in and out: `Ease.out`, as the Flutter app's slide them. */
+const BAR_EASE = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
+
 /** The controls' gradient, transparent to 75 % black. */
 export const SHADE = () => tint('video', 0.75);
 
@@ -241,6 +244,7 @@ export function PlayerBars(props: {
           top: 0,
           opacity: props.shown ? 1 : 0,
           transform: [{translateY: props.shown ? 0 : -24}],
+          transitionTimingFunction: BAR_EASE,
           backgroundImage: `linear-gradient(to top, transparent, ${SHADE()})`,
           paddingLeft: fullscreenNow() ? space.sm : space.xs,
           paddingRight: space.sm,
@@ -430,6 +434,7 @@ export function PlayerBars(props: {
             bottom: 0,
             opacity: props.shown ? 1 : 0,
             transform: [{translateY: props.shown ? 0 : 24}],
+            transitionTimingFunction: BAR_EASE,
             backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE()})`,
             paddingTop: compact() ? space.md : space.lg,
             paddingBottom: compact() ? 2 : filling() ? space.md : space.sm,
@@ -736,6 +741,7 @@ export function LearningEdge(props: {
         justifyContent: 'center',
         opacity: props.shown ? 1 : 0,
         transform: [{translateX: props.shown ? 0 : 40}],
+        transitionTimingFunction: BAR_EASE,
         pointerEvents: props.shown ? 'box-none' : 'none',
       }}
       class={moving('transition-all duration-200')}

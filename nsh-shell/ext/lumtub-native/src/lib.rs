@@ -192,6 +192,7 @@ mod speech_service;
 mod stats;
 mod storyboard;
 mod stream;
+mod stream_relay;
 mod sub_style;
 #[cfg(any(target_os = "ios", test))]
 mod subtitle_canvas;

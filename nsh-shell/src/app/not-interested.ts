@@ -1,6 +1,7 @@
 // Videos and channels marked "Not interested" on the home feed, kept on
 // this device (lib/recommendations.dart `NotInterested`): the videos are
 // never shown again and each mark ranks its channel lower.
+import {reflow} from './reflow';
 import {signal, Storage} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 
@@ -38,6 +39,7 @@ export async function startNotInterested(): Promise<void> {
 
 /** Marks [video] "Not interested". */
 export function dismiss(video: VideoSummary): void {
+  reflow();
   const now = notInterested();
   const channel = video.channelId || `name:${video.channel}`;
   notInterested.set({

@@ -1,4 +1,4 @@
-import {Image, Text, View} from 'nsh';
+import {Image, Text, View, type ViewRef} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {DurationBadge} from './DurationBadge';
@@ -8,6 +8,7 @@ import {RippleButton} from './Ripple';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
+import {openFrom} from '../app/stage';
 import {tr} from '../app/l10n';
 import {age, audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
 import {thumbnailFor, titleFor} from '../app/dearrow';
@@ -55,8 +56,12 @@ export function VideoRow(props: {
       .filter(part => part)
       .join(' · ');
   const press = pressScale();
+  let thumbnail: ViewRef | undefined;
+  const open = () => {
+    openFrom(thumbnail, () => props.onOpen(props.video));
+  };
   return (
-    <WithVideoMenu video={props.video} onOpen={() => props.onOpen(props.video)}>
+    <WithVideoMenu video={props.video} onOpen={open}>
       <View
         class={`group ${press.class()}`}
         style={{flexDirection: 'row', alignItems: 'center'}}
@@ -72,7 +77,7 @@ export function VideoRow(props: {
           ]
             .filter(part => part)
             .join(', ')}
-          onPress={() => props.onOpen(props.video)}
+          onPress={open}
           onPressDown={press.down}
           onPressUp={press.up}
           class={`rounded-(--radius-lg) ${STATE_LAYER} ${pressMotion()} focus-visible:ring-2 focus-visible:ring-ring`}
@@ -86,6 +91,7 @@ export function VideoRow(props: {
         >
           <If when={!props.text}>
             <View
+              ref={(view: ViewRef) => (thumbnail = view)}
               class="bg-muted rounded-(--radius-thumbnail)"
               style={{
                 width: picture(),

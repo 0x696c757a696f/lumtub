@@ -218,6 +218,21 @@ mod tests {
     }
 
     #[test]
+    fn a_related_video_s_age_is_counted_back_from_now() {
+        let mut video = compact("BBBBBBBBBBB", "Next");
+        video["compactVideoRenderer"]["publishedTimeText"] = json!({"simpleText": "2 days ago"});
+        let answer = json!({"contents": {"twoColumnWatchNextResults": {
+            "secondaryResults": {"secondaryResults": {"results": [video]}}
+        }}});
+        let now = 1_800_000_000;
+        let details = read(&answer, "AAAAAAAAAAA", "en", now);
+        assert_eq!(
+            details.related[0].published,
+            Some((now - 2 * 86_400) as f64)
+        );
+    }
+
+    #[test]
     fn chapters_come_in_order_and_only_two_or_more() {
         let chapter = |title: &str, ms: i64| json!({"chapterRenderer": {"title": {"simpleText": title}, "timeRangeStartMillis": ms}});
         let answer = |list: Vec<Value>| {

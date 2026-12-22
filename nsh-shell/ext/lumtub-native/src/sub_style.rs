@@ -12,8 +12,9 @@
 //! lib/libass_layout.dart `secondAss`).
 
 use crate::system_access::SystemSettings;
+use lumtub_subtitle::libass_layout::{self, DEFAULT_FONT};
 use nsh_core::prelude::*;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{OnceLock, RwLock};
 
 /// The mini player shows no subtitles in a picture shorter than this, in
@@ -43,9 +44,6 @@ const SIDE: f64 = 25.0;
 
 /// A letter of [second_ass] at `secondary-sub-scale` 1, in canvas units.
 const SECOND_EM: f64 = 20.0;
-
-/// The most characters of a cue measured for its lines.
-const MAX_CUE: usize = 2000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Style {
@@ -104,26 +102,76 @@ fn clean_font(font: &str) -> Option<String> {
     (!bad).then(|| font.to_owned())
 }
 
-/// The font a fresh install asks for, the same name on every system.
-const DEFAULT_FONT: &str = "Microsoft YaHei";
+/// [font] as libmpv is asked for it here for a subtitle in [language].
+fn font_for_system(font: &str, language: &str) -> String {
+    libass_layout::system_font(std::env::consts::OS, font, language)
+}
 
-/// [font] as libmpv is asked for it here (`PlayerSettings.fontForThisSystem`):
-/// phones draw with their one Chinese face, and the default becomes the
-/// system's own on macOS and Linux.
-fn font_for_system(font: &str) -> String {
-    if font.is_empty() {
-        "sans-serif".into()
-    } else if cfg!(target_os = "ios") {
-        "Noto Sans SC".into()
-    } else if cfg!(target_os = "android") {
-        "Noto Sans CJK SC".into()
-    } else if font != DEFAULT_FONT || cfg!(windows) {
-        font.into()
-    } else if cfg!(target_os = "macos") {
-        "PingFang SC".into()
-    } else {
-        "Noto Sans CJK SC".into()
+/// The track the first subtitle shows: its language, and on phones the
+/// family that draws its text.
+static MAIN_TRACK: RwLock<(String, Option<String>)> = RwLock::new((String::new(), None));
+
+/// Whether libmpv draws the subtitles (Settings' libass).
+static LIBASS: AtomicBool = AtomicBool::new(true);
+
+/// The family on a phone that draws [text], a subtitle in [language]: libass
+/// there has no font fallback. None on desktops, or when no one font does.
+fn phone_family(text: &str, language: &str) -> Option<String> {
+    if !cfg!(any(target_os = "android", target_os = "ios")) {
+        return None;
     }
+    phone_fonts().family_for(text, language)
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn phone_fonts() -> &'static lumtub_subtitle::subtitle_fonts::Fonts {
+    static FONTS: OnceLock<lumtub_subtitle::subtitle_fonts::Fonts> = OnceLock::new();
+    FONTS.get_or_init(|| {
+        #[cfg(target_os = "android")]
+        let folder = crate::system_fonts::subtitle_folder();
+        #[cfg(target_os = "ios")]
+        let folder = std::env::current_exe()
+            .ok()
+            .and_then(|exe| Some(exe.parent()?.join("SubtitleFonts")));
+        let files: Vec<String> = folder
+            .and_then(|f| std::fs::read_dir(f).ok())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| e.file_name().into_string().ok())
+            .collect();
+        libass_layout::phone_fonts(&files, cfg!(target_os = "ios"))
+    })
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn phone_fonts() -> &'static lumtub_subtitle::subtitle_fonts::Fonts {
+    static FONTS: OnceLock<lumtub_subtitle::subtitle_fonts::Fonts> = OnceLock::new();
+    FONTS.get_or_init(Default::default)
+}
+
+/// The first subtitle shows a track in [language] holding [sample]: the
+/// options' font follows it.
+pub(crate) fn set_main_track(language: &str, sample: &str) {
+    *MAIN_TRACK.write().expect("lock poisoned by a panic") =
+        (language.to_owned(), phone_family(sample, language));
+}
+
+/// The copy of the first subtitle's [cues] (start and end in ms, text) with
+/// its lines broken where they fit the player now; with libass off, as the
+/// track has them, for the app to lay out.
+pub(crate) fn main_copy(cues: &[(u64, u64, &str)]) -> String {
+    let view = *view().read().expect("lock poisoned by a panic");
+    let style = style();
+    let room = if LIBASS.load(Ordering::Relaxed) {
+        // As wide as the canvas: the player where it is wider than the
+        // picture (`_canvasAspect`).
+        let aspect = view.aspect.max(view.width / view.height);
+        libass_layout::room_ems(style.look_now().em * style.scale, aspect).floor()
+    } else {
+        0.0
+    };
+    libass_layout::wrapped_srt(cues, room)
 }
 
 /// The player subtitles are drawn in: its size in points, its video's shape,
@@ -240,6 +288,22 @@ impl Style {
         }
     }
 
+    /// [SubtitleStyle::drawn]; [by_height] and [caption] as for
+    /// [Style::look].
+    fn drawn_in(&self, height: f64, by_height: bool, caption: f64) -> Vec<f64> {
+        let height = height.clamp(1.0, 100_000.0);
+        let Some(view) = View::new(height * 16.0 / 9.0, height, 16.0 / 9.0, false) else {
+            return Vec::new();
+        };
+        let look = self.look(view, by_height, caption);
+        let points = height / CANVAS;
+        vec![
+            look.em * points * self.scale,
+            24.0 + f64::from(100 - self.position.min(100)) * 4.0,
+            0.7 * self.border,
+        ]
+    }
+
     /// [Style::look] for the player now.
     fn look_now(&self) -> Look {
         self.look(
@@ -287,7 +351,13 @@ impl Style {
         allow(dead_code)
     )]
     pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
-        let font = font_for_system(&self.font);
+        let font = {
+            let track = MAIN_TRACK.read().expect("lock poisoned by a panic");
+            track
+                .1
+                .clone()
+                .unwrap_or_else(|| font_for_system(&self.font, &track.0))
+        };
         let look = self.look_now();
         // No box of the back colour unless asked for, whatever libmpv
         // takes the border style to be.
@@ -345,8 +415,13 @@ impl Style {
     /// [Style::second_position] with the sizes [look].
     fn second_above(&self, look: Look, main: &str, aspect: f64) -> f64 {
         let room = (CANVAS - f64::from(look.margin)).max(1.0);
-        let lines = line_count(main, look.em * self.scale, aspect).max(1) as f64;
-        let height = look.em * line_ems(&font_for_system(&self.font)) * self.scale;
+        let lines = libass_layout::line_count(main, look.em * self.scale, aspect).max(1) as f64;
+        let height = look.em
+            * line_ems(&font_for_system(
+                &self.font,
+                &MAIN_TRACK.read().expect("lock poisoned by a panic").0,
+            ))
+            * self.scale;
         let lifted = room * f64::from(100 - lift_now()) / 100.0;
         let bottom = lifted - lines * height - look.gap;
         ((bottom / room * 1000.0).floor().clamp(0.0, 1000.0)) / 10.0
@@ -405,59 +480,6 @@ pub(crate) fn mini_view(width: f64, height: f64, mini: bool) -> Option<(bool, bo
     (old & 0b100 != hidden).then(|| visible(old & 0b011 | hidden))
 }
 
-/// How many lines libass draws [text] on with letters [em] units wide in a
-/// picture [aspect] wide, wrapping at spaces as it does
-/// (`LibassLayout.lineCount`).
-fn line_count(text: &str, em: f64, aspect: f64) -> usize {
-    let room = (CANVAS * aspect.max(0.2) - 2.0 * SIDE) / em.max(1.0);
-    text.chars()
-        .take(MAX_CUE)
-        .collect::<String>()
-        .split('\n')
-        .map(|line| ems(line.trim()))
-        .filter(|width| *width > 0.0)
-        .map(|width| ((width / room).ceil() as usize).max(1))
-        .sum()
-}
-
-/// The width of [line] in ems: a CJK letter is one, Latin ones less.
-fn ems(line: &str) -> f64 {
-    line.chars()
-        .filter(|c| !invisible(*c))
-        .map(|c| if wide(c) { 1.0 } else { latin(c) })
-        .sum()
-}
-
-/// Zero-width and direction marks and combining marks, which take no room.
-fn invisible(c: char) -> bool {
-    matches!(c, '\u{00AD}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}')
-        || matches!(c, '\u{0300}'..='\u{036F}' | '\u{0E31}' | '\u{0E34}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}' | '\u{0900}'..='\u{0903}' | '\u{093A}'..='\u{094F}')
-}
-
-/// Letters as wide as they are tall: CJK, kana, Hangul, full-width forms
-/// and emoji.
-fn wide(c: char) -> bool {
-    matches!(c, '\u{1100}'..='\u{115F}' | '\u{2E80}'..='\u{A4CF}' | '\u{AC00}'..='\u{D7A3}' | '\u{F900}'..='\u{FAFF}' | '\u{FE30}'..='\u{FE4F}' | '\u{FF00}'..='\u{FF60}' | '\u{FFE0}'..='\u{FFE6}' | '\u{1F300}'..='\u{1FAFF}' | '\u{20000}'..='\u{3FFFD}')
-}
-
-/// A narrower letter's width in ems (`LibassLayout._latin`).
-fn latin(c: char) -> f64 {
-    if " .,:;'!|il\u{0131}jI[]()".contains(c) {
-        0.26
-    } else if "ftr-\"/".contains(c) {
-        0.33
-    } else if "mwMW".contains(c) {
-        0.85
-    } else if c.is_ascii_uppercase() {
-        0.66
-    } else if c.is_ascii_lowercase() || c.is_ascii_digit() || ('\u{00C0}'..='\u{024F}').contains(&c)
-    {
-        0.54
-    } else {
-        0.58
-    }
-}
-
 /// The canvas width of the styled ASS files beside downloads, 16:9.
 const ASS_WIDTH: f64 = 1280.0;
 
@@ -480,66 +502,6 @@ fn line_ems(font: &str) -> f64 {
         "dejavu sans" | "dejavu serif" => 1.164,
         _ => 1.3,
     }
-}
-
-/// [text]'s lines broken where they fit [room] ems: CJK and other wide
-/// letters anywhere, the rest at spaces, as libass cannot break text
-/// written without spaces; balanced so the lines come out about as long
-/// as each other (`LibassLayout.wrap`).
-fn wrap(text: &str, room: f64) -> String {
-    if room <= 2.0 || text.split('\n').all(|line| ems(line) <= room * 0.9) {
-        return text.to_owned();
-    }
-    let lines_at = |width: f64| -> Vec<String> {
-        let mut out = Vec::new();
-        for paragraph in text.split('\n') {
-            // Pieces a line may break after: a word with its space, or one
-            // wide letter.
-            let mut pieces: Vec<String> = Vec::new();
-            let mut word = String::new();
-            for c in paragraph.chars() {
-                if wide(c) {
-                    if !word.is_empty() {
-                        pieces.push(std::mem::take(&mut word));
-                    }
-                    pieces.push(c.to_string());
-                } else {
-                    word.push(c);
-                    if c == ' ' {
-                        pieces.push(std::mem::take(&mut word));
-                    }
-                }
-            }
-            if !word.is_empty() {
-                pieces.push(word);
-            }
-            let mut line = String::new();
-            for piece in pieces {
-                if !line.is_empty() && ems(line.trim_end()) + ems(piece.trim_end()) > width {
-                    out.push(line.trim_end().to_owned());
-                    line.clear();
-                }
-                line.push_str(&piece);
-            }
-            out.push(line.trim_end().to_owned());
-        }
-        out
-    };
-    let width = room * 0.92;
-    let lines = lines_at(width);
-    if lines.len() < 2 {
-        return lines.join("\n");
-    }
-    let (mut narrow, mut wide_enough) = (width / lines.len() as f64, width);
-    for _ in 0..10 {
-        let middle = (narrow + wide_enough) / 2.0;
-        if lines_at(middle).len() <= lines.len() {
-            wide_enough = middle;
-        } else {
-            narrow = middle;
-        }
-    }
-    lines_at(wide_enough).join("\n")
 }
 
 /// [lines] (start and end in ms, top and bottom text) as an ASS file that
@@ -614,10 +576,16 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
 /// in its own look, on a canvas as wide as the player. Its letters are
 /// [SECOND_EM] units, which `secondary-sub-scale` sizes to the player; with
 /// a libmpv that has none (`scaled` false) they are sized here.
-pub(crate) fn second_ass(cues: &[(u64, u64, &str)], scaled: bool) -> String {
+pub(crate) fn second_ass(cues: &[(u64, u64, &str)], language: &str, scaled: bool) -> String {
     let view = *view().read().expect("lock poisoned by a panic");
     let style = style();
-    style.second_copy(style.look_now(), view.width / view.height, cues, scaled)
+    style.second_copy(
+        style.look_now(),
+        view.width / view.height,
+        cues,
+        language,
+        scaled,
+    )
 }
 
 impl Style {
@@ -626,9 +594,12 @@ impl Style {
         look: Look,
         aspect: f64,
         cues: &[(u64, u64, &str)],
+        language: &str,
         scaled: bool,
     ) -> String {
-        let font = font_for_system(&self.second_font);
+        let sample: String = cues.iter().take(40).flat_map(|c| [c.2, "\n"]).collect();
+        let font = phone_family(&sample, language)
+            .unwrap_or_else(|| font_for_system(&self.second_font, language));
         let unit = if scaled { SECOND_EM } else { look.em };
         let size = unit * self.second_scale * line_ems(&font);
         let opacity = self.second_opacity;
@@ -688,7 +659,7 @@ fn ass_stamp(ms: u64) -> String {
 /// [line] broken to [room] ems, with ASS's own line breaks; braces would
 /// open override tags.
 fn ass_text(line: &str, room: f64) -> String {
-    wrap(line, room)
+    libass_layout::wrap(line, room)
         .replace('{', "(")
         .replace('}', ")")
         .replace("\r\n", "\\N")
@@ -815,6 +786,22 @@ impl SubtitleStyle {
         true
     }
 
+    /// The lines the app draws itself in a 16:9 picture [height] points
+    /// tall: the first one's letter size, the room below and the outline,
+    /// all in points (the Flutter subtitle view's numbers).
+    pub fn drawn(height: f64) -> Vec<f64> {
+        style().drawn_in(
+            height,
+            cfg!(any(target_os = "android", target_os = "ios")),
+            SystemSettings::access().caption_scale.clamp(0.5, 3.0),
+        )
+    }
+
+    /// Libmpv draws the subtitles ([on]) or the app does.
+    pub fn set_libass(on: bool) {
+        LIBASS.store(on, Ordering::Relaxed);
+    }
+
     /// Draws the second subtitle in [font] (empty for the default), colour
     /// [color] (0xRRGGBB) at [opacity]; false, and nothing changed, when one
     /// is not offered.
@@ -894,15 +881,28 @@ mod tests {
         let style = Style::default();
         let view = View::default();
         let look = style.look(view, false, 1.0);
-        let ass = style.second_copy(look, 16.0 / 9.0, &[(1000, 2500, "a {b}\nc")], true);
+        let ass = style.second_copy(look, 16.0 / 9.0, &[(1000, 2500, "a {b}\nc")], "", true);
         // 0xFFE7A8 at 0.95, BGR in ASS.
         assert!(ass.contains("PlayResX: 1280"), "{ass}");
         assert!(ass.contains(",&H0DA8E7FF,"), "{ass}");
         assert!(ass.contains("Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,a (b)\\Nc"));
-        let size = 20.0 * 0.9 * line_ems(&font_for_system(DEFAULT_FONT));
+        let size = 20.0 * 0.9 * line_ems(&font_for_system(DEFAULT_FONT, ""));
         assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
         let options = style.options();
         assert!(options.contains(&("secondary-sub-ass-override", "scale".to_string())));
+    }
+
+    #[test]
+    fn the_app_s_own_lines_are_sized_as_the_flutter_view_s() {
+        let style = Style::default();
+        // A desktop's 1080-tall picture: 32 logical pixels, 24 below.
+        let drawn = style.drawn_in(1080.0, false, 1.0);
+        assert!((drawn[0] - 32.0).abs() < 0.01, "{drawn:?}");
+        assert_eq!(drawn[1], 24.0);
+        assert!((drawn[2] - 2.1).abs() < 0.01);
+        // A phone's: 5.33% of the height.
+        let drawn = style.drawn_in(242.0, true, 1.0);
+        assert!((drawn[0] - 242.0 * 0.0533).abs() < 0.01, "{drawn:?}");
     }
 
     #[test]

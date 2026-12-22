@@ -1,4 +1,4 @@
-import {type AnimatedNode, Scroll, signal, Text, View} from 'nsh';
+import {type AnimatedNode, Scroll, signal, Text, token, View} from 'nsh';
 import {Tab as M3Tab, Tabs as M3Tabs} from 'nsh-m3';
 import {rtl} from '../app/l10n';
 import {tv} from '../app/tv';
@@ -123,6 +123,19 @@ export function FittingTabs(props: {
       )}
     </If>
   );
+  /** A label's colour between two tabs on the way, as `TabBar` blends it
+   * with the underline. */
+  const blend = (id: string) => {
+    const position = line() && props.position?.();
+    if (!position) return undefined;
+    const at = props.tabs.findIndex(t => t.id === id);
+    const [rest, chosen] = [token('muted-foreground'), token('foreground')];
+    return position.interpolate({
+      inputRange: [at - 1, at, at + 1],
+      outputRange: [String(rest), String(chosen), String(rest)],
+      extrapolate: 'clamp',
+    });
+  };
   const tab = (entry: TabItem) => (
     <View
       style={{flex: fills() ? 1 : undefined}}
@@ -156,6 +169,7 @@ export function FittingTabs(props: {
                 : 'text-muted-foreground'
             }
             style={{
+              color: blend(entry.id),
               fontSize: type.body,
               lineHeight: 20,
               fontWeight: props.value === entry.id ? '600' : '400',

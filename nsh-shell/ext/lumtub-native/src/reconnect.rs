@@ -4,9 +4,10 @@
 //! event) and the new file starts where the last one stopped.
 
 use std::sync::{Mutex, MutexGuard};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use lumtub_player::recovery::{self, Recovery, ResumePoint};
+use lumtub_player::playback_relay::{self, Route};
+use lumtub_player::recovery::{self, DecodeErrors, Recovery, ResumePoint};
 use serde_json::json;
 
 use crate::search::clock;
@@ -17,12 +18,23 @@ struct Shared {
     recovery: Recovery,
     video: String,
     start: Option<f64>,
+    /// How the relay and the live split are used for this video.
+    route: Route,
+    live: bool,
+    /// When broken data last opened it again.
+    broken: Option<Instant>,
 }
+
+/// The least time between two reopenings for broken data.
+const BROKEN_EVERY: Duration = Duration::from_secs(30);
 
 static SHARED: Mutex<Shared> = Mutex::new(Shared {
     recovery: Recovery::new(),
     video: String::new(),
     start: None,
+    route: Route::new(),
+    live: false,
+    broken: None,
 });
 
 fn shared() -> MutexGuard<'static, Shared> {
@@ -40,7 +52,22 @@ pub(crate) fn opened(id: &str) -> Option<f64> {
     shared.recovery.reset();
     shared.video = id.to_owned();
     shared.start = None;
+    shared.route = Route::new();
+    shared.broken = None;
     None
+}
+
+/// Whether the video may still go through the relay, and split if live.
+pub(crate) fn allowed() -> (bool, bool) {
+    let shared = shared();
+    (shared.route.use_relay(), shared.route.use_split())
+}
+
+/// How the file now opening is read.
+pub(crate) fn routed(relayed: bool, split: bool, live: bool) {
+    let mut shared = shared();
+    shared.live = live;
+    shared.route.opened(relayed, split, Instant::now());
 }
 
 /// What the event thread watches of one file.
@@ -49,6 +76,9 @@ pub(crate) struct Watch {
     resume: ResumePoint,
     waiting_since: Option<Instant>,
     paused_since: Option<Instant>,
+    /// The relay refused libmpv.
+    refused: bool,
+    decode: DecodeErrors,
     /// The page was asked to open the video again.
     pub(crate) sent: bool,
 }
@@ -94,14 +124,51 @@ impl Watch {
         if !shared.recovery.try_attempt(position, now) {
             return false;
         }
+        crate::stream_relay::drain_log();
+        let strict = crate::stream_relay::strict_tls();
+        shared.route.failed(self.refused, strict, now);
         crate::app_warn!("player: playback interrupted, opening the video again");
         self.send(&mut shared, position, emit);
         true
     }
 
-    /// Whether the file ending at [duration] stopped short of its end.
+    /// Reads one of mpv's lines while the file is [playing]: a transfer
+    /// curl gave up on, or frames that keep failing to decode, open the
+    /// video again at once. False when the attempts are used up.
+    pub(crate) fn said(
+        &mut self,
+        prefix: &str,
+        text: &str,
+        playing: bool,
+        emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
+    ) -> bool {
+        let text = text.trim();
+        self.refused |= playback_relay::loopback_refused(text);
+        let lost = prefix == "curl" && text.starts_with("transfer failed");
+        let now = Instant::now();
+        let broken = prefix == "vd"
+            && text.starts_with("Error while decoding frame")
+            && self.decode.failed(now);
+        if self.sent || !playing || !(lost || broken) {
+            return true;
+        }
+        {
+            let mut shared = shared();
+            if shared
+                .broken
+                .is_some_and(|at| now.duration_since(at) < BROKEN_EVERY)
+            {
+                return true;
+            }
+            shared.broken = Some(now);
+        }
+        self.lost(emit)
+    }
+
+    /// Whether the file ending at [duration] stopped short of its end; a
+    /// live stream's ends only when its fragments stopped coming.
     pub(crate) fn ended_early(&self, duration: f64) -> bool {
-        recovery::ended_early(self.resume.before_failure(Instant::now()), duration)
+        shared().live || recovery::ended_early(self.resume.before_failure(Instant::now()), duration)
     }
 
     /// Looks for a stall and for the end of a long pause.
@@ -123,7 +190,7 @@ impl Watch {
             && now.duration_since(at) >= recovery::LONG_PAUSE
         {
             let mut shared = shared();
-            if !shared.video.is_empty() {
+            if !shared.video.is_empty() && !shared.live {
                 let position = self.resume.before_failure(now);
                 self.send(&mut shared, position, emit);
             }
@@ -155,5 +222,32 @@ impl Watch {
         shared.start = (position > 0.0).then_some(position);
         emit("state", json!({"state": "buffering"}));
         emit("reconnect", json!({"at": clock(position)}));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lost_transfer_opens_the_video_again_once() {
+        let sent = Mutex::new(Vec::new());
+        let emit = |name: &str, _: nsh_core::JsonValue| {
+            sent.lock()
+                .expect("lock poisoned by a panic")
+                .push(name.to_owned());
+        };
+        opened("reconnect-test");
+        routed(true, false, false);
+        let mut watch = Watch::default();
+        // Not while paused or for other lines.
+        assert!(watch.said("curl", "transfer failed: reset", false, &emit));
+        assert!(watch.said("ffmpeg", "transfer failed", true, &emit));
+        assert!(!watch.sent);
+        assert!(watch.said("curl", "transfer failed: reset", true, &emit));
+        assert!(watch.sent && !allowed().0 || crate::stream_relay::strict_tls());
+        assert!(watch.said("curl", "transfer failed: reset", true, &emit));
+        let names = sent.lock().expect("lock poisoned by a panic").clone();
+        assert_eq!(names, ["state", "reconnect"]);
     }
 }

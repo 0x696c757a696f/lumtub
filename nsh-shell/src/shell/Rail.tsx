@@ -1,4 +1,5 @@
-import {Text, token, View} from 'nsh';
+import {Text, token, View, type ViewRef} from 'nsh';
+import {createGlide, type Glide} from '../ui/Glide';
 import {
   markedSection,
   navigate,
@@ -68,7 +69,11 @@ function isLibrary(section: Section | null): boolean {
   return section !== null && LIBRARY.includes(section);
 }
 
-function Entry(props: {entry: RailEntry; bottom: boolean}) {
+/** Whether the skin draws its own rail (`Skin.drawsRail`), which is wider
+ * than Material's; Flutter's skin chrome has no travelling mark. */
+const skinRail = () => Number(token('rail-width')) > 76;
+
+function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
   const library = () => props.bottom && props.entry.label === 'Library';
   // The bottom bar always marks a tab: Home where no other fits
   // (`_bottomIndex`).
@@ -107,6 +112,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
   const fill = () => {
     if (material() || tabs()) return '';
     if (!selected()) return 'group-hover:bg-ink-hover';
+    if (gliding()) return '';
     return plated() ? 'bg-nav-selected' : 'bg-selected';
   };
   const wordsOnly = () => tabs() && token('tabs-text-only') === 1;
@@ -123,6 +129,10 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       tone={tone()}
     />
   );
+  /** Material's pill travels from page to page (`GlidingNavigation`). */
+  const glides = () => (props.bottom ? material() : !skinRail());
+  const choose = (view: ViewRef) => props.glide.item(props.entry.label, view);
+  const gliding = () => glides() && props.glide.ready();
   // A rail item sinks a little while it is held.
   const press = pressScale(94);
   return (
@@ -147,8 +157,12 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       }}
     >
       <View
+        ref={(view: ViewRef) => !props.bottom && choose(view)}
         class={`rounded-(--radius) ${moving('transition-colors')} ${props.bottom ? '' : press.class()} ${fill()}`}
-        onLayout={e => plate.measure(e.bounds.size.width, e.bounds.size.height)}
+        onLayout={e => {
+          plate.measure(e.bounds.size.width, e.bounds.size.height);
+          if (glides()) props.glide.laid();
+        }}
         style={{
           ...plate.style(),
           flex: props.bottom ? 1 : undefined,
@@ -161,7 +175,9 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
         {plate.layer(parseFloat(String(token('radius'))))}
         <If when={material()} else={<If when={!wordsOnly()}>{icon()}</If>}>
           <View
-            class={`rounded-(--radius) ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-ink-hover'}`}
+            ref={(view: ViewRef) => choose(view)}
+            onLayout={props.glide.laid}
+            class={`rounded-(--radius) ${moving('transition-colors')} ${selected() ? (gliding() ? '' : 'bg-selected') : 'group-hover:bg-ink-hover'}`}
             style={{
               width: 64,
               height: 32,
@@ -224,9 +240,15 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
 
 /** The navigation rail at the window's left. */
 export function Rail() {
+  const glide = createGlide(() => {
+    const at = markedSection();
+    return RAIL_ENTRIES.find(e => e.section === at)?.label;
+  });
   return (
     <Surface part="sideBar" style={{flex: 1}}>
       <View
+        ref={glide.container}
+        onLayout={glide.laid}
         role="tablist"
         style={{
           width: railIconsOnly() ? NARROW_RAIL_WIDTH : namedWidth(),
@@ -235,8 +257,11 @@ export function Rail() {
           alignItems: 'center',
         }}
       >
+        <If when={!skinRail()}>
+          <glide.Mark class="bg-selected rounded-(--radius)" />
+        </If>
         <Each of={shown(RAIL_ENTRIES)}>
-          {entry => <Entry entry={entry()} bottom={false} />}
+          {entry => <Entry entry={entry()} bottom={false} glide={glide} />}
         </Each>
       </View>
     </Surface>
@@ -248,8 +273,16 @@ export function Rail() {
  * 64 points high. */
 export function BottomBar() {
   const tabs = () => token('skin-tabs') === 1;
+  const glide = createGlide(() => {
+    const at = markedSection() ?? 'home';
+    return isLibrary(at)
+      ? 'Library'
+      : BOTTOM_ENTRIES.find(e => e.section === at)?.label;
+  });
   const items = () => (
     <View
+      ref={glide.container}
+      onLayout={glide.laid}
       role="tablist"
       style={{
         height: token('tab-height'),
@@ -258,8 +291,11 @@ export function BottomBar() {
         paddingHorizontal: tabs() ? 0 : space.sm,
       }}
     >
+      <If when={!tabs()}>
+        <glide.Mark class="bg-selected rounded-(--radius)" />
+      </If>
       <Each of={shown(BOTTOM_ENTRIES)}>
-        {entry => <Entry entry={entry()} bottom={true} />}
+        {entry => <Entry entry={entry()} bottom={true} glide={glide} />}
       </Each>
     </View>
   );

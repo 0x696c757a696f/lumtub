@@ -1,6 +1,7 @@
 // The play queue, the list the playing video was opened from, and what plays
 // next (lib/play_queue.dart, lib/playing_list.dart, lib/app/queue_actions.dart).
 // Kept for the session only, as the Flutter app's.
+import {reflow} from './reflow';
 import {signal} from 'nsh';
 import {Queue, type VideoSummary} from 'lumtub-native';
 import {remember} from './history';
@@ -132,6 +133,7 @@ export function queueLast(video: VideoSummary): void {
 }
 
 export function removeQueued(id: string): void {
+  reflow();
   playQueue.set(playQueue().filter(v => v.id !== id));
 }
 

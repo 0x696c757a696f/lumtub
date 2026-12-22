@@ -2,6 +2,7 @@
 // "Subtitles rendered by mpv (libass)" is off (lib/ui/pages/watch_page.dart
 // `subtitleViewFor`): plain text with the look of Settings, which takes
 // fewer resources than libass but draws no styled (ASS) subtitles.
+import {SubtitleStyle} from 'lumtub-native';
 import {Text, View} from 'nsh';
 import {
   secondColor,
@@ -11,8 +12,6 @@ import {
 } from '../app/preferences';
 import {tint} from '../ui';
 
-/** mpv's margin under a line, in canvas units of 720 (`sub-margin-y`). */
-const MARGIN = 34;
 /** The player's bars: a line sits above them while they show. */
 const BARS = 92;
 /** The most characters of a line drawn. */
@@ -27,12 +26,24 @@ export function UiSubtitle(props: {
   bars: boolean;
 }) {
   const look = () => subtitleLook();
-  const size = () => Math.max(14, props.height * 0.05 * look().scale);
+  // Sizes and room below as the Flutter subtitle view's (Rust).
+  const drawn = () => {
+    look();
+    return SubtitleStyle.drawn(props.height);
+  };
+  const size = () => drawn()[0] ?? 0;
   const bottom = () => {
-    const place =
-      (props.height * (100 - look().position)) / 100 +
-      (props.height * MARGIN) / 720;
+    const place = drawn()[1] ?? 0;
     return props.bars ? Math.max(place, BARS) : place;
+  };
+  const outline = () => {
+    const [o, edge] = [drawn()[2] ?? 0, tint('shadow', 0.9)];
+    const ring = o
+      ? [`${o}px 0`, `-${o}px 0`, `0 ${o}px`, `0 -${o}px`].map(
+          at => `${at} 0 ${edge}, `,
+        )
+      : [];
+    return `${ring.join('')}0 1.5px 5px ${tint('shadow', 0.78)}, 0 0 10px ${tint('shadow', 0.35)}`;
   };
   const color = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
   const line = (
@@ -40,6 +51,7 @@ export function UiSubtitle(props: {
     scale: number,
     rgb: () => number,
     opacity: () => number,
+    height: number,
   ) => (
     <View
       style={{
@@ -55,13 +67,12 @@ export function UiSubtitle(props: {
       <Text
         style={{
           fontSize: size() * scale,
+          lineHeight: size() * scale * height,
           fontWeight: look().bold ? '700' : '400',
           fontFamily: look().font || undefined,
           color: color(rgb()),
           textAlign: 'center',
-          textShadow: look().background
-            ? 'none'
-            : `0 0 ${look().border}px ${tint('shadow', 0.9)}, 0 1px ${look().border + 2}px ${tint('shadow', 0.78)}`,
+          textShadow: look().background ? 'none' : outline(),
         }}
       >
         {text.slice(0, MAX_TEXT)}
@@ -77,13 +88,13 @@ export function UiSubtitle(props: {
         right: 0,
         bottom: bottom(),
         alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 12,
+        gap: 8,
+        paddingHorizontal: 16,
         pointerEvents: 'none',
       }}
     >
       <If when={props.second}>
-        {line(props.second, secondScale(), secondColor, secondOpacity)}
+        {line(props.second, secondScale(), secondColor, secondOpacity, 1.28)}
       </If>
       <If when={props.text}>
         {line(
@@ -91,6 +102,7 @@ export function UiSubtitle(props: {
           1,
           () => look().color,
           () => look().opacity,
+          1.32,
         )}
       </If>
     </View>

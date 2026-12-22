@@ -12,8 +12,7 @@ use crate::playback::Settings;
 pub(crate) fn options(chosen: &Settings) -> Vec<(String, String)> {
     let strategy = crate::formats::strategy();
     let light = strategy == "lowResource";
-    let mut out: Vec<(&str, String)> =
-        engine::cache_options(chosen.cache_seconds, chosen.cache_mib, light, false).into();
+    let mut out: Vec<(&str, String)> = cache(chosen, light, false).into();
     out.push(("curl-max-request-size", engine::CURL_REQUEST_SIZE.into()));
     let phone = cfg!(any(target_os = "android", target_os = "ios"));
     let grain = engine::film_grain(strategy == "quality", light, phone);
@@ -45,14 +44,27 @@ pub(crate) fn options(chosen: &Settings) -> Vec<(String, String)> {
         .collect()
 }
 
+/// lumtub-player's cache sizes; a device with little memory keeps only a
+/// quarter of its smaller cache of what was played.
+fn cache(chosen: &Settings, light: bool, away: bool) -> [(&'static str, String); 4] {
+    let mut out = engine::cache_options(chosen.cache_seconds, chosen.cache_mib, light, away);
+    if lumtub_platform::memory::low() && !light && !away {
+        let back = (chosen.cache_mib / 4).clamp(8, 50);
+        out[2] = ("demuxer-max-back-bytes", format!("{back}MiB"));
+    }
+    out
+}
+
 /// A phone's smaller cache while the app is away (`_backgroundCache`), and
-/// the full one again when it is back.
+/// the full one again when it is back. A TV keeps the full one.
 #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
 pub(crate) fn background(mpv: &Mpv, away: bool) {
+    if away && crate::tv::is_tv() {
+        return;
+    }
     let chosen = crate::playback::settings();
     let light = crate::formats::strategy() == "lowResource";
-    for (name, value) in engine::cache_options(chosen.cache_seconds, chosen.cache_mib, light, away)
-    {
+    for (name, value) in cache(&chosen, light, away) {
         mpv.set_property(name, &value);
     }
 }

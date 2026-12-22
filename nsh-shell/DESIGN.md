@@ -69,12 +69,17 @@ none while the system or Settings asks for less motion.
 | Switch (`OnOff`) | On and off | Thumb slides, `transition-transform` | Instant |
 | Pages | A shell page changes | Both drawn: cross-fade 200 ms; between a phone's bottom tabs each also slides 8 % of the width, 320 ms `Ease.curve` (`PageSwitcher`; `app/page-motion.ts`, `shell/PageStack.tsx`) | 150 ms cross-fade; none in low resource mode |
 | Pushed pages | Opened or gone back from | Both drawn, the chosen page transition: `FadeForwards` 450 ms (the page going fades out in its first quarter), zoom 300 ms (the other scales to 1.05 or 0.9), `FadeUpwards` 300 ms (the page under stays still), Cupertino 500 ms (the page under moves a third of the width; always on iOS). The page below is then kept, hidden, until gone back to; never more than that one | None |
+| Card to watch page (`app/stage.ts`, `features/watch.tsx`; Flutter `GrowFrom`) | A card, row or TV card is pressed | The player's box starts over the card's picture and grows into its place, 450 ms touch or 320 ms desktop `Ease.curve`; the card is measured before its page goes. The player itself is transformed (the still picture while it opens) | None; also none in low resource mode |
+| Watch page and mini player (`VideoStage`) | Left, or opened again | Desktop and tablet: the mini player shrinks out of the player's place, 450 or 320 ms; a phone's bar fades in from 0.96 over 320 ms. Opened again, the player grows out of the mini player. Closed: gone at once, as Flutter's | Bar: 150 ms fade; else none |
+| Material's bottom bar and rail (`ui/Glide.tsx`; Flutter `SelectionGlide`) | Another page chosen | One pill travels, its leading edge first, a little thinner while stretched, 420 ms touch or 300 ms desktop. Skins that draw their own rail or tabs have none, as Flutter's | Moves at once |
+| Watch page tab labels | Swiped or tapped | Colours blend with the underline's place | Instant |
+| Video grid, play queue (`app/reflow.ts`; Flutter `ReflowArea`) | A video removed or dismissed | Cards slide to their new places, across rows too, 320 ms `easeInOutCubic`; new ones fade in | Instant |
 | Back swipe (iOS) | A drag from the start edge | Over a pushed page only it follows the finger, the page before moving from a third behind; let go past a third of the width or 700 pt/s it goes the rest in 350 ms. Over a shell page the whole window follows, or an arrow does while a video shows (`shell/EdgeSwipe.tsx`). Else it returns in 220 ms | Returns at once |
 | Dialogs (`ui/Modal.tsx`) | Opened and closed | Grows from 0.8 about the press just made (`app/tap-origin.ts`), else from 0.94 in place, 340 ms touch or 230 ms desktop `Ease.curve`; draws back and fades in 150 ms ease-in on Escape, back, a press beside it and its Cancel, Close, Done and OK buttons (`dismiss`), and when its caller turns `open` off. A dialog taken away by any other action (Save, a chosen row) only takes the platform's fade | Fade only |
 | Watch page tabs (touch) | Swiped or tapped | The pages and the underline follow the finger and settle on the `PageScrollPhysics` spring; a tapped tab 300 ms `Curves.ease` (`ui/SwipePager.tsx`) | Instant settle |
 | Video cards | Hover | Thumbnail grows, `transition-transform duration-200` | Instant |
 | Seek bar | Hover, drag | Track thickens, thumb grows (`transition-all`) | Instant |
-| Player bars, picture in picture, TV bars | Shown and hidden | Fade, `transition-opacity duration-200` | Instant |
+| Player bars, picture in picture, TV bars | Shown and hidden | Fade, 200 ms; a touch player's bars and drawer handle also slide a little on `easeOutCubic` (Flutter: their whole height) | Instant |
 | TV side menu, TV cards | Focus moves | Fill and scale, `duration-200` | Instant |
 | Spinner | Work running, where the Flutter app has one; over the picture only while it buffers, after 400 ms | `animate-spin` | Still |
 | Menus, popovers, selects (`ui/VideoMenu.tsx`, `ui/Menu.tsx`) | Opened and closed | As popups: grow from 0.75 at the anchor's corner while fading in, 300 ms ease-out; fade out 200 ms (`PopupMenuButton`'s, approximated: it grows width and height apart) | Instant |
@@ -303,8 +308,8 @@ app keeps; the audit is in the project files
 - **The TV player's lock** stands inside the 5 % safe area (docs/TV.md
   section 1); Flutter draws it 12 points from the screen's edge.
 - **Motion beyond the Flutter app's** (menus growing from their trigger,
-  a press scale, one sliding selection, rows arriving as a wave, glyph
-  swaps) is not added yet: the motion inventory above says what moves.
+  a press scale, rows arriving as a wave, glyph swaps) is not added yet: the
+  motion inventory above says what moves.
 - **Locks read through a poisoned lock** (`unwrap_or_else(|e|
   e.into_inner())`) in the ext crate, where RUST-STYLE.md says `expect`:
   NSH catches a panic in a native call instead of aborting, so an `expect`

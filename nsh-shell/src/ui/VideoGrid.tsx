@@ -8,6 +8,7 @@ import {isPhone} from '../app/form';
 import {Button} from './Button';
 import {PageHeading} from './PageHeading';
 import {tr} from '../app/l10n';
+import {REFLOW, reflow} from '../app/reflow';
 import {VideoRow} from './VideoRow';
 import {compact, space} from './tokens';
 
@@ -47,6 +48,9 @@ function wholeRows<T>(items: T[], columns: number): T[] {
   const whole = items.length - (items.length % columns);
   return whole === 0 ? items : items.slice(0, whole);
 }
+
+/** Grids made so far, to tell their cards apart. */
+let grids = 0;
 
 /** Cards in rows as wide as the page allows; rows load as they scroll in,
  * and [onEnd] asks for more near the end. */
@@ -106,6 +110,20 @@ export function VideoGrid(props: {
     return out;
   };
   const open = (video: VideoSummary) => props.onOpen(video, videos());
+  /** Cards that change rows are one element moving (`ReflowItem`), within
+   * this grid only. */
+  const flow = `flow${(grids += 1)}:`;
+  /** [props.onRemove], the cards after the one leaving sliding up. */
+  const remove = () => {
+    const onRemove = props.onRemove;
+    return (
+      onRemove &&
+      ((video: VideoSummary) => {
+        reflow();
+        onRemove(video);
+      })
+    );
+  };
   return (
     <View
       style={{flex: 1}}
@@ -132,7 +150,7 @@ export function VideoGrid(props: {
                   video={video()}
                   text={videoLayout() === 'text'}
                   onOpen={open}
-                  onRemove={props.onRemove}
+                  onRemove={remove()}
                   removeLabel={props.removeLabel}
                   reason={reasons()?.get(video().id)}
                   watched={watched()?.get(video().id)}
@@ -176,15 +194,20 @@ export function VideoGrid(props: {
                 >
                   <Each of={row()} key={(v: VideoSummary) => v.id}>
                     {video => (
-                      <VideoCard
-                        video={video()}
-                        width={cardWidth()}
-                        onOpen={open}
-                        onRemove={props.onRemove}
-                        removeLabel={props.removeLabel}
-                        reason={reasons()?.get(video().id)}
-                        watched={watched()?.get(video().id)}
-                      />
+                      <View
+                        sharedElement={flow + video().id}
+                        sharedTransition={REFLOW}
+                      >
+                        <VideoCard
+                          video={video()}
+                          width={cardWidth()}
+                          onOpen={open}
+                          onRemove={remove()}
+                          removeLabel={props.removeLabel}
+                          reason={reasons()?.get(video().id)}
+                          watched={watched()?.get(video().id)}
+                        />
+                      </View>
                     )}
                   </Each>
                 </View>

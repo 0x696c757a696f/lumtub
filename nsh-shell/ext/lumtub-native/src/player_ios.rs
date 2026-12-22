@@ -1060,6 +1060,27 @@ fn observe(
         };
         observers.extend(observer);
     }
+    // Short of memory: the smaller cache at once (`onMemoryPressure`).
+    if let Some(name) = apple_media::constant(c"UIApplicationDidReceiveMemoryWarningNotification") {
+        let block = block2::RcBlock::new(move |_: std::ptr::NonNull<AnyObject>| {
+            if let Some(mpv) = mpv.upgrade() {
+                crate::app_info!("player: the system is short of memory");
+                crate::engine_options::background(&mpv, true);
+            }
+        });
+        // SAFETY: NSNotificationCenter's documented API; the observer it
+        // gives back is removed when the player goes.
+        let observer: Option<Retained<AnyObject>> = unsafe {
+            msg_send![
+                &center,
+                addObserverForName: &*name,
+                object: std::ptr::null::<AnyObject>(),
+                queue: main.as_deref(),
+                usingBlock: &*block
+            ]
+        };
+        observers.extend(observer);
+    }
     observers
 }
 

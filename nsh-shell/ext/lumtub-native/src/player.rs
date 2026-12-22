@@ -436,25 +436,38 @@ impl Running {
                 self.balance(strength, live);
             }
         }
+        // A video opened again after a failure goes on where it stopped;
+        // a live one at its live edge.
+        let start = crate::reconnect::opened(&addresses.id).filter(|_| addresses.live.is_none());
+        let (use_relay, use_split) = crate::reconnect::allowed();
+        let opening = crate::stream_relay::open(&addresses, use_relay, use_split);
+        crate::reconnect::routed(opening.relayed, opening.split, addresses.live.is_some());
+        // The relay asks YouTube in chunks itself; libmpv asking it in small
+        // pieces would only cut those short. Not every libmpv has the option.
+        let request = if opening.relayed {
+            "64MiB"
+        } else {
+            lumtub_player::engine::CURL_REQUEST_SIZE
+        };
+        self.mpv.set_property("curl-max-request-size", request);
         let mut options = Vec::new();
-        if !addresses.user_agent.is_empty() {
-            options.push(format!("user-agent={}", quoted(&addresses.user_agent)));
+        if !opening.user_agent.is_empty() {
+            options.push(format!("user-agent={}", quoted(&opening.user_agent)));
         }
-        if let Some(proxy) = &addresses.proxy {
+        if let Some(proxy) = &opening.proxy {
             options.push(format!("http-proxy={}", quoted(proxy)));
         }
-        if let Some(audio) = &addresses.audio {
+        if let Some(audio) = &opening.audio {
             options.push(format!("audio-files-append={}", quoted(audio)));
         }
-        // A video opened again after a failure goes on where it stopped.
-        if let Some(start) = crate::reconnect::opened(&addresses.id) {
+        if let Some(start) = start {
             options.push(format!("start={start:.3}"));
         }
         let options = options.join(",");
         self.state("loading", None);
         // mpv 0.38 put an index before the options; the distributions'
         // older libmpv takes the options third.
-        let video = addresses.video.as_str();
+        let video = opening.video.as_str();
         if !self
             .mpv
             .command(&["loadfile", video, "replace", "-1", &options])
@@ -734,7 +747,7 @@ impl Running {
                         self.mpv.set_property(name, &value);
                     }
                     place_second(&self.mpv);
-                    subtitle_files::restyle_second(self.files());
+                    subtitle_files::restyle(self.files());
                 }
             }
             "restyle" => {
@@ -742,7 +755,7 @@ impl Running {
                     self.mpv.set_property(name, &value);
                 }
                 place_second(&self.mpv);
-                subtitle_files::restyle_second(self.files());
+                subtitle_files::restyle(self.files());
             }
             "skips" => {
                 let list = args
@@ -1153,6 +1166,18 @@ fn events(
             }
             mpv::EVENT_LOG_MESSAGE if !event.data.is_null() => {
                 said.log(event);
+                if let Some((prefix, _, text)) = mpv::log_message(event)
+                    && seen.last_state != "error"
+                    && !seen.watch.said(
+                        &prefix,
+                        &text,
+                        seen.loaded && seen.last_state == "playing",
+                        emit,
+                    )
+                {
+                    stopped(emit);
+                    seen.last_state = "error";
+                }
                 continue;
             }
             mpv::EVENT_FILE_LOADED => seen.loaded = true,

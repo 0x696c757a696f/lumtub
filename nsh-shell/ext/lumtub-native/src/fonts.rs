@@ -29,27 +29,7 @@ const INTER_SETTING: &str = "Inter";
 /// Settings' "System default".
 const SYSTEM_SETTING: &str = "system";
 
-/// Japanese (`ja`), Korean (`ko`) or traditional Chinese (`zh-Hant`) for a
-/// language tag in one of them (as YouTube or mpv write it), whose Han
-/// characters are drawn differently from simplified Chinese; `None` for any
-/// other language (lib/appearance_settings.dart `cjkFormOf`).
-pub(crate) fn cjk_form_of(language: &str) -> Option<&'static str> {
-    let tag = language.to_ascii_lowercase().replace('_', "-");
-    if tag == "ja" || tag == "jpn" || tag.starts_with("ja-") {
-        return Some("ja");
-    }
-    if tag == "ko" || tag == "kor" || tag.starts_with("ko-") {
-        return Some("ko");
-    }
-    let traditional = ["zh-hant", "zh-tw", "zh-hk", "zh-mo"].iter().any(|prefix| {
-        tag.strip_prefix(prefix)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
-    });
-    if traditional || tag == "yue" || tag.starts_with("yue-") {
-        return Some("zh-Hant");
-    }
-    None
-}
+pub(crate) use lumtub_subtitle::libass_layout::cjk_form_of;
 
 /// Downloaded faces the stacks include: the Japanese, Korean or traditional
 /// Chinese pack for a system without such a face, by [`cjk_form_of`], and

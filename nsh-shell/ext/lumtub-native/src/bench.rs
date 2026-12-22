@@ -38,6 +38,7 @@ impl Bench {
             speech: None,
             loudness: None,
             storyboard: None,
+            live: None,
         });
         Some(Playable {
             source: source as f64,

@@ -3,6 +3,7 @@
 
 pub mod atomic;
 pub mod last_run;
+pub mod memory;
 pub mod pac;
 pub mod process_cpu;
 pub mod process_tree;

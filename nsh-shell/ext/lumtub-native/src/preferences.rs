@@ -440,6 +440,16 @@ fn read(kept: &Map<String, Value>, tv: bool) -> Map<String, Value> {
     let mut set = |key: &str, value: Value| {
         out.insert(key.to_owned(), value);
     };
+    // A default saved on a device with less memory follows it
+    // (`defaultBufferMb`).
+    let low = lumtub_platform::memory::low();
+    let saved = of("cacheMemoryMb").as_f64();
+    let phone = cfg!(any(target_os = "android", target_os = "ios"));
+    if low && saved.is_none_or(|m| m == CACHE_MIB || m == 100.0) {
+        set("cacheMemoryMb", 32.into());
+    } else if phone && saved == Some(100.0) {
+        set("cacheMemoryMb", (CACHE_MIB as i32).into());
+    }
     // A TV starts with learning off (`AppPreferences.tv`, docs/TV.md).
     if tv {
         set("learningMode", Flag(false).read(of("learningMode")));
@@ -628,6 +638,7 @@ fn hand_over(app: &mut Map<String, Value>) {
         look["background"] == true,
         look["bold"] == true,
     );
+    SubtitleStyle::set_libass(flag("libassSubtitles"));
     SubtitleStyle::set_second(number("secondaryScale"));
     SubtitleStyle::set_second_look(
         text("secondaryFont"),

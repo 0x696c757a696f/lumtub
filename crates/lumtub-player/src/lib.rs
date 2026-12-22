@@ -8,6 +8,7 @@ pub mod dynamic_range;
 pub mod engine;
 pub mod format_policy;
 pub mod hw_decode;
+pub mod playback_relay;
 pub mod recovery;
 pub mod relay;
 pub mod relay_hls;

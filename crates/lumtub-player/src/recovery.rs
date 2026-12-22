@@ -101,6 +101,33 @@ impl Recovery {
     }
 }
 
+/// Frames that failed to decode before the video is opened again.
+const BROKEN_FRAMES: usize = 3;
+/// The time they must fail within.
+const BROKEN_WITHIN: Duration = Duration::from_secs(10);
+
+/// Repeated decoder errors: data cut off mid-frame leaves the decoder
+/// failing on every frame over a still picture.
+#[derive(Debug, Default)]
+pub struct DecodeErrors {
+    at: std::collections::VecDeque<Instant>,
+}
+
+impl DecodeErrors {
+    /// Counts one failed frame; true when the picture is broken.
+    pub fn failed(&mut self, now: Instant) -> bool {
+        self.at.push_back(now);
+        if self.at.len() > BROKEN_FRAMES {
+            self.at.pop_front();
+        }
+        self.at.len() == BROKEN_FRAMES
+            && self
+                .at
+                .front()
+                .is_some_and(|first| now.duration_since(*first) <= BROKEN_WITHIN)
+    }
+}
+
 /// Where to reopen: a stream that can no longer be read may jump to its end
 /// before it reports the video finished.
 #[derive(Debug, Default, Clone, Copy)]
@@ -166,6 +193,15 @@ mod tests {
         }
         assert!(recovery.observe(510.0, true, 1.0, at(start, 11)));
         assert!(!recovery.stalled(at(start, 60)));
+    }
+
+    #[test]
+    fn three_failed_frames_in_ten_seconds_break_the_picture() {
+        let start = Instant::now();
+        let mut errors = DecodeErrors::default();
+        assert!(!errors.failed(start) && !errors.failed(at(start, 6)));
+        assert!(!errors.failed(at(start, 11)));
+        assert!(errors.failed(at(start, 12)));
     }
 
     #[test]

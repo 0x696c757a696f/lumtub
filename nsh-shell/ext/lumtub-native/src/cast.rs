@@ -937,6 +937,19 @@ fn pretended() -> Vec<Found> {
 #[module]
 pub struct Cast;
 
+/// From Android 17 devices on the local network are reached only once the
+/// user allows it (`askLocalNetwork`). Older versions know no such
+/// permission and answer at once; a refusal leaves the search finding
+/// nothing.
+fn ask_local_network() {
+    #[cfg(target_os = "android")]
+    {
+        const PERMISSION: &str = "android.permission.ACCESS_LOCAL_NETWORK";
+        let _ =
+            lumtub_net::http::runtime().block_on(nsh_android::permissions::request(&[PERMISSION]));
+    }
+}
+
 #[module]
 impl Cast {
     /// Starts a search for devices, which lasts a few seconds; the number
@@ -970,19 +983,25 @@ impl Cast {
                 emit(found);
             }
         }
-        for discover in [
-            cast_dlna::discover,
-            cast_mdns::discover,
-            cast_airplay::discover,
-        ] {
-            let (closed, running, emit) = (closed.clone(), running.clone(), emit.clone());
-            std::thread::spawn(move || {
-                discover(SEARCH, &closed, &emit);
-                if running.fetch_sub(1, Ordering::SeqCst) == 1 {
-                    closed.store(true, Ordering::SeqCst);
-                }
-            });
-        }
+        // Away from the caller: Android may first have to ask the user.
+        let (asked_closed, asked_running) = (closed.clone(), running.clone());
+        std::thread::spawn(move || {
+            ask_local_network();
+            for discover in [
+                cast_dlna::discover,
+                cast_mdns::discover,
+                cast_airplay::discover,
+            ] {
+                let (closed, running, emit) =
+                    (asked_closed.clone(), asked_running.clone(), emit.clone());
+                std::thread::spawn(move || {
+                    discover(SEARCH, &closed, &emit);
+                    if running.fetch_sub(1, Ordering::SeqCst) == 1 {
+                        closed.store(true, Ordering::SeqCst);
+                    }
+                });
+            }
+        });
         SEARCHES.lock().expect("lock poisoned by a panic").insert(
             number,
             Search {

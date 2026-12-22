@@ -35,7 +35,8 @@
       "POST_NOTIFICATIONS",
       "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
       "RECORD_AUDIO",
-      "REQUEST_INSTALL_PACKAGES"
+      "REQUEST_INSTALL_PACKAGES",
+      "ACCESS_LOCAL_NETWORK"
     ],
     "application": [
       "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",

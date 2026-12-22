@@ -19,6 +19,9 @@ import {
   View,
   type WheelEvent,
   windowSize,
+  createMotion,
+  type ViewRef,
+  type ViewStyle,
 } from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {
@@ -38,6 +41,16 @@ import {
   type Subtitle,
   type VideoSummary,
 } from 'lumtub-native';
+import {
+  grow,
+  places,
+  type Rect,
+  rectOf,
+  stageDuration,
+  takeLaunch,
+} from '../app/stage';
+import {EASE, TIMES} from '../app/motion';
+import {lowResource} from '../app/looks';
 import {keepAboveOnKde} from '../app/keep-above';
 import {finishWatching, noteWatching} from '../app/account';
 import {language, tr} from '../app/l10n';
@@ -173,6 +186,8 @@ import {
   type,
   fingers,
   Delayed,
+  motion,
+  motionReduced,
 } from '../ui';
 import {
   SIDE_PANEL,
@@ -337,6 +352,77 @@ export function WatchPage(props: {
   const maxHeight = signal(defaultQuality() || droppedCap());
   /** Where to go on once a new quality opens, in seconds. */
   const resume = signal(0);
+  // Growing out of where the video showed last (app/stage.ts): the picture
+  // on the watch page, the whole mini player elsewhere.
+  const flight = createMotion();
+  /** Held unseen for the frame it takes to measure the way. */
+  const arriving = signal(false);
+  const flying = signal(false);
+  let pictureBox: ViewRef | undefined;
+  let miniBox: ViewRef | undefined;
+  /** The style of [mini]'s part of the page: the one that moves. */
+  const moved = (mini: boolean): ViewStyle =>
+    mini === Boolean(props.mini)
+      ? {
+          opacity: arriving() ? 0 : flight.style.opacity,
+          transform: flight.style.transform,
+        }
+      : {opacity: 1, transform: []};
+  const stage: Stage = {
+    picture: view => (pictureBox = view),
+    laid: () => {
+      const mini = Boolean(props.mini);
+      void rectOf(pictureBox).then(rect => {
+        if (rect) places[mini ? 'mini' : 'watch'] = rect;
+      });
+    },
+    style: () => moved(false),
+  };
+  const arrive = (start: Rect, mini: boolean) => {
+    const time = stageDuration();
+    if (!time) return;
+    arriving.set(true);
+    requestAnimationFrame(async () => {
+      const end = await rectOf(mini ? miniBox : pictureBox);
+      arriving.set(false);
+      if (!end) return;
+      flying.set(true);
+      void flight
+        .play(grow(start, end, time))
+        .then(({finished}) => finished && flying.set(false));
+    });
+  };
+  /** A phone's bar comes in where it is (`Entrance`, scale 0.96). */
+  const enter = () => {
+    if (lowResource()) return;
+    const still = motionReduced();
+    void flight.play(
+      {
+        duration: still ? TIMES.quiet : motion.slow,
+        easing: EASE,
+        keyframes: {opacity: [0, 1], ...(still ? {} : {scale: [0.96, 1]})},
+      },
+      {ignoreReduceMotion: true},
+    );
+  };
+  let wasMini: boolean | undefined;
+  effect(() => {
+    const mini = Boolean(props.mini);
+    void ('video' in props.target ? props.target.video.id : '');
+    // After the effect, which may not write signals.
+    queueMicrotask(() => {
+      const before = wasMini;
+      wasMini = mini;
+      if (before !== undefined && before !== mini) flight.reset();
+      if (!mini) {
+        const from = takeLaunch() ?? (before ? places.mini : undefined);
+        if (from) arrive(from, false);
+      } else if (before === false) {
+        if (isPhone()) enter();
+        else if (places.watch) arrive(places.watch, true);
+      }
+    });
+  });
   /** The sound language chosen for one video; others follow Settings. */
   const audioPick = signal<{id: string; code: string} | undefined>(undefined);
   const playable = resource(
@@ -559,20 +645,29 @@ export function WatchPage(props: {
             : 'border border-border rounded-(--radius-lg) shadow-lg'
           : undefined
       }
-      style={
-        props.mini
+      ref={(view: ViewRef) => (miniBox = view)}
+      style={{
+        ...(props.mini
           ? isPhone()
-            ? {...MINI_BAR_PLACE, overflow: 'hidden'}
+            ? {...MINI_BAR_PLACE, overflow: 'hidden' as const}
             : {
                 ...MINI_PLACE,
-                overflow: 'hidden',
+                overflow: 'hidden' as const,
                 backgroundColor: tint('video'),
               }
-          : {flex: 1, flexDirection: 'row'}
-      }
+          : {flex: 1, flexDirection: 'row' as const}),
+        ...moved(true),
+      }}
       onLayout={e => !props.mini && pageWidth.set(e.bounds.size.width)}
       {...miniSwipe.panHandlers}
     >
+      <If when={flying()}>
+        <View
+          testID="video-flight"
+          accessible={false}
+          style={{position: 'absolute', width: 1, height: 1}}
+        />
+      </If>
       <View style={{flex: 1}}>
         <If
           when={
@@ -596,6 +691,7 @@ export function WatchPage(props: {
                 when={!playable.error()}
                 else={
                   <PlayerFrame
+                    stage={stage}
                     mini={props.mini ?? false}
                     id={id()}
                     video={targetVideo()}
@@ -638,6 +734,7 @@ export function WatchPage(props: {
                   when={playable()}
                   else={
                     <PlayerFrame
+                      stage={stage}
                       mini={props.mini ?? false}
                       id={id()}
                       video={targetVideo()}
@@ -661,6 +758,7 @@ export function WatchPage(props: {
                 >
                   {ready => (
                     <Playing
+                      stage={stage}
                       id={id()}
                       playable={withSpeech(id(), ready())}
                       title={title()}
@@ -854,7 +952,15 @@ function BackRow() {
  * controls over it and the page's [children] under it, where they stay when
  * the player is there (`_Player._box`): the page does not move when it
  * arrives. A TV's fills the screen, as its player does. */
+/** What the picture's box takes part in the way it came with. */
+interface Stage {
+  picture: (view: ViewRef) => void;
+  laid: () => void;
+  style: () => ViewStyle;
+}
+
 function PlayerFrame(props: {
+  stage: Stage;
   mini: boolean;
   title: string;
   channel: string;
@@ -903,8 +1009,11 @@ function PlayerFrame(props: {
       >
         <View
           testID="picture"
+          ref={(view: ViewRef) => props.stage.picture(view)}
+          onLayout={props.stage.laid}
           class={framed() ? 'rounded-(--radius-lg)' : ''}
           style={{
+            ...props.stage.style(),
             ...(props.mini || filled()
               ? {flex: 1}
               : framed()
@@ -939,6 +1048,7 @@ function PlayerFrame(props: {
 }
 
 function Playing(props: {
+  stage: Stage;
   /** The YouTube video's id; empty for a local file. */
   id: string;
   playable: Playable;
@@ -2158,8 +2268,11 @@ function Playing(props: {
       >
         <View
           testID="picture"
+          ref={(view: ViewRef) => props.stage.picture(view)}
+          onLayout={props.stage.laid}
           class={framed() ? 'rounded-(--radius-lg)' : ''}
           style={{
+            ...props.stage.style(),
             ...pictureStyle(),
             backgroundColor: tint('video'),
             cursor: shown() ? 'auto' : 'none',

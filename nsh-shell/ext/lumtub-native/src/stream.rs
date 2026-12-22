@@ -204,6 +204,8 @@ pub(crate) struct Addresses {
     pub(crate) loudness: Option<f64>,
     /// The seek bar's preview frames, found by `Storyboards.tile`.
     pub(crate) storyboard: Option<Storyboard>,
+    /// A live stream's addresses; `video` is its HLS or split picture.
+    pub(crate) live: Option<lumtub_player::playback_relay::Live>,
 }
 
 impl Addresses {
@@ -341,19 +343,26 @@ pub(crate) fn log_range(id: &str, info: &Value, settings: &Settings) {
 /// [Playable] without its number and the addresses; none when it does not
 /// hold a video and an audio format with plain addresses.
 pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
-    let formats = info.get("requested_formats")?.as_array()?;
+    let formats = info.get("requested_formats").and_then(Value::as_array);
     fn url(format: &Value) -> Option<&str> {
         format
             .get("url")?
             .as_str()
             .filter(|u| u.starts_with("https://"))
     }
+    let live = lumtub_player::playback_relay::live(info, settings);
     let video = formats
-        .iter()
-        .find(|f| f.get("acodec").and_then(Value::as_str) == Some("none"))?;
+        .into_iter()
+        .flatten()
+        .find(|f| f.get("acodec").and_then(Value::as_str) == Some("none"));
     let audio = formats
-        .iter()
-        .find(|f| f.get("vcodec").and_then(Value::as_str) == Some("none"))?;
+        .into_iter()
+        .flatten()
+        .find(|f| f.get("vcodec").and_then(Value::as_str) == Some("none"));
+    // A live stream may be one HLS stream with picture and sound together.
+    if live.is_none() && (video.is_none() || audio.is_none()) {
+        return None;
+    }
     let user_agent = info
         .pointer("/http_headers/User-Agent")
         .and_then(Value::as_str)
@@ -368,9 +377,12 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .chars()
             .take(300)
             .collect(),
-        height: video.get("height").and_then(Value::as_f64).unwrap_or(0.0),
+        height: video
+            .and_then(|v| v.get("height"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0),
         codec: video
-            .get("vcodec")
+            .and_then(|v| v.get("vcodec"))
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned(),
@@ -388,14 +400,26 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned(),
-        video: url(video)?.to_owned(),
-        audio: Some(url(audio)?.to_owned()),
+        video: match &live {
+            Some(l) => l.hls.clone().or_else(|| l.split.clone().map(|s| s.0))?,
+            None => url(video?)?.to_owned(),
+        },
+        // Without HLS the split's sound goes with its picture.
+        audio: match &live {
+            Some(l) => l
+                .split
+                .as_ref()
+                .filter(|_| l.hls.is_none())
+                .map(|s| s.1.clone()),
+            None => Some(url(audio?)?.to_owned()),
+        },
         user_agent: user_agent.to_owned(),
         proxy: None,
         subtitles: subtitle_urls,
         speech: None,
         loudness: None,
         storyboard: playable.storyboard.clone(),
+        live,
     };
     Some((playable, addresses))
 }
@@ -545,6 +569,7 @@ mod tests {
             speech: None,
             loudness: None,
             storyboard: None,
+            live: None,
         });
         for n in 1..=KEPT {
             keep(Addresses {
@@ -557,6 +582,7 @@ mod tests {
                 speech: None,
                 loudness: None,
                 storyboard: None,
+                live: None,
             });
         }
         assert!(addresses(first).is_none());

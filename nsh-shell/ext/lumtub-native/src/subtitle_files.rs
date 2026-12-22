@@ -35,6 +35,7 @@ use crate::church;
 use crate::mpv::Mpv;
 use crate::player::place_second;
 use crate::search::USER_AGENT;
+use crate::sub_style;
 use crate::translate::{self, Job};
 use crate::translate_services::{Done, Failure};
 
@@ -143,9 +144,11 @@ pub(crate) fn made(url: &str) -> Option<String> {
 }
 
 /// Adds subtitle [url] to mpv with [flag] (`select` or `auto`) for [slot]'s
-/// request [ask], then runs [added]. A track Lumtub translates is added
-/// when its first part is written; if it cannot be made, YouTube's own
-/// translation is added instead.
+/// request [ask], then runs [added]. The track is added as Lumtub's copy of
+/// it: the first with its lines broken for libass, the second in its own
+/// style. A track Lumtub translates is added when its first part is written;
+/// if it cannot be made, YouTube's own translation is taken instead, and if
+/// no copy can be made the track is added as it is.
 pub(crate) fn add(
     player: &Player,
     url: &str,
@@ -155,45 +158,70 @@ pub(crate) fn add(
 ) {
     let generation = player.generation.load(Ordering::SeqCst);
     let second = std::ptr::eq(slot, &SECOND);
-    let show = move |player: &Player, path: &str| {
-        if slot.is(ask)
-            && let Some(mpv) = player.live(generation)
-            && mpv.command(&["sub-add", path, flag])
-        {
-            added(&mpv);
-        }
-    };
-    if !second && !translates_itself(url) {
-        show(player, url);
-        return;
-    }
+    let language = language_of(url).to_owned();
     let (player, url) = (player.clone(), url.to_owned());
     http::runtime().spawn(async move {
-        let mut path = if translates_itself(&url) {
+        let made = if translates_itself(&url) {
             path_for(&player, generation, &url)
                 .await
-                .unwrap_or_else(|e| {
-                    crate::app_warn!("subtitles: translating a track failed: {e}");
-                    url.clone()
-                })
+                .inspect_err(|e| crate::app_warn!("subtitles: translating a track failed: {e}"))
+                .ok()
         } else {
-            fetched(&url).await.unwrap_or_else(|| url.clone())
+            None
         };
-        // The second one is shown as its copy in its own style.
-        if second
-            && slot.is(ask)
-            && let Some(mpv) = player.live(generation)
-            && let Some((copy, _)) = style_copy(&mpv, &path)
-        {
-            *SECOND_SOURCE.lock().expect("lock poisoned by a panic") = Some(path);
+        let mut path = match made {
+            Some(path) => path,
+            None => fetched(&url).await.unwrap_or_else(|| url.clone()),
+        };
+        if !slot.is(ask) {
+            return;
+        }
+        let Some(mpv) = player.live(generation) else {
+            return;
+        };
+        let source = (path.clone(), language);
+        let copy = if second {
+            style_copy(&mpv, &source)
+        } else {
+            sub_style::set_main_track(&source.1, "");
+            main_copy(&source)
+        };
+        if let Some((copy, _)) = copy {
             path = copy;
         }
-        show(&player, &path);
+        let kept = if second { &SECOND_SOURCE } else { &MAIN_SOURCE };
+        *kept.lock().expect("lock poisoned by a panic") = Some(source);
+        if slot.is(ask) && mpv.command(&["sub-add", &path, flag]) {
+            if !second {
+                main_font(&mpv);
+            }
+            added(&mpv);
+        }
     });
 }
 
-/// The file the second subtitle shown was made from.
-static SECOND_SOURCE: Mutex<Option<String>> = Mutex::new(None);
+/// The language a track at [url] is in, empty when its address names none.
+fn language_of(url: &str) -> &str {
+    param(url, "tlang")
+        .or_else(|| param(url, "lang"))
+        .unwrap_or_default()
+}
+
+/// Asks mpv for the font of the track the first subtitle shows now.
+fn main_font(mpv: &Mpv) {
+    for (name, value) in sub_style::style().options() {
+        if matches!(name, "sub-font" | "sub-font-size") {
+            mpv.set_property(name, &value);
+        }
+    }
+    place_second(mpv);
+}
+
+/// The file and language the second subtitle shown was made from.
+static SECOND_SOURCE: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+/// Those of the first subtitle.
+static MAIN_SOURCE: Mutex<Option<(String, String)>> = Mutex::new(None);
 
 /// The most of a subtitle file read for its copy, in bytes.
 const MAX_SOURCE: u64 = 8 * 1024 * 1024;
@@ -219,49 +247,98 @@ fn copy_of(source: &str) -> Option<PathBuf> {
     )
 }
 
-/// Writes the styled copy of [source] as the style is now: its path, and
-/// whether it changed. None when [source] holds no cues to copy.
-fn style_copy(mpv: &Mpv, source: &str) -> Option<(String, bool)> {
+/// Where the copy of the first subtitle from [source] is.
+fn main_copy_of(source: &str) -> Option<PathBuf> {
+    Some(
+        file_of(&format!("main\0{source}"))
+            .ok()?
+            .with_extension("srt"),
+    )
+}
+
+/// The cues of the file at [source] (start and end in ms, text); none for a
+/// styled (ASS) file, which keeps its own layout, or one with no cues.
+fn cues_of(source: &str) -> Option<Vec<core_cues::Cue>> {
     let mut text = String::new();
     std::fs::File::open(source)
         .ok()?
         .take(MAX_SOURCE)
         .read_to_string(&mut text)
         .ok()?;
+    if text
+        .trim_start_matches('\u{feff}')
+        .starts_with("[Script Info]")
+    {
+        return None;
+    }
     // Automatic captions roll: only their new lines are kept.
     let cues = if core_cues::rolls(&text) {
         core_cues::cues(&text)
     } else {
         core_cues::cues_in(&text, true)
     };
-    if cues.is_empty() {
-        return None;
-    }
-    let lines: Vec<(u64, u64, &str)> = cues
-        .iter()
+    (!cues.is_empty()).then_some(cues)
+}
+
+fn lines(cues: &[core_cues::Cue]) -> Vec<(u64, u64, &str)> {
+    cues.iter()
         .map(|c| (c.start, c.end, c.text.as_str()))
-        .collect();
-    let scaled = mpv.string("secondary-sub-scale", 32).is_some();
-    let ass = crate::sub_style::second_ass(&lines, scaled);
-    let copy = copy_of(source)?;
-    let changed = std::fs::read_to_string(&copy).ok().as_deref() != Some(ass.as_str());
+        .collect()
+}
+
+/// Writes [text] to [copy]: its path, and whether it changed.
+fn written(copy: &Path, text: &str) -> Option<(String, bool)> {
+    let changed = std::fs::read_to_string(copy).ok().as_deref() != Some(text);
     if changed {
-        save(&copy, &ass).ok()?;
+        save(copy, text).ok()?;
     }
     Some((copy.to_string_lossy().into_owned(), changed))
 }
 
-/// Makes the second subtitle's copy again for the style or player size now,
-/// off the calling thread, and loads it if that changed it.
-pub(crate) fn restyle_second(player: Player) {
+/// Writes the styled copy of the second subtitle from [source] (its file and
+/// language) as the style is now: its path, and whether it changed. None
+/// when there are no cues to copy.
+fn style_copy(mpv: &Mpv, (source, language): &(String, String)) -> Option<(String, bool)> {
+    let cues = cues_of(source)?;
+    let scaled = mpv.string("secondary-sub-scale", 32).is_some();
+    let ass = sub_style::second_ass(&lines(&cues), language, scaled);
+    written(&copy_of(source)?, &ass)
+}
+
+/// The same for the first subtitle, with its lines broken for the player now.
+fn main_copy((source, language): &(String, String)) -> Option<(String, bool)> {
+    let cues = cues_of(source)?;
+    let sample: String = cues
+        .iter()
+        .take(40)
+        .flat_map(|c| [c.text.as_str(), "\n"])
+        .collect();
+    sub_style::set_main_track(language, &sample);
+    written(&main_copy_of(source)?, &sub_style::main_copy(&lines(&cues)))
+}
+
+/// Makes the copies again for the style or player size now, off the calling
+/// thread, and loads those that changed.
+pub(crate) fn restyle(player: Player) {
     let generation = player.generation.load(Ordering::SeqCst);
     http::runtime().spawn_blocking(move || {
-        let source = SECOND_SOURCE
-            .lock()
-            .expect("lock poisoned by a panic")
-            .clone();
-        if let Some(source) = source
-            && let Some(mpv) = player.live(generation)
+        let Some(mpv) = player.live(generation) else {
+            return;
+        };
+        let kept = |source: &Mutex<Option<(String, String)>>| {
+            source.lock().expect("lock poisoned by a panic").clone()
+        };
+        let loaded = |copy: Option<PathBuf>| {
+            copy.is_some_and(|c| !tracks_of(&mpv, &c.to_string_lossy()).is_empty())
+        };
+        if let Some(source) = kept(&MAIN_SOURCE)
+            && loaded(main_copy_of(&source.0))
+            && let Some((copy, true)) = main_copy(&source)
+        {
+            reload_track(&player, generation, &copy);
+        }
+        if let Some(source) = kept(&SECOND_SOURCE)
+            && loaded(copy_of(&source.0))
             && let Some((copy, true)) = style_copy(&mpv, &source)
         {
             reload_track(&player, generation, &copy);
@@ -874,15 +951,32 @@ fn tracks_of(mpv: &Mpv, path: &str) -> Vec<(i64, String, String)> {
 /// Loads [path], which grew, again: as the second subtitle's styled copy
 /// when that is what is shown of it.
 fn reload(player: &Player, generation: u64, path: &str) -> bool {
-    if let Some(mpv) = player.live(generation)
-        && let Some(copy) = copy_of(path)
-        && let copy = copy.to_string_lossy().into_owned()
-        && !tracks_of(&mpv, &copy).is_empty()
-    {
-        style_copy(&mpv, path);
-        return reload_track(player, generation, &copy);
+    let Some(mpv) = player.live(generation) else {
+        return false;
+    };
+    let mut copied = false;
+    for (copy, second) in [(main_copy_of(path), false), (copy_of(path), true)] {
+        let Some(copy) = copy.map(|c| c.to_string_lossy().into_owned()) else {
+            continue;
+        };
+        if tracks_of(&mpv, &copy).is_empty() {
+            continue;
+        }
+        let kept = if second { &SECOND_SOURCE } else { &MAIN_SOURCE };
+        let language = kept
+            .lock()
+            .expect("lock poisoned by a panic")
+            .as_ref()
+            .map_or_else(String::new, |s| s.1.clone());
+        let source = (path.to_owned(), language);
+        if second {
+            style_copy(&mpv, &source);
+        } else {
+            main_copy(&source);
+        }
+        copied |= reload_track(player, generation, &copy);
     }
-    reload_track(player, generation, path)
+    copied || reload_track(player, generation, path)
 }
 
 /// Swaps the loaded track of [path] for the file's new contents, keeping it

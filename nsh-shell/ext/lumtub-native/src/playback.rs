@@ -151,7 +151,9 @@ impl Default for Settings {
             sync: SYNCS[0],
             volume_max: VOLUME_MAXES[0],
             cache_seconds: 60,
-            cache_mib: if cfg!(any(target_os = "android", target_os = "ios")) {
+            cache_mib: if lumtub_platform::memory::low() {
+                32
+            } else if cfg!(any(target_os = "android", target_os = "ios")) {
                 64
             } else {
                 100

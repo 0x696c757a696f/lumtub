@@ -7,6 +7,7 @@ pub mod caption_sync;
 pub mod church_words;
 pub mod insights;
 pub mod language_names;
+pub mod libass_layout;
 pub mod sentence_explanation;
 pub mod subtitle_fonts;
 pub mod subtitle_offer;

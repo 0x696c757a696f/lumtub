@@ -68,8 +68,9 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   items: (page: P) => T[];
   list: ListOf<T>;
   empty: JSX.Element;
-  /** Above the items; made again for each state shown, with what is
-   * shown and whether the first page is still loading. */
+  /** Above the items, with what is shown and whether the first page is
+   * still loading. Made once and moved from state to state, so that a menu
+   * open in it or a press on it outlives the page's arrival. */
   header?: (shown: () => T[], loading: () => boolean) => JSX.Element;
   /** The title of the notice when the first page failed; the error is its
    * detail. Without one, the error is the title. */
@@ -156,13 +157,13 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
     halted = now;
   });
 
+  const head = untracked(() => props.header?.(videos, first.loading));
+
   /** [content] under the header, for the states without the grid. */
   const framed = (content: JSX.Element) => (
     <View style={{flex: 1}}>
-      <If when={props.header}>
-        <View style={{paddingHorizontal: space.xl}}>
-          {props.header?.(videos, first.loading)}
-        </View>
+      <If when={head}>
+        <View style={{paddingHorizontal: space.xl}}>{head}</View>
       </If>
       <View style={{flex: 1}}>{content}</View>
     </View>
@@ -197,7 +198,7 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
             props.list(
               videos,
               () => void loadMore(),
-              props.header?.(videos, first.loading),
+              head,
               <View>
                 <If when={loadingMore()}>
                   <Centered>

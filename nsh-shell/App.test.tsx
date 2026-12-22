@@ -1029,6 +1029,16 @@ test('explore offers every mode, the duration, region and language filters, and 
   await app.waitFor('text:All · Upcoming streams');
 });
 
+test('a filter menu opened while videos load stays open when they arrive', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:combobox[Upload date]');
+  // The page's videos, or why there are none, take the spinner's place.
+  await app.waitFor('label:Loading…', {state: 'gone', timeout: 60000});
+  await app.press('role:option[Before generative AI]');
+  await app.waitFor('text:Before generative AI');
+});
+
 test('a narrow explore page shows the zones in a strip and All lays them out', async () => {
   const app = await open('./App.tsx', {...desktop, width: 900});
   await app.press('role:tab[Explore]');

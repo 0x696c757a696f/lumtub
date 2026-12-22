@@ -192,6 +192,7 @@ lumtub-ffi = { path = "../../crates/lumtub-ffi" }
 lumtub-net = { path = "../../crates/lumtub-net" }
 lumtub-platform = { path = "../../crates/lumtub-platform" }
 lumtub-database = { path = "../../crates/lumtub-database" }
+lumtub-subtitle = { path = "../../crates/lumtub-subtitle" }
 reqwest.workspace = true
 rustls.workspace = true
 rustls-platform-verifier.workspace = true
@@ -235,6 +236,3 @@ symphonia.workspace = true
 [dev-dependencies]
 # seven_zip.rs tests write their own archives.
 sevenz-rust2 = { workspace = true, features = ["compress"] }
-
-[build-dependencies]
-flate2.workspace = true

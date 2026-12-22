@@ -1,10 +1,7 @@
 //! Embeds the block lists under the repository's `lists/` folder, so the
-//! library carries the lists it was built with (see src/lists.rs), and the
-//! language name tables of `language_names/`, deflated (see
-//! src/language_names.rs).
+//! library carries the lists it was built with (see src/lists.rs).
 
 use std::fmt::Write;
-use std::io::Write as _;
 use std::path::Path;
 
 fn main() {
@@ -88,48 +85,4 @@ fn main() {
         })
         .expect("rquickjs-sys's version in Cargo.lock");
     println!("cargo:rustc-env=LUMTUB_QUICKJS={quickjs}");
-    language_names();
-}
-
-/// Deflates each `language_names/<tag>.tsv` into OUT_DIR and lists them as
-/// `TABLES` (tag, bytes) in OUT_DIR/language_names.rs.
-fn language_names() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("language_names");
-    println!("cargo:rerun-if-changed={}", dir.display());
-    let out_dir = Path::new(&std::env::var("OUT_DIR").unwrap()).join("language_names");
-    std::fs::create_dir_all(&out_dir).unwrap();
-    let mut tables: Vec<_> = std::fs::read_dir(&dir)
-        .unwrap()
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "tsv"))
-        .collect();
-    tables.sort();
-    let mut out = String::from("static TABLES: &[(&str, &[u8])] = &[\n");
-    for table in tables {
-        println!("cargo:rerun-if-changed={}", table.display());
-        let tag = table
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap()
-            .to_string();
-        let text = std::fs::read(&table).unwrap();
-        let mut packed =
-            flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::best());
-        packed.write_all(&text).unwrap();
-        let target = out_dir.join(format!("{tag}.deflate"));
-        std::fs::write(&target, packed.finish().unwrap()).unwrap();
-        writeln!(
-            out,
-            "    ({tag:?}, include_bytes!({:?})),",
-            target.display().to_string()
-        )
-        .unwrap();
-    }
-    out.push_str("];\n");
-    std::fs::write(
-        Path::new(&std::env::var("OUT_DIR").unwrap()).join("language_names.rs"),
-        out,
-    )
-    .unwrap();
 }

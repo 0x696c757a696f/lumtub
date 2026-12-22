@@ -267,7 +267,7 @@ void main() {
   });
 
   group('broadcast captions that roll up half a sentence a line', () {
-    final original = File('native/lumtub_core/testdata/rollup-captions.vtt').readAsStringSync();
+    final original = File('crates/lumtub-subtitle/testdata/rollup-captions.vtt').readAsStringSync();
     const url = 'https://www.youtube.com/api/timedtext?v=h&lang=en&name=CC1';
     MockClient serving(String Function(Uri) translated) =>
         MockClient((request) async => request.url.queryParameters['kind'] == 'asr'

@@ -14,17 +14,13 @@
 
 pub mod airplay;
 pub mod anki;
-pub mod ass;
 pub mod backup;
 pub mod browser_sign_in;
-pub mod caption_lines;
-pub mod caption_sync;
 pub mod cast;
 pub mod cast_lan;
 pub mod cast_mkv;
 pub mod cast_webm;
 pub mod channel_lengths;
-pub mod church_words;
 pub mod comment_action;
 pub mod comments;
 pub mod counts;
@@ -41,13 +37,11 @@ pub mod filter;
 pub mod format_policy;
 pub mod hw_decode;
 pub mod innertube;
-pub mod insights;
 pub mod join;
 #[cfg(any(feature = "quickjs", feature = "quickjs-jit"))]
 pub mod js;
 pub mod jsonc;
 pub mod key_lines;
-pub mod language_names;
 pub mod learner;
 pub mod learning_backup;
 pub mod learning_sync;
@@ -80,7 +74,6 @@ pub mod resolved;
 pub mod review;
 pub mod scrobble;
 pub mod senses;
-pub mod sentence_explanation;
 pub mod shadow_score;
 pub mod shared_sync;
 pub mod skin_tsx;
@@ -90,11 +83,7 @@ pub mod stream_config;
 pub mod stream_pick;
 pub mod study_flow;
 pub mod subscription_import;
-pub mod subtitle_fonts;
 pub mod subtitle_language;
-pub mod subtitle_offer;
-pub mod subtitle_rows;
-pub mod subtitles;
 pub mod suggestions;
 pub mod sync_crypto;
 pub mod sync_folder;
@@ -104,7 +93,6 @@ pub mod tv_account;
 pub mod tv_browse;
 pub mod tv_history;
 pub mod video_facts;
-pub mod vtt;
 pub mod wander;
 pub mod wander_fetch;
 pub mod wander_found;
@@ -117,6 +105,7 @@ pub mod ytdlp_signature;
 pub use lumtub_net::{ct, dns, hashes, http, loopback, netwatch, pins, redirect, roots, signing, socks, tls, trust_policy, update};
 pub use lumtub_platform::{last_run, pac, process_cpu, process_tree, redact, seven_zip, system_proxy, vault};
 pub use lumtub_database::{store, store_texts};
+pub use lumtub_subtitle::{ass, caption_lines, caption_sync, church_words, insights, language_names, sentence_explanation, subtitle_fonts, subtitle_offer, subtitle_rows, subtitles, vtt};
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]

@@ -1783,6 +1783,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-subtitle"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "lumtub-ffi",
+ "regex",
+ "serde",
+ "serde_json",
+ "whatlang",
+]
+
+[[package]]
 name = "lumtub_core"
 version = "0.1.0"
 dependencies = [
@@ -1807,6 +1819,7 @@ dependencies = [
  "lumtub-ffi",
  "lumtub-net",
  "lumtub-platform",
+ "lumtub-subtitle",
  "memmap2",
  "ml-dsa",
  "num-bigint 0.5.1",

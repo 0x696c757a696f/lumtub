@@ -13,37 +13,12 @@ crate-type = ["cdylib", "rlib"]
 # workspace's.
 [lints]
 
-[target.'cfg(windows)'.dependencies]
-windows-sys.workspace = true
-windows.workspace = true
-
-# Android's own certificate check runs in the JVM: tls.rs hands the
-# verifier the app's context (MainActivity.initTls).
-[target.'cfg(target_os = "android")'.dependencies]
-jni.workspace = true
-
-[target.'cfg(unix)'.dependencies]
-libc.workspace = true
-
-[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
-rustls-native-certs.workspace = true
-
-# Shadowing recordings (mic.rs); Linux and Android load their audio library themselves.
-[target.'cfg(any(windows, target_os = "macos", target_os = "ios"))'.dependencies]
-cpal.workspace = true
-
-[target.'cfg(target_os = "macos")'.dependencies]
-security-framework.workspace = true
-
-[target.'cfg(target_os = "linux")'.dependencies]
-oo7.workspace = true
-
 # Dev and test builds keep line tables for the workspace's crates (file:line in
 # backtraces and debugger steps) and no debug info for dependencies.
 # Measured on Linux: a clean dev build of the library took 2.4 GB and 97 s
 # with full debug info, 1.4 GB and 76 s with this. Release builds and CI
 # (which always pass --release) are not affected.
-# Set CARGO_PROFILE_DEV_DEBUG=true for full debug info in this crate.
+# Set CARGO_PROFILE_DEV_DEBUG=true for full debug info in these crates.
 # `quickjs`: QuickJS in the core (js.rs). An embedder that links a QuickJS
 # of its own (the NSH shell) leaves it out: two QuickJS builds in one
 # program share C symbol names, and the linker binds one engine's calls to
@@ -85,6 +60,8 @@ unwrap_used = "warn"
 needless_for_each = "warn"
 redundant_clone = "warn"
 
+# Every third-party crate and its version, for the crates under crates/; each
+# takes the ones it uses, on the targets it uses them.
 [workspace.dependencies]
 windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
@@ -182,6 +159,7 @@ sevenz-rust2 = { version = "0.27", default-features = false }
 # in the core, as the app ships no ffmpeg. MPL-2.0, listed in NOTICE.
 symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4"] }
 
+# The facade: every export comes from a crate below (src/lib.rs).
 [dependencies]
 lumtub-ffi = { path = "../../crates/lumtub-ffi" }
 lumtub-net = { path = "../../crates/lumtub-net" }
@@ -194,44 +172,6 @@ lumtub-cast = { path = "../../crates/lumtub-cast" }
 lumtub-downloads = { path = "../../crates/lumtub-downloads" }
 lumtub-learning = { path = "../../crates/lumtub-learning" }
 lumtub-settings = { path = "../../crates/lumtub-settings" }
-reqwest.workspace = true
-rustls.workspace = true
-rustls-platform-verifier.workspace = true
-webpki-root-certs.workspace = true
-webpki.workspace = true
-bytes.workspace = true
-hickory-proto.workspace = true
-serde.workspace = true
+lumtub-discover = { path = "../../crates/lumtub-discover" }
+# The command-line tools under src/bin.
 serde_json.workspace = true
-rusqlite.workspace = true
-sha1.workspace = true
-fsrs.workspace = true
-crc32fast.workspace = true
-tungstenite.workspace = true
-sha2.workspace = true
-tokio.workspace = true
-ml-dsa.workspace = true
-slh-dsa.workspace = true
-ed25519-dalek.workspace = true
-ed448-goldilocks.workspace = true
-zeroize.workspace = true
-aes-gcm.workspace = true
-argon2.workspace = true
-hkdf.workspace = true
-hmac.workspace = true
-flate2.workspace = true
-getrandom.workspace = true
-curve25519-dalek.workspace = true
-num-bigint.workspace = true
-ring.workspace = true
-whatlang.workspace = true
-regex.workspace = true
-lindera.workspace = true
-memmap2.workspace = true
-xaes-256-gcm.workspace = true
-sevenz-rust2.workspace = true
-symphonia.workspace = true
-
-[dev-dependencies]
-# seven_zip.rs tests write their own archives.
-sevenz-rust2 = { workspace = true, features = ["compress"] }

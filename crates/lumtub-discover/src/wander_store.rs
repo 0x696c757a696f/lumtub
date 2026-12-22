@@ -20,14 +20,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::feed::FeedVideo;
-use lumtub_platform::atomic::write_atomic;
-use lumtub_ffi::{give_json, text};
 use crate::wander::{
     self, Collection, Filters, Followed, HeatWeights, Mode, Related, Source, SystemRandom,
 };
 use crate::wander_fetch::{self, Fetched};
 use crate::wander_found::{FOUND, Found, FoundVideo};
+use lumtub_extractor::feed::FeedVideo;
+use lumtub_ffi::{give_json, text};
+use lumtub_platform::atomic::write_atomic;
 
 /// The collections built into Lumtub, under `wander/` in the repository.
 pub const BUILT_IN: [&str; 8] = [
@@ -745,7 +745,7 @@ fn plain_title(title: &str) -> String {
 async fn read_feed(channel: String) -> (String, Option<Vec<FeedVideo>>) {
     let url = format!("{FEED}{channel}");
     let read = match wander_fetch::fetch(&url, "", "").await {
-        Ok(Fetched::Ok { text, .. }) => Some(crate::feed::parse(&text)),
+        Ok(Fetched::Ok { text, .. }) => Some(lumtub_extractor::feed::parse(&text)),
         _ => None,
     };
     (channel, read)
@@ -1158,7 +1158,7 @@ pub unsafe extern "C" fn lumtub_wander_refresh(json: *const u8, length: usize) -
             continue;
         };
         let fetched =
-            crate::http::runtime().block_on(wander_fetch::fetch(&url, &etag, &last_modified));
+            lumtub_net::http::runtime().block_on(wander_fetch::fetch(&url, &etag, &last_modified));
         let taken = match fetched {
             Ok(fetched) => {
                 let mut store = STORE.lock().expect("lock poisoned by a panic");
@@ -1204,7 +1204,7 @@ pub unsafe extern "C" fn lumtub_wander_follow(json: *const u8, length: usize) ->
         }
     };
     // The store is not held while the network answers.
-    let answers = crate::http::runtime().block_on(async move {
+    let answers = lumtub_net::http::runtime().block_on(async move {
         let mut asking = tokio::task::JoinSet::new();
         let mut answers = Vec::with_capacity(due.len());
         for channel in due {

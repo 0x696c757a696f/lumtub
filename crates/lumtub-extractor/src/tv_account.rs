@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use lumtub_net::http::{Item, client, post, runtime};
 use lumtub_ffi::text;
+use lumtub_net::http::{Item, client, post, runtime};
 
 /// The YouTube TV app's own client. It is read from the TV app's script
 /// each sign-in, as SmartTube and YouTube.js do; these are for when that

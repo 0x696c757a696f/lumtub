@@ -19,8 +19,8 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::learning_sync::{self, KINDS, MAX_DOCUMENT};
-pub use lumtub_platform::atomic::{time_of_ms, write_atomic};
 use lumtub_ffi::{give, text};
+pub use lumtub_platform::atomic::{time_of_ms, write_atomic};
 
 /// The folders beside the vocabulary book whose files travel along.
 pub const FOLDERS: [&str; 3] = ["vocabulary-frames", "vocabulary-sounds", "explanations"];

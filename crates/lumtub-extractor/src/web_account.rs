@@ -21,8 +21,8 @@ use serde_json::{Value, json};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::browser_sign_in;
-use lumtub_net::http::{Item, client, post, read_capped, runtime};
 use lumtub_ffi::{give_json, text};
+use lumtub_net::http::{Item, client, post, read_capped, runtime};
 use lumtub_platform::vault::{self, Failure, Guard, Sealer, Secret};
 
 /// Cookies by name, in the order they came; wiped when dropped.
@@ -1604,9 +1604,7 @@ mod tests {
         let options = json!({"folder": folder.to_string_lossy()}).to_string();
         // SAFETY: `options` is a live `String` and the pointer and length are its own; the returned
         // string comes from `give` and is freed once.
-        unsafe {
-            lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
-        };
+        unsafe { lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len())) };
         assert_eq!(status()["signedIn"], false);
         let jar = read_cookies("SAPISID=abc; LOGIN_INFO=x");
         let guard = keep(&jar, true).unwrap();
@@ -1618,9 +1616,7 @@ mod tests {
         assert!(presence_chosen());
         // SAFETY: `options` is a live `String` and the pointer and length are its own; the returned
         // string comes from `give` and is freed once.
-        unsafe {
-            lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
-        };
+        unsafe { lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len())) };
         assert_eq!(
             status(),
             json!({"signedIn": true, "guard": guard.name(), "unlocked": false, "pageId": null})
@@ -1636,9 +1632,7 @@ mod tests {
         set(r#"{"pageId": "1234567890"}"#);
         set(r#"{"pageId": "12 34"}"#);
         // SAFETY: as above.
-        unsafe {
-            lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
-        };
+        unsafe { lumtub_ffi::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len())) };
         assert_eq!(status()["pageId"], "1234567890");
         assert_eq!(
             std::fs::read_to_string(folder.join("youtube-channel.txt")).unwrap(),

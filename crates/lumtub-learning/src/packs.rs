@@ -18,8 +18,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use lumtub_net::signing;
 use lumtub_ffi::{give_json, text};
+use lumtub_net::signing;
 
 /// The name the catalog is signed under.
 pub const NAME: &str = "packs.json";

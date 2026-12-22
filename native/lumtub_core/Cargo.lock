@@ -1748,6 +1748,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-discover"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "lumtub-extractor",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-platform",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
 name = "lumtub-downloads"
 version = "0.1.0"
 dependencies = [
@@ -1922,25 +1938,9 @@ dependencies = [
 name = "lumtub_core"
 version = "0.1.0"
 dependencies = [
- "aes-gcm",
- "argon2",
- "bytes",
- "cpal",
- "crc32fast",
- "curve25519-dalek",
- "ed25519-dalek",
- "ed448-goldilocks",
- "flate2",
- "fsrs",
- "getrandom 0.4.4",
- "hickory-proto",
- "hkdf",
- "hmac",
- "jni",
- "libc",
- "lindera",
  "lumtub-cast",
  "lumtub-database",
+ "lumtub-discover",
  "lumtub-downloads",
  "lumtub-extractor",
  "lumtub-ffi",
@@ -1950,34 +1950,7 @@ dependencies = [
  "lumtub-player",
  "lumtub-settings",
  "lumtub-subtitle",
- "memmap2",
- "ml-dsa",
- "num-bigint 0.5.1",
- "oo7",
- "regex",
- "reqwest",
- "ring",
- "rusqlite",
- "rustls",
- "rustls-native-certs",
- "rustls-platform-verifier",
- "rustls-webpki",
- "security-framework",
- "serde",
  "serde_json",
- "sevenz-rust2",
- "sha1",
- "sha2",
- "slh-dsa",
- "symphonia",
- "tokio",
- "tungstenite",
- "webpki-root-certs",
- "whatlang",
- "windows 0.101.0",
- "windows-sys 0.101.0",
- "xaes-256-gcm",
- "zeroize",
 ]
 
 [[package]]

@@ -11,8 +11,8 @@ use std::sync::Mutex;
 
 use serde::Deserialize;
 
-use lumtub_net::http::{Item, post};
 use lumtub_ffi::text;
+use lumtub_net::http::{Item, post};
 
 const RUNNER: &str = include_str!("python_runner.py");
 const STDOUT: i64 = 1;

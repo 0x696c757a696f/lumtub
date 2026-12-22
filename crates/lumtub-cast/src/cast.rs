@@ -13,9 +13,9 @@
 //! from YouTube in chunks the way the loopback relay reads them. Only
 //! registered sessions are served, under random tokens.
 
-use lumtub_player::relay::{Fetch, Stop, Target, Web, drain, read_request_within, request};
 use crate::cast_mkv;
 use lumtub_player::cast_webm;
+use lumtub_player::relay::{Fetch, Stop, Target, Web, drain, read_request_within, request};
 use serde::Deserialize;
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufReader, ErrorKind, Read, Write};
@@ -860,7 +860,11 @@ fn text_trak(
 ) -> Vec<u8> {
     let look = styled.and_then(|s| s.main.as_ref().map(|l| (l, s.play_res_y)));
     let (bold, size, color) = look.map_or((0, 18, 0xffff_ffff), |(l, y)| {
-        (u8::from(l.bold), lumtub_subtitle::ass::tx3g_size(l, y), l.color)
+        (
+            u8::from(l.bold),
+            lumtub_subtitle::ass::tx3g_size(l, y),
+            l.color,
+        )
     });
     let font = look.map_or("Serif", |(l, _)| {
         if l.font.is_empty() {
@@ -919,7 +923,10 @@ fn picture_size(trak: &[u8]) -> (u16, u16) {
 
 /// The text track's one fragment: each cue a sample, and the gaps between
 /// cues empty samples, so it covers the whole video from 0.
-fn text_fragment(cues: &[(u64, u64, String)], styled: Option<&lumtub_subtitle::ass::Styled>) -> Fragment {
+fn text_fragment(
+    cues: &[(u64, u64, String)],
+    styled: Option<&lumtub_subtitle::ass::Styled>,
+) -> Fragment {
     let mut data = Vec::new();
     let mut samples = Vec::new();
     let mut at = 0u64;
@@ -3362,8 +3369,7 @@ pub unsafe extern "C" fn lumtub_cast_register(json: *const u8, len: usize) -> *m
         None => Err("not started".to_string()),
         Some(server) if server.port() == 0 => Err("not started".to_string()),
         // SAFETY: `json` points to `len` readable bytes, per this function's `# Safety`.
-        Some(server) => match serde_json::from_str::<Ask>(unsafe { lumtub_ffi::text(json, len) })
-        {
+        Some(server) => match serde_json::from_str::<Ask>(unsafe { lumtub_ffi::text(json, len) }) {
             Ok(ask) => server.register(ask),
             Err(e) => Err(e.to_string()),
         },

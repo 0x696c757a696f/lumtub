@@ -9,8 +9,8 @@ use std::ffi::c_char;
 
 use serde_json::{Map, Value, json};
 
-use lumtub_player::format_policy::{Audio, Codec, Settings};
 use crate::stream_config;
+use lumtub_player::format_policy::{Audio, Codec, Settings};
 
 /// The `/player` request body for [video_id], asked as the client in use
 /// (stream_config.rs: yt-dlp's `visionos` unless a newer signed file says

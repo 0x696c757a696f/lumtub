@@ -16,10 +16,10 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
+use lumtub_ffi::{give, text};
 use lumtub_player::cast_webm::{self, children, element};
 use lumtub_player::relay::{Fetch, Target, Web};
 use lumtub_player::relay_live::{End, follow, newest};
-use lumtub_ffi::{give, text};
 
 /// How long a refused address may wait for the app to bring a new one.
 const RENEW_WAIT: Duration = Duration::from_secs(120);

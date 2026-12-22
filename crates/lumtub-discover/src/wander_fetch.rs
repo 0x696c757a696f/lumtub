@@ -19,8 +19,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use lumtub_ffi::{give_json, text};
 use crate::wander::{self, MAX_BYTES};
+use lumtub_ffi::{give_json, text};
 
 /// Redirects followed.
 pub const HOPS: usize = 3;
@@ -88,7 +88,7 @@ async fn public_addresses(host: &str) -> Result<Vec<SocketAddr>, String> {
     let name: reqwest::dns::Name = host
         .parse()
         .map_err(|_| "the host name does not read".to_string())?;
-    let found: Vec<SocketAddr> = crate::dns::LiveResolver
+    let found: Vec<SocketAddr> = lumtub_net::dns::LiveResolver
         .resolve(name)
         .await
         .map_err(|e| format!("the host name was not found: {e}"))?
@@ -136,11 +136,11 @@ pub enum Fetched {
 fn client(proxied: bool, builder: reqwest::ClientBuilder) -> Result<reqwest::Client, String> {
     let policy = reqwest::redirect::Policy::custom(|attempt| {
         if attempt.previous().len() > HOPS {
-            return attempt.error(crate::redirect::Refused("too many redirects"));
+            return attempt.error(lumtub_net::redirect::Refused("too many redirects"));
         }
         match wander::check_url(attempt.url().as_str()) {
             Ok(_) => attempt.follow(),
-            Err(_) => attempt.error(crate::redirect::Refused("a redirect left the rules")),
+            Err(_) => attempt.error(lumtub_net::redirect::Refused("a redirect left the rules")),
         }
     });
     let mut builder = builder
@@ -161,8 +161,8 @@ async fn once(url: &str, etag: &str, last_modified: &str) -> Result<Fetched, (St
     // Checked even when a proxy connects, so a name for a private address
     // is refused before anything is sent.
     public_addresses(&host).await.map_err(|e| (e, false))?;
-    let (builder, proxied) =
-        crate::http::outside_builder().ok_or(("the proxy cannot be set up".to_string(), false))?;
+    let (builder, proxied) = lumtub_net::http::outside_builder()
+        .ok_or(("the proxy cannot be set up".to_string(), false))?;
     let client = client(proxied, builder).map_err(|e| (e, false))?;
     let mut request = client.get(parsed);
     if !etag.is_empty() {
@@ -276,7 +276,7 @@ pub unsafe extern "C" fn lumtub_wander_fetch(json: *const u8, length: usize) -> 
         }
     };
     let result =
-        crate::http::runtime().block_on(fetch(&asked.url, &asked.etag, &asked.last_modified));
+        lumtub_net::http::runtime().block_on(fetch(&asked.url, &asked.etag, &asked.last_modified));
     match result {
         Ok(fetched) => give_json(&fetched),
         Err(error) => give_json(&Failed { error }),

@@ -180,7 +180,9 @@ impl Remote {
     }
 
     fn request(&self, method: Method, url: Url) -> RequestBuilder {
-        let builder = lumtub_net::http::client().request(method, url).timeout(TIMEOUT);
+        let builder = lumtub_net::http::client()
+            .request(method, url)
+            .timeout(TIMEOUT);
         match self {
             Remote::WebDav { user, password, .. } => builder.basic_auth(user, Some(password)),
             Remote::Dropbox { token }

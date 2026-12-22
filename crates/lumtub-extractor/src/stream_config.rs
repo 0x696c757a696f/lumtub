@@ -16,8 +16,8 @@ use std::sync::{Arc, LazyLock, RwLock};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use lumtub_ffi::{give_json, text};
 use crate::lists_update;
+use lumtub_ffi::{give_json, text};
 use lumtub_net::signing;
 
 /// The name the file is signed under.

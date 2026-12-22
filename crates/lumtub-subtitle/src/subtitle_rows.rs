@@ -10,8 +10,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::ffi::c_char;
 
-use lumtub_ffi::{give_json, outside};
 use crate::vtt::dart_trim;
+use lumtub_ffi::{give_json, outside};
 
 /// The most lines a request may hold on one side.
 const MAX_CUES: usize = 500_000;

@@ -466,7 +466,7 @@ pub fn check_url(url: &str) -> Result<reqwest::Url, Problem> {
         return Err(problem("the address has a fragment"));
     }
     let host = parsed.host_str().unwrap_or_default();
-    if host.is_empty() || crate::redirect::is_local(host) {
+    if host.is_empty() || lumtub_net::redirect::is_local(host) {
         return Err(problem("the address is on this device or its network"));
     }
     Ok(parsed)

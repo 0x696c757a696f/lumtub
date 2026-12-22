@@ -16,8 +16,8 @@ use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 
 use serde::Deserialize;
 
-use lumtub_player::cast_webm::{CLUSTER, element};
 use lumtub_ffi::{give, text};
+use lumtub_player::cast_webm::{CLUSTER, element};
 
 const EBML: u32 = 0x1a45_dfa3;
 const SEGMENT: u32 = 0x1853_8067;
@@ -227,11 +227,12 @@ fn webm<R: ReadSeek, W: Write>(
     every: f64,
     create: &mut impl FnMut(usize) -> Result<W, String>,
 ) -> Result<Vec<f64>, String> {
-    let at = |file: &mut R, at: u64| -> Result<(lumtub_player::cast_webm::Element, Vec<u8>), String> {
-        let bytes = read_at(file, at, 12)?;
-        let e = element(&bytes, 0).ok_or("damaged WebM")?;
-        Ok((e, bytes))
-    };
+    let at =
+        |file: &mut R, at: u64| -> Result<(lumtub_player::cast_webm::Element, Vec<u8>), String> {
+            let bytes = read_at(file, at, 12)?;
+            let e = element(&bytes, 0).ok_or("damaged WebM")?;
+            Ok((e, bytes))
+        };
     let (ebml, _) = at(file, 0)?;
     let head_end = ebml.end as u64;
     if head_end > total.min(MAX_WEBM_HEAD) {

@@ -200,8 +200,7 @@ pub unsafe extern "C" fn lumtub_sponsor_segments(json: *const u8, length: usize)
     }
     // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
     // Safety`.
-    let Ok(ask) = serde_json::from_str::<Ask>(unsafe { lumtub_ffi::outside(json, length) })
-    else {
+    let Ok(ask) = serde_json::from_str::<Ask>(unsafe { lumtub_ffi::outside(json, length) }) else {
         return std::ptr::null_mut();
     };
     let answer = serde_json::from_str(&ask.answer).unwrap_or(Value::Null);

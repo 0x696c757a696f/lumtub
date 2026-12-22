@@ -95,7 +95,5 @@ pub fn read() -> Option<SystemProxy> {
 /// [read] as JSON `{enabled, server, pac}`, or null off Windows.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_system_proxy() -> *mut c_char {
-    read().map_or(std::ptr::null_mut(), |proxy| {
-        lumtub_ffi::give_json(&proxy)
-    })
+    read().map_or(std::ptr::null_mut(), |proxy| lumtub_ffi::give_json(&proxy))
 }

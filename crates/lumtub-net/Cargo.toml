@@ -33,6 +33,8 @@ ring.workspace = true
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
 
+# Android's own certificate check runs in the JVM: tls.rs hands the
+# verifier the app's context (MainActivity.initTls).
 [target.'cfg(target_os = "android")'.dependencies]
 jni.workspace = true
 

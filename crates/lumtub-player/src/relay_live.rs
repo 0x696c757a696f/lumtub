@@ -457,11 +457,7 @@ pub fn follow(
 
 /// The newest fragment of [target], asking again a few times while
 /// YouTube's server does not answer; or why there is none.
-pub fn newest(
-    target: &Target,
-    fetch: &dyn Fetch,
-    log: &dyn Fn(String),
-) -> Result<u64, String> {
+pub fn newest(target: &Target, fetch: &dyn Fetch, log: &dyn Fn(String)) -> Result<u64, String> {
     let base = base(&target.url);
     let mut waits = HEAD_WAITS.iter();
     loop {

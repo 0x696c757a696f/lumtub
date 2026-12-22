@@ -46,7 +46,9 @@ mod tests {
         write_atomic(&path, b"one", Some(1000)).expect("write");
         write_atomic(&path, b"two", Some(2000)).expect("write again");
         assert_eq!(fs::read(&path).expect("read"), b"two");
-        let modified = fs::metadata(&path).and_then(|m| m.modified()).expect("time");
+        let modified = fs::metadata(&path)
+            .and_then(|m| m.modified())
+            .expect("time");
         assert_eq!(modified, time_of_ms(2000));
         assert!(!folder.join("a/b.part").exists());
         fs::remove_dir_all(folder).expect("clean up");

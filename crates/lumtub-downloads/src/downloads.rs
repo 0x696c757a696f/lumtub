@@ -9,8 +9,8 @@ use std::ffi::c_char;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use lumtub_player::format_policy::Codec;
 use lumtub_ffi::{give_json, text};
+use lumtub_player::format_policy::Codec;
 
 /// A video-only stream.
 #[derive(Clone, Debug, Deserialize, Serialize)]

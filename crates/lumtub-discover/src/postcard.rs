@@ -11,8 +11,8 @@ use std::ffi::c_char;
 
 use serde::{Deserialize, Serialize};
 
-use lumtub_ffi::{give_json, text};
 use crate::wander::is_video_id;
+use lumtub_ffi::{give_json, text};
 
 /// Where postcard links point.
 pub const BASE: &str = "https://lumtub.app/postcard/#";

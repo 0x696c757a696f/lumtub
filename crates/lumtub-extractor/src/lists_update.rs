@@ -14,8 +14,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::lists::{self, List};
-use lumtub_net::signing;
 use lumtub_ffi::{give_json, text};
+use lumtub_net::signing;
 
 /// The name the file is signed under.
 pub const NAME: &str = "lists.json";

@@ -33,6 +33,7 @@ const FIRST_SIZE: (i32, i32) = (64, 36);
 
 /// Registers `lumtub.player` on [components].
 pub(crate) fn register(components: &Components) {
+    crate::screen_hdr::prime();
     components.register(
         "lumtub.player",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {
@@ -107,6 +108,8 @@ struct Player {
     asked: (i32, i32),
     placed: Option<Placement>,
     shown: Shown,
+    /// Whether the swap chain is asked for HDR.
+    hdr: bool,
 }
 
 impl Player {
@@ -147,10 +150,30 @@ impl Player {
             asked: FIRST_SIZE,
             placed: None,
             shown: Shown::default(),
+            hdr: false,
+        }
+    }
+
+    /// On an HDR screen mpv sets the swap chain's colour space to the
+    /// video's (10-bit PQ for an HDR one), which Windows composes as HDR; it
+    /// cannot ask a composition swap chain's screen itself, so it is told.
+    /// Without HDR it draws in standard range and maps HDR down.
+    fn follow_screen(&mut self) {
+        crate::screen_hdr::note_window();
+        let hdr = lumtub_player::dynamic_range::shows_hdr(crate::screen_hdr::screen().headroom);
+        if hdr == self.hdr {
+            return;
+        }
+        self.hdr = hdr;
+        if let Some(running) = &self.running {
+            running
+                .mpv
+                .set_property("target-colorspace-hint", if hdr { "yes" } else { "auto" });
         }
     }
 
     fn play(&mut self, source: Option<u64>) {
+        self.follow_screen();
         match &self.running {
             Some(running) => running.play(source),
             None => player::missing(&self.emit),
@@ -286,6 +309,7 @@ impl NativeComponent for Player {
     fn placed(&mut self, at: Option<Placement>) {
         self.adopt_swap_chain();
         self.media();
+        self.follow_screen();
         self.placed = at;
         if let Some(at) = at {
             self.resize(at.size);

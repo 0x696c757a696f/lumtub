@@ -62,6 +62,7 @@ const BACKGROUND_WAIT: Duration = Duration::from_millis(600);
 
 /// Registers `lumtub.player` on [components].
 pub(crate) fn register(components: &Components) {
+    crate::screen_hdr::prime();
     components.register(
         "lumtub.player",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {

@@ -224,6 +224,7 @@ function PageBody(props: {page: () => Page; railed: () => boolean}) {
           category={settingsAt()?.category}
           own={settingsAt()?.own}
           sub={settingsAt()?.sub}
+          group={settingsAt()?.group}
         />
       </If>
       <If when={is('skins')}>

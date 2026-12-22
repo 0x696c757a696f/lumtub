@@ -70,7 +70,7 @@ export function keyOf(p: Page): string {
     case 'search':
       return `search:${p.query}`;
     case 'settings':
-      return `settings:${p.category ?? ''}:${p.own ?? ''}:${p.sub ?? ''}`;
+      return `settings:${p.category ?? ''}:${p.own ?? ''}:${p.sub ?? ''}:${p.group ?? ''}`;
     default:
       return p.name;
   }

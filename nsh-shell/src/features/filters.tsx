@@ -164,22 +164,6 @@ export function BlockedChannelList() {
 export function UnrecommendedList() {
   return (
     <>
-      <Text
-        class="text-muted-foreground"
-        style={{
-          fontSize: type.caption,
-          paddingLeft: 64,
-          paddingRight: space.lg,
-        }}
-      >
-        {unrecommendedChannels().length === 0
-          ? tr(
-              "None yet. Choose “Don't recommend this channel” on a video card, channel page or the watch page.",
-            )
-          : tr(
-              'Channels not recommended stay out of the home feed, Explore and related videos, but still show in searches and follows.',
-            )}
-      </Text>
       <Each of={unrecommendedChannels()} key={(c: BlockedChannel) => c.id}>
         {channel => (
           <Kept

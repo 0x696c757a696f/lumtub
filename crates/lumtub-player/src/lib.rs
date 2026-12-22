@@ -4,6 +4,7 @@
 pub mod backup;
 pub mod cast_webm;
 pub mod danmaku;
+pub mod dynamic_range;
 pub mod format_policy;
 pub mod hw_decode;
 pub mod relay;

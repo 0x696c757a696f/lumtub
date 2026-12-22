@@ -27,7 +27,7 @@ const SYSTEM_BACKDROP_BUILD: u32 = 22621;
 const ACCENT_ACRYLIC_BUILD: u32 = 17134;
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use std::ffi::c_void;
 
     use windows_sys::Win32::Foundation::HWND;
@@ -37,7 +37,7 @@ mod win {
 
     /// The Windows build, from `RtlGetVersion` (`GetVersionEx` lies to apps
     /// without a manifest that names the newer systems).
-    pub(super) fn build() -> u32 {
+    pub(crate) fn build() -> u32 {
         #[repr(C)]
         struct Version {
             size: u32,

@@ -258,6 +258,9 @@ pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
     };
     settings.audio = read.audio;
     settings.hdr = read.hdr;
+    // An HDR screen whose output shows HDR as HDR makes automatic prefer it.
+    settings.native_hdr =
+        lumtub_player::dynamic_range::shows_hdr(crate::screen_hdr::screen().headroom);
     // Described sound, when wanted, before any dub: yt-dlp falls back to
     // the usual order for a video without it.
     settings.audio_language = if DESCRIBED.load(Ordering::Relaxed) || system_describes() {

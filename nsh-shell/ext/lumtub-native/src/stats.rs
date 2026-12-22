@@ -6,6 +6,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use lumtub_player::dynamic_range::{self, Way};
 use serde_json::{Value as JsonValue, json};
 
 use crate::mpv::Mpv;
@@ -33,6 +34,30 @@ pub(crate) fn read(mpv: &Arc<Mpv>, emit: &Emit, reading: &Arc<AtomicBool>) {
     }
 }
 
+/// The way the picture takes to the screen here, with the screen as it is
+/// now: read again every few seconds while the statistics show.
+fn way(target: Option<&str>) -> Way<'_> {
+    let screen = crate::screen_hdr::screen();
+    if cfg!(target_os = "ios") {
+        Way::PhoneLayer {
+            headroom: screen.headroom,
+            now: screen.now,
+        }
+    } else if cfg!(target_os = "macos") {
+        Way::MacLayer {
+            headroom: screen.headroom,
+            now: screen.now,
+        }
+    } else if cfg!(windows) {
+        Way::Swapchain {
+            headroom: screen.headroom,
+            target,
+        }
+    } else {
+        Way::ToneMapped
+    }
+}
+
 /// The figures, each null while mpv has none (before the first frame, or
 /// for audio only).
 fn figures(mpv: &Mpv) -> JsonValue {
@@ -42,15 +67,22 @@ fn figures(mpv: &Mpv) -> JsonValue {
     let codec = ["video-codec", "video-format", "current-tracks/video/codec"]
         .iter()
         .find_map(|key| name(key));
+    let transfer = name("video-params/gamma");
+    let target = name("video-target-params/gamma");
+    let way = way(target.as_deref());
+    let gamma = transfer.as_deref();
     json!({
         "codec": codec,
         "width": number("video-params/w"),
         "height": number("video-params/h"),
-        "transfer": name("video-params/gamma"),
+        "transfer": transfer,
         "primaries": name("video-params/primaries"),
-        // What the renderer draws for the screen (gpu-next): a PQ or HLG
-        // target shows HDR as HDR, anything else maps it to standard range.
-        "target": name("video-target-params/gamma"),
+        // What is seen of it: "sdr", "hdr", "mapped" or "unknown".
+        "range": gamma.map(|t| dynamic_range::output(t, way).name()),
+        // The way it takes: "standard", "layer", "swapchain" or "mapped".
+        "path": gamma.map(|t| dynamic_range::path(t, way)),
+        // Whether the screen shows HDR, null where the system does not say.
+        "screenHdr": dynamic_range::screen_shows_hdr(way),
         "hwdec": name("hwdec-current"),
         "fps": number("estimated-vf-fps"),
         "sourceFps": number("container-fps"),

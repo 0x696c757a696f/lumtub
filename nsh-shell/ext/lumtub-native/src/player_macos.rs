@@ -55,6 +55,7 @@ const VO_MAGIC: u64 = 0x4c55_4d54_5542_5631;
 
 /// Registers `lumtub.player` on [components].
 pub(crate) fn register(components: &Components) {
+    crate::screen_hdr::prime();
     components.register(
         "lumtub.player",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {

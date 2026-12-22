@@ -1307,6 +1307,7 @@ test('the playback test asks before it stops the video and plays the test video'
   await app.press('label:Settings');
   await app.press('role:tab[Quality & decoding]');
   await app.press('label:Playback test');
+  await app.waitFor('text:Diagnostics');
   await app.waitFor(
     'text:Processor use counts Lumtub and libmpv together, as a share of one core.',
   );
@@ -1879,6 +1880,8 @@ test('the network check starts when opened', async () => {
     'text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.',
   );
   await app.waitFor('label:Checking…');
+  await app.press('role:button[Close]');
+  await app.waitFor('text:Diagnostics', {state: 'gone'});
 });
 
 test("For you's source, refresh and Shorts are kept, and Not interested can be cleared", async () => {
@@ -1934,6 +1937,25 @@ test("the religious groups' lists tick on and off, entries one by one, and membe
       (JSON.parse(app.storage().filters ?? '{}').allowedGroups ?? []).length ===
       1,
   );
+  // A group's entries are a page of their own.
+  await app.waitUntil(() => !app.shows('id:page-behind'));
+  await app.press('role:button[Church of Almighty God]');
+  await app.waitFor('text:Block this group');
+  await app.waitUntil(() => !app.shows('id:page-behind'));
+  await app.press('role:button[Untick all]');
+  await app.waitUntil(
+    () =>
+      (JSON.parse(app.storage().filters ?? '{}').allowedEntries ?? []).length >
+      0,
+  );
+  await app.press('role:button[Tick all]');
+  await app.waitUntil(
+    () =>
+      (JSON.parse(app.storage().filters ?? '{}').allowedEntries ?? [])
+        .length === 0,
+  );
+  await app.press('role:button[Back]');
+  await app.waitFor('text:Groups to block');
 });
 
 test('the AI filter is a choice kept with the preferences', async () => {

@@ -225,6 +225,14 @@ pub(crate) const OPTIONS: [(&str, &str); 17] = [
     ("network-timeout", "20"),
 ];
 
+/// How an HDR picture is mapped to standard range where mpv draws it; on
+/// iOS and macOS the system's video layer takes the frames as they are.
+const TONE_MAPPING: &[(&str, &str)] = if cfg!(any(target_os = "ios", target_os = "macos")) {
+    &[]
+} else {
+    &lumtub_player::dynamic_range::TONE_MAPPING
+};
+
 /// libmpv and its event thread.
 pub(crate) struct Running {
     pub(crate) mpv: Arc<Mpv>,
@@ -273,6 +281,7 @@ pub(crate) fn start(
         .iter()
         .map(|(name, value)| (*name, value.as_str()))
         .chain(OPTIONS)
+        .chain(TONE_MAPPING.iter().copied())
         .chain(
             chosen_options
                 .iter()

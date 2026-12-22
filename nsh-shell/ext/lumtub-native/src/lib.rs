@@ -169,6 +169,7 @@ mod reminder;
 mod rendering;
 mod review_text;
 mod schedule;
+mod screen_hdr;
 mod screenshots;
 mod scrobble;
 mod search;

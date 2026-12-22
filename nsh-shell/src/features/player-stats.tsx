@@ -1,4 +1,4 @@
-import {Text, View} from 'nsh';
+import {Text, View, signal, untracked} from 'nsh';
 import {tr} from '../app/l10n';
 import {space, tint, type} from '../ui';
 
@@ -10,7 +10,11 @@ export interface PlayerFigures {
   height: number | null;
   transfer: string | null;
   primaries: string | null;
-  target: string | null;
+  /** What is seen of the picture (`dynamic_range::Output`). */
+  range: string | null;
+  /** The way it takes (`dynamic_range::path`). */
+  path: string | null;
+  screenHdr: boolean | null;
   hwdec: string | null;
   fps: number | null;
   sourceFps: number | null;
@@ -34,7 +38,9 @@ const UNKNOWN: PlayerFigures = {
   height: null,
   transfer: null,
   primaries: null,
-  target: null,
+  range: null,
+  path: null,
+  screenHdr: null,
   hwdec: null,
   fps: null,
   sourceFps: null,
@@ -80,11 +86,13 @@ function rangeOf(transfer: string, primaries: string | null): string {
 export function statsRows(f: PlayerFigures): [string, string][] {
   const hdr = f.transfer !== null && HDR_TRANSFERS.includes(f.transfer);
   const output =
-    f.target === null
-      ? tr('Not confirmed')
-      : HDR_TRANSFERS.includes(f.target)
-        ? 'HDR'
-        : tr('HDR mapped to standard range');
+    f.range === 'hdr'
+      ? 'HDR'
+      : f.range === 'mapped'
+        ? tr('HDR mapped to standard range')
+        : f.range === 'sdr'
+          ? tr('Standard range')
+          : tr('Not confirmed');
   return [
     [tr('Videos'), f.codec ?? NONE],
     [
@@ -139,48 +147,77 @@ export function statsRows(f: PlayerFigures): [string, string][] {
 }
 
 /** Live decoder and network figures over the picture (`PlayerStats`),
- * refreshed every second by the watch page; they take no presses. */
+ * refreshed every second by the watch page; they take no presses. Where the
+ * picture is too small for them they are drawn smaller, inside it
+ * (`FittedBox.scaleDown`). */
 export function PlayerStats(props: {
   figures: PlayerFigures | null;
   top: number;
 }) {
+  const room = signal({width: 0, height: 0});
+  const scale = signal(1);
+  let card = {width: 0, height: 0};
+  /** Fits the card into the room; either may be laid out first. */
+  const fit = () => {
+    const {width, height} = card;
+    const {width: across, height: down} = untracked(room);
+    const drawn = untracked(scale);
+    if (!width || !height || !across) return;
+    const next = Math.min(1, (across * drawn) / width, (down * drawn) / height);
+    // Rounding in the layout must not keep it changing.
+    if (Math.abs(next - drawn) > 0.02) scale.set(Math.max(0.1, next));
+  };
+  const text = () => ({
+    fontSize: type.caption * scale(),
+    lineHeight: 17 * scale(),
+    numberOfLines: 1,
+  });
   return (
     <View
       accessible={false}
+      onLayout={e => (room.set(e.bounds.size), fit())}
       style={{
         position: 'absolute',
         left: space.md,
+        right: space.md,
         top: props.top,
-        padding: space.sm,
-        borderRadius: 8,
-        backgroundColor: tint('video', 0.68),
+        bottom: space.sm,
+        alignItems: 'flex-start',
         pointerEvents: 'none',
       }}
     >
-      {statsRows(props.figures ?? UNKNOWN).map(([label, value]) => (
-        <View style={{flexDirection: 'row'}}>
-          <Text
-            style={{
-              width: 64,
-              color: tint('on-video', 0.7),
-              fontSize: type.caption,
-              lineHeight: 17,
-            }}
-          >
-            {label}
-          </Text>
-          <Text
-            style={{
-              color: tint('on-video'),
-              fontSize: type.caption,
-              lineHeight: 17,
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {value}
-          </Text>
-        </View>
-      ))}
+      <View
+        testID="player-stats"
+        onLayout={e => ((card = e.bounds.size), fit())}
+        style={{
+          padding: space.sm * scale(),
+          borderRadius: 8,
+          backgroundColor: tint('video', 0.68),
+        }}
+      >
+        {statsRows(props.figures ?? UNKNOWN).map(([label, value]) => (
+          <View style={{flexDirection: 'row'}}>
+            <Text
+              style={{
+                ...text(),
+                width: 64 * scale(),
+                color: tint('on-video', 0.7),
+              }}
+            >
+              {label}
+            </Text>
+            <Text
+              style={{
+                ...text(),
+                color: tint('on-video'),
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {value}
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

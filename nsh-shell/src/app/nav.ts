@@ -48,6 +48,8 @@ export type SettingsSub =
   | 'blocked'
   | 'groups'
   | 'media'
+  | 'group'
+  | 'mediaGroup'
   | 'piped'
   | 'invidious'
   | 'components'
@@ -63,6 +65,8 @@ export type Page =
       category?: string;
       own?: boolean;
       sub?: SettingsSub;
+      /** The block list's group whose entries the page lists. */
+      group?: string;
     }
   | {name: 'watch'; video?: VideoSummary; playable?: Playable}
   | {name: 'channel'; channel: ChannelSummary; tab?: 'posts'}

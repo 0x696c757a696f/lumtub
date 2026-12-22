@@ -26,17 +26,13 @@ import {Application} from 'nsh/desktop';
 import {
   AudioOutput,
   type AudioDevice,
-  type BlockEntry,
-  type BlockGroup,
   BlockLists,
   Downloads,
   LocalFiles,
   Formats,
   type FormatStatus,
-  Diagnostics,
   GraphicsCard,
   Network,
-  type NetworkCheck,
   Playback,
   Power,
   type RelayList,
@@ -65,10 +61,10 @@ import {
   warmChoice,
 } from '../app/appearance';
 import {
-  allowedEntries,
   blockChoices,
   blockedChannels,
   blockedKeywords,
+  unrecommendedChannels,
   blockGroups,
   blockListVersion,
   blockStateMedia,
@@ -79,10 +75,8 @@ import {
   MIN_LENGTHS,
   minLength,
   updateBlockLists,
-  useEntries,
   useFilterFollowed,
   useFilterSwitch,
-  useGroup,
   useHideShorts,
   useHideWatched,
   useMinLength,
@@ -372,7 +366,14 @@ import {updateBell} from '../app/account';
 import {AccountSettings, SignOutRow} from './account-settings';
 import {installedFonts, loadInstalledFonts} from '../app/system-fonts';
 import {KnownLanguagesRow, modeTitle, SubtitleModeRow} from './subtitle-auto';
-import {PlaybackTestRow} from './playback-test';
+import {NetworkCheckRow, PlaybackTestRow} from './diagnostics';
+import {
+  BlockGroupActions,
+  BlockGroupPage,
+  blockGroupTitle,
+  BlockListPage,
+  blockListTitle,
+} from './block-lists';
 import {ScrobbleSettings} from './scrobble-settings';
 import {decoding, inspect} from '../app/decoding';
 import {navigate, playing, type SettingsSub} from '../app/nav';
@@ -683,6 +684,7 @@ export function SettingsPage(props: {
   category?: string;
   own?: boolean;
   sub?: SettingsSub;
+  group?: string;
 }) {
   const width = signal(0);
   // The account first (Flutter's `initial`); a TV's focus starts on the
@@ -820,8 +822,11 @@ export function SettingsPage(props: {
       </If>
       <If when={props.sub}>
         <View style={PUSHED}>
-          <PageBar title={subTitle(props.sub!)} />
-          {scrolled(subEntries(props.sub!))}
+          <PageBar
+            title={subTitle(props.sub!, props.group)}
+            trailing={subActions(props.sub!, props.group)}
+          />
+          {scrolled(subEntries(props.sub!, props.group))}
         </View>
       </If>
     </View>
@@ -835,7 +840,23 @@ const PUSHED = {
   paddingBottom: 'env(safe-area-inset-bottom)',
 } as const;
 
-function subTitle(sub: SettingsSub): string {
+/** What a pushed page offers at the end of its heading. */
+function subActions(sub: SettingsSub, group?: string): JSX.Element {
+  switch (sub) {
+    case 'blocked':
+      return <AddBlocked />;
+    case 'speed':
+      return <SpeedReset />;
+    case 'group':
+      return <BlockGroupActions media={false} id={group ?? ''} />;
+    case 'mediaGroup':
+      return <BlockGroupActions media={true} id={group ?? ''} />;
+    default:
+      return undefined;
+  }
+}
+
+function subTitle(sub: SettingsSub, group?: string): string {
   switch (sub) {
     case 'subtitles':
       return tr('Subtitle settings');
@@ -854,9 +875,13 @@ function subTitle(sub: SettingsSub): string {
     case 'blocked':
       return tr('Blocked channels');
     case 'groups':
-      return tr('Block controversial religious groups');
+      return blockListTitle(false);
     case 'media':
-      return tr('Block state propaganda media');
+      return blockListTitle(true);
+    case 'group':
+      return blockGroupTitle(false, group ?? '');
+    case 'mediaGroup':
+      return blockGroupTitle(true, group ?? '');
     case 'piped':
       return tr('Piped servers');
     case 'invidious':
@@ -869,73 +894,106 @@ function subTitle(sub: SettingsSub): string {
 }
 
 /** The blocked channels and the ones not recommended
- * (`openBlockedChannels`). */
+ * (`openBlockedChannels`); Add is in the page's heading. */
 function BlockedPage() {
   return (
     <View>
-      <SettingRow
-        icon="prohibit"
-        title={tr('Blocked channels')}
-        subtitle={tr(
+      <PageHeading text={tr('Blocked channels')} />
+      <If when={blockedChannels().length === 0}>
+        <PageNote
+          text={tr(
+            'No channels blocked yet. Use “Add” at the top right, or choose “Block this channel” on a video card, channel page or the watch page.',
+          )}
+        />
+      </If>
+      <BlockedChannelList />
+      <PageTip
+        text={tr(
           'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
         )}
-      >
-        <AddBlocked />
-      </SettingRow>
-      <If when={blockedChannels().length > 0}>
-        <BlockedChannelList />
+      />
+      <PageHeading text={tr('Channels not recommended')} />
+      <If when={unrecommendedChannels().length === 0}>
+        <PageNote
+          text={tr(
+            "None yet. Choose “Don't recommend this channel” on a video card, channel page or the watch page.",
+          )}
+        />
       </If>
-      <SettingRow icon="thumbsDown" title={tr('Channels not recommended')} />
       <UnrecommendedList />
+      <PageTip
+        text={tr(
+          'Channels not recommended stay out of the home feed, Explore and related videos, but still show in searches and follows.',
+        )}
+      />
     </View>
   );
 }
 
 /** A heading inside a settings page (`_header`). */
-function headerEntry(title: string): Entry {
-  return {
-    title,
-    row: () => (
-      <Text
-        role="header"
-        class="text-primary"
-        style={{
-          fontSize: type.body,
-          fontWeight: '600',
-          paddingHorizontal: space.lg,
-          paddingTop: space.lg,
-          paddingBottom: space.xs,
-        }}
-      >
-        {title}
-      </Text>
-    ),
-  };
+export function PageHeading(props: {text: string}) {
+  return (
+    <Text
+      role="header"
+      class="text-primary"
+      style={{
+        fontSize: type.body,
+        fontWeight: '600',
+        paddingHorizontal: space.lg,
+        paddingTop: space.lg,
+        paddingBottom: space.xs,
+      }}
+    >
+      {props.text}
+    </Text>
+  );
 }
 
-/** A note inside a settings page (`_tip`). */
-function tipEntry(text: () => string): Entry {
-  return {
-    title: '',
-    row: () => (
-      <View
-        style={{
-          flexDirection: 'row',
-          gap: space.sm,
-          paddingHorizontal: space.lg,
-          paddingVertical: space.md,
-        }}
+/** A plain note inside a settings page (`_plainNote`). */
+function PageNote(props: {text: string}) {
+  return (
+    <Text
+      class="text-muted-foreground"
+      style={{
+        fontSize: type.body,
+        lineHeight: 22,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
+      }}
+    >
+      {props.text}
+    </Text>
+  );
+}
+
+/** A note with its mark inside a settings page (`_tip`). */
+export function PageTip(props: {text: string}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: space.sm,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.md,
+      }}
+    >
+      <Icon name="info" size={16} tone="muted-foreground" />
+      <Text
+        class="text-muted-foreground"
+        style={{flex: 1, fontSize: type.caption, lineHeight: 18}}
       >
-        <Icon name="info" size={16} tone="muted-foreground" />
-        <Text
-          class="text-muted-foreground"
-          style={{flex: 1, fontSize: type.caption, lineHeight: 18}}
-        >
-          {text()}
-        </Text>
-      </View>
-    ),
-  };
+        {props.text}
+      </Text>
+    </View>
+  );
+}
+
+function headerEntry(title: string): Entry {
+  return {title, row: () => <PageHeading text={title} />};
+}
+
+function tipEntry(text: () => string): Entry {
+  return {title: '', row: () => <PageTip text={text()} />};
 }
 
 /** A row that opens the page [sub] of [category]. */
@@ -1436,9 +1494,8 @@ function DecodingStatus() {
 }
 
 /** The decoding status's dynamic range lines (lib/dynamic_range.dart):
- * the video, the screen, the way the picture takes and what is seen,
- * from the player's figures [f]. HDR shows as HDR only where the renderer
- * targets PQ or HLG. */
+ * the video, the screen, the way the picture takes and what is seen, as
+ * the player's figures [f] say. */
 function rangeLabels(
   f: PlayerFigures | null,
 ): [string, string, string, string] {
@@ -1451,7 +1508,6 @@ function rangeLabels(
       tr('Not confirmed'),
     ];
   }
-  const hdr = (gamma: string) => gamma === 'pq' || gamma === 'hlg';
   const kind =
     transfer === 'pq'
       ? 'HDR10 (PQ)'
@@ -1460,18 +1516,29 @@ function rangeLabels(
         : tr('Standard range');
   const primaries = f?.primaries ?? '';
   const video = primaries ? `${kind} · ${primaries.toUpperCase()}` : kind;
-  const screen = tr('Not reported by the system');
-  if (!hdr(transfer)) {
-    return [video, screen, tr('Standard range picture'), tr('Standard range')];
-  }
-  return hdr(f?.target ?? '')
-    ? [video, screen, tr('HDR10 layer under the window'), 'HDR']
-    : [
-        video,
-        screen,
-        tr('mpv maps HDR to standard range'),
-        tr('HDR mapped to standard range'),
-      ];
+  const screen =
+    f?.screenHdr === true
+      ? 'HDR10, HLG'
+      : f?.screenHdr === false
+        ? tr('Standard range')
+        : tr('Not reported by the system');
+  const path =
+    f?.path === 'layer'
+      ? tr('System video layer')
+      : f?.path === 'swapchain'
+        ? tr('HDR10 layer under the window')
+        : f?.path === 'mapped'
+          ? tr('mpv maps HDR to standard range')
+          : tr('Standard range picture');
+  const output =
+    f?.range === 'hdr'
+      ? 'HDR'
+      : f?.range === 'mapped'
+        ? tr('HDR mapped to standard range')
+        : f?.range === 'sdr'
+          ? tr('Standard range')
+          : tr('Not confirmed');
+  return [video, screen, path, output];
 }
 
 /** Piped servers / Invidious instances (lib/ui/pages/relay_servers_page.dart):
@@ -1567,7 +1634,6 @@ function RelayServers(props: {kind: 'piped' | 'invidious'; page?: boolean}) {
       <If when={props.page}>
         <View
           style={{
-            paddingLeft: space.xl,
             paddingBottom: space.md,
             gap: space.xs,
           }}
@@ -1839,406 +1905,38 @@ function EncryptedDnsRow() {
   );
 }
 
-/** 网络检查 (lib/ui/diagnostics_dialog.dart): each kind of request tried
- * on its own; copied results hide the last part of each address. */
-function NetworkCheckRow() {
-  const open = signal(false);
-  const checking = signal(false);
-  const checks = signal<NetworkCheck[]>([]);
-  const check = async () => {
-    if (checking()) return;
-    checking.set(true);
-    checks.set([]);
-    try {
-      checks.set(await Diagnostics.network());
-    } finally {
-      checking.set(false);
-    }
-  };
-  const state = (c: NetworkCheck) =>
-    c.skipped ? '–' : c.ok ? 'OK' : tr('Failed');
-  const masked = (text: string) =>
-    text.replace(
-      /\b\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){4,7}\b/gi,
-      ip =>
-        ip.includes('.')
-          ? ip.replace(/\.\d+$/, '.x')
-          : `${ip.split(':').slice(0, 4).join(':')}:…`,
-    );
-  const report = () =>
-    [
-      `Lumtub ${appVersion()} · ${platform.os}`,
-      '',
-      tr('Network'),
-      ...checks().map(
-        c =>
-          `${trMessage(c.name)}: ${state(c)}${c.ms == null ? '' : ` · ${c.ms} ms`}${c.route === '' ? '' : ` · ${trMessage(c.route)}`}${c.detail === '' ? '' : ` · ${masked(trMessage(c.detail))}`}`,
-      ),
-    ].join('\n');
-  return (
-    <View>
-      <SettingRow
-        icon="globe"
-        title={tr('Network check')}
-        subtitle={tr(
-          'Tries the YouTube API, stream extraction, video servers, subtitles and thumbnails one by one, and shows whether each went through the proxy and where it came out',
-        )}
-        onPress={() => {
-          expanding(EXPAND.tile, EASE_IN_POINTS);
-          open.set(!open());
-          if (open() && checks().length === 0) void check();
-        }}
-      >
-        <Icon
-          name={open() ? 'caretUp' : 'caretDown'}
-          size={16}
-          tone="muted-foreground"
-        />
-      </SettingRow>
-      <If when={open()}>
-        <View
-          style={{
-            paddingHorizontal: space.lg,
-            paddingBottom: space.md,
-            gap: space.sm,
-          }}
-        >
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr(
-              'Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.',
-            )}
-          </Text>
-          <View style={{flexDirection: 'row', gap: space.sm}}>
-            <Button
-              label={checking() ? tr('Checking…') : tr('Check again')}
-              disabled={checking()}
-              onPress={() => void check()}
-            />
-            <Button
-              label={tr('Copy results')}
-              icon="copy"
-              disabled={checks().length === 0}
-              onPress={() => void Clipboard.writeText(report())}
-            />
-          </View>
-          <Each of={checks()}>
-            {c => (
-              <View style={{flexDirection: 'row', gap: space.md}}>
-                <Icon
-                  name={
-                    c().skipped
-                      ? 'minus'
-                      : c().ok
-                        ? 'checkCircle'
-                        : 'warningCircle'
-                  }
-                  size={18}
-                  tone={
-                    c().skipped
-                      ? 'muted-foreground'
-                      : c().ok
-                        ? 'primary'
-                        : 'destructive'
-                  }
-                />
-                <View style={{flexShrink: 1}}>
-                  <Text class="text-foreground" style={{fontSize: type.body}}>
-                    {`${trMessage(c().name)}${c().ms == null ? '' : `  ·  ${c().ms} ms`}`}
-                  </Text>
-                  <Text
-                    class="text-muted-foreground select-text"
-                    style={{fontSize: type.caption}}
-                  >
-                    {[c().route, c().detail]
-                      .filter(t => t !== '')
-                      .map(trMessage)
-                      .join('\n')}
-                  </Text>
-                </View>
-              </View>
-            )}
-          </Each>
-        </View>
-      </If>
-    </View>
-  );
-}
-
-/** 屏蔽争议宗教团体 / 屏蔽国家宣传媒体 (lib/ui/pages/settings_subpages.dart
- * `_openBlockList`): the switch, each list ticked or not, and a list's
- * entries ticked one by one. */
-function BlockListRows(props: {media: boolean; page?: boolean}) {
-  const shown = signal('');
+/** 屏蔽争议宗教团体 / 屏蔽国家宣传媒体: the row that opens the list's page. */
+function BlockListRow(props: {media: boolean}) {
   const master = () => (props.media ? blockStateMedia() : blockGroups());
-  const groups = () => (
+  const onCount = () => (
     blockChoices(),
-    BlockLists.groups(props.media ? 'state-media' : 'religion', language())
-  );
-  const title = props.media
-    ? tr('Block state propaganda media')
-    : tr('Block controversial religious groups');
-  const onCount = () => groups().filter(g => g.on).length;
-  const kinds = [
-    ['channel', 'Channel names'],
-    ['exact', 'Whole channel name'],
-    ['handle', '@handles'],
-    ['id', 'Channel ids'],
-  ] as const;
-  const tip = (text: string) => (
-    <Text
-      class="text-muted-foreground"
-      style={{
-        fontSize: type.caption,
-        paddingHorizontal: space.lg,
-        paddingVertical: space.xs,
-      }}
-    >
-      {text}
-    </Text>
+    BlockLists.groups(
+      props.media ? 'state-media' : 'religion',
+      language(),
+    ).filter(g => g.on).length
   );
   return (
-    <View>
-      <If when={!props.page}>
-        <SettingRow
-          icon={props.media ? 'megaphone' : 'prohibit'}
-          title={title}
-          subtitle={
-            !master()
-              ? tr('Off')
-              : props.media
-                ? tr('On, blocking {0} kinds of media', onCount())
-                : tr(
-                    "On, {0} groups blocked; a search for a channel's exact name still finds it",
-                    onCount(),
-                  )
-          }
-          onPress={() =>
-            navigate({
-              name: 'settings',
-              category: 'filters',
-              sub: props.media ? 'media' : 'groups',
-            })
-          }
-        />
-      </If>
-      <If when={props.page}>
-        <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
-          <SwitchRow
-            icon={props.media ? 'megaphone' : 'prohibit'}
-            title={title}
-            subtitle={
-              props.media
-                ? `${tr('Channels and videos of the government propaganda outlets below are hidden from recommendations, Explore, related videos and search')}. ${tr('Only the channel name counts, so videos from other channels that repost or report on them still show. Editorially independent public broadcasters such as the BBC, NHK and PBS are not included. Searching for the exact channel name (case-sensitive) still finds them.')}`
-                : `${tr("Channels and videos of the groups below are left out of recommendations, Explore, related videos and search; other channels' reports about them, and searches for their names, are not affected")}. ${tr("Searching for a channel's exact name (letter case included; not one character more or less) still finds that channel and its videos. Followed channels still show in subscriptions.")}`
-            }
-            checked={master()}
-            onChange={on =>
-              useFilterSwitch(props.media ? blockStateMedia : blockGroups, on)
-            }
-          />
-          {tip(
-            props.media
-              ? tr(
-                  'The list stays on this computer. Add any channel it misses under Privacy › Blocked channels.',
-                )
-              : tr(
-                  'Tap a group to see its whole list and untick entries one by one. Only channel names, @handles and channel IDs are matched, never titles or descriptions, and the list stays on this computer. To block more, use Home & search › Title keyword filter, or Privacy › Blocked channels.',
-                ),
-          )}
-          <Text
-            class="text-primary"
-            style={{
-              fontSize: type.caption,
-              paddingHorizontal: space.lg,
-              paddingTop: space.sm,
-            }}
-          >
-            {tr('Groups to block')}
-          </Text>
-          <Each of={groups()} key={(g: BlockGroup) => g.id}>
-            {group => {
-              const unticked = () =>
-                group().entries.filter(e => allowedEntries().includes(e.key))
-                  .length;
-              const parts = () =>
-                [
-                  tr('{0} entries', group().entries.length),
-                  ...(unticked() > 0 ? [tr('{0} unticked', unticked())] : []),
-                  ...(group().notByDefault
-                    ? [tr('Not blocked by default')]
-                    : []),
-                  group()
-                    .entries.slice(0, 4)
-                    .map(e => e.forms[0] ?? '')
-                    .join(tr(', ')),
-                ].join(' · ');
-              return (
-                <View>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      opacity: master() ? 1 : 0.5,
-                    }}
-                  >
-                    <Tick
-                      checked={group().on}
-                      label={group().label}
-                      disabled={!master()}
-                      onChange={on => useGroup(group().id, on, props.media)}
-                    />
-                    <View style={{flex: 1}}>
-                      <SettingRow
-                        icon="caretRight"
-                        leading={<View />}
-                        title={group().label}
-                        subtitle={[
-                          ...(group().note ? [tr(group().note ?? '')] : []),
-                          parts(),
-                        ].join('\n')}
-                        onPress={() => (
-                          expanding(EXPAND.tile, EASE_IN_POINTS),
-                          shown.set(shown() === group().id ? '' : group().id)
-                        )}
-                      >
-                        <Icon
-                          name={
-                            shown() === group().id ? 'caretUp' : 'caretDown'
-                          }
-                          size={16}
-                          tone="muted-foreground"
-                        />
-                      </SettingRow>
-                    </View>
-                  </View>
-                  <If when={shown() === group().id}>
-                    <View
-                      style={{paddingLeft: space.xl, paddingBottom: space.sm}}
-                    >
-                      <SwitchRow
-                        icon="prohibit"
-                        title={tr('Block this group')}
-                        subtitle={
-                          props.media
-                            ? tr('Needs "Block state propaganda media" on')
-                            : tr(
-                                'Needs "Block controversial religious groups" on',
-                              )
-                        }
-                        checked={group().on}
-                        onChange={on => useGroup(group().id, on, props.media)}
-                      />
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          gap: space.sm,
-                          paddingHorizontal: space.lg,
-                        }}
-                      >
-                        <Button
-                          label={tr('Tick all')}
-                          onPress={() =>
-                            useEntries(
-                              group().entries.map(e => e.key),
-                              true,
-                            )
-                          }
-                        />
-                        <Button
-                          label={tr('Untick all')}
-                          onPress={() =>
-                            useEntries(
-                              group().entries.map(e => e.key),
-                              false,
-                            )
-                          }
-                        />
-                      </View>
-                      <Each
-                        of={kinds.filter(([kind]) =>
-                          group().entries.some(e => e.kind === kind),
-                        )}
-                      >
-                        {kind => (
-                          <View>
-                            <Text
-                              class="text-primary"
-                              style={{
-                                fontSize: type.caption,
-                                paddingHorizontal: space.lg,
-                                paddingTop: space.sm,
-                              }}
-                            >
-                              {`${tr(kind()[1])} · ${group().entries.filter(e => e.kind === kind()[0]).length}`}
-                            </Text>
-                            <Each
-                              of={group().entries.filter(
-                                e => e.kind === kind()[0],
-                              )}
-                              key={(e: BlockEntry) => e.key}
-                            >
-                              {entry => (
-                                <Tick
-                                  checked={
-                                    !allowedEntries().includes(entry().key)
-                                  }
-                                  label={entry().forms[0] ?? ''}
-                                  disabled={!(group().on && master())}
-                                  onChange={on => useEntries([entry().key], on)}
-                                >
-                                  <View style={{flexShrink: 1}}>
-                                    <Text
-                                      class="text-foreground"
-                                      style={{fontSize: type.body}}
-                                    >
-                                      {entry().forms[0] ?? ''}
-                                    </Text>
-                                    <If when={entry().forms.length > 1}>
-                                      <Text
-                                        class="text-muted-foreground"
-                                        style={{fontSize: type.caption}}
-                                      >
-                                        {entry().forms.slice(1).join(tr(', '))}
-                                      </Text>
-                                    </If>
-                                  </View>
-                                </Tick>
-                              )}
-                            </Each>
-                          </View>
-                        )}
-                      </Each>
-                      {tip(
-                        tr(
-                          '"Words in titles and channel names" block wherever they appear in a title or channel name; "Channel names" only count the channel name, which must be the name or start with it; @handles and channel ids must match exactly.',
-                        ),
-                      )}
-                    </View>
-                  </If>
-                </View>
-              );
-            }}
-          </Each>
-          {tip(
-            tr(
-              'A channel is blocked when its name is one of these or starts with one, followed by a space or sign.',
-            ),
-          )}
-          <SettingRow
-            icon="arrowSquareOut"
-            title={tr('Suggest a channel or report a mistake')}
-            subtitle={tr(
-              'The lists are public on GitHub, and anyone can add to them. Every entry needs a public source',
-            )}
-            onPress={() =>
-              void openUrl(
-                'https://github.com/0x696c757a696f/lumtub/issues/new?template=block_list.yml',
+    <SettingRow
+      icon={props.media ? 'megaphone' : 'prohibit'}
+      title={blockListTitle(props.media)}
+      subtitle={
+        !master()
+          ? tr('Off')
+          : props.media
+            ? tr('On, blocking {0} kinds of media', onCount())
+            : tr(
+                "On, {0} groups blocked; a search for a channel's exact name still finds it",
+                onCount(),
               )
-            }
-          />
-        </View>
-      </If>
-    </View>
+      }
+      onPress={() =>
+        navigate({
+          name: 'settings',
+          category: 'filters',
+          sub: props.media ? 'media' : 'groups',
+        })
+      }
+    />
   );
 }
 
@@ -2411,10 +2109,7 @@ export function SettingRow(props: {
           {props.title}
         </Text>
         <If when={subtitle().length > 0}>
-          <Text
-            class="text-muted-foreground select-text"
-            style={{fontSize: type.body}}
-          >
+          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
             {subtitle()}
           </Text>
         </If>
@@ -2829,7 +2524,7 @@ const languageName = (tag: string) =>
   Languages.names(language(), [tag])[0] || tag;
 
 /** The rows of a page inside a group. */
-function subEntries(sub: SettingsSub): Entry[] {
+function subEntries(sub: SettingsSub, group?: string): Entry[] {
   switch (sub) {
     case 'shortcuts':
       return shortcutEntries();
@@ -2848,9 +2543,23 @@ function subEntries(sub: SettingsSub): Entry[] {
     case 'blocked':
       return [{title: '', row: () => <BlockedPage />}];
     case 'groups':
-      return [{title: '', row: () => <BlockListRows media={false} page />}];
+      return [{title: '', row: () => <BlockListPage media={false} />}];
     case 'media':
-      return [{title: '', row: () => <BlockListRows media={true} page />}];
+      return [{title: '', row: () => <BlockListPage media={true} />}];
+    case 'group':
+      return [
+        {
+          title: '',
+          row: () => <BlockGroupPage media={false} id={group ?? ''} />,
+        },
+      ];
+    case 'mediaGroup':
+      return [
+        {
+          title: '',
+          row: () => <BlockGroupPage media={true} id={group ?? ''} />,
+        },
+      ];
     case 'piped':
       return [{title: '', row: () => <RelayServers kind="piped" page />}];
     case 'invidious':
@@ -4402,12 +4111,12 @@ function entries(id: string): Entry[] {
           words: tr(
             'Falun Gong Almighty God Shincheonji Unification cult heresy 法轮功 全能神 新天地 统一教',
           ),
-          row: () => <BlockListRows media={false} />,
+          row: () => <BlockListRow media={false} />,
         },
         {
           title: tr('Block state propaganda media'),
           words: tr('CGTN CCTV RT government propaganda state media'),
-          row: () => <BlockListRows media={true} />,
+          row: () => <BlockListRow media={true} />,
         },
         {
           title: tr('Update block lists automatically'),
@@ -5987,7 +5696,7 @@ function ConnectedServers(props: {page?: boolean}) {
         />
       </If>
       <If when={props.page}>
-        <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
+        <View style={{paddingBottom: space.md}}>
           <Text
             class="text-muted-foreground"
             style={{fontSize: type.caption, paddingHorizontal: space.lg}}
@@ -6162,7 +5871,7 @@ function ComponentsRow(props: {page?: boolean}) {
         />
       </If>
       <If when={props.page}>
-        <View style={{paddingLeft: space.xl, paddingBottom: space.md}}>
+        <View style={{paddingBottom: space.md}}>
           <SettingRow
             icon="terminal"
             title="yt-dlp"
@@ -6591,6 +6300,27 @@ function ShortcutRow(props: {action: string; title: string}) {
  * (lib/ui/pages/settings_subpages.dart `openPlaySpeed`): a speed's button
  * asks to make it the default or delete it. The player's speed menu offers
  * this list. */
+/** Reset, in the speed page's heading. */
+function SpeedReset() {
+  return (
+    <Button
+      label={tr('Reset')}
+      variant="ghost"
+      onPress={async () => {
+        const sure = await confirm(
+          tr('Reset speed?'),
+          tr(
+            'Restores the default speed list and sets the default speed back to 1x.',
+          ),
+          tr('Reset'),
+          false,
+        );
+        if (sure) resetSpeeds();
+      }}
+    />
+  );
+}
+
 function SpeedPage() {
   const adding = signal(false);
   /** The speed whose choices are asked, 0 for none. */
@@ -6612,23 +6342,6 @@ function SpeedPage() {
   return (
     <>
       <View style={{gap: space.md, paddingHorizontal: space.lg}}>
-        <View style={{alignItems: 'flex-end'}}>
-          <Button
-            label={tr('Reset')}
-            variant="ghost"
-            onPress={async () => {
-              const sure = await confirm(
-                tr('Reset speed?'),
-                tr(
-                  'Restores the default speed list and sets the default speed back to 1x.',
-                ),
-                tr('Reset'),
-                false,
-              );
-              if (sure) resetSpeeds();
-            }}
-          />
-        </View>
         {tip(
           tr(
             'Tap the buttons below to set the default (preferred) speed or delete it',

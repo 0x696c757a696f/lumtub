@@ -210,6 +210,7 @@ export PATH="$PWD/.nsh-src/target/release:$PATH"
 nsh check
 nsh test App.test.tsx
 (cd ext/lumtub-native && cargo fmt --check && cargo clippy --locked --all-targets && cargo test --locked)
+(cd ../native/lumtub_core && cargo fmt --all --check && cargo clippy --locked --all-targets && cargo test --locked)
 ```
 
 The app's debug test build takes about 6 GB in its project's directory
@@ -270,7 +271,10 @@ app keeps; the audit is in the project files
 - **macOS's menu bar** carries the app's menus (`applicationMenu` in
   `src/shell/WindowBars.tsx`): the app menu with Settings, Hide and Quit,
   File, Edit, View, Play, Tools, Window and Help.
-- **Rust** (`ext/lumtub-native`): one `#[native_module]` at the crate root,
+- **Rust** (`ext/lumtub-native`): the NSH bridge over the crates in
+  `../crates` (extraction, player, database, subtitles, learning, downloads,
+  casting, settings, discovery, platform, transport), which hold the logic
+  and are shared with the Flutter app's core; one `#[native_module]` at the crate root,
   every export documented (it is the TypeScript declaration), the core's
   lints (`undocumented_unsafe_blocks`, `unwrap_used`, `redundant_clone`,
   `needless_for_each`), `// SAFETY:` on every `unsafe`, clippy clean on

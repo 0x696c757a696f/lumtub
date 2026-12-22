@@ -1,5 +1,5 @@
 //! The cookie sign-in (lib/youtube_web_sign_in.dart): the core's
-//! `lumtub_web_*` functions (native/lumtub_core/src/web_account.rs), called
+//! `lumtub_web_*` functions (crates/lumtub-extractor/src/web_account.rs), called
 //! as the Flutter app calls them. They keep the cookies sealed in
 //! `<data>/youtube-cookies.bin`, open them when a request needs them and
 //! answer on a Dart port; here each port is a channel, and the VM's

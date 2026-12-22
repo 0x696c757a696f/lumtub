@@ -120,7 +120,7 @@ pub(crate) fn relay_source(streams: Vec<Muxed>, disabled: &[Codec]) -> Option<So
 }
 
 /// A picture stream and a sound stream the core's cast server joins for a
-/// TV, or, for [sound], the sound stream alone with an empty picture (native/lumtub_core/src/cast.rs): MP4 or WebM files with an index.
+/// TV, or, for [sound], the sound stream alone with an empty picture (crates/lumtub-cast/src/cast.rs): MP4 or WebM files with an index.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Split {
     pub(crate) video: String,

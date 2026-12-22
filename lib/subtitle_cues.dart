@@ -63,7 +63,7 @@ typedef PairedCue = ({SubtitleCue cue, String? second});
 /// line spans several main lines, as a translation joined into whole
 /// sentences does, those main lines become one row, so each row reads as a
 /// sentence beside its translation. Both tracks go to the native core in
-/// one call (native/lumtub_core/src/subtitle_rows.rs); without it every
+/// one call (crates/lumtub-subtitle/src/subtitle_rows.rs); without it every
 /// line stands alone.
 List<PairedCue> pairSubtitleCues(List<SubtitleCue> main, List<SubtitleCue> second) {
   if (second.isEmpty) return [for (final cue in main) (cue: cue, second: null)];

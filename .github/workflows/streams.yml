@@ -1,7 +1,7 @@
 name: Stream settings
 
 # Follows yt-dlp's YouTube client table so the quick start keeps working
-# without an app release (see native/lumtub_core/src/stream_config.rs).
+# without an app release (see crates/lumtub-extractor/src/stream_config.rs).
 # Every six hours it copies the client named in streams/source.json from
 # the newest yt-dlp nightly into a new streams.json, and when that differs
 # from the one published, plays a few videos with it. Only a file that
@@ -28,10 +28,10 @@ on:
     branches: [main]
     paths:
       - 'streams/**'
-      - 'native/lumtub_core/src/stream_config.rs'
+      - 'crates/lumtub-extractor/src/stream_config.rs'
       - 'native/lumtub_core/src/bin/lumtub-streams.rs'
       # Signed again when the update keys change.
-      - 'native/lumtub_core/keys/update.pub'
+      - 'crates/lumtub-net/keys/update.pub'
       - 'native/lumtub_core/src/bin/lumtub-sign.rs'
   workflow_dispatch:
 

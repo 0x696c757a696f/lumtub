@@ -68,7 +68,7 @@ SubtitleOption? translationOf(List<SubtitleOption> options, TranslationLanguage 
 /// one into every other language Lumtub translates into, made from the
 /// track [translationOf] picks ([language] is the video's tag). Which
 /// languages are missing is decided in the core
-/// (native/lumtub_core/src/subtitle_offer.rs); without it, YouTube's list.
+/// (crates/lumtub-subtitle/src/subtitle_offer.rs); without it, YouTube's list.
 List<SubtitleOption> translationsToOffer(List<SubtitleOption> options, {String? language}) {
   final listed = [
     for (final o in options)

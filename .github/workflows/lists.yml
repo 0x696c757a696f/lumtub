@@ -8,16 +8,16 @@ on:
     branches: [main]
     paths:
       - 'lists/**'
-      - 'native/lumtub_core/src/lists.rs'
+      - 'crates/lumtub-extractor/src/lists.rs'
       - 'native/lumtub_core/src/bin/lumtub-lists.rs'
       - '.github/workflows/lists.yml'
   push:
     branches: [main]
     paths:
       - 'lists/**'
-      - 'native/lumtub_core/src/lists.rs'
+      - 'crates/lumtub-extractor/src/lists.rs'
       # Signed again when the update keys change.
-      - 'native/lumtub_core/keys/update.pub'
+      - 'crates/lumtub-net/keys/update.pub'
       - 'native/lumtub_core/src/bin/lumtub-sign.rs'
   workflow_dispatch:
 
@@ -118,7 +118,7 @@ jobs:
           # The version is when the lists last changed; an app carries the
           # commit time of the source it was built from, which is never
           # earlier, so it takes only lists newer than its own.
-          version=$(git log -1 --format=%ct -- lists native/lumtub_core/src/lists.rs)
+          version=$(git log -1 --format=%ct -- lists crates/lumtub-extractor/src/lists.rs)
           cargo build --manifest-path native/lumtub_core/Cargo.toml --release --bin lumtub-lists --bin lumtub-sign
           tools=native/lumtub_core/target/release
           mkdir -p "$RUNNER_TEMP/out"

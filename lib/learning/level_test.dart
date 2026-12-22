@@ -89,7 +89,7 @@ class LevelTestBank {
   }
 }
 
-/// What the estimator (native/lumtub_core/src/level_cat.rs) says after the
+/// What the estimator (crates/lumtub-learning/src/level_cat.rs) says after the
 /// answers so far.
 class LevelCatStep {
   const LevelCatStep(

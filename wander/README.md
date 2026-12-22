@@ -35,7 +35,7 @@ Wander (Explore › Wander) shows one video at a time, picked at random on your 
 
 ## How picks are made
 
-Nothing here weighs a video by views, likes, watch history or payment. The rules are in [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) and in the code (`native/lumtub_core/src/wander.rs`); the app's Pool and rules page shows each one's exact chances.
+Nothing here weighs a video by views, likes, watch history or payment. The rules are in [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) and in the code (`crates/lumtub-discover/src/wander.rs`); the app's Pool and rules page shows each one's exact chances.
 
 ---
 
@@ -61,4 +61,4 @@ Nothing here weighs a video by views, likes, watch history or payment. The rules
 
 ## 怎么抽
 
-抽取不按播放量、点赞、观看记录或付费给视频加权。规则写在 [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) 和代码里（`native/lumtub_core/src/wander.rs`）；App 的“内容池与规则”页面会显示每个视频的精确概率。
+抽取不按播放量、点赞、观看记录或付费给视频加权。规则写在 [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) 和代码里（`crates/lumtub-discover/src/wander.rs`）；App 的“内容池与规则”页面会显示每个视频的精确概率。

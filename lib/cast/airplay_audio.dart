@@ -9,7 +9,7 @@ import 'airplay.dart';
 import 'cast_device.dart';
 
 /// One call to lumtub_core's AirPlay audio sender
-/// (native/lumtub_core/src/airplay/audio.rs), on another isolate since
+/// (crates/lumtub-cast/src/airplay/audio.rs), on another isolate since
 /// starting, seeking and stopping wait for the speakers. [op] is start,
 /// seek, pause, resume, volume, stop or status.
 Future<Map<String, dynamic>> airPlayAudioAsk(String op,

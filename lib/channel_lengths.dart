@@ -11,7 +11,7 @@ import 'video_repository.dart';
 
 /// A channel tab in an order YouTube does not offer: Longest or Shortest
 /// (最长, 最短), or Popular and Oldest on a tab that comes without their
-/// sort chips. Read newest first, then ordered by the core (native/lumtub_core/src/
+/// sort chips. Read newest first, then ordered by the core (crates/lumtub-extractor/src/
 /// channel_lengths.rs), which keeps what was read in [folder]. A tab read
 /// in the last [fresh] is read only as far as the first videos it already
 /// knows, so the second time costs one page instead of the whole tab.

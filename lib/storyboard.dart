@@ -62,7 +62,7 @@ class Storyboard {
     return candidates.lastWhere((c) => c.width <= target, orElse: () => candidates.first);
   }
 
-  /// The storyboard the core picked (native/lumtub_core/src/resolved.rs):
+  /// The storyboard the core picked (crates/lumtub-player/src/resolved.rs):
   /// times in µs, sheets as [address, length].
   static Storyboard? fromCore(Map<String, dynamic> board) {
     try {

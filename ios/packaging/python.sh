@@ -54,8 +54,8 @@ cp -R "$xcframework/ios-arm64/Python.framework" "$app/Frameworks/"
 rm -rf "$app/Frameworks/Python.framework/Headers"
 
 # The certificates Python's OpenSSL trusts: the same Chrome Root Store
-# list the core can use (native/lumtub_core/roots).
-cp "$root/native/lumtub_core/roots/chrome.pem" "$app/python/cacert.pem"
+# list the core can use (crates/lumtub-net/roots).
+cp "$root/crates/lumtub-net/roots/chrome.pem" "$app/python/cacert.pem"
 
 base=https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download
 curl -fsSL --retry 5 --retry-all-errors -o "$work/yt-dlp" "$base/yt-dlp"

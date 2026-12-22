@@ -207,7 +207,7 @@ class BlockEntry {
 
 /// Tests videos and channels against block lists, leaving out the groups
 /// and entries the user unticked. Built once per preferences; the matching
-/// is done by lumtub_core (native/lumtub_core/src/filter.rs).
+/// is done by lumtub_core (crates/lumtub-extractor/src/filter.rs).
 class BlockMatcher implements Finalizable {
   factory BlockMatcher(List<BlockedGroup> groups,
       {Set<String> allowedGroups = const {}, Set<String> allowedEntries = const {}}) {

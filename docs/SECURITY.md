@@ -55,7 +55,7 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   ytimg.com, ggpht.com, googleapis.com, googleusercontent.com, gstatic.com,
   google.com and their subdomains) are reached only through a chain that holds
   one of Google's own keys: the "google" key pins Chromium ships, refreshed
-  with the lockfiles (`native/lumtub_core/roots/update-pins.sh`). A key is
+  with the lockfiles (`crates/lumtub-net/roots/update-pins.sh`). A key is
   matched anywhere in the verified chain, so Google's backup key and
   cross-signed roots count, and a certificate a server merely sends along does
   not. The pins stop being enforced a year after Chromium last changed them,
@@ -76,7 +76,7 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   beyond, from at least two log operators, at least one from a log still
   usable. A certificate forged with a trusted authority's key but never
   logged is refused. The log list is refreshed with the lockfiles
-  (`native/lumtub_core/roots/update-ct-logs.sh`) and by the trust policy; a
+  (`crates/lumtub-net/roots/update-ct-logs.sh`) and by the trust policy; a
   list more than 70 days old is no longer enforced, as in Chrome. Not with
   the system's store, whose private roots are never logged.
 - **The trust policy** (`lumtub-trust-policy.json` on the `trust-policy`

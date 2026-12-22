@@ -1,6 +1,6 @@
 // Runs Google's BotGuard in a blank page for a PO token (lib/po_token.dart).
 // The page has no network of its own: lumtub_core fetches the challenge and
-// trades the answer for an integrity token (native/lumtub_core/src/pot.rs).
+// trades the answer for an integrity token (crates/lumtub-extractor/src/pot.rs).
 // The steps follow BgUtils (LuanRT/BgUtils, MIT) and yt-dlp's PO Token Guide.
 //
 // lumtubPot.answer(challenge) runs the challenge's interpreter and program

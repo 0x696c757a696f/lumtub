@@ -59,7 +59,7 @@ bool endsSentence(String text) => _ask({'ask': 'endsSentence', 'text': text})?['
 /// falls between two lines ends it there instead, so chapters stay whole
 /// unless they are too long. A short end joins the stretch before it.
 /// The whole track goes to the native core in one call
-/// (native/lumtub_core/src/study_flow.rs); without it there are none.
+/// (crates/lumtub-learning/src/study_flow.rs); without it there are none.
 List<StudyUnit> studyUnits(List<SubtitleCue> lines,
     {List<Duration> breaks = const [], Duration target = studyUnitDefault}) {
   if (lines.isEmpty) return const [];

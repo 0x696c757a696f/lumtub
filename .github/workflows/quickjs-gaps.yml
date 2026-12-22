@@ -8,7 +8,7 @@ name: QuickJS gaps
 # what of it each has, and keeps what the solver reads while answering in
 # Node. If QuickJS then answers otherwise than Node, the smallest set of
 # those pieces that makes it answer right is built from the pinned core-js
-# into native/lumtub_core/src/js_polyfills.js; a core with them must give
+# into crates/lumtub-extractor/src/js_polyfills.js; a core with them must give
 # Deno's answers before the change goes to deps/quickjs, where Build checks
 # it and Merge dependency updates brings it into main for the next release.
 # Until then phones keep the last yt-dlp that worked (streams.yml). When
@@ -21,8 +21,8 @@ on:
       - '.github/scripts/quickjs_gaps.py'
       - '.github/scripts/youtube_player.py'
       - '.github/workflows/quickjs-gaps.yml'
-      - 'native/lumtub_core/src/js.rs'
-      - 'native/lumtub_core/src/js_polyfills.js'
+      - 'crates/lumtub-extractor/src/js.rs'
+      - 'crates/lumtub-extractor/src/js_polyfills.js'
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
@@ -91,7 +91,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c deps/quickjs
-          git add native/lumtub_core/src/js_polyfills.js
+          git add crates/lumtub-extractor/src/js_polyfills.js
           git commit -qF "$RUNNER_TEMP/gaps/commit.txt"
           git push --force origin deps/quickjs
           gh workflow run build.yml --ref deps/quickjs

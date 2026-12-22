@@ -7,7 +7,7 @@ import 'package:lumtub/native_core.dart';
 import 'package:lumtub/piped_streams.dart';
 
 /// Piped and Invidious answers read by the core
-/// (native/lumtub_core/src/relay_video.rs) against the Dart that read them
+/// (crates/lumtub-player/src/relay_video.rs) against the Dart that read them
 /// before, on answers made at random.
 void main() {
   final random = Random(5);

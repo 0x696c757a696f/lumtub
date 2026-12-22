@@ -161,7 +161,7 @@ class NetworkProxy {
   }
 
   /// The proxy that the proxy auto-config (PAC) script at [url] names, as
-  /// proxy tools serve one in their PAC mode (see `native/lumtub_core/src/pac.rs`);
+  /// proxy tools serve one in their PAC mode (see `crates/lumtub-platform/src/pac.rs`);
   /// direct when it names none or cannot be read. [fetch] answers the
   /// proxy for a script address, for tests.
   static Future<NetworkProxy> pac(String url, {Future<String?> Function(String url)? fetch}) async {

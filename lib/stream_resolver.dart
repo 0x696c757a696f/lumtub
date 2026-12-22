@@ -28,7 +28,7 @@ import 'youtube_player_probe.dart';
 
 /// What yt-dlp found for one video: every format, the ones picked for
 /// [format], and the metadata the watch page shows. What the formats offer
-/// is read by lumtub_core (native/lumtub_core/src/resolved.rs).
+/// is read by lumtub_core (crates/lumtub-player/src/resolved.rs).
 /// One language a video's sound is offered in.
 class AudioLanguage {
   const AudioLanguage(this.code, this.kind);

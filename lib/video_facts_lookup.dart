@@ -57,7 +57,7 @@ class VideoFacts {
   }
 
   /// The facts of a /player answer, read by lumtub_core without decoding
-  /// the whole of it (native/lumtub_core/src/video_facts.rs); null when it
+  /// the whole of it (crates/lumtub-extractor/src/video_facts.rs); null when it
   /// has none (an error page). A live has no length; a live that has just
   /// ended says 0 until YouTube has processed it, so its length is then
   /// taken from its streams.

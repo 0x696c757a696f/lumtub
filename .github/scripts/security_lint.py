@@ -50,6 +50,7 @@ RULES = [
         'tls-bypass',
         [
             'lib/**.dart',
+            'crates/**.rs',
             'native/**.rs',
             'android/**.kt',
             'macos/**.swift',
@@ -88,7 +89,7 @@ RULES = [
     ),
     (
         'rust-unsafe-fn',
-        ['native/lumtub_core/src/**.rs'],
+        ['native/lumtub_core/src/**.rs', 'crates/**.rs'],
         r'#!\[allow\(unsafe_op_in_unsafe_fn\)\]',
         'unsafe operations hidden inside unsafe fns',
     ),
@@ -110,6 +111,9 @@ ALLOW = re.compile(r'security-lint:\s*allow\s+([\w-]+)')
 SKIP = (
     'vendor/',
     'test/',
+    'crates/lumtub-extractor/testdata/',
+    'crates/lumtub-net/testdata/',
+    'crates/lumtub-subtitle/testdata/',
     'native/lumtub_core/testdata/',
     'website/',
     'native/lumtub_core/fuzz/corpus/',

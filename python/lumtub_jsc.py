@@ -1,5 +1,5 @@
 """yt-dlp plugin: solves YouTube's JavaScript challenges with the QuickJS
-inside Lumtub's core library (native/lumtub_core/src/js.rs), in this
+inside Lumtub's core library (crates/lumtub-extractor/src/js.rs), in this
 process, where no separate JavaScript program can run (iOS) or where
 starting one costs time (Android).
 

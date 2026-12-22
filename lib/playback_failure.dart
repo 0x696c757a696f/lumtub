@@ -73,7 +73,7 @@ class PlaybackFailure {
       };
 
   /// The first cause any of [messages] names, most specific first, read by
-  /// lumtub_core (native/lumtub_core/src/failure.rs): subtitle errors are
+  /// lumtub_core (crates/lumtub-extractor/src/failure.rs): subtitle errors are
   /// left out, libmpv's bare "Failed to open" counts after the lines that
   /// say why, and the detail is the line naming the cause.
   static PlaybackFailure classify(Iterable<String> messages) {

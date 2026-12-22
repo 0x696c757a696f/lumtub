@@ -80,7 +80,7 @@ jobs:
             echo "Already reported."; exit 0
           fi
           watch=$(grep -iE 'visionos|client|player|po.?token|signature|nsig|n challenge|sabr' <<< "$changes" || true)
-          body=$(printf 'yt-dlp %s (%s) changes these YouTube parts. Lumtub picks the new yt-dlp up by itself; the quick start (native/lumtub_core/src/quick.rs) copies yt-dlp'"'"'s visionOS client and may need to follow.\n\n%s\n' "$tag" "$(jq -r .html_url <<< "$release")" "$changes")
+          body=$(printf 'yt-dlp %s (%s) changes these YouTube parts. Lumtub picks the new yt-dlp up by itself; the quick start (crates/lumtub-extractor/src/quick.rs) copies yt-dlp'"'"'s visionOS client and may need to follow.\n\n%s\n' "$tag" "$(jq -r .html_url <<< "$release")" "$changes")
           if [ -n "$watch" ]; then
             body=$(printf '%s\n\nWorth a look for the quick start:\n%s\n' "$body" "$watch")
           fi

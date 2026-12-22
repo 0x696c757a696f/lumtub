@@ -9,7 +9,7 @@ import 'package:lumtub/storyboard.dart';
 import 'package:lumtub/stream_resolver.dart';
 
 /// The storyboard and replay heatmap the core reads with the rest of a
-/// video (native/lumtub_core/src/resolved.rs) against the Dart that read
+/// video (crates/lumtub-player/src/resolved.rs) against the Dart that read
 /// them before, on answers made at random.
 void main() {
   final random = Random(11);

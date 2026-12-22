@@ -44,7 +44,7 @@ enum CookieGuard { presence, hardware, keyring, account, file }
 /// browser session, taken from a browser window of its own or from a
 /// cookies.txt. It is what liking posts, voting in polls and writing under
 /// posts take. The cookies, their encryption and every request made with
-/// them live in the Rust core (native/lumtub_core/src/web_account.rs,
+/// them live in the Rust core (crates/lumtub-extractor/src/web_account.rs,
 /// vault.rs, browser_sign_in.rs); this side never sees them.
 class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCookies, BellSource {
   YoutubeWebSignIn({required this.folder, this.base});

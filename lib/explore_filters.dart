@@ -469,7 +469,7 @@ enum ExploreLanguage {
 
 /// The language [title] is most likely in, or [ExploreLanguage.any] when
 /// it gives nothing to go by: by its script, and for Latin letters by its
-/// small words (native/lumtub_core/src/filter.rs). Without the library
+/// small words (crates/lumtub-extractor/src/filter.rs). Without the library
 /// every title passes.
 /// Explore filters every list again on each pass, so answers are kept.
 ExploreLanguage titleLanguage(String title) {

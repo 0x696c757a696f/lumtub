@@ -7,9 +7,9 @@ name: Audit
 on:
   push:
     branches: [main]
-    paths: ['native/lumtub_core/Cargo.toml', 'native/lumtub_core/Cargo.lock', 'native/lumtub_core/deny.toml', '.github/workflows/audit.yml']
+    paths: ['native/lumtub_core/Cargo.toml', 'crates/*/Cargo.toml', 'native/lumtub_core/Cargo.lock', 'native/lumtub_core/deny.toml', '.github/workflows/audit.yml']
   pull_request:
-    paths: ['native/lumtub_core/Cargo.toml', 'native/lumtub_core/Cargo.lock', 'native/lumtub_core/deny.toml', '.github/workflows/audit.yml']
+    paths: ['native/lumtub_core/Cargo.toml', 'crates/*/Cargo.toml', 'native/lumtub_core/Cargo.lock', 'native/lumtub_core/deny.toml', '.github/workflows/audit.yml']
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:

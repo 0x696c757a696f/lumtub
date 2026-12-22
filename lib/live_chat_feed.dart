@@ -15,7 +15,7 @@ import 'native_core.dart';
 import 'youtube_web.dart';
 
 /// What one answer of YouTube's chat brought, as the native core reads it
-/// (native/lumtub_core/src/live_chat.rs, `answer`).
+/// (crates/lumtub-extractor/src/live_chat.rs, `answer`).
 class LiveChatBatch {
   const LiveChatBatch({
     this.messages = const [],

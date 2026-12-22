@@ -10,7 +10,7 @@ import 'youtube_web_sign_in.dart';
 /// the browser sign-in: the home feed, watch history, Watch Later, Liked
 /// videos, the playlists and the subscribed channels. Each page comes as
 /// the lines a [Listing] reads, parsed by the Rust core
-/// (native/lumtub_core/src/listing.rs). The pages are asked for in
+/// (crates/lumtub-extractor/src/listing.rs). The pages are asked for in
 /// English, which the core reads counts and dates in.
 class YoutubeAccountFeed {
   YoutubeAccountFeed(this.signIn);

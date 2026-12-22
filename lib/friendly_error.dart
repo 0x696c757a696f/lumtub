@@ -25,7 +25,7 @@ class ExplainedError implements Exception {
 String friendlyError(Object error) {
   final raw = '$error';
   logWarn('Shown as an error: $raw');
-  // The text is read by lumtub_core (native/lumtub_core/src/failure.rs);
+  // The text is read by lumtub_core (crates/lumtub-extractor/src/failure.rs);
   // what only the error's type says is passed along.
   final answer = NativeCore.instance?.failure({
     'ask': 'error',
@@ -113,7 +113,7 @@ String friendlyFileError(Object error) {
 /// original text only in the log.
 String friendlyDownloadError(String raw) {
   logWarn('Download failed: $raw');
-  // yt-dlp's text is read by lumtub_core (native/lumtub_core/src/failure.rs).
+  // yt-dlp's text is read by lumtub_core (crates/lumtub-extractor/src/failure.rs).
   final kind = NativeCore.instance?.failure({'ask': 'download', 'text': raw})['kind'];
   return switch (kind) {
     'diskFull' => tr('The disk is full; free some space and try again'),

@@ -184,7 +184,7 @@ class CommunityPosts {
   }
 
   /// The author and client settings of a channel's or a post's HTML page,
-  /// read by lumtub_core (native/lumtub_core/src/posts.rs): `authorId`,
+  /// read by lumtub_core (crates/lumtub-extractor/src/posts.rs): `authorId`,
   /// `authorName`, `apiKey`, `clientVersion` and `visitorData`.
   static Map<String, dynamic> pageFacts(String html) {
     final core = NativeCore.instance;

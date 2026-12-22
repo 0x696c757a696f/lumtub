@@ -929,7 +929,7 @@ String? releaseTagOfRedirect(String repository, String? location) {
 
 /// When the release [tag] was last updated, from a github.com releases
 /// Atom feed: the `<updated>` of the entry that links to its page, read by
-/// lumtub_core (native/lumtub_core/src/feed.rs).
+/// lumtub_core (crates/lumtub-extractor/src/feed.rs).
 @visibleForTesting
 String? publishedInFeed(String atom, String tag) {
   final core = NativeCore.instance;

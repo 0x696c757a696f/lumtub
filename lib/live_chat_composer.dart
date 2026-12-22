@@ -55,7 +55,7 @@ class ChatBoxClosed extends ChatBox {
 /// Writing in a live chat as the cookie sign-in: the website's chat box,
 /// found through the watch page and the chat itself, then
 /// `live_chat/send_message`. The answers are read by the Rust core
-/// (native/lumtub_core/src/live_chat.rs).
+/// (crates/lumtub-extractor/src/live_chat.rs).
 class LiveChatComposer {
   LiveChatComposer(this.web);
   final YoutubeWebSignIn? web;

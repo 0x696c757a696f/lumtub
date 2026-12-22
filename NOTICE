@@ -90,7 +90,7 @@ SQLite (public domain), libffi (MIT), xz/liblzma (public domain), bzip2
 (BSD-style) and zstd (BSD-3-Clause or GPL-2.0, taken under BSD-3-Clause); it
 contains no GNU readline or gdbm. Its small launcher
 (android/packaging/python-launcher.c) is Lumtub's. The certificates for
-Python are the Chrome Root Store list in native/lumtub_core/roots.
+Python are the Chrome Root Store list in crates/lumtub-net/roots.
 
 The yt-dlp zip app in the Android APK is a nightly build of yt-dlp (the
 Unlicense, public domain), checked against its signed SHA2-256SUMS.
@@ -102,21 +102,21 @@ MIT License, Copyright (c) 2020 Mees Delzenne, Copyright (c) 2025 Rquickjs
 Contributors), used as an interpreter: the core links no JIT runtime crate. Polyfills for what QuickJS lacks, when there are any, come from
 core-js (https://github.com/zloirock/core-js, MIT License, Copyright (c)
 2013-2025 Denis Pushkarev and core-js contributors), in
-native/lumtub_core/src/js_polyfills.js.
+crates/lumtub-extractor/src/js_polyfills.js.
 
-The names of languages, scripts and regions in native/lumtub_core/language_names
+The names of languages, scripts and regions in crates/lumtub-subtitle/language_names
 come from the Unicode Common Locale Data Repository (CLDR 49, the
 cldr-localenames-full package), Copyright © 2001-2026 Unicode, Inc., under
-the Unicode License v3 (native/lumtub_core/language_names/LICENSE).
+the Unicode License v3 (crates/lumtub-subtitle/language_names/LICENSE).
 
 The Sec-MS-GEC token for Edge's online voices
-(native/lumtub_core/src/edge_drm.rs) is taken from msedge-tts 0.4.1
+(crates/lumtub-learning/src/edge_drm.rs) is taken from msedge-tts 0.4.1
 (https://github.com/hs-CN/msedge-tts, MIT License, Copyright (c) 2024
 shuai.huang), a port of edge-tts's drm.py; the license text is kept in that
 file. The WebSocket is the tungstenite crate (MIT or Apache-2.0).
 
 The sound sent to AirPlay speakers is decoded in Lumtub's core
-(native/lumtub_core/src/airplay/decode.rs) by Symphonia
+(crates/lumtub-cast/src/airplay/decode.rs) by Symphonia
 (https://github.com/pdeljanov/Symphonia, the symphonia crates, unmodified),
 Copyright (c) 2019-2026 The Project Symphonia Developers, under the Mozilla
 Public License 2.0 (https://mozilla.org/MPL/2.0/); its source is published

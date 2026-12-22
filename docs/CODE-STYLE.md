@@ -11,7 +11,7 @@ meet beyond style (performance, network, design, usability and more) is in
 | Code | Guide | Checked by |
 | --- | --- | --- |
 | Dart and Flutter (`lib/`, `test/`) | [Effective Dart][dart] | `flutter analyze` and `dart format` with `analysis_options.yaml` |
-| Rust (`native/lumtub_core`, `website/`) | [Google's Rust style guide][rust] | rustfmt, clippy ([RUST-STYLE.md](RUST-STYLE.md)) |
+| Rust (`crates/`, `native/lumtub_core`, `website/`) | [Google's Rust style guide][rust] | rustfmt, clippy ([RUST-STYLE.md](RUST-STYLE.md)) |
 | C++ (Windows and Linux runners) | [Google C++ Style Guide][cpp] | clang-format with `.clang-format` |
 | Kotlin (`android/`) | [Android Kotlin style guide][kotlin] | review; `.editorconfig` for editors and ktlint |
 | Swift (`ios/`, `macos/`) | [Google Swift Style Guide][swift] | review |
@@ -154,7 +154,7 @@ Where Lumtub differs from Google's guide, on purpose:
   check its type before use, like the Dart code.
 - `subprocess.run` says `check=True` or `check=False`; a command is a list,
   never a shell string.
-- Python that ships in the app (`native/lumtub_core/src/python_runner.py`,
+- Python that ships in the app (`crates/lumtub-extractor/src/python_runner.py`,
   `python/`) reads its settings from the runner, not from `os.environ`,
   which other threads may be changing.
 - Scripts run with `python3 -I` in CI, so nothing in the working directory

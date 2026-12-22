@@ -13,6 +13,7 @@ on:
     paths:
       - 'nsh-shell/**'
       - 'native/lumtub_core/**'
+      - 'crates/**'
       - 'skins/**'
       - '.github/workflows/nsh-shell.yml'
       - '.github/pins.env'
@@ -1121,7 +1122,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: native/lumtub_core
+          sparse-checkout: |
+            native/lumtub_core
+            crates
 
       # Signs only what this repository's own push run of this workflow
       # built (SECURE-CODING rule 5).
@@ -1234,7 +1237,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: native/lumtub_core
+          sparse-checkout: |
+            native/lumtub_core
+            crates
 
       # Signs only what this repository's own push run of this workflow
       # built (SECURE-CODING rule 5).

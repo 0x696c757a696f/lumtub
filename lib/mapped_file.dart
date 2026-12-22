@@ -15,7 +15,7 @@ typedef _Close = Void Function(Pointer<Void>);
 typedef _CloseDart = void Function(Pointer<Void>);
 
 /// Files read in place through the core's read-only maps
-/// (native/lumtub_core/src/mapped.rs): the system pages a file in as it
+/// (crates/lumtub-learning/src/mapped.rs): the system pages a file in as it
 /// is read and can drop those pages again, so its bytes are not the app's
 /// own memory the way a file read into the Dart heap is.
 class MappedFile {

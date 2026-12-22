@@ -55,7 +55,7 @@ class FormatPolicy {
       allows(settings, VideoCodec.of(name));
 
   /// The policy for [settings], worked out by lumtub_core
-  /// (native/lumtub_core/src/format_policy.rs). Without the library
+  /// (crates/lumtub-player/src/format_policy.rs). Without the library
   /// yt-dlp's and mpv's defaults apply, minus the disabled codecs.
   static _Policy _policy(PlayerSettings settings,
       {int displayHeight = 0, List<(int, int)> displays = const [], String audioLanguage = ''}) {

@@ -63,7 +63,7 @@ class DownloadAudioFormat {
 
 /// The streams a video offers for download, read from yt-dlp's
 /// `--dump-single-json` result (see `StreamResolver`). Reading the list and
-/// picking from it is done by lumtub_core (native/lumtub_core/src/downloads.rs);
+/// picking from it is done by lumtub_core (crates/lumtub-downloads/src/downloads.rs);
 /// without it there is nothing to pick and the dialog offers its simple
 /// choices.
 class DownloadFormats {

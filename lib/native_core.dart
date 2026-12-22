@@ -257,7 +257,7 @@ class NativeCore {
   /// The indexes of [targets] (`{code, tags}` of each language subtitles
   /// can be translated into) that none of [languages], the tags of every
   /// subtitle a video lists, is in; null without the core
-  /// (native/lumtub_core/src/subtitle_offer.rs).
+  /// (crates/lumtub-subtitle/src/subtitle_offer.rs).
   static List<int>? translationTargets(
       List<String> languages, List<({String code, Iterable<String> tags})> targets) {
     final core = instance;
@@ -281,7 +281,7 @@ class NativeCore {
   /// The code among [uploaded], the uploader's subtitle languages, of the
   /// language [title] and [description] surely read as; null when the text
   /// is not sure or no subtitle is in it, and without the core
-  /// (native/lumtub_core/src/subtitle_language.rs).
+  /// (crates/lumtub-extractor/src/subtitle_language.rs).
   static String? subtitleLanguage(List<String> uploaded, String title, String description) {
     final core = instance;
     if (core == null || uploaded.isEmpty) return null;
@@ -297,7 +297,7 @@ class NativeCore {
 
   /// The CLDR name of each of [tags] in interface language [ui], in the
   /// same order: null for a tag it cannot name, and all null without a core
-  /// that has them (native/lumtub_core/src/language_names.rs).
+  /// that has them (crates/lumtub-subtitle/src/language_names.rs).
   static List<String?> languageNames(String ui, List<String> tags) {
     final none = List<String?>.filled(tags.length, null);
     final core = instance;
@@ -325,11 +325,11 @@ class NativeCore {
       _captionTranslationLines;
 
   /// The lines automatic captions [vtt] show in, as JSON
-  /// `[[start_ms, end_ms, sentence, "text"], …]` (native/lumtub_core/src/caption_lines.rs).
+  /// `[[start_ms, end_ms, sentence, "text"], …]` (crates/lumtub-subtitle/src/caption_lines.rs).
   String? captionLines(String vtt) => take(withText(vtt, _captionLines));
 
   /// Whether a WebVTT file rolls up line by line like broadcast and
-  /// automatic captions (native/lumtub_core/src/subtitles.rs); null with a
+  /// automatic captions (crates/lumtub-subtitle/src/subtitles.rs); null with a
   /// core without it.
   bool? subtitleRolls(String vtt) {
     try {
@@ -350,7 +350,7 @@ class NativeCore {
   final Pointer<Utf8> Function(Pointer<Uint8> body, int length) _searchSuggestions;
 
   /// The suggestions in an answer of YouTube's completion service, as a
-  /// JSON list (native/lumtub_core/src/suggestions.rs).
+  /// JSON list (crates/lumtub-extractor/src/suggestions.rs).
   String? searchSuggestions(List<int> body) => take(withBytes(body, _searchSuggestions));
 
   final Pointer<Utf8> Function(bool invidious, Pointer<Uint8> body, int length) _relayVideo;
@@ -358,7 +358,7 @@ class NativeCore {
   /// The streams in a Piped or ([invidious]) Invidious answer [body], as
   /// JSON `{"video": [[address, codec, height, bitrate, container, video only]…],
   /// "audio", "muxed", "live", "proxyUrl"?, "error"?}`; null when it is not
-  /// a JSON object (native/lumtub_core/src/relay_video.rs).
+  /// a JSON object (crates/lumtub-player/src/relay_video.rs).
   String? relayVideo(bool invidious, List<int> body) =>
       take(withBytes(body, (b, l) => _relayVideo(invidious, b, l)));
 
@@ -367,7 +367,7 @@ class NativeCore {
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) _vttSplit;
 
   /// What to translate in a track's own cues, as JSON `{"cues": [[timing,
-  /// text]…], "pieces": [[[timing, weight]…]…]}` (native/lumtub_core/src/vtt.rs).
+  /// text]…], "pieces": [[[timing, weight]…]…]}` (crates/lumtub-subtitle/src/vtt.rs).
   String? vttPlan(String vtt) => take(withText(vtt, _vttPlan));
 
   /// The cues of a track, or the sentences they make, as JSON
@@ -384,7 +384,7 @@ class NativeCore {
   /// How many milliseconds a track's own captions [track] must move to
   /// start when the automatic captions [speech] hear their words: 0 when
   /// they already do, or too little matches to tell
-  /// (native/lumtub_core/src/caption_sync.rs).
+  /// (crates/lumtub-subtitle/src/caption_sync.rs).
   int captionOffset(String track, String speech) =>
       withText(track, (t, tl) => withText(speech, (s, sl) => _captionOffset(t, tl, s, sl)));
 
@@ -404,11 +404,11 @@ class NativeCore {
 
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) _channelLengths;
 
-  /// One ask of native/lumtub_core/src/channel_lengths.rs, as JSON.
+  /// One ask of crates/lumtub-extractor/src/channel_lengths.rs, as JSON.
   String? channelLengths(String ask) => take(withText(ask, _channelLengths));
 
   /// What yt-dlp's answer [info] offers for the rules in [ask], as JSON
-  /// (native/lumtub_core/src/resolved.rs).
+  /// (crates/lumtub-player/src/resolved.rs).
   String? resolved(String info, String ask) =>
       take(withText(info, (i, il) => withText(ask, (a, al) => _resolved(i, il, a, al))));
 
@@ -446,7 +446,7 @@ class NativeCore {
       _quickInfo;
 
   /// The `/player` request (`body` and `headers`) for a quick start of
-  /// [videoId] (native/lumtub_core/src/quick.rs).
+  /// [videoId] (crates/lumtub-extractor/src/quick.rs).
   String? quickRequest(String videoId) => take(withText(videoId, _quickRequest));
 
   /// yt-dlp's answer, as playback reads it, for the `/player` answer
@@ -473,7 +473,7 @@ class NativeCore {
       _castRenew);
 
   /// Starts the server that streams videos to TVs on the local network
-  /// (native/lumtub_core/src/cast.rs) once; its port, or 0.
+  /// (crates/lumtub-cast/src/cast.rs) once; its port, or 0.
   int castStart() => _castStart();
 
   /// Registers a picture and a sound stream to be joined for a TV; the
@@ -532,7 +532,7 @@ class NativeCore {
 
   /// The block lists in use, as JSON `{version, built, downloaded, lists}`:
   /// a newer signed download in the folder of `{folder}`, else those under
-  /// lists/ the library was built with (native/lumtub_core/src/lists_update.rs).
+  /// lists/ the library was built with (crates/lumtub-extractor/src/lists_update.rs).
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) blockLists;
 
   /// Checks a downloaded lists.json `{file, signature, folder}` and keeps it
@@ -546,7 +546,7 @@ class NativeCore {
   /// while the script is fetched.
   final Pointer<Utf8> Function(Pointer<Uint8> url, int length) pacProxy;
 
-  /// Starts the chunked relay (native/lumtub_core/src/relay.rs) once; its
+  /// Starts the chunked relay (crates/lumtub-player/src/relay.rs) once; its
   /// port, or 0.
   final int Function() relayStart;
 
@@ -556,7 +556,7 @@ class NativeCore {
   /// The relay's log lines since the last call, as a JSON array.
   final Pointer<Utf8> Function() relayLog;
 
-  /// Starts a SOCKS bridge (native/lumtub_core/src/socks.rs); null when the
+  /// Starts a SOCKS bridge (crates/lumtub-net/src/socks.rs); null when the
   /// URL is not a SOCKS proxy or it cannot listen.
   final Pointer<Void> Function(Pointer<Uint8> url, int length) socksStart;
   final int Function(Pointer<Void> bridge) socksPort;
@@ -585,7 +585,7 @@ class NativeCore {
   final bool Function(Pointer<Void> blocks, Pointer<Uint8> json, int length) blocksMatch;
   final void Function(Pointer<Utf8>) _stringFree;
 
-  /// 弹幕 laid out in Rust (see native/lumtub_core/src/danmaku.rs).
+  /// 弹幕 laid out in Rust (see crates/lumtub-player/src/danmaku.rs).
   final Pointer<Void> Function(Pointer<Uint8> settings, int length) danmakuNew;
   final int Function(Pointer<Void> danmaku, Pointer<Uint8> messages, int length) danmakuAdd;
   final Pointer<Utf8> Function(Pointer<Void> danmaku, double nowMs, bool forget) danmakuFrame;
@@ -615,7 +615,7 @@ class NativeCore {
     }
   }
 
-  /// 跟读录音: starts recording the microphone (native/lumtub_core/src/
+  /// 跟读录音: starts recording the microphone (crates/lumtub-learning/src/
   /// mic.rs). Null when it did, else why not. Blocks until the microphone
   /// is open, so run it on another isolate.
   static String? micStart() {
@@ -880,7 +880,7 @@ class NativeCore {
   int Function()? _processCpu;
 
   /// Chinese [text], translated from [original] (empty when unknown), in
-  /// the Catholic Church's wording (native/lumtub_core/src/church_words.rs):
+  /// the Catholic Church's wording (crates/lumtub-subtitle/src/church_words.rs):
   /// [variant] 0 simplified, 1 Taiwan, 2 Hong Kong, plus 4 for the Byzantine
   /// rite. Null when nothing changes or without a core that has it.
   String? churchWords(String text, {required int variant, String original = ''}) {
@@ -1119,7 +1119,7 @@ class NativeCore {
       bool Function(int, Pointer<Uint8>, int)>('lumtub_message_is');
 
   /// What went wrong, read from yt-dlp's, libmpv's or a request's text
-  /// (native/lumtub_core/src/failure.rs): [request] is `{ask: classify,
+  /// (crates/lumtub-extractor/src/failure.rs): [request] is `{ask: classify,
   /// messages}`, `{ask: error, text, types}` or `{ask: download, text}`.
   Map<String, dynamic> failure(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _failure)));
@@ -1156,14 +1156,14 @@ class NativeCore {
 
   /// Which streams play when Lumtub picks them itself (live above 1080p,
   /// live HLS, Piped and Invidious): the JSON [request] of
-  /// native/lumtub_core/src/stream_pick.rs, answered as a map.
+  /// crates/lumtub-player/src/stream_pick.rs, answered as a map.
   Map<String, dynamic> streamPick(String request) => _answer(take(withText(request, _streamPick)));
 
   late final _subtitleFonts = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_fonts');
 
   /// Which font draws a subtitle line where libass has no fallback: the
-  /// JSON [request] of native/lumtub_core/src/subtitle_fonts.rs.
+  /// JSON [request] of crates/lumtub-subtitle/src/subtitle_fonts.rs.
   Map<String, dynamic> subtitleFonts(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _subtitleFonts)));
 
@@ -1171,7 +1171,7 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_rows');
 
   /// The subtitle list's rows: the JSON [request] of
-  /// native/lumtub_core/src/subtitle_rows.rs, a whole track in one call.
+  /// crates/lumtub-subtitle/src/subtitle_rows.rs, a whole track in one call.
   Map<String, dynamic> subtitleRows(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _subtitleRows)));
 
@@ -1179,7 +1179,7 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_study_flow');
 
   /// 精学 stretches and parts of lines: the JSON [request] of
-  /// native/lumtub_core/src/study_flow.rs, a whole track in one call.
+  /// crates/lumtub-learning/src/study_flow.rs, a whole track in one call.
   Map<String, dynamic> studyFlow(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _studyFlow)));
 
@@ -1187,7 +1187,7 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_word_chances');
 
   /// The chance each word is known: the JSON [request] of
-  /// native/lumtub_core/src/word_chance.rs, many words in one call.
+  /// crates/lumtub-learning/src/word_chance.rs, many words in one call.
   Map<String, dynamic> wordChances(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _wordChances)));
 
@@ -1195,7 +1195,7 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_level');
 
   /// How hard a video is for the learner: the JSON [request] of
-  /// native/lumtub_core/src/level.rs, a whole video in one call.
+  /// crates/lumtub-learning/src/level.rs, a whole video in one call.
   Map<String, dynamic> level(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _level)));
 
@@ -1203,7 +1203,7 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_scrobble');
 
   /// Which song a video is: the JSON [request] of
-  /// native/lumtub_core/src/scrobble.rs.
+  /// crates/lumtub-player/src/scrobble.rs.
   Map<String, dynamic> scrobble(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _scrobble)));
 
@@ -1211,7 +1211,7 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_feed_mix');
 
   /// One page of the home feed's lanes: the JSON [request] of
-  /// native/lumtub_core/src/feed_mix.rs.
+  /// crates/lumtub-discover/src/feed_mix.rs.
   Map<String, dynamic> feedMix(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _feedMix)));
 
@@ -1273,7 +1273,7 @@ class NativeCore {
 
   Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)? _pot;
 
-  /// One step of making a PO token (native/lumtub_core/src/pot.rs), with
+  /// One step of making a PO token (crates/lumtub-extractor/src/pot.rs), with
   /// its answer; `{error}` when it failed or the core lacks it. Some steps
   /// wait on the network, so run it on another isolate.
   static Map<String, dynamic> pot(String step, Map<String, Object?> request) {
@@ -1292,7 +1292,7 @@ class NativeCore {
   Pointer<Utf8> Function(Pointer<Uint8>, int)? _resolveNext;
 
   /// The next way of asking yt-dlp for a video in a lane of [situation]
-  /// (native/lumtub_core/src/resolve_order.rs); null when the lane is done
+  /// (crates/lumtub-player/src/resolve_order.rs); null when the lane is done
   /// or the core lacks it. Microseconds: fine on the UI isolate.
   String? resolveNext(Map<String, Object?> situation) {
     if (!library.providesSymbol('lumtub_resolve_next')) return null;

@@ -151,13 +151,13 @@ This design was written before the code. Where Lumtub differs, the code is the r
 
 | Part | Where |
 |---|---|
-| Collection format, checks and limits | `native/lumtub_core/src/wander.rs` (`parse`, `write`); [`wander/schema.json`](../wander/schema.json) |
+| Collection format, checks and limits | `crates/lumtub-discover/src/wander.rs` (`parse`, `write`); [`wander/schema.json`](../wander/schema.json) |
 | Pool, de-duplication, filters | `wander.rs` (`pool`, `Filters`) |
 | Sampling, the three modes, exact chances | `wander.rs` (`Mode`, `Strata`, `Tree`, `Session`, `chances_by`) |
 | Daily and weekly picks | `wander.rs` (`daily`): SHA-256 of the date and collection id |
-| Fetching subscribed collections | `native/lumtub_core/src/wander_fetch.rs` |
+| Fetching subscribed collections | `crates/lumtub-discover/src/wander_fetch.rs` |
 | Followed channels (collections grow by themselves) | `wander.rs` (`Channel`, `with_followed`); `wander_store.rs` (`lumtub_wander_follow`): each channel's public feed every 12 hours, newest 150 kept, Shorts left out |
-| Postcards | `native/lumtub_core/src/postcard.rs`; `website/public/postcard/index.html` |
+| Postcards | `crates/lumtub-discover/src/postcard.rs`; `website/public/postcard/index.html` |
 | App state and persistence | `lib/wander/wander_controller.dart` (`wander.json` in the data folder) |
 | Pages | `lib/ui/wander/` |
 | Built-in collections and their monthly check | [`wander/`](../wander/), `.github/workflows/wander.yml`, `.github/scripts/wander_check.py` |

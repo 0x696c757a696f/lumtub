@@ -71,7 +71,7 @@ CastSource? castSourceFromRelay(PipedVideo video, {PlayerSettings? settings}) {
 }
 
 /// A picture stream and a sound stream the app joins for a TV
-/// (native/lumtub_core/src/cast.rs): MP4 or WebM files with an index.
+/// (crates/lumtub-cast/src/cast.rs): MP4 or WebM files with an index.
 class CastSplit {
   const CastSplit(
       {required this.video,

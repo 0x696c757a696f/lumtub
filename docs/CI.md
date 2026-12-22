@@ -109,7 +109,7 @@ yt-dlp whose solver starts using something QuickJS lacks breaks them.
   if it answers as Node does, nothing is missing; otherwise the candidates
   are filled from the pinned core-js (`.github/quickjs`), QuickJS must then
   answer right, and each fill it answers right without is dropped. The
-  rest goes into `native/lumtub_core/src/js_polyfills.js`; a core built
+  rest goes into `crates/lumtub-extractor/src/js_polyfills.js`; a core built
   with it must give Deno's answers, then `deps/quickjs` is built and merged
   like the other dependency branches. When nothing core-js has helps, the
   run fails and opens an issue. Every run also takes structuredClone out of

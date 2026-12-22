@@ -90,8 +90,8 @@ build_abi() { # abi triple clang-triple pin ("built" = made by python-arm32.sh)
   find "$stdlib/lib-dynload" \( -name '_test*' -o -name 'xx*' -o -name '_ctypes_test*' -o -name '_xxtestfuzz*' -o -name '_tkinter*' \) -delete
   find "$stage" -name '__pycache__' -prune -exec rm -rf {} +
   # The certificates Python's OpenSSL trusts: the Chrome Root Store list
-  # the core can use as well (native/lumtub_core/roots).
-  cp "$root/native/lumtub_core/roots/chrome.pem" "$stage/usr/etc/tls/cert.pem"
+  # the core can use as well (crates/lumtub-net/roots).
+  cp "$root/crates/lumtub-net/roots/chrome.pem" "$stage/usr/etc/tls/cert.pem"
   rm -f "$jni/$abi/libpython.zip.so"
   (cd "$stage" && zip -qry -9 "$jni/$abi/libpython.zip.so" usr)
   ls -l "$jni/$abi"

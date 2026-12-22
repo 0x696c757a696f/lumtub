@@ -9,7 +9,7 @@ import 'friendly_error.dart';
 import 'l10n/l10n.dart';
 
 /// One of the account's YouTube notifications, as the Rust core reads it
-/// (native/lumtub_core/src/notifications.rs).
+/// (crates/lumtub-extractor/src/notifications.rs).
 @immutable
 class YoutubeNotice {
   const YoutubeNotice({

@@ -36,7 +36,7 @@ abstract class Microphone {
   Future<void> release();
 }
 
-/// The Rust core's microphone (native/lumtub_core/src/mic.rs), the same
+/// The Rust core's microphone (crates/lumtub-learning/src/mic.rs), the same
 /// on every platform. Android and iOS ask for it through the shell first;
 /// iOS also moves its audio session to one that records, and back.
 class CoreMicrophone implements Microphone {

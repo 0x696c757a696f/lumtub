@@ -8,16 +8,16 @@ on:
     branches: [main]
     paths:
       - 'packs/**'
-      - 'native/lumtub_core/src/packs.rs'
+      - 'crates/lumtub-learning/src/packs.rs'
       - 'native/lumtub_core/src/bin/lumtub-packs.rs'
       - '.github/workflows/packs.yml'
   push:
     branches: [main]
     paths:
       - 'packs/**'
-      - 'native/lumtub_core/src/packs.rs'
+      - 'crates/lumtub-learning/src/packs.rs'
       # Signed again when the update keys change.
-      - 'native/lumtub_core/keys/update.pub'
+      - 'crates/lumtub-net/keys/update.pub'
       - 'native/lumtub_core/src/bin/lumtub-sign.rs'
   workflow_dispatch:
 
@@ -96,7 +96,7 @@ jobs:
           fi
           # The version is when the packs last changed; the app refuses a
           # catalog older than the one it has.
-          version=$(git log -1 --format=%ct -- packs native/lumtub_core/src/packs.rs)
+          version=$(git log -1 --format=%ct -- packs crates/lumtub-learning/src/packs.rs)
           cargo build --manifest-path native/lumtub_core/Cargo.toml --release --bin lumtub-packs --bin lumtub-sign
           tools=native/lumtub_core/target/release
           mkdir -p "$RUNNER_TEMP/out"

@@ -5,7 +5,7 @@ name: Challenges
 # current player. Weekly, since the player changes without Lumtub changing.
 on:
   pull_request:
-    paths: ['python/**', 'native/lumtub_core/src/js.rs', 'native/lumtub_core/Cargo.lock', '.github/scripts/challenge_check.py', '.github/workflows/challenges.yml']
+    paths: ['python/**', 'crates/lumtub-extractor/src/js.rs', 'native/lumtub_core/Cargo.lock', '.github/scripts/challenge_check.py', '.github/workflows/challenges.yml']
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:

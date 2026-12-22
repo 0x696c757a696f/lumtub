@@ -152,7 +152,7 @@ typedef CoreRelayVideo = ({
   String? error
 });
 
-/// [body] read by the core (native/lumtub_core/src/relay_video.rs): null
+/// [body] read by the core (crates/lumtub-player/src/relay_video.rs): null
 /// without the core, and an [error] only when it is no JSON object.
 ({CoreRelayVideo? video, bool unread})? readRelayVideo(bool invidious, List<int> body) {
   final core = NativeCore.instance;
@@ -272,7 +272,7 @@ class PipedVideo {
 
   /// The video stream for [settings]: the highest allowed height in the
   /// first preferred allowed codec that has one, as the yt-dlp expression
-  /// would pick (native/lumtub_core/src/stream_pick.rs).
+  /// would pick (crates/lumtub-player/src/stream_pick.rs).
   PipedStream? pickVideo(PlayerSettings settings) {
     final at = _pick(settings)['video'];
     return at is int ? video[at] : null;

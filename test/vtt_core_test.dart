@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/subtitle_files.dart';
 
-/// The core's WebVTT (native/lumtub_core/src/vtt.rs) against the Dart it
+/// The core's WebVTT (crates/lumtub-subtitle/src/vtt.rs) against the Dart it
 /// replaced, on tracks made at random with the odd corners real ones have.
 void main() {
   const words = [

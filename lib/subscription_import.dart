@@ -29,7 +29,7 @@ Future<SubscriptionImport> parseSubscriptionsInBackground(List<int> bytes) =>
 
 /// Reads a NewPipe, FreeTube or YouTube JSON export, a Lumtub settings
 /// backup, a Google Takeout or FreeTube CSV, or an OPML file, deciding by
-/// the content; read by lumtub_core (native/lumtub_core/src/
+/// the content; read by lumtub_core (crates/lumtub-extractor/src/
 /// subscription_import.rs). Never throws: unreadable input, or no core,
 /// gives an empty list.
 SubscriptionImport parseSubscriptions(List<int> bytes) {

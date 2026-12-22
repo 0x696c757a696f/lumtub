@@ -49,7 +49,7 @@ class Recommendation {
 }
 
 /// What the history says about taste, worked out on this computer only by
-/// lumtub_core (native/lumtub_core/src/taste.rs): how much each channel is
+/// lumtub_core (crates/lumtub-discover/src/taste.rs): how much each channel is
 /// watched (skipped videos count against it) and which words matter,
 /// weighted TF-IDF style so words in every title count for little. Without
 /// the library it knows nothing, and [recommend] keeps the sources' order.
@@ -214,7 +214,7 @@ class RankWeights {
 /// goes to the lane furthest behind its share, skipping empty ones and
 /// videos already taken. Returns at most [count]; the lanes are consumed.
 /// The native core picks, in one call a page
-/// (native/lumtub_core/src/feed_mix.rs); without it the page is empty.
+/// (crates/lumtub-discover/src/feed_mix.rs); without it the page is empty.
 List<Recommendation> mixLanes(Map<FeedLane, List<Recommendation>> lanes, int count,
     {Set<String>? taken, Map<FeedLane, int>? placed}) {
   final seen = taken ?? <String>{};

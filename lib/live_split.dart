@@ -61,7 +61,7 @@ class LiveSplit {
   static bool tallerSplitHls(Map<String, dynamic> info, PlayerSettings settings) =>
       _picks(info, settings)['taller'] == true;
 
-  /// lumtub_core's picks for [info] (native/lumtub_core/src/stream_pick.rs),
+  /// lumtub_core's picks for [info] (crates/lumtub-player/src/stream_pick.rs),
   /// asked once per info and settings: the formats cross the FFI once.
   static Map<String, dynamic> _picks(Map<String, dynamic> info, PlayerSettings settings) {
     final core = NativeCore.instance;

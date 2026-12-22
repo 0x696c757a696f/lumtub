@@ -63,7 +63,7 @@ class FeedMix {
 }
 
 /// A Short: a /shorts/ address, a minute or less, or up to three minutes
-/// tagged #shorts (native/lumtub_core/src/filter.rs). Without the library
+/// tagged #shorts (crates/lumtub-extractor/src/filter.rs). Without the library
 /// nothing counts as one.
 bool isShort(VideoItem item) {
   final core = NativeCore.instance;

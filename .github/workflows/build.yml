@@ -2040,6 +2040,7 @@ jobs:
           sparse-checkout: |
             release-notes
             native/lumtub_core
+            crates
             ios/packaging
             .github
       - name: Packages built here

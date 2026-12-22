@@ -101,7 +101,7 @@ LONG WINAPI WriteCrashDump(EXCEPTION_POINTERS* exception) {
 // handles it, marked "-early". Most runs have none; a driver or a library
 // that handles a fault of its own costs one dump per run at most. The next
 // start reports it only when this run did not exit normally
-// (native/lumtub_core/src/last_run.rs).
+// (crates/lumtub-platform/src/last_run.rs).
 constexpr DWORD kHeapCorruption = 0xC0000374;  // STATUS_HEAP_CORRUPTION
 
 LONG WINAPI WriteFirstFault(EXCEPTION_POINTERS* exception) {

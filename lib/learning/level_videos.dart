@@ -270,7 +270,7 @@ class LessonQuery {
 
 /// How well a lesson's title matches [tag] (the learner's level): 2 when
 /// it names it, 1 when it names no level, 0 when it names only others.
-/// Each title goes to the native core once (native/lumtub_core/src/level.rs);
+/// Each title goes to the native core once (crates/lumtub-learning/src/level.rs);
 /// without it every title fits as one naming no level.
 int lessonFit(String title, String? tag) => lessonFits([title], tag).single;
 
@@ -490,7 +490,7 @@ Future<LevelFeatures?> levelFeaturesOf(
   }
   if (words.isEmpty) return null;
   // How much is said and how fast, and whether the captions look broken:
-  // one call for the whole video (native/lumtub_core/src/level.rs).
+  // one call for the whole video (crates/lumtub-learning/src/level.rs).
   final speech = _level({
     'ask': 'speech',
     'language': language,
@@ -559,7 +559,7 @@ class LevelMeasure {
 /// known (the learner model): what is understood is the expected share.
 /// [learning] says which words are being learnt. The callbacks are asked
 /// once a word here; the counting is the native core's, in one call
-/// (native/lumtub_core/src/level.rs).
+/// (crates/lumtub-learning/src/level.rs).
 LevelMeasure measureLevel(
     LevelFeatures features, bool Function(WordToken word) knows, Set<int> characters,
     {double Function(WordToken word)? chance, bool Function(WordToken word)? learning}) {
@@ -640,7 +640,7 @@ class LevelReading {
   /// The share known as a listener feels it: [known], less for speech
   /// faster than the language's everyday pace (more for slower, a
   /// little) and for hard stretches well below the whole. Worked out by
-  /// the native core (`derive` in native/lumtub_core/src/level.rs), for
+  /// the native core (`derive` in crates/lumtub-learning/src/level.rs), for
   /// all readings kept in one call ([settle]).
   double? get heard => _derived.heard;
 
@@ -1529,7 +1529,7 @@ double levelVideoScore(VideoLevel? band, LevelReading reading,
         .single;
 
 /// [levelVideoScore] of each of [videos], in one call to the native core
-/// (`score` in native/lumtub_core/src/level.rs). With [nearCost], a video
+/// (`score` in crates/lumtub-learning/src/level.rs). With [nearCost], a video
 /// of another band than [band] comes after every one that fits exactly.
 List<double> levelVideoScores(
     VideoLevel? band, List<({LevelReading reading, int? seconds, double? channelFit})> videos,

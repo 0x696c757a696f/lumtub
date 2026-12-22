@@ -56,11 +56,11 @@ jobs:
       - name: Hold back releases younger than a week
         run: python3 .github/scripts/cooldown.py
       - name: Chrome Root Store
-        run: native/lumtub_core/roots/update-chrome.sh
+        run: crates/lumtub-net/roots/update-chrome.sh
       - name: Google key pins
-        run: native/lumtub_core/roots/update-pins.sh
+        run: crates/lumtub-net/roots/update-pins.sh
       - name: Certificate Transparency logs
-        run: native/lumtub_core/roots/update-ct-logs.sh
+        run: crates/lumtub-net/roots/update-ct-logs.sh
       - name: Push and build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,7 +74,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c deps/lockfiles
-          git add -A native/lumtub_core/roots .flutter-version .github/pins.env
+          git add -A crates/lumtub-net/roots .flutter-version .github/pins.env
           git commit -qam "Refresh lockfiles"
           git push --force origin deps/lockfiles
           gh workflow run build.yml --ref deps/lockfiles

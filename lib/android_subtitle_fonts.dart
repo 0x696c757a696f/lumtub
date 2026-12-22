@@ -212,7 +212,7 @@ class AndroidSubtitleFonts {
       file.split('-').first.replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ');
 
   /// The fonts found, as lumtub_core's font choice reads them
-  /// (native/lumtub_core/src/subtitle_fonts.rs). Built for each question,
+  /// (crates/lumtub-subtitle/src/subtitle_fonts.rs). Built for each question,
   /// so the core never keeps a copy that could fall out of step.
   static Map<String, Object?> get _fonts =>
       {'families': families, 'cjk': cjk, 'latin': latin, 'cjkFamilies': cjkFamilies};

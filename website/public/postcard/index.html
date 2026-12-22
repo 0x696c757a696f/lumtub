@@ -45,7 +45,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <p class="note">The words of a postcard travel inside its link, after the #, which never reaches this website's server. 明信片的文字就在链接里，# 后面的部分不会发送到本网站的服务器。<br><a href="https://lumtub.app/">Lumtub</a></p>
 </main>
 <script>
-// Reads the postcard in the address (native/lumtub_core/src/postcard.rs):
+// Reads the postcard in the address (crates/lumtub-discover/src/postcard.rs):
 // base64url JSON with the same limits the app applies, shown only as text.
 (() => {
   const fail = () => { document.getElementById("broken").hidden = false; };

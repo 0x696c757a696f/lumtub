@@ -14,7 +14,7 @@ typedef PoToken = ({String visitor, String token});
 
 /// PO tokens, the proof of a real browser YouTube asks for on networks it
 /// distrusts. Made only after YouTube refused this network, never for
-/// normal playback, and kept for hours (native/lumtub_core/src/pot.rs) so a
+/// normal playback, and kept for hours (crates/lumtub-extractor/src/pot.rs) so a
 /// video played in the background or after a restart needs no WebView.
 ///
 /// Making one opens a hidden WebView in a blank page through the

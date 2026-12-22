@@ -3,7 +3,7 @@
 What the Language filter on the Explore page promises, and how it keeps
 that promise. Code: `lib/video_languages.dart`, `lib/youtube_player_probe.dart`,
 `lib/app/explore_controller.dart`, `spoken_language` in
-`native/lumtub_core/src/innertube.rs`. Tests: `test/video_languages_test.dart`,
+`crates/lumtub-extractor/src/innertube.rs`. Tests: `test/video_languages_test.dart`,
 `test/explore_filters_test.dart`.
 
 ## Promise

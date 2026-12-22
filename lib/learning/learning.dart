@@ -561,7 +561,7 @@ class Learning extends ChangeNotifier {
       chancesKnown([token], known, skill: skill, now: now).single;
 
   /// [chanceKnown] of each of [tokens], worked out by the native core in
-  /// one call (native/lumtub_core/src/word_chance.rs): a line, a video or
+  /// one call (crates/lumtub-learning/src/word_chance.rs): a line, a video or
   /// a list at once, never a call a word. Without the core a word counts
   /// as known only when marked.
   List<double> chancesKnown(List<WordToken> tokens, KnownWords known,

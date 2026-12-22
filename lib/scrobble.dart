@@ -41,7 +41,7 @@ class ScrobbleTrack {
 /// auto-generated "Artist - Topic" upload, or a video in YouTube's Music
 /// category whose title names the artist or calls itself an official
 /// video. Talks, covers explained, mixes and anything live are left out.
-/// The native core reads the facts (native/lumtub_core/src/scrobble.rs);
+/// The native core reads the facts (crates/lumtub-player/src/scrobble.rs);
 /// without it nothing is a song.
 ScrobbleTrack? scrobbleTrackOf(VideoItem item, VideoDetails? details, {Duration? length}) {
   final seconds = length?.inSeconds ?? item.duration;

@@ -1,12 +1,11 @@
 name: Packages
 
 # After a release: Flatpak bundles on the release, and the release sent to
-# WinGet, Scoop and the AUR. A pull request touching packaging/ builds the
-# Flatpak of the latest release, to test the manifest, and sends nothing.
+# WinGet and the AUR. Build's release job starts it with the new tag (a run
+# started with a workflow's token triggers no workflow_run). A pull request
+# touching packaging/ builds the Flatpak of the latest release, to test the
+# manifest, and sends nothing.
 on:
-  workflow_run:
-    workflows: [Build]
-    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
@@ -25,15 +24,6 @@ permissions:
 
 jobs:
   manifests:
-    # A Build run that published a release ran on its tag (pushed, or
-    # dispatched by Create release): a fork's pull request from a branch
-    # named like a tag is not one.
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event != 'pull_request' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -47,16 +37,11 @@ jobs:
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          case $EVENT in
-            workflow_run) tag=$RUN_TAG ;;
-            *) tag=${INPUT_TAG:-$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)} ;;
-          esac
-          # The Build run of a tag that published no release (it failed
-          # before, or the tag is not a release) leaves nothing to do.
+          tag=${INPUT_TAG:-$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)}
+          # A tag with no release (its build failed, or it is not a
+          # release) leaves nothing to do.
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --silent
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "full=${tag#v}" >> "$GITHUB_OUTPUT"

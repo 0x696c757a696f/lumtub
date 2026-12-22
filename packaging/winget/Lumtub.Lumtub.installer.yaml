@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: Lumtub.Lumtub
 PackageVersion: 0.2.49
 # The Inno Setup installer runs for the current user only (PrivilegesRequired=lowest).
@@ -23,4 +23,4 @@ Installers:
   - DisplayVersion: 0.2.49-17fb352
     ProductCode: '{6F1C2E9A-3B7D-4C55-9E2A-8D4F1A7B9C31}_is1'
 ManifestType: installer
-ManifestVersion: 1.6.0
+ManifestVersion: 1.28.0

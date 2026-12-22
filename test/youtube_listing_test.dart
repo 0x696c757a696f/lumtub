@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -588,6 +589,16 @@ void main() {
 
     await expectLater(
         YoutubeListing.orElse(partial, fallback), emitsInOrder(['web', emitsError(isStateError)]));
+  });
+
+  test("with no yt-dlp to start, YouTube's own failure is the one reported", () async {
+    const offline = SocketException('Network is unreachable');
+    Stream<String> noYtDlp() => Stream.error(const ProcessException('', [], 'No such file'));
+    await expectLater(YoutubeListing.orElse(() => Stream.error(offline), noYtDlp),
+        emitsError(isA<SocketException>()));
+    // Nothing failed before: yt-dlp's own error stays.
+    await expectLater(YoutubeListing.orElse(() => const Stream.empty(), noYtDlp),
+        emitsError(isA<ProcessException>()));
   });
 
   test('a channel without a tab lists nothing instead of failing', () {

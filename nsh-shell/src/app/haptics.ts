@@ -13,3 +13,8 @@ export function tick() {
 export function knock() {
   if (touchFirst && !tv()) Haptics.impact('medium');
 }
+
+/** A light knock when holding a finger on the video starts to act. */
+export function nudge() {
+  if (touchFirst && !tv()) Haptics.impact('light');
+}

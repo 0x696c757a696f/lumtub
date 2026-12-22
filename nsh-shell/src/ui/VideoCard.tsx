@@ -123,6 +123,9 @@ export function VideoCard(props: {
   const badge = () => statusOf(props.video) || props.video.length;
   /** The skin's card surface round the card leaves this much room. */
   const pad = () => token('card-padding');
+  /** Compact type and margins; a skin's card surface keeps the roomy ones
+   * (`videoCardsCompact`). */
+  const dense = () => compact() && !(pad() > 0);
   /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
   const missing = signal(false);
   const inner = () => Math.max(0, props.width - pad() * 2);
@@ -278,7 +281,7 @@ export function VideoCard(props: {
           <View
             style={{
               paddingHorizontal: 2,
-              paddingTop: compact() ? 6 : 10,
+              paddingTop: dense() ? 6 : 10,
               paddingBottom: 4,
             }}
           >
@@ -288,7 +291,7 @@ export function VideoCard(props: {
                 translation={translation()}
                 lines={2}
                 look={{
-                  fontSize: compact() ? type.menu : type.body,
+                  fontSize: dense() ? type.menu : type.body,
                   lineHeight: 19,
                   fontWeight: '500',
                 }}
@@ -413,7 +416,7 @@ export function VideoCard(props: {
 export function ReasonTag(props: {label: string; wide?: boolean}) {
   return (
     <Text
-      class="bg-primary/15 text-primary rounded-sm"
+      class="bg-reason/15 text-reason rounded-sm"
       style={{
         maxWidth: props.wide ? '100%' : 120,
         paddingHorizontal: 5,

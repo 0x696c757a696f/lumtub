@@ -607,3 +607,38 @@ test('a tablet shows the lock only once the picture was touched', async () => {
   ]);
   await app.waitFor('label:Lock');
 });
+
+test('turning a phone sideways plays full screen, upright leaves it, and the mini player swipes up and down', async () => {
+  const app = await open('../App.tsx', phone);
+  await app.waitFor('id:touch-surface');
+  await app.setViewport(740, 360);
+  await app.waitUntil(() => app.layout('id:picture')?.height === 360);
+  await app.setViewport(360, 740);
+  await app.waitUntil(() => (app.layout('id:picture')?.height ?? 360) < 300);
+  await app.back();
+  await app.waitFor('role:tab[Home]');
+  const close = 'label:Close the mini player and stop playback';
+  const swipe = async (dy: number) => {
+    await app.touch([
+      {
+        id: 1,
+        actions: [
+          {
+            type: 'down',
+            target: 'label:Test video >> nth=1',
+            position: {x: 20, y: 20},
+          },
+          {type: 'move', position: {x: 20, y: 20 + dy / 2}},
+          {type: 'move', position: {x: 20, y: 20 + dy}},
+          {type: 'up'},
+        ],
+      },
+    ]);
+  };
+  await swipe(-200);
+  await app.waitFor('id:touch-surface');
+  await app.back();
+  await app.waitFor(close);
+  await swipe(60);
+  await app.waitUntil(() => !app.shows(close));
+});

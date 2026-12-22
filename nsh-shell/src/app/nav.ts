@@ -3,6 +3,8 @@
 
 import {signal} from 'nsh';
 import type {ChannelSummary, Playable, VideoSummary} from 'lumtub-native';
+import {touchFirst} from './form';
+import {tv} from './tv';
 
 /** What the player plays: a video, or a downloaded or local file. */
 export type WatchTarget = {video: VideoSummary} | {playable: Playable};
@@ -108,3 +110,11 @@ export function sectionOf(p: Page): Section | null {
  * the window made a small picture in picture over the others. */
 export type PlayerLayout = 'normal' | 'theater' | 'fill' | 'pip';
 export const playerLayout = signal<PlayerLayout>('normal');
+
+/** Whether the player is full screen, its window in [mode]. A phone or
+ * tablet has no window to set: there the player filling the screen is it. */
+export function isFullScreen(mode: string | undefined): boolean {
+  return touchFirst && !tv()
+    ? playerLayout() === 'fill'
+    : mode === 'fullScreen';
+}

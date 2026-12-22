@@ -25,6 +25,7 @@ export {
   forgetSkinDrawings,
   glassThinning,
   plainSkin,
+  solidBackdrop,
   SKIN_GLASS_MIN,
   skinBackdrop,
   SkinDecorations,

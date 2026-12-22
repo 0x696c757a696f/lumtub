@@ -2,6 +2,7 @@ import {cleanup, PanResponder, signal, Text, View} from 'nsh';
 import {Phone} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {clock} from '../app/clock';
+import {nudge, tick} from '../app/haptics';
 import {space, tint, type} from '../ui';
 
 /** How far, in points, a finger moves before it swipes rather than taps
@@ -96,6 +97,7 @@ export function TouchSurface(props: {player: TouchPlayer}) {
     if (tapTimer) {
       clearTimeout(tapTimer);
       tapTimer = undefined;
+      tick();
       show(p.toggle() ? tr('Pause') : tr('Play'));
       return;
     }
@@ -135,6 +137,7 @@ export function TouchSurface(props: {player: TouchPlayer}) {
         if (axis || spread > 0 || !p.playing()) return;
         held = p.speed();
         const rate = Phone.heldRate(held);
+        nudge();
         p.holdSpeed(rate);
         show(tr('Playing at {0}x', `${rate}`));
       }, HOLD_AFTER);

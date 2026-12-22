@@ -25,7 +25,8 @@ import {
 import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
- * `secondary` for the others, `ghost` inside toolbars and rows, `video`
+ * `secondary` for the others, `ghost` inside toolbars and rows, `bar`
+ * a ghost on the top bar in the skin's colour for it, `video`
  * over a playing video (white, named by a tooltip), `chip` and `chosen` a
  * choice chip and the one picked. On the learning pack's
  * dark glass: `learn` the one main action (green), `soft` the others
@@ -34,6 +35,7 @@ export type ButtonVariant =
   | 'primary'
   | 'secondary'
   | 'ghost'
+  | 'bar'
   | 'video'
   | 'chip'
   | 'chosen'
@@ -80,6 +82,7 @@ const surface: Record<ButtonVariant, string> = {
   primary: 'bg-primary hover:bg-primary/90 active:bg-primary/80',
   secondary: `bg-secondary border border-border ${STATE_LAYER}`,
   ghost: `bg-transparent ${STATE_LAYER}`,
+  bar: `bg-transparent ${STATE_LAYER}`,
   video: 'bg-transparent hover:bg-on-video/15 active:bg-on-video/25',
   chip: `bg-card border border-border ${STATE_LAYER}`,
   chosen: 'bg-nav-selected hover:bg-nav-selected/90',
@@ -92,6 +95,7 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   primary: {text: 'text-primary-foreground', icon: 'primary-foreground'},
   secondary: {text: 'text-secondary-foreground', icon: 'foreground'},
   ghost: {text: 'text-foreground', icon: 'foreground'},
+  bar: {text: 'text-topbar-foreground', icon: 'topbar-foreground'},
   video: {text: 'text-on-video', icon: 'on-video'},
   chip: {text: 'text-card-foreground', icon: 'foreground'},
   chosen: {
@@ -133,6 +137,7 @@ const M3_KINDS: Partial<Record<ButtonVariant, M3Kind>> = {
   primary: {variant: 'filled', tone: 'primary-foreground'},
   secondary: {variant: 'outlined', tone: 'primary'},
   ghost: {variant: 'text', tone: 'muted-foreground'},
+  bar: {variant: 'text', tone: 'topbar-foreground'},
 };
 
 /** The app's button: nsh-m3's in the Legacy look, else the platform's

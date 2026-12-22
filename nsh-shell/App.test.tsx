@@ -428,6 +428,25 @@ test("the second subtitle's language and size are chosen and kept", async () => 
   expect(kept.secondarySubtitleLanguageV2).toBe('');
 });
 
+test("the first subtitle can be in the video's own language", async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:combobox[First subtitle language]');
+  await app.waitFor("role:option[Video's own language]");
+  await app.press("role:option[Video's own language]");
+  await app.waitFor("text:Current: Video's own language");
+  let kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect(kept.subtitleOriginal).toBe(true);
+  await app.press('role:combobox[First subtitle language]');
+  await app.press('role:option[Interface language (English)]');
+  kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.subtitleOriginal, kept.subtitleLanguage]).toEqual([
+    false,
+    'interface',
+  ]);
+});
+
 test('speeds are added, made the default and deleted, and playback switches kept', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');

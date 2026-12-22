@@ -40,6 +40,7 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
         "chip" => "/controls/chip",
         "chipSelected" => "/controls/chipSelected",
         "card" => "/cards/video",
+        "logoBadge" => "/logo/badge",
         "navSelected" => "/controls/navSelected",
         "tabBar" => "/window/tabs/surface",
         "tabSelected" => "/window/tabs/selected",
@@ -59,6 +60,18 @@ pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
         Some(_) => return None,
         None => (part, None),
     };
+    // A skin's logo without a badge of its own gets the accent with a shine
+    // (`SkinSurfaceDefaults.badge`).
+    if name == "logoBadge"
+        && surface_at(side, name).is_none()
+        && side.pointer("/logo").is_some_and(|l| !l.is_null())
+    {
+        let accent = side.pointer("/colors/accent")?.clone();
+        return Some(Map::from_iter([
+            ("fill".to_owned(), accent),
+            ("gloss".to_owned(), 0.5.into()),
+        ]));
+    }
     let mut base = match surface_at(side, name)? {
         Value::Object(map) if name != "window" => map.clone(),
         fill => Map::from_iter([("fill".to_owned(), fill.clone())]),
@@ -409,7 +422,14 @@ pub(crate) fn svg(
         );
     }
     if let Some(bevel) = surface.get("bevel") {
-        drawn_bevel(&mut body, bevel, width, height, warmth);
+        drawn_bevel(
+            &mut body,
+            bevel,
+            border_covers(surface),
+            width,
+            height,
+            warmth,
+        );
     }
     if body.is_empty() {
         return None;
@@ -419,9 +439,51 @@ pub(crate) fn svg(
     ))
 }
 
+/// Whether a border all round lies over the whole of the bevel's outer pair.
+/// The Flutter app paints the border over the bevel on the same pixels; a
+/// view's border lies outside what is in it, so the pair goes into the
+/// border's colours (`edges`) instead of the fill.
+fn border_covers(surface: &Map<String, Value>) -> bool {
+    let border = match surface.get("border") {
+        Some(Value::String(_)) => Some(1.0),
+        Some(Value::Object(b)) if b.get("sides").is_none() => {
+            Some(num(b.get("width")).unwrap_or(1.0))
+        }
+        _ => None,
+    };
+    let bevel = surface
+        .get("bevel")
+        .filter(|b| b.get("light").is_some() && b.get("dark").is_some())
+        .map(|b| num(b.get("width")).unwrap_or(1.0).clamp(0.5, 16.0));
+    matches!((border, bevel), (Some(border), Some(bevel)) if border >= bevel)
+}
+
+/// `top` painted over `under`, either of them see-through.
+fn layered(top: Color, under: Color) -> Color {
+    let a = top.a + under.a * (1.0 - top.a);
+    if a == 0.0 {
+        return top;
+    }
+    let mix = |t: f64, u: f64| (t * top.a + u * under.a * (1.0 - top.a)) / a;
+    Color {
+        r: mix(top.r, under.r),
+        g: mix(top.g, under.g),
+        b: mix(top.b, under.b),
+        a,
+    }
+}
+
 /// A bevel's lit and shaded edges (`_paintBevel`): the outer pair, then
-/// the inner pair one width in; swapped when the bevel is sunken.
-fn drawn_bevel(body: &mut String, bevel: &Value, width: f64, height: f64, warmth: f64) {
+/// the inner pair one width in; swapped when the bevel is sunken. Under a
+/// `covered` border only the inner pair is drawn, at the fill's edge.
+fn drawn_bevel(
+    body: &mut String,
+    bevel: &Value,
+    covered: bool,
+    width: f64,
+    height: f64,
+    warmth: f64,
+) {
     let color = |key: &str| {
         bevel
             .get(key)
@@ -449,9 +511,11 @@ fn drawn_bevel(body: &mut String, bevel: &Value, width: f64, height: f64, warmth
             );
         }
     };
-    edge(0.0, light, dark);
+    if !covered {
+        edge(0.0, light, dark);
+    }
     if let (Some(inner_light), Some(inner_dark)) = (color("innerLight"), color("innerDark")) {
-        edge(w, inner_light, inner_dark);
+        edge(if covered { 0.0 } else { w }, inner_light, inner_dark);
     }
 }
 
@@ -552,6 +616,8 @@ fn colors_center(value: Option<&Value>) -> (f64, f64) {
 pub(crate) struct Edges {
     pub(crate) shadow: String,
     pub(crate) border: Option<String>,
+    /// The bottom and right border's colour, where it is not `border`'s.
+    pub(crate) border_end: Option<String>,
     pub(crate) border_width: f64,
     pub(crate) sides: Vec<String>,
     pub(crate) radius: Option<f64>,
@@ -609,9 +675,25 @@ pub(crate) fn edges(surface: &Map<String, Value>, warmth: f64) -> Edges {
         ),
         _ => (None, 1.0, vec![]),
     };
+    let (mut border, mut border_end) = (border, None);
+    if border_covers(surface) {
+        let bevel = &surface["bevel"];
+        let color = |v: Option<&Value>| v.and_then(Value::as_str).and_then(Color::parse);
+        let line = surface.get("border");
+        let line = color(line).or_else(|| color(line.and_then(|b| b.get("color"))));
+        if let (Some(line), Some(light), Some(dark)) =
+            (line, color(bevel.get("light")), color(bevel.get("dark")))
+        {
+            let sunk = bevel.get("sunken") == Some(&Value::Bool(true));
+            let (light, dark) = if sunk { (dark, light) } else { (light, dark) };
+            border = Some(css(layered(line, light)));
+            border_end = Some(css(layered(line, dark)));
+        }
+    }
     Edges {
         shadow,
         border,
+        border_end,
         border_width,
         sides,
         radius: num(surface.get("radius")).map(|r| r.clamp(0.0, 64.0)),
@@ -939,6 +1021,29 @@ mod tests {
             "#e81123"
         );
         assert!(surface(&side, "titleBarInactive").is_none());
+    }
+
+    #[test]
+    fn a_border_over_a_bevel_takes_its_colours() {
+        let side = serde_json::json!({
+            "colors": {"accent": "#ff0000"},
+            "logo": {"text": "X"},
+            "cards": {"video": {
+                "fill": "#000000",
+                "border": "#00000080",
+                "bevel": {"light": "#ffffff", "dark": "#000000", "width": 1}
+            }}
+        });
+        let card = surface(&side, "card").unwrap();
+        let e = edges(&card, 0.0);
+        assert_eq!(e.border.as_deref(), Some("#7f7f7f"));
+        assert_eq!(e.border_end.as_deref(), Some("#000000"));
+        let drawn = svg(&card, 10.0, 10.0, false, 0.0, &|_| None).unwrap();
+        assert!(!drawn.contains("#ffffff"));
+        // A logo without a badge of its own is the accent with a shine.
+        let badge = surface(&side, "logoBadge").unwrap();
+        assert_eq!(badge["fill"], "#ff0000");
+        assert_eq!(badge["gloss"], 0.5);
     }
 
     #[test]

@@ -6,7 +6,7 @@ import {cleanup, effect} from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {type VideoSummary} from 'lumtub-native';
 import {channelChoice} from '../app/channel-playback';
-import {playerLayout} from '../app/nav';
+import {isFullScreen, playerLayout} from '../app/nav';
 import {defaultSpeed, defaultVolume, learningMode} from '../app/preferences';
 import {tv} from '../app/tv';
 import {LearningEdge, PlayerBars} from './player-bars';
@@ -42,7 +42,7 @@ export function WaitingBars(props: {
     if (!on) win.setMode('normal');
   };
   const fullScreen = () => {
-    const on = win.state()?.mode !== 'fullScreen';
+    const on = !isFullScreen(win.state()?.mode);
     win.setMode(on ? 'fullScreen' : 'normal');
     playerLayout.set(on ? 'fill' : 'normal');
   };

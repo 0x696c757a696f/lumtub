@@ -425,6 +425,30 @@ pub(crate) fn understands(language: &str, known: &[String]) -> bool {
     !spoken_in.is_empty() && known.iter().any(|code| base(code) == spoken_in)
 }
 
+/// The place of the first subtitle a video opens with, as the Flutter app
+/// plans it (`_autoSubtitles`): the video's own language when
+/// `original_first`; else `want`, unless the `second` subtitle would be in
+/// that language too, where the first shows the language spoken instead so
+/// that the two still differ. Without one in the language spoken, `want`.
+fn first_choice(
+    languages: &[String],
+    kinds: &[String],
+    want: &str,
+    second: &str,
+    original_first: bool,
+) -> Option<usize> {
+    let spoken_in = || original(languages, kinds);
+    let both_want = !second.is_empty() && second != "original" && speaks(second, want);
+    let instead = if original_first {
+        spoken_in()
+    } else if both_want {
+        spoken_in().filter(|&i| languages.get(i).is_some_and(|tag| !speaks(tag, second)))
+    } else {
+        None
+    };
+    instead.or_else(|| pick(languages, kinds, want))
+}
+
 /// [Subtitles::pick] on slices.
 fn pick(languages: &[String], kinds: &[String], want: &str) -> Option<usize> {
     let want = spoken(want);
@@ -486,18 +510,24 @@ impl Subtitles {
     /// human-made subtitles exist) only the uploader's in `want`; `always`
     /// any in `want`, YouTube's captions included; `foreign` as `always`
     /// unless the language spoken, the one of YouTube's captions, is one of
-    /// the `understood` languages. -1 for none.
+    /// the `understood` languages. The video's own language stands in for
+    /// `want` when `original_first` (Settings' "Video's own language"), or
+    /// when the `second` subtitle is wanted in the same language (see
+    /// [first_choice]). -1 for none.
     pub fn auto(
         languages: Vec<String>,
         kinds: Vec<String>,
         want: String,
         mode: String,
         understood: Vec<String>,
+        second: String,
+        original_first: bool,
     ) -> f64 {
         let languages: Vec<String> = languages.into_iter().take(MAX_TRACKS).collect();
+        let choice = || first_choice(&languages, &kinds, &want, &second, original_first);
         let found = match mode.as_str() {
-            "manual" => pick(&languages, &kinds, &want).filter(|i| kinds[*i] == "uploaded"),
-            "always" => pick(&languages, &kinds, &want),
+            "manual" => choice().filter(|&i| kinds.get(i).is_some_and(|k| k == "uploaded")),
+            "always" => choice(),
             "foreign" => {
                 let spoken_in = languages
                     .iter()
@@ -507,7 +537,7 @@ impl Subtitles {
                 if spoken_in.is_some_and(|tag| understands(tag, &understood)) {
                     None
                 } else {
-                    pick(&languages, &kinds, &want)
+                    choice()
                 }
             }
             _ => None,
@@ -601,6 +631,8 @@ mod tests {
                 want.to_owned(),
                 mode.to_owned(),
                 tags(known),
+                String::new(),
+                false,
             )
         };
         assert_eq!(auto("off", "en", &[]), -1.0);
@@ -619,11 +651,41 @@ mod tests {
             "en".to_owned(),
             "manual".to_owned(),
             Vec::new(),
+            String::new(),
+            false,
         );
         assert_eq!(captions_only, -1.0);
         assert!(understands("zh-TW", &tags(&["zh-CN"])));
         assert!(understands("zho", &tags(&["zh"])));
         assert!(!understands("", &tags(&["en"])));
+    }
+
+    #[test]
+    fn bilingual_subtitles_start_with_the_video_s_own_language() {
+        let tags = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let languages = tags(&["ja", "zh-Hans", "en"]);
+        let kinds = tags(&["automatic", "translated", "translated"]);
+        let first = |want: &str, second: &str, original_first: bool| {
+            Subtitles::auto(
+                languages.clone(),
+                kinds.clone(),
+                want.to_owned(),
+                "always".to_owned(),
+                Vec::new(),
+                second.to_owned(),
+                original_first,
+            )
+        };
+        // Both wanted in Chinese: the first shows the language spoken.
+        assert_eq!(first("zh-CN", "zh-CN", false), 0.0);
+        // Different languages, or no second one: each as set.
+        assert_eq!(first("en", "zh-CN", false), 2.0);
+        assert_eq!(first("zh-CN", "", false), 1.0);
+        assert_eq!(first("zh-CN", "original", false), 1.0);
+        // Settings' "Video's own language" for the first.
+        assert_eq!(first("zh-CN", "", true), 0.0);
+        // Spoken in the language wanted: it stays.
+        assert_eq!(first("ja", "ja", false), 0.0);
     }
 
     #[test]

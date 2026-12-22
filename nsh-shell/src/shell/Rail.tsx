@@ -90,7 +90,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
       return selected() ? 'tab-selected-foreground' : 'tab-foreground';
     }
     if (plated()) return 'nav-selected-foreground';
-    return selected() ? 'selected-foreground' : 'nav-foreground';
+    return selected() ? 'selected-foreground' : 'rail-foreground';
   };
   const fill = () => {
     if (material() || tabs()) return '';
@@ -166,7 +166,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
                     ? 'text-nav-selected-foreground'
                     : selected()
                       ? 'text-selected-foreground'
-                      : 'text-nav-foreground'
+                      : 'text-rail-foreground'
             }
             style={{
               fontSize: props.bottom ? type.small : type.caption,

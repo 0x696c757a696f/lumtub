@@ -271,6 +271,7 @@ import {
   secondScale,
   libassSubtitles,
   subtitleLanguage,
+  subtitleOriginal,
   subtitleMode,
   subtitlesOn,
   pipSubtitles,
@@ -6027,13 +6028,13 @@ function SubtitleLanguageRow() {
     const names = Languages.names(language(), tags);
     const own = names[tags.indexOf(language())] || language();
     return [
+      {value: 'original', title: tr("Video's own language")},
       {value: 'interface', title: tr('Interface language ({0})', own)},
       ...tags.map((tag, i) => ({value: tag, title: names[i] || tag})),
     ];
   };
-  const shown = () =>
-    items().find(i => i.value === subtitleLanguage())?.title ??
-    subtitleLanguage();
+  const value = () => (subtitleOriginal() ? 'original' : subtitleLanguage());
+  const shown = () => items().find(i => i.value === value())?.title ?? value();
   return (
     <SettingRow
       icon="subtitles"
@@ -6041,7 +6042,7 @@ function SubtitleLanguageRow() {
       subtitle={tr('Current: {0}', shown())}
       pick={{
         items: items(),
-        value: subtitleLanguage(),
+        value: value(),
         onChange: useSubtitleLanguage,
       }}
     />

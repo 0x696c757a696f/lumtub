@@ -333,6 +333,9 @@ export const pipSubtitles = kept<boolean>('pipSubtitles');
 export const miniPlayerSubtitles = kept<boolean>('miniPlayerSubtitles');
 /** Their language: a tag, or "interface" for the interface language's. */
 export const subtitleLanguage = kept<string>('subtitleLanguage');
+/** The first subtitle in the language the video is spoken in, rather than
+ * [subtitleLanguage] (`subtitleOriginal`). */
+export const subtitleOriginal = kept<boolean>('subtitleOriginal');
 /** The second subtitle's language, shown above the first: a tag,
  * "interface", "original" (the language spoken) or "" for none. */
 export const secondLanguage = kept<string>('secondarySubtitleLanguageV2');
@@ -1424,8 +1427,11 @@ export function useSmallSubtitles(change: {
   save();
 }
 
+/** The first subtitle in [tag] from now on, or for "original" in the
+ * video's own language. */
 export function useSubtitleLanguage(tag: string): void {
-  subtitleLanguage.set(tag);
+  subtitleOriginal.set(tag === 'original');
+  if (tag !== 'original') subtitleLanguage.set(tag);
   save();
 }
 

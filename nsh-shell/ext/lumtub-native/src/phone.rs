@@ -19,6 +19,9 @@ const VOLUME_RANGE: f64 = 100.0;
 /// swipe goes to change the screen (`SmallPlayerSwipe.screen`).
 const SWIPE_DISTANCE: f64 = 48.0;
 const SWIPE_SPEED: f64 = 400.0;
+/// How fast, in points per second, an up or down swipe on the mini player
+/// opens the watch page or closes the video.
+const MINI_SWIPE_SPEED: f64 = 200.0;
 
 /// A finger on the video.
 #[module]
@@ -62,6 +65,39 @@ impl Phone {
         if total < -SWIPE_DISTANCE || velocity < -SWIPE_SPEED {
             "fullscreen".into()
         } else if total > SWIPE_DISTANCE || velocity > SWIPE_SPEED {
+            "leave".into()
+        } else {
+            String::new()
+        }
+    }
+
+    /// What an up or down swipe on a phone's mini player that ended at
+    /// [velocity] (down positive) does: `"expand"` up, `"close"` down, `""`
+    /// too slow.
+    pub fn mini_swipe(velocity: f64) -> String {
+        if velocity < -MINI_SWIPE_SPEED {
+            "expand".into()
+        } else if velocity > MINI_SWIPE_SPEED {
+            "close".into()
+        } else {
+            String::new()
+        }
+    }
+
+    /// What turning a phone does to the player (`didChangeMetrics`):
+    /// `"enter"` full screen when turned [sideways], `"leave"` it when
+    /// turned upright after a turn entered it ([by_rotation]), else `""`.
+    /// After leaving full screen while sideways, [wait_upright] holds it
+    /// off until the phone has been upright.
+    pub fn turned(
+        sideways: bool,
+        full_screen: bool,
+        by_rotation: bool,
+        wait_upright: bool,
+    ) -> String {
+        if sideways && !full_screen && !wait_upright {
+            "enter".into()
+        } else if !sideways && full_screen && by_rotation {
             "leave".into()
         } else {
             String::new()
@@ -216,6 +252,22 @@ mod tests {
         assert_eq!(Phone::swipe_end(-10.0, -500.0), "fullscreen");
         assert_eq!(Phone::swipe_end(60.0, 0.0), "leave");
         assert_eq!(Phone::swipe_end(10.0, 100.0), "");
+    }
+
+    #[test]
+    fn a_swipe_on_the_mini_player_opens_or_closes_it() {
+        assert_eq!(Phone::mini_swipe(-300.0), "expand");
+        assert_eq!(Phone::mini_swipe(300.0), "close");
+        assert_eq!(Phone::mini_swipe(100.0), "");
+    }
+
+    #[test]
+    fn turning_the_phone_enters_and_leaves_full_screen() {
+        assert_eq!(Phone::turned(true, false, false, false), "enter");
+        assert_eq!(Phone::turned(true, false, false, true), "");
+        assert_eq!(Phone::turned(false, true, true, false), "leave");
+        // Full screen asked for by hand stays when the phone is upright.
+        assert_eq!(Phone::turned(false, true, false, false), "");
     }
 
     #[test]

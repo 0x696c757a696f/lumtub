@@ -16,6 +16,11 @@ import {glassAlpha, glassOn, glassState} from '../app/glass';
  * `SkinBackdrop.plain`). Set by the app's looks. */
 export const plainSkin = signal(false);
 
+/** iOS's Reduce Transparency: the window's patterns, pictures and ornaments
+ * are left out, as the Flutter app's `SkinBackdrop`; bars and cards keep
+ * theirs. */
+export const solidBackdrop = signal(false);
+
 /** 皮肤背景 (`skinBackground`): the skin's pictures, landscape and
  * ornaments behind the pages; off leaves the page colour. Set by the
  * app's looks. */
@@ -94,10 +99,11 @@ function fillOf(
   height: number,
 ): string {
   if (part.startsWith('window') && !skinBackdrop()) return '';
-  const key = `${skin()}|${skinRevision()}|${part}|${dark}|${warmNow()}|${plainSkin()}|${width}x${height}`;
+  const plain = plainSkin() || (part.startsWith('window') && solidBackdrop());
+  const key = `${skin()}|${skinRevision()}|${part}|${dark}|${warmNow()}|${plain}|${width}x${height}`;
   let url = fills.get(key);
   if (url === undefined) {
-    const svg = Skins.surface(skin(), part, dark, width, height, plainSkin());
+    const svg = Skins.surface(skin(), part, dark, width, height, plain);
     url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
     if (fills.size >= MAX_FILLS) fills.delete(fills.keys().next().value ?? '');
   } else {
@@ -123,7 +129,7 @@ function picturesOf(part: string, dark: boolean): SkinPicture[] {
   if (
     !part ||
     (part.startsWith('window') &&
-      (plainSkin() || glassShown() || !skinBackdrop()))
+      (plainSkin() || solidBackdrop() || glassShown() || !skinBackdrop()))
   )
     return [];
   const key = `${skin()}|${skinRevision()}|${part}|${dark}`;
@@ -144,6 +150,10 @@ function edgeStyle(e: SurfaceEdges | null): ViewStyle {
   if (e.radius != null) style.borderRadius = e.radius;
   if (e.border) {
     style.borderColor = e.border;
+    if (e.borderEnd) {
+      style.borderBottomColor = e.borderEnd;
+      style.borderRightColor = e.borderEnd;
+    }
     const on = (side: string) =>
       e.sides.length === 0 || e.sides.includes(side) ? e.borderWidth : 0;
     style.borderTopWidth = on('top');
@@ -280,7 +290,13 @@ export function SkinDecorations(props: {above: boolean}) {
   const dark = () => colorScheme() === 'dark';
   const src = () => {
     const {width, height} = size();
-    if (width === 0 || plainSkin() || glassShown() || !skinBackdrop())
+    if (
+      width === 0 ||
+      plainSkin() ||
+      solidBackdrop() ||
+      glassShown() ||
+      !skinBackdrop()
+    )
       return '';
     const key = `${skin()}|${skinRevision()}|decorations:${props.above}|${dark()}|${warmNow()}|${width}x${height}`;
     let url = fills.get(key);

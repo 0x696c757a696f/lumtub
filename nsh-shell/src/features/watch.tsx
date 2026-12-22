@@ -10,6 +10,7 @@ import {
   type MouseEvent,
   nativeComponent,
   type NativeComponentRef,
+  PanResponder,
   platform,
   resource,
   signal,
@@ -44,6 +45,7 @@ import {
   back,
   navigate,
   playerLayout,
+  isFullScreen,
   playingAt,
   type WatchTarget,
 } from '../app/nav';
@@ -79,6 +81,7 @@ import {
   secondLanguage,
   secondScale,
   subtitleLanguage,
+  subtitleOriginal,
   subtitleMode,
   knownLanguages,
   libassSubtitles,
@@ -526,6 +529,19 @@ export function WatchPage(props: {
   /** The subtitle list is a tab of the page rather than a panel over the
    * picture where the page has the tabs under or beside it. */
   const listInTab = () => watchesLikePhone() || wide() || theaterSide();
+  // A phone's mini player swiped up opens the watch page, down closes it.
+  const miniSwipe = PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) =>
+      Boolean(props.mini) &&
+      isPhone() &&
+      Math.abs(g.dy) > 18 &&
+      Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderRelease: (_, g) => {
+      const next = Phone.miniSwipe(g.vy);
+      if (next === 'expand') props.onExpand?.();
+      else if (next === 'close') props.onClose?.();
+    },
+  });
 
   return (
     <View
@@ -548,6 +564,7 @@ export function WatchPage(props: {
           : {flex: 1, flexDirection: 'row'}
       }
       onLayout={e => !props.mini && width.set(e.bounds.size.width)}
+      {...miniSwipe.panHandlers}
     >
       <View style={{flex: 1}}>
         <If
@@ -1124,7 +1141,7 @@ function Playing(props: {
   function rightClicked() {
     if (rightClick() === 'fillWindow') return fill();
     if (rightClick() !== 'back') return;
-    if (win.state()?.mode === 'fullScreen') fullScreen();
+    if (fullscreenNow()) fullScreen();
     else back();
   }
   /** A middle click on the picture, as Settings' choice says. */
@@ -1402,7 +1419,7 @@ function Playing(props: {
     markLoop,
     enterMini: () => {
       panelOpen.set(false);
-      if (win.state()?.mode === 'fullScreen') fullScreen();
+      if (fullscreenNow()) fullScreen();
       back();
     },
     setFit: (fit: string) => (change({fit}), applyFit()),
@@ -1434,7 +1451,7 @@ function Playing(props: {
     if (playerLayout() !== 'fill') win.setMode('normal');
   }
   function fullScreen() {
-    const on = win.state()?.mode !== 'fullScreen';
+    const on = !fullscreenNow();
     win.setMode(on ? 'fullScreen' : 'normal');
     playerLayout.set(on ? 'fill' : 'normal');
   }
@@ -1443,7 +1460,7 @@ function Playing(props: {
   /** The rotation is locked to the way the phone was held
    * (`_orientationLocked`). */
   const rotationLocked = signal(false);
-  const fullscreenNow = () => win.state()?.mode === 'fullScreen';
+  const fullscreenNow = () => isFullScreen(win.state()?.mode);
   function toggleLock() {
     locked.set(!locked());
     say(locked() ? tr('Locked') : tr('Unlocked'));
@@ -1465,9 +1482,44 @@ function Playing(props: {
         : tr('Rotate with the phone'),
     );
   }
+  // Full screen turns the screen to the video's shape, unless a turn of the
+  // phone brought it there; turning a phone sideways enters full screen and
+  // turning it back leaves (`didChangeMetrics`).
+  let byRotation = false;
+  let waitUpright = false;
+  let turnedScreen = false;
+  const sideways = () => windowSize().width > windowSize().height;
+  effect(() => {
+    if (!touchFirst || tv() || props.mini) return;
+    const full = playerLayout() === 'fill';
+    untracked(() => {
+      if (!full) {
+        if (byRotation || turnedScreen) waitUpright = sideways();
+        byRotation = false;
+        if (turnedScreen && !rotationLocked()) void Phone.lockOrientation('');
+        turnedScreen = false;
+      } else if (!byRotation && !rotationLocked()) {
+        turnedScreen = true;
+        void Phone.lockOrientation(aspect() < 1 ? 'portrait' : 'landscape');
+      }
+    });
+  });
+  effect(() => {
+    if (props.mini || !isPhone()) return;
+    const turned = sideways();
+    untracked(() => {
+      if (!turned) waitUpright = false;
+      const full = playerLayout() === 'fill';
+      const next = Phone.turned(turned, full, byRotation, waitUpright);
+      if (next === 'enter') {
+        byRotation = true;
+        playerLayout.set('fill');
+      } else if (next === 'leave') playerLayout.set('normal');
+    });
+  });
   // Leaving the player lets the screen rotate again.
   cleanup(() => {
-    if (rotationLocked()) void Phone.lockOrientation('');
+    if (rotationLocked() || turnedScreen) void Phone.lockOrientation('');
   });
   function cast() {
     askCast({
@@ -1785,7 +1837,7 @@ function Playing(props: {
     !pip() &&
     length() > 0 &&
     (progressLine() === 'always' ||
-      (progressLine() === 'fullscreen' && win.state()?.mode === 'fullScreen'));
+      (progressLine() === 'fullscreen' && fullscreenNow()));
   // Nothing on screen shows the position while the bars are hidden, so it
   // comes once a second then, not four times.
   effect(() => {
@@ -2068,11 +2120,7 @@ function Playing(props: {
           accessibilityLabel={props.title}
           onState={e => {
             if (e.state === 'ended' && state() !== 'ended') {
-              if (
-                exitFullscreenOnEnd() &&
-                !props.goesOn &&
-                win.state()?.mode === 'fullScreen'
-              )
+              if (exitFullscreenOnEnd() && !props.goesOn && fullscreenNow())
                 fullScreen();
               if (panel().sleep === SLEEP_AFTER) {
                 change({sleep: SLEEP_OFF});
@@ -2108,12 +2156,7 @@ function Playing(props: {
               // Settings' Autoplay off: the video opens paused on its
               // first picture.
               if (!autoPlay()) player?.command('toggle');
-              if (
-                !tv() &&
-                autoFullscreen() &&
-                win.state()?.mode !== 'fullScreen'
-              )
-                fullScreen();
+              if (!tv() && autoFullscreen() && !fullscreenNow()) fullScreen();
               // Settings' SponsorBlock: the marked parts are skipped by the
               // player as it reaches them.
               if (sponsorBlock() && props.id) {
@@ -2154,6 +2197,10 @@ function Playing(props: {
                   knownLanguages().length > 0
                     ? knownLanguages()
                     : [language(), want],
+                  secondLanguage() === 'interface'
+                    ? language()
+                    : secondLanguage(),
+                  subtitleOriginal(),
                 );
                 if (index >= 0) setSubtitle(index);
               }

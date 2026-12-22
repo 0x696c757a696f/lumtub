@@ -1,7 +1,11 @@
 import {computed, resource, Scroll, signal, Text, View} from 'nsh';
 import {Languages, type Subtitle, Subtitles} from 'lumtub-native';
 import {language, tr} from '../app/l10n';
-import {secondLanguage, subtitleLanguage} from '../app/preferences';
+import {
+  secondLanguage,
+  subtitleLanguage,
+  subtitleOriginal,
+} from '../app/preferences';
 import {
   Button,
   Chips,
@@ -115,7 +119,8 @@ export function SubtitlePanel(props: {
         );
     };
     named(tr('Interface language'), 'interface');
-    named(tr('First subtitle language'), subtitleLanguage());
+    if (!subtitleOriginal())
+      named(tr('First subtitle language'), subtitleLanguage());
     named(tr('Second subtitle language'), secondLanguage());
     return rows;
   });

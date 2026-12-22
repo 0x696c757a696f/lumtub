@@ -188,6 +188,15 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         TEXT_CONTRAST,
         &[page, card, muted],
     );
+    // The words that say why the home feed shows a video
+    // (`colors.reason`, else the accent), readable on their tint of a card.
+    let reason = color(side, "reason").unwrap_or(accent);
+    let reason = readable(
+        reason,
+        over(1.0),
+        TEXT_CONTRAST,
+        &[card, reason.over(0.14, card)],
+    );
     let hairline = color(side, "border").unwrap_or_else(|| {
         if strong {
             over(0.45)
@@ -242,6 +251,7 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         ),
     );
     put("ring", accent);
+    put("reason", reason);
     out.insert("radius".into(), json!(length(radius("controlRadius", 6.0))));
     out.insert("radius-lg".into(), json!(length(radius("cardRadius", 8.0))));
     out.insert(
@@ -351,6 +361,19 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     ] {
         out.insert(key.into(), json!(value.hex()));
     }
+    // The side rail's words lie on the skin's side bar, not on the page as
+    // the TV's panel does (`SkinRail`).
+    let rail = side
+        .pointer("/window/sideBar/fill")
+        .and_then(fill_color)
+        .map_or(page, |c| c.over(1.0, page));
+    let ink = if contrast(Color::WHITE, rail) >= contrast(Color::BLACK, rail) {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    };
+    let rail_words = readable(nav_text.unwrap_or(muted_text), ink, TEXT_CONTRAST, &[rail]);
+    out.insert("rail-foreground".into(), json!(rail_words.hex()));
     // The room a skin's card surface leaves round a video card.
     let card_padding = side
         .pointer("/cards/video")
@@ -507,7 +530,7 @@ fn reading_veil(side: &Value, page: Color, texts: &[Color]) -> f64 {
 /// One colour standing for a skin surface's `fill` (a colour, a gradient
 /// or a list of layers): the first layer with colours, a gradient as its
 /// middle; patterns and pictures are left out.
-fn fill_color(fill: &Value) -> Option<Color> {
+pub(crate) fn fill_color(fill: &Value) -> Option<Color> {
     match fill {
         Value::String(text) => Color::parse(text),
         Value::Array(layers) => layers.iter().find_map(fill_color),
@@ -656,6 +679,15 @@ fn window_bars(
         .and_then(fill_color)
         .or_else(|| color(side, "chrome"))
         .map_or(card, |c| c.over(1.0, card));
+    // The words and icons on the top bar: the skin's where it draws one
+    // (`_onTopBar`), else the page's.
+    let top_text = window
+        .and_then(|w| w.get("topBar"))
+        .and_then(|_| window.and_then(|w| w.get("topBarText")))
+        .and_then(Value::as_str)
+        .and_then(Color::parse)
+        .unwrap_or(text);
+    let top_text = readable(top_text, text, BORDER_CONTRAST, &[top_fill]);
     let menu_text = readable(
         color_of(menu, "text").unwrap_or(text),
         text,
@@ -685,6 +717,7 @@ fn window_bars(
         ("titlebar-close", close),
         ("menubar", menu_fill),
         ("topbar", top_fill),
+        ("topbar-foreground", top_text),
         ("menubar-foreground", menu_text),
         ("menubar-highlight", highlight),
         ("menubar-highlight-foreground", highlight_text),
@@ -1189,9 +1222,12 @@ mod tests {
             "menubar-clock",
             "menubar-app-menu",
             "topbar",
+            "topbar-foreground",
+            "reason",
             "veil",
             "card-padding",
             "nav-foreground",
+            "rail-foreground",
             "nav-focus",
             "nav-focus-foreground",
             "nav-selected",

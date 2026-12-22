@@ -18,6 +18,7 @@ import {
   minCardWidth,
   motionChoice,
   plainSkin,
+  solidBackdrop,
   SKIN_GLASS_MIN,
   skinBackdrop,
   skinGlass,
@@ -116,7 +117,8 @@ export function thumbnailFile(): ThumbnailQuality {
   return lowResource() ? 'mqdefault' : thumbnailQuality();
 }
 
-/** iOS's Reduce Transparency: skins show their page colour, not pictures. */
+/** iOS's Reduce Transparency: the window shows its page colour, not
+ * patterns or pictures. */
 const REDUCE_TRANSPARENCY = SystemSettings.access().reduceTransparency;
 
 /** Applies 低占用模式 and 减少动画 to the ui layer's motion. */
@@ -129,7 +131,8 @@ function applyMotion(): void {
         ? false
         : null,
   );
-  plainSkin.set(lowResource() || REDUCE_TRANSPARENCY);
+  plainSkin.set(lowResource());
+  solidBackdrop.set(REDUCE_TRANSPARENCY);
 }
 
 const KEY = 'looks';

@@ -109,6 +109,16 @@ pub(crate) struct SkinFonts {
     pub(crate) mono: Option<String>,
 }
 
+/// Apple's face for the CJK form `language` reads.
+fn apple_cjk(language: &str) -> &'static str {
+    match cjk_form_of(language) {
+        Some("zh-Hant") => "PingFang TC",
+        Some("ja") => "Hiragino Sans",
+        Some("ko") => "Apple SD Gothic Neo",
+        _ => "PingFang SC",
+    }
+}
+
 /// The theme's `font-sans`, `font-display` and `font-mono` for a skin, the
 /// font chosen in Settings and the interface language (lib/ui/theme.dart).
 pub(crate) fn stacks(
@@ -144,6 +154,13 @@ pub(crate) fn stacks(
     let with = |face: &Option<String>| {
         let mut stack: Vec<String> = face.iter().cloned().collect();
         stack.extend(sans.iter().cloned());
+        // Apple's cascade gives the characters a one-weight face lacks in
+        // that face's weight, so a bold heading's CJK came out regular: its
+        // family is named, to be asked for in the text's weight.
+        if face.is_some() {
+            let at = stack.iter().position(|f| f == BLANK).unwrap_or(stack.len());
+            stack.insert(at, apple_cjk(language).to_owned());
+        }
         join(&stack)
     };
     [
@@ -229,6 +246,9 @@ mod tests {
         );
         assert!(display.1.starts_with("Baloo 2, VT323, Inter Variable"));
         assert!(mono.1.starts_with("Audiowide, VT323"));
+        assert!(display.1.contains("PingFang SC, Lumtub Blank"));
+        let [_, display, _] = stacks(&skin, AUTO, "zh-Hant", &Downloaded::default());
+        assert!(display.1.contains("PingFang TC"));
     }
 
     #[test]

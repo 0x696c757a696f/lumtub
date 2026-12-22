@@ -12,7 +12,7 @@ import {clock} from '../app/clock';
 import {isPhone, touchFirst} from '../app/form';
 import {tr} from '../app/l10n';
 import {lightsOff} from '../app/lights';
-import {back, navigate, playerLayout} from '../app/nav';
+import {back, isFullScreen, navigate, playerLayout} from '../app/nav';
 import {contains, FAVORITES, toggle as toggleList} from '../app/playlists';
 import {
   danmaku,
@@ -110,7 +110,7 @@ export function PlayerBars(props: {
   onFullScreen: () => void;
 }) {
   const win = currentWindow();
-  const fullscreenNow = () => win.state()?.mode === 'fullScreen';
+  const fullscreenNow = () => isFullScreen(win.state()?.mode);
   const filling = () => ['fill', 'pip'].includes(playerLayout());
   /** A phone not in full screen has the compact bar: the seek bar between
    * play and the time (`_bottomBar`); a narrow one has fewer buttons. */

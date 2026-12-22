@@ -247,6 +247,20 @@ pub struct SkinPicture {
     pub focus_y: f64,
 }
 
+/// A skin's logo (`logo`): what `Skins.logo` answers.
+#[derive(Debug, Clone, JsObject)]
+pub struct SkinLogo {
+    /// The name as the skin writes it, "" for the app's own.
+    pub text: String,
+    /// Its family, "" for the headings' one.
+    pub font: String,
+    pub size: f64,
+    /// The name's colour, "" for the page's text.
+    pub fill: String,
+    /// The badge's triangle's colour, "" for the one on the accent.
+    pub icon: String,
+}
+
 /// The edges of a skin's surface: what `Skins.edges` answers.
 #[derive(Debug, Clone, JsObject)]
 pub struct SurfaceEdges {
@@ -254,6 +268,8 @@ pub struct SurfaceEdges {
     pub shadow: String,
     /// The border's colour, when it has one.
     pub border: Option<String>,
+    /// The bottom and right border's colour, where it is not `border`'s.
+    pub border_end: Option<String>,
     pub border_width: f64,
     /// The sides the border is on; all four when empty.
     pub sides: Vec<String>,
@@ -760,6 +776,40 @@ impl Skins {
             .unwrap_or_default()
     }
 
+    /// Skin `id`'s logo under the warm light (`SkinWordmark`); none for a
+    /// skin that keeps the app's.
+    pub fn logo(id: String, dark: bool) -> Option<SkinLogo> {
+        let side = side_of(&id, dark)?;
+        let logo = side.get("logo").filter(|l| !l.is_null())?;
+        let text = |key: &str| {
+            logo.get(key)
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .chars()
+                .take(64)
+                .collect::<String>()
+        };
+        let warmth = crate::warm::warmth();
+        let warmed = |c: crate::skin_theme::Color| crate::warm::warm_color(c, warmth).hex();
+        Some(SkinLogo {
+            text: text("text"),
+            font: text("font"),
+            size: logo
+                .get("size")
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(22.0)
+                .clamp(12.0, 40.0),
+            fill: logo
+                .get("fill")
+                .and_then(crate::skin_theme::fill_color)
+                .map(warmed)
+                .unwrap_or_default(),
+            icon: crate::skin_theme::Color::parse(&text("badgeIcon"))
+                .map(warmed)
+                .unwrap_or_default(),
+        })
+    }
+
     /// The shadows, border and radius of skin `id`'s `part`, as
     /// `Skins.surface` names parts; none when the skin has no such surface.
     pub fn edges(id: String, part: String, dark: bool) -> Option<SurfaceEdges> {
@@ -768,6 +818,7 @@ impl Skins {
         Some(SurfaceEdges {
             shadow: e.shadow,
             border: e.border,
+            border_end: e.border_end,
             border_width: e.border_width,
             sides: e.sides,
             radius: e.radius,

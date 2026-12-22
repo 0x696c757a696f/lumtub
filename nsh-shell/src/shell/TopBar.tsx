@@ -1,4 +1,14 @@
-import {signal, Text, View, type ViewRef} from 'nsh';
+import {
+  colorScheme,
+  computed,
+  signal,
+  Text,
+  token,
+  View,
+  type ViewRef,
+} from 'nsh';
+import {Skins} from 'lumtub-native';
+import {skin, warmNow} from '../app/appearance';
 import {openLink} from '../app/links';
 import {navigate, page} from '../app/nav';
 import {
@@ -8,6 +18,7 @@ import {
   Popover,
   Pressable,
   space,
+  skinRevision,
   STATE_LAYER,
   Surface,
   TextInput,
@@ -81,6 +92,62 @@ function AccountButton(props: {onPress: () => void}) {
   );
 }
 
+/** The play badge and, with [name], the app's name: as the skin's logo
+ * says (`SkinWordmark`), else on the accent. */
+function Logo(props: {name: boolean}) {
+  const logo = computed(() => {
+    skinRevision();
+    warmNow();
+    return Skins.logo(skin(), colorScheme() === 'dark');
+  });
+  const badge = {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as const;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: logo() ? 10 : space.sm,
+      }}
+    >
+      <If
+        when={logo()}
+        else={
+          <View class="bg-primary" style={{...badge, borderRadius: 8}}>
+            <Icon name="playFill" size={22} tone="primary-foreground" />
+          </View>
+        }
+      >
+        <Surface part="logoBadge" style={{...badge, borderRadius: 15}}>
+          <Icon
+            name="playFill"
+            size={18}
+            color={logo()?.icon || token('primary-foreground')}
+          />
+        </Surface>
+      </If>
+      <If when={props.name}>
+        <Text
+          class="text-foreground font-display"
+          style={{
+            fontSize: logo()?.size ?? type.logo,
+            fontWeight: '700',
+            letterSpacing: logo() ? 0 : -0.3,
+            ...(logo()?.font ? {fontFamily: logo()!.font} : {}),
+            ...(logo()?.fill ? {color: logo()!.fill} : {}),
+          }}
+        >
+          {logo()?.text || 'Lumtub'}
+        </Text>
+      </If>
+    </View>
+  );
+}
+
 /** The bar across the window's top, as the Flutter app's (lib/ui/app_shell.dart
  * `_topBar`): the logo going home, the search box, and the page buttons. */
 export function TopBar() {
@@ -138,7 +205,7 @@ export function TopBar() {
           label={tr('Back')}
           icon="arrowLeft"
           iconOnly
-          variant="ghost"
+          variant="bar"
           onPress={() => (field?.blur(), focused.set(false))}
         />
       </If>
@@ -150,34 +217,10 @@ export function TopBar() {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: space.sm,
             padding: 4,
           }}
         >
-          <View
-            class="bg-primary"
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="playFill" size={22} tone="primary-foreground" />
-          </View>
-          <If when={width() >= WIDE}>
-            <Text
-              class="text-foreground font-display"
-              style={{
-                fontSize: type.logo,
-                fontWeight: '700',
-                letterSpacing: -0.3,
-              }}
-            >
-              Lumtub
-            </Text>
-          </If>
+          <Logo name={width() >= WIDE} />
         </Pressable>
       </If>
       <View style={{flex: 1, alignItems: 'center'}}>
@@ -311,7 +354,7 @@ export function TopBar() {
           icon="eyeSlash"
           iconOnly
           fill={incognito()}
-          variant={incognito() ? 'secondary' : 'ghost'}
+          variant={incognito() ? 'secondary' : 'bar'}
           onPress={() => toggleIncognito()}
         />
         <If when={!touchFirst}>
@@ -319,7 +362,7 @@ export function TopBar() {
             label={tr('Check for component updates')}
             icon="arrowLineDown"
             iconOnly
-            variant="ghost"
+            variant="bar"
           />
         </If>
         <BellButton />
@@ -328,7 +371,7 @@ export function TopBar() {
           icon="gear"
           iconOnly
           fill={page().name === 'settings'}
-          variant="ghost"
+          variant="bar"
           onPress={() => navigate({name: 'settings'})}
         />
         <View ref={node => (accountButton = node)}>

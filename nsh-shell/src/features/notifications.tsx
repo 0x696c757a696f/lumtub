@@ -107,7 +107,7 @@ export function BellButton() {
           label={bellName(unseen())}
           icon="bell"
           iconOnly
-          variant={listing() ? 'secondary' : 'ghost'}
+          variant={listing() ? 'secondary' : 'bar'}
           onPress={openNotifications}
         />
         <If when={unseen() > 0}>

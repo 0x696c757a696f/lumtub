@@ -1793,6 +1793,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-learning"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "crc32fast",
+ "fsrs",
+ "getrandom 0.4.4",
+ "libc",
+ "lindera",
+ "lumtub-extractor",
+ "lumtub-ffi",
+ "lumtub-net",
+ "lumtub-subtitle",
+ "memmap2",
+ "regex",
+ "rusqlite",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tungstenite",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "lumtub-net"
 version = "0.1.0"
 dependencies = [
@@ -1896,6 +1922,7 @@ dependencies = [
  "lumtub-downloads",
  "lumtub-extractor",
  "lumtub-ffi",
+ "lumtub-learning",
  "lumtub-net",
  "lumtub-platform",
  "lumtub-player",

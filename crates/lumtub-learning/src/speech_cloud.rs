@@ -1,7 +1,7 @@
 //! Timed text from speech recognition services that answer in words or
 //! sentences rather than Whisper's segments (Soniox, Deepgram, AssemblyAI,
 //! ElevenLabs, Mistral, Gemini), made into Whisper-shaped segments for
-//! [crate::insights::speech_vtt].
+//! [lumtub_subtitle::insights::speech_vtt].
 
 use serde_json::{Value, json};
 use std::ffi::c_char;

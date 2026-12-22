@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use std::ffi::c_char;
 
 use lumtub_ffi::{give_json, outside};
-use crate::vtt::{dart_space, dart_trim, js_space};
+use lumtub_subtitle::vtt::{dart_space, dart_trim, js_space};
 
 /// The most lines, chapter starts or texts a request may hold.
 const MAX_ITEMS: usize = 500_000;

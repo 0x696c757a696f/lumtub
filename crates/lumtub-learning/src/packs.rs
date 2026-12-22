@@ -18,7 +18,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::signing;
+use lumtub_net::signing;
 use lumtub_ffi::{give_json, text};
 
 /// The name the catalog is signed under.
@@ -366,7 +366,7 @@ fn take_with(keys: &[u8], json: &[u8], signature: &[u8], folder: &Path) -> Resul
         newer: catalog.version > kept,
     };
     // The same catalog still replaces one kept with older signatures.
-    if !taken.newer && !crate::lists_update::kept_older(&folder.join(KEPT)) {
+    if !taken.newer && !lumtub_extractor::lists_update::kept_older(&folder.join(KEPT)) {
         return Ok(taken);
     }
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
@@ -461,7 +461,7 @@ pub unsafe extern "C" fn lumtub_pack_check(json: *const u8, length: usize) -> *m
 mod tests {
     use super::*;
 
-    const SECRET: crate::signing::Secret = [9; crate::signing::SECRET_LENGTH];
+    const SECRET: lumtub_net::signing::Secret = [9; lumtub_net::signing::SECRET_LENGTH];
 
     fn keys() -> Vec<u8> {
         signing::public_keys(&SECRET)

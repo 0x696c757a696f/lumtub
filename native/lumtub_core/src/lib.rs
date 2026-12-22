@@ -12,31 +12,13 @@
     clippy::redundant_clone
 )]
 
-pub mod anki;
-mod edge_drm;
-pub mod edge_tts;
 pub mod feed_mix;
 pub mod jsonc;
-pub mod key_lines;
-pub mod learner;
 pub mod learning_backup;
 pub mod learning_sync;
-pub mod level;
-pub mod level_cat;
-pub mod lexicon;
-pub mod mapped;
-pub mod mic;
-pub mod packs;
-pub mod phrases;
 pub mod postcard;
-pub mod review;
-pub mod senses;
-pub mod shadow_score;
 pub mod shared_sync;
 pub mod skin_tsx;
-pub mod speech;
-pub mod speech_cloud;
-pub mod study_flow;
 pub mod sync_crypto;
 pub mod sync_folder;
 pub mod sync_remote;
@@ -45,9 +27,6 @@ pub mod wander;
 pub mod wander_fetch;
 pub mod wander_found;
 pub mod wander_store;
-pub mod word_chance;
-pub mod word_import;
-pub mod words;
 pub use lumtub_net::{ct, dns, hashes, http, loopback, netwatch, pins, redirect, roots, signing, socks, tls, trust_policy, update};
 pub use lumtub_platform::{last_run, pac, process_cpu, process_tree, redact, seven_zip, system_proxy, vault};
 pub use lumtub_database::{store, store_texts};
@@ -60,6 +39,7 @@ pub use lumtub_extractor::python;
 pub use lumtub_extractor::{browser_sign_in, channel_lengths, comment_action, comments, counts, failure, feed, filter, innertube, listing, lists, lists_update, live_chat, notifications, playlist_sync, posts, pot, quick, stream_config, subscription_import, subtitle_language, suggestions, tv_account, tv_browse, tv_history, video_facts, web_account, ytdlp_signature};
 pub use lumtub_cast::{airplay, cast, cast_lan, cast_mkv, embed};
 pub use lumtub_downloads::{cut, downloads, join, record};
+pub use lumtub_learning::{anki, edge_tts, key_lines, learner, level, level_cat, lexicon, mapped, mic, packs, phrases, review, senses, shadow_score, speech, speech_cloud, study_flow, word_chance, word_import, words};
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]

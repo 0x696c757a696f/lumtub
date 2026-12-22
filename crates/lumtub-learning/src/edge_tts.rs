@@ -112,7 +112,7 @@ fn speak_once(text: &str, voice: &str) -> Result<Vec<u8>, Attempt> {
     socket.set_read_timeout(Some(TIMEOUT)).map_err(other)?;
     socket.set_write_timeout(Some(TIMEOUT)).map_err(other)?;
     socket.set_nodelay(true).map_err(other)?;
-    let mut config = crate::tls::config(crate::tls::current()).map_err(other)?;
+    let mut config = lumtub_net::tls::config(lumtub_net::tls::current()).map_err(other)?;
     // A WebSocket handshake is HTTP/1.1.
     config.alpn_protocols = vec![b"http/1.1".to_vec()];
     let name = rustls::pki_types::ServerName::try_from(HOST).map_err(other)?;
@@ -335,7 +335,7 @@ fn js_date() -> String {
 /// A connection to [host]:[port] the app's way: through its proxy when
 /// one is set, which is never skipped.
 fn open(host: &str, port: u16) -> Result<TcpStream, Failure> {
-    match crate::http::proxy_address() {
+    match lumtub_net::http::proxy_address() {
         None => {
             let mut last = None;
             for address in (host, port).to_socket_addrs().map_err(other)? {
@@ -349,8 +349,8 @@ fn open(host: &str, port: u16) -> Result<TcpStream, Failure> {
             ))
         }
         Some(proxy) => {
-            if let Some(socks) = crate::socks::Proxy::parse(&proxy) {
-                return crate::socks::connect(&socks, host, port).map_err(other);
+            if let Some(socks) = lumtub_net::socks::Proxy::parse(&proxy) {
+                return lumtub_net::socks::connect(&socks, host, port).map_err(other);
             }
             if proxy.to_ascii_lowercase().starts_with("http://") {
                 return tunnel(&proxy, host, port);

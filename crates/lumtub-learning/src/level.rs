@@ -12,7 +12,7 @@ use std::ffi::c_char;
 use std::sync::LazyLock;
 
 use lumtub_ffi::{give_json, outside};
-use crate::vtt::dart_trim;
+use lumtub_subtitle::vtt::dart_trim;
 
 /// The most lines, words or titles one request may hold.
 const MAX_ITEMS: usize = 500_000;
@@ -352,7 +352,7 @@ pub fn lesson_fit(title: &str, tag: Option<&str>) -> u8 {
         let name: String = found
             .as_str()
             .chars()
-            .filter(|&c| !crate::vtt::js_space(c))
+            .filter(|&c| !lumtub_subtitle::vtt::js_space(c))
             .collect();
         if name == wanted {
             return 2;

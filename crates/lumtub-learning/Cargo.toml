@@ -1,0 +1,39 @@
+[package]
+name = "lumtub-learning"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../native/lumtub_core"
+description = "Language learning"
+
+[lints]
+workspace = true
+
+[dependencies]
+lumtub-extractor = { path = "../lumtub-extractor" }
+lumtub-ffi = { path = "../lumtub-ffi" }
+lumtub-net = { path = "../lumtub-net" }
+lumtub-subtitle = { path = "../lumtub-subtitle" }
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+sha1.workspace = true
+fsrs.workspace = true
+crc32fast.workspace = true
+tungstenite.workspace = true
+sha2.workspace = true
+getrandom.workspace = true
+regex.workspace = true
+lindera.workspace = true
+memmap2.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(any(windows, target_os = "macos", target_os = "ios"))'.dependencies]
+cpal.workspace = true

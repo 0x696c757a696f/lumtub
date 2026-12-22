@@ -171,6 +171,7 @@ import {
   Spinner,
   tint,
   type,
+  fingers,
 } from '../ui';
 import {
   SIDE_PANEL,
@@ -230,6 +231,7 @@ const Player = nativeComponent<
       length: string;
     };
     skipped: {category: string; to: number};
+    reconnect: {at: string};
     tracks: {audio: AudioTrack[]};
     subText: {text: string};
     loop: {a: number | null; b: number | null};
@@ -671,6 +673,7 @@ export function WatchPage(props: {
                       maxHeight={maxHeight()}
                       resume={resume()}
                       onResumed={() => resume.set(0)}
+                      onReconnect={() => playable.refetch()}
                       chapters={barChapters(id(), details()?.chapters ?? [])}
                       chat={chat}
                       hasChat={details()?.chat ?? false}
@@ -956,6 +959,8 @@ function Playing(props: {
   /** Where to seek once playing, after a quality change; 0 for nowhere. */
   resume: number;
   onResumed: () => void;
+  /** The player lost the video: resolve it again. */
+  onReconnect: () => void;
   onQuality: (height: number, at: number) => void;
   /** Plays the video again from `at` in the sound language `code`. */
   onAudio: (code: string, at: number) => void;
@@ -2039,12 +2044,18 @@ function Playing(props: {
       height: bar() ? MINI_BAR - 2 : pictureHeight(),
       aspect: Number.isFinite(aspect()) ? aspect() : 0,
       small: pip() || props.mini,
+      mini: props.mini && !systemPip(),
     };
     const timer = setTimeout(
       () => player?.command('subtitleView', view),
       VIEW_SETTLES,
     );
     cleanup(() => clearTimeout(timer));
+  });
+  // What mpv draws goes above the bottom bar while the bars show.
+  effect(() => {
+    const bars = {up: shown() && !props.mini && !pip(), touch: fingers()};
+    untracked(() => player?.command('subtitleBars', bars));
   });
   // A fit that depends on the box's shape follows it.
   effect(() => {
@@ -2308,6 +2319,10 @@ function Playing(props: {
               if (skippedTimer) clearTimeout(skippedTimer);
               skippedTimer = setTimeout(() => skipped.set(''), SKIPPED_SHOWN);
             }}
+            onReconnect={e => {
+              say(tr('Connection lost, reconnecting from {0}…', e.at));
+              props.onReconnect();
+            }}
             onTracks={e => change({audioTracks: e.audio})}
             onSubText={e => {
               // Settings' "Pause after each line": the line ended.
@@ -2385,6 +2400,7 @@ function Playing(props: {
           <If
             when={
               !libassSubtitles() &&
+              !bar() &&
               subtitlesShown() &&
               !hiding() &&
               !(learningLine() && blurring())

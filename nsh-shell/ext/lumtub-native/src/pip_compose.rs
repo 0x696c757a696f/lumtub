@@ -2,7 +2,8 @@
 //! which shows the frames alone, as the Flutter app's `FrameComposer.swift`
 //! (vendor/media_kit_video/ios): Core Image without colour management, into
 //! buffers of the picture's own pixel format and colour attachments, at
-//! most [MAX_HEIGHT] lines tall, from a pool.
+//! most [MAX_HEIGHT] lines tall, from a pool. The eye-care warm light, a
+//! layer over the picture in the app, is multiplied into them too.
 
 use std::ffi::c_void;
 use std::ptr::null;
@@ -11,10 +12,12 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool};
 use objc2::{Encode, Encoding, msg_send};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_foundation::NSString;
 
 use crate::apple_media::{self, CFRelease};
 use crate::player_ios::AffineTransform;
 use crate::subtitle_canvas::overlay_transform;
+use crate::warm::{CUBE, Hdr, hdr_cube};
 
 /// The tallest frame made: the picture-in-picture window is a few hundred
 /// points at its largest, and iOS ends an app in the background that holds
@@ -64,11 +67,110 @@ unsafe extern "C" {
         pool: *const c_void,
         out: *mut *const c_void,
     ) -> i32;
+    fn CVBufferCopyAttachment(
+        buffer: *const c_void,
+        key: *const c_void,
+        mode: *mut u32,
+    ) -> *const c_void;
+    static kCVImageBufferTransferFunctionKey: *const c_void;
+    static kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ: *const c_void;
+    static kCVImageBufferTransferFunction_ITU_R_2100_HLG: *const c_void;
     fn CVBufferPropagateAttachments(from: *const c_void, to: *const c_void);
     static kCVPixelBufferPixelFormatTypeKey: *const c_void;
     static kCVPixelBufferWidthKey: *const c_void;
     static kCVPixelBufferHeightKey: *const c_void;
     static kCVPixelBufferIOSurfacePropertiesKey: *const c_void;
+}
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFEqual(a: *const c_void, b: *const c_void) -> u8;
+}
+
+#[link(name = "CoreImage", kind = "framework")]
+unsafe extern "C" {
+    /// Half floats, so 10-bit pictures keep their steps.
+    static kCIFormatRGBAh: i32;
+}
+
+/// The HDR transfer function of [picture]; none for standard range.
+fn hdr_of(picture: *const c_void) -> Option<Hdr> {
+    // SAFETY: a live CVPixelBuffer; the attachment copied is released, the
+    // constants are CoreVideo's strings.
+    unsafe {
+        let value = CVBufferCopyAttachment(
+            picture,
+            kCVImageBufferTransferFunctionKey,
+            std::ptr::null_mut(),
+        );
+        if value.is_null() {
+            return None;
+        }
+        let hdr = if CFEqual(value, kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ) != 0 {
+            Some(Hdr::Pq)
+        } else if CFEqual(value, kCVImageBufferTransferFunction_ITU_R_2100_HLG) != 0 {
+            Some(Hdr::Hlg)
+        } else {
+            None
+        };
+        CFRelease(value);
+        hdr
+    }
+}
+
+/// [image] with the warm light [warm] (0xRRGGBB) multiplied into it: its
+/// gamma-encoded values as they are for standard range, as the layer over
+/// the video does; an HDR picture's through a table, kept in [kept].
+fn warmed(
+    image: Retained<AnyObject>,
+    warm: u32,
+    hdr: Option<Hdr>,
+    kept: &mut Option<((u32, Hdr), Retained<AnyObject>)>,
+) -> Option<Retained<AnyObject>> {
+    let rgb = [16, 8, 0].map(|shift| f64::from((warm >> shift) & 0xff) / 255.0);
+    let parameters = dictionary()?;
+    let key = |name: &str| NSString::from_str(name);
+    let filter = if let Some(hdr) = hdr {
+        if kept.as_ref().is_none_or(|(of, _)| *of != (warm, hdr)) {
+            let cube = hdr_cube(rgb, hdr);
+            let cls = apple_media::class(c"NSData")?;
+            // SAFETY: NSData copies the floats, whose size in bytes is given.
+            let data: Option<Retained<AnyObject>> = unsafe {
+                msg_send![
+                    cls,
+                    dataWithBytes: cube.as_ptr().cast::<c_void>(),
+                    length: std::mem::size_of_val(cube.as_slice())
+                ]
+            };
+            *kept = Some(((warm, hdr), data?));
+        }
+        put(&parameters, &key("inputCubeDimension"), &*number(CUBE)?);
+        put(&parameters, &key("inputCubeData"), &kept.as_ref()?.1);
+        "CIColorCube"
+    } else {
+        let cls = apple_media::class(c"CIVector")?;
+        let vector = |x: f64, y: f64, z: f64| -> Option<Retained<AnyObject>> {
+            // SAFETY: CIVector's documented constructor.
+            unsafe { msg_send![cls, vectorWithX: x, Y: y, Z: z, W: 0.0f64] }
+        };
+        let [red, green, blue] = rgb;
+        put(&parameters, &key("inputRVector"), &*vector(red, 0.0, 0.0)?);
+        put(
+            &parameters,
+            &key("inputGVector"),
+            &*vector(0.0, green, 0.0)?,
+        );
+        put(&parameters, &key("inputBVector"), &*vector(0.0, 0.0, blue)?);
+        "CIColorMatrix"
+    };
+    // SAFETY: CIImage's documented filtering, with the filter's own keys.
+    unsafe {
+        msg_send![
+            &image,
+            imageByApplyingFilter: &*key(filter),
+            withInputParameters: &*parameters
+        ]
+    }
 }
 
 /// The buffers of one size and format.
@@ -84,11 +186,13 @@ impl Drop for Pool {
     }
 }
 
-/// Makes frames with subtitles in them.
+/// Makes frames with subtitles and the warm light in them.
 #[derive(Default)]
 pub(crate) struct Composer {
     context: Option<Retained<AnyObject>>,
     pool: Option<Pool>,
+    /// The HDR table of the warm light, for its colour and transfer.
+    cube: Option<((u32, Hdr), Retained<AnyObject>)>,
 }
 
 // SAFETY: a CIContext and a pixel buffer pool may be used from any thread,
@@ -168,15 +272,15 @@ impl Pool {
 }
 
 impl Composer {
-    /// [picture] (a CVPixelBuffer) with the subtitles' [image] (a CGImage)
-    /// at [place] on its canvas drawn in: a new buffer, retained for the
-    /// caller; none when it cannot be made.
+    /// [picture] (a CVPixelBuffer) with the subtitles' picture, a CGImage
+    /// and where it goes on its canvas, drawn in and the warm light [warm]
+    /// (0xRRGGBB) over both: a new buffer, retained for the caller; none
+    /// when it cannot be made.
     pub(crate) fn compose(
         &mut self,
         picture: *const c_void,
-        image: *const c_void,
-        place: [f64; 4],
-        canvas: (f64, f64),
+        subtitles: Option<(*const c_void, [f64; 4], (f64, f64))>,
+        warm: Option<u32>,
         rotate: i64,
         mirror: bool,
     ) -> Option<*const c_void> {
@@ -197,7 +301,6 @@ impl Composer {
             (width, height)
         };
         let size = (out_width as f64, out_height as f64);
-        let [a, b, c, d, tx, ty] = overlay_transform(place, canvas, size, rotate, mirror)?;
         let shape = (out_width, out_height, format);
         if self.pool.as_ref().is_none_or(|p| p.shape != shape) {
             self.pool = Pool::new(shape);
@@ -209,21 +312,23 @@ impl Composer {
                 c"kCIContextWorkingColorSpace",
                 c"kCIContextOutputColorSpace",
             ])?;
+            // SAFETY: CoreImage's constant, a CIFormat.
+            let half = number(unsafe { kCIFormatRGBAh } as usize)?;
+            put(
+                &options,
+                &*apple_media::constant(c"kCIContextWorkingFormat")?,
+                &half,
+            );
             // SAFETY: CIContext's documented API.
             self.context = unsafe { msg_send![cls, contextWithOptions: &*options] };
         }
         let context = self.context.as_ref()?;
         let images = apple_media::class(c"CIImage")?;
         let raw = unmanaged(&[c"kCIImageColorSpace"])?;
-        // SAFETY: CIImage's documented constructors, of a live pixel buffer
-        // and image.
-        let (video, subtitles): (Option<Retained<AnyObject>>, Option<Retained<AnyObject>>) = unsafe {
-            (
-                msg_send![images, imageWithCVPixelBuffer: PixelBuffer(picture), options: &*raw],
-                msg_send![images, imageWithCGImage: Image(image)],
-            )
+        // SAFETY: CIImage's documented constructor, of a live pixel buffer.
+        let video: Option<Retained<AnyObject>> = unsafe {
+            msg_send![images, imageWithCVPixelBuffer: PixelBuffer(picture), options: &*raw]
         };
-        let (video, subtitles) = (video?, subtitles?);
         let scale = AffineTransform {
             a: size.0 / width as f64,
             b: 0.0,
@@ -232,14 +337,25 @@ impl Composer {
             tx: 0.0,
             ty: 0.0,
         };
-        let placed = AffineTransform { a, b, c, d, tx, ty };
-        // SAFETY: CIImage's documented filters.
-        let made: Retained<AnyObject> = unsafe {
-            let video: Retained<AnyObject> = msg_send![&video, imageByApplyingTransform: scale];
-            let subtitles: Retained<AnyObject> =
-                msg_send![&subtitles, imageByApplyingTransform: placed];
-            msg_send![&subtitles, imageByCompositingOverImage: &*video]
-        };
+        // SAFETY: CIImage's documented transform.
+        let mut made: Retained<AnyObject> =
+            unsafe { msg_send![&video?, imageByApplyingTransform: scale] };
+        if let Some((image, place, canvas)) = subtitles {
+            let [a, b, c, d, tx, ty] = overlay_transform(place, canvas, size, rotate, mirror)?;
+            let placed = AffineTransform { a, b, c, d, tx, ty };
+            // SAFETY: CIImage's documented constructor and filters, of a
+            // live CGImage.
+            made = unsafe {
+                let subtitles: Option<Retained<AnyObject>> =
+                    msg_send![images, imageWithCGImage: Image(image)];
+                let subtitles: Retained<AnyObject> =
+                    msg_send![&subtitles?, imageByApplyingTransform: placed];
+                msg_send![&subtitles, imageByCompositingOverImage: &*made]
+            };
+        }
+        if let Some(warm) = warm {
+            made = warmed(made, warm, hdr_of(picture), &mut self.cube)?;
+        }
         let mut output = null();
         // SAFETY: CoreVideo's documented API; the buffer made is the
         // caller's to release.

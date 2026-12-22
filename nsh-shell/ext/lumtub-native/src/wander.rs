@@ -239,6 +239,8 @@ pub struct WanderPick {
     pub published: String,
     pub live: bool,
     pub languages: Vec<String>,
+    /// The curator's topic slugs.
+    pub topics: Vec<String>,
     pub thumbnail: String,
     /// Videos not yet picked in the session.
     pub left: f64,
@@ -327,6 +329,7 @@ fn pick(answer: &Value) -> WanderPick {
             .and_then(Value::as_bool)
             .unwrap_or(false),
         languages: strings(first.pointer("/entry/languages")),
+        topics: strings(first.pointer("/entry/topics")),
         left,
         references: listed
             .iter()

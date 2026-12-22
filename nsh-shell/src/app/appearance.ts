@@ -356,7 +356,7 @@ export async function startAppearance(): Promise<void> {
         ? JSON.stringify(m3Scheme(accentSeed(), accent().variant, pureBlack()))
         : '';
     m3Look.set(id === LEGACY_SKIN);
-    Accent.choose(scheme);
+    Accent.choose(scheme, id === LEGACY_SKIN ? accentSeed() : -1, pureBlack());
     // The skin's drawings are made again in a new scheme, once.
     if (scheme !== accented) {
       accented = scheme;

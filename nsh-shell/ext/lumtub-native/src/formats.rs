@@ -220,16 +220,32 @@ fn system_describes() -> bool {
     })
 }
 
-/// Whether 画质增强 may run: not with Low resource use first, nor on
-/// battery with Smart auto.
-pub(crate) fn upscaling_allowed() -> bool {
+/// The playback strategy now: the battery's choice while power is short.
+pub(crate) fn strategy() -> &'static str {
     let chosen = kept().read().expect("lock poisoned by a panic").clone();
-    let battery = chosen.battery != "same" && crate::power::saving();
-    let strategy = if battery {
+    if chosen.battery != "same" && crate::power::saving() {
         chosen.battery
     } else {
         chosen.strategy
+    }
+}
+
+/// The codecs the GPU says it cannot decode; none until it has answered.
+pub(crate) fn software_codecs() -> Vec<&'static str> {
+    let Some(d) = decoders() else {
+        return Vec::new();
     };
+    [("h264", d.h264), ("vp9", d.vp9), ("av1", d.av1)]
+        .into_iter()
+        .filter(|&(_, tallest)| tallest == 0)
+        .map(|(codec, _)| codec)
+        .collect()
+}
+
+/// Whether 画质增强 may run: not with Low resource use first, nor on
+/// battery with Smart auto.
+pub(crate) fn upscaling_allowed() -> bool {
+    let strategy = strategy();
     strategy != "lowResource" && !(strategy == "auto" && crate::power::saving())
 }
 

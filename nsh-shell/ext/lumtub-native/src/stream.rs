@@ -186,6 +186,9 @@ fn qualities(info: &Value, settings: &Settings) -> Vec<Quality> {
 /// The addresses of one resolved video.
 #[derive(Clone)]
 pub(crate) struct Addresses {
+    /// The video's id, so that it can be resolved again after a failure;
+    /// empty when it cannot.
+    pub(crate) id: String,
     pub(crate) video: String,
     /// None for a single file that holds both (a local test video).
     pub(crate) audio: Option<String>,
@@ -380,6 +383,11 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         audio_languages: audio_languages(info, &settings.audio_language),
     };
     let addresses = Addresses {
+        id: info
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
         video: url(video)?.to_owned(),
         audio: Some(url(audio)?.to_owned()),
         user_agent: user_agent.to_owned(),
@@ -528,6 +536,7 @@ mod tests {
     #[test]
     fn the_store_keeps_the_newest() {
         let first = keep(Addresses {
+            id: String::new(),
             video: "https://v.example/0".into(),
             audio: None,
             user_agent: String::new(),
@@ -539,6 +548,7 @@ mod tests {
         });
         for n in 1..=KEPT {
             keep(Addresses {
+                id: String::new(),
                 video: format!("https://v.example/{n}"),
                 audio: None,
                 user_agent: String::new(),

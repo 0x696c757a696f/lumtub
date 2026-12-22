@@ -32,8 +32,12 @@ import {
   Spinner,
   type,
 } from '../ui';
+import {isPhone} from '../app/form';
+import {tv} from '../app/tv';
+import {Avatar} from '../ui/Avatar';
+import {tint} from '../ui/colors';
 
-/** The width from which the ways stand in a rail beside the stage, in
+/** The stage's width from which the ways stand in a rail beside it, in
  * points (`useSideRail`); under it they are a strip over it. */
 const SIDE_RAIL_FROM = 900;
 
@@ -164,12 +168,112 @@ type State =
   | {name: 'empty'}
   | {name: 'failed'};
 
-/** The width of a postcard's picture, in points. */
-const PICTURE_WIDTH = 480;
+/** The widest the page's content grows (`WanderView.maxWidth`). */
+const PAGE_MAX = 1160;
+/** The narrowest card with the picture and the details side by side
+ * (`_CandidateCard.sideBySide`). */
+const SIDE_BY_SIDE = 680;
+/** The narrowest first card with the emblem beside the words (`_Start`). */
+const START_WIDE = 620;
+
+/** A card of the stage: the raised ground, the hairline and the card's
+ * corners, telling what it holds how wide it is. */
+function Card(props: {
+  role?: 'alert';
+  style?: Record<string, unknown>;
+  onWidth?: (width: number) => void;
+  children?: JSX.Element;
+}) {
+  return (
+    <View
+      role={props.role}
+      class="bg-card border border-border rounded-(--radius-lg)"
+      onLayout={e => props.onWidth?.(e.bounds.size.width)}
+      style={props.style}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+/** The postcard's picture: 16:9 at the width it is given, playing when
+ * pressed (`_PostcardPicture`). */
+function Picture(props: {pick: WanderPick; onPlay: () => void}) {
+  return (
+    <Pressable
+      look="thumbnail"
+      accessibilityLabel={`${tr('Play')}: ${props.pick.title}`}
+      onPress={props.onPlay}
+      style={{alignSelf: 'stretch'}}
+    >
+      <View
+        testID="wander-picture"
+        class="bg-muted rounded-(--radius-thumbnail)"
+        style={{width: '100%', aspectRatio: 16 / 9, overflow: 'hidden'}}
+      >
+        <Image
+          src={props.pick.thumbnail}
+          accessible={false}
+          class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
+          style={{
+            position: 'absolute',
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundImage: `linear-gradient(to bottom, transparent 55%, ${tint('video', 0.54)})`,
+          }}
+        >
+          <View
+            class="rounded-full"
+            style={{
+              padding: tv() ? space.lg : space.md,
+              backgroundColor: tint('video', 0.47),
+            }}
+          >
+            <Icon name="playFill" size={tv() ? 40 : 32} tone="on-video" />
+          </View>
+        </View>
+        <If when={props.pick.live}>
+          <View
+            class="rounded-(--radius)"
+            style={{
+              position: 'absolute',
+              left: space.sm,
+              top: space.sm,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.xs,
+              paddingHorizontal: space.sm,
+              paddingVertical: space.xs,
+              backgroundColor: tint('video', 0.8),
+            }}
+          >
+            <Icon name="broadcast" size={14} tone="on-video" />
+            <Text class="text-on-video" style={{fontSize: type.small}}>
+              {tr('Live now')}
+            </Text>
+          </View>
+        </If>
+      </View>
+    </Pressable>
+  );
+}
 
 /** A postcard (lib/ui/wander/wander_view.dart `_CandidateCard`): the
- * picture, the channel, the title, what the curator wrote and where it came
- * from, with Play and, where allowed, another. */
+ * picture, then beside it or under it the channel, the title, what the
+ * curator wrote and where it came from, with Play and, where allowed,
+ * another. */
 function Postcard(props: {
   pick: WanderPick;
   kicker?: string;
@@ -180,78 +284,129 @@ function Postcard(props: {
 }) {
   const play = () => props.onOpen(asVideo(props.pick));
   const writing = signal(false);
+  const width = signal(0);
+  const split = () => width() >= SIDE_BY_SIDE;
   const meta = () => {
     const names = Languages.names(language(), props.pick.languages);
     return [
       props.pick.live ? tr('Live now') : '',
       ...props.pick.languages.map((tag, i) => names[i] || tag),
+      ...props.pick.topics.slice(0, 2).map(topicLabel),
       props.pick.published.slice(0, 4),
     ]
       .filter(part => part)
       .join(' · ');
   };
-  return (
-    <View style={{gap: space.md, maxWidth: PICTURE_WIDTH}}>
+  const action = () => (
+    <Button
+      label={tr('Play')}
+      icon="playCircle"
+      variant="primary"
+      onPress={play}
+    />
+  );
+  const another = () => (
+    <If when={props.onAnother}>
+      <Button
+        label={props.anotherLabel ?? tr('Meet another')}
+        icon="shuffle"
+        onPress={() => props.onAnother?.()}
+      />
+    </If>
+  );
+  const rest = () => (
+    <>
+      <Button
+        label={
+          contains(FAVORITES, props.pick.id)
+            ? tr('In favorites')
+            : tr('Add to favorites')
+        }
+        icon="heart"
+        fill={contains(FAVORITES, props.pick.id)}
+        onPress={() => toggle(FAVORITES, asVideo(props.pick))}
+      />
+      <Button
+        label={tr('Postcard')}
+        icon="paperPlaneRight"
+        onPress={() => writing.set(true)}
+      />
+    </>
+  );
+  const details = () => (
+    <View style={split() ? {flex: 9, minWidth: 0} : {}}>
       <If when={props.kicker}>
         <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.xs,
+            paddingBottom: space.sm,
+          }}
         >
           <If when={props.kickerIcon}>
             {icon => <Icon name={icon()} size={16} tone="primary" />}
           </If>
           <Text
             class="text-primary"
-            style={{fontSize: type.body, fontWeight: '700'}}
+            style={{flex: 1, fontSize: type.body, fontWeight: '700'}}
           >
             {props.kicker}
           </Text>
         </View>
       </If>
-      <Pressable
-        look="thumbnail"
-        accessibilityLabel={`${tr('Play')}: ${props.pick.title}`}
-        onPress={play}
-      >
+      <If when={props.pick.channel}>
         <View
-          class="bg-muted rounded-(--radius-thumbnail)"
           style={{
-            width: PICTURE_WIDTH,
-            height: (PICTURE_WIDTH * 9) / 16,
-            overflow: 'hidden',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.sm,
+            paddingBottom: space.sm,
           }}
         >
-          <Image
-            src={props.pick.thumbnail}
-            accessible={false}
-            class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
-            style={{width: '100%', height: '100%', objectFit: 'cover'}}
+          <Avatar
+            channel={{name: props.pick.channel, avatar: ''}}
+            size={tv() ? 32 : 26}
           />
+          <Text
+            class="text-muted-foreground"
+            style={{
+              flex: 1,
+              fontSize: type.body,
+              fontWeight: '600',
+              numberOfLines: 1,
+            }}
+          >
+            {props.pick.channel}
+          </Text>
         </View>
-      </Pressable>
-      <If when={props.pick.channel}>
-        <Text
-          class="text-muted-foreground"
-          style={{fontSize: type.title, fontWeight: '600', numberOfLines: 1}}
-        >
-          {props.pick.channel}
-        </Text>
       </If>
       <Text
         role="header"
         class="text-foreground font-display"
-        style={{fontSize: type.heading, fontWeight: '700'}}
+        style={{
+          fontSize: isPhone() ? type.titleLarge : type.heading,
+          fontWeight: '700',
+        }}
       >
         {props.pick.title}
       </Text>
       <If when={meta()}>
-        <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, paddingTop: space.xs}}
+        >
           {meta()}
         </Text>
       </If>
       <If when={props.pick.note}>
         <View
-          class="bg-card border-s-3 border-primary rounded-(--radius)"
-          style={{padding: space.md}}
+          class="bg-muted border-s-3 border-primary rounded-(--radius)"
+          style={{
+            marginTop: space.lg,
+            paddingHorizontal: space.md,
+            paddingVertical: space.md,
+          }}
         >
           <Text
             class="text-foreground"
@@ -261,84 +416,99 @@ function Postcard(props: {
           </Text>
         </View>
       </If>
-      <Each of={props.pick.references}>
-        {reference => (
-          <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-          >
-            <Icon
-              name={
-                reference().official
-                  ? 'sealCheck'
-                  : reference().found
-                    ? 'compass'
-                    : 'link'
-              }
-              size={15}
-              tone="muted-foreground"
-            />
-            <Text
-              class="text-muted-foreground"
-              style={{flex: 1, fontSize: type.caption}}
-            >
-              {reference().official
-                ? tr(
-                    'From the collection “{0}” · reviewed in Lumtub’s repository',
-                    reference().sourceTitle,
-                  )
-                : reference().found
-                  ? tr('Found by Lumtub’s own search, not chosen by a person')
-                  : tr(
-                      'From “{0}” by {1} · added by you, not reviewed by Lumtub',
+      <View style={{gap: space.xs, paddingTop: space.lg}}>
+        <Each of={props.pick.references}>
+          {reference => (
+            <View style={{flexDirection: 'row', gap: space.sm}}>
+              <View style={{paddingTop: 2}}>
+                <Icon
+                  name={
+                    reference().official
+                      ? 'sealCheck'
+                      : reference().found
+                        ? 'compass'
+                        : 'link'
+                  }
+                  size={15}
+                  tone="muted-foreground"
+                />
+              </View>
+              <Text
+                class="text-muted-foreground"
+                style={{flex: 1, fontSize: type.caption}}
+              >
+                {reference().official
+                  ? tr(
+                      'From the collection “{0}” · reviewed in Lumtub’s repository',
                       reference().sourceTitle,
-                      reference().author,
-                    )}
-            </Text>
-          </View>
-        )}
-      </Each>
-      <If when={props.pick.more > 0}>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr('{0} more collections chose it too', props.pick.more)}
-        </Text>
-      </If>
-      <View style={{flexDirection: 'row', gap: space.sm, paddingTop: space.sm}}>
-        <Button
-          label={tr('Play')}
-          icon="playCircle"
-          variant="primary"
-          onPress={play}
-        />
-        <If when={props.onAnother}>
-          <Button
-            label={props.anotherLabel ?? tr('Meet another')}
-            icon="arrowsClockwise"
-            onPress={() => props.onAnother?.()}
-          />
+                    )
+                  : reference().found
+                    ? tr('Found by Lumtub’s own search, not chosen by a person')
+                    : tr(
+                        'From “{0}” by {1} · added by you, not reviewed by Lumtub',
+                        reference().sourceTitle,
+                        reference().author,
+                      )}
+              </Text>
+            </View>
+          )}
+        </Each>
+        <If when={props.pick.more > 0}>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {tr('{0} more collections chose it too', props.pick.more)}
+          </Text>
         </If>
-        <Button
-          label={
-            contains(FAVORITES, props.pick.id)
-              ? tr('In favorites')
-              : tr('Add to favorites')
-          }
-          icon="heart"
-          onPress={() => toggle(FAVORITES, asVideo(props.pick))}
-        />
-        <Button
-          label={tr('Postcard')}
-          icon="paperPlaneRight"
-          onPress={() => writing.set(true)}
-        />
       </View>
+      <View style={{gap: space.sm, paddingTop: space.xl}}>
+        <If
+          when={isPhone()}
+          else={
+            <View
+              style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}
+            >
+              {action()}
+              {another()}
+              {rest()}
+            </View>
+          }
+        >
+          <View style={{flexDirection: 'row', gap: space.sm}}>
+            <View style={{flex: 1}}>{action()}</View>
+            <If when={props.onAnother}>
+              <View style={{flex: 1}}>{another()}</View>
+            </If>
+          </View>
+          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+            {rest()}
+          </View>
+        </If>
+      </View>
+    </View>
+  );
+  return (
+    <Card
+      onWidth={width.set}
+      style={{
+        alignSelf: 'stretch',
+        padding: tv() ? space.xl : isPhone() ? space.md : space.lg,
+        flexDirection: split() ? 'row' : 'column',
+        alignItems: split() ? 'flex-start' : 'stretch',
+        gap: split() ? space.xl : isPhone() ? space.md : space.lg,
+      }}
+    >
+      <View style={split() ? {flex: 11, minWidth: 0} : {}}>
+        <Picture pick={props.pick} onPlay={play} />
+      </View>
+      {details()}
       <If when={writing()}>
         <PostcardWriter video={props.pick} onClose={() => writing.set(false)} />
       </If>
-    </View>
+    </Card>
   );
 }
 
-/** A note in place of a postcard, with what can be done next. */
+/** A note in place of a postcard, with what can be done next
+ * (`_NoteCard`). */
 function Note(props: {
   icon: IconName;
   title: string;
@@ -347,30 +517,189 @@ function Note(props: {
   onAction?: () => void;
 }) {
   return (
-    <View
+    <Card
       role="alert"
-      class="bg-card border border-border rounded-(--radius-lg)"
       style={{
-        padding: space.xl,
-        gap: space.md,
-        maxWidth: PICTURE_WIDTH,
-        alignItems: 'flex-start',
+        alignSelf: 'stretch',
+        alignItems: 'center',
+        paddingHorizontal: space.xl,
+        paddingVertical: 40,
       }}
     >
-      <Icon name={props.icon} size={28} tone="muted-foreground" />
+      <View
+        class="bg-muted rounded-full"
+        style={{
+          width: tv() ? 72 : 56,
+          height: tv() ? 72 : 56,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={props.icon} size={tv() ? 34 : 28} tone="muted-foreground" />
+      </View>
       <Text
         class="text-foreground"
-        style={{fontSize: type.title, fontWeight: '600'}}
+        style={{
+          maxWidth: 520,
+          paddingTop: space.lg,
+          textAlign: 'center',
+          fontSize: type.titleLarge,
+          fontWeight: '600',
+        }}
       >
         {props.title}
       </Text>
-      <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-        {props.body}
-      </Text>
-      <If when={props.action}>
-        <Button label={props.action!} onPress={() => props.onAction?.()} />
+      <If when={props.body}>
+        <Text
+          class="text-muted-foreground"
+          style={{
+            maxWidth: 520,
+            paddingTop: space.sm,
+            textAlign: 'center',
+            fontSize: type.body,
+          }}
+        >
+          {props.body}
+        </Text>
       </If>
-    </View>
+      <If when={props.action}>
+        <View style={{paddingTop: space.xl}}>
+          <Button label={props.action!} onPress={() => props.onAction?.()} />
+        </View>
+      </If>
+    </Card>
+  );
+}
+
+/** Before the first pick (`_Start`): the way's emblem, the invitation and
+ * one button; nothing is fetched until it is pressed. */
+function Start(props: {
+  icon: IconName;
+  label: string;
+  radio: boolean;
+  mode: string;
+  onStart: () => void;
+  onPickMode: () => void;
+}) {
+  const width = signal(0);
+  const wide = () => width() >= START_WIDE;
+  const rule = () => (
+    <Button
+      label={modeLabel(props.mode)}
+      icon="shuffle"
+      variant="ghost"
+      onPress={props.onPickMode}
+    />
+  );
+  const start = () => (
+    <Button
+      label={props.radio ? tr('Switch on the radio') : tr('Take me somewhere')}
+      icon={props.radio ? 'radio' : 'compass'}
+      variant="primary"
+      onPress={props.onStart}
+    />
+  );
+  return (
+    <Card
+      onWidth={width.set}
+      style={{
+        alignSelf: 'stretch',
+        flexDirection: wide() ? 'row' : 'column',
+        alignItems: 'center',
+        gap: wide() ? space.xxl : space.lg,
+        paddingHorizontal: wide() ? space.xxl : isPhone() ? space.lg : space.xl,
+        paddingVertical: wide() ? 40 : space.xxl,
+      }}
+    >
+      <View style={{alignItems: 'center', gap: space.md}}>
+        <View
+          class="bg-primary-wash border border-border rounded-full"
+          style={{
+            width: tv() ? 132 : 108,
+            height: tv() ? 132 : 108,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <View
+            class="bg-background border border-border rounded-full"
+            style={{
+              width: tv() ? 88 : 72,
+              height: tv() ? 88 : 72,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name={props.icon} size={tv() ? 42 : 34} tone="primary" />
+          </View>
+        </View>
+        <If when={wide()}>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {props.label}
+          </Text>
+        </If>
+      </View>
+      <View
+        style={
+          wide()
+            ? {flex: 1, alignItems: 'flex-start'}
+            : {alignSelf: 'stretch', alignItems: 'center'}
+        }
+      >
+        <Text
+          class="text-foreground"
+          style={{
+            textAlign: wide() ? 'left' : 'center',
+            fontSize: wide() ? type.heading : type.titleLarge,
+            fontWeight: '600',
+          }}
+        >
+          {tr(
+            'There are still many good things in the world, waiting to meet you by chance.',
+          )}
+        </Text>
+        <If
+          when={wide()}
+          else={
+            <View
+              style={{
+                alignSelf: 'stretch',
+                gap: space.sm,
+                paddingTop: space.xl,
+              }}
+            >
+              <View
+                style={
+                  isPhone() ? {alignSelf: 'stretch'} : {alignSelf: 'center'}
+                }
+              >
+                {start()}
+              </View>
+              <View style={{alignSelf: 'center'}}>{rule()}</View>
+            </View>
+          }
+        >
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.body, paddingTop: space.md}}
+          >
+            {modeText(props.mode)}
+          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: space.md,
+              paddingTop: space.xl,
+            }}
+          >
+            {start()}
+            {rule()}
+          </View>
+        </If>
+      </View>
+    </Card>
   );
 }
 
@@ -379,6 +708,8 @@ function Note(props: {
 function DayPicks(props: {
   kinds: {kind: string; label: string; icon: IconName}[];
   empty: string;
+  emptyIcon: IconName;
+  closing?: boolean;
   onOpen: (video: VideoSummary) => void;
 }) {
   const picks = resource(
@@ -390,15 +721,9 @@ function DayPicks(props: {
     <If when={!picks.loading()} else={<Spinner label={tr('Loading…')} />}>
       <If
         when={(picks() ?? []).some(p => p)}
-        else={
-          <Note
-            icon="checkCircle"
-            title={props.empty}
-            body={tr('That is all for today. There will be more tomorrow.')}
-          />
-        }
+        else={<Note icon={props.emptyIcon} title={props.empty} body="" />}
       >
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.xxl}}>
+        <View style={{gap: space.xl}}>
           <Each of={props.kinds.map((k, i) => ({...k, pick: picks()?.[i]}))}>
             {item => (
               <If when={item().pick}>
@@ -413,6 +738,18 @@ function DayPicks(props: {
               </If>
             )}
           </Each>
+          <If when={props.closing}>
+            <Text
+              class="text-muted-foreground"
+              style={{
+                textAlign: 'center',
+                fontSize: type.title,
+                paddingTop: space.sm,
+              }}
+            >
+              {tr('That is all for today. There will be more tomorrow.')}
+            </Text>
+          </If>
         </View>
       </If>
     </If>
@@ -523,43 +860,14 @@ export function WanderView(props: {
     switch (now.name) {
       case 'idle':
         return (
-          <View style={{alignItems: 'flex-start', gap: space.md}}>
-            <Text
-              class="text-foreground"
-              style={{fontSize: type.title, fontWeight: '600'}}
-            >
-              {tr(
-                'There are still many good things in the world, waiting to meet you by chance.',
-              )}
-            </Text>
-            <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-              {modeText(mode())}
-            </Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-              }}
-            >
-              <Button
-                label={
-                  way() === 'radio'
-                    ? tr('Switch on the radio')
-                    : tr('Take me somewhere')
-                }
-                icon={way() === 'radio' ? 'radio' : 'compass'}
-                variant="primary"
-                onPress={() => void start()}
-              />
-              <Button
-                label={modeLabel(mode())}
-                icon="shuffle"
-                variant="ghost"
-                onPress={() => asking.set('rule')}
-              />
-            </View>
-          </View>
+          <Start
+            icon={current().icon}
+            label={tr(current().label)}
+            radio={way() === 'radio'}
+            mode={mode()}
+            onStart={() => void start()}
+            onPickMode={() => asking.set('rule')}
+          />
         );
       case 'loading':
         return <Spinner label={tr('Loading…')} />;
@@ -670,7 +978,9 @@ export function WanderView(props: {
   /** The stage: the way's name (in the rail layout), its filters and the
    * encounter. */
   const stage = (heading: boolean) => (
-    <View style={{flex: 1, gap: space.lg}}>
+    <View
+      style={heading ? {flex: 1, minWidth: 0, gap: space.lg} : {gap: space.lg}}
+    >
       <View style={{gap: space.xs}}>
         <If when={heading}>
           <View
@@ -695,7 +1005,14 @@ export function WanderView(props: {
         </Text>
       </View>
       <If when={showsFilters()}>
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: space.sm,
+          }}
+        >
           <Picker
             label={tr('Topic')}
             searchLabel={tr('Topic')}
@@ -755,6 +1072,8 @@ export function WanderView(props: {
             },
           ]}
           empty={tr('Nothing matches these choices')}
+          emptyIcon="compass"
+          closing
           onOpen={props.onOpen}
         />
       </If>
@@ -770,6 +1089,7 @@ export function WanderView(props: {
           empty={tr(
             'No film this week: the cinema collection is empty or turned off.',
           )}
+          emptyIcon="filmSlate"
           onOpen={props.onOpen}
         />
       </If>
@@ -777,122 +1097,174 @@ export function WanderView(props: {
     </View>
   );
 
+  /** The width the page has, 0 until it is laid out. */
+  const room = signal(0);
+  const side = () => (tv() ? space.xxl : isPhone() ? space.lg : space.xl);
+  /** Wide desktops and landscape tablets put the ways in a rail beside the
+   * stage. */
+  const rail = () =>
+    !tv() &&
+    !isPhone() &&
+    Math.min(room() || windowSize().width, PAGE_MAX) - side() * 2 >=
+      SIDE_RAIL_FROM;
+
   const wanderPage = () => (
-    <Scroll
-      style={{flex: 1}}
-      contentStyle={{paddingHorizontal: space.xl, paddingBottom: space.xxl}}
-    >
-      {props.header}
-      <If
-        when={windowSize().width >= SIDE_RAIL_FROM}
-        else={
-          <View style={{gap: space.md}}>
-            <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-              {tr('Find good things you would never have searched for.')}
-            </Text>
-            <Scroll horizontal accessibilityLabel={tr('Ways to wander')}>
-              <View style={{flexDirection: 'row', gap: space.sm}}>
-                <Each of={WAYS}>
-                  {item => (
-                    <Button
-                      label={tr(item().label)}
-                      icon={item().icon}
-                      variant={way() === item().way ? 'primary' : 'secondary'}
-                      active={way() === item().way}
-                      onPress={() => pickWay(item().way)}
-                    />
-                  )}
-                </Each>
-              </View>
-            </Scroll>
-            {stage(false)}
+    <Scroll style={{flex: 1}} contentStyle={{paddingBottom: 48}}>
+      <View
+        onLayout={e => room.set(e.bounds.size.width)}
+        style={{paddingHorizontal: space.xl}}
+      >
+        {props.header}
+      </View>
+      <View
+        style={{
+          width: '100%',
+          maxWidth: PAGE_MAX,
+          alignSelf: 'center',
+          paddingHorizontal: side(),
+          paddingTop: tv() ? space.sm : space.xs,
+        }}
+      >
+        <If
+          when={rail()}
+          else={
             <View
-              class="border-t border-border"
               style={{
-                paddingTop: space.md,
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: space.xs,
+                gap: space.md,
+                paddingHorizontal:
+                  !tv() && !isPhone() && windowSize().width >= 640
+                    ? space.lg
+                    : 0,
               }}
             >
-              {links()}
+              <If when={!tv()}>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.title}}
+                >
+                  {tr('Find good things you would never have searched for.')}
+                </Text>
+              </If>
+              <Scroll horizontal accessibilityLabel={tr('Ways to wander')}>
+                <View style={{flexDirection: 'row', gap: space.sm}}>
+                  <Each of={WAYS}>
+                    {item => (
+                      <Button
+                        label={tr(item().label)}
+                        icon={item().icon}
+                        variant={way() === item().way ? 'primary' : 'secondary'}
+                        active={way() === item().way}
+                        onPress={() => pickWay(item().way)}
+                      />
+                    )}
+                  </Each>
+                </View>
+              </Scroll>
+              {stage(false)}
+              <View
+                class="border-t border-border"
+                style={{
+                  paddingTop: space.md,
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: space.xs,
+                }}
+              >
+                {links()}
+              </View>
+              {footer()}
             </View>
-            {footer()}
-          </View>
-        }
-      >
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: space.xxl,
-            alignItems: 'flex-start',
-          }}
+          }
         >
           <View
-            role="tablist"
-            accessibilityLabel={tr('Ways to wander')}
-            style={{width: 220, gap: space.xs}}
+            style={{
+              flexDirection: 'row',
+              gap: space.xxl,
+              alignItems: 'flex-start',
+            }}
           >
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption, paddingBottom: space.xs}}
+            <View
+              role="tablist"
+              accessibilityLabel={tr('Ways to wander')}
+              class="bg-card border border-border rounded-(--radius-lg)"
+              style={{
+                width: Math.min(
+                  276,
+                  Math.max(236, (Math.min(room(), PAGE_MAX) - side() * 2) / 4),
+                ),
+                padding: space.lg,
+                gap: space.xs,
+              }}
             >
-              {tr('Find good things you would never have searched for.')}
-            </Text>
-            <Each of={WAYS}>
-              {item => {
-                const selected = () => way() === item().way;
-                return (
-                  <Pressable
-                    look="row"
-                    role="tab"
-                    selected={selected()}
-                    accessibilityLabel={tr(item().label)}
-                    onPress={() => pickWay(item().way)}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: space.sm,
-                      paddingHorizontal: space.md,
-                      height: 36,
-                    }}
-                  >
-                    <Icon
-                      name={item().icon}
-                      size={18}
-                      fill={selected()}
-                      tone={selected() ? 'primary' : 'muted-foreground'}
-                    />
-                    <Text
-                      class={
-                        selected() ? 'text-foreground' : 'text-muted-foreground'
-                      }
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.body, paddingBottom: space.md}}
+              >
+                {tr('Find good things you would never have searched for.')}
+              </Text>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption, paddingBottom: space.xs}}
+              >
+                {tr('Ways to wander')}
+              </Text>
+              <Each of={WAYS}>
+                {item => {
+                  const selected = () => way() === item().way;
+                  return (
+                    <Pressable
+                      look="row"
+                      role="tab"
+                      selected={selected()}
+                      accessibilityLabel={tr(item().label)}
+                      onPress={() => pickWay(item().way)}
                       style={{
-                        fontSize: type.body,
-                        fontWeight: selected() ? '600' : '400',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.sm,
+                        paddingHorizontal: space.md,
+                        height: 36,
                       }}
                     >
-                      {tr(item().label)}
-                    </Text>
-                  </Pressable>
-                );
-              }}
-            </Each>
-            <View
-              class="border-t border-border"
-              style={{
-                paddingTop: space.md,
-                gap: space.xs,
-                alignItems: 'flex-start',
-              }}
-            >
-              {links()}
+                      <Icon
+                        name={item().icon}
+                        size={18}
+                        fill={selected()}
+                        tone={selected() ? 'primary' : 'muted-foreground'}
+                      />
+                      <Text
+                        class={
+                          selected()
+                            ? 'text-foreground'
+                            : 'text-muted-foreground'
+                        }
+                        style={{
+                          fontSize: type.body,
+                          fontWeight: selected() ? '600' : '400',
+                        }}
+                      >
+                        {tr(item().label)}
+                      </Text>
+                    </Pressable>
+                  );
+                }}
+              </Each>
+              <View
+                class="border-t border-border"
+                style={{
+                  paddingTop: space.md,
+                  gap: space.xs,
+                  alignItems: 'flex-start',
+                }}
+              >
+                {links()}
+              </View>
+              {footer()}
             </View>
-            {footer()}
+            {stage(true)}
           </View>
-          {stage(true)}
-        </View>
-      </If>
+        </If>
+      </View>
     </Scroll>
   );
 

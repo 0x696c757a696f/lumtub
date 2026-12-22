@@ -75,6 +75,49 @@ impl SystemFonts {
     }
 }
 
+/// Whether libass on Android is given the system font [file]: Noto Sans
+/// CJK, Roboto for the letters it lacks, and the plain face of Noto for
+/// each other script (lib/android_subtitle_fonts.dart).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn for_subtitles(file: &str) -> bool {
+    let Some((name, kind)) = file.rsplit_once('.') else {
+        return false;
+    };
+    if file.starts_with("NotoSansCJK-Regular.tt") {
+        return true;
+    }
+    let plain = name.ends_with("-Regular") || name.ends_with("-VF");
+    let family = name.starts_with("Roboto-")
+        || name.starts_with("NotoSerifTibetan-")
+        || (name.starts_with("NotoSans") && !name.contains("UI-") && !name.contains("CJK"));
+    plain && family && matches!(kind, "ttf" | "otf")
+}
+
+/// A folder of links to the system fonts [for_subtitles] takes, made once;
+/// none where there is no Noto Sans CJK.
+#[cfg(target_os = "android")]
+pub(crate) fn subtitle_folder() -> Option<std::path::PathBuf> {
+    static MADE: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
+    MADE.get_or_init(|| {
+        let folder = std::env::temp_dir().join("Lumtub subtitle fonts");
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).ok()?;
+        let mut cjk = false;
+        for entry in std::fs::read_dir("/system/fonts").ok()?.flatten() {
+            let name = entry.file_name();
+            let Some(file) = name.to_str().filter(|n| for_subtitles(n)) else {
+                continue;
+            };
+            let link = folder.join(file);
+            if std::os::unix::fs::symlink(entry.path(), &link).is_ok() {
+                cjk |= file.starts_with("NotoSansCJK");
+            }
+        }
+        cjk.then_some(folder)
+    })
+    .clone()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -94,5 +137,23 @@ mod tests {
             .map(str::to_owned),
         );
         assert_eq!(names, ["arial", "Georgia", "Verdana"]);
+    }
+
+    #[test]
+    fn subtitle_fonts_are_the_plain_system_faces() {
+        for taken in [
+            "NotoSansCJK-Regular.ttc",
+            "Roboto-Regular.ttf",
+            "NotoSansThai-Regular.ttf",
+        ] {
+            assert!(for_subtitles(taken), "{taken}");
+        }
+        for left in [
+            "NotoSansThaiUI-Regular.ttf",
+            "NotoSansThai-Bold.ttf",
+            "DroidSans.ttf",
+        ] {
+            assert!(!for_subtitles(left), "{left}");
+        }
     }
 }

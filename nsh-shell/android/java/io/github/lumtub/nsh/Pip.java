@@ -47,6 +47,11 @@ public final class Pip {
         }
     }
 
+    /** Keeps the screen on while {@code view} shows and {@code on}. Any thread. */
+    public static void keepScreenOn(View view, boolean on) {
+        view.post(() -> view.setKeepScreenOn(on));
+    }
+
     /** Enters picture in picture now; false where Android has none or refuses. */
     public static boolean enter(View view, double ratio) {
         Activity activity = activityOf(view.getContext());

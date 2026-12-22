@@ -29,6 +29,7 @@ impl Bench {
             return None;
         }
         let source = stream::keep(Addresses {
+            id: String::new(),
             video: path,
             audio: None,
             user_agent: String::new(),

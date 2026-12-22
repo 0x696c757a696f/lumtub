@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use nsh_android::jni::JNIEnv;
-use nsh_android::jni::objects::{JObject, JString, JValue};
+use nsh_android::jni::objects::{GlobalRef, JObject, JString, JValue};
 use nsh_android::receiver::{self, Receiver};
 use nsh_core::JsonValue;
 use serde_json::json;
@@ -50,6 +50,8 @@ struct Now {
 pub(crate) struct MediaControls {
     now: Arc<Mutex<Now>>,
     _buttons: Option<Receiver>,
+    /// The player's view, which keeps the screen on.
+    view: Mutex<Option<GlobalRef>>,
 }
 
 impl MediaControls {
@@ -94,10 +96,15 @@ impl MediaControls {
                 ..Now::default()
             })),
             _buttons: buttons.ok(),
+            view: Mutex::new(None),
         }
     }
 
     /// Whether the page has a video to play next.
+    pub(crate) fn set_view(&self, view: GlobalRef) {
+        *self.view.lock().unwrap_or_else(|e| e.into_inner()) = Some(view);
+    }
+
     pub(crate) fn buttons(&self, next: bool) {
         self.change(|now| now.next = next);
     }
@@ -250,6 +257,24 @@ impl Controls for MediaControls {
             });
         }
         self.change(|now| now.status = status);
+    }
+
+    fn awake(&self, on: bool) {
+        let view = self.view.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(view) = view.as_ref() else { return };
+        let done = nsh_android::with_env(|env| {
+            let pip = class(env, "io.github.lumtub.nsh.Pip")?;
+            env.call_static_method(
+                &pip,
+                "keepScreenOn",
+                "(Landroid/view/View;Z)V",
+                &[JValue::Object(view.as_obj()), JValue::Bool(on.into())],
+            )?;
+            Ok::<_, nsh_android::jni::errors::Error>(())
+        });
+        if let Err(err) = done {
+            crate::app_debug!("player: the screen may turn off: {err}");
+        }
     }
 
     fn timeline(&self, position: f64, duration: f64) {

@@ -13,7 +13,24 @@
 
 use crate::system_access::SystemSettings;
 use nsh_core::prelude::*;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{OnceLock, RwLock};
+
+/// The mini player shows no subtitles in a picture shorter than this, in
+/// points (lib/ui/mini_player.dart `miniSubtitlesFrom`).
+const MINI_FROM: f64 = 120.0;
+
+/// The height of the player's bottom bar, in points: with rows sized for
+/// fingers, and for a pointer.
+const BAR_TOUCH: f64 = 92.0;
+const BAR_POINTER: f64 = 60.0;
+
+/// 0 while the bars are hidden, else 1 (pointer) or 2 (touch).
+static BARS: AtomicU8 = AtomicU8::new(0);
+
+/// What the page asked to show (bit 0 the first subtitle, bit 1 the
+/// second), and whether the mini player hides both (bit 2).
+static SHOWN: AtomicU8 = AtomicU8::new(0b011);
 
 /// The longest font name taken.
 const MAX_FONT: usize = 64;
@@ -149,6 +166,23 @@ impl View {
         })
     }
 
+    /// The height of the picture fitted into the view.
+    fn picture(&self) -> f64 {
+        self.height.min(self.width / self.aspect)
+    }
+
+    /// How far, in percent of the canvas, subtitles go up to clear a bottom
+    /// bar [bar] points tall (lib/ui/player_controls.dart `_updateLift`).
+    fn lift(&self, bar: f64) -> u32 {
+        let picture = self.picture().max(1.0);
+        let covered = bar - (self.height - picture) / 2.0;
+        if bar <= 0.0 || covered <= 0.0 {
+            0
+        } else {
+            (covered / picture * 100.0).ceil().min(100.0) as u32
+        }
+    }
+
     /// Whether [other] looks the same: within 2 points.
     fn near(&self, other: &View) -> bool {
         (self.width - other.width).abs() < 2.0
@@ -176,7 +210,7 @@ impl Style {
     /// The sizes in [view]; [by_height] sizes text as phones do, [caption]
     /// times 5.33% of the player's height, else by its area against 1080p.
     fn look(&self, view: View, by_height: bool, caption: f64) -> Look {
-        let picture = view.height.min(view.width / view.aspect);
+        let picture = view.picture();
         let unit = CANVAS / picture.max(1.0);
         let short = view.width.min(view.height);
         let scale = if by_height {
@@ -280,8 +314,14 @@ impl Style {
                 .into(),
             ),
             ("sub-bold", if self.bold { "yes" } else { "no" }.into()),
-            // The position setting is the room below (`sub-margin-y`).
-            ("sub-pos", "100".into()),
+            // The position setting is the room below (`sub-margin-y`); this
+            // only lifts above the player's bars.
+            ("sub-pos", (100 - lift_now()).to_string()),
+            // As the Flutter app: over the whole player where it is the
+            // canvas, sized by its height.
+            ("sub-use-margins", "yes".into()),
+            ("sub-ass-force-margins", "yes".into()),
+            ("sub-ass-scale-with-window", "yes".into()),
             ("sub-border-size", format!("{:.1}", look.border)),
             ("sub-margin-y", look.margin.to_string()),
             // The second one's copy carries its own style, which mpv's
@@ -307,9 +347,62 @@ impl Style {
         let room = (CANVAS - f64::from(look.margin)).max(1.0);
         let lines = line_count(main, look.em * self.scale, aspect).max(1) as f64;
         let height = look.em * line_ems(&font_for_system(&self.font)) * self.scale;
-        let bottom = room - lines * height - look.gap;
+        let lifted = room * f64::from(100 - lift_now()) / 100.0;
+        let bottom = lifted - lines * height - look.gap;
         ((bottom / room * 1000.0).floor().clamp(0.0, 1000.0)) / 10.0
     }
+}
+
+/// [Style]'s lift for the player and its bars now.
+fn lift_now() -> u32 {
+    let bar = match BARS.load(Ordering::Relaxed) {
+        0 => 0.0,
+        1 => BAR_POINTER,
+        _ => BAR_TOUCH,
+    };
+    view().read().expect("lock poisoned by a panic").lift(bar)
+}
+
+/// The player's bars show ([up], with rows sized for fingers with [touch])
+/// or not; the `sub-pos` for that.
+pub(crate) fn set_bars(up: bool, touch: bool) -> u32 {
+    let bars = match (up, touch) {
+        (false, _) => 0,
+        (true, false) => 1,
+        (true, true) => 2,
+    };
+    BARS.store(bars, Ordering::Relaxed);
+    100 - lift_now()
+}
+
+/// [SHOWN] as the first and second subtitle's visibility.
+fn visible(state: u8) -> (bool, bool) {
+    let hidden = state & 0b100 != 0;
+    (!hidden && state & 0b001 != 0, !hidden && state & 0b010 != 0)
+}
+
+/// The page asks for the first ([main]) and [second] subtitle; what shows.
+pub(crate) fn ask_shown(main: bool, second: bool) -> (bool, bool) {
+    let asked = u8::from(main) | u8::from(second) << 1;
+    // Only the player's commands, on one thread, write this.
+    let state = SHOWN.load(Ordering::SeqCst) & 0b100 | asked;
+    SHOWN.store(state, Ordering::SeqCst);
+    visible(state)
+}
+
+/// Whether the player [width] by [height] points, the mini player's with
+/// [mini], is too small for subtitles.
+fn too_small(width: f64, height: f64, mini: bool) -> bool {
+    mini && width.min(height) < MINI_FROM
+}
+
+/// The player is [width] by [height] points now, in the mini player with
+/// [mini]: what shows, when that changed.
+pub(crate) fn mini_view(width: f64, height: f64, mini: bool) -> Option<(bool, bool)> {
+    let hidden = u8::from(too_small(width, height, mini)) << 2;
+    let old = SHOWN.load(Ordering::SeqCst);
+    SHOWN.store(old & 0b011 | hidden, Ordering::SeqCst);
+    (old & 0b100 != hidden).then(|| visible(old & 0b011 | hidden))
 }
 
 /// How many lines libass draws [text] on with letters [em] units wide in a
@@ -866,5 +959,25 @@ mod tests {
         assert!(points(tall) < points(small) * 1.4, "{small:?} {tall:?}");
         assert_eq!(tall.margin, 0);
         assert!(View::new(0.0, 10.0, 1.0, false).is_none());
+    }
+
+    #[test]
+    fn the_mini_bar_draws_no_subtitles() {
+        assert!(too_small(110.0, 62.0, true));
+        assert!(!too_small(320.0, 180.0, true));
+        assert!(!too_small(110.0, 62.0, false));
+        assert_eq!(visible(0b111), (false, false));
+        assert_eq!(visible(0b010), (false, true));
+    }
+
+    #[test]
+    fn subtitles_clear_the_bars() {
+        let view = View::new(400.0, 225.0, 16.0 / 9.0, false).expect("a view");
+        assert_eq!(view.lift(0.0), 0);
+        assert_eq!(view.lift(92.0), 41);
+        // A bar only over the black band below the picture covers nothing.
+        let tall = View::new(400.0, 800.0, 16.0 / 9.0, false).expect("a view");
+        assert_eq!(tall.lift(60.0), 0);
+        assert_eq!(tall.lift(400.0), 50);
     }
 }

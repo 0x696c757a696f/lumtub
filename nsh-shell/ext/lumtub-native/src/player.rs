@@ -118,6 +118,7 @@ const LOOP_A: u64 = 12;
 const LOOP_B: u64 = 13;
 const ASPECT: u64 = 14;
 const SECOND_TEXT: u64 = 15;
+const VID: u64 = 16;
 
 /// The most of mpv's track list read, in bytes.
 const MAX_TRACK_LIST: usize = 256 * 1024;
@@ -171,6 +172,9 @@ pub(crate) trait Controls: Send + Sync {
     fn state(&self, state: &str);
     /// The video is at [position] of [duration] seconds.
     fn timeline(&self, position: f64, duration: f64);
+    /// Keeps the screen on [on], on the systems that ask through the
+    /// controls (`screen_awake`).
+    fn awake(&self, _on: bool) {}
 }
 
 /// The media controls, made on the UI thread once the window shows.
@@ -273,9 +277,15 @@ pub(crate) fn start(
     let mut chosen_options: Vec<(String, String)> = chosen
         .options()
         .into_iter()
-        .chain(crate::sub_style::style().options())
         .map(|(name, value)| (name.to_owned(), value))
         .collect();
+    chosen_options.extend(crate::engine_options::options(&chosen));
+    chosen_options.extend(
+        crate::sub_style::style()
+            .options()
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value)),
+    );
     chosen_options.extend(crate::tuning::tuning().options());
     let options = video
         .iter()
@@ -327,6 +337,7 @@ pub(crate) fn start(
     mpv.observe(LOOP_A, "ab-loop-a", mpv::FORMAT_NONE);
     mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
     mpv.observe(ASPECT, "video-params/aspect", mpv::FORMAT_DOUBLE);
+    mpv.observe(VID, "vid", mpv::FORMAT_NONE);
     mpv.log_messages("warn");
     let mpv = Arc::new(mpv);
     PROGRESS_QUIET.store(false, Ordering::Relaxed);
@@ -407,6 +418,7 @@ impl Running {
             self.mpv.set_property("speed", &format!("{back:.2}"));
         }
         let Some(number) = source else {
+            crate::reconnect::opened("");
             self.mpv.command(&["stop"]);
             self.state("idle", None);
             return;
@@ -433,6 +445,10 @@ impl Running {
         }
         if let Some(audio) = &addresses.audio {
             options.push(format!("audio-files-append={}", quoted(audio)));
+        }
+        // A video opened again after a failure goes on where it stopped.
+        if let Some(start) = crate::reconnect::opened(&addresses.id) {
+            options.push(format!("start={start:.3}"));
         }
         let options = options.join(",");
         self.state("loading", None);
@@ -581,6 +597,14 @@ impl Running {
         );
     }
 
+    /// Shows or hides the first and second subtitle mpv draws.
+    fn show_subtitles(&self, (main, second): (bool, bool)) {
+        let shown = |on: bool| if on { "yes" } else { "no" };
+        self.mpv.set_property("sub-visibility", shown(main));
+        self.mpv
+            .set_property("secondary-sub-visibility", shown(second));
+    }
+
     /// Runs the component's command [name] with [args].
     pub(crate) fn command(&self, name: &str, args: &JsonValue) {
         let number = |key: &str| {
@@ -638,10 +662,14 @@ impl Running {
                     .get("second")
                     .and_then(JsonValue::as_bool)
                     .unwrap_or(on);
-                let shown = |on: bool| if on { "yes" } else { "no" };
-                self.mpv.set_property("sub-visibility", shown(main));
-                self.mpv
-                    .set_property("secondary-sub-visibility", shown(second));
+                self.show_subtitles(crate::sub_style::ask_shown(main, second));
+            }
+            "subtitleBars" => {
+                let up = args.get("up").and_then(JsonValue::as_bool) == Some(true);
+                let touch = args.get("touch").and_then(JsonValue::as_bool) == Some(true);
+                let position = crate::sub_style::set_bars(up, touch);
+                self.mpv.set_property("sub-pos", &position.to_string());
+                place_second(&self.mpv);
             }
             "mute" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
@@ -676,9 +704,28 @@ impl Running {
                 for (name, value) in crate::tuning::tuning().live() {
                     self.mpv.set_property(name, &value);
                 }
+                // The audio session is set as the output opens: opened
+                // again when 混音 changed.
+                if cfg!(target_os = "ios") {
+                    let wanted = crate::tuning::tuning().options();
+                    if let Some((name, value)) =
+                        wanted.iter().rev().find(|(n, _)| n == "audio-exclusive")
+                        && self.mpv.string(name, 8).as_ref() != Some(value)
+                    {
+                        self.mpv.set_property(name, value);
+                        self.mpv.command(&["ao-reload"]);
+                    }
+                }
             }
             "subtitleView" => {
                 let small = args.get("small").and_then(JsonValue::as_bool) == Some(true);
+                let mini = args.get("mini").and_then(JsonValue::as_bool) == Some(true);
+                if let Some(shown) = number("width")
+                    .zip(number("height"))
+                    .and_then(|(w, h)| crate::sub_style::mini_view(w, h, mini))
+                {
+                    self.show_subtitles(shown);
+                }
                 let view = number("width").zip(number("height")).and_then(|(w, h)| {
                     crate::sub_style::View::new(w, h, number("aspect").unwrap_or(0.0), small)
                 });
@@ -892,6 +939,10 @@ struct Seen {
     last_state: &'static str,
     last_progress: Option<Instant>,
     last_timeline: Option<Instant>,
+    /// A decoded picture has been seen.
+    pictured: bool,
+    rate: f64,
+    watch: crate::reconnect::Watch,
 }
 
 impl Seen {
@@ -1008,6 +1059,32 @@ struct Playing<'a> {
     silence: &'a Mutex<crate::silence::Skipper>,
 }
 
+/// Tells the page the video stopped for good.
+fn stopped(emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
+    emit(
+        "state",
+        json!({"state": "error", "message": "The video stopped with an error. Try again."}),
+    );
+}
+
+/// The `video-crop` for the picture now decoded, empty for none.
+fn padding_crop(mpv: &Mpv, fast: bool) -> String {
+    let hardware = mpv
+        .string("hwdec-current", 64)
+        .is_some_and(|d| !d.is_empty() && d != "no");
+    let size = |name: &str| {
+        mpv.int64(name)
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(0)
+    };
+    lumtub_player::engine::padding_crop(
+        size("video-params/w"),
+        size("video-params/h"),
+        hardware,
+        fast,
+    )
+}
+
 /// Reads libmpv's events until told to stop, turning them into the
 /// component's events and the media controls' state.
 fn events(
@@ -1027,12 +1104,32 @@ fn events(
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
     let mut said = MpvLines::default();
+    let mut screen = crate::screen_awake::Screen::default();
+    // No picture is decoded: the `vid` property, which outlives a file.
+    let mut audio_only = false;
+    let mut crop = String::new();
     let mut light = Lightening {
         allowed: lighten,
         next: Instant::now() + DRAW_CHECK_AFTER,
     };
     while !stop.load(Ordering::SeqCst) {
         light.check(mpv, seen.last_state == "playing");
+        let current = seen.generation == generation.load(Ordering::SeqCst);
+        screen.set(
+            current && lumtub_player::engine::keeps_awake(seen.last_state, audio_only),
+            controls().as_deref(),
+        );
+        if current && seen.last_state != "error" {
+            let now = crate::reconnect::Now {
+                loaded: seen.loaded,
+                paused: seen.paused,
+                waiting: seen.waiting,
+            };
+            if !seen.watch.tick(&now, emit) {
+                stopped(emit);
+                seen.last_state = "error";
+            }
+        }
         let Some(event) = mpv.wait(0.5) else { continue };
         let now = generation.load(Ordering::SeqCst);
         if now != seen.generation {
@@ -1046,6 +1143,12 @@ fn events(
             mpv::EVENT_SHUTDOWN => break,
             mpv::EVENT_VIDEO_RECONFIG => {
                 reconfigured(mpv);
+                // The strategy's fast scaling and the one lightened to.
+                let fast = !light.allowed && lighten || crate::formats::strategy() == "lowResource";
+                let now = padding_crop(mpv, fast);
+                if now != crop && mpv.set_property("video-crop", &now) {
+                    crop = now;
+                }
                 continue;
             }
             mpv::EVENT_LOG_MESSAGE if !event.data.is_null() => {
@@ -1058,11 +1161,10 @@ fn events(
                 let end = unsafe { &*(event.data as *const mpv::EventEndFile) };
                 if end.reason == mpv::END_FILE_ERROR {
                     crate::app_error!("player: the video stopped with mpv error {}", end.error);
-                    emit(
-                        "state",
-                        json!({"state": "error", "message": "The video stopped with an error. Try again."}),
-                    );
-                    seen.last_state = "error";
+                    if !seen.watch.lost(emit) {
+                        stopped(emit);
+                        seen.last_state = "error";
+                    }
                 }
                 // Other ends are the file a new one replaced: stale.
                 continue;
@@ -1076,9 +1178,26 @@ fn events(
                     PAUSE => seen.paused = flag.unwrap_or(false),
                     CACHE_WAIT => seen.waiting = flag.unwrap_or(false),
                     SEEKING => seen.seeking = flag.unwrap_or(false),
-                    EOF => seen.ended = flag.unwrap_or(false),
+                    EOF => {
+                        seen.ended = flag.unwrap_or(false);
+                        // An early end is a stream that broke, not the next
+                        // video's turn.
+                        if seen.ended && seen.loaded && seen.watch.ended_early(seen.duration) {
+                            seen.watch.lost(emit);
+                        }
+                    }
+                    VID => {
+                        audio_only = mpv.string("vid", 16).as_deref() == Some("no");
+                        continue;
+                    }
                     TIME => {
                         seen.position = number.unwrap_or(0.0);
+                        if number.is_some() && !seen.seeking {
+                            let playing =
+                                !seen.paused && !seen.waiting && (seen.pictured || audio_only);
+                            let rate = if seen.rate > 0.0 { seen.rate } else { 1.0 };
+                            seen.watch.time(seen.position, playing, rate);
+                        }
                         if !seen.seeking
                             && let Some((end, category)) = crate::extras::skip_from(
                                 &skips.lock().expect("lock poisoned by a panic"),
@@ -1092,6 +1211,7 @@ fn events(
                     DURATION => seen.duration = number.unwrap_or(0.0),
                     SPEED => {
                         if let Some(rate) = number {
+                            seen.rate = rate;
                             silence
                                 .lock()
                                 .expect("lock poisoned by a panic")
@@ -1137,6 +1257,7 @@ fn events(
                     }
                     ASPECT => {
                         if let Some(aspect) = number.filter(|a| *a > 0.0) {
+                            seen.pictured = true;
                             let fps = mpv.double("container-fps").unwrap_or(0.0);
                             emit("aspect", json!({"aspect": aspect, "fps": fps}));
                         }
@@ -1148,7 +1269,7 @@ fn events(
             }
             _ => continue,
         }
-        if seen.last_state == "error" {
+        if seen.last_state == "error" || seen.watch.sent {
             continue;
         }
         let state = seen.state();
@@ -1187,4 +1308,5 @@ fn events(
             );
         }
     }
+    screen.set(false, controls().as_deref());
 }

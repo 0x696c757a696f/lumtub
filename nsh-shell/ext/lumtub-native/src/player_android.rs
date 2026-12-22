@@ -56,7 +56,7 @@ pub(crate) fn register(components: &Components) {
 /// The options media_kit sets on Android before a surface is there
 /// (`AndroidVideoController.create`): no video output until `wid` is set.
 fn video_options() -> Vec<(&'static str, String)> {
-    vec![
+    let mut options = vec![
         ("vo", "null".to_owned()),
         ("vid", "auto".to_owned()),
         ("opengl-es", "yes".to_owned()),
@@ -66,7 +66,12 @@ fn video_options() -> Vec<(&'static str, String)> {
         ("sub-font-provider", "none".to_owned()),
         ("sub-scale-with-window", "yes".to_owned()),
         ("hwdec-codecs", HWDEC_CODECS.to_owned()),
-    ]
+    ];
+    // libass has no font provider here: without these it draws nothing.
+    if let Some(fonts) = crate::system_fonts::subtitle_folder() {
+        options.push(("sub-fonts-dir", fonts.to_string_lossy().into_owned()));
+    }
+    options
 }
 
 /// The surface libmpv draws into, while there is one.
@@ -177,6 +182,7 @@ impl Player {
                         if output.surface.is_none() {
                             if let Some(surface) = surface_of(env, args) {
                                 crate::app_info!("player: video output made");
+                                crate::engine_options::background(&mpv, false);
                                 output.attach(&mpv, surface, size);
                             }
                         } else {
@@ -186,6 +192,8 @@ impl Player {
                     "surfaceDestroyed" => {
                         crate::app_info!("player: video output released");
                         output.detach(&mpv);
+                        // The app is away (or the player closing).
+                        crate::engine_options::background(&mpv, true);
                     }
                     _ => {}
                 }
@@ -213,6 +221,10 @@ impl Player {
                     Arc::clone(&running.mpv),
                     Arc::clone(&emit),
                 ));
+                match env.new_global_ref(view.as_obj()) {
+                    Ok(view) => controls.set_view(view),
+                    Err(err) => crate::app_warn!("player: the screen may turn off: {err}"),
+                }
                 *running.media.lock().unwrap_or_else(|e| e.into_inner()) =
                     Some(Arc::clone(&controls) as Arc<dyn Controls>);
                 controls

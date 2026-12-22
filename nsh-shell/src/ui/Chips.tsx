@@ -1,4 +1,4 @@
-import {type JSX, Text, View} from 'nsh';
+import {type JSX, Text, token, View, type ViewStyle} from 'nsh';
 import {tick} from '../app/haptics';
 import {Button} from './Button';
 import {Icon} from './Icon';
@@ -58,6 +58,18 @@ export function Chips<T>(props: {
       {props.trailing}
     </View>
   );
+  /** The first and last segments' own corners follow the outline's. */
+  const corners = (index: number): ViewStyle => {
+    const radius = parseFloat(String(token('radius')));
+    const first = index === 0 ? radius : 0;
+    const last = index === props.items.length - 1 ? radius : 0;
+    return {
+      borderTopStartRadius: first,
+      borderBottomStartRadius: first,
+      borderTopEndRadius: last,
+      borderBottomEndRadius: last,
+    };
+  };
   const segments = () => (
     <View
       class="border border-border rounded-(--radius)"
@@ -78,6 +90,7 @@ export function Chips<T>(props: {
             onPress={() => pick(item())}
             class={`${props.selected(item()) ? 'bg-selected' : BUTTON_LAYER} ${index() > 0 ? 'border-l border-border' : ''} ${pressMotion()} disabled:opacity-38 focus-visible:ring-2 focus-visible:ring-ring`}
             style={{
+              ...corners(index()),
               height: control.sm,
               flexShrink: 1,
               flexDirection: 'row',

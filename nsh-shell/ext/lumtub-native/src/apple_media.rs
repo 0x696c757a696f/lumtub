@@ -627,6 +627,29 @@ impl Controls for MediaControls {
         invalidate(&self.clock);
     }
 
+    #[cfg(target_os = "ios")]
+    fn awake(&self, on: bool) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        /// The players holding the screen on.
+        static HOLDERS: AtomicUsize = AtomicUsize::new(0);
+        if on {
+            HOLDERS.fetch_add(1, Ordering::SeqCst);
+        } else {
+            HOLDERS.fetch_sub(1, Ordering::SeqCst);
+        }
+        on_main(|| {
+            let Some(cls) = class(c"UIApplication") else {
+                return;
+            };
+            let held = Bool::new(HOLDERS.load(Ordering::SeqCst) > 0);
+            // SAFETY: UIApplication's documented API, on the main thread.
+            unsafe {
+                let app: Retained<AnyObject> = msg_send![cls, sharedApplication];
+                let _: () = msg_send![&app, setIdleTimerDisabled: held];
+            }
+        });
+    }
+
     fn timeline(&self, position: f64, duration: f64) {
         self.change(|now| {
             now.position = position;

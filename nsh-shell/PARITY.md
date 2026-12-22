@@ -95,10 +95,10 @@ Open items only; what is not named is done by the last audits
 | Home | partial | Reason wording differs from Flutter ("{0} you follow just posted", "Just watched X, up next"; unsure). "Picking from your watch history…" subtitle. Old installs keep Continue/Recent on from an earlier default. Possible first fetch before settings are read (seen in the shot script only). |
 | Explore | partial | Language-check state ("Checked {0} videos, none in {1}"). Manage-categories hint and drag. Phone chip row scrolls without Flutter's edge fade. |
 | Search | done | — |
-| Watch, player | partial | Tab swipe between Overview, Chat, Comments, Subtitles (Flutter `TabBarView`): missing. Pin the explanation beside the video (no docked panel). Automatic reconnect after a network drop or stall (unsure how much mpv covers). Related chips "For you"/"Recently uploaded" need a published date in `VideoSummary`. Lock while loading. Status bar not hidden in full screen. iOS cannot be turned to landscape by the app. A latent read-before-declare of `seek` in `watch.tsx`. Diagnostics "Playing now" sections. |
+| Watch, player | partial | Tab swipe between Overview, Chat, Comments, Subtitles (Flutter `TabBarView`): missing. Pin the explanation beside the video (no docked panel). Reconnect after a drop, stall, early end or long pause is built (`reconnect.rs`), not yet tried against a real outage; a lost curl transfer and repeated decoder errors do not trigger it. Related chips "For you"/"Recently uploaded" need a published date in `VideoSummary`. Lock while loading. Status bar not hidden in full screen. iOS cannot be turned to landscape by the app. A latent read-before-declare of `seek` in `watch.tsx`. Diagnostics "Playing now" sections. |
 | Player gestures (touch) | partial | Tap, double tap, hold for 2x, seek swipe, brightness, volume, pinch, mini-player swipes are in `features/player-touch.tsx`; none seen on a device. |
-| Picture in picture | partial | iOS subtitles composed into frames (`pip_compose.rs`): never compiled locally, unverified. Rotated or mirrored video, zoom, and a blurred second subtitle are not handled as Flutter does. |
-| Subtitles | partial | Second subtitle colour (Flutter yellowish `0xFFE7A8`, NSH same as first). Subtitles picked in the panel are not remembered for later videos. Uploaded-only tracks: first one taken as original (Flutter: unknown). The black box behind lines seen on iPhone was not reproduced; fix is a guess. "Explain / save the selection" (NSH cannot read selected text). |
+| Picture in picture | partial | iOS subtitles and warm light composed into frames (`pip_compose.rs`): type-checked for iOS only, unverified on a device. Rotated or mirrored video, zoom, and a blurred second subtitle are not handled as Flutter does. |
+| Subtitles | partial | The first subtitle's lines are not wrapped for text without spaces; no per-script font on iOS and Android; a wide video in a tall player keeps its lines inside the picture (Flutter: bottom of the player). Subtitles picked in the panel are not remembered for later videos. Uploaded-only tracks: first one taken as original (Flutter: unknown). The black box behind lines seen on iPhone was not reproduced; fix is a guess. "Explain / save the selection" (NSH cannot read selected text). |
 | Comments | partial | Verified on Linux at phone width only. |
 | Live chat | done | — |
 | Learning | partial | "Words without a video", "Recently saved", trial lines on the word card, "Words known" tile (all unsure). Review swipe gestures. Learning pages never compared with Flutter on the same data. |
@@ -145,7 +145,7 @@ pending.
 
 ### P2: remaining features
 
-1. Reconnect after a network drop; related chips by date (`published` in
+1. Related chips by date (`published` in
    `VideoSummary`).
 2. Docked explanation panel; explore language-check state; manage hint.
 3. Phone download location; iOS Google sign-in session; library sync

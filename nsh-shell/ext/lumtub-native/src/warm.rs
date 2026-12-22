@@ -123,6 +123,81 @@ pub(crate) fn shader_file(warmth: f64) -> Option<String> {
     path.to_str().map(str::to_owned)
 }
 
+/// The transfer function of an HDR picture.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Hdr {
+    Pq,
+    Hlg,
+}
+
+/// The steps of the HDR table on each side.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub(crate) const CUBE: usize = 32;
+
+// SMPTE ST 2084.
+const PQ_M1: f64 = 0.1593017578125;
+const PQ_M2: f64 = 78.84375;
+const PQ_C1: f64 = 0.8359375;
+const PQ_C2: f64 = 18.8515625;
+const PQ_C3: f64 = 18.6875;
+
+// ITU-R BT.2100 HLG.
+const HLG_A: f64 = 0.17883277;
+const HLG_B: f64 = 0.28466892;
+const HLG_C: f64 = 0.55991073;
+
+/// The encoded [value] of an HDR picture under a [tint] of the lamp: the
+/// same light multiplied as a 2.2 gamma screen shows a multiplied standard
+/// range value (HLG's light on the screen is its scene light to the power
+/// 1.2).
+fn warmed_hdr(value: f64, tint: f64, hdr: Hdr) -> f64 {
+    let light = tint.max(0.0).powf(2.2);
+    let made = match hdr {
+        Hdr::Pq => {
+            let p = value.max(0.0).powf(1.0 / PQ_M2);
+            let seen = ((p - PQ_C1).max(0.0) / (PQ_C2 - PQ_C3 * p)).powf(1.0 / PQ_M1);
+            let y = (light * seen).powf(PQ_M1);
+            ((PQ_C1 + PQ_C2 * y) / (1.0 + PQ_C3 * y)).powf(PQ_M2)
+        }
+        Hdr::Hlg => {
+            let scene = if value <= 0.5 {
+                value * value / 3.0
+            } else {
+                (((value - HLG_C) / HLG_A).exp() + HLG_B) / 12.0
+            };
+            let dimmed = light.powf(1.0 / 1.2) * scene;
+            if dimmed <= 1.0 / 12.0 {
+                (3.0 * dimmed.max(0.0)).sqrt()
+            } else {
+                HLG_A * (12.0 * dimmed - HLG_B).ln() + HLG_C
+            }
+        }
+    };
+    made.clamp(0.0, 1.0)
+}
+
+/// Core Image's colour cube (RGBA floats, red fastest) that warms an HDR
+/// picture by the lamp [rgb] (`FrameComposer.warmCube`).
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub(crate) fn hdr_cube(rgb: [f64; 3], hdr: Hdr) -> Vec<f32> {
+    let curve = |tint: f64| -> Vec<f32> {
+        (0..CUBE)
+            .map(|step| warmed_hdr(step as f64 / (CUBE - 1) as f64, tint, hdr) as f32)
+            .collect()
+    };
+    let [red, green, blue] = rgb.map(curve);
+    let mut values = Vec::with_capacity(CUBE * CUBE * CUBE * 4);
+    for b in &blue {
+        for g in &green {
+            for r in &red {
+                values.extend_from_slice(&[*r, *g, *b, 1.0]);
+            }
+        }
+    }
+    values
+}
+
 /// Whether [hour] is from [start] until [end], over midnight when [end]
 /// comes first (`inHours`).
 pub(crate) fn in_hours(hour: f64, start: f64, end: f64) -> bool {
@@ -220,6 +295,19 @@ mod tests {
         assert_eq!(warmth_at("hours", 0.6, 20.0, 7.0, 12.0), 0.0);
         let dusk = warmth_at("hours", 0.6, 20.0, 7.0, 20.0);
         assert!(dusk > 0.0 && dusk < 0.6);
+    }
+
+    #[test]
+    fn an_hdr_picture_is_warmed_in_light() {
+        for hdr in [Hdr::Pq, Hdr::Hlg] {
+            assert!((warmed_hdr(0.6, 1.0, hdr) - 0.6).abs() < 1e-6);
+            assert!(warmed_hdr(0.6, 0.5, hdr) < 0.6);
+            assert!(warmed_hdr(0.0, 0.5, hdr) < 1e-3);
+        }
+        let cube = hdr_cube([1.0, 0.8, 0.5], Hdr::Pq);
+        assert_eq!(cube.len(), CUBE * CUBE * CUBE * 4);
+        let white = &cube[cube.len() - 4..];
+        assert!(white[0] > white[1] && white[1] > white[2]);
     }
 
     #[test]

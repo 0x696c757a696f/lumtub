@@ -145,7 +145,7 @@ type Shown = Pick<ExploreZone, 'label' | 'icon'> &
  * (`ChipStrip`). */
 function Strip(props: {children?: JSX.Element}) {
   return (
-    <Scroll horizontal style={{flexShrink: 1}}>
+    <Scroll horizontal fadingEdgeLength={32} style={{flexShrink: 1}}>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
         {props.children}
       </View>
@@ -1174,7 +1174,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   );
   return (
     <View style={{flex: 1}} onLayout={e => width.set(e.bounds.size.width)}>
-      <If when={wide()} else={feed()}>
+      {/* Wander has no categories: it takes the whole page. */}
+      <If when={wide() && !wandering()} else={feed()}>
         <SideRail
           width={railWidth()}
           min={RAIL_MIN}

@@ -698,6 +698,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             audio_languages: Vec::new(),
         },
         Addresses {
+            id: String::new(),
             video: video.0.clone(),
             audio: Some(audio.0.clone()),
             user_agent: String::new(),
@@ -776,8 +777,9 @@ pub(crate) async fn resolve(
     for kind in kinds {
         match fetch(kind, id, named(kind)).await {
             Ok(found) => {
-                if let Some(found) = playable(found, settings) {
-                    return Some(found);
+                if let Some((shown, mut addresses)) = playable(found, settings) {
+                    addresses.id = id.to_owned();
+                    return Some((shown, addresses));
                 }
             }
             Err(e) => crate::app_warn!("{e}; not using {}", kind.name()),

@@ -29,7 +29,7 @@
 
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use nsh_core::JsonValue;
@@ -684,18 +684,9 @@ struct MacControls {
     media: MediaControls,
     /// The power assertion held while playing; 0 for none.
     awake: Mutex<u32>,
-    playing: AtomicBool,
-    audio_only: AtomicBool,
 }
 
 impl MacControls {
-    /// Holds the display awake while a picture plays, else lets it sleep.
-    fn follow(&self) {
-        self.keep_awake(
-            self.playing.load(Ordering::SeqCst) && !self.audio_only.load(Ordering::SeqCst),
-        );
-    }
-
     /// Holds the display awake ([on]) or lets it sleep again.
     fn keep_awake(&self, on: bool) {
         let mut awake = self.awake.lock().unwrap_or_else(|e| e.into_inner());
@@ -730,9 +721,11 @@ impl Controls for MacControls {
     }
 
     fn state(&self, state: &str) {
-        self.playing.store(state == "playing", Ordering::SeqCst);
-        self.follow();
         self.media.state(state);
+    }
+
+    fn awake(&self, on: bool) {
+        self.keep_awake(on);
     }
 
     fn timeline(&self, position: f64, duration: f64) {
@@ -877,8 +870,6 @@ impl Player {
                     Arc::clone(&clock),
                 ),
                 awake: Mutex::new(0),
-                playing: AtomicBool::new(false),
-                audio_only: AtomicBool::new(false),
             });
             *running.media.lock().unwrap_or_else(|e| e.into_inner()) =
                 Some(Arc::clone(&made) as Arc<dyn Controls>);
@@ -999,13 +990,6 @@ impl NativeComponent for Player {
                 }
             }
             _ => {
-                if name == "audioOnly"
-                    && let Some(controls) = &self.controls
-                {
-                    let on = args.get("on").and_then(JsonValue::as_bool) == Some(true);
-                    controls.audio_only.store(on, Ordering::SeqCst);
-                    controls.follow();
-                }
                 if name == "tune" {
                     // The warm light may have changed with the settings.
                     self.look.lock().unwrap_or_else(|e| e.into_inner()).warm =

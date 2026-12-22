@@ -1145,6 +1145,19 @@ test('wander picks a video from the built-in collections, then one more', async 
   expect(app.shows('role:button[Send a bottle]')).toBe(true);
 });
 
+test('a wander picture keeps 16:9 inside a narrow window', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  await app.press('role:button[Take me somewhere]');
+  await app.waitFor('id:wander-picture');
+  await app.setViewport(430, 930);
+  await app.wait(500);
+  const picture = app.layout('id:wander-picture')!;
+  expect(picture.x + picture.width <= 430).toBe(true);
+  expect(Math.abs(picture.width / picture.height - 16 / 9) < 0.05).toBe(true);
+});
+
 test('a postcard is written with its moment and words and its link copied', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('role:tab[Explore]');
@@ -1351,7 +1364,7 @@ function m3Of(seed: string, style: 'tonalSpot' | 'vibrant') {
   return cssVars;
 }
 
-test("the Legacy look and a chosen accent take nsh-m3's Material 3 scheme", async () => {
+test('the Legacy look is neutral greys under the accent as chosen', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Appearance]');
@@ -1361,17 +1374,17 @@ test("the Legacy look and a chosen accent take nsh-m3's Material 3 scheme", asyn
   expect(themeOf('mint').light.primary).not.toContain(
     m3Of('#e53935', 'tonalSpot').light['m3-primary']!.slice(1, 7),
   );
-  // Legacy, with no skin: the default seed, the Flutter app's red, in
-  // Tonal Spot; its theme carries nsh-m3's roles whole.
+  // Legacy, with no skin: the default seed, the Flutter app's red, as it
+  // is, over zinc greys (the Flutter app's `_neutralScheme`).
   await app.press('label:Legacy');
   expect(app.accessibility('label:Legacy')?.selected).toBe(true);
   await app.waitUntil(() => app.storage().skin === '');
-  const red = m3Of('#e53935', 'tonalSpot');
+  const pages = {light: 'ffffff', dark: '09090b'} as const;
   for (const side of ['light', 'dark'] as const) {
     const theme = themeOf('')[side];
-    expect(theme['m3-primary']).toBe(red[side]['m3-primary']!.slice(0, 7));
-    expect(theme.primary).toContain(red[side]['m3-primary']!.slice(1, 7));
-    expect(theme.background).toContain(red[side]['m3-surface']!.slice(1, 7));
+    expect(theme['m3-primary']).toBe('#e53935');
+    expect(theme.primary).toContain('e53935');
+    expect(theme.background).toContain(pages[side]);
   }
   // Its buttons and sliders are nsh-m3's; the dialog still closes.
   await app.press('label:Custom color');

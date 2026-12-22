@@ -345,30 +345,28 @@ fn tag_colours(buffer: *const c_void) {
 }
 
 impl SinkParts {
-    /// Shows the last picture, with the subtitles drawn into it while
-    /// picture in picture shows.
+    /// Shows the last picture, with the subtitles and the warm light drawn
+    /// into it while picture in picture shows.
     fn show(&mut self) -> bool {
         let Some(last) = &self.last else {
             return false;
         };
         let made = {
             let look = self.look.lock().unwrap_or_else(|e| e.into_inner());
-            match &look.overlay {
-                Some(overlay) if look.pip.load(Ordering::SeqCst) => {
-                    tag_colours(last.0);
-                    self.composer
-                        .compose(
-                            last.0,
-                            overlay.image.0,
-                            overlay.place,
-                            overlay.canvas,
-                            look.rotate,
-                            look.mirror,
-                        )
-                        // Retained for this, and released once enqueued.
-                        .map(Retainer)
-                }
-                _ => None,
+            let subtitles = look
+                .overlay
+                .as_ref()
+                .map(|o| (o.image.0, o.place, o.canvas));
+            let warm =
+                Some(look.warm).filter(|w| w & apple_media::NO_WARMTH != apple_media::NO_WARMTH);
+            if look.pip.load(Ordering::SeqCst) && (subtitles.is_some() || warm.is_some()) {
+                tag_colours(last.0);
+                self.composer
+                    .compose(last.0, subtitles, warm, look.rotate, look.mirror)
+                    // Retained for this, and released once enqueued.
+                    .map(Retainer)
+            } else {
+                None
             }
         };
         self.enqueue(made.as_ref().map_or(last.0, |buffer| buffer.0))
@@ -491,6 +489,24 @@ impl Sink {
             parts.relayout();
         }
         parts.show()
+    }
+
+    /// The warm light changed: while picture in picture shows, the frame
+    /// shown carries it, also while paused.
+    fn relight(&self) {
+        let mut parts = self.parts.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(parts) = parts.as_mut() else {
+            return;
+        };
+        let pip = parts
+            .look
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pip
+            .load(Ordering::SeqCst);
+        if pip {
+            parts.show();
+        }
     }
 
     /// Picture in picture started or ended: the frame shown and the layer
@@ -1002,11 +1018,20 @@ fn observe(
                 {
                     mpv.set_property("vid", "auto");
                 }
+                if let Some(mpv) = mpv.upgrade() {
+                    crate::engine_options::background(&mpv, false);
+                }
                 return;
             }
             let (mpv, away, pip) = (Weak::clone(&mpv), Arc::clone(&away), pip.clone());
             let later = move || {
                 let showing = pip.as_ref().is_some_and(|p| p.load(Ordering::SeqCst));
+                if in_background()
+                    && !showing
+                    && let Some(mpv) = mpv.upgrade()
+                {
+                    crate::engine_options::background(&mpv, true);
+                }
                 if in_background()
                     && !showing
                     && !away.off.swap(true, Ordering::SeqCst)
@@ -1119,6 +1144,7 @@ impl NativeComponent for Player {
                     self.look.lock().unwrap_or_else(|e| e.into_inner()).warm =
                         apple_media::warm_now();
                     self.view.setNeedsLayout();
+                    self.sink.relight();
                 }
                 if let Some(running) = &self.running {
                     running.command(name, args);

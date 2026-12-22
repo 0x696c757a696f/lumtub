@@ -101,7 +101,7 @@ impl Color {
     }
 
     /// Self drawn at [strength] over the opaque [under].
-    fn over(self, strength: f64, under: Color) -> Color {
+    pub(crate) fn over(self, strength: f64, under: Color) -> Color {
         Color {
             a: 1.0,
             ..under.lerp(Color { a: 1.0, ..self }, strength * self.a)

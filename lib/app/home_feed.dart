@@ -537,6 +537,9 @@ class HomeFeed extends ChangeNotifier {
     if (added || expanded) _notify();
   }
 
+  /// Whether fewer than two pages are ranked and not shown yet.
+  bool get runningLow => _remaining < pageSize * 2;
+
   /// Rounds of suggestions one [loadMore] asks for at most.
   static const _expandRounds = 3;
 

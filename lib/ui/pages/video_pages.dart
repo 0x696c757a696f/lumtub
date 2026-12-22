@@ -127,18 +127,13 @@ class HomeFeedPage extends StatelessWidget {
                                 ? tr("What YouTube recommends to your account, in YouTube's order")
                                 : tr(
                                     'Picked on this device from what you watch; right-click a video for "Not interested"'),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      TextButton.icon(
-                          onPressed: feed.items.isEmpty ? null : controller.shuffleHomeFeed,
-                          icon: Icon(AppIcons.shuffle, size: 18),
-                          label: Text(tr('Shuffle'))),
-                      IconButton(
-                        tooltip: tr('Pick again'),
+                    // One button: new videos at once, gathered again behind
+                    // them when few are left (shuffleHomeFeed).
+                    trailing: TextButton.icon(
                         onPressed:
-                            feed.loading ? null : () => controller.refreshHomeFeed(force: true),
-                        icon: Icon(AppIcons.arrowsClockwise),
-                      ),
-                    ]),
+                            feed.items.isEmpty || feed.loading ? null : controller.shuffleHomeFeed,
+                        icon: Icon(AppIcons.shuffle, size: 18),
+                        label: Text(tr('Shuffle'))),
                   )),
                   // After 下拉刷新 the new videos come first, then a line where the
                   // ones seen before begin; pressing it loads newer ones again.

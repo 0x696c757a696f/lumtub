@@ -38,6 +38,7 @@ void main() {
     await tester.pump();
     expect(find.text('For you'), findsOneWidget);
     expect(find.text('Shuffle'), findsOneWidget);
+    expect(find.byTooltip('Pick again'), findsNothing, reason: 'one button for new videos');
     expect(find.text('推荐视频 0'), findsOneWidget);
     await tester.tap(find.text('Shuffle'));
     await tester.pump();

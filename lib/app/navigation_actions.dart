@@ -662,10 +662,21 @@ extension NavigationActions on AppController {
     return following;
   }
 
-  /// Shuffles the home feed (换一批).
+  /// 换一批, the one button for new recommendations: a new page at once
+  /// from the videos already gathered, and the sources asked again behind
+  /// it only when few are left or they were gathered over
+  /// [HomeFeed.staleAfter] ago, so a press costs no requests most times.
   void shuffleHomeFeed() {
-    homeFeed?.mix = preferences.feedMix;
-    homeFeed?.shuffle(filter: visible);
+    final feed = homeFeed;
+    if (feed == null || feed.loading) return;
+    // Kept from the last launch: nothing gathered to pick from yet.
+    if (!feed.gathered) return unawaited(refreshHomeFeed(force: true));
+    feed
+      ..mix = preferences.feedMix
+      ..shuffle(filter: visible);
+    if (!feed.gathering && (feed.stale || feed.runningLow)) {
+      unawaited(refreshHomeFeed(force: true, keep: true));
+    }
   }
 
   /// 不感兴趣: hides [item] and shows less from its channel.

@@ -9,7 +9,7 @@ use std::ffi::c_char;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::format_policy::Codec;
+use lumtub_player::format_policy::Codec;
 use lumtub_ffi::{give_json, text};
 
 /// A video-only stream.

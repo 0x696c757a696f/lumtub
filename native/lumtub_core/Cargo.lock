@@ -1748,6 +1748,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-downloads"
+version = "0.1.0"
+dependencies = [
+ "lumtub-cast",
+ "lumtub-ffi",
+ "lumtub-player",
+ "lumtub-subtitle",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lumtub-extractor"
 version = "0.1.0"
 dependencies = [
@@ -1881,6 +1893,7 @@ dependencies = [
  "lindera",
  "lumtub-cast",
  "lumtub-database",
+ "lumtub-downloads",
  "lumtub-extractor",
  "lumtub-ffi",
  "lumtub-net",

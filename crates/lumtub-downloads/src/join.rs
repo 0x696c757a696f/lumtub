@@ -1,5 +1,5 @@
 //! Joins a downloaded picture and sound into one file, without ffmpeg:
-//! the cast stream writer ([crate::cast::Session]) reads the two files
+//! the cast stream writer ([lumtub_cast::cast::Session]) reads the two files
 //! instead of YouTube's addresses. The picture may be H.264 or AV1 in MP4,
 //! or VP9 in WebM; the sound AAC or Dolby (AC-3, E-AC-3) in MP4, or Opus
 //! in WebM. Left to choose, AAC and Dolby make an MP4 and Opus a WebM (an
@@ -14,10 +14,10 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 
-use crate::cast::{Ask, Kind, Session};
-use crate::cast_webm;
+use lumtub_cast::cast::{Ask, Kind, Session};
+use lumtub_player::cast_webm;
 use crate::record::Unindexed;
-use crate::relay::{Fetch, Target};
+use lumtub_player::relay::{Fetch, Target};
 use lumtub_ffi::{give, text};
 
 /// Local files read like YouTube's streams: the address is the path and
@@ -121,14 +121,14 @@ pub struct Joined {
 impl Extra {
     /// The subtitle files read, a file that cannot be read or holds no
     /// lines left out, and the cover read.
-    fn read(&self) -> crate::embed::Extras {
+    fn read(&self) -> lumtub_cast::embed::Extras {
         let texts = self
             .subtitles
             .iter()
             .filter_map(|t| {
                 let source = std::fs::read(&t.path).ok()?;
                 let cues: Vec<(u64, u64, String)> =
-                    crate::subtitles::cues_in(&String::from_utf8_lossy(&source), t.lines)
+                    lumtub_subtitle::subtitles::cues_in(&String::from_utf8_lossy(&source), t.lines)
                         .into_iter()
                         .map(|c| (c.start, c.end, c.text))
                         .collect();
@@ -136,8 +136,8 @@ impl Extra {
                     .ass
                     .as_ref()
                     .and_then(|p| std::fs::read(p).ok())
-                    .and_then(|b| crate::ass::parse(&String::from_utf8_lossy(&b)));
-                (!cues.is_empty()).then(|| crate::cast::Subtitles {
+                    .and_then(|b| lumtub_subtitle::ass::parse(&String::from_utf8_lossy(&b)));
+                (!cues.is_empty()).then(|| lumtub_cast::cast::Subtitles {
                     language: t.language.clone(),
                     name: t.name.clone(),
                     cues,
@@ -149,8 +149,8 @@ impl Extra {
             .cover
             .as_ref()
             .and_then(|p| std::fs::read(p).ok())
-            .filter(|b| b.starts_with(&[0xff, 0xd8]) || crate::embed::is_png(b));
-        crate::embed::Extras {
+            .filter(|b| b.starts_with(&[0xff, 0xd8]) || lumtub_cast::embed::is_png(b));
+        lumtub_cast::embed::Extras {
             texts,
             title: self.title.clone().filter(|t| !t.is_empty()),
             cover,
@@ -223,12 +223,12 @@ pub fn join(
 
 /// Rewrites the subtitle file at `path` (kept beside the joined file) with
 /// its lines moved past what `cuts` left out, as WebVTT or, for `.srt`, SRT.
-fn shift_file(path: &str, lines: bool, cuts: &crate::cast::Cuts) {
+fn shift_file(path: &str, lines: bool, cuts: &lumtub_cast::cast::Cuts) {
     let Ok(source) = std::fs::read(path) else {
         return;
     };
     let cues: Vec<(u64, u64, String)> =
-        crate::subtitles::cues_in(&String::from_utf8_lossy(&source), lines)
+        lumtub_subtitle::subtitles::cues_in(&String::from_utf8_lossy(&source), lines)
             .into_iter()
             .map(|c| (c.start, c.end, c.text))
             .collect();
@@ -341,7 +341,7 @@ mod tests {
     fn moves_subtitle_files_past_cuts() {
         let dir = std::env::temp_dir().join(format!("lumtub-shift-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let cuts = crate::cast::Cuts::snap(&[(2.0, 6.0)], &[0, 2000, 4000, 6000, 8000]);
+        let cuts = lumtub_cast::cast::Cuts::snap(&[(2.0, 6.0)], &[0, 2000, 4000, 6000, 8000]);
         let vtt = dir.join("a.en.vtt").to_string_lossy().into_owned();
         std::fs::write(&vtt, "WEBVTT\n\n00:00:01.000 --> 00:00:01.500\nBefore\n\n00:00:03.000 --> 00:00:04.000\nCut\n\n00:00:07.000 --> 00:00:08.000\nAfter\n").unwrap();
         shift_file(&vtt, false, &cuts);

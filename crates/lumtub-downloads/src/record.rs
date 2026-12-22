@@ -1,5 +1,5 @@
 //! Records a live stream to disk: its picture and its sound, each from
-//! YouTube's numbered fragments (see [crate::relay_live]) into a file of its
+//! YouTube's numbered fragments (see [lumtub_player::relay_live]) into a file of its
 //! own, both from the same fragment on. Such a file is the first fragment
 //! whole and then what follows the headers of every later one, so it has
 //! no index; [Unindexed] gives it one when the two are joined
@@ -16,9 +16,9 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
-use crate::cast_webm::{self, children, element};
-use crate::relay::{Fetch, Target, Web};
-use crate::relay_live::{End, follow, newest};
+use lumtub_player::cast_webm::{self, children, element};
+use lumtub_player::relay::{Fetch, Target, Web};
+use lumtub_player::relay_live::{End, follow, newest};
 use lumtub_ffi::{give, text};
 
 /// How long a refused address may wait for the app to bring a new one.
@@ -806,7 +806,7 @@ mod tests {
     }
 
     fn continuation_len(fragment: &[u8]) -> usize {
-        crate::relay_live::continuation_len(fragment)
+        lumtub_player::relay_live::continuation_len(fragment)
     }
 
     fn mp4_box(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {

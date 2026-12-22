@@ -799,8 +799,13 @@ jobs:
   # (nsh-shell/ci/ios-package.sh); then built for the simulator and checked
   # to start there (nsh-shell/ci/ios-start.sh).
   ios:
-    name: iOS IPA and start
+    name: iOS ${{ matrix.part == 'package' && 'IPA' || 'start' }}
     if: ${{ inputs.packages_run == '' }}
+    # Two builds side by side, so the simulator's cannot hold up the IPA.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [package, start]
     runs-on: macos-15-intel
     timeout-minutes: 150
     env:
@@ -862,12 +867,14 @@ jobs:
       # Built here only when the recipe has no release yet (build.yml's
       # cache of it, under the same key).
       - name: Cache the patched libmpv
+        if: matrix.part == 'package'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/media_kit_libs_ios_video/ios/.libmpv
           key: ios-libmpv-${{ hashFiles('vendor/media_kit_libs_ios_video/ios/mpvkit.lock', 'vendor/media_kit_libs_ios_video/ios/build_libmpv.sh', 'vendor/media_kit_libs_ios_video/ios/patch/*.patch') }}
 
       - name: libmpv for iOS
+        if: matrix.part == 'package'
         run: nsh-shell/ci/ios-libmpv.sh "$RUNNER_TEMP/libmpv"
 
       - name: Type check
@@ -879,9 +886,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/targets
-          key: nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
+          key: nsh-ios-${{ matrix.part }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
           restore-keys: |
-            nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
+            nsh-ios-${{ matrix.part }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
 
       # The version and the commit's time, as build.yml makes them; the
       # package's name says which packs suit it (packs.rs).
@@ -894,6 +901,7 @@ jobs:
           echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
 
       - name: Package
+        if: matrix.part == 'package'
         working-directory: nsh-shell
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
@@ -906,6 +914,7 @@ jobs:
             "$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-ios-trollstore.tipa"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.part == 'package'
         with:
           name: Lumtub-nsh-ios
           path: |
@@ -915,11 +924,12 @@ jobs:
           retention-days: 14
 
       - name: Start on a simulator
+        if: matrix.part == 'start'
         working-directory: nsh-shell
         run: ci/ios-start.sh "$APP_ID" "$RUNNER_TEMP/start"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'start' }}
         with:
           name: nsh-shell-ios-start
           path: |
@@ -1207,15 +1217,34 @@ jobs:
     permissions:
       actions: write
     steps:
+      # The iOS job is two builds; the IPA is ready when its artifact is
+      # there, whatever the simulator's build did. The Mac's packages wait
+      # for its whole job.
+      - name: Look for the packages
+        id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+          JOB_RESULT: ${{ needs[matrix.platform].result }}
+        run: |
+          ready=false
+          if [ "$PLATFORM" = ios ]; then
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=Lumtub-nsh-ios" --jq '.total_count')
+            [ "$count" -ge 1 ] && ready=true
+          elif [ "$JOB_RESULT" = success ]; then
+            ready=true
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: needs[matrix.platform].result == 'success'
+        if: steps.packages.outputs.ready == 'true'
         with:
           persist-credentials: false
           sparse-checkout: pubspec.yaml
           sparse-checkout-cone-mode: false
 
       - name: Start adding the packages
-        if: needs[matrix.platform].result == 'success'
+        if: steps.packages.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ matrix.platform }}

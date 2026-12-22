@@ -460,7 +460,6 @@ export function WatchPage(props: {
   });
   // The live chat or chat replay, beside the video and as 弹幕.
   const chat = followChat(() => (details()?.chat ? id() : undefined));
-  const width = signal(0);
   const title = () =>
     'video' in props.target
       ? props.target.video.title
@@ -470,11 +469,11 @@ export function WatchPage(props: {
   const thumbnail = () =>
     'video' in props.target ? props.target.video.thumbnail : '';
   const live = () => 'video' in props.target && props.target.video.live;
-  const wide = () => width() >= WIDE && playerLayout() === 'normal';
+  const wide = () => sideBySide();
   /** Theater mode's column beside the video, open. */
   const theaterSide = () =>
     playerLayout() === 'theater' &&
-    width() >= THEATER_BESIDE &&
+    pageWidth() >= THEATER_BESIDE &&
     theaterPanelOpen();
   const related = () => withoutAi(details()?.related ?? []);
   const upNext = (
@@ -504,6 +503,7 @@ export function WatchPage(props: {
             )
           : undefined
       }
+      beside={wide() || theaterSide()}
       chatFirst={live() || theaterSide()}
       trailing={trailing}
     />
@@ -564,7 +564,7 @@ export function WatchPage(props: {
               }
           : {flex: 1, flexDirection: 'row'}
       }
-      onLayout={e => !props.mini && width.set(e.bounds.size.width)}
+      onLayout={e => !props.mini && pageWidth.set(e.bounds.size.width)}
       {...miniSwipe.panHandlers}
     >
       <View style={{flex: 1}}>
@@ -727,8 +727,20 @@ export function WatchPage(props: {
         }
       >
         <View
-          class="border-l border-border"
-          style={{width: theaterSide() ? THEATER_PANEL : SIDE_PANEL}}
+          class={theaterSide() ? 'border-l border-border' : ''}
+          style={
+            theaterSide()
+              ? {
+                  width: THEATER_PANEL,
+                  paddingHorizontal: space.lg,
+                  paddingTop: space.xs,
+                }
+              : {
+                  width: SIDE_PANEL,
+                  paddingRight: PICTURE_MARGIN,
+                  paddingTop: space.sm,
+                }
+          }
         >
           {upNext(
             undefined,
@@ -786,16 +798,27 @@ function OpeningStill(props: {thumbnail: string}) {
 const framedNow = () =>
   !watchesLikePhone() && !tv() && playerLayout() === 'normal';
 
-/** The 16:9 picture's size in a page of [box]: at most most of its
- * height, and [framed] with room at the sides. */
+/** The page's width, the side panel beside it included. */
+const pageWidth = signal(0);
+/** A window wide enough to keep the side panel beside the video. */
+const sideBySide = () => pageWidth() >= WIDE && playerLayout() === 'normal';
+
+/** The 16:9 picture's size in a page of [box]. [framed], it has room at
+ * the sides and leaves 120 of the height for what is under it
+ * (`playerWidth`); else it takes at most most of the height. */
 function pictureSize(
   box: {width: number; height: number},
   framed: boolean,
   inset = 0,
 ): {width: number; height: number} {
   const width = Math.max(0, box.width - inset * 2);
-  const room = Math.max(0, width - (framed ? PICTURE_MARGIN * 2 : 0));
-  const height = Math.min((room * 9) / 16, Math.max(240, box.height * 0.72));
+  // Beside the panel the room is narrower by a margin more (`mainWidth`).
+  const margins = framed ? PICTURE_MARGIN * (sideBySide() ? 3 : 2) : 0;
+  const room = Math.max(0, width - margins);
+  const height = Math.min(
+    (room * 9) / 16,
+    framed ? Math.max(180, box.height - 120) : Math.max(240, box.height * 0.72),
+  );
   return {width: framed ? (height * 16) / 9 : width, height};
 }
 
@@ -805,7 +828,7 @@ function BackRow() {
     <View
       style={{
         flexDirection: 'row',
-        paddingHorizontal: PICTURE_MARGIN - space.md,
+        paddingHorizontal: PICTURE_MARGIN - space.xs,
         paddingVertical: space.xs,
       }}
     >

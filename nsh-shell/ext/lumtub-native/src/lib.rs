@@ -75,6 +75,7 @@ mod google_auth;
 mod gpu;
 mod groups;
 mod home;
+mod home_feed;
 #[cfg(target_os = "ios")]
 mod ios_python;
 #[cfg(target_os = "ios")]
@@ -279,6 +280,7 @@ pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
 pub use crate::gpu::GraphicsCard;
 pub use crate::groups::{Group, Groups};
+pub use crate::home_feed::{FeedStep, HomeFeed, SavedFeed};
 pub use crate::kwin_keep_above::KeepAbove;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::learning::{DeviceRow, Learning, LearningState, LevelChoice, PackRow};
@@ -361,6 +363,7 @@ pub use crate::youtube::YouTube;
 fn native(registry: &mut Registry) {
     registry
         .module::<YouTube>()
+        .module::<HomeFeed>()
         .module::<Explore>()
         .module::<ExploreZones>()
         .module::<Searches>()

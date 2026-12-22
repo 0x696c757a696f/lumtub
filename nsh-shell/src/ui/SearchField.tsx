@@ -13,6 +13,8 @@ export interface SearchFieldProps {
   autoFocus?: boolean;
   /** A rounded, filled box with no line round it (a settings list's). */
   pill?: boolean;
+  /** Filled with the page's colour (the settings search). */
+  page?: boolean;
 }
 
 /** A one-line search box with its icon and a clear button. */
@@ -23,7 +25,7 @@ export function SearchField(props: SearchFieldProps) {
       class={
         props.pill
           ? 'bg-muted rounded-full focus-within:ring-2 focus-within:ring-ring'
-          : 'bg-card border border-input rounded-(--radius) focus-within:border-ring'
+          : `${props.page ? 'bg-background border-border' : 'bg-card border-input'} border rounded-(--radius) focus-within:border-ring`
       }
       style={{
         height: control.field,

@@ -257,6 +257,14 @@ pub struct SkinLogo {
     pub size: f64,
     /// The name's colour, "" for the page's text.
     pub fill: String,
+    /// A gradient name's colours, band by band; empty for a flat one.
+    pub bands: Vec<String>,
+    /// The bands lie left to right, a letter each, else top to bottom.
+    pub across: bool,
+    /// The colour of the light round the name, "" for none.
+    pub glow: String,
+    /// The colour of the name's shadow, just under it, "" for none.
+    pub shadow: String,
     /// The badge's triangle's colour, "" for the one on the accent.
     pub icon: String,
 }
@@ -791,7 +799,28 @@ impl Skins {
         };
         let warmth = crate::warm::warmth();
         let warmed = |c: crate::skin_theme::Color| crate::warm::warm_color(c, warmth).hex();
+        let color = |key: &str| {
+            crate::skin_theme::Color::parse(&text(key))
+                .map(warmed)
+                .unwrap_or_default()
+        };
+        // Eight bands down the name, or one for each letter across it.
+        let fill = logo.get("fill");
+        let across = fill
+            .and_then(|f| skin_paint::text_bands(f, 1, 0.0))
+            .is_some_and(|(_, across)| across);
+        let letters = match text("text").chars().count() {
+            0 => "Lumtub".len(),
+            n => n,
+        };
+        let (bands, across) = fill
+            .and_then(|f| skin_paint::text_bands(f, if across { letters } else { 8 }, warmth))
+            .unwrap_or_default();
         Some(SkinLogo {
+            bands,
+            across,
+            glow: color("glow"),
+            shadow: color("shadow"),
             text: text("text"),
             font: text("font"),
             size: logo

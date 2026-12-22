@@ -7,7 +7,7 @@ import {Icon} from './Icon';
 import {DifficultyBadge} from './DifficultyBadge';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
-import {Surface} from './Surface';
+import {Surface, paddingUnderBorder} from './Surface';
 import {compact, fingers, moving, space, type} from './tokens';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
@@ -147,7 +147,7 @@ export function VideoCard(props: {
         hover
         corner="radius-lg"
         class={`group ${press.class()}`}
-        style={{width: props.width, padding: pad()}}
+        style={{width: props.width, ...paddingUnderBorder('card', pad())}}
       >
         <BaseButton
           accessibilityLabel={[

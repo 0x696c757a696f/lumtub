@@ -734,6 +734,7 @@ export function SettingsPage(props: {category?: string}) {
             placeholder={tr('Search settings')}
             onChange={v => query.set(v)}
             onSubmit={() => {}}
+            page={true}
           />
         </View>
       </If>
@@ -862,7 +863,7 @@ function CategoryTile(props: {
         minHeight: rowHeight(props.subtitle.length > 0),
       }}
     >
-      <Icon name={props.icon} size={24} tone="foreground" />
+      <Icon name={props.icon} size={24} tone="muted-foreground" />
       <View style={{flex: 1}}>
         <Text
           class="text-foreground"

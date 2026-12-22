@@ -112,6 +112,16 @@ export function sectionOf(p: Page): Section | null {
   }
 }
 
+/** The rail entry the navigation marks: under the watch page, that of the
+ * page it was opened from, as the Flutter app keeps its mode there. */
+export function markedSection(): Section | null {
+  let p = page();
+  for (let i = backStack.length - 1; p.name === 'watch' && i >= 0; i--) {
+    p = backStack[i]!;
+  }
+  return p.name === 'watch' ? 'home' : sectionOf(p);
+}
+
 /** How the watch page uses the window (lib/ui/player_controls.dart):
  * with the frame, in theater mode (the rail hidden, the picture across the
  * page), filling the window (W), which full screen (F) also does, or

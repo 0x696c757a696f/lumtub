@@ -5,18 +5,26 @@ import {
   type JSX,
   Scroll,
   signal,
-  Storage,
   Text,
   token,
   untracked,
   View,
 } from 'nsh';
-import {YouTube, type ForYou, type VideoSummary} from 'lumtub-native';
-import {forYouAsk, forYouVideos} from '../app/for-you';
+import {HomeFeed, Logs, YouTube, type VideoSummary} from 'lumtub-native';
+import {
+  forYou,
+  forYouAsk,
+  forYouVideos,
+  moreForYou,
+  readForYou,
+  readingForYou,
+  restoreForYou,
+  takeStep,
+} from '../app/for-you';
 import {touchFirst} from '../app/form';
 import {focusSearch} from '../shell/TopBar';
 import {forget, history} from '../app/history';
-import {language, tr} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {dismiss, notInterested} from '../app/not-interested';
 import {
@@ -30,7 +38,6 @@ import {
 import {forget as forgetProgress, resumeAt} from '../app/progress';
 import {
   Button,
-  ButtonRow,
   display,
   Notice,
   space,
@@ -48,112 +55,49 @@ import {Feed, PagedList} from './feed';
 const seed = Math.floor(Date.now() / 1000) % 100_000;
 /** The most videos looked through for unfinished ones. */
 const LOOK_BACK = 200;
-/** Videos a page of "For you" shows (`HomeFeed.pageSize`). */
-const PAGE = 24;
-/** How many of the videos shown stay below the new ones of a refresh. */
-const SEEN = 48;
-/** How old "For you" may get before Auto-refresh gathers it again. */
-const STALE_MS = 30 * 60_000;
-/** Where the last "For you" is kept, shown at launch without Auto-refresh. */
-const KEPT_FEED = 'forYou';
-/** When "For you" was last gathered this run; 0 for not yet. */
-let gatheredAt = 0;
-
-async function keptFeed(): Promise<ForYou | null> {
-  try {
-    const kept = JSON.parse(
-      (await Storage.getItem(KEPT_FEED)) ?? 'null',
-    ) as ForYou | null;
-    return kept &&
-      Array.isArray(kept.videos) &&
-      Array.isArray(kept.reasons) &&
-      kept.videos.length > 0
-      ? kept
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-/** A page of "For you", cut from the whole feed. */
-interface ForYouPage {
-  videos: VideoSummary[];
-  continuation: string | null;
-}
 
 /** "For you" (lib/app/home_feed.dart): picked on this device from the
  * history, Favorites, the followed channels and what YouTube suggests next
- * to them, each with why; Shuffle ranks the same videos again, Pick again
- * reads the sources anew, and "Not interested" hides a video. */
+ * to them, each with why. It scrolls on; Shuffle turns to a new page, and
+ * "Not interested" hides a video. */
 function ForYouFeed(props: {
   onOpen: (video: VideoSummary) => void;
   header: () => JSX.Element;
 }) {
   const round = signal(0);
-  const shuffles = signal(0);
   let gatheredRound = 0;
-  const feed = signal<ForYou>({videos: [], reasons: [], seenFrom: ''});
-  /** The next read is a pull to refresh: the new videos come above the
-   * ones seen before (`ahead`). */
-  let ahead = false;
   const reasons = computed(
-    () => new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? ''])),
+    () =>
+      new Map(forYou().videos.map((v, i) => [v.id, forYou().reasons[i] ?? ''])),
   );
   effect(() => {
     const now = reasons();
-    const videos = feed().videos;
+    const videos = forYou().videos;
     untracked(() => {
       heroReasons.set(now);
       forYouVideos.set(videos);
     });
   });
-  const pageOf = (start: number): ForYouPage => {
-    const end = start + PAGE;
-    return {
-      videos: feed().videos.slice(start, end),
-      continuation: end < feed().videos.length ? String(end) : null,
-    };
-  };
-  const first = async (): Promise<ForYouPage> => {
-    await preferencesRead;
-    const ask = forYouAsk();
-    const asked = untracked(round) !== gatheredRound;
-    const kept =
-      !asked &&
-      gatheredAt === 0 &&
-      untracked(shuffles) === 0 &&
-      !homeAutoRefresh()
-        ? await keptFeed()
-        : null;
-    if (kept) {
-      feed.set(kept);
-      return pageOf(0);
-    }
-    const seen = ahead
-      ? feed()
-          .videos.slice(0, SEEN)
-          .map((video, i) => ({video, reason: feed().reasons[i] ?? ''}))
-      : [];
-    const again =
-      asked ||
-      ahead ||
-      gatheredAt === 0 ||
-      (homeAutoRefresh() && Date.now() - gatheredAt > STALE_MS);
-    ahead = false;
-    const gathered = await YouTube.forYou(
-      {...ask, seen},
-      untracked(shuffles),
-      again,
-      language(),
+  /** Reads behind the videos shown; a failure leaves them. */
+  const behind = (read: Promise<void>) =>
+    void read.catch(error =>
+      Logs.write('warn', `For you: ${trMessage(error)}`),
     );
-    // A pick that finds nothing leaves the videos shown before on the page.
-    if (gathered.videos.length > 0 || feed().videos.length === 0) {
-      feed.set(gathered);
-    }
-    if (again) gatheredAt = Date.now();
+  const first = async () => {
+    await preferencesRead;
+    await restoreForYou();
+    const asked = untracked(round) !== gatheredRound;
     gatheredRound = untracked(round);
-    void Storage.setItem(KEPT_FEED, JSON.stringify(feed()));
-    return pageOf(0);
+    const step = HomeFeed.open(forYouAsk(), homeAutoRefresh());
+    const read = takeStep(asked ? {...step, gather: 'anew'} : step);
+    // With nothing to show the page waits, and says why it failed.
+    if (forYou().videos.length === 0) await read;
+    else behind(read);
+    return {continuation: null};
+  };
+  const shuffle = async () => {
+    if (readingForYou()) return;
+    behind(HomeFeed.shuffle(forYouAsk()).then(takeStep));
   };
   const heading = () => (
     <View>
@@ -170,41 +114,30 @@ function ForYouFeed(props: {
         videos={[]}
         onOpen={props.onOpen}
         action={
-          <ButtonRow>
-            <Button
-              label={tr('Shuffle')}
-              icon="shuffle"
-              variant="ghost"
-              onPress={() => shuffles.set(shuffles() + 1)}
-            />
-            <Button
-              label={tr('Pick again')}
-              icon="arrowsClockwise"
-              iconOnly
-              variant="ghost"
-              onPress={() => round.set(round() + 1)}
-            />
-          </ButtonRow>
+          <Button
+            label={tr('Shuffle')}
+            icon="shuffle"
+            variant="ghost"
+            disabled={readingForYou() || forYou().videos.length === 0}
+            onPress={() => void shuffle()}
+          />
         }
       />
     </View>
   );
   return (
     <PagedList
-      key={`for-you:${language()}:${round()}:${shuffles()}`}
+      key={`for-you:${language()}:${round()}`}
+      live
       first={first}
-      next={(_, continuation) =>
-        continuation ? Promise.resolve(pageOf(Number(continuation))) : null
-      }
-      items={page => page.videos}
-      list={(videos, onEnd, header, footer, refresh) => (
+      next={() => moreForYou().then(() => ({continuation: null}))}
+      items={() => forYou().videos}
+      list={(videos, onEnd, header, footer) => (
         <VideoGrid
-          onRefresh={() => {
-            ahead = true;
-            refresh.onRefresh();
-          }}
-          refreshing={refresh.refreshing}
-          seenFrom={feed().seenFrom}
+          onRefresh={() => behind(readForYou('ahead'))}
+          refreshing={readingForYou()}
+          wholeRows={forYou().canGrow || readingForYou()}
+          seenFrom={forYou().seenFrom}
           videos={videos().filter(v => !notInterested().videos.includes(v.id))}
           onOpen={props.onOpen}
           onEnd={onEnd}

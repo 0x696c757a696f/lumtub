@@ -105,7 +105,7 @@ function day(seconds: number): string {
   );
 }
 
-/** The channel's avatar, name and subscribers, which open its page, with
+/** The channel's avatar and name, which open its page, with
  * Follow; the name alone while the details have not arrived. With [wide],
  * "View channel" follows the name and Follow sits at the right edge. */
 function ChannelRow(props: {
@@ -135,9 +135,9 @@ function ChannelRow(props: {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: space.md,
+            gap: props.wide ? space.md : space.xs,
             flexShrink: 1,
-            flexGrow: props.wide ? 1 : 0,
+            flexGrow: 1,
           }}
         >
           <Pressable
@@ -167,26 +167,17 @@ function ChannelRow(props: {
                 />
               </If>
             </View>
-            <View style={{flexShrink: 1}}>
-              <Text
-                class="text-foreground hover:underline"
-                style={{
-                  fontSize: type.title,
-                  fontWeight: '600',
-                  numberOfLines: 1,
-                }}
-              >
-                {channel().name || props.channel || tr('YouTube')}
-              </Text>
-              <If when={channel().subscribers}>
-                <Text
-                  class="text-muted-foreground"
-                  style={{fontSize: type.caption, numberOfLines: 1}}
-                >
-                  {tr('{0} subscribers', channel().subscribers)}
-                </Text>
-              </If>
-            </View>
+            <Text
+              class="text-foreground hover:underline"
+              style={{
+                fontSize: type.body,
+                fontWeight: '500',
+                flexShrink: 1,
+                numberOfLines: 1,
+              }}
+            >
+              {channel().name || props.channel || tr('YouTube')}
+            </Text>
           </Pressable>
           <If when={props.wide}>
             <Button
@@ -195,8 +186,8 @@ function ChannelRow(props: {
               size="sm"
               onPress={() => openChannel(channel())}
             />
-            <View style={{flex: 1}} />
           </If>
+          <View style={{flex: 1}} />
           <FollowButton
             channel={channel()}
             groups
@@ -379,7 +370,7 @@ function DesktopDetails(props: DetailsProps) {
         paddingHorizontal: space.xl,
         paddingTop: space.md,
         paddingBottom: space.lg,
-        gap: space.sm,
+        gap: space.md,
       }}
     >
       <If when={props.video}>
@@ -398,7 +389,9 @@ function DesktopDetails(props: DetailsProps) {
             class={`${look || 'text-foreground'} font-display select-text`}
             style={{
               fontSize: type.titleLarge,
-              fontWeight: '700',
+              fontWeight: '600',
+              lineHeight: type.titleLarge * 1.3,
+              marginTop: space.xs,
               numberOfLines: 2,
             }}
           >
@@ -429,11 +422,11 @@ function DesktopDetails(props: DetailsProps) {
               render={(text, look) => (
                 <Text
                   class={`${look || 'text-foreground'} select-text`}
-                  style={
-                    open()
-                      ? {fontSize: type.body}
-                      : {fontSize: type.body, numberOfLines: FOLDED_LINES}
-                  }
+                  style={{
+                    fontSize: type.body,
+                    lineHeight: type.body * 1.5,
+                    numberOfLines: open() ? undefined : FOLDED_LINES,
+                  }}
                 >
                   {text}
                 </Text>
@@ -489,8 +482,16 @@ function PhoneDetails(props: DetailsProps) {
   };
   const description = () => props.details?.description ?? '';
   return (
-    <View style={{padding: space.lg, gap: space.sm}}>
-      <ChannelRow channel={props.channel} details={props.details} />
+    <View
+      style={{
+        paddingHorizontal: space.xl,
+        paddingTop: space.xs,
+        gap: space.sm,
+      }}
+    >
+      <View style={{flexDirection: 'row', alignItems: 'center', minHeight: 48}}>
+        <ChannelRow channel={props.channel} details={props.details} />
+      </View>
       <Pressable
         look="row"
         accessibilityLabel={open() ? tr('Collapse') : tr('Expand')}
@@ -507,6 +508,7 @@ function PhoneDetails(props: DetailsProps) {
                 style={{
                   fontSize: type.title,
                   fontWeight: '600',
+                  lineHeight: type.title * 1.35,
                   numberOfLines: open() ? undefined : 2,
                 }}
               >
@@ -542,7 +544,13 @@ function PhoneDetails(props: DetailsProps) {
       <If when={props.video}>
         {video => (
           <Scroll horizontal>
-            <View style={{flexDirection: 'row', gap: space.xs}}>
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: space.xs,
+                paddingTop: space.md,
+              }}
+            >
               <RatingButton
                 video={video()}
                 rating="like"
@@ -722,6 +730,7 @@ export function UpNext(props: {
   onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
   onRetry: () => void;
   header?: JSX.Element;
+  beside?: boolean;
 }) {
   /** The suggestions the queue does not already list. */
   const related = computed(() => {
@@ -846,7 +855,7 @@ export function UpNext(props: {
     </View>
   );
   const heading = () => (
-    <View style={{paddingHorizontal: space.sm, paddingBottom: space.sm}}>
+    <View style={{paddingHorizontal: space.xs, paddingBottom: space.sm}}>
       <If
         when={playingList()}
         else={
@@ -856,6 +865,7 @@ export function UpNext(props: {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.sm,
+                minHeight: 48,
               }}
             >
               <Text
@@ -879,7 +889,11 @@ export function UpNext(props: {
             <If when={upNext().length === 0}>
               <Text
                 class="text-muted-foreground"
-                style={{fontSize: type.body, paddingTop: space.xs}}
+                style={{
+                  fontSize: type.body,
+                  lineHeight: 21,
+                  marginTop: space.sm,
+                }}
               >
                 {related().length === 0
                   ? tr(
@@ -968,8 +982,9 @@ export function UpNext(props: {
               flexDirection: 'row',
               alignItems: 'center',
               gap: space.sm,
-              paddingHorizontal: space.sm,
-              paddingVertical: space.sm,
+              paddingHorizontal: space.xs,
+              paddingTop: space.lg,
+              paddingBottom: space.sm,
             }}
           >
             <Text
@@ -989,7 +1004,7 @@ export function UpNext(props: {
         );
       case 'related-choices':
         return (
-          <View style={{paddingHorizontal: space.sm, paddingBottom: space.sm}}>
+          <View style={{paddingHorizontal: space.xs, paddingBottom: space.sm}}>
             <Scroll horizontal>
               <View style={{flexDirection: 'row'}}>
                 <Chips
@@ -1049,9 +1064,13 @@ export function UpNext(props: {
       header={props.header}
       footer={footer()}
       style={{flex: 1}}
-      contentClass="px-2 pb-4"
+      contentClass="pb-6"
     >
-      {entry => row(entry())}
+      {entry => (
+        <View style={{paddingHorizontal: props.beside ? 0 : space.xl}}>
+          {row(entry())}
+        </View>
+      )}
     </List>
   );
 }
@@ -1080,6 +1099,8 @@ export function WatchPanel(props: {
   chat?: (header: JSX.Element) => JSX.Element;
   /** The chat comes first: a live stream's. */
   chatFirst?: boolean;
+  /** The panel stands in a column beside the video. */
+  beside?: boolean;
   /** At the end of the tab row. */
   trailing?: JSX.Element;
 }) {
@@ -1128,7 +1149,7 @@ export function WatchPanel(props: {
     swipes: fingers,
   });
   const bar = (
-    <View>
+    <View style={{paddingBottom: space.sm}}>
       <If when={!props.intro}>{props.header}</If>
       <View style={{flexDirection: 'row', alignItems: 'center'}}>
         <View style={{flex: 1, minWidth: 0}}>
@@ -1155,6 +1176,7 @@ export function WatchPanel(props: {
       onOpen={props.onOpen}
       onRetry={props.onRetry}
       header={top}
+      beside={props.beside}
     />
   );
   /** A phone's Overview: the details and actions, a divider, then what
@@ -1166,7 +1188,11 @@ export function WatchPanel(props: {
         <View
           accessible={false}
           class="bg-border"
-          style={{height: 1, marginVertical: space.md}}
+          style={{
+            height: 1,
+            marginVertical: space.md,
+            marginHorizontal: space.xl,
+          }}
         />
       </View>
     );

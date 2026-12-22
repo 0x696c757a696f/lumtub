@@ -21,9 +21,7 @@ const REASON_MARK: char = '\u{1f}';
 const TASTE_HISTORY: usize = 600;
 /// The most history entries left out of the feed as already seen.
 const SEEN: usize = 200;
-/// The most videos seen before a refresh that stay below the new ones.
-const SEEN_KEPT: usize = 48;
-/// The most videos one lane ranks, and the most the feed holds.
+/// The most videos one lane ranks, and the most one ranking gives.
 const LANE_MOST: usize = 200;
 const FEED_MOST: usize = 240;
 /// The longest title quoted in a reason, in characters.
@@ -35,13 +33,6 @@ pub struct Watched {
     pub video: VideoSummary,
     /// 0 to 1, when known.
     pub fraction: Option<f64>,
-}
-
-/// A video shown before, and why it was picked.
-#[derive(Debug, Clone, PartialEq, JsObject)]
-pub struct Shown {
-    pub video: VideoSummary,
-    pub reason: String,
 }
 
 /// What "For you" is worked out from.
@@ -68,9 +59,6 @@ pub struct ForYouAsk {
     /// Shorts in For you (`FeedLevel`): `off` (any), `reduce` (fewer) or
     /// `drop` (don't recommend).
     pub shorts: String,
-    /// What a pull to refresh found before it, newest first: new videos
-    /// come first, then these.
-    pub seen: Vec<Shown>,
 }
 
 /// What a Short of a `reduce` level loses in rank (`FeedMix.reducePenalty`).
@@ -103,6 +91,8 @@ pub struct ForYou {
     /// The first video seen before the last refresh, where "You were here
     /// last time" goes; empty when the feed was not refreshed that way.
     pub seen_from: String,
+    /// More videos may still come at the end (`HomeFeed.canGrow`).
+    pub can_grow: bool,
 }
 
 /// The four lanes (`FeedLane`): their shares and ranking weights
@@ -176,11 +166,11 @@ impl Job {
     }
 }
 
-fn reason(kind: &str, text: &str, args: &[&str]) -> String {
+pub(crate) fn reason(kind: &str, text: &str, args: &[&str]) -> String {
     format!("{kind}{REASON_MARK}{}", message(text, args))
 }
 
-fn quote(title: &str) -> String {
+pub(crate) fn quote(title: &str) -> String {
     let mut short: String = title.chars().take(QUOTE).collect();
     if short.len() < title.len() {
         short.push('…');
@@ -342,13 +332,14 @@ pub(crate) fn plan(ask: &ForYouAsk, long: &taste::Taste) -> (Vec<Candidate>, Vec
 }
 
 /// [candidates] ranked lane by lane by [tastes] and mixed in the lanes'
-/// shares, without the videos seen or marked "Not interested"; [seed]
-/// changes the chance mixed in (Shuffle).
+/// shares, without the videos watched, marked "Not interested" or in
+/// `shown`; [seed] changes the chance mixed in (Shuffle).
 pub(crate) fn rank(
     ask: &ForYouAsk,
     tastes: &(taste::Taste, taste::Taste),
     candidates: &[Candidate],
     seed: i64,
+    shown: &HashSet<String>,
 ) -> ForYou {
     let mut taken: HashSet<&str> = ask
         .history
@@ -357,7 +348,7 @@ pub(crate) fn rank(
         .map(|w| w.video.id.as_str())
         .collect();
     taken.extend(ask.hidden.iter().map(String::as_str));
-    taken.extend(ask.seen.iter().map(|s| s.video.id.as_str()));
+    taken.extend(shown.iter().map(String::as_str));
     // Each lane's picks: the video, and the reason of the candidate the
     // core chose to explain it (the same video from another source).
     let mut lanes: Vec<Vec<(&Candidate, &str)>> = vec![Vec::new(); LANES.len()];
@@ -415,15 +406,6 @@ pub(crate) fn rank(
         }
         feed.videos.push(pick.video.clone());
         feed.reasons.push((*reason).to_owned());
-    }
-    if !feed.videos.is_empty()
-        && let Some(first) = ask.seen.first()
-    {
-        feed.seen_from.clone_from(&first.video.id);
-        for shown in ask.seen.iter().take(SEEN_KEPT) {
-            feed.videos.push(shown.video.clone());
-            feed.reasons.push(shown.reason.clone());
-        }
     }
     feed
 }
@@ -514,36 +496,10 @@ mod tests {
             video("hidden00000", "Gregorian chant", CHANNEL),
             video("fresh000001", "Gregorian chant at Solesmes", CHANNEL),
         ]);
-        let feed = rank(&ask, &tastes, &candidates, 0);
+        let feed = rank(&ask, &tastes, &candidates, 0, &HashSet::new());
         let ids: Vec<_> = feed.videos.iter().map(|v| v.id.as_str()).collect();
         assert_eq!(ids, ["fresh000001"]);
         assert!(feed.reasons[0].starts_with("related\u{1f}Viewers of"));
-    }
-
-    #[test]
-    fn a_refresh_puts_the_new_videos_above_those_seen_before() {
-        let mut ask = ask();
-        ask.seen = vec![Shown {
-            video: video("seen0000001", "Gregorian chant at Solesmes", CHANNEL),
-            reason: "before".into(),
-        }];
-        let tastes = tastes(&ask).expect("tastes");
-        let job = Job {
-            fetch: Fetch::Related("watched0000".into()),
-            lane: RECENT,
-            weight: 1.0,
-            limit: 15,
-            reason: reason("related", "Viewers of \"{0}\" also watched", &["x"]),
-        };
-        let candidates = job.candidates(vec![
-            video("seen0000001", "Gregorian chant at Solesmes", CHANNEL),
-            video("fresh000001", "Gregorian chant at Fontgombault", CHANNEL),
-        ]);
-        let feed = rank(&ask, &tastes, &candidates, 0);
-        let ids: Vec<_> = feed.videos.iter().map(|v| v.id.as_str()).collect();
-        assert_eq!(ids, ["fresh000001", "seen0000001"]);
-        assert_eq!(feed.seen_from, "seen0000001");
-        assert_eq!(feed.reasons[1], "before");
     }
 
     #[test]

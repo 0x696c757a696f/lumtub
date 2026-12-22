@@ -817,6 +817,53 @@ test('home shows unfinished and recent videos above the feed', async () => {
   await app.waitFor('text:Watch history');
 });
 
+test('For you kept from the last launch shows whole rows, one Shuffle button, and stays through the background', async () => {
+  const video = (id: string, title: string) => ({
+    id,
+    kind: 'video',
+    title,
+    channel: 'A channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+    members: false,
+  });
+  const videos = Array.from({length: 10}, (_, i) =>
+    video(`kept000000${i}`, `Kept ${i}`),
+  );
+  const shownAt = Date.now() - 60_000;
+  const app = await open('./App.tsx', {
+    platform: 'ios',
+    width: 1100,
+    height: 2400,
+    storage: {
+      history: JSON.stringify([
+        {video: video('watched0000', 'Watched'), at: 1},
+      ]),
+      forYou: JSON.stringify({
+        shownAt,
+        videos,
+        reasons: videos.map(() => ''),
+      }),
+    },
+  });
+  await app.waitFor('text:Kept 0');
+  // The half row waits for the next page.
+  expect(app.shows('text:Kept 9')).toBe(false);
+  expect(app.shows('label:Shuffle')).toBe(true);
+  expect(app.shows('label:Pick again')).toBe(false);
+  await app.setLifecycle('background');
+  const saved = () => JSON.parse(app.storage().forYou ?? '{}');
+  await app.waitUntil(() => saved().shownAt > shownAt);
+  expect(saved().videos.length).toBe(10);
+  await app.setLifecycle('active');
+  expect(app.shows('text:Kept 0')).toBe(true);
+});
+
 test('an empty watch history says where it is kept', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('role:tab[History]');
@@ -2388,6 +2435,8 @@ test('a video is lined up from its menu, a playlist plays through, and the queue
   ];
   const app = await open('./App.tsx', {
     ...desktop,
+    // Wide enough for the play queue beside the video.
+    width: 1280,
     storage: {
       history: JSON.stringify([{video: odd, at: Date.now()}]),
       playlists: JSON.stringify(lists),
@@ -3046,4 +3095,16 @@ test("a skin's deck or display sits under the picture and follows the skin", asy
   // Aero's deck: its own screen, with the time in two figures each.
   await app.waitFor('text:/^00:00 \\/ /');
   expect(app.layout('label:Forward 10 s')?.height ?? 0).toBeGreaterThan(20);
+});
+
+test('the rail keeps the section a watch page was opened from marked', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Kept video >> nth=0');
+  await app.waitFor('role:tab[Comments]');
+  expect(app.accessibility('role:tab[History]')?.selected).toBe(true);
+  expect(app.accessibility('role:tab[Home]')?.selected).toBe(false);
 });

@@ -120,6 +120,20 @@ function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
   return edgeCache.get(key) ?? null;
 }
 
+/** A card's padding on each side when the skin frames [part]: the Flutter
+ * app paints the border over the padding, so it takes no room of its own. */
+export function paddingUnderBorder(part: string, padding: number): ViewStyle {
+  const edges = edgeStyle(edgesOf(part, colorScheme() === 'dark'));
+  const less = (width: unknown) =>
+    Math.max(0, padding - (typeof width === 'number' ? width : 0));
+  return {
+    paddingTop: less(edges.borderTopWidth),
+    paddingBottom: less(edges.borderBottomWidth),
+    paddingLeft: less(edges.borderLeftWidth),
+    paddingRight: less(edges.borderRightWidth),
+  };
+}
+
 /** Whether the skin draws a look of its own for [part] in [state]. */
 export function skinHasState(part: string, state: string): boolean {
   return Skins.hasState(skin(), part, state, colorScheme() === 'dark');

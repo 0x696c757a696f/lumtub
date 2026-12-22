@@ -1,5 +1,11 @@
 import {Text, token, View} from 'nsh';
-import {navigate, page, sectionOf, type Section} from '../app/nav';
+import {
+  markedSection,
+  navigate,
+  page,
+  sectionOf,
+  type Section,
+} from '../app/nav';
 import {
   Chips,
   Icon,
@@ -51,8 +57,9 @@ const BOTTOM_ENTRIES: RailEntry[] = [
 
 let lastLibrary: Section = 'history';
 
-/** The width of the rail, in points, with the page names and without. */
-export const RAIL_WIDTH = 84;
+/** The width of the rail, in points, with the page names (the skin's own
+ * rail or Material's) and without. */
+const namedWidth = () => token('rail-width');
 const NARROW_RAIL_WIDTH = 56;
 
 function isLibrary(section: Section | null): boolean {
@@ -61,10 +68,11 @@ function isLibrary(section: Section | null): boolean {
 
 function Entry(props: {entry: RailEntry; bottom: boolean}) {
   const library = () => props.bottom && props.entry.label === 'Library';
+  // The bottom bar always marks a tab: Home where no other fits
+  // (`_bottomIndex`).
+  const marked = () => markedSection() ?? (props.bottom ? 'home' : null);
   const selected = () =>
-    library()
-      ? isLibrary(sectionOf(page()))
-      : sectionOf(page()) === props.entry.section;
+    library() ? isLibrary(marked()) : marked() === props.entry.section;
   const named = () => props.bottom || !railIconsOnly();
   const go = () => {
     const now = sectionOf(page());
@@ -90,6 +98,9 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
     if (tabs()) {
       return selected() ? 'tab-selected-foreground' : 'tab-foreground';
     }
+    if (material()) {
+      return selected() ? 'selected-foreground' : 'muted-foreground';
+    }
     if (plated()) return 'nav-selected-foreground';
     return selected() ? 'selected-foreground' : 'rail-foreground';
   };
@@ -97,6 +108,12 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
     if (material() || tabs()) return '';
     if (!selected()) return 'group-hover:bg-ink-hover';
     return plated() ? 'bg-nav-selected' : 'bg-selected';
+  };
+  const wordsOnly = () => tabs() && token('tabs-text-only') === 1;
+  const atTop = () => tabs() && token('tabs-top') === 1;
+  const label = () => {
+    const word = tr(props.entry.label);
+    return tabs() && token('tabs-caps') === 1 ? word.toUpperCase() : word;
   };
   const icon = () => (
     <Icon
@@ -122,7 +139,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
         // The rail's width less its sides' padding.
         width: props.bottom
           ? undefined
-          : (railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH) - 2 * space.sm,
+          : (railIconsOnly() ? NARROW_RAIL_WIDTH : namedWidth()) - 2 * space.sm,
         flex: props.bottom ? 1 : undefined,
         paddingHorizontal: props.bottom ? 3 : 0,
         height: props.bottom ? '100%' : undefined,
@@ -142,7 +159,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
         }}
       >
         {plate.layer(parseFloat(String(token('radius'))))}
-        <If when={material()} else={icon()}>
+        <If when={material()} else={<If when={!wordsOnly()}>{icon()}</If>}>
           <View
             class={`rounded-(--radius) ${moving('transition-colors')} ${selected() ? 'bg-selected' : 'group-hover:bg-ink-hover'}`}
             style={{
@@ -155,7 +172,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
             {icon()}
           </View>
         </If>
-        <If when={named()}>
+        <If when={named() || wordsOnly()}>
           <Text
             class={
               tabs()
@@ -173,12 +190,16 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
                       : 'text-rail-foreground'
             }
             style={{
-              fontSize: props.bottom ? type.small : type.caption,
+              fontSize: wordsOnly()
+                ? type.menu
+                : props.bottom
+                  ? type.small
+                  : type.caption,
               fontWeight: selected() ? '700' : '400',
               numberOfLines: 1,
             }}
           >
-            {tr(props.entry.label)}
+            {label()}
           </Text>
         </If>
       </View>
@@ -188,10 +209,11 @@ function Entry(props: {entry: RailEntry; bottom: boolean}) {
           class="bg-tab-indicator"
           style={{
             position: 'absolute',
-            left: 14,
-            right: 14,
-            top: 0,
-            height: 3,
+            left: atTop() ? 6 : 14,
+            right: atTop() ? 6 : 14,
+            top: atTop() ? undefined : 0,
+            bottom: atTop() ? 0 : undefined,
+            height: atTop() ? 4 : 3,
           }}
         />
       </If>
@@ -206,7 +228,7 @@ export function Rail() {
       <View
         role="tablist"
         style={{
-          width: railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH,
+          width: railIconsOnly() ? NARROW_RAIL_WIDTH : namedWidth(),
           paddingTop: space.md,
           gap: space.xs,
           alignItems: 'center',
@@ -220,26 +242,32 @@ export function Rail() {
   );
 }
 
-/** The navigation bar across the window's bottom: the skin's tabs, at
- * their height, else 64 points high. */
+/** The navigation bar across the window's bottom, or under the top bar
+ * when the skin puts its tabs there: the skin's tabs, at their height, else
+ * 64 points high. */
 export function BottomBar() {
   const tabs = () => token('skin-tabs') === 1;
+  const items = () => (
+    <View
+      role="tablist"
+      style={{
+        height: token('tab-height'),
+        flexDirection: 'row',
+        alignItems: 'stretch',
+        paddingHorizontal: tabs() ? 0 : space.sm,
+      }}
+    >
+      <Each of={shown(BOTTOM_ENTRIES)}>
+        {entry => <Entry entry={entry()} bottom={true} />}
+      </Each>
+    </View>
+  );
+  // Without the skin's own tabs the bar is the page's colour, not the
+  // side bar's surface.
   return (
-    <Surface part={tabs() ? 'tabBar' : 'sideBar'}>
-      <View
-        role="tablist"
-        style={{
-          height: token('tab-height'),
-          flexDirection: 'row',
-          alignItems: 'stretch',
-          paddingHorizontal: tabs() ? 0 : space.sm,
-        }}
-      >
-        <Each of={shown(BOTTOM_ENTRIES)}>
-          {entry => <Entry entry={entry()} bottom={true} />}
-        </Each>
-      </View>
-    </Surface>
+    <If when={tabs()} else={<View class="bg-background">{items()}</View>}>
+      <Surface part="tabBar">{items()}</Surface>
+    </If>
   );
 }
 

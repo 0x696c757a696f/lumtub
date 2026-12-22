@@ -7,7 +7,7 @@ import {
   View,
   type ViewRef,
 } from 'nsh';
-import {Skins} from 'lumtub-native';
+import {Skins, type SkinLogo} from 'lumtub-native';
 import {skin, warmNow} from '../app/appearance';
 import {openLink} from '../app/links';
 import {navigate, page} from '../app/nav';
@@ -131,18 +131,91 @@ function Logo(props: {name: boolean}) {
         </Surface>
       </If>
       <If when={props.name}>
-        <Text
-          class="text-foreground font-display"
-          style={{
-            fontSize: logo()?.size ?? type.logo,
-            fontWeight: '700',
-            letterSpacing: logo() ? 0 : -0.3,
-            ...(logo()?.font ? {fontFamily: logo()!.font} : {}),
-            ...(logo()?.fill ? {color: logo()!.fill} : {}),
-          }}
-        >
-          {logo()?.text || 'Lumtub'}
-        </Text>
+        <Wordmark logo={logo()} />
+      </If>
+    </View>
+  );
+}
+
+/** The app's name as the skin writes it: its family, colour or gradient,
+ * shadow and glow (`SkinWordmark`). A gradient is drawn as the bands the
+ * core gives, each a clipped copy of the name, or a letter each across. */
+function Wordmark(props: {logo?: SkinLogo | null}) {
+  const logo = () => props.logo;
+  const name = () => logo()?.text || 'Lumtub';
+  const size = () => logo()?.size ?? type.logo;
+  const bands = () => logo()?.bands ?? [];
+  const look = (color?: string) => ({
+    fontSize: size(),
+    lineHeight: size(),
+    fontWeight: '700' as const,
+    letterSpacing: logo() ? 0 : -0.3,
+    numberOfLines: 1,
+    ...(logo()?.font ? {fontFamily: logo()!.font} : {}),
+    ...(color ? {color} : {}),
+  });
+  /** Only the widest shadow is drawn, so the glow stands before the drop. */
+  // Under a gradient Flutter's mask tints the drop shadow as the name, so
+  // it does not show.
+  const shadow = () =>
+    logo()?.glow
+      ? `0px 0px 10px ${logo()!.glow}`
+      : logo()?.shadow && bands().length === 0
+        ? `0px 1.5px 0px ${logo()!.shadow}`
+        : 'none';
+  return (
+    <View accessible={true} accessibilityLabel={name()}>
+      <If
+        when={logo()?.across && bands().length > 0}
+        else={
+          <>
+            <Text
+              class="text-foreground font-display"
+              style={{...look(logo()?.fill), textShadow: shadow()}}
+            >
+              {name()}
+            </Text>
+            <Each of={bands()}>
+              {(color, i) => (
+                <View
+                  accessible={false}
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    top: (i() * size()) / bands().length,
+                    height: size() / bands().length,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <Text
+                    class="font-display"
+                    style={{
+                      ...look(color()),
+                      marginTop: -(i() * size()) / bands().length,
+                    }}
+                  >
+                    {name()}
+                  </Text>
+                </View>
+              )}
+            </Each>
+          </>
+        }
+      >
+        <View style={{flexDirection: 'row'}}>
+          <Each of={[...name()]}>
+            {(letter, i) => (
+              <Text
+                accessible={false}
+                class="font-display"
+                style={{...look(bands()[i()]), textShadow: shadow()}}
+              >
+                {letter()}
+              </Text>
+            )}
+          </Each>
+        </View>
       </If>
     </View>
   );

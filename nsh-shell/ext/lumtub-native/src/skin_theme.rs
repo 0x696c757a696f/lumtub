@@ -330,6 +330,12 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     put("accent-foreground", text);
     put("selected", selected);
     put("selected-foreground", on_selected);
+    // A picture's stand-in: the page under a wash of the accent
+    // (`primaryContainer`), the text on it.
+    put(
+        "primary-wash",
+        page.lerp(accent, if dark { 0.18 } else { 0.10 }),
+    );
     put("border", hairline);
     put(
         "input",
@@ -367,6 +373,11 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     );
     window_bars(side, &mut out, card, text, selected, on_selected);
     tab_bar(side, &mut out, page, card, [text, accent, muted_text]);
+    // The skin's own rail (`Skin.drawsRail`) is wider than Material's.
+    let draws_rail = ["/window/sideBar", "/controls/navSelected"]
+        .iter()
+        .any(|at| side.pointer(at).is_some());
+    out.insert("rail-width".into(), json!(if draws_rail { 84 } else { 76 }));
     // Chips are flat (`chipTheme`): the skin's chip colour or the page's,
     // the chosen one its chosen colour or the text's.
     let fill_of = |surface: &str| {
@@ -686,10 +697,10 @@ pub(crate) fn fill_color(fill: &Value) -> Option<Color> {
     }
 }
 
-/// The bottom bar a skin draws (`window.tabs`, as `SkinTabs` reads it):
-/// whether it has one, its height, the words' colours and the line over the
-/// page shown. A skin without one, or with its tabs at the top, keeps the
-/// plain bar, 64 points high.
+/// The tabs a skin draws (`window.tabs`, as `SkinTabs` reads it): whether
+/// it has them, at the top or the bottom, their height, the words' colours,
+/// whether they are words alone or in capitals, and the line on the page
+/// shown. A skin without them keeps the plain bottom bar, 64 points high.
 fn tab_bar(
     side: &Value,
     out: &mut Map<String, Value>,
@@ -697,11 +708,13 @@ fn tab_bar(
     card: Color,
     [text, accent, muted]: [Color; 3],
 ) {
-    let tabs = side.pointer("/window/tabs").filter(|t| {
-        t.is_object()
-            && t.get("enabled") != Some(&Value::Bool(false))
-            && t.get("position").and_then(Value::as_str) != Some("top")
-    });
+    let tabs = side
+        .pointer("/window/tabs")
+        .filter(|t| t.is_object() && t.get("enabled") != Some(&Value::Bool(false)));
+    let said = |key: &str| tabs.and_then(|t| t.get(key));
+    let top = said("position").and_then(Value::as_str) == Some("top");
+    let words_only = said("labels").and_then(Value::as_str) == Some("text");
+    let caps = said("caps") == Some(&Value::Bool(true));
     let fill = |key: &str, under: Color| {
         tabs.and_then(|t| t.get(key))
             .and_then(|s| s.get("fill"))
@@ -739,12 +752,15 @@ fn tab_bar(
     let height = tabs.map_or(64.0, |t| {
         t.get("height")
             .and_then(Value::as_f64)
-            .unwrap_or(56.0)
+            .unwrap_or(if top { 44.0 } else { 56.0 })
             .clamp(32.0, 80.0)
     });
     out.insert("tab-height".into(), json!(height));
     out.insert("tab-line".into(), json!(u8::from(line.is_some())));
     out.insert("skin-tabs".into(), json!(u8::from(tabs.is_some())));
+    out.insert("tabs-top".into(), json!(u8::from(top)));
+    out.insert("tabs-text-only".into(), json!(u8::from(words_only)));
+    out.insert("tabs-caps".into(), json!(u8::from(caps)));
 }
 
 /// The title bar, menu bar and top bar a skin draws (`window.titleBar`,
@@ -1378,6 +1394,10 @@ mod tests {
             "tab-height",
             "tab-line",
             "skin-tabs",
+            "rail-width",
+            "tabs-top",
+            "tabs-text-only",
+            "tabs-caps",
             "glass-floor",
             "skin-glass",
             "skin-glass-min",
@@ -1447,5 +1467,16 @@ mod tests {
     #[test]
     fn white_on_black_is_21_to_1() {
         assert!((contrast(Color::WHITE, Color::BLACK) - 21.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn tabs_along_the_top_are_the_skins_own() {
+        let side = json!({"window": {"tabs": {"position": "top", "labels": "text", "caps": true}}});
+        let mut out = Map::new();
+        let grey = Color::parse("#808080").unwrap();
+        tab_bar(&side, &mut out, Color::WHITE, Color::WHITE, [grey; 3]);
+        for key in ["skin-tabs", "tabs-top", "tabs-text-only", "tabs-caps"] {
+            assert_eq!(out[key], json!(1), "{key}");
+        }
     }
 }

@@ -188,12 +188,14 @@ export function FollowButton(props: {
     }
   };
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}>
       <Button
         label={isFollowing(props.channel.id) ? tr('Following') : tr('Follow')}
         icon={isFollowing(props.channel.id) ? 'check' : 'plus'}
         iconOnly={props.compact && isFollowing(props.channel.id)}
-        variant={isFollowing(props.channel.id) ? 'secondary' : 'primary'}
+        variant={
+          props.compact && isFollowing(props.channel.id) ? 'tonal' : 'primary'
+        }
         onPress={toggle}
       />
       <If when={props.groups && isFollowing(props.channel.id)}>
@@ -201,7 +203,7 @@ export function FollowButton(props: {
           label={tr('Subscription groups')}
           icon="folder"
           iconOnly
-          variant="secondary"
+          variant="tonal"
           onPress={() => picking.set(true)}
         />
         <If when={picking()}>

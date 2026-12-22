@@ -25,7 +25,8 @@ import {
 import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
- * `secondary` for the others, `ghost` inside toolbars and rows, `bar`
+ * `secondary` for the others, `tonal` a filled button in the chosen
+ * colour (`IconButton.filledTonal`), `ghost` inside toolbars and rows, `bar`
  * a ghost on the top bar in the skin's colour for it, `video`
  * over a playing video (white, named by a tooltip), `chip` and `chosen` a
  * choice chip and the one picked. On the learning pack's
@@ -34,6 +35,7 @@ import {tv, tvStop, TV} from '../app/tv';
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
+  | 'tonal'
   | 'ghost'
   | 'bar'
   | 'video'
@@ -84,6 +86,7 @@ export interface ButtonProps {
 const surface: Record<ButtonVariant, string> = {
   primary: `bg-primary ${BUTTON_LAYER}`,
   secondary: `bg-transparent border border-border ${BUTTON_LAYER}`,
+  tonal: `bg-selected ${BUTTON_LAYER}`,
   ghost: `bg-transparent ${BUTTON_LAYER}`,
   bar: `bg-transparent ${BUTTON_LAYER}`,
   video: 'bg-transparent hover:bg-on-video/8 active:bg-on-video/33',
@@ -98,6 +101,7 @@ const surface: Record<ButtonVariant, string> = {
 const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   primary: {text: 'text-primary-foreground', icon: 'primary-foreground'},
   secondary: {text: 'text-secondary-foreground', icon: 'foreground'},
+  tonal: {text: 'text-selected-foreground', icon: 'selected-foreground'},
   ghost: {text: 'text-foreground', icon: 'foreground'},
   bar: {text: 'text-topbar-foreground', icon: 'topbar-foreground'},
   video: {text: 'text-on-video', icon: 'on-video'},
@@ -248,7 +252,10 @@ function SkinButton(props: ButtonProps) {
   // An icon alone is a finger's square on a phone; words keep their drawn
   // height and get the room round it, and so does a filled icon (Material's
   // `IconButton.filled` and `.filledTonal`, 40 in a place of 48).
-  const filled = () => variant() === 'primary' || variant() === 'secondary';
+  const filled = () =>
+    variant() === 'primary' ||
+    variant() === 'secondary' ||
+    variant() === 'tonal';
   const inline = () => props.size === 'inline' && !stop;
   const height = () => {
     if (stop) return TV.focusMin;
@@ -347,7 +354,9 @@ function SkinButton(props: ButtonProps) {
             size={iconSize()}
             fill={props.fill}
             tone={
-              props.active && variant() === 'video' ? 'primary' : words().icon
+              props.active && (variant() === 'video' || variant() === 'ghost')
+                ? 'primary'
+                : words().icon
             }
           />
         )}

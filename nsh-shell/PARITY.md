@@ -90,7 +90,7 @@ Open items only; what is not named is done by the last audits
 
 | Area | Status | Open |
 | --- | --- | --- |
-| Shell, navigation | partial | Swipe back (code exists in `shell/EdgeSwipe.tsx`, iOS only; reported not working, unverified). Page transitions (`app/page-motion.ts` exists; reported "no animation", unverified; default transition vs Flutter's unchecked). Top-tab skins get a plain bar. Wide logo wordmark has no stroke, shadow, glow, gradient. Menus, popovers, selects do not animate. Page keys (top, bottom, page up/down) only on video grids. |
+| Shell, navigation | partial | Swipe back (code exists in `shell/EdgeSwipe.tsx`, iOS only; reported not working, unverified). Page transitions (`app/page-motion.ts` exists; reported "no animation", unverified; default transition vs Flutter's unchecked). Logo wordmark has no stroke, and only its widest shadow. Menus, popovers, selects do not animate. Page keys (top, bottom, page up/down) only on video grids. |
 | Pressables (all pages) | partial | No ripple for `press: ripple` skins; press, hover and focus timing and shape never compared with Flutter control by control. Card and primary-button "thickness" shadow lighter than Flutter. |
 | Home | partial | Reason wording differs from Flutter ("{0} you follow just posted", "Just watched X, up next"; unsure). "Picking from your watch history…" subtitle. Old installs keep Continue/Recent on from an earlier default. Possible first fetch before settings are read (seen in the shot script only). |
 | Explore | partial | Language-check state ("Checked {0} videos, none in {1}"). Manage-categories hint and drag. Phone chip row scrolls without Flutter's edge fade. |
@@ -106,7 +106,7 @@ Open items only; what is not named is done by the last audits
 | Downloads | partial | Phone download location (no folder picker on phones). "Reading subtitles…" state. Downloaded-file codec notice. |
 | Account, sync | partial | iOS Google sign-in session (`ASWebAuthenticationSession`). "Sign in (optional)" wording (unsure). |
 | Settings | partial | No settings entry inside the settings page reported by the user (structure vs Flutter's sub-pages unchecked). Phone appearance page is a full page in Flutter, keeps bars in NSH. TV speed row. Move existing cache. mpv.conf notes, Reinstall components, privacy notes (unsure). Runtime icon change. |
-| Skins, appearance | partial | 1:1 checked for the default skin only; 47 skins never compared with Flutter pictures. Ripple press. Wordmark effects. Top tabs. Textures missing on the user's iPhone (cause inferred). |
+| Skins, appearance | partial | All 48 skins compared on home, watch and settings, desktop and phone; tablet, TV and other pages not. CJK weight 600 is not bold on the Linux host. Ripple press. Wordmark stroke. Menu bar clock follows the host's locale. Textures missing on the user's iPhone (cause inferred). |
 | TV | partial | New menus (`TextMenu`, `Choice`, `ChipMenu`) do not use `tvStop`; remote reach of the subscriptions sort menu unverified. Filter chips drawn 56 high (kept deviation). |
 | Casting | done (unverified on a real TV) | — |
 | Updates, packages | partial | NSH zips are not portable mode (decision open). AppImages lack LICENSE/NOTICE. Windows single instance is per app, not per data folder. Inno Setup and LLVM from choco unpinned; Flatpak runtime unpinned. |

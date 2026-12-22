@@ -75,6 +75,9 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   /** The title of the notice when the first page failed; the error is its
    * detail. Without one, the error is the title. */
   failed?: string;
+  /** [items] reads a list that changes by itself: [next] adds to it and
+   * its pages are not collected here. */
+  live?: boolean;
   /** Reading on waits while this is true, and goes on when it is not. */
   halt?: () => boolean;
   /** Below the items, after what loading shows. */
@@ -132,11 +135,11 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
     )
       return;
     const call = props.next(pages(), continuation());
-    if (!call) return done.set(true);
+    if (!call) return done.set(!props.live);
     loadingMore.set(true);
     try {
       const page = await call;
-      if (props.key !== asked) return;
+      if (props.key !== asked || props.live) return;
       const seen = new Set(loaded().map(v => v.id));
       const fresh = props.items(page).filter(v => !seen.has(v.id));
       more.set([...more(), ...fresh]);

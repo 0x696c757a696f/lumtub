@@ -90,6 +90,7 @@ import {watchDownloads} from './src/app/download-toast';
 import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
 import {startNotInterested} from './src/app/not-interested';
+import {startForYou} from './src/app/for-you';
 import {startSearches} from './src/app/searches';
 import {startSupportReminder} from './src/app/support-reminder';
 import {startProgress} from './src/app/progress';
@@ -191,6 +192,7 @@ function App() {
   // Sends the listens that were waiting for ListenBrainz.
   Scrobble.status();
   void startNotInterested();
+  startForYou();
   void startSearches();
   void startGlass();
   void startProgress();
@@ -347,6 +349,8 @@ function App() {
   const railed = () =>
     navigationStyle() === 'rail' ||
     (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
+  /** A skin's tabs under the top bar take the bottom bar's place. */
+  const tabsOnTop = () => !railed() && !tv() && token('tabs-top') === 1;
   const pageMotion = usePageMotion(() => !railed() && !tv());
   effect(() => {
     if (is('watch')) return;
@@ -427,6 +431,9 @@ function App() {
                 <WindowBars />
               </If>
               <TopBar />
+              <If when={tabsOnTop()}>
+                <BottomBar />
+              </If>
               <If when={is('watch')}>
                 <Dark />
               </If>
@@ -559,7 +566,15 @@ function App() {
               <TvNav onSearch={openTvSearch} />
             </If>
           </View>
-          <If when={!railed() && !tv() && !filling() && !watchingOnPhone()}>
+          <If
+            when={
+              !railed() &&
+              !tv() &&
+              !filling() &&
+              !watchingOnPhone() &&
+              !tabsOnTop()
+            }
+          >
             <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
               <BottomBar />
               <If when={is('watch')}>

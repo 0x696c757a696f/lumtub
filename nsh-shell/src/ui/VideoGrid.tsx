@@ -40,6 +40,13 @@ function columnsIn(width: number): number {
   return Math.max(1, Math.floor((width + gap()) / (narrowest + gap())));
 }
 
+/** The first of [items] that fill whole rows of [columns]: all of them
+ * when the last row is full or there is less than one row. */
+function wholeRows<T>(items: T[], columns: number): T[] {
+  const whole = items.length - (items.length % columns);
+  return whole === 0 ? items : items.slice(0, whole);
+}
+
 /** Cards in rows as wide as the page allows; rows load as they scroll in,
  * and [onEnd] asks for more near the end. */
 export function VideoGrid(props: {
@@ -60,6 +67,9 @@ export function VideoGrid(props: {
    * while it does. */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** More videos may still come: the last row shows only when full
+   * (`wholeRows`). */
+  wholeRows?: boolean;
   /** The video where the ones seen before a refresh begin: a line, which
    * [onRefresh] also answers, comes before it (`_SeenHere`). */
   seenFrom?: string;
@@ -82,8 +92,12 @@ export function VideoGrid(props: {
       at > 0 ? [videos().slice(0, at), videos().slice(at)] : [videos()];
     parts.forEach((part, p) => {
       if (p > 0) out.push([]);
-      for (let i = 0; i < part.length; i += columns())
-        out.push(part.slice(i, i + columns()));
+      const shown =
+        props.wholeRows && p === parts.length - 1
+          ? wholeRows(part, columns())
+          : part;
+      for (let i = 0; i < shown.length; i += columns())
+        out.push(shown.slice(i, i + columns()));
     });
     return out;
   };
@@ -189,6 +203,7 @@ function TvGrid(props: {
   videos: VideoSummary[];
   onOpen: (video: VideoSummary) => void;
   onEnd?: () => void;
+  wholeRows?: boolean;
   reasons?: Map<string, string>;
   watched?: Map<string, string>;
   header?: JSX.Element;
@@ -203,8 +218,9 @@ function TvGrid(props: {
   const cardWidth = () => (width() - TV.gap * (columns() - 1)) / columns();
   const rows = () => {
     const out: VideoSummary[][] = [];
-    for (let i = 0; i < videos().length; i += columns())
-      out.push(videos().slice(i, i + columns()));
+    const shown = props.wholeRows ? wholeRows(videos(), columns()) : videos();
+    for (let i = 0; i < shown.length; i += columns())
+      out.push(shown.slice(i, i + columns()));
     return out;
   };
   return (
@@ -327,7 +343,14 @@ function DesktopShelf(props: {
         <PageHeading title={props.title} subtitle={props.subtitle} />
         {props.action}
       </View>
-      <View style={{flexDirection: 'row', gap: gap(), paddingBottom: space.sm}}>
+      {/* A heading alone (For you's) ends at its own padding. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: gap(),
+          paddingBottom: props.videos.length > 0 ? space.sm : 0,
+        }}
+      >
         <Each
           of={props.videos.slice(0, columns())}
           key={(v: VideoSummary) => v.id}

@@ -6,7 +6,6 @@
 
 use std::collections::HashMap;
 use std::future::Future;
-use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use lumtub_extractor::{posts, quick};
@@ -140,15 +139,9 @@ async fn search_all(
     Ok(pages)
 }
 
-/// The candidates "For you" last read, ranked again for Shuffle.
-fn gathered() -> &'static Mutex<Option<Vec<home::Candidate>>> {
-    static GATHERED: OnceLock<Mutex<Option<Vec<home::Candidate>>>> = OnceLock::new();
-    GATHERED.get_or_init(|| Mutex::new(None))
-}
-
 /// The videos one "For you" source gives, counts written for [language];
 /// searches use [weekly].
-async fn read_source(
+pub(crate) async fn read_source(
     fetch: &home::Fetch,
     weekly: Option<&str>,
     language: &str,
@@ -760,82 +753,6 @@ impl YouTube {
             let body = channel::request(&format!("VL{id}"), "", "", continuation.as_deref());
             let answer = innertube("browse", &web_headers(), &body).await?;
             Ok(search::page(&answer, &language))
-        })
-        .await
-    }
-
-    /// The home page's "For you" (lib/app/home_feed.dart): what `ask`
-    /// gives, ranked and mixed, with why each video is there; counts
-    /// written for `language`. With `again`, the sources are read anew,
-    /// else those last read are ranked again, `seed` changing the chance
-    /// mixed in (Shuffle). Rejects with a sentence to show when every
-    /// source failed.
-    pub async fn for_you(
-        ask: home::ForYouAsk,
-        seed: f64,
-        again: bool,
-        language: String,
-    ) -> Result<home::ForYou, String> {
-        let language = short_tag(language);
-        on_core(async move {
-            let tastes = home::tastes(&ask).ok_or_else(|| message("Nothing found", &[]))?;
-            let seed = seed.clamp(0.0, 1e9) as i64;
-            let kept = gathered().lock().expect("lock poisoned by a panic").clone();
-            let candidates = match kept {
-                Some(kept) if !again => kept,
-                _ => {
-                    let (mut candidates, jobs) = home::plan(&ask, &tastes.0);
-                    let weekly = search::Filters {
-                        kind: 1,
-                        sort: 3,
-                        date: 3,
-                        duration: 0,
-                        quality: 0,
-                    }
-                    .params();
-                    let reads: Vec<_> = jobs
-                        .into_iter()
-                        .map(|job| {
-                            let language = language.clone();
-                            let weekly = weekly.clone();
-                            tokio::spawn(async move {
-                                let videos =
-                                    read_source(&job.fetch, weekly.as_deref(), &language).await;
-                                videos.map(|v| job.candidates(v))
-                            })
-                        })
-                        .collect();
-                    let mut failure = None;
-                    for read in reads {
-                        match read.await {
-                            Ok(Ok(found)) => candidates.extend(found),
-                            Ok(Err(e)) => {
-                                crate::app_warn!("Recommendation source failed: {}", plain(&e));
-                                failure = Some(e);
-                            }
-                            Err(e) => crate::app_warn!("Recommendation source failed: {e}"),
-                        }
-                    }
-                    if candidates.is_empty() {
-                        if failure.is_some() {
-                            crate::app_info!("Every recommendation source failed");
-                        }
-                        return Err(failure.unwrap_or_else(|| message("Nothing found", &[])));
-                    }
-                    *gathered().lock().expect("lock poisoned by a panic") =
-                        Some(candidates.clone());
-                    candidates
-                }
-            };
-            let ranked = home::rank(&ask, &tastes, &candidates, seed);
-            if ranked.videos.is_empty() {
-                crate::app_warn!(
-                    "The home feed came out empty: {} candidates, {} watched",
-                    candidates.len(),
-                    ask.history.len()
-                );
-            }
-            Ok(ranked)
         })
         .await
     }

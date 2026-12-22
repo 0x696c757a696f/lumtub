@@ -1,12 +1,20 @@
 // What "For you" and Explore's For you and New creators learn from
 // (`HomeFeed._tasteHistory`): the history, Favorites, the followed channels
 // and the searches made, on this device.
-import {signal} from 'nsh';
-import type {ForYouAsk, VideoSummary} from 'lumtub-native';
+import {effect, lifecycle, signal, Storage, untracked} from 'nsh';
+import {
+  HomeFeed,
+  type FeedStep,
+  type ForYou,
+  type ForYouAsk,
+  type SavedFeed,
+  type VideoSummary,
+} from 'lumtub-native';
 import {feedVideos} from './feed';
+import {touchFirst} from './form';
 import {follows} from './follows';
 import {history} from './history';
-import {tr} from './l10n';
+import {language, tr} from './l10n';
 import {notInterested} from './not-interested';
 import {FAVORITES, playlist} from './playlists';
 import {feedShorts} from './preferences';
@@ -35,6 +43,85 @@ export function forYouAsk(): ForYouAsk {
     hiddenChannels: hidden.channels,
     popular: tr('Popular'),
     shorts: feedShorts(),
-    seen: [],
   };
+}
+
+/** Where the last "For you" is kept for the next launch. */
+export const KEPT_FEED = 'forYou';
+
+/** The "For you" shown (lib/app/home_feed.dart); the Rust side decides
+ * what is in it. */
+export const forYou = signal<ForYou>({
+  videos: [],
+  reasons: [],
+  seenFrom: '',
+  canGrow: false,
+});
+/** The sources are being read. */
+export const readingForYou = signal(false);
+let reading: Promise<void> | undefined;
+
+/** Keeps the feed shown for the next launch. */
+export function keepForYou() {
+  const saved = HomeFeed.saved();
+  if (saved) void Storage.setItem(KEPT_FEED, JSON.stringify(saved));
+}
+
+/** Takes the feed the last launch kept, when none is shown. */
+export async function restoreForYou(): Promise<void> {
+  if (forYou().videos.length > 0) return;
+  try {
+    const kept = JSON.parse(
+      (await Storage.getItem(KEPT_FEED)) ?? 'null',
+    ) as SavedFeed | null;
+    if (kept?.videos.length)
+      HomeFeed.restore({...kept, shownAt: kept.shownAt ?? 0});
+  } catch {
+    // No feed kept, or an unreadable one: the sources are read.
+  }
+}
+
+/** Reads the sources as [how] says (`anew`, `keep`, `ahead`); one reading
+ * at a time, a second ask waits for it. */
+export function readForYou(how: string): Promise<void> {
+  if (reading) return reading;
+  readingForYou.set(true);
+  reading = (async () => {
+    try {
+      forYou.set(await HomeFeed.gather(forYouAsk(), how, language()));
+      keepForYou();
+    } finally {
+      reading = undefined;
+      readingForYou.set(false);
+    }
+  })();
+  return reading;
+}
+
+/** Shows what [step] gives, and reads the sources when it says to. */
+export function takeStep(step: FeedStep): Promise<void> {
+  forYou.set(step.feed);
+  return step.gather ? readForYou(step.gather) : Promise.resolve();
+}
+
+/** The end of the feed came near. */
+export async function moreForYou(): Promise<void> {
+  if (readingForYou()) return;
+  await takeStep(await HomeFeed.loadMore(forYouAsk(), language()));
+}
+
+/** Forgets the feed shown, as when its data is cleared. */
+export function forgetForYou() {
+  HomeFeed.start(touchFirst);
+  forYou.set({videos: [], reasons: [], seenFrom: '', canGrow: false});
+}
+
+/** Starts "For you" afresh, and keeps it when the app goes to the
+ * background, where the system may end it without notice. Coming back
+ * reads nothing. */
+export function startForYou() {
+  forgetForYou();
+  effect(() => {
+    if (lifecycle() === 'background') untracked(keepForYou);
+  });
 }

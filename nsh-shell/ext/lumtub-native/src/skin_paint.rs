@@ -159,6 +159,48 @@ fn stops(out: &mut String, colors: &[Color], given: Option<&Value>, warmth: f64)
     }
 }
 
+/// A gradient text fill (`SkinWordmark`'s shader) as `count` flat colours,
+/// each the gradient's at the middle of its band, and whether the bands lie
+/// across (left to right) rather than top to bottom; none for a fill that
+/// is not a linear gradient. Its topmost layer counts, as in Flutter.
+pub(crate) fn text_bands(fill: &Value, count: usize, warmth: f64) -> Option<(Vec<String>, bool)> {
+    let top = match fill {
+        Value::Array(layers) => layers.last()?,
+        one => one,
+    };
+    let linear = top.get("linear")?;
+    let colors = colors_of(linear.get("colors"));
+    let last = colors.len().checked_sub(1).filter(|&n| n > 0)?;
+    let given: Vec<f64> = linear
+        .get("stops")
+        .and_then(Value::as_array)
+        .map(|s| s.iter().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+    let stop = |i: usize| {
+        if given.len() == colors.len() {
+            given[i].clamp(0.0, 1.0)
+        } else {
+            i as f64 / last as f64
+        }
+    };
+    let count = count.clamp(1, 32);
+    let bands = (0..count)
+        .map(|band| {
+            let at = (band as f64 + 0.5) / count as f64;
+            let next = (1..last).find(|&i| at < stop(i)).unwrap_or(last);
+            let span = stop(next) - stop(next - 1);
+            let t = if span > 0.0 {
+                ((at - stop(next - 1)) / span).clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+            crate::warm::warm_color(colors[next - 1].lerp(colors[next], t), warmth).hex()
+        })
+        .collect();
+    let angle = num(linear.get("angle")).unwrap_or(180.0).to_radians();
+    Some((bands, angle.sin().abs() > 0.5))
+}
+
 /// The marks of one pattern tile [extent] wide (`_patternTile`), or of the
 /// whole box for patterns that do not repeat.
 fn marks(out: &mut String, kind: &str, step: f64, size: f64, extent: f64, fill: &str) {
@@ -337,7 +379,26 @@ pub(crate) fn svg(
     };
     let mut defs = String::new();
     let mut body = String::new();
-    for (id, layer) in layers.into_iter().enumerate() {
+    let under = if see_through(&layers) {
+        let mut under = String::new();
+        shadows_under(&mut defs, &mut under, surface, width, height, warmth);
+        under
+    } else {
+        String::new()
+    };
+    // Pictures are laid under this drawing (`pictures`): what the skin puts
+    // under one must not be drawn here, over it.
+    let covered = if plain {
+        0
+    } else {
+        layers
+            .iter()
+            .position(|l| {
+                l.get("image").is_some() && l.get("fit").and_then(Value::as_str) != Some("tile")
+            })
+            .unwrap_or(0)
+    };
+    for (id, layer) in layers.into_iter().enumerate().skip(covered) {
         match layer {
             Value::String(text) => {
                 if let Some(color) = Color::parse(text) {
@@ -445,9 +506,69 @@ pub(crate) fn svg(
     if body.is_empty() {
         return None;
     }
+    body.insert_str(0, &under);
     Some(format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><defs>{defs}</defs>{body}</svg>"#
     ))
+}
+
+/// Whether no layer of a fill hides what is under it.
+fn see_through(layers: &[&Value]) -> bool {
+    let translucent = |c: &Color| c.a < 0.99;
+    layers.iter().all(|layer| match layer {
+        Value::String(text) => Color::parse(text).is_none_or(|c| translucent(&c)),
+        Value::Object(map) => ["linear", "radial"]
+            .iter()
+            .filter_map(|kind| map.get(*kind))
+            .all(|g| colors_of(g.get("colors")).iter().any(translucent)),
+        _ => true,
+    })
+}
+
+/// The surface's shadows and glow as they show through a see-through fill:
+/// the Flutter app paints each under the whole box, where CSS `box-shadow`
+/// (`edges`) paints only outside it.
+fn shadows_under(
+    defs: &mut String,
+    body: &mut String,
+    surface: &Map<String, Value>,
+    width: f64,
+    height: f64,
+    warmth: f64,
+) {
+    let text = |v: Option<&Value>| v.and_then(Value::as_str).and_then(Color::parse);
+    let shadows = surface
+        .get("shadow")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|s| {
+            let color = text(s.get("color")).or_else(|| Color::parse("#00000040"))?;
+            let at = |key| num(s.get(key)).unwrap_or(0.0).clamp(-100.0, 100.0);
+            Some((color, at("x"), at("y"), at("blur").max(0.0), at("spread")))
+        })
+        .chain(text(surface.get("glow")).map(|glow| (glow, 0.0, 0.0, 10.0, 1.0)));
+    // A skin's few; more would only cost time.
+    for (i, (color, x, y, blur, spread)) in shadows.take(8).enumerate() {
+        let (hex, alpha) = paint(color, warmth);
+        // Flutter's `Shadow.convertRadiusToSigma`.
+        let sigma = blur * 0.57735 + 0.5;
+        let _ = write!(
+            defs,
+            r#"<filter id="s{i}" filterUnits="userSpaceOnUse" x="-200" y="-200" width="{}" height="{}"><feGaussianBlur stdDeviation="{}"/></filter>"#,
+            width + 400.0,
+            height + 400.0,
+            round(sigma)
+        );
+        let _ = write!(
+            body,
+            r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{hex}" fill-opacity="{alpha}" filter="url(#s{i})"/>"#,
+            x - spread,
+            y - spread,
+            (width + 2.0 * spread).max(0.0),
+            (height + 2.0 * spread).max(0.0)
+        );
+    }
 }
 
 /// Whether a border all round lies over the whole of the bevel's outer pair.
@@ -958,6 +1079,41 @@ mod tests {
         let plain = svg(&s, 200.0, 100.0, true, 0.0, &|_| None).expect("svg");
         assert!(!plain.contains("<pattern"));
         assert_eq!(svg(&s, 0.0, 100.0, false, 0.0, &|_| None), None);
+    }
+
+    #[test]
+    fn shadows_show_through_a_see_through_fill_only() {
+        let draw = |fill: &str| {
+            let skin =
+                json!({"fill": fill, "shadow": [{"color": "#00000040", "y": 8, "blur": 20}]});
+            svg(skin.as_object().unwrap(), 10.0, 10.0, false, 0.0, &|_| None).unwrap()
+        };
+        assert!(draw("#ffffff80").contains("feGaussianBlur"));
+        assert!(!draw("#ffffff").contains("feGaussianBlur"));
+    }
+
+    #[test]
+    fn a_gradient_name_is_cut_into_bands() {
+        let fill = json!({"linear": {"angle": 180, "colors": ["#000000", "#ffffff"]}});
+        let (bands, across) = text_bands(&fill, 2, 0.0).unwrap();
+        assert_eq!(bands, ["#404040", "#bfbfbf"]);
+        assert!(!across);
+        assert!(text_bands(&json!("#fff"), 2, 0.0).is_none());
+    }
+
+    #[test]
+    fn what_lies_under_a_picture_is_not_drawn_over_it() {
+        let surface = serde_json::json!({"fill": [
+            "#102030",
+            {"image": "day.jpg", "fit": "cover"},
+            "#40506080",
+        ]});
+        let surface = surface.as_object().unwrap();
+        let draw = |plain| svg(surface, 10.0, 10.0, plain, 0.0, &|_| None).unwrap();
+        assert!(!draw(false).contains("#102030"));
+        assert!(draw(false).contains("#405060"));
+        // Without the pictures the colour under them is the fill.
+        assert!(draw(true).contains("#102030"));
     }
 
     #[test]

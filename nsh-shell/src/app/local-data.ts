@@ -5,6 +5,7 @@ import {Application} from 'nsh/desktop';
 import {LocalFiles, Translate, WatchTime} from 'lumtub-native';
 import {forgetChannels} from './channel-playback';
 import {forgetBrandings} from './dearrow';
+import {forgetForYou, KEPT_FEED} from './for-you';
 import {forgetAll} from './history';
 import {tr} from './l10n';
 import {playing} from './nav';
@@ -36,8 +37,6 @@ export const SETTINGS_KEYS = [
   'glass',
   'language',
 ];
-/** "For you" as last gathered (home.tsx). */
-const KEPT_FEED = 'forYou';
 
 /** "1.2 MB" (lib/models.dart `formatBytes`). */
 export const formatBytes = (bytes: number): string =>
@@ -100,6 +99,7 @@ export async function clearLocalData(
   if (kinds.includes('progress')) forgetAllProgress();
   if (kinds.includes('recommendations')) {
     clearNotInterested();
+    forgetForYou();
     await Storage.removeItem(KEPT_FEED);
   }
   if (kinds.includes('cache')) said = await clearCache(true);

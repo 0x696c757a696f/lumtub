@@ -360,9 +360,8 @@ function Keyed(props: {label: string; class: string; bold?: boolean}) {
       {parts()[0]}
       <Text
         style={{
-          textDecorationLine: token('menubar-underline-keys')
-            ? 'underline'
-            : 'none',
+          textDecorationLine:
+            token('menubar-underline-keys') && altHeld() ? 'underline' : 'none',
         }}
       >
         {parts()[1]}
@@ -397,12 +396,15 @@ function Clock() {
 /** The hidden menu bar, shown for a moment until a menu is used. */
 const peek = signal(false);
 let altAlone = false;
+/** Alt is held: access keys show underlined (`MenuAcceleratorLabel`). */
+const altHeld = signal(false);
 
 /** Alt pressed and let go on its own shows the hidden menu bar for a
  * moment, and hides it again (`_WindowChromeState._onKey`); for the
  * window's root view. */
 export const menuBarKeys = {
   onKeyDown: (e: KeyEvent) => {
+    altHeld.set(e.key === 'Alt' || e.modifiers.alt === true);
     altAlone =
       e.key === 'Alt' &&
       !e.modifiers.control &&
@@ -411,6 +413,7 @@ export const menuBarKeys = {
     if (e.key === 'Escape') peek.set(false);
   },
   onKeyUp: (e: KeyEvent) => {
+    if (e.key === 'Alt') altHeld.set(false);
     if (e.key === 'Alt' && altAlone && hideMenuBar()) peek.set(!peek());
     altAlone = false;
   },

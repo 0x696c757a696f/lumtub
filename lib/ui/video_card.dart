@@ -357,6 +357,26 @@ class SliverVideoGrid extends StatelessWidget {
   }
 }
 
+/// How many cards [SliverVideoGrid] puts in a row of a list [width] wide;
+/// 1 for the row layouts.
+int videoGridColumns(BuildContext context, double width) {
+  if (videoLayout != VideoLayout.grid) return 1;
+  final inner = width - 2 * AppStyle.pagePadding;
+  if (Device.tv) return TvGridDelegate.columnsFor(inner);
+  return gridLayoutFor(inner,
+          padding: skinCardPadding(context),
+          textScale: cardTextScale(context),
+          compact: videoCardsCompact(context))
+      .columns;
+}
+
+/// The first of [items] that fill whole rows of [columns]: all of them when
+/// the last row is full or there is less than one row.
+List<T> wholeRows<T>(List<T> items, int columns) {
+  final whole = items.length - items.length % (columns < 1 ? 1 : columns);
+  return whole == 0 || whole == items.length ? items : items.sublist(0, whole);
+}
+
 /// Lays a video grid out as [gridLayoutFor] does for its width. A sliver
 /// layout builder would do the same but build its grid again, and every
 /// card shown with it, on each frame the list scrolls, as the scroll offset

@@ -58,134 +58,137 @@ class HomeFeedPage extends StatelessWidget {
       // The feed goes on: the next page loads before the end is reached.
       enabled: showFeed,
       onNearEnd: controller.loadMoreHomeFeed,
-      child: CustomScrollView(key: const PageStorageKey('list'), slivers: [
-        // The search box is at the top already; the prompt greets a first start.
-        if (recent.isEmpty && unfinished.isEmpty && !showFeed)
-          SliverToBoxAdapter(child: _Welcome(onFocusSearch: onFocusSearch)),
-        if (unfinished.isNotEmpty && Device.tv)
-          SliverToBoxAdapter(
-              child: TvShelf(
-                  title: tr('Continue watching'),
-                  items: unfinished,
-                  thumbnails: controller.thumbnailDirectory,
-                  onOpen: (item) => controller.play(item, from: unfinished),
-                  onRemove: (item) => library!.forgetProgress(item.id),
-                  removeLabel: tr('Remove from Continue watching'),
-                  watched: watched))
-        else if (unfinished.isNotEmpty) ...[
-          SliverToBoxAdapter(
-              child:
-                  PageHeader(tr('Continue watching'), subtitle: tr('Pick up where you left off'))),
-          SliverVideoGrid(
-              items: unfinished,
-              thumbnails: controller.thumbnailDirectory,
-              onOpen: (item) => controller.play(item, from: unfinished),
-              onRemove: (item) => library!.forgetProgress(item.id),
-              removeLabel: tr('Remove from Continue watching'),
-              watched: watched),
-          const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
-        ],
-        if (recent.isNotEmpty && Device.tv)
-          SliverToBoxAdapter(
-              child: TvShelf(
-                  title: tr('Recently watched'),
-                  items: recent,
-                  thumbnails: controller.thumbnailDirectory,
-                  onOpen: (item) => controller.play(item, from: recent),
-                  onRemove: (item) => controller.removeFromHistory({item.id}),
-                  removeLabel: tr('Remove from watch history'),
-                  watched: watched))
-        else if (recent.isNotEmpty) ...[
-          SliverToBoxAdapter(
-              child: PageHeader(
-            tr('Recently watched'),
-            subtitle: tr('From your watch history on this device'),
-            trailing: TextButton(
-                onPressed: () => controller.navigate(PageMode.history),
-                child: Text(tr('View all'))),
-          )),
-          SliverVideoGrid(
-              items: recent,
-              thumbnails: controller.thumbnailDirectory,
-              onOpen: (item) => controller.play(item, from: recent),
-              onRemove: (item) => controller.removeFromHistory({item.id}),
-              removeLabel: tr('Remove from watch history'),
-              watched: watched),
-          const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
-        ],
-        if (showFeed) ...[
-          SliverToBoxAdapter(
-              child: PageHeader(
-            tr('For you'),
-            subtitle: feedWaits && feed.items.isEmpty
-                ? tr('Picking from your watch history…')
-                : touchFirst
-                    ? null
-                    : youtubeOnly
-                        ? tr("What YouTube recommends to your account, in YouTube's order")
-                        : tr(
-                            'Picked on this device from what you watch; right-click a video for "Not interested"'),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              TextButton.icon(
-                  onPressed: feed.items.isEmpty ? null : controller.shuffleHomeFeed,
-                  icon: Icon(AppIcons.shuffle, size: 18),
-                  label: Text(tr('Shuffle'))),
-              IconButton(
-                tooltip: tr('Pick again'),
-                onPressed: feed.loading ? null : () => controller.refreshHomeFeed(force: true),
-                icon: Icon(AppIcons.arrowsClockwise),
-              ),
-            ]),
-          )),
-          // After 下拉刷新 the new videos come first, then a line where the
-          // ones seen before begin; pressing it loads newer ones again.
-          for (final (i, part) in _seenSplit(feed.items, feed.seenFrom).indexed) ...[
-            if (i == 1) const SliverToBoxAdapter(child: _SeenHere(onTap: PullToRefresh.refresh)),
-            if (part.isNotEmpty)
-              SliverReveal(
-                  key: ValueKey('feed $i'),
-                  sliver: SliverVideoGrid(
-                    items: part,
-                    thumbnails: controller.thumbnailDirectory,
-                    onOpen: (item) => controller.play(item, from: feed.items),
-                    onRemove: controller.dismissRecommendation,
-                    removeLabel: tr('Not interested'),
-                    reasons: feed.reasons,
+      // Built again only when the width changes, for the cards in a row.
+      child: LayoutBuilder(
+          builder: (context, box) => CustomScrollView(key: const PageStorageKey('list'), slivers: [
+                // The search box is at the top already; the prompt greets a first start.
+                if (recent.isEmpty && unfinished.isEmpty && !showFeed)
+                  SliverToBoxAdapter(child: _Welcome(onFocusSearch: onFocusSearch)),
+                if (unfinished.isNotEmpty && Device.tv)
+                  SliverToBoxAdapter(
+                      child: TvShelf(
+                          title: tr('Continue watching'),
+                          items: unfinished,
+                          thumbnails: controller.thumbnailDirectory,
+                          onOpen: (item) => controller.play(item, from: unfinished),
+                          onRemove: (item) => library!.forgetProgress(item.id),
+                          removeLabel: tr('Remove from Continue watching'),
+                          watched: watched))
+                else if (unfinished.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                      child: PageHeader(tr('Continue watching'),
+                          subtitle: tr('Pick up where you left off'))),
+                  SliverVideoGrid(
+                      items: unfinished,
+                      thumbnails: controller.thumbnailDirectory,
+                      onOpen: (item) => controller.play(item, from: unfinished),
+                      onRemove: (item) => library!.forgetProgress(item.id),
+                      removeLabel: tr('Remove from Continue watching'),
+                      watched: watched),
+                  const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
+                ],
+                if (recent.isNotEmpty && Device.tv)
+                  SliverToBoxAdapter(
+                      child: TvShelf(
+                          title: tr('Recently watched'),
+                          items: recent,
+                          thumbnails: controller.thumbnailDirectory,
+                          onOpen: (item) => controller.play(item, from: recent),
+                          onRemove: (item) => controller.removeFromHistory({item.id}),
+                          removeLabel: tr('Remove from watch history'),
+                          watched: watched))
+                else if (recent.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                      child: PageHeader(
+                    tr('Recently watched'),
+                    subtitle: tr('From your watch history on this device'),
+                    trailing: TextButton(
+                        onPressed: () => controller.navigate(PageMode.history),
+                        child: Text(tr('View all'))),
                   )),
-          ],
-          if (feedWaits || feed.loadingMore) ...[
-            if (feed.items.isNotEmpty)
-              const SliverToBoxAdapter(child: SizedBox(height: AppStyle.cardSpacing)),
-            SliverSkeletonGrid(rows: feed.items.isEmpty ? 2 : 1),
-          ] else if (feed.error case final error? when feed.items.isEmpty)
-            SliverToBoxAdapter(
-                child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppStyle.pagePadding),
-              child: ErrorBanner(tr("Couldn't load recommendations: {0}", [error]),
-                  onRetry: () => controller.refreshHomeFeed(force: true)),
-            ))
-          else if (feed.items.isEmpty)
-            SliverToBoxAdapter(
-                child: StatusView(
-              icon: AppIcons.playCircle,
-              title: tr('No new videos yet'),
-              action: TextButton.icon(
-                  onPressed: () => controller.refreshHomeFeed(force: true),
-                  icon: Icon(AppIcons.arrowsClockwise),
-                  label: Text(tr('Pick again'))),
-            )),
-        ],
-        if (recent.isEmpty && !showFeed && controller.history.isEmpty)
-          SliverFillRemaining(
-              hasScrollBody: false,
-              child: StatusView(
-                icon: AppIcons.playCircle,
-                title: tr('No watch history yet'),
-                message: tr(
-                    "Search or paste a YouTube link to start watching. Videos you've watched will appear here."),
-              )),
-        const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
-      ]),
+                  SliverVideoGrid(
+                      items: recent,
+                      thumbnails: controller.thumbnailDirectory,
+                      onOpen: (item) => controller.play(item, from: recent),
+                      onRemove: (item) => controller.removeFromHistory({item.id}),
+                      removeLabel: tr('Remove from watch history'),
+                      watched: watched),
+                  const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
+                ],
+                if (showFeed) ...[
+                  SliverToBoxAdapter(
+                      child: PageHeader(
+                    tr('For you'),
+                    subtitle: feedWaits && feed.items.isEmpty
+                        ? tr('Picking from your watch history…')
+                        : touchFirst
+                            ? null
+                            : youtubeOnly
+                                ? tr("What YouTube recommends to your account, in YouTube's order")
+                                : tr(
+                                    'Picked on this device from what you watch; right-click a video for "Not interested"'),
+                    // One button: new videos at once, gathered again behind
+                    // them when few are left (shuffleHomeFeed).
+                    trailing: TextButton.icon(
+                        onPressed:
+                            feed.items.isEmpty || feed.loading ? null : controller.shuffleHomeFeed,
+                        icon: Icon(AppIcons.shuffle, size: 18),
+                        label: Text(tr('Shuffle'))),
+                  )),
+                  // After 下拉刷新 the new videos come first, then a line where the
+                  // ones seen before begin; pressing it loads newer ones again.
+                  for (final (i, part, last) in _seenSplit(feed.items, feed.seenFrom)) ...[
+                    if (i == 1)
+                      const SliverToBoxAdapter(child: _SeenHere(onTap: PullToRefresh.refresh)),
+                    if (part.isNotEmpty)
+                      SliverReveal(
+                          key: ValueKey('feed $i'),
+                          sliver: SliverVideoGrid(
+                            // While the next page may still come, the last row
+                            // waits for it rather than showing half empty.
+                            items: last && feed.canGrow
+                                ? wholeRows(part, videoGridColumns(context, box.maxWidth))
+                                : part,
+                            thumbnails: controller.thumbnailDirectory,
+                            onOpen: (item) => controller.play(item, from: feed.items),
+                            onRemove: controller.dismissRecommendation,
+                            removeLabel: tr('Not interested'),
+                            reasons: feed.reasons,
+                          )),
+                  ],
+                  if (feedWaits || feed.loadingMore) ...[
+                    if (feed.items.isNotEmpty)
+                      const SliverToBoxAdapter(child: SizedBox(height: AppStyle.cardSpacing)),
+                    SliverSkeletonGrid(rows: feed.items.isEmpty ? 2 : 1),
+                  ] else if (feed.error case final error? when feed.items.isEmpty)
+                    SliverToBoxAdapter(
+                        child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppStyle.pagePadding),
+                      child: ErrorBanner(tr("Couldn't load recommendations: {0}", [error]),
+                          onRetry: () => controller.refreshHomeFeed(force: true)),
+                    ))
+                  else if (feed.items.isEmpty)
+                    SliverToBoxAdapter(
+                        child: StatusView(
+                      icon: AppIcons.playCircle,
+                      title: tr('No new videos yet'),
+                      action: TextButton.icon(
+                          onPressed: () => controller.refreshHomeFeed(force: true),
+                          icon: Icon(AppIcons.arrowsClockwise),
+                          label: Text(tr('Pick again'))),
+                    )),
+                ],
+                if (recent.isEmpty && !showFeed && controller.history.isEmpty)
+                  SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: StatusView(
+                        icon: AppIcons.playCircle,
+                        title: tr('No watch history yet'),
+                        message: tr(
+                            "Search or paste a YouTube link to start watching. Videos you've watched will appear here."),
+                      )),
+                const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
+              ])),
     );
     if (!Device.tv) return list;
     // A TV's home: what the focused card is about above, the rows under it.
@@ -222,10 +225,12 @@ List<VideoItem> _unfinished(List<VideoItem> history, LibraryController library, 
 (Object, List<VideoItem>)? _unfinishedMemo;
 
 /// [items] before and from [seenFrom], or all of them in one part.
-List<List<VideoItem>> _seenSplit(List<VideoItem> items, String? seenFrom) {
+/// Each part with its place and whether it is the last, where new pages
+/// are added.
+List<(int, List<VideoItem>, bool)> _seenSplit(List<VideoItem> items, String? seenFrom) {
   final at = seenFrom == null ? -1 : items.indexWhere((item) => item.id == seenFrom);
-  if (at <= 0) return [items];
-  return [items.sublist(0, at), items.sublist(at)];
+  if (at <= 0) return [(0, items, true)];
+  return [(0, items.sublist(0, at), false), (1, items.sublist(at), true)];
 }
 
 /// 上次看到这里: the line between the newest videos and those seen before.

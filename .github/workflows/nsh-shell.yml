@@ -1096,6 +1096,7 @@ jobs:
           sparse-checkout: |
             native/lumtub_core
             crates
+            nsh-shell/ci
 
       # Signs only what this repository's own push run of this workflow
       # built (SECURE-CODING rule 5).
@@ -1159,9 +1160,10 @@ jobs:
         run: |
           version="${TAG#v}"
           version="${version%-nsh}"
+          bash nsh-shell/ci/prerelease-notes.sh "$TAG" > notes.md
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
             --title "Lumtub NSH test build $version" \
-            --notes "Test build of the NSH shell (branch nsh-shell). It updates itself from the next NSH prerelease; the Flutter app never sees it." \
+            --notes-file notes.md \
             dist/*
 
   # The Apple builds are the slowest, so the prerelease does not wait for

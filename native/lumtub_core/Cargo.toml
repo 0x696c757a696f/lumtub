@@ -140,14 +140,14 @@ memmap2 = "0.9"
 rquickjs = { version = "0.15", default-features = false, features = ["std"] }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
-sevenz-rust2 = { version = "0.27", default-features = false }
+sevenz-rust2 = { version = "0.28", default-features = false }
 # The sound sent to AirPlay speakers (airplay/decode.rs): AAC in MP4 decoded
 # in the core, as the app ships no ffmpeg. MPL-2.0, listed in NOTICE.
 symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4"] }
 
 [dev-dependencies]
 # seven_zip.rs tests write their own archives.
-sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress"] }
+sevenz-rust2 = { version = "0.28", default-features = false, features = ["compress"] }
 
 [build-dependencies]
 # build.rs deflates the language name tables (language_names.rs).

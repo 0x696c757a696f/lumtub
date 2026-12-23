@@ -118,7 +118,6 @@ pub struct Text {
     pub title: &'static str,
     pub lang_name: &'static str,
     pub skip: &'static str,
-    pub hero_alt: &'static str,
     pub menu: &'static str,
     pub nav: [&'static str; 6],
     pub nav_download: &'static str,
@@ -150,7 +149,6 @@ pub struct Text {
     pub features: [Feature; 12],
     pub platforms_title: &'static str,
     pub platforms_body: &'static str,
-    pub table_head: [&'static str; 2],
     pub packages: [Package; 14],
     pub install_notes: [(&'static str, &'static str); 5],
     pub altstore_label: &'static str,
@@ -217,7 +215,6 @@ const fn package(i: usize, label: &'static str, note: &'static str) -> Package {
 pub static EN: Text = Text {
     title: "Lumtub · Watch YouTube your way",
     lang_name: "English",
-    hero_alt: "Lumtub playing a video, with Up next beside it",
     skip: "Skip to content",
     menu: "Menu",
     nav: ["Learn", "Features", "Download", "Privacy", "FAQ", "Support"],
@@ -253,8 +250,8 @@ pub static EN: Text = Text {
         Highlight {
             title: "Native playback that suits your hardware",
             body: "Videos play through mpv, not a web page. Lumtub tests which codecs your graphics card really decodes and prefers those formats, up to 8K, so the fans stay quiet. Lives start at the live edge, above 1080p too.",
-            shot: "app/theater.jpg",
-            alt: "A video playing in theater mode",
+            shot: "app/playing.jpg",
+            alt: "A video playing in Lumtub",
         },
         Highlight {
             title: "Watch in any language",
@@ -461,7 +458,6 @@ pub static EN: Text = Text {
     ],
     platforms_title: "One app on every screen",
     platforms_body: "Windows, macOS and Linux on the desktop. One APK for Android phones, tablets and TVs, and an IPA for iPhone and iPad (both preview).",
-    table_head: ["Package", "For"],
     packages: [
         package(
             0,
@@ -636,7 +632,6 @@ pub static EN: Text = Text {
 pub static ZH: Text = Text {
     title: "Lumtub · 按你的方式看 YouTube",
     lang_name: "中文",
-    hero_alt: "Lumtub 正在播放视频，旁边是接下来播放的列表",
     skip: "跳到正文",
     menu: "菜单",
     nav: ["学外语", "功能", "下载", "隐私", "常见问题", "支持"],
@@ -672,8 +667,8 @@ pub static ZH: Text = Text {
         Highlight {
             title: "原生播放，按你的硬件来",
             body: "视频用 mpv 播放，不是网页。Lumtub 会实测你的显卡能硬解哪些编码，优先选这些格式，最高 8K，风扇也不用狂转。直播从最新处开始，也支持 1080p 以上。",
-            shot: "app/theater.jpg",
-            alt: "剧场模式下播放视频",
+            shot: "app/playing.jpg",
+            alt: "Lumtub 正在播放视频",
         },
         Highlight {
             title: "什么语言都能看",
@@ -845,7 +840,6 @@ pub static ZH: Text = Text {
     ],
     platforms_title: "每块屏幕上都能用",
     platforms_body: "桌面有 Windows、macOS 和 Linux；Android 手机、平板和电视用同一个 APK，iPhone 和 iPad 用 IPA（都是预览版）。",
-    table_head: ["安装包", "适用于"],
     packages: [
         package(
             0,

@@ -40,6 +40,13 @@ extension SmokeCheck on AppController {
   static String? get _youtubeVideo =>
       _androidAsked ? null : Platform.environment['LUMTUB_SMOKE_YOUTUBE'];
 
+  /// The open films the showcase plays in place of streams, by video id
+  /// ([_openFilm]); empty outside the showcase.
+  static final Map<String, LocalVideo> _films = {};
+
+  /// The open film to play as video [id], or null.
+  static LocalVideo? film(String id) => _films[id];
+
   static bool get requested => (_outFile?.isNotEmpty ?? false) || (_showcase?.isNotEmpty ?? false);
 
   /// A pure green box the player's controls draw over the picture
@@ -95,29 +102,16 @@ extension SmokeCheck on AppController {
           setLanguage(AppLanguage(language));
           _update(() {});
         }
+        final suffix = language.isEmpty ? '' : '-$language';
         try {
-          await _featureShots(shot, language.isEmpty ? '' : '-$language');
+          await _watchShots(shot, suffix);
+          await _featureShots(shot, suffix);
         } catch (e) {
           logError('Feature pictures failed', e);
         }
       }
       setLanguage(start.language);
       _update(() {});
-      final player = this.player;
-      if (player != null) {
-        unawaited(play(const VideoItem(
-            id: 'aqz-KE-bpKQ',
-            title: 'Big Buck Bunny',
-            channel: 'Blender',
-            url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ')));
-        final clock = Stopwatch()..start();
-        while (clock.elapsed < const Duration(seconds: 120) &&
-            player.state.position < const Duration(seconds: 5)) {
-          await Future<void>.delayed(const Duration(milliseconds: 500));
-        }
-        await player.seek(const Duration(minutes: 1, seconds: 40));
-        await shot('watch-dark', settle: const Duration(seconds: 12));
-      }
     } catch (e) {
       logError('Showcase failed', e);
     }
@@ -243,6 +237,71 @@ extension SmokeCheck on AppController {
     }
   }
 
+  /// Plays [item] from the open film [name] of the folder
+  /// LUMTUB_SHOWCASE_FILMS, the same film as [item] is on YouTube, as a
+  /// download of it plays; false without the file. YouTube's bot check
+  /// refuses the computers the pictures are taken on, so nothing streams
+  /// there.
+  Future<bool> _openFilm(VideoItem item, String name) async {
+    final folder = Platform.environment['LUMTUB_SHOWCASE_FILMS'];
+    if (folder == null || folder.isEmpty) return false;
+    final file = File('$folder/$name');
+    if (!file.existsSync()) return false;
+    SmokeCheck._films[item.id] = LocalVideo(file, const {}, const [], const []);
+    unawaited(play(item));
+    return true;
+  }
+
+  /// Seeks into the open film: twenty seconds in, or to the middle of a
+  /// short clip, which is paused there so it does not end under the picture.
+  Future<void> _intoFilm(Player player) async {
+    await _waitFor(() => player.state.duration > Duration.zero, const Duration(seconds: 10));
+    final length = player.state.duration;
+    if (length >= const Duration(seconds: 45)) {
+      await player.seek(const Duration(seconds: 20));
+    } else {
+      await player.seek(length ~/ 2);
+      await player.pause();
+    }
+  }
+
+  /// The watch page with an open film playing, in the light and the dark
+  /// side of the skin, named with [suffix] for the interface language.
+  Future<void> _watchShots(
+      Future<void> Function(String name, {Duration settle}) shot, String suffix) async {
+    final player = this.player;
+    if (player == null) return;
+    final before = appearance;
+    try {
+      await saveAppearance(before.copyWith(themeMode: ThemeMode.light));
+      const item = VideoItem(
+          id: 'aqz-KE-bpKQ',
+          title: 'Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film',
+          channel: 'Blender',
+          url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+      if (await _openFilm(item, 'bunny.mkv')) {
+        await _waitFor(
+            () => player.state.position >= const Duration(seconds: 2), const Duration(seconds: 60));
+        await _intoFilm(player);
+        await shot('watch-light$suffix', settle: const Duration(seconds: 12));
+        await saveAppearance(before.copyWith(themeMode: ThemeMode.dark));
+        await shot('watch-dark$suffix', settle: const Duration(seconds: 4));
+        await player.stop();
+        return;
+      }
+      unawaited(play(item));
+      await _waitFor(
+          () => player.state.position >= const Duration(seconds: 5), const Duration(seconds: 120));
+      await player.seek(const Duration(minutes: 1, seconds: 40));
+      await shot('watch-light$suffix', settle: const Duration(seconds: 12));
+      await saveAppearance(before.copyWith(themeMode: ThemeMode.dark));
+      await shot('watch-dark$suffix', settle: const Duration(seconds: 4));
+      await player.stop();
+    } finally {
+      await saveAppearance(before);
+    }
+  }
+
   /// Pictures of what sets Lumtub apart, named with [suffix] for the
   /// interface language: 为你推荐 with its reasons, a video with two
   /// subtitles, a live stream with 弹幕, and 探索 by spoken language.
@@ -258,7 +317,8 @@ extension SmokeCheck on AppController {
       }
     }
 
-    await saveAppearance(appearance.copyWith(themeMode: ThemeMode.dark));
+    // The default skin's light side, as a new user first sees the app.
+    await saveAppearance(appearance.copyWith(themeMode: ThemeMode.light));
     // The pointer out of the way, where it raises no tooltip (Linux only).
     await File('$_showcase/xdo-park').writeAsString('mousemove --window %W 1270 700');
     await part('home-reasons', () async {
@@ -285,16 +345,43 @@ extension SmokeCheck on AppController {
     // under English for the English interface, and English under Chinese
     // for the Chinese one.
     await part('watch-subtitles', () async {
-      final found = await _showcaseSearch('Kurzgesagt In a Nutshell');
-      final video = found
-          .where((v) => v.channel.contains('Kurzgesagt') && (v.duration ?? 0) > 240)
-          .firstOrNull;
-      if (video == null) throw StateError('No Kurzgesagt video found');
       await setDanmaku(danmakuBefore.copyWith(enabled: false));
       await saveSettings(settingsBefore.copyWith(
         subtitleMode: SubtitleMode.always,
         secondarySubtitleLanguage: suffix.isEmpty ? 'zh-CN' : PlayerSettings.originalSubtitle,
       ));
+      // The open film carries an English and a Chinese track of its lines.
+      const film = VideoItem(
+          id: 'eRsGyueVLvQ',
+          title: 'Sintel - Open Movie by Blender Foundation',
+          channel: 'Blender',
+          url: 'https://www.youtube.com/watch?v=eRsGyueVLvQ');
+      final native = player.platform;
+      if (native is NativePlayer && await _openFilm(film, 'sintel.mkv')) {
+        await _waitFor(
+            () => player.state.position >= const Duration(seconds: 2), const Duration(seconds: 60));
+        await _intoFilm(player);
+        await Future<void>.delayed(const Duration(seconds: 3));
+        // The translation above the line: Chinese above English in English,
+        // English above Chinese in Chinese.
+        await native.setProperty('sid', suffix.isEmpty ? '1' : '2');
+        await native.setProperty('secondary-sid', suffix.isEmpty ? '2' : '1');
+        await native.setProperty('sub-visibility', 'yes');
+        await native.setProperty('secondary-sub-visibility', 'yes');
+        await player.pause();
+        await Future<void>.delayed(const Duration(seconds: 2));
+        final both = (await _mpvText('sub-text')).trim().isNotEmpty &&
+            (await _mpvText('secondary-sub-text')).trim().isNotEmpty;
+        logInfo('Showcase subtitles of the film: ${both ? 'both shown' : 'not both'}');
+        await shot('watch-subtitles$suffix', settle: const Duration(seconds: 2));
+        await player.stop();
+        return;
+      }
+      final found = await _showcaseSearch('Kurzgesagt In a Nutshell');
+      final video = found
+          .where((v) => v.channel.contains('Kurzgesagt') && (v.duration ?? 0) > 240)
+          .firstOrNull;
+      if (video == null) throw StateError('No Kurzgesagt video found');
       unawaited(play(video));
       await _waitFor(
           () => player.state.position >= const Duration(seconds: 3), const Duration(seconds: 120));

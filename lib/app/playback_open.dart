@@ -146,9 +146,10 @@ extension PlaybackOpening on AppController {
       }
       if (!_libmpvConfirmed) await _tools?.libmpv.markPlaying();
       if (settings.proxyMode == ProxyMode.system) await _refreshProxy(ifStale: true);
-      final local = allowLocal && resolved && piped && !item.isLive
-          ? await downloads?.localVideo(item.id)
-          : null;
+      final local = SmokeCheck.film(item.id) ??
+          (allowLocal && resolved && piped && !item.isLive
+              ? await downloads?.localVideo(item.id)
+              : null);
       // Closed, or another video asked for, meanwhile.
       if (serial != _playSerial) return false;
       _openedLocal = null;

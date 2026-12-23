@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="website/public/icon.png" alt="" width="104">
+<img src="website/public/icon.png" alt="" width="96">
 
 # Lumtub
 
@@ -9,22 +9,14 @@
 
 [English](README.md) · **简体中文**
 
-<a href="https://lumtub.app/#download"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20Lumtub-%E5%85%8D%E8%B4%B9-0078D4?style=for-the-badge" alt="免费下载 Lumtub" height="36"></a>
-<a href="#-用真实视频学外语"><img src="https://img.shields.io/badge/%E5%AD%A6%E4%B9%A0%E5%8C%85-%C2%A569%20%C2%B7%20%E5%89%8D%2030%20%E6%AC%A1%E6%9F%A5%E8%AF%8D%E5%85%8D%E8%B4%B9-E53935?style=for-the-badge" alt="学习包 ¥69，前 30 次查词免费" height="36"></a>
+<a href="https://lumtub.app/#download"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%85%8D%E8%B4%B9-2fc497?style=for-the-badge&labelColor=0b1311" alt="免费下载 Lumtub" height="38"></a>
+<a href="#用真实视频学外语"><img src="https://img.shields.io/badge/%E5%AD%A6%E4%B9%A0%E5%8C%85-%C2%A569%20%C2%B7%20%E5%89%8D%2030%20%E6%AC%A1%E6%9F%A5%E8%AF%8D%E5%85%8D%E8%B4%B9-8eefcf?style=for-the-badge&labelColor=0b1311" alt="学习包 ¥69，前 30 次查词免费" height="38"></a>
 
 <sub>支持 Windows、macOS、Linux；安卓和 iPhone 为预览版。免费开源，不收集遥测数据。不知道选哪个文件？看<a href="#下载">下载</a>一节。</sub>
 
-<img src="docs/screenshots/learning/lookup-en.gif" alt="在京都旅行视频的日语字幕里点一个词，显示读音、意思和发音，然后存下来" width="80%">
+<a href="https://lumtub.app/"><img src="docs/screenshots/framed/home-zh.webp" alt="Lumtub 的首页，默认皮肤 Mint：“为你推荐”，每个视频下面写着推荐原因" width="100%"></a>
 
-**学习包**：早鸟价 ¥69，到 2027 年 1 月 3 日（之后 ¥89），在[爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00)一次付款；海外也可以在 [Ko-fi](https://ko-fi.com/0x696c757a696f/link/ACTUAL25) 用银行卡或 PayPal 付 €12 · 前 30 次查词全部功能开放，不用注册 · 支持 Windows、macOS、Linux · 日语、中文、英语、韩语，另有六种语言测试中
-
-</div>
-
-- **用真实视频学外语。** 双语字幕，点任何词看意思和读音，连原句原声一起存进生词本，之后复习或送进 Anki。
-- **真正的播放器，不是网页。** mpv 播放，会先检查你的显卡能硬解哪些格式再选；直播聊天可以变成弹幕。
-- **推荐在你自己电脑上算。** 根据你自己的观看记录计算，每张卡片写明推荐原因，不收集任何数据。
-
-<div align="center">
+[学外语](#用真实视频学外语) · [截图](#截图) · [功能](#功能) · [下载](#下载) · [数据来源](#数据来源) · [隐私](#隐私哪些留在本机哪些会发出去) · [常见问题](#常见问题) · [支持](#支持-lumtub)
 
 [![版本](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/release-zh.svg)](https://github.com/0x696c757a696f/lumtub/releases/latest)
 [![下载量](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/downloads-zh.svg)](https://github.com/0x696c757a696f/lumtub/releases)
@@ -33,17 +25,20 @@
 [![翻译状态](https://hosted.weblate.org/widget/lumtub/svg-badge.svg)](https://hosted.weblate.org/engage/lumtub/)
 [![GitHub Star](https://img.shields.io/github/stars/0x696c757a696f/lumtub?style=flat&logo=github&label=Star&color=E3B341)](https://github.com/0x696c757a696f/lumtub/stargazers)
 
-[学外语](#-用真实视频学外语) · [截图](#截图) · [功能](#功能) · [下载](#下载) · [数据来源](#数据来源) · [隐私](#隐私哪些留在本机哪些会发出去) · [常见问题](#常见问题) · [支持](#支持-lumtub)
-
-⭐ 觉得好用？在 GitHub 右上角点个 Star。不花钱，却是新用户发现 Lumtub 的主要途径。
-
 </div>
----
+
+- **用真实视频学外语。** 双语字幕，点任何词看意思和读音，连原句原声一起存进生词本，之后复习或送进 Anki。
+- **真正的播放器，不是网页。** mpv 播放，会先检查你的显卡能硬解哪些格式再选；直播聊天可以变成弹幕。
+- **推荐在你自己电脑上算。** 根据你自己的观看记录计算，每张卡片写明推荐原因，不收集任何数据。
+
+> **学习包**：早鸟价 ¥69，到 2027 年 1 月 3 日（之后 ¥89），在[爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00)一次付款；海外也可以在 [Ko-fi](https://ko-fi.com/0x696c757a696f/link/ACTUAL25) 用银行卡或 PayPal 付 €12 · 前 30 次查词全部功能开放，不用注册 · 支持 Windows、macOS、Linux · 日语、中文、英语、韩语，另有六种语言测试中
+
+<p align="center">⭐ 觉得好用？在 GitHub 右上角点个 Star。不花钱，却是新用户发现 Lumtub 的主要途径。</p>
 
 ## 有什么不同
 
 - **推荐看得懂、调得动。** “为你推荐”在你自己的电脑上，根据你自己的观看记录计算。每张卡片都写着推荐它的原因，点“不感兴趣”会去掉这个原因，而不是被无视。
-- 🆕 **漫游：纯粹的偶然，人类的选择，没有用户画像。** 探索 › 漫游在你的电脑上，从真人整理的收藏集里一次为你挑一个视频：日常生活、诗歌、世界之窗直播、世界电台、星期日电影院、时光胶囊。没有热搜、没有排行、没有无限滚动、没有打卡和小红点，抽选从不看你的观看记录、播放量或点赞。可以选纯粹随机，也可以选兼顾各种语言和主题的多元漫游；能订阅任何人的收藏集，也能把视频做成明信片发给朋友。
+- **漫游：纯粹的偶然，人类的选择，没有用户画像。** 探索 › 漫游在你的电脑上，从真人整理的收藏集里一次为你挑一个视频：日常生活、诗歌、世界之窗直播、世界电台、星期日电影院、时光胶囊。没有热搜、没有排行、没有无限滚动、没有打卡和小红点，抽选从不看你的观看记录、播放量或点赞。可以选纯粹随机，也可以选兼顾各种语言和主题的多元漫游；能订阅任何人的收藏集，也能把视频做成明信片发给朋友。
 - **mpv 播放，先看你的硬件。** 视频由 mpv 和 libmpv 播放，不是网页。Lumtub 会测试你的显卡真正能硬解哪些编码，优先选这些格式，能硬解就不用软解。统计信息里能看到实际用的是什么。实际的处理器、内存和耗电取决于你的硬件、视频格式和打开的功能。
 - **用任何语言看。** 优先播放原声音轨。可以同时显示两种字幕（原文和你的语言），结合上下文翻译，还能给没有字幕的视频生成字幕。标题、简介、评论和聊天也能翻译。翻译、语音转字幕和总结都是可选的，可能用到第三方服务或你自己的 API 密钥。
 - **直播聊天上屏。** 直播聊天和聊天回放可以像 B 站一样变成弹幕从画面上飞过，也可以放在侧栏里，阅读时不会乱跳。
@@ -51,7 +46,7 @@
 
 Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集遥测数据。
 
-## 🆕 用真实视频学外语
+## 用真实视频学外语
 
 **把喜欢的视频，变成自己的外语教材。** 不用再暂停视频、复制单词、切去查词典：点字幕里的词就能看释义、听发音，连同原句存进生词本，之后用视频里的原声复习。
 
@@ -118,90 +113,130 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/watch-zh.jpg" alt="没有广告，点开就看：mpv 播放 4K" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/subtitles-zh.jpg" alt="双语字幕：中文译文在上，英文原文在下" width="100%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/watch-zh.webp" alt="没有广告，只有视频：mpv 播放，旁边是接下来要看的内容。" width="100%"><br><b>没有广告，只有视频</b><br><sub>mpv 播放，旁边是接下来要看的内容。</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/subtitles-zh.webp" alt="双语字幕：原文和你的语言同时显示，样式各自可调。" width="100%"><br><b>双语字幕</b><br><sub>原文和你的语言同时显示，样式各自可调。</sub></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/danmaku-zh.jpg" alt="直播聊天变成弹幕从画面上飞过，右边是聊天栏" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/reasons-zh.jpg" alt="每条推荐都写明原因" width="100%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/danmaku-zh.webp" alt="直播聊天上屏：聊天变成弹幕飞过画面，也可以留在视频旁边的侧栏里。" width="100%"><br><b>直播聊天上屏</b><br><sub>聊天变成弹幕飞过画面，也可以留在视频旁边的侧栏里。</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/reasons-zh.webp" alt="推荐写明原因：“为你推荐”在你的电脑上计算，每张卡片都说明为什么推荐。" width="100%"><br><b>推荐写明原因</b><br><sub>“为你推荐”在你的电脑上计算，每张卡片都说明为什么推荐。</sub></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/search-zh.jpg" alt="搜索结果里有频道，还能按类型筛选" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/skins-zh.jpg" alt="四套皮肤并排" width="100%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/explore-zh.webp" alt="按分区探索：六种排序，可以按语言、地区、画质、时长和类型筛选。" width="100%"><br><b>按分区探索</b><br><sub>六种排序，可以按语言、地区、画质、时长和类型筛选。</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/search-zh.webp" alt="带筛选的搜索：视频、频道和播放列表都能搜，边输入边给建议。" width="100%"><br><b>带筛选的搜索</b><br><sub>视频、频道和播放列表都能搜，边输入边给建议。</sub></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/download-zh.jpg" alt="下载时自己选编码和画质" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/cast-zh.jpg" alt="投屏到电视，最高 8K" width="100%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/channel-zh.webp" alt="完整的频道页：视频、Shorts、直播、播放列表、播客和帖子，排序随你选。" width="100%"><br><b>完整的频道页</b><br><sub>视频、Shorts、直播、播放列表、播客和帖子，排序随你选。</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/dark-zh.webp" alt="想暗就暗：每套皮肤都有浅色和深色两面。" width="100%"><br><b>想暗就暗</b><br><sub>每套皮肤都有浅色和深色两面。</sub></td>
 </tr>
 </table>
 
+<p align="center"><sub>第一次打开 Lumtub 就是这个样子：默认皮肤 Mint，由构建流程在 Linux 版上自动拍摄。播放页里的影片是 Big Buck Bunny（© Blender Foundation，CC BY 3.0）。双语字幕和弹幕两张图是在 Windows 上手动截的，用的是深色配色。</sub></p>
+
 ## 功能
 
-### 🧠 推荐与发现
+<details open>
+<summary><b>🧠 推荐与发现</b></summary>
+
 - **本机计算的“为你推荐”**，混合长期兴趣、近期兴趣、探索和热门，每个视频都标明推荐原因。
 - **按分区探索**，类似 B 站，可按为你推荐、热门、最新、宝藏、新人和长视频排序。可按视频实际说的语言（从音频和字幕判断）、地区、画质、时长和类型筛选，也能添加自己的分区。
-- 🆕 **漫游**：在本机从真人整理的收藏集里随机挑视频，一次一个。三种抽选规则都公开：纯粹随机（每个视频概率相同）、多元漫游（先等概率抽语言，再抽主题、频道和视频）、自由漫游（按你选的维度来平衡）。任何人都能把收藏集发布成一个小 JSON 文件，任何人都能订阅；不用账户，也没有服务器。屏蔽规则和 AI 过滤对每次抽选都生效。
+- **漫游**：在本机从真人整理的收藏集里随机挑视频，一次一个。三种抽选规则都公开：纯粹随机（每个视频概率相同）、多元漫游（先等概率抽语言，再抽主题、频道和视频）、自由漫游（按你选的维度来平衡）。任何人都能把收藏集发布成一个小 JSON 文件，任何人都能订阅；不用账户，也没有服务器。屏蔽规则和 AI 过滤对每次抽选都生效。
 - **频道页**包括视频、Shorts、直播、专辑和单曲、播放列表、播客和社区帖子，可按最新、热门、最早、最近添加视频以及最长、最短排序，并可在频道内搜索。
 - **订阅分组**，播放列表显示总时长和剩余时长，稍后观看和播放队列。
-- 🆕 **订阅随时搬家**：不用登录就能导入 NewPipe、FreeTube、Google Takeout 或 OPML 的订阅，也能再导出；还可以连同设置把整个媒体库一起备份。
+- **订阅随时搬家**：不用登录就能导入 NewPipe、FreeTube、Google Takeout 或 OPML 的订阅，也能再导出；还可以连同设置把整个媒体库一起备份。
 - **专注模式**隐藏首页推荐、评论和相关视频。**观看统计**只留在你的电脑上。
 
-### 🎬 播放器
+</details>
+
+<details>
+<summary><b>🎬 播放器</b></summary>
+
 - 按你的显卡选择硬件解码；直播以最高画质从最新处开始播放。
 - 剧场模式、小窗播放、无边框画中画、关灯模式、A-B 循环、进度条预览图和“最常重播”热度曲线。画中画和应用内小窗里的字幕可以单独关掉。
 - 按频道记住播放速度和音量；后台播放，支持媒体键和托盘图标。
 - **音量均衡**（默认关闭）：根据 YouTube 测得的响度，拉平不同视频之间和同一视频内的音量差。
 - 视频上的鼠标滚轮可以按需设为调音量或亮度（设置 › 控制与快捷键），默认只滚动页面。Ctrl + 滚轮调倍速。
 - **投屏**到 Chromecast、DLNA 电视，以及 AirPlay 设备（预览版）；也可以只把声音投到 AirPlay 2 音箱，多台同步播放（多房间）。
-- 🆕 **下载**：可选 YouTube 提供的任意格式，合并时不重新编码，并可在 Lumtub 里离线播放。
+- **下载**：可选 YouTube 提供的任意格式，合并时不重新编码，并可在 Lumtub 里离线播放。
 - **诊断**：网络诊断逐项检查代理、出口地址和各类请求；内置播放测试比较 H.264、VP9 和 AV1 在这台电脑上的处理器占用、内存和丢帧。
 
-### 💬 字幕与翻译
+</details>
+
+<details>
+<summary><b>💬 字幕与翻译</b></summary>
+
 - **双语字幕**，样式可边看边调，章节名一键翻译。
-- **AI 翻译**，可用机器翻译服务（🆕 包括免费、不用密钥的 MyMemory），或你选择的任何兼容 OpenAI 的模型。
-- 🆕 **标题用你的语言显示**：首页、探索、订阅、历史、搜索和频道页里的视频与播放列表标题会翻译成你读的语言，鼠标悬停可看原文。设置 › 翻译里可以关掉，或者译文原文一起显示。
+- **AI 翻译**，可用机器翻译服务（包括免费、不用密钥的 MyMemory），或你选择的任何兼容 OpenAI 的模型。
+- **标题用你的语言显示**：首页、探索、订阅、历史、搜索和频道页里的视频与播放列表标题会翻译成你读的语言，鼠标悬停可看原文。设置 › 翻译里可以关掉，或者译文原文一起显示。
 - **语音转字幕**（Groq、OpenAI 或你自己的接口）和基于字幕的 **AI 视频总结**。这些需要你自己提供服务或 API 密钥，部分服务商会收费。
 
-### 🔴 直播
+</details>
+
+<details>
+<summary><b>🔴 直播</b></summary>
+
 - 直播和回放的弹幕，按屏幕刷新率逐帧滑动，或跟得上的聊天栏：最新消息在底部，任意消息可翻译，登录后可以发言。
-- 🆕 可以选 YouTube 的精选聊天或全部消息；慢速模式、仅订阅者、仅会员都会标出，被管理员删除的消息会消失。
+- 可以选 YouTube 的精选聊天或全部消息；慢速模式、仅订阅者、仅会员都会标出，被管理员删除的消息会消失。
 - 订阅列表里标出正在直播的频道。
 - Super Chat 和加入会员会在浏览器中打开 YouTube 的付款页面。
 
-### ♿ 无障碍
-- 🆕 **读屏软件**（讲述人、NVDA、JAWS、VoiceOver、TalkBack、Orca）把每张视频卡片当成一项来读：标题、直播或会员专属、频道、播放量、发布时间、时长、看了多少、推荐理由。标题层级、错误、加载，以及快进、倍速、音量的变化都会读出来。
-- 🆕 读屏软件运行时或键盘焦点在控制栏里时，播放控件不会隐藏；也可以在「播放控件显示时间」里选**一直显示**。**朗读字幕**会让读屏软件读出每一句新字幕。
-- 🆕 **口述影像**：带口述影像的音轨会列在音轨菜单里，打开 Lumtub 的设置，或 Android、iOS 的系统设置，就会优先播放。
-- 🆕 **字号最大 200%**，叠加在系统字号之上；手机、平板、电视和电脑上的布局会提前换行换列。所有控件都能用键盘或电视遥控器操作，焦点框在每套皮肤里都清楚可见，动画跟随你的减少动态效果设置。
+</details>
+
+<details>
+<summary><b>♿ 无障碍</b></summary>
+
+- **读屏软件**（讲述人、NVDA、JAWS、VoiceOver、TalkBack、Orca）把每张视频卡片当成一项来读：标题、直播或会员专属、频道、播放量、发布时间、时长、看了多少、推荐理由。标题层级、错误、加载，以及快进、倍速、音量的变化都会读出来。
+- 读屏软件运行时或键盘焦点在控制栏里时，播放控件不会隐藏；也可以在「播放控件显示时间」里选**一直显示**。**朗读字幕**会让读屏软件读出每一句新字幕。
+- **口述影像**：带口述影像的音轨会列在音轨菜单里，打开 Lumtub 的设置，或 Android、iOS 的系统设置，就会优先播放。
+- **字号最大 200%**，叠加在系统字号之上；手机、平板、电视和电脑上的布局会提前换行换列。所有控件都能用键盘或电视遥控器操作，焦点框在每套皮肤里都清楚可见，动画跟随你的减少动态效果设置。
 - 给贡献者的规则和真机测试表：[docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)。
 
-### 🔐 账号只在你需要时使用
-- 🆕 **一次登录全搞定**：在浏览器窗口里登录一次，首页推荐、观看记录、稍后观看、播放列表、点赞、评论、订阅、社区帖子、投票，以及你有权观看的**会员专属视频**就都能用。用自己的 Google 客户端登录仍可选。
-- 登录凭据加密保存在你的电脑上：Windows 用 TPM 或 Windows Hello 保护，Linux 和 macOS 用系统钥匙串。
-- 🆕 **抗量子加密**：Lumtub 自己发起的 HTTPS 连接（YouTube 页面和数据、视频中转、加密 DNS、更新）在服务器支持时使用 X25519MLKEM768 混合密钥交换，YouTube 已经支持。设置 › 网络里能看到每个网站商定的方式，也可以改成必须或关闭。播放器和 yt-dlp 自己的连接不在其中。
+</details>
 
-### 其他内置功能
+<details>
+<summary><b>🔐 账号只在你需要时使用</b></summary>
+
+- **一次登录全搞定**：在浏览器窗口里登录一次，首页推荐、观看记录、稍后观看、播放列表、点赞、评论、订阅、社区帖子、投票，以及你有权观看的**会员专属视频**就都能用。用自己的 Google 客户端登录仍可选。
+- 登录凭据加密保存在你的电脑上：Windows 用 TPM 或 Windows Hello 保护，Linux 和 macOS 用系统钥匙串。
+- **抗量子加密**：Lumtub 自己发起的 HTTPS 连接（YouTube 页面和数据、视频中转、加密 DNS、更新）在服务器支持时使用 X25519MLKEM768 混合密钥交换，YouTube 已经支持。设置 › 网络里能看到每个网站商定的方式，也可以改成必须或关闭。播放器和 yt-dlp 自己的连接不在其中。
+
+</details>
+
+<details>
+<summary><b>其他内置功能</b></summary>
+
 这些在别的 YouTube 客户端里也有，在这里都需要手动开启：
 - **SponsorBlock**、**DeArrow** 标题和缩略图、**Return YouTube Dislike**、隐藏所有 Shorts，以及隐藏标注为 AI 生成的视频和社区 AI 垃圾内容名单上频道的 AI 过滤。
-- 代理（系统、HTTP 或 SOCKS5）、可选的加密 DNS，以及作为备用的 Piped 或 Invidious 服务器。🆕 YouTube 弹出机器人验证时，Lumtub 会自己在 IPv4 和 IPv6 之间切换。
-- 🆕 电脑版用内置的 QuickJS 直接解 YouTube 的 JavaScript 验证，Deno 作为备用。
+- 代理（系统、HTTP 或 SOCKS5）、可选的加密 DNS，以及作为备用的 Piped 或 Invidious 服务器。YouTube 弹出机器人验证时，Lumtub 会自己在 IPv4 和 IPv6 之间切换。
+- 电脑版用内置的 QuickJS 直接解 YouTube 的 JavaScript 验证，Deno 作为备用。
 - **82 种界面语言**，包括从右到左的文字，默认跟随系统语言。欢迎在 [Weblate](https://hosted.weblate.org/engage/lumtub/) 上改进翻译。
 - **皮肤**：换掉整个界面的样子，内置四十套，从千禧年的光泽风格、Frutiger Aero 风景到黑白点阵、软陶和新粗野主义，还可以用皮肤自己的标题栏和菜单栏。人人都能做皮肤：写一个带注释的 `skin.jsonc` 就行，颜色对比度会自动检查。见 [skins/README.md](skins/README.md)。
 - 十套配色，浅色深色，可选护眼暖光、字体和卡片大小。
-- 🆕 **三款应用图标**：经典、他泊之光、金底光环（设置 › 外观设置 › 应用图标）。
-- 🆕 **滚轮平滑滚动**，速度均匀，低占用模式下也有。画面一卡，特效会先让路，等流畅了再回来。
-- 🆕 **窗口透明**：像玻璃一样透出桌面，任何皮肤都能用，可加模糊。
+- **三款应用图标**：经典、他泊之光、金底光环（设置 › 外观设置 › 应用图标）。
+- **滚轮平滑滚动**，速度均匀，低占用模式下也有。画面一卡，特效会先让路，等流畅了再回来。
+- **窗口透明**：像玻璃一样透出桌面，任何皮肤都能用，可加模糊。
 - 屏蔽任意频道，或只是不再推荐它。
 - **屏蔽列表**：打开后，列表里的频道在整个应用里都不再出现。默认不开，自己在设置里打开。列表是 [lists/](lists/) 里公开的文件，每天带签名自动更新，谁都可以建议加入频道或报告误列。见 [lists/README.md](lists/README.md#怎么贡献)。
 - 应用、yt-dlp 和 libmpv 都有签名的自动更新，新组件出问题时会自动回退。
+
+</details>
 
 ## 下载
 
 <div align="center">
 
-**[⬇ 下载最新版本](https://github.com/0x696c757a696f/lumtub/releases/latest)**
+<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC-%E5%85%A8%E9%83%A8%E6%96%87%E4%BB%B6-2fc497?style=for-the-badge&labelColor=0b1311" alt="最新版本的全部文件" height="38"></a>
 
 </div>
+
+| 系统 | 要求 | 处理器 | 状态 |
+|---|---|---|---|
+| **Windows** | Windows 10 或 11 | x64（支持 AVX2 的有更快的版本）、ARM64 | 正式版 |
+| **macOS** | macOS 12 及以上 | Apple 芯片、Intel | 正式版 |
+| **Linux** | glibc 2.35 及以上（Ubuntu 22.04、Debian 12、Fedora 36） | x64（支持 AVX2 的有更快的版本）、ARM64 | 正式版，AppImage 或 Flatpak |
+| **Android**、Android TV | Android 7.0 及以上 | arm64、32 位 ARM、x86_64 | 预览版 |
+| **iPhone、iPad** | iOS 15 及以上 | | 预览版，自签安装 |
+
+最省事的办法是打开 [lumtub.app](https://lumtub.app/#download)，它会给出适合你系统的文件。全部文件按名称列在下面：
 
 | 安装包 | 适用于 | 下载 |
 |---|---|---|
@@ -220,13 +255,21 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 | `ios` IPA | iOS 15 及以上的 iPhone 和 iPad（预览版，自签安装） | [⬇ IPA](https://lumtub.app/get/?ios.ipa) |
 | `ios-trollstore` TIPA | 同上，给 [TrollStore](https://github.com/opa334/TrollStore) 用：iOS 26.2 之前也会向系统要 VP9 硬件解码 | [⬇ TIPA](https://lumtub.app/get/?ios-trollstore.tipa) |
 
-表格里的链接总是下载最新版本。发布页上的文件名格式为 `Lumtub_<版本>_<平台>`，例如 `Lumtub_<版本>-abc1234_windows-x64-v3-setup.exe`。<br>
-**Windows**：用安装程序安装，或解压便携版后运行 `lumtub.exe`。不需要管理员权限。也可以用包管理器（正在审核，通过后可用）：`winget install Lumtub.Lumtub`。<br>
-第一次打开时 Windows 可能提示「Windows 已保护你的电脑」，因为安装程序还没有买付费的代码签名证书。点「更多信息」，再点「仍要运行」。只对从下面官方渠道下载的文件这样做。<br>
-**Linux**：给 AppImage 加上执行权限（`chmod +x Lumtub_*.AppImage`）后运行。它会原地自动更新，也可以用 AppImageUpdate、AppImageLauncher 或 Gear Lever 更新（只下载变化的部分）。如果提示缺少 FUSE，请安装发行版的 `fuse3` 软件包，或用 `--appimage-extract-and-run` 参数启动。想用 Flatpak 的话：`flatpak install --user Lumtub_*_linux-x64.flatpak`。<br>
-第一次启动时会从 GitHub 下载 yt-dlp 和 Deno，之后 Lumtub 会自己保持更新。<br>
-**Android（预览版）**：打开 APK，按提示允许浏览器或文件管理器安装应用。新版本可以在 Lumtub 里直接安装，Android 会请你确认一次。也可以用 [Obtainium](https://obtainium.imranr.dev) 直接从 GitHub 发布页获取更新：在手机上打开[这个 Obtainium 链接](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D)即可。直播和下载也都能用，靠的是应用里自带的 yt-dlp；会员专属视频在 Android 上暂时还不能看。<br>
-**iPhone 和 iPad（预览版，尚未在真机上测试）**：Lumtub 没有上架 App Store，请用 [SideStore](https://sidestore.io)、[AltStore](https://altstore.io) 或 Sideloadly 配合你自己的 Apple ID 安装 IPA，也可以用 TrollStore。在 SideStore 或 AltStore 里添加源 `https://github.com/0x696c757a696f/lumtub/releases/latest/download/altstore-source.json`，就能收到新版本。yt-dlp 用应用自带的 Python 在应用内运行。
+表格里的链接总是下载最新版本。发布页上的文件名格式为 `Lumtub_<版本>_<平台>`，例如 `Lumtub_<版本>-abc1234_windows-x64-v3-setup.exe`。
+
+**第一次安装**，按系统看：
+
+<details>
+<summary><b>Windows</b></summary>
+
+**Windows**：用安装程序安装，或解压便携版后运行 `lumtub.exe`。不需要管理员权限。也可以用包管理器（正在审核，通过后可用）：`winget install Lumtub.Lumtub`。
+
+第一次打开时 Windows 可能提示「Windows 已保护你的电脑」，因为安装程序还没有买付费的代码签名证书。点「更多信息」，再点「仍要运行」。只对从下面官方渠道下载的文件这样做。
+
+</details>
+
+<details>
+<summary><b>macOS</b></summary>
 
 **macOS**：打开 DMG，把 Lumtub 拖进“应用程序”。Lumtub 还没有经过 Apple 公证，所以第一次打开时会被 macOS 拦下。可以在终端里运行一次：
 
@@ -235,6 +278,31 @@ xattr -dr com.apple.quarantine /Applications/Lumtub.app
 ```
 
 或者先打开一次，点“完成”，再到 **系统设置 › 隐私与安全性** 里 Lumtub 旁边点“仍要打开”。之后的更新都能正常打开。
+
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+**Linux**：给 AppImage 加上执行权限（`chmod +x Lumtub_*.AppImage`）后运行。它会原地自动更新，也可以用 AppImageUpdate、AppImageLauncher 或 Gear Lever 更新（只下载变化的部分）。如果提示缺少 FUSE，请安装发行版的 `fuse3` 软件包，或用 `--appimage-extract-and-run` 参数启动。想用 Flatpak 的话：`flatpak install --user Lumtub_*_linux-x64.flatpak`。
+
+第一次启动时会从 GitHub 下载 yt-dlp 和 Deno，之后 Lumtub 会自己保持更新。
+
+</details>
+
+<details>
+<summary><b>Android（预览版）</b></summary>
+
+**Android（预览版）**：打开 APK，按提示允许浏览器或文件管理器安装应用。新版本可以在 Lumtub 里直接安装，Android 会请你确认一次。也可以用 [Obtainium](https://obtainium.imranr.dev) 直接从 GitHub 发布页获取更新：在手机上打开[这个 Obtainium 链接](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D)即可。直播和下载也都能用，靠的是应用里自带的 yt-dlp；会员专属视频在 Android 上暂时还不能看。
+
+</details>
+
+<details>
+<summary><b>iPhone 和 iPad（预览版）</b></summary>
+
+**iPhone 和 iPad（预览版，尚未在真机上测试）**：Lumtub 没有上架 App Store，请用 [SideStore](https://sidestore.io)、[AltStore](https://altstore.io) 或 Sideloadly 配合你自己的 Apple ID 安装 IPA，也可以用 TrollStore。在 SideStore 或 AltStore 里添加源 `https://github.com/0x696c757a696f/lumtub/releases/latest/download/altstore-source.json`，就能收到新版本。yt-dlp 用应用自带的 Python 在应用内运行。
+
+</details>
 
 ### 只认官方渠道
 
@@ -246,7 +314,7 @@ Lumtub 是免费的，只从以下渠道发布：
 
 想确认下载的文件没被改过：把它的 SHA-256 和 [Release 页面](https://github.com/0x696c757a696f/lumtub/releases/latest)上文件旁边显示的对比。Windows 在 PowerShell 里运行 `Get-FileHash <文件>`，macOS 和 Linux 运行 `shasum -a 256 <文件>`。
 
-可选的[学习包](#-用真实视频学外语)只通过爱发电和 Ko-fi 出售，链接只在本 README、官网和软件里。除此之外，如果有人向你收费出售 Lumtub，或者换个名字卖却不提供源代码，那就不是本项目发布的，安装包也可能被动过手脚。Lumtub 的许可证（AGPL）允许别人转发甚至出售副本，但必须把完整源代码以同样的许可证一并提供给你，并保留版权声明。收费又闭源的副本违反了许可证。遇到这种情况，请把链接[提交到 issue](https://github.com/0x696c757a696f/lumtub/issues/new)，以便发起下架。
+可选的[学习包](#用真实视频学外语)只通过爱发电和 Ko-fi 出售，链接只在本 README、官网和软件里。除此之外，如果有人向你收费出售 Lumtub，或者换个名字卖却不提供源代码，那就不是本项目发布的，安装包也可能被动过手脚。Lumtub 的许可证（AGPL）允许别人转发甚至出售副本，但必须把完整源代码以同样的许可证一并提供给你，并保留版权声明。收费又闭源的副本违反了许可证。遇到这种情况，请把链接[提交到 issue](https://github.com/0x696c757a696f/lumtub/issues/new)，以便发起下架。
 
 ## 数据来源
 
@@ -273,7 +341,7 @@ Lumtub 是免费的，只从以下渠道发布：
 
 ## 常见问题
 
-**免费吗？** 免费。看视频、下载、订阅、推荐和播放器的其他功能都免费，没有广告，也不卖数据，以后也一样。唯一收费的是给学外语的人准备的可选[学习包](#-用真实视频学外语)。开发靠[赞助](#支持-lumtub)和学习包的收入。
+**免费吗？** 免费。看视频、下载、订阅、推荐和播放器的其他功能都免费，没有广告，也不卖数据，以后也一样。唯一收费的是给学外语的人准备的可选[学习包](#用真实视频学外语)。开发靠[赞助](#支持-lumtub)和学习包的收入。
 
 **学习包是什么？多少钱？** 一个可选的学外语功能包：字幕里点词就查、字幕上方注音、带原声的生词本、复习和导出到 Anki。前 30 次查词所有功能全部开放；之后不买也每天能免费查 3 个词。早鸟价 ¥69，到 2027 年 1 月 3 日，之后 ¥89，在爱发电一次付款（海外可在 Ko-fi 付 €12），最多 5 台设备。
 

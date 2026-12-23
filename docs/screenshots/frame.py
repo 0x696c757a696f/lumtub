@@ -12,7 +12,9 @@ first sees it.
   python3 docs/screenshots/frame.py /tmp/shots/linux
 
 The framed pictures are written to docs/screenshots/framed, and the bare
-ones that the website shows on its own stage to docs/screenshots/app.
+ones that the website shows on its own stage to docs/screenshots/app. The
+pictures of the player in docs/screenshots/app are taken by hand and only
+framed here.
 """
 
 import argparse
@@ -44,27 +46,30 @@ HAIRLINE_ALPHA = 46
 # The oversampling of the corners, so that they come out smooth.
 SMOOTH = 4
 
-# Framed picture -> the picture of the showcase it is made from. Every
-# picture is made in each language of LANGUAGES.
+# Framed picture -> the pictures of the showcase it may be made from, the
+# first that exists in the language. Every one is made in each of LANGUAGES.
 FRAMED = {
-    "watch": "watch-light",
-    "home": "home-reasons",
-    "subtitles": "watch-subtitles",
-    "danmaku": "danmaku",
-    "explore": "explore-language",
-    "search": "search-light",
-    "channel": "channel-light",
-    "settings": "settings-light",
-    "dark": "watch-dark",
+    "home": ("home-light", "home-reasons"),
+    "reasons": ("home-reasons",),
+    "explore": ("explore-light",),
+    "search": ("search-light",),
+    "channel": ("channel-light",),
+    "dark": ("home-dark",),
 }
 
-# Picture of the website -> the picture of the showcase it is made from.
-WEBSITE = {
-    "watch": "watch-light",
-    "home": "home-reasons",
-    "subtitles": "watch-subtitles",
+# Framed picture -> the picture of docs/screenshots/app it is made from. The
+# build's computers are refused by YouTube's bot check, so nothing plays in
+# the showcase: the pictures of the player are taken by hand.
+BY_HAND = {
+    "watch": "watch",
+    "subtitles": "subtitles",
     "danmaku": "danmaku",
-    "theater": "watch-dark",
+}
+
+# Picture of the website -> the pictures of the showcase it may be made from.
+WEBSITE = {
+    "hero": ("home-light", "home-reasons"),
+    "home": ("home-reasons",),
 }
 
 # Language of the README -> the ending of the showcase's file names.
@@ -119,12 +124,30 @@ def frame(shot: Image.Image) -> Image.Image:
     return result
 
 
-def source(shots: pathlib.Path, name: str, ending: str) -> pathlib.Path | None:
-    """The showcase's picture in a language, or in English if it has none."""
-    for candidate in (shots / f"{name}{ending}.png", shots / f"{name}.png"):
+def source(shots: pathlib.Path, names: tuple[str, ...], ending: str) -> pathlib.Path | None:
+    """The first of the showcase's pictures in a language, or else in English."""
+    for last in dict.fromkeys((ending, "")):
+        for name in names:
+            candidate = shots / f"{name}{last}.png"
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def by_hand(out: pathlib.Path, name: str, language: str) -> pathlib.Path | None:
+    """A picture taken by hand in a language, or else in English."""
+    for folder in dict.fromkeys((out / language / "app", out / "app")):
+        candidate = folder / f"{name}.jpg"
         if candidate.is_file():
             return candidate
     return None
+
+
+def save_framed(path: pathlib.Path, target: pathlib.Path) -> None:
+    """Writes the picture at `path`, on its stage, to `target`."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(path) as picture:
+        frame(picture).save(target, "WEBP", quality=88, method=6)
 
 
 def main() -> int:
@@ -135,20 +158,23 @@ def main() -> int:
 
     missing = []
     for language, ending in LANGUAGES.items():
-        for name, shot in FRAMED.items():
-            path = source(args.shots, shot, ending)
+        for name, shots in FRAMED.items():
+            path = source(args.shots, shots, ending)
             if path is None:
-                missing.append(shot)
+                missing.append(shots[0])
                 continue
-            target = args.out / "framed" / f"{name}-{language}.webp"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with Image.open(path) as picture:
-                frame(picture).save(target, "WEBP", quality=88, method=6)
-        folder = args.out / "app" if language == "en" else args.out / language / "app"
-        for name, shot in WEBSITE.items():
-            path = source(args.shots, shot, ending)
+            save_framed(path, args.out / "framed" / f"{name}-{language}.webp")
+        for name, shot in BY_HAND.items():
+            path = by_hand(args.out, shot, language)
             if path is None:
-                missing.append(shot)
+                missing.append(f"app/{shot}")
+                continue
+            save_framed(path, args.out / "framed" / f"{name}-{language}.webp")
+        folder = args.out / "app" if language == "en" else args.out / language / "app"
+        for name, shots in WEBSITE.items():
+            path = source(args.shots, shots, ending)
+            if path is None:
+                missing.append(shots[0])
                 continue
             folder.mkdir(parents=True, exist_ok=True)
             with Image.open(path) as picture:
@@ -156,7 +182,7 @@ def main() -> int:
                     folder / f"{name}.jpg", "JPEG", quality=88, optimize=True, progressive=True
                 )
     for shot in sorted(set(missing)):
-        print(f"no picture named {shot}.png", file=sys.stderr)
+        print(f"no picture named {shot}", file=sys.stderr)
     return 1 if missing else 0
 
 

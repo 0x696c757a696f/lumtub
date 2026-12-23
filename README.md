@@ -14,7 +14,7 @@ No ads, mpv playback, no account needed. Click a word in the subtitles to look i
 
 <sub>Windows, macOS and Linux; Android and iPhone in preview. Free and open source, no telemetry. Which file to pick: <a href="#get-it">Get it</a>.</sub>
 
-<a href="https://lumtub.app/"><img src="docs/screenshots/framed/watch-en.webp" alt="Lumtub playing a video in its default skin, Mint: the player on the left, what plays next on the right" width="100%"></a>
+<a href="https://lumtub.app/"><img src="docs/screenshots/framed/home-en.webp" alt="Lumtub's home page in its default skin, Mint: the For you feed, with the reason under every video" width="100%"></a>
 
 [Learn languages](#learn-languages-from-real-videos) · [Screenshots](#screenshots) · [Features](#features) · [Get it](#get-it) · [Data](#where-the-data-comes-from) · [Privacy](#privacy-what-stays-local-and-what-doesnt) · [FAQ](#faq) · [Support](#support-lumtub)
 
@@ -109,26 +109,26 @@ Combined with two subtitles at once and Explore by spoken language, this turns a
 
 ## Screenshots
 
-<p align="center"><sub>Lumtub as it looks on first start: the default skin, Mint. Taken from the Linux build by the build itself.</sub></p>
-
 <table>
 <tr>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/watch-en.webp" alt="No ads, just the video: mpv plays it, with what comes next beside it." width="100%"><br><b>No ads, just the video</b><br><sub>mpv plays it, with what comes next beside it.</sub></td>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/subtitles-en.webp" alt="Two subtitles at once: The original line and your language, each with its own style." width="100%"><br><b>Two subtitles at once</b><br><sub>The original line and your language, each with its own style.</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/home-en.webp" alt="A feed that says why: For you is computed on your computer, and every card gives its reason." width="100%"><br><b>A feed that says why</b><br><sub>For you is computed on your computer, and every card gives its reason.</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/danmaku-en.webp" alt="Live chat on the picture: Chat flies across as danmaku, or stays in a panel beside the video." width="100%"><br><b>Live chat on the picture</b><br><sub>Chat flies across as danmaku, or stays in a panel beside the video.</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/explore-en.webp" alt="Explore by spoken language: Zones with filters for language, region, quality, length and type." width="100%"><br><b>Explore by spoken language</b><br><sub>Zones with filters for language, region, quality, length and type.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/reasons-en.webp" alt="A feed that says why: For you is computed on your computer, and every card gives its reason." width="100%"><br><b>A feed that says why</b><br><sub>For you is computed on your computer, and every card gives its reason.</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/explore-en.webp" alt="Explore by zone: Sorted six ways, with filters for language, region, quality, length and type." width="100%"><br><b>Explore by zone</b><br><sub>Sorted six ways, with filters for language, region, quality, length and type.</sub></td>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/search-en.webp" alt="Search with filters: Videos, channels and playlists, with suggestions as you type." width="100%"><br><b>Search with filters</b><br><sub>Videos, channels and playlists, with suggestions as you type.</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/channel-en.webp" alt="Whole channels: Videos, Shorts, live, playlists and posts, in any order." width="100%"><br><b>Whole channels</b><br><sub>Videos, Shorts, live, playlists and posts, in any order.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/settings-en.webp" alt="Settings you can read: One page per subject, with a search box." width="100%"><br><b>Settings you can read</b><br><sub>One page per subject, with a search box.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/channel-en.webp" alt="Whole channels: Videos, Shorts, live, playlists, podcasts and posts, in any order." width="100%"><br><b>Whole channels</b><br><sub>Videos, Shorts, live, playlists, podcasts and posts, in any order.</sub></td>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/dark-en.webp" alt="Dark when you want it: Every skin has a light and a dark side." width="100%"><br><b>Dark when you want it</b><br><sub>Every skin has a light and a dark side.</sub></td>
 </tr>
 </table>
+
+<p align="center"><sub>Lumtub as it looks on first start, in the default skin, Mint, taken from the Linux build by the build itself. The three pictures of the player were taken by hand on Windows, in a dark colour scheme.</sub></p>
 
 ## Features
 

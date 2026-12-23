@@ -57,7 +57,7 @@ pub fn icon(name: &'static str, size: u32) -> impl IntoView {
 }
 
 /// The screenshots that exist with a Chinese interface too.
-const ZH_SHOTS: [&str; 2] = ["app/watch.jpg", "app/home.jpg"];
+const ZH_SHOTS: [&str; 2] = ["app/hero.jpg", "app/home.jpg"];
 
 /// The address of a screenshot, in the page's language where there is one.
 pub fn shot(lang: Lang, name: &str) -> String {
@@ -69,9 +69,11 @@ pub fn shot(lang: Lang, name: &str) -> String {
 }
 
 /// A screenshot's size in pixels, so its space is kept before it loads.
-pub fn dims(lang: Lang, name: &str) -> (u32, u32) {
-    if lang == Lang::Zh && name == "app/watch.jpg" {
-        (1600, 938)
+/// The pictures the build takes (`docs/screenshots/frame.py`) have the size
+/// of its window; the ones taken by hand are larger.
+pub fn dims(name: &str) -> (u32, u32) {
+    if ZH_SHOTS.contains(&name) {
+        (1280, 720)
     } else {
         (1600, 1002)
     }

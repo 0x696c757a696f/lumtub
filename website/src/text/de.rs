@@ -3,7 +3,6 @@ use super::*;
 pub static DE: Text = Text {
     title: "Lumtub · YouTube auf deine Art",
     lang_name: "Deutsch",
-    hero_alt: "Lumtub spielt ein Video ab, daneben die Liste „Als Nächstes“",
     skip: "Zum Inhalt springen",
     menu: "Menü",
     nav: [

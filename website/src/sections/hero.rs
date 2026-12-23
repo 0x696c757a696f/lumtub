@@ -16,7 +16,7 @@ pub fn Hero(t: &'static Text, ctx: Ctx, lang: Lang) -> impl IntoView {
             .get()
             .map(|r| format!("{} {}", t.latest, r.version))
     };
-    let (width, height) = dims(lang, "app/watch.jpg");
+    let (width, height) = dims("app/hero.jpg");
     view! {
         <section class="hero" id="top">
             <div class="wrap hero-inner">
@@ -50,7 +50,7 @@ pub fn Hero(t: &'static Text, ctx: Ctx, lang: Lang) -> impl IntoView {
             </div>
             <div class="wrap">
                 <div class="stage reveal">
-                    <img src=shot(lang, "app/watch.jpg") alt=t.hero_alt width=width height=height fetchpriority="high"/>
+                    <img src=shot(lang, "app/hero.jpg") alt=t.highlights[0].alt width=width height=height fetchpriority="high"/>
                 </div>
                 <ul class="proof">
                     {t.proof.iter().map(|p| view! { <li class="caption-1">{icon("check", 16)}{*p}</li> }).collect_view()}

@@ -14,7 +14,7 @@
 
 <sub>支持 Windows、macOS、Linux；安卓和 iPhone 为预览版。免费开源，不收集遥测数据。不知道选哪个文件？看<a href="#下载">下载</a>一节。</sub>
 
-<a href="https://lumtub.app/"><img src="docs/screenshots/framed/watch-zh.webp" alt="Lumtub 用默认皮肤 Mint 播放视频：左边是播放器，右边是接下来播放的内容" width="100%"></a>
+<a href="https://lumtub.app/"><img src="docs/screenshots/framed/home-zh.webp" alt="Lumtub 的首页，默认皮肤 Mint：“为你推荐”，每个视频下面写着推荐原因" width="100%"></a>
 
 [学外语](#用真实视频学外语) · [截图](#截图) · [功能](#功能) · [下载](#下载) · [数据来源](#数据来源) · [隐私](#隐私哪些留在本机哪些会发出去) · [常见问题](#常见问题) · [支持](#支持-lumtub)
 
@@ -111,26 +111,26 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 
 ## 截图
 
-<p align="center"><sub>第一次打开 Lumtub 就是这个样子：默认皮肤 Mint。截图由构建流程在 Linux 版上自动拍摄。</sub></p>
-
 <table>
 <tr>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/watch-zh.webp" alt="没有广告，只有视频：mpv 播放，旁边是接下来要看的内容。" width="100%"><br><b>没有广告，只有视频</b><br><sub>mpv 播放，旁边是接下来要看的内容。</sub></td>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/subtitles-zh.webp" alt="双语字幕：原文和你的语言同时显示，样式各自可调。" width="100%"><br><b>双语字幕</b><br><sub>原文和你的语言同时显示，样式各自可调。</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/home-zh.webp" alt="推荐写明原因：“为你推荐”在你的电脑上计算，每张卡片都说明为什么推荐。" width="100%"><br><b>推荐写明原因</b><br><sub>“为你推荐”在你的电脑上计算，每张卡片都说明为什么推荐。</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/danmaku-zh.webp" alt="直播聊天上屏：聊天变成弹幕飞过画面，也可以留在视频旁边的侧栏里。" width="100%"><br><b>直播聊天上屏</b><br><sub>聊天变成弹幕飞过画面，也可以留在视频旁边的侧栏里。</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/explore-zh.webp" alt="按实际语言探索：分区可以按语言、地区、画质、时长和类型筛选。" width="100%"><br><b>按实际语言探索</b><br><sub>分区可以按语言、地区、画质、时长和类型筛选。</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/reasons-zh.webp" alt="推荐写明原因：“为你推荐”在你的电脑上计算，每张卡片都说明为什么推荐。" width="100%"><br><b>推荐写明原因</b><br><sub>“为你推荐”在你的电脑上计算，每张卡片都说明为什么推荐。</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/explore-zh.webp" alt="按分区探索：六种排序，可以按语言、地区、画质、时长和类型筛选。" width="100%"><br><b>按分区探索</b><br><sub>六种排序，可以按语言、地区、画质、时长和类型筛选。</sub></td>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/search-zh.webp" alt="带筛选的搜索：视频、频道和播放列表都能搜，边输入边给建议。" width="100%"><br><b>带筛选的搜索</b><br><sub>视频、频道和播放列表都能搜，边输入边给建议。</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/channel-zh.webp" alt="完整的频道页：视频、Shorts、直播、播放列表和帖子，排序随你选。" width="100%"><br><b>完整的频道页</b><br><sub>视频、Shorts、直播、播放列表和帖子，排序随你选。</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/framed/settings-zh.webp" alt="看得懂的设置：每类设置一页，还能直接搜索。" width="100%"><br><b>看得懂的设置</b><br><sub>每类设置一页，还能直接搜索。</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/channel-zh.webp" alt="完整的频道页：视频、Shorts、直播、播放列表、播客和帖子，排序随你选。" width="100%"><br><b>完整的频道页</b><br><sub>视频、Shorts、直播、播放列表、播客和帖子，排序随你选。</sub></td>
 <td width="50%" valign="top"><img src="docs/screenshots/framed/dark-zh.webp" alt="想暗就暗：每套皮肤都有浅色和深色两面。" width="100%"><br><b>想暗就暗</b><br><sub>每套皮肤都有浅色和深色两面。</sub></td>
 </tr>
 </table>
+
+<p align="center"><sub>第一次打开 Lumtub 就是这个样子：默认皮肤 Mint，由构建流程在 Linux 版上自动拍摄。播放器的三张图是在 Windows 上手动截的，用的是深色配色。</sub></p>
 
 ## 功能
 

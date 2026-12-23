@@ -17,7 +17,7 @@ pub fn Highlights(t: &'static Text, lang: Lang, skin: SkinState) -> impl IntoVie
                     let media = if i == last {
                         view! { <SkinPreview t=t lang=lang state=skin/> }.into_any()
                     } else {
-                        let (width, height) = dims(lang, h.shot);
+                        let (width, height) = dims(h.shot);
                         view! {
                             <img class="shot" loading="lazy" src=shot(lang, h.shot) alt=h.alt width=width height=height/>
                         }.into_any()

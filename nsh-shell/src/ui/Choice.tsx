@@ -31,7 +31,8 @@ const INK_TEXT: Partial<Record<IconTone, string>> = {
  * menu of actions. */
 export function Choice(props: {
   label: string;
-  items: {value: string; title: string}[];
+  /** A [detail] stands under its title in the list, in small type. */
+  items: {value: string; title: string; detail?: string}[];
   value: string;
   onChange: (value: string) => void;
   icon?: IconName;
@@ -88,6 +89,16 @@ export function Choice(props: {
       }}
       offset={4}
       {...pickLook()}
+      renderItem={
+        props.items.some(item => item.detail)
+          ? entry => (
+              <Detailed
+                title={entry.title}
+                detail={props.items[entry.index]?.detail}
+              />
+            )
+          : undefined
+      }
       trigger={
         <View
           {...stop?.props}
@@ -146,5 +157,21 @@ export function Choice(props: {
         </View>
       }
     />
+  );
+}
+
+/** An item of the list with what choosing it means under its title. */
+function Detailed(props: {title: string; detail?: string}) {
+  return (
+    <View style={{paddingVertical: space.xs, gap: 2, maxWidth: 320}}>
+      <Text style={{fontSize: type.body}}>{props.title}</Text>
+      <If when={props.detail}>
+        {detail => (
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {detail()}
+          </Text>
+        )}
+      </If>
+    </View>
   );
 }

@@ -710,8 +710,16 @@ export const deArrowThumbnails = kept<boolean>('deArrowThumbnails');
 export const watchLaterAutoRemove = kept<boolean>('watchLaterAutoRemove');
 /** Which messages of a live chat show (`ChatView`). */
 export const CHAT_VIEWS = [
-  {id: 'top', name: 'Top chat'},
-  {id: 'all', name: 'All messages'},
+  {
+    id: 'top',
+    name: 'Top chat',
+    detail: 'Some messages, such as possible spam, are left out',
+  },
+  {
+    id: 'all',
+    name: 'All messages',
+    detail: 'Every message, as it is written',
+  },
 ] as const;
 export const chatView = kept<string>('chatView');
 /** How the playlists are ordered after Favorites and Watch later

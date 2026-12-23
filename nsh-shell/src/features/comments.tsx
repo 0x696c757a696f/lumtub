@@ -29,6 +29,7 @@ import {
   Chips,
   EmojiButton,
   Icon,
+  ErrorBanner,
   LinkedText,
   Pressable,
   SearchField,
@@ -349,18 +350,9 @@ export function Comments(props: {
         <Spinner label={tr('Loading…')} />
       </If>
       <If when={!first.loading() && first.error()}>
-        <Text
-          class="text-muted-foreground"
-          style={{fontSize: type.body, textAlign: 'center'}}
-        >
-          {trMessage(first.error())}
-        </Text>
-        <Button
-          label={tr('Retry')}
-          icon="arrowClockwise"
-          variant="secondary"
-          size="sm"
-          onPress={() => first.refetch()}
+        <ErrorBanner
+          text={tr("Couldn't load comments: {0}", trMessage(first.error()))}
+          onRetry={() => first.refetch()}
         />
       </If>
       <If when={!first.loading() && !first.error() && comments().length === 0}>
@@ -372,12 +364,9 @@ export function Comments(props: {
         </Text>
       </If>
       <If when={!loadingMore() && moreFailed() !== undefined}>
-        <Button
-          label={tr('Load more comments')}
-          icon="arrowClockwise"
-          variant="secondary"
-          size="sm"
-          onPress={loadMore}
+        <ErrorBanner
+          text={tr("Couldn't load more comments: {0}", trMessage(moreFailed()))}
+          onRetry={loadMore}
         />
       </If>
     </View>
@@ -443,6 +432,10 @@ function CommentView(props: {
     } finally {
       loading.set(false);
     }
+  }
+  function loadNext() {
+    const token = next() ?? props.comment.repliesToken;
+    if (token) void load(token);
   }
   function toggle() {
     const token = props.comment.repliesToken;
@@ -575,14 +568,21 @@ function CommentView(props: {
             paddingTop: space.xs,
           }}
         >
-          <Icon name="thumbsUp" size={14} tone="muted-foreground" />
-          <Text
-            class="text-muted-foreground"
-            accessibilityLabel={`${tr('Like')} ${props.comment.likes || '0'}`}
-            style={{fontSize: type.caption, marginLeft: space.xs}}
+          <View
+            tooltip={tr(
+              'Likes. Sign in with a browser under Settings › YouTube account to like and dislike',
+            )}
+            style={{flexDirection: 'row', alignItems: 'center'}}
           >
-            {props.comment.likes || '0'}
-          </Text>
+            <Icon name="thumbsUp" size={14} tone="muted-foreground" />
+            <Text
+              class="text-muted-foreground"
+              accessibilityLabel={`${tr('Like')} ${props.comment.likes || '0'}`}
+              style={{fontSize: type.caption, marginLeft: space.xs}}
+            >
+              {props.comment.likes || '0'}
+            </Text>
+          </View>
           <If when={props.comment.hearted}>
             <View
               accessible
@@ -701,18 +701,19 @@ function CommentView(props: {
               <If when={loading()}>
                 <Spinner label={tr('Loading…')} />
               </If>
-              <If when={!loading() && (next() || failed() !== undefined)}>
+              <If when={!loading() && failed() !== undefined}>
+                <ErrorBanner
+                  text={tr("Couldn't load replies: {0}", trMessage(failed()))}
+                  onRetry={loadNext}
+                />
+              </If>
+              <If when={!loading() && failed() === undefined && next()}>
                 <View style={{flexDirection: 'row'}}>
                   <Button
-                    label={
-                      failed() !== undefined ? tr('Retry') : tr('More replies')
-                    }
+                    label={tr('More replies')}
                     variant="ghost"
                     size="sm"
-                    onPress={() => {
-                      const token = next() ?? props.comment.repliesToken;
-                      if (token) void load(token);
-                    }}
+                    onPress={loadNext}
                   />
                 </View>
               </If>

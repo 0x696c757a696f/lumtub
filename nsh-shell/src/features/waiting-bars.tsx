@@ -132,6 +132,7 @@ export function WaitingBars(props: {
           channel={props.channel}
           playing={false}
           live={props.live}
+          behind={false}
           position={0}
           buffered={0}
           length={0}
@@ -145,6 +146,7 @@ export function WaitingBars(props: {
           onToggle={IDLE}
           onNext={props.onNext}
           onSeek={IDLE}
+          onGoLive={IDLE}
           onDanmaku={IDLE}
           onMore={IDLE}
           onShow={IDLE}

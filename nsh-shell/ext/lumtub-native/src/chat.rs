@@ -54,6 +54,8 @@ pub struct ChatLine {
     pub color: Option<f64>,
     /// How long a live Super Chat stays pinned over the chat, in seconds.
     pub ticker_seconds: Option<f64>,
+    /// The picture of a paid sticker; empty for anything else.
+    pub sticker: String,
     /// The text cut around the emoji drawn as pictures; empty when it has
     /// none.
     pub parts: Vec<ChatPart>,
@@ -220,6 +222,7 @@ fn line(m: live_chat::Message) -> ChatLine {
         amount: m.amount.unwrap_or_default(),
         color: m.color.map(f64::from),
         ticker_seconds: m.ticker_seconds.map(f64::from),
+        sticker: m.sticker_url.unwrap_or_default(),
     }
 }
 
@@ -551,6 +554,7 @@ fn timed_comments(comments: &[crate::comments::CommentRow], length: f64) -> Vec<
                 amount: String::new(),
                 color: None,
                 ticker_seconds: None,
+                sticker: String::new(),
                 parts: Vec::new(),
             });
         }
@@ -580,6 +584,7 @@ mod tests {
             amount: String::new(),
             color: None,
             ticker_seconds: pinned,
+            sticker: String::new(),
             parts: Vec::new(),
         }
     }

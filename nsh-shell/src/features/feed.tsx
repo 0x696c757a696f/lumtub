@@ -4,20 +4,18 @@ import {
   type JSX,
   resource,
   signal,
-  Text,
   untracked,
   View,
 } from 'nsh';
 import type {SearchPage, VideoSummary} from 'lumtub-native';
 import {
-  Button,
+  ErrorBanner,
   Notice,
   Reveal,
   SkeletonGrid,
   VideoGrid,
   type VideoLayout,
   space,
-  type,
 } from '../ui';
 import {feedFailures, refreshFeed} from '../app/feed';
 import {follows} from '../app/follows';
@@ -46,35 +44,6 @@ export type ListOf<T> = (
 export interface Refresh {
   refreshing: boolean;
   onRefresh: () => void;
-}
-
-/** A failure to load, and the way to try again (`ErrorBanner`). */
-function ErrorBanner(props: {text: string; onRetry: () => void}) {
-  return (
-    <View
-      role="alert"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: space.md,
-        padding: space.lg,
-      }}
-    >
-      <Text
-        class="text-destructive"
-        style={{fontSize: type.body, flexShrink: 1}}
-      >
-        {props.text}
-      </Text>
-      <Button
-        label={tr('Retry')}
-        icon="arrowClockwise"
-        variant="secondary"
-        onPress={props.onRetry}
-      />
-    </View>
-  );
 }
 
 /** The followed channels Subscriptions could not load, named

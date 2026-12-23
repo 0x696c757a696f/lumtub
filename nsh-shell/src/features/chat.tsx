@@ -1,6 +1,7 @@
 import {
   cleanup,
   effect,
+  Image,
   type InputRef,
   type JSX,
   List,
@@ -54,6 +55,8 @@ const AWAY = 48;
 const PINNED_TICK = 15_000;
 /** The author's picture, in points. */
 const AVATAR = 24;
+/** A paid sticker's picture, in points. */
+const STICKER = 56;
 
 /** The live chat or chat replay beside the video (watch_page.dart
  * `_ReplayChatPanel`): which messages show, who may write, and the
@@ -74,8 +77,15 @@ export function ChatPanel(props: {
         v.id === chatView() && !offered()
           ? tr('{0} (not offered here)', tr(v.name))
           : tr(v.name),
+      detail: tr(v.detail),
     }));
   const pinned = () => f.ticker();
+  /** The chat's last change of mode and who may write (`ChatModeStrip`). */
+  const modes = () =>
+    [
+      {icon: 'hourglassMedium' as const, text: f.mode()},
+      {icon: 'lock' as const, text: f.restricted()},
+    ].filter(line => line.text);
   const top = (
     <View>
       {props.header}
@@ -132,24 +142,34 @@ export function ChatPanel(props: {
         <If when={props.live && pinned().length > 0}>
           <SuperChatStrip pinned={f.ticker()} />
         </If>
-        <If when={f.restricted()}>
+        <If when={modes().length > 0}>
           <View
             class="bg-muted rounded-(--radius)"
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.sm,
+              gap: space.xs,
               paddingHorizontal: space.md,
               paddingVertical: space.sm,
             }}
           >
-            <Icon name="lock" size={16} tone="muted-foreground" />
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.body, flex: 1}}
-            >
-              {f.restricted()}
-            </Text>
+            <Each of={modes()}>
+              {line => (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.sm,
+                  }}
+                >
+                  <Icon name={line().icon} size={16} tone="muted-foreground" />
+                  <Text
+                    class="text-muted-foreground"
+                    style={{fontSize: type.body, flex: 1}}
+                  >
+                    {line().text}
+                  </Text>
+                </View>
+              )}
+            </Each>
           </View>
         </If>
         <If when={f.loading()}>
@@ -367,17 +387,24 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
               tone="muted-foreground"
             />
           </If>
-          <Text
-            class="text-foreground"
-            style={{
-              fontSize: type.body,
-              fontWeight: '600',
-              numberOfLines: 1,
-              flex: 1,
-            }}
+          {/* The picture beside it is the one a screen reader presses. */}
+          <View
+            onPress={author() && (() => openChannel(author()!))}
+            accessible={false}
+            style={{flexShrink: 1, cursor: author() ? 'pointer' : 'default'}}
           >
-            {name()}
-          </Text>
+            <Text
+              class="text-foreground"
+              style={{
+                fontSize: type.body,
+                fontWeight: '600',
+                numberOfLines: 1,
+              }}
+            >
+              {name()}
+            </Text>
+          </View>
+          <View style={{flex: 1}} />
           <If when={l().amount}>
             <Text
               class={tier() ? undefined : 'text-primary'}
@@ -426,6 +453,13 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
               )}
             />
           </View>
+        </If>
+        <If when={l().sticker}>
+          <Image
+            src={l().sticker}
+            accessible={false}
+            style={{height: STICKER, width: STICKER, objectFit: 'contain'}}
+          />
         </If>
       </View>
       <If when={l().text.trim()}>
@@ -571,6 +605,7 @@ function ChatInput(props: {video: string}) {
       );
     }
     sending.set(false);
+    field?.focus();
   };
   return (
     <View style={{paddingHorizontal: space.lg, paddingVertical: space.sm}}>

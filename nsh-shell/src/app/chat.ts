@@ -20,6 +20,8 @@ export interface ChatFeed {
   /** The chat offers Top chat and All messages. */
   views: Signal<boolean>;
   restricted: Signal<string | null>;
+  /** The last change of the chat's mode, such as slow mode turned on. */
+  mode: Signal<string>;
   loading: Signal<boolean>;
   error: Signal<string | null>;
   /** The video has no public chat. */
@@ -38,6 +40,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
     replay: signal(false),
     views: signal(false),
     restricted: signal<string | null>(null),
+    mode: signal(''),
     loading: signal(false),
     error: signal<string | null>(null),
     none: signal(false),
@@ -52,6 +55,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
     untracked(() => {
       feed.messages.set([]);
       feed.ticker.set([]);
+      feed.mode.set('');
       feed.error.set(null);
       feed.none.set(false);
       feed.loading.set(Boolean(video));
@@ -84,6 +88,8 @@ export function followChat(id: () => string | undefined): ChatFeed {
       const all = [...feed.messages(), ...update.messages];
       const kept = gone.size > 0 ? all.filter((_, i) => !gone.has(i)) : all;
       feed.messages.set(kept.slice(update.dropped));
+      const mode = update.messages.findLast(m => m.kind === 'mode');
+      if (mode) feed.mode.set(mode.text);
       if (update.messages.length > 0)
         feed.fresh.set({
           serial: feed.fresh().serial + 1,

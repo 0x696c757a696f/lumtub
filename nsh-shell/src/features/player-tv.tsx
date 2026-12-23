@@ -104,6 +104,8 @@ export function TvBars(props: {
   channel: string;
   playing: boolean;
   live: boolean;
+  /** A live stream plays behind its newest moment. */
+  behind: boolean;
   position: number;
   buffered: number;
   length: number;
@@ -116,6 +118,7 @@ export function TvBars(props: {
   subtitles: () => TvChoice;
   onToggle: () => void;
   onNext: () => void;
+  onGoLive: () => void;
   onSeek: (seconds: number) => void;
   onDanmaku: () => void;
   onMore: () => void;
@@ -220,6 +223,14 @@ export function TvBars(props: {
               icon="skipForward"
               label={tr('Next')}
               onPress={() => (props.onNext(), props.onShow())}
+              onFocused={props.onShow}
+            />
+          </If>
+          <If when={props.live}>
+            <TvButton
+              icon="broadcast"
+              label={props.behind ? tr('Back to live') : tr('Live')}
+              onPress={() => (props.onGoLive(), props.onShow())}
               onFocused={props.onShow}
             />
           </If>

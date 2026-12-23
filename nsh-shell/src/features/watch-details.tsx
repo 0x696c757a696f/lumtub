@@ -288,9 +288,10 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
     icon: IconName,
     onPress: () => void,
     on?: () => boolean,
+    onLabel = label,
   ) => (
     <Button
-      label={label}
+      label={on?.() ? onLabel : label}
       icon={icon}
       iconOnly
       variant="ghost"
@@ -334,12 +335,14 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
         'heart',
         () => saveIn(FAVORITES, props.video),
         () => contains(FAVORITES, props.video.id),
+        tr('Remove from favorites'),
       )}
       {action(
         tr('Watch later'),
         'clock',
         () => saveIn(WATCH_LATER, props.video),
         () => contains(WATCH_LATER, props.video.id),
+        tr('Remove from Watch later'),
       )}
       <ChipMenu label={tr('Add to playlist')} icon="listPlus" iconOnly>
         <SaveItems video={props.video} />

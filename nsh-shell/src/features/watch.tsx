@@ -2924,6 +2924,8 @@ function Playing(props: {
                   length={length()}
                   time={`${drawn().time} / ${drawn().total}`}
                   marks={props.chapters.map(c => c.start)}
+                  behind={liveBehind()}
+                  onGoLive={goLive}
                   hasNext={props.hasNext}
                   danmaku={danmaku().enabled}
                   speed={() => ({

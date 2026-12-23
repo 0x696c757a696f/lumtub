@@ -27,6 +27,7 @@ import {
   dismiss,
   Button,
   Icon,
+  LinkedText,
   Modal,
   Pressable,
   space,
@@ -388,7 +389,7 @@ export function SummaryDialog(props: {
                         class="text-foreground select-text"
                         style={{fontSize: type.body}}
                       >
-                        {body()}
+                        <LinkedText text={body()} onSeek={seek} />
                       </Text>
                     }
                   >

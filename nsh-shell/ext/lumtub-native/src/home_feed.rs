@@ -10,7 +10,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use nsh_core::prelude::*;
 use tokio::sync::Semaphore;
 
-use crate::home::{self, Candidate, Fetch, ForYou, ForYouAsk, Job};
+use crate::home::{self, Candidate, Fetch, ForYou, ForYouAsk, Job, Sources};
 use crate::search::{self, VideoSummary};
 use crate::youtube::{message, on_core, plain, read_source, short_tag};
 
@@ -40,8 +40,14 @@ const LANE_KEPT: usize = 300;
 /// The lanes suggestions next to shown videos go to (`FeedLane`).
 const LANE_RECENT: usize = 1;
 const LANE_EXPLORE: usize = 2;
-/// How much a suggestion next to a shown video counts.
+/// How much a suggestion next to a shown video counts, and one next to the
+/// video just watched.
 const EXPANDED_WEIGHT: f64 = 0.7;
+const NEXT_UP_WEIGHT: f64 = 1.2;
+/// Suggestions next to the video just watched that are kept, and those that
+/// go above the feed.
+const NEXT_UP: usize = 15;
+const NEXT_UP_SHOWN: usize = 4;
 
 /// How the sources are read: in place of the videos shown, after them, or
 /// above them (a pull to refresh).
@@ -100,6 +106,32 @@ fn items_of(feed: ForYou) -> impl Iterator<Item = Item> {
         .map(|(video, reason)| Item { video, reason })
 }
 
+/// What the stay at a video says of it (`_finishWatching`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stay {
+    /// Left within seconds: counts against its channel.
+    Skipped,
+    /// Watched for a while: steers what comes next.
+    Watched,
+}
+
+/// The stay that ended at `position` of `duration` seconds; none when it
+/// was too short to say anything.
+fn stay(position: f64, duration: f64) -> Option<Stay> {
+    let fraction = if duration > 0.0 {
+        position / duration
+    } else {
+        0.0
+    };
+    if position < 15.0 && fraction < 0.1 {
+        Some(Stay::Skipped)
+    } else if position < 30.0 && fraction < 0.3 {
+        None
+    } else {
+        Some(Stay::Watched)
+    }
+}
+
 #[derive(Default)]
 struct Feed {
     /// A phone or tablet, whose system ends apps in the background.
@@ -117,8 +149,9 @@ struct Feed {
     seed: i64,
     /// When the videos were gathered or last on screen, ms since 1970.
     loaded_at: Option<f64>,
-    /// The sources were read this run.
+    /// The sources were read this run, and for which choice of them.
     gathered: bool,
+    source: String,
     /// The last reach of the end added nothing: no more are asked for
     /// until `dry_until`, and a half row is no longer held back.
     dry: bool,
@@ -136,8 +169,9 @@ impl Feed {
     /// recent. A phone restarted within half an hour shows the feed saved;
     /// without Auto-refresh it is shown however old; an old one gathered
     /// this run keeps its videos, the new ones after them.
-    fn on_open(&self, auto_refresh: bool, now: f64) -> Option<Gather> {
-        if self.items.is_empty() {
+    /// Another choice of sources gathers anew.
+    fn on_open(&self, source: &str, auto_refresh: bool, now: f64) -> Option<Gather> {
+        if self.items.is_empty() || (self.gathered && self.source != source) {
             return Some(Gather::Anew);
         }
         if !self.stale(now) && (self.gathered || self.mobile) {
@@ -334,6 +368,21 @@ impl Feed {
         self.candidates.retain(|_| keep.next() == Some(true));
     }
 
+    /// Puts the first of the videos ranked that `recent` holds above those
+    /// shown.
+    fn show_next_up(&mut self, recent: &HashSet<String>) {
+        let mut next = Vec::new();
+        let queue = std::mem::take(&mut self.queue);
+        for item in queue {
+            if next.len() < NEXT_UP_SHOWN && recent.contains(&item.video.id) {
+                next.push(item);
+            } else {
+                self.queue.push_back(item);
+            }
+        }
+        self.items.splice(0..0, next);
+    }
+
     /// Whether reaching the end may ask for more now.
     fn may_load(&self, now: Instant) -> bool {
         self.dry_until.is_none_or(|until| now >= until)
@@ -356,7 +405,8 @@ impl Feed {
         if self.dry || self.items.len() >= ITEMS_MOST {
             return false;
         }
-        !self.queue.is_empty() || self.seeds(ask).next().is_some()
+        !self.queue.is_empty()
+            || (ask.sources() != Sources::Youtube && self.seeds(ask).next().is_some())
     }
 
     /// The videos shown, without those hidden or blocked since.
@@ -453,7 +503,7 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
         feed.generation += 1;
         feed.generation
     };
-    let (mut candidates, jobs) = home::plan(&ask, &tastes.0);
+    let (mut candidates, jobs) = home::plan(&ask, &tastes.0, now_ms() / 1000.0);
     let asked: Vec<String> = jobs
         .iter()
         .filter_map(|j| match &j.fetch {
@@ -474,6 +524,7 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
         return Ok(feed.view(&ask));
     }
     feed.expanded.extend(asked);
+    feed.source.clone_from(&ask.source);
     let left_out = feed.left_out(how);
     let ranked = home::rank(&ask, &tastes, &candidates, 0, &left_out);
     if ranked.videos.is_empty() {
@@ -495,7 +546,11 @@ async fn expand(ask: ForYouAsk, language: String) -> Result<ForYou, String> {
     for _ in 0..EXPAND_ROUNDS {
         let seeds = {
             let mut feed = feed();
-            if feed.generation != generation || feed.queue.len() >= PAGE {
+            // A feed of YouTube's picks alone takes in none of Lumtub's.
+            if feed.generation != generation
+                || feed.queue.len() >= PAGE
+                || ask.sources() == Sources::Youtube
+            {
                 break;
             }
             feed.take_seeds(&ask)
@@ -539,6 +594,67 @@ async fn expand(ask: ForYouAsk, language: String) -> Result<ForYou, String> {
     Ok(feed.view(&ask))
 }
 
+/// Learns from the video `id`, just left at `position` of `duration`
+/// seconds: watched a while, the suggestions next to it go above the feed
+/// (`HomeFeed.learn`).
+async fn learn(
+    ask: ForYouAsk,
+    id: String,
+    position: f64,
+    duration: f64,
+    language: String,
+) -> Result<ForYou, String> {
+    let title = ask
+        .history
+        .iter()
+        .find(|w| w.video.id == id)
+        .map(|w| w.video.title.clone());
+    let (stay, generation) = {
+        let mut feed = feed();
+        let (Some(stay), true) = (stay(position, duration), feed.gathered) else {
+            return Ok(feed.view(&ask));
+        };
+        feed.taken.insert(id.clone());
+        (stay, feed.generation)
+    };
+    let next_up = stay == Stay::Watched && ask.sources() != Sources::Youtube;
+    let mut found = Vec::new();
+    if let Some(title) = title.filter(|_| next_up)
+        && feed().expanded.insert(id.clone())
+    {
+        let job = Job {
+            fetch: Fetch::Related(id),
+            lane: LANE_RECENT,
+            weight: NEXT_UP_WEIGHT,
+            limit: NEXT_UP,
+            reason: home::reason(
+                "nextUp",
+                "Just watched \"{0}\", up next",
+                &[&home::quote(&title)],
+            ),
+        };
+        found = read_jobs(vec![job], &language).await.0;
+    }
+    let mut feed = feed();
+    if feed.generation != generation {
+        return Ok(feed.view(&ask));
+    }
+    feed.add_candidates(found);
+    let mut taken = feed.taken.clone();
+    taken.extend(feed.left_out(Gather::Keep));
+    feed.queue = items_of(ranked(&ask, &feed.candidates, feed.seed, &taken)).collect();
+    if next_up {
+        let recent = feed
+            .candidates
+            .iter()
+            .filter(|c| c.lane == LANE_RECENT)
+            .map(|c| c.video.id.clone())
+            .collect();
+        feed.show_next_up(&recent);
+    }
+    Ok(feed.view(&ask))
+}
+
 /// The home page's "For you".
 #[module]
 pub struct HomeFeed;
@@ -571,7 +687,7 @@ impl HomeFeed {
     /// sources.
     pub fn open(ask: ForYouAsk, auto_refresh: bool) -> FeedStep {
         let feed = feed();
-        let gather = feed.on_open(auto_refresh, now_ms());
+        let gather = feed.on_open(&ask.source, auto_refresh, now_ms());
         feed.step(&ask, gather)
     }
 
@@ -594,6 +710,19 @@ impl HomeFeed {
     pub async fn gather(ask: ForYouAsk, how: String, language: String) -> Result<ForYou, String> {
         let language = short_tag(language);
         on_core(read_sources(ask, Gather::named(&how), language)).await
+    }
+
+    /// The video `id` was left at `position` of `duration` seconds: what the
+    /// feed shows after learning from it.
+    pub async fn learn(
+        ask: ForYouAsk,
+        id: String,
+        position: f64,
+        duration: f64,
+        language: String,
+    ) -> Result<ForYou, String> {
+        let language = short_tag(language);
+        on_core(learn(ask, id, position, duration, language)).await
     }
 
     /// The end of the feed came near: the next page, asking for more first
@@ -688,22 +817,49 @@ mod tests {
     }
 
     #[test]
+    fn a_stay_is_skipped_watched_or_says_nothing() {
+        assert_eq!(stay(5.0, 600.0), Some(Stay::Skipped));
+        assert_eq!(stay(20.0, 600.0), None);
+        assert_eq!(stay(20.0, 40.0), Some(Stay::Watched));
+        assert_eq!(stay(45.0, 0.0), Some(Stay::Watched));
+    }
+
+    #[test]
+    fn what_is_next_to_the_video_watched_goes_above_the_feed() {
+        let mut feed = gathered(30);
+        let recent: HashSet<String> = (24..30).map(|i| format!("a{i}")).collect();
+        feed.show_next_up(&recent);
+        assert_eq!(ids(&feed)[..5], ["a24", "a25", "a26", "a27", "a0"]);
+        assert_eq!(feed.queue.len(), 2);
+    }
+
+    #[test]
+    fn another_choice_of_sources_gathers_anew() {
+        let feed = gathered(30);
+        assert_eq!(feed.on_open("", true, NOW), None);
+        assert_eq!(feed.on_open("youtube", true, NOW), Some(Gather::Anew));
+    }
+
+    #[test]
     fn a_phone_restarted_within_half_an_hour_shows_the_saved_feed() {
         let mut phone = Feed {
             mobile: true,
             ..Feed::default()
         };
-        assert_eq!(phone.on_open(true, NOW), Some(Gather::Anew));
+        assert_eq!(phone.on_open("", true, NOW), Some(Gather::Anew));
         phone.restore(saved(60, NOW - 29.0 * MINUTE));
         assert_eq!(phone.items.len(), KEPT);
-        assert_eq!(phone.on_open(true, NOW), None);
+        assert_eq!(phone.on_open("", true, NOW), None);
         assert!(phone.can_grow(&ForYouAsk::default()));
-        assert_eq!(phone.on_open(true, NOW + 2.0 * MINUTE), Some(Gather::Anew));
-        assert_eq!(phone.on_open(false, NOW + 2.0 * MINUTE), None);
+        assert_eq!(
+            phone.on_open("", true, NOW + 2.0 * MINUTE),
+            Some(Gather::Anew)
+        );
+        assert_eq!(phone.on_open("", false, NOW + 2.0 * MINUTE), None);
         let mut desktop = Feed::default();
         desktop.restore(saved(10, NOW - MINUTE));
-        assert_eq!(desktop.on_open(true, NOW), Some(Gather::Anew));
-        assert_eq!(desktop.on_open(false, NOW), None);
+        assert_eq!(desktop.on_open("", true, NOW), Some(Gather::Anew));
+        assert_eq!(desktop.on_open("", false, NOW), None);
     }
 
     #[test]
@@ -720,8 +876,8 @@ mod tests {
         let mut feed = gathered(100);
         let before = ids(&feed);
         let late = NOW + 31.0 * MINUTE;
-        assert_eq!(feed.on_open(true, NOW + MINUTE), None);
-        assert_eq!(feed.on_open(true, late), Some(Gather::Keep));
+        assert_eq!(feed.on_open("", true, NOW + MINUTE), None);
+        assert_eq!(feed.on_open("", true, late), Some(Gather::Keep));
         feed.take_in(Gather::Keep, Vec::new(), ranking("b", 40), late);
         assert_eq!(ids(&feed)[..PAGE], before);
         assert_eq!(feed.items.len(), PAGE * 2);

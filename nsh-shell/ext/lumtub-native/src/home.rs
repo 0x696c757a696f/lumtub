@@ -24,6 +24,12 @@ const SEEN: usize = 200;
 /// The most videos one lane ranks, and the most one ranking gives.
 const LANE_MOST: usize = 200;
 const FEED_MOST: usize = 240;
+/// The most of the account's YouTube home feed read beside Lumtub's own
+/// picks, and as the feed alone (`HomeFeed.youtubeOnlyLimit`).
+const YOUTUBE_MIXED: usize = 40;
+const YOUTUBE_ALONE: usize = 200;
+/// A followed channel's video is new this long, in seconds.
+const NEW: f64 = 48.0 * 3600.0;
 /// The longest title quoted in a reason, in characters.
 const QUOTE: usize = 40;
 
@@ -59,6 +65,33 @@ pub struct ForYouAsk {
     /// Shorts in For you (`FeedLevel`): `off` (any), `reduce` (fewer) or
     /// `drop` (don't recommend).
     pub shorts: String,
+    /// The browser sign-in is there, whose home page YouTube fills.
+    pub account: bool,
+    /// Where the videos come from (`FeedSource`): `mixed`, `youtube` or
+    /// `local`.
+    pub source: String,
+}
+
+/// The sources read for an ask: Lumtub's own, the account's YouTube home
+/// feed, or both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Sources {
+    #[default]
+    Own,
+    Mixed,
+    Youtube,
+}
+
+impl ForYouAsk {
+    /// Signed out, "YouTube only" falls back to Lumtub's own picks.
+    pub(crate) fn sources(&self) -> Sources {
+        match self.source.as_str() {
+            _ if !self.account => Sources::Own,
+            "local" => Sources::Own,
+            "youtube" => Sources::Youtube,
+            _ => Sources::Mixed,
+        }
+    }
 }
 
 /// What a Short of a `reduce` level loses in rank (`FeedMix.reducePenalty`).
@@ -133,6 +166,8 @@ pub(crate) enum Fetch {
     Uploads(String),
     /// This week's most watched about some words.
     Search(String),
+    /// The account's own YouTube home feed, at most so many videos.
+    Account(usize),
 }
 
 /// One source to read: what it gives goes to [Job::lane], at most
@@ -217,21 +252,40 @@ pub(crate) fn tastes(ask: &ForYouAsk) -> Option<(taste::Taste, taste::Taste)> {
     Some((long, recent))
 }
 
-/// The followed channels' videos as candidates, and the sources to read
-/// (`HomeFeed._gatherOwn`).
-pub(crate) fn plan(ask: &ForYouAsk, long: &taste::Taste) -> (Vec<Candidate>, Vec<Job>) {
+/// The followed channels' videos as candidates, and the sources to read at
+/// `now`, in seconds since 1970 (`HomeFeed._refresh`, `_gatherOwn`).
+pub(crate) fn plan(ask: &ForYouAsk, long: &taste::Taste, now: f64) -> (Vec<Candidate>, Vec<Job>) {
+    let account = |limit| Job {
+        fetch: Fetch::Account(limit),
+        lane: LONG_TERM,
+        weight: RELATED,
+        limit,
+        reason: reason("youtube", "Recommended by YouTube", &[]),
+    };
+    let mut jobs = match ask.sources() {
+        Sources::Youtube => return (Vec::new(), vec![account(YOUTUBE_ALONE)]),
+        Sources::Mixed => vec![account(YOUTUBE_MIXED)],
+        Sources::Own => Vec::new(),
+    };
     let candidates = ask
         .subscriptions
         .iter()
         .take(80)
-        .map(|video| Candidate {
-            video: video.clone(),
-            lane: LONG_TERM,
-            weight: SUBSCRIPTION,
-            reason: reason("following", "{0} you follow", &[&video.channel]),
+        .map(|video| {
+            let new = video.published.is_some_and(|at| now - at < NEW);
+            let (lane, kind, text) = if new {
+                (FRESH, "justPosted", "{0} you follow just posted")
+            } else {
+                (LONG_TERM, "following", "{0} you follow")
+            };
+            Candidate {
+                video: video.clone(),
+                lane,
+                weight: SUBSCRIPTION,
+                reason: reason(kind, text, &[&video.channel]),
+            }
         })
         .collect();
-    let mut jobs = Vec::new();
     let mut asked: HashSet<&str> = HashSet::new();
     // Recent: what the last few videos were about.
     for (i, seed) in ask.history.iter().take(3).enumerate() {
@@ -349,6 +403,24 @@ pub(crate) fn rank(
         .collect();
     taken.extend(ask.hidden.iter().map(String::as_str));
     taken.extend(shown.iter().map(String::as_str));
+    // YouTube's picks alone keep YouTube's order: only what was shown,
+    // dismissed or set to be dropped is left out.
+    if ask.sources() == Sources::Youtube {
+        let (videos, reasons) = candidates
+            .iter()
+            .filter(|c| {
+                !taken.contains(c.video.id.as_str())
+                    && shorts_penalty(&ask.shorts, &c.video).is_some()
+                    && crate::filters::keep(&c.video)
+            })
+            .map(|c| (c.video.clone(), c.reason.clone()))
+            .unzip();
+        return ForYou {
+            videos,
+            reasons,
+            ..ForYou::default()
+        };
+    }
     // Each lane's picks: the video, and the reason of the candidate the
     // core chose to explain it (the same video from another source).
     let mut lanes: Vec<Vec<(&Candidate, &str)>> = vec![Vec::new(); LANES.len()];
@@ -458,7 +530,7 @@ mod tests {
     fn the_history_and_searches_plan_the_sources() {
         let ask = ask();
         let tastes = tastes(&ask).expect("tastes");
-        let (_, jobs) = plan(&ask, &tastes.0);
+        let (_, jobs) = plan(&ask, &tastes.0, 0.0);
         let related: Vec<_> = jobs
             .iter()
             .filter(|j| matches!(j.fetch, Fetch::Related(_)))
@@ -477,6 +549,64 @@ mod tests {
             jobs.iter()
                 .any(|j| j.fetch == Fetch::Search("Popular".into()) && j.lane == FRESH)
         );
+    }
+
+    #[test]
+    fn the_account_is_a_source_where_the_setting_and_the_sign_in_say_so() {
+        let mut ask = ask();
+        let read = |ask: &ForYouAsk| {
+            let tastes = tastes(ask).expect("tastes");
+            plan(ask, &tastes.0, 0.0).1
+        };
+        let account = |jobs: &[Job]| {
+            jobs.iter().find_map(|j| match j.fetch {
+                Fetch::Account(limit) => Some(limit),
+                _ => None,
+            })
+        };
+        ask.source = "youtube".into();
+        assert_eq!(account(&read(&ask)), None);
+        ask.account = true;
+        let alone = read(&ask);
+        assert_eq!((account(&alone), alone.len()), (Some(YOUTUBE_ALONE), 1));
+        ask.source = "mixed".into();
+        let mixed = read(&ask);
+        assert_eq!(account(&mixed), Some(YOUTUBE_MIXED));
+        assert!(mixed.len() > 1);
+        ask.source = "local".into();
+        assert_eq!(account(&read(&ask)), None);
+    }
+
+    #[test]
+    fn youtube_alone_keeps_its_order() {
+        let mut ask = ask();
+        ask.account = true;
+        ask.source = "youtube".into();
+        ask.hidden = vec!["hidden00000".into()];
+        let tastes = tastes(&ask).expect("tastes");
+        let job = plan(&ask, &tastes.0, 0.0).1.remove(0);
+        let candidates = job.candidates(vec![
+            video("zebra000000", "Cooking", "c"),
+            video("hidden00000", "Gregorian chant", CHANNEL),
+            video("chant000000", "Gregorian chant", CHANNEL),
+        ]);
+        let feed = rank(&ask, &tastes, &candidates, 0, &HashSet::new());
+        let ids: Vec<_> = feed.videos.iter().map(|v| v.id.as_str()).collect();
+        assert_eq!(ids, ["zebra000000", "chant000000"]);
+    }
+
+    #[test]
+    fn a_followed_channels_new_video_is_told_apart() {
+        let mut ask = ask();
+        let mut new = video("new00000000", "Vespers", CHANNEL);
+        new.published = Some(1_000_000.0);
+        let mut old = video("old00000000", "Lauds", CHANNEL);
+        old.published = Some(1_000_000.0 - NEW);
+        ask.subscriptions = vec![new, old];
+        let tastes = tastes(&ask).expect("tastes");
+        let (followed, _) = plan(&ask, &tastes.0, 1_000_000.0 + 60.0);
+        assert_eq!((followed[0].lane, followed[1].lane), (FRESH, LONG_TERM));
+        assert!(followed[0].reason.starts_with("justPosted"));
     }
 
     #[test]

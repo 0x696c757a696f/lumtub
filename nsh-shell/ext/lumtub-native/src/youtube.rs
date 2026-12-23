@@ -184,6 +184,9 @@ async fn search_all(
     Ok(pages)
 }
 
+/// About how many videos a page of the account's home feed holds.
+const ACCOUNT_PAGE: usize = 25;
+
 /// The videos one "For you" source gives, counts written for [language];
 /// searches use [weekly].
 pub(crate) async fn read_source(
@@ -216,6 +219,10 @@ pub(crate) async fn read_source(
         home::Fetch::Search(query) => {
             let body = search::request_with(query, None, weekly);
             search::page(&innertube("search", &headers, &body).await?, language).videos
+        }
+        home::Fetch::Account(limit) => {
+            let pages = limit.div_ceil(ACCOUNT_PAGE);
+            crate::account_web::feed(crate::account_web::HOME, pages, *limit).await?
         }
     })
 }

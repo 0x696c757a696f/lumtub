@@ -14,6 +14,7 @@ import {HomeFeed, Logs, YouTube, type VideoSummary} from 'lumtub-native';
 import {
   forYou,
   forYouAsk,
+  youtubeOnly,
   forYouVideos,
   moreForYou,
   readForYou,
@@ -30,6 +31,7 @@ import {navigate} from '../app/nav';
 import {dismiss, notInterested} from '../app/not-interested';
 import {
   focusHome,
+  feedSource,
   homeAutoRefresh,
   preferencesRead,
   homeContinue,
@@ -111,9 +113,13 @@ function ForYouFeed(props: {
             ? tr('Picking from your watch history…')
             : touchFirst
               ? undefined
-              : tr(
-                  'Picked on this device from what you watch; right-click a video for "Not interested"',
-                )
+              : youtubeOnly()
+                ? tr(
+                    "What YouTube recommends to your account, in YouTube's order",
+                  )
+                : tr(
+                    'Picked on this device from what you watch; right-click a video for "Not interested"',
+                  )
         }
         videos={[]}
         onOpen={props.onOpen}
@@ -131,8 +137,9 @@ function ForYouFeed(props: {
   );
   return (
     <PagedList
-      key={`for-you:${language()}:${round()}`}
+      key={`for-you:${language()}:${feedSource()}:${round()}`}
       live
+      failure={why => tr("Couldn't load recommendations: {0}", why)}
       skeletonRows={2}
       first={first}
       next={() => moreForYou().then(() => ({continuation: null}))}

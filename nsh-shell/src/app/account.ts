@@ -482,8 +482,16 @@ export function finishWatching(): void {
   report(Account.leaveWatching());
 }
 
+/** Is told of each video that was left. */
+let onLeft: ((left: Watching) => void) | undefined;
+export function whenLeft(told: (left: Watching) => void): void {
+  onLeft = told;
+}
+
 function report(left: Watching | null | undefined): void {
-  if (!left || !reportsWatched()) return;
+  if (!left) return;
+  onLeft?.(left);
+  if (!reportsWatched()) return;
   Account.webWatched(left.id, left.position, left.duration, language()).catch(
     () => undefined,
   );

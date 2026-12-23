@@ -135,6 +135,8 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   /** The title of the notice when the first page failed; the error is its
    * detail. Without one, the error is the title. */
   failed?: string;
+  /** One line in place of that notice, from the error's words. */
+  failure?: (why: string) => string;
   /** [items] reads a list that changes by itself: [next] adds to it and
    * its pages are not collected here. */
   live?: boolean;
@@ -248,16 +250,23 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       <If
         when={!first.error()}
         else={framed(
-          <Notice
-            icon={props.failed ? 'cloudSlash' : 'warningCircle'}
-            title={props.failed ?? trMessage(first.error())}
-            detail={props.failed ? trMessage(first.error()) : undefined}
-            action={{
-              label: tr('Retry'),
-              icon: 'arrowClockwise',
-              onPress: () => first.refetch(),
-            }}
-          />,
+          props.failure ? (
+            <ErrorBanner
+              text={props.failure(trMessage(first.error()))}
+              onRetry={() => first.refetch()}
+            />
+          ) : (
+            <Notice
+              icon={props.failed ? 'cloudSlash' : 'warningCircle'}
+              title={props.failed ?? trMessage(first.error())}
+              detail={props.failed ? trMessage(first.error()) : undefined}
+              action={{
+                label: tr('Retry'),
+                icon: 'arrowClockwise',
+                onPress: () => first.refetch(),
+              }}
+            />
+          ),
         )}
       >
         <If when={videos().length > 0} else={framed(props.empty)}>

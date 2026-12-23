@@ -10,6 +10,7 @@ import {
   type SavedFeed,
   type VideoSummary,
 } from 'lumtub-native';
+import {account, whenLeft} from './account';
 import {feedVideos} from './feed';
 import {touchFirst} from './form';
 import {follows} from './follows';
@@ -17,7 +18,7 @@ import {history} from './history';
 import {language, tr} from './l10n';
 import {notInterested} from './not-interested';
 import {FAVORITES, playlist} from './playlists';
-import {feedShorts} from './preferences';
+import {feedShorts, feedSource, homeFeed, incognito} from './preferences';
 import {watched} from './progress';
 import {searches} from './searches';
 
@@ -43,7 +44,14 @@ export function forYouAsk(): ForYouAsk {
     hiddenChannels: hidden.channels,
     popular: tr('Popular'),
     shorts: feedShorts(),
+    account: account().webSignedIn,
+    source: feedSource(),
   };
+}
+
+/** Whether "For you" is the account's YouTube home feed alone. */
+export function youtubeOnly(): boolean {
+  return account().webSignedIn && feedSource() === 'youtube';
 }
 
 /** Where the last "For you" is kept for the next launch. */
@@ -123,5 +131,12 @@ export function startForYou() {
   forgetForYou();
   effect(() => {
     if (lifecycle() === 'background') untracked(keepForYou);
+  });
+  // The video just left steers what comes next.
+  whenLeft(({id, position, duration}) => {
+    if (!homeFeed() || incognito()) return;
+    HomeFeed.learn(forYouAsk(), id, position, duration, language())
+      .then(feed => forYou.set(feed))
+      .catch(() => undefined);
   });
 }

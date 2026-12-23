@@ -13,6 +13,7 @@ import {
 import {
   Accent,
   Appearance,
+  FontPacks,
   Skins,
   Sun,
   type SunToday,
@@ -313,6 +314,17 @@ export function fontChoices(): {value: string; title: string}[] {
 
 /** Reads the kept skin and font, then keeps the theme in step with them
  * and the language. */
+/** Goes up when fonts the system lacks were downloaded. */
+const fontPacks = signal(0);
+
+/** Gets the font text in `forLanguage` needs where the system has none ('':
+ * only those that came for a subtitle), and draws in it. */
+export async function loadFontPacks(forLanguage: string): Promise<void> {
+  if (await FontPacks.ready(forLanguage)) {
+    fontPacks.set(untracked(fontPacks) + 1);
+  }
+}
+
 export async function startAppearance(): Promise<void> {
   const [keptSkin, keptFont, keptWarm, keptDark, keptAccent] =
     await Promise.all([
@@ -348,6 +360,9 @@ export async function startAppearance(): Promise<void> {
     forcedDark();
     untracked(applyDark);
   });
+  effect(() => {
+    void loadFontPacks(language());
+  });
   ownSkins.set(Skins.own());
   // An own skin is read again as its files are edited, while it is worn
   // or the skins page is open, and the app is in front.
@@ -361,6 +376,7 @@ export async function startAppearance(): Promise<void> {
   effect(() => {
     warmNow();
     skinRevision();
+    fontPacks();
     const id = skin();
     // The colours are nsh-m3's Material 3 scheme in the Legacy look and
     // while an accent is chosen; the Legacy look's controls are nsh-m3's.

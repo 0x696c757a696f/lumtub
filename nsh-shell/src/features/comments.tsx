@@ -21,8 +21,10 @@ import {
 } from 'lumtub-native';
 import {account, postComment} from '../app/account';
 import {language, tr, trMessage, trn} from '../app/l10n';
+import {openLink} from '../app/links';
 import {openChannel} from './channel';
 import {
+  Avatar,
   expanding,
   Reveal,
   Button,
@@ -467,11 +469,17 @@ function CommentView(props: {
     }
     return posted;
   };
+  const authorName = () => props.comment.author.replace(/^@/, '');
+  // Some answers name the author only by @handle.
+  const canOpen = () =>
+    !!props.comment.channelId || props.comment.author.startsWith('@');
   const openAuthor = () => {
     const id = props.comment.channelId;
-    if (!id) return;
-    const name = props.comment.author.replace(/^@/, '');
-    openChannel({id, name, avatar: '', subscribers: ''});
+    if (id) {
+      openChannel({id, name: authorName(), avatar: '', subscribers: ''});
+    } else {
+      void openLink(`https://www.youtube.com/${props.comment.author}`);
+    }
   };
   const heartLabel = () =>
     props.creator?.name
@@ -495,29 +503,24 @@ function CommentView(props: {
       }}
     >
       <Pressable
-        look="inline"
+        look="round"
         accessibilityLabel={props.comment.author}
-        disabled={!props.comment.channelId}
+        disabled={!canOpen()}
         onPress={openAuthor}
         hitSlop={slop()}
-        style={{width: size(), height: size(), alignSelf: 'flex-start'}}
+        style={{
+          width: size(),
+          height: size(),
+          // The slop makes it finger sized, not its box.
+          minWidth: 0,
+          minHeight: 0,
+          alignSelf: 'flex-start',
+        }}
       >
-        <If
-          when={props.comment.avatar}
-          else={
-            <View
-              class="bg-muted rounded-full"
-              style={{width: size(), height: size()}}
-            />
-          }
-        >
-          <Image
-            src={props.comment.avatar}
-            accessible={false}
-            class="bg-muted rounded-full"
-            style={{width: size(), height: size()}}
-          />
-        </If>
+        <Avatar
+          channel={{name: authorName(), avatar: props.comment.avatar}}
+          size={size()}
+        />
       </Pressable>
       <View style={{flex: 1}}>
         <View
@@ -534,6 +537,8 @@ function CommentView(props: {
             </Text>
           </If>
           <Text
+            role={canOpen() ? 'link' : undefined}
+            onPress={canOpen() ? openAuthor : undefined}
             class={
               props.comment.byUploader ? 'text-primary' : 'text-foreground'
             }

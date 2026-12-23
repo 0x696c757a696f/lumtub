@@ -17,7 +17,7 @@ import type {IconName} from './icons';
 import {DifficultyBadge} from './DifficultyBadge';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
-import {Surface, paddingUnderBorder} from './Surface';
+import {Surface} from './Surface';
 import {
   compact,
   duration,
@@ -224,7 +224,7 @@ export function VideoCard(props: {
         onHover={preview}
         corner="radius-lg"
         class={`group ${press.class()}`}
-        style={{width: props.width, ...paddingUnderBorder('card', pad())}}
+        style={{width: props.width, padding: pad()}}
       >
         <RippleButton
           accessibilityLabel={[

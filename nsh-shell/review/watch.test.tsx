@@ -103,6 +103,13 @@ test('the mini player is dragged to another corner, and a short pull leaves it i
   await app.waitFor('id:mini-player');
   const home = app.layout('id:mini-player')!;
   const picture = home.width / home.height;
+  // The picture fills the card to its edges: no stripes beside it.
+  expect(app.layout('id:picture')).toMatchObject({
+    x: home.x,
+    y: home.y,
+    width: home.width,
+    height: home.height,
+  });
   // In the page's bottom right corner, a margin from the window's edge and
   // from the status bar (26 high).
   expect(Math.round(home.x + home.width)).toBe(desktop.width - 12);
@@ -951,8 +958,15 @@ test('the end of the trial is told once, when its last card closes', async () =>
   await app.waitFor('label:Play (Space)');
   const player = 'label:Test video >> nth=0';
   await app.nativeEvent(player, 'subText', {text: 'Hello'});
-  await app.waitFor('text:Hello');
-  await app.press('text:Hello');
+  await app.nativeEvent(player, 'secondText', {text: 'Ciao'});
+  await app.waitFor('role:button[Hello]');
+  // The app draws both subtitles, the second clear over the first.
+  const [first, second] = [
+    app.layout('role:button[Hello]')!,
+    app.layout('text:Ciao >> nth=0')!,
+  ];
+  expect(second.y + second.height).toBeLessThanOrEqual(first.y + 1);
+  await app.press('role:button[Hello]');
   // The pre-sale's last day follows it while there is one.
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('This is the last free trial lookup')),

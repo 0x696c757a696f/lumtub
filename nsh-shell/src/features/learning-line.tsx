@@ -3,10 +3,11 @@
 // (lib/ui/pages/watch_page.dart `subtitleViewFor`, lib/ui/learning/word_card.dart
 // `showWordCard`). Playback waits while the pointer rests on the line
 // (悬停暂停) and while a card is open.
-import {cleanup, effect, signal, Text, untracked, View} from 'nsh';
+import {cleanup, effect, signal, untracked, View} from 'nsh';
 import {
   Learning,
   Reviews,
+  SubtitleStyle,
   type WordCard as Card,
   WordCards,
   type WordView,
@@ -20,15 +21,20 @@ import {
 } from '../app/learning-buy';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
-import {secondScale, subtitleLook} from '../app/preferences';
+import {subtitleLook} from '../app/preferences';
 import {
   type Explanation,
   explanationOf,
   Pressable,
   RubyLine,
-  tint,
   WordCard,
 } from '../ui';
+import {
+  LINE_WIDTH,
+  subtitleColor,
+  subtitleSizes,
+  SubtitleText,
+} from './ui-subtitle';
 
 /** How long playback waits after the pointer leaves the line, in ms. */
 const RESUME_AFTER = 350;
@@ -36,21 +42,22 @@ const RESUME_AFTER = 350;
 const POLL = 1000;
 /** The card's widest, in points. */
 const CARD_WIDTH = 460;
-/** mpv's margin under a line, in canvas units of 720 (`sub-margin-y`). */
-const MARGIN = 34;
-/** The player's bars: a line sits above them while they show. */
-const BARS = 92;
 
 export interface LearningLineProps {
   /** The subtitle line playing now. */
   text: string;
-  /** The second subtitle now, blurred until pointed at or pressed when [blur]. */
+  /** The second subtitle now, over the first; blurred until pointed at or
+   * pressed when [blur]. */
   second: string;
+  /** The languages of the two. */
+  language: string;
+  secondLanguage: string;
   blur: boolean;
   /** The translation was pressed to show plainly, until another line comes. */
   revealed: boolean;
   onRevealed: (on: boolean) => void;
-  /** The line is drawn with its words to press (a dictionary is ready). */
+  /** The line is drawn with its words to press (a dictionary is ready),
+   * else as plain text. */
   words: boolean;
   /** A word the drawer asks the card of. */
   ask?: {sentence: string; serial: number};
@@ -122,13 +129,9 @@ export function LearningLine(props: LearningLineProps) {
     WordCards.line(props.text) ?? plain(props.text)
   );
   const look = () => subtitleLook();
-  const size = () => Math.max(14, props.height * 0.05 * look().scale);
-  const bottom = () => {
-    const place =
-      (props.height * (100 - look().position)) / 100 +
-      (props.height * MARGIN) / 720;
-    return props.bars ? Math.max(place, BARS) : place;
-  };
+  const sizes = () => subtitleSizes(props.height, false, props.bars);
+  const size = () => sizes().size;
+  const bottom = () => sizes().bottom;
 
   const hold = () => {
     if (held || !props.playing) return;
@@ -313,10 +316,8 @@ export function LearningLine(props: LearningLineProps) {
         right: 0,
         bottom: bottom(),
         alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 12,
+        gap: sizes().gap,
         pointerEvents: 'box-none',
-        opacity: look().opacity,
       }}
     >
       <If when={card()}>
@@ -346,38 +347,59 @@ export function LearningLine(props: LearningLineProps) {
           />
         )}
       </If>
-      <If when={props.blur && cleaned(props.second)}>
-        <Pressable
-          look={props.revealed ? 'plain' : 'blurred'}
-          accessibilityLabel={tr('Show the translation')}
-          onPress={reveal}
-          style={{alignItems: 'center'}}
-        >
-          <Text
-            style={{
-              fontSize: size() * secondScale(),
-              color: tint('on-video'),
-              textAlign: 'center',
-              textShadow: `0 1px 5px ${tint('shadow', 0.78)}`,
-            }}
-          >
-            {cleaned(props.second)}
-          </Text>
-        </Pressable>
+      <If when={cleaned(props.second)}>
+        {text => {
+          const line = () => (
+            <SubtitleText
+              second
+              text={text()}
+              language={props.secondLanguage}
+              size={size()}
+              outline={sizes().outline}
+            />
+          );
+          return (
+            <If when={props.blur} else={line()}>
+              <Pressable
+                look={props.revealed ? 'plain' : 'blurred'}
+                accessibilityLabel={tr('Show the translation')}
+                onPress={reveal}
+                style={{alignItems: 'center'}}
+              >
+                {line()}
+              </Pressable>
+            </If>
+          );
+        }}
       </If>
-      <If when={props.words && props.text}>
-        <RubyLine
-          words={words()}
-          size={size()}
-          color={`#${look().color.toString(16).padStart(6, '0')}`}
-          bold={look().bold}
-          font={look().font}
-          background={look().background}
-          chosen={sentence() === props.text ? chosen() : undefined}
-          onWord={i => open(props.text, i)}
-          onPhrase={(first, last) => open(props.text, first, last)}
-          onHover={hover}
-        />
+      <If when={props.text}>
+        <If
+          when={props.words}
+          else={
+            <SubtitleText
+              text={props.text}
+              language={props.language}
+              size={size()}
+              outline={sizes().outline}
+            />
+          }
+        >
+          <View style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}>
+            <RubyLine
+              words={words()}
+              size={size()}
+              color={subtitleColor(look().color)}
+              bold={look().bold}
+              font={SubtitleStyle.face(look().font, props.language)}
+              outline={sizes().outline}
+              background={look().background}
+              chosen={sentence() === props.text ? chosen() : undefined}
+              onWord={i => open(props.text, i)}
+              onPhrase={(first, last) => open(props.text, first, last)}
+              onHover={hover}
+            />
+          </View>
+        </If>
       </If>
     </View>
   );

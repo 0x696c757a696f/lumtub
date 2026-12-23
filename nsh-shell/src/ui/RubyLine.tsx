@@ -1,11 +1,12 @@
 // A subtitle line as words, each with its reading above it
 // (lib/ui/learning/ruby_line.dart `ChineseRubyLine`); a press on a word
 // opens its card, and a drag across several opens them as one phrase.
-import {signal, Text, View} from 'nsh';
+import {signal, View} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import type {WordView} from 'lumtub-native';
 import {WORD_COLORS} from './GlassCard';
 import {tint} from './colors';
+import {OutlinedText} from './OutlinedText';
 
 export interface RubyLineProps {
   words: WordView[];
@@ -15,6 +16,8 @@ export interface RubyLineProps {
   color: string;
   bold: boolean;
   font: string;
+  /** The outline round its letters, in points. */
+  outline: number;
   /** A plate behind the line, instead of a shadow behind its letters. */
   background: boolean;
   /** The words (first to last) whose card is open. */
@@ -37,10 +40,6 @@ function pieces(text: string): {text: string}[] {
     text: piece,
   }));
 }
-
-/** The shadow that keeps letters readable over any picture. */
-const SHADOW = () =>
-  `0 1px 5px ${tint('shadow', 0.78)}, 0 0 10px ${tint('shadow', 0.35)}`;
 
 /** A line of words with their readings, wrapping and centred. */
 export function RubyLine(props: RubyLineProps) {
@@ -66,7 +65,6 @@ export function RubyLine(props: RubyLineProps) {
     fontWeight: props.bold ? ('700' as const) : ('400' as const),
     fontFamily: props.font || undefined,
     color: props.color,
-    textShadow: props.background ? 'none' : SHADOW(),
   });
   return (
     <View
@@ -92,7 +90,15 @@ export function RubyLine(props: RubyLineProps) {
             when={word().isWord}
             else={
               <Each of={pieces(word().text)}>
-                {piece => <Text style={base()}>{piece().text}</Text>}
+                {piece => (
+                  <OutlinedText
+                    outline={props.outline}
+                    flat={props.background}
+                    style={base()}
+                  >
+                    {piece().text}
+                  </OutlinedText>
+                )}
               </Each>
             }
           >
@@ -124,7 +130,9 @@ export function RubyLine(props: RubyLineProps) {
               }}
             >
               <If when={word().reading && !word().known}>
-                <Text
+                <OutlinedText
+                  outline={props.outline / 2}
+                  flat={props.background}
                   style={{
                     ...base(),
                     fontSize: ruby(),
@@ -133,10 +141,12 @@ export function RubyLine(props: RubyLineProps) {
                     lineHeight: ruby() * 1.1,
                   }}
                 >
-                  {word().reading}
-                </Text>
+                  {word().reading ?? ''}
+                </OutlinedText>
               </If>
-              <Text
+              <OutlinedText
+                outline={props.outline}
+                flat={props.background}
                 style={{
                   ...base(),
                   color: word().learning
@@ -150,7 +160,7 @@ export function RubyLine(props: RubyLineProps) {
                 }}
               >
                 {word().text}
-              </Text>
+              </OutlinedText>
             </BaseButton>
           </If>
         )}

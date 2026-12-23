@@ -16,6 +16,7 @@ import {
   screenReaderEnabled,
   signal,
   Text,
+  token,
   untracked,
   View,
   type WheelEvent,
@@ -164,7 +165,7 @@ import {UiSubtitle} from './ui-subtitle';
 import {LearningDrawer} from './learning-drawer';
 import {LineControls, StudyBar} from './study-bar';
 import {createStudy} from './study';
-import {warmNow} from '../app/appearance';
+import {loadFontPacks, warmNow} from '../app/appearance';
 import {
   channelChoice,
   channelKey,
@@ -274,6 +275,8 @@ const Player = nativeComponent<
     reconnect: {at: string};
     /** Something to say, a message. */
     notice: {text: string};
+    /** Fonts the system lacks came for a subtitle. */
+    fonts: Record<string, never>;
     tracks: {audio: AudioTrack[]};
     subText: {text: string};
     loop: {a: number | null; b: number | null};
@@ -292,6 +295,7 @@ const Player = nativeComponent<
     'skipped',
     'reconnect',
     'notice',
+    'fonts',
     'tracks',
     'subText',
     'loop',
@@ -352,6 +356,9 @@ const MINI_PLACE = {
   width: 320,
   height: 180,
 } as const;
+/** The card's corners (`BorderRadius.circular(8)`). It has no border: the
+ * card has the picture's shape, which a border would leave stripes beside. */
+const MINI_RADIUS = 8;
 /** How far a pointer moves on the card before it drags it. */
 const MINI_DRAG_SLOP = 8;
 /** The corner the card sits in, until the app closes (`_corner`). */
@@ -748,7 +755,7 @@ export function WatchPage(props: {
         props.mini
           ? isPhone()
             ? 'bg-card border-t border-border shadow-lg'
-            : 'border border-border rounded-(--radius-lg) shadow-lg'
+            : 'shadow-lg'
           : undefined
       }
       ref={(view: ViewRef) => (miniBox = view)}
@@ -767,6 +774,7 @@ export function WatchPage(props: {
                       height: miniPlace().height,
                     }
                   : MINI_PLACE),
+                borderRadius: MINI_RADIUS,
                 overflow: 'hidden' as const,
                 backgroundColor: tint('video'),
               }
@@ -2016,6 +2024,12 @@ function Playing(props: {
     undefined,
   );
   const secondText = signal('');
+  /** The languages of the subtitles showing. */
+  const lineLanguages = () => {
+    const of = (track: number) =>
+      props.playable.subtitles[track]?.language ?? '';
+    return {language: of(subtitle()), secondLanguage: of(secondShown())};
+  };
   /** The lines on either side of the one playing, for explaining it. */
   const around = () => {
     const at = study.lineAt(0)?.index ?? -1;
@@ -2288,25 +2302,26 @@ function Playing(props: {
       : props.mini
         ? miniPlayerSubtitles()
         : true;
-  // Learning mode: with a dictionary, the app draws the first subtitle line
-  // itself (its words can be pressed) and mpv keeps only the second.
+  // Learning mode: with a dictionary, the words of the first subtitle line
+  // can be pressed.
   const learningLine = () =>
     learningMode() &&
     learningState().anyDictionary &&
     !pip() &&
     !systemPip() &&
     !props.mini;
-  // The study hides the subtitles for its blind steps; blurred translation has the app draw the second.
+  /** The app draws both lines itself, not mpv: the two keep clear of each
+   * other only when one of them lays both out (`libassDraws`). */
+  const ownLines = () => learningLine() || blurring();
+  // The study hides the subtitles for its blind steps.
   effect(() => {
     const on = subtitlesShown() && !hiding();
     // Without libass the app draws both lines (`UiSubtitle`).
     // iOS's picture in picture shows only what mpv draws.
-    const drawn = libassSubtitles() || systemPip();
-    const [main, second] = [
-      on && !learningLine() && drawn,
-      on && !blurring() && drawn,
-    ];
-    untracked(() => player?.command('subtitlesShown', {on, main, second}));
+    const byMpv = on && !ownLines() && (libassSubtitles() || systemPip());
+    untracked(() =>
+      player?.command('subtitlesShown', {on, main: byMpv, second: byMpv}),
+    );
   });
   effect(() => {
     if (!learningMode()) sleepLearning();
@@ -2389,8 +2404,15 @@ function Playing(props: {
       if (wanted && rect) giveUp(roomBeside(rect, covers, window));
     });
   });
-  /** The part of the picture's box beside such a panel. */
+  /** The part of the picture's box beside such a panel. The video is laid
+   * over the page by the system, which rounds only its own corners, not
+   * those of the boxes round it. */
   const besidePanel = (): ViewStyle => ({
+    borderRadius: framed()
+      ? token('radius-lg')
+      : props.mini && !bar()
+        ? MINI_RADIUS
+        : 0,
     position: 'absolute',
     left: rtl() ? givenUp() : 0,
     top: 0,
@@ -2564,12 +2586,14 @@ function Playing(props: {
             ref={node => {
               player = node;
               const on = untracked(subtitlesShown) && !untracked(hiding);
-              const [main, second] = [
-                on && !untracked(learningLine) && untracked(libassSubtitles),
-                on && !untracked(blurring) && untracked(libassSubtitles),
-              ];
-              if (!on || !main || !second)
-                node.command('subtitlesShown', {on, main, second});
+              const byMpv =
+                on && !untracked(ownLines) && untracked(libassSubtitles);
+              if (!byMpv)
+                node.command('subtitlesShown', {
+                  on,
+                  main: false,
+                  second: false,
+                });
             }}
             onAspect={e => {
               aspect.set(e.aspect);
@@ -2722,6 +2746,7 @@ function Playing(props: {
               props.onReconnect();
             }}
             onNotice={e => say(trMessage(e.text))}
+            onFonts={() => void loadFontPacks('')}
             onTracks={e => change({audioTracks: e.audio})}
             onSubText={e => {
               // Settings' "Pause after each line": the line ended.
@@ -2816,22 +2841,25 @@ function Playing(props: {
                 !bar() &&
                 subtitlesShown() &&
                 !hiding() &&
-                !(learningLine() && blurring())
+                !ownLines()
               }
             >
               <UiSubtitle
-                text={learningLine() ? '' : panel().subtitleText}
-                second={blurring() ? '' : secondText()}
+                text={panel().subtitleText}
+                second={secondText()}
+                {...lineLanguages()}
                 height={pictureHeight()}
+                small={pip() || (props.mini ?? false)}
                 bars={shown()}
               />
             </If>
-            <If when={learningLine() || blurring()}>
+            <If when={ownLines()}>
               <LearningLine
                 text={hiding() ? '' : panel().subtitleText}
                 second={hiding() ? '' : secondText()}
+                {...lineLanguages()}
                 blur={blurring()}
-                words={learningLine() && !hiding()}
+                words={learningLine()}
                 revealed={revealed()}
                 onRevealed={on => revealed.set(on)}
                 ask={asked()}

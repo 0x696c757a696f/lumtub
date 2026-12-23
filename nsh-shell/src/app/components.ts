@@ -68,6 +68,13 @@ export function retrySetup(): void {
   void checkComponents(true);
 }
 
+/** Goes back to the libmpv that came with the app from the next start. */
+export function rollBackLibmpv(): void {
+  if (!Components.rollBackLibmpv()) return;
+  componentStatus.set(Components.status());
+  say(tr('Reverted to the built-in libmpv. Restart Lumtub to apply.'));
+}
+
 /** Stops using the newest yt-dlp from the next start. */
 export function rollBackYtDlp(): void {
   if (!Components.rollBack()) return;

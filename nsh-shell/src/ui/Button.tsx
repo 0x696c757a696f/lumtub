@@ -305,6 +305,12 @@ function SkinButton(props: ButtonProps) {
       if (variant() === 'ghost') return TV_REST.ghost;
     }
     if (variant() === 'chosen' && props.mark?.drawn()) return MARKED;
+    // The skin's fill is the whole ground: a colour under it would show at
+    // its edges.
+    if (look.has())
+      return variant() === 'primary' && !look.filled()
+        ? 'bg-primary'
+        : 'bg-transparent';
     return inverse() ? INVERSE : surface[variant()];
   };
   /** The skin's own surface steps aside for the focus fill, so the focus

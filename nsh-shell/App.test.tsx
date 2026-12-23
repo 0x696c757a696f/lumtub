@@ -2017,6 +2017,64 @@ test('the comments open a search that can read every page', async () => {
   expect(app.shows('label:Search comment text or authors')).toBe(false);
 });
 
+test("a comment shows the creator's heart and opens its author's channel", async () => {
+  const video = {
+    id: 'abcdefghijk',
+    title: 'Talk',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const said = (id: string, hearted: boolean) => ({
+    id,
+    author: `@${id}`,
+    text: `Words of ${id}`,
+    published: '2 days ago',
+    likes: '3',
+    replies: 0,
+    repliesToken: null,
+    avatar: '',
+    byUploader: false,
+    channelId: `UC${id}`,
+    pinned: false,
+    hearted,
+    heartAvatar: '',
+    heartTooltip: hearted ? '❤ by Channel' : '',
+    replyParams: null,
+    emojis: [],
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    // The comments are below the player in a window this narrow.
+    height: 1500,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.comments': () => ({
+          comments: [said('ann', true), said('bob', false)],
+          continuation: null,
+          count: '2',
+          createParams: null,
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('text:Comments');
+  await app.press('text:Comments');
+  await app.waitFor('text:Words of bob');
+  expect(app.shows('label:❤ by Channel')).toBe(true);
+  expect(app.shows('label:❤ by Channel >> nth=1')).toBe(false);
+  await app.press('role:link[@bob]');
+  await app.waitFor('role:header[bob]');
+});
+
 test('the list styles show history as rows, text only without pictures', async () => {
   const video = {
     id: 'abcdefghijk',
@@ -2638,6 +2696,42 @@ test('the learning settings are kept, the pack offers its trial and a wrong lice
   );
   await app.press('role:switch[Learning mode]');
   expect(JSON.parse(app.storage().preferences ?? '{}').learningMode).toBe(true);
+});
+
+test('the Learning page puts as many videos in a row as its first column holds', async () => {
+  const video = (id: string) => ({
+    video: {
+      id,
+      kind: 'video',
+      title: `Lesson ${id}`,
+      channel: 'A channel',
+      channelId: '',
+      live: false,
+      members: false,
+      length: '1:00',
+      count: '',
+      thumbnail: '',
+    },
+    known: null,
+    level: 1,
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'LevelVideos.find': async () => ({
+          videos: ['aaaaaaaaaaa', 'bbbbbbbbbbb'].map(video),
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[Learning]');
+  await app.waitFor('text:Lesson aaaaaaaaaaa');
+  const [one, two] = ['aaaaaaaaaaa', 'bbbbbbbbbbb'].map(
+    id => app.layout(`text:Lesson ${id}`)!,
+  );
+  expect(two.y).toBe(one.y);
+  expect(two.x).toBeGreaterThan(one.x + 256);
 });
 
 test('the Learning page leads with the level invitation, keeps skipping it and goes to the vocabulary book', async () => {

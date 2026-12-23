@@ -19,7 +19,7 @@ import {clock} from '../app/clock';
 import {tr} from '../app/l10n';
 import {lowResource} from '../app/looks';
 import {Icon} from '../ui/Icon';
-import {paddingUnderBorder, skinRevision, skinSurface} from '../ui/Surface';
+import {skinRevision, skinSurface} from '../ui/Surface';
 import {motionReduced} from '../ui/tokens';
 
 /** The frame's room round the picture and the display (`SkinBox`). */
@@ -528,8 +528,7 @@ export function SkinUnderPicture(
         : {}),
       ...(framed()
         ? {
-            // The frame's line lies over its padding, as Flutter draws it.
-            ...paddingUnderBorder('playerFrame', padding),
+            padding,
             borderRadius: (parseFloat(String(token('radius-lg'))) || 0) + 6,
           }
         : {}),

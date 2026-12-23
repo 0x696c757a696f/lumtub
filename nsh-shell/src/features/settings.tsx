@@ -91,6 +91,7 @@ import {
   checkComponents,
   componentsSaid,
   componentStatus,
+  rollBackLibmpv,
   rollBackYtDlp,
 } from '../app/components';
 import {appVersion} from '../app/updates';
@@ -6759,8 +6760,25 @@ function ComponentsRow(props: {page?: boolean}) {
           <SettingRow
             icon="filmSlate"
             title="libmpv"
-            subtitle={tr('{0}: {1}', tr('Built-in'), libmpv() ?? '…')}
-          />
+            subtitle={[
+              tr(
+                '{0}: {1}',
+                status().libmpvDownloaded ? tr('Updated') : tr('Built-in'),
+                status().libmpv ?? libmpv() ?? '…',
+              ),
+              ...(status().libmpvNext
+                ? [tr('Uses {0} after restart', status().libmpvNext!)]
+                : []),
+            ].join('\n')}
+          >
+            <If when={status().libmpvDownloaded || status().libmpvNext}>
+              <Button
+                label={tr('Revert to built-in')}
+                variant="ghost"
+                onPress={rollBackLibmpv}
+              />
+            </If>
+          </SettingRow>
           <SettingRow
             icon="terminal"
             title="yt-dlp"

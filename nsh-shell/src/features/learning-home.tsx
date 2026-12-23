@@ -42,6 +42,7 @@ import {
 import {say} from '../app/say';
 import {navigate} from '../app/nav';
 import {videoOf} from '../app/queue';
+import {tv} from '../app/tv';
 import {
   Button,
   Chips,
@@ -350,7 +351,9 @@ function Picks(props: {
     );
   };
   const loading = () => found.loading() || backup.loading();
-  const card = () => (props.width - GAP * (props.columns - 1)) / props.columns;
+  const between = () => (tv() ? space.xl : space.lg);
+  const card = () =>
+    (props.width - between() * (props.columns - 1)) / props.columns;
   const rows = () => {
     const out: LevelVideo[][] = [];
     for (let i = 0; i < items().length; i += props.columns)
@@ -374,7 +377,7 @@ function Picks(props: {
         <Text
           role="header"
           class="text-foreground"
-          style={{flex: 1, fontSize: type.heading, fontWeight: '700'}}
+          style={{flex: 1, fontSize: type.titleLarge, fontWeight: '700'}}
         >
           {tr('What do you want to hear today?')}
         </Text>
@@ -415,7 +418,7 @@ function Picks(props: {
       />
       <If
         when={!loading() || items().length > 0}
-        else={<SkeletonGrid rows={1} flush />}
+        else={<SkeletonGrid rows={1} columns={props.columns} flush />}
       >
         <If
           when={items().length > 0}
@@ -473,7 +476,7 @@ function Picks(props: {
               <View
                 style={{
                   flexDirection: 'row',
-                  gap: GAP,
+                  gap: between(),
                   paddingBottom: space.md,
                 }}
               >
@@ -942,8 +945,11 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
       ? Math.min(320, Math.max(284, inner() * 0.28))
       : 0;
   const videos = () => inner() - (bench() > 0 ? bench() + GAP : 0);
-  const columns = () =>
-    width() >= 1600 ? 4 : width() >= 1280 ? 3 : width() >= 1024 ? 2 : 1;
+  const columns = () => {
+    const tile = tv() ? 300 : 256;
+    const fit = Math.floor((videos() + space.lg) / (tile + space.lg));
+    return Math.min(3, Math.max(1, fit));
+  };
   const label = (l: string) =>
     levelName(l) ? `${packName(l)} · ${levelName(l)}` : packName(l);
   const languages = () => LevelTest.languages();

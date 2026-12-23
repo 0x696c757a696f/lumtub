@@ -125,15 +125,21 @@ export function SkeletonBox(props: {
 }
 
 /** Placeholder cards shown while a list loads, once that has taken a moment
- * (`SliverSkeletonGrid`), in the columns the cards will take. [flush] where
- * the place around it has the page's margin already. */
-export function SkeletonGrid(props: {rows?: number; flush?: boolean}) {
+ * (`SliverSkeletonGrid`), in the columns the cards will take, or
+ * [columns]. [flush] where the place around it has the page's margin
+ * already. */
+export function SkeletonGrid(props: {
+  rows?: number;
+  flush?: boolean;
+  columns?: number;
+}) {
   const width = signal(0);
   const between = () => (tv() ? TV.gap : gap());
   const columns = () =>
-    tv()
+    props.columns ??
+    (tv()
       ? Math.max(1, Math.floor((width() + TV.gap) / (TV.cardWidth + TV.gap)))
-      : columnsIn(width());
+      : columnsIn(width()));
   const cardWidth = () =>
     Math.max(0, (width() - between() * (columns() - 1)) / columns());
   const cards = () =>

@@ -128,20 +128,6 @@ function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
   return edgeCache.get(key) ?? null;
 }
 
-/** A card's padding on each side when the skin frames [part]: the Flutter
- * app paints the border over the padding, so it takes no room of its own. */
-export function paddingUnderBorder(part: string, padding: number): ViewStyle {
-  const edges = edgeStyle(edgesOf(part, colorScheme() === 'dark'));
-  const less = (width: unknown) =>
-    Math.max(0, padding - (typeof width === 'number' ? width : 0));
-  return {
-    paddingTop: less(edges.borderTopWidth),
-    paddingBottom: less(edges.borderBottomWidth),
-    paddingLeft: less(edges.borderLeftWidth),
-    paddingRight: less(edges.borderRightWidth),
-  };
-}
-
 /** Whether the skin draws a look of its own for [part] in [state]. */
 export function skinHasState(part: string, state: string): boolean {
   return Skins.hasState(skin(), part, state, colorScheme() === 'dark');
@@ -168,32 +154,36 @@ function picturesOf(part: string, dark: boolean): SkinPicture[] {
   return found;
 }
 
-/** The style of a surface's edges: its shadows, its border on the sides
- * it names and its own corner radius. */
+/** The style of a surface's box: its shadows and its own corner radius. */
 function edgeStyle(e: SurfaceEdges | null): ViewStyle {
-  if (!e) return {};
   const style: ViewStyle = {};
-  if (e.shadow) style.boxShadow = e.shadow;
-  if (e.radius != null) style.borderRadius = e.radius;
-  if (e.border) {
-    style.borderColor = e.border;
-    if (e.borderEnd) {
-      style.borderBottomColor = e.borderEnd;
-      style.borderRightColor = e.borderEnd;
-    }
-    const on = (side: string) =>
-      e.sides.length === 0 || e.sides.includes(side) ? e.borderWidth : 0;
-    style.borderTopWidth = on('top');
-    style.borderBottomWidth = on('bottom');
-    style.borderLeftWidth = on('left');
-    style.borderRightWidth = on('right');
-  }
+  if (e?.shadow) style.boxShadow = e.shadow;
+  if (e?.radius != null) style.borderRadius = e.radius;
   return style;
 }
 
+/** The line round a surface, on the sides it names. It is painted over the
+ * fill and takes no room, as the Flutter app paints it: a border of the box
+ * itself would leave the box's own colour showing between the two where a
+ * scaled screen rounds them to different pixels. */
+function lineStyle(e: SurfaceEdges): ViewStyle {
+  const on = (side: string) =>
+    e.sides.length === 0 || e.sides.includes(side) ? e.borderWidth : 0;
+  return {
+    borderColor: e.border ?? undefined,
+    ...(e.borderEnd
+      ? {borderBottomColor: e.borderEnd, borderRightColor: e.borderEnd}
+      : undefined),
+    borderTopWidth: on('top'),
+    borderBottomWidth: on('bottom'),
+    borderLeftWidth: on('left'),
+    borderRightWidth: on('right'),
+  };
+}
+
 /** A skin surface for a box the caller lays out: [style] goes on the box
- * (its edges), [measure] on its `onLayout`, and [layer] first among its
- * children (its fill). [part] names the surface, `:hover` included. */
+ * (its shadows and corners), [measure] on its `onLayout`, and [layer] first
+ * among its children (its fill and the line round it). [part] names the surface, `:hover` included. */
 export function skinSurface(part: () => string) {
   const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;
@@ -214,6 +204,10 @@ export function skinSurface(part: () => string) {
     ...edgeStyle(edgesOf(part(), dark())),
     ...(see() < 1 ? {backgroundColor: 'transparent'} : {}),
   });
+  const line = () => {
+    const edges = edgesOf(part(), dark());
+    return edges?.border ? edges : null;
+  };
   const measure = (width: number, height: number) => {
     const next = {width: Math.round(width), height: Math.round(height)};
     if (next.width === size().width && next.height === size().height) return;
@@ -265,9 +259,33 @@ export function skinSurface(part: () => string) {
           />
         )}
       </If>
+      <If when={line()}>
+        {e => (
+          <View
+            accessible={false}
+            style={{
+              ...lineStyle(e()),
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              right: 0,
+              bottom: 0,
+              borderRadius: style().borderRadius ?? radius,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+      </If>
     </>
   );
-  return {style, measure, layer, has: () => edgesOf(part(), dark()) !== null};
+  return {
+    style,
+    measure,
+    layer,
+    has: () => edgesOf(part(), dark()) !== null,
+    /** Whether the fill is there to stand in for the box's own colour. */
+    filled: () => fill() !== '',
+  };
 }
 
 /** A box drawn as the skin's [part] (`Skins.surface`: the window, a bar,

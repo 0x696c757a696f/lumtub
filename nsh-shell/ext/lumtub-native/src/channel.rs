@@ -397,18 +397,40 @@ pub(crate) fn owner(answer: &Value, language: &str) -> Option<ChannelSummary> {
     })
 }
 
+/// The latest videos of a channel read from its page, where its feed gave
+/// none, each named after the channel as in a feed.
+pub(crate) fn latest(page: ChannelPage) -> Vec<VideoSummary> {
+    let ChannelPage {
+        channel, videos, ..
+    } = page;
+    videos
+        .into_iter()
+        .filter(|v| v.kind == "video")
+        .map(|video| VideoSummary {
+            channel: channel.name.clone(),
+            channel_id: channel.id.clone(),
+            ..video
+        })
+        .collect()
+}
+
 /// The Subscriptions feed: the videos of the Atom feeds [feeds] (each a
-/// channel's id and the feed's text), newest first, Shorts left out, at
-/// most [MAX_FEED], each once. O(n log n) in the videos read.
-pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSummary> {
-    let mut found: Vec<(String, VideoSummary)> = Vec::new();
+/// channel's id and the feed's text), Shorts left out, and those [read]
+/// from pages, newest first, the undated last, at most [MAX_FEED], each
+/// once. O(n log n) in the videos read.
+pub(crate) fn merge(
+    feeds: &[(String, String)],
+    read: Vec<VideoSummary>,
+    language: &str,
+) -> Vec<VideoSummary> {
+    let mut found = read;
     for (channel_id, xml) in feeds {
         for video in feed::parse(xml) {
             if video.short || !search::is_video_id(&video.id) {
                 continue;
             }
             let views = video.views.map(|v| v as f64);
-            let summary = VideoSummary {
+            found.push(VideoSummary {
                 members: false,
                 starts: None,
                 published: video
@@ -427,18 +449,15 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
                 length: String::new(),
                 count: views.map(|v| format_count(v, language)).unwrap_or_default(),
                 thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", video.id),
-            };
-            if crate::filters::keep_followed(&summary) {
-                found.push((video.published.unwrap_or_default(), summary));
-            }
+            });
         }
     }
-    // RFC 3339 times of one feed format sort as text.
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    let day = |v: &VideoSummary| v.published.unwrap_or(f64::NEG_INFINITY);
+    found.sort_by(|a, b| day(b).total_cmp(&day(a)));
     let mut seen = HashSet::new();
     found
         .into_iter()
-        .map(|(_, video)| video)
+        .filter(crate::filters::keep_followed)
         .filter(|video| seen.insert(video.id.clone()))
         .take(MAX_FEED)
         .collect()
@@ -595,9 +614,37 @@ mod tests {
                 "https://www.youtube.com/watch?v=ccccccccccc"
             )
         );
-        let videos = merge(&[(ID.into(), one), (ID.into(), two)], "en");
+        let feeds = [(ID.to_owned(), one), (ID.to_owned(), two)];
+        let videos = merge(&feeds, Vec::new(), "en");
         let titles: Vec<&str> = videos.iter().map(|v| v.title.as_str()).collect();
         assert_eq!(titles, vec!["New", "Old"]);
         assert_eq!(videos[0].channel_id, ID);
+
+        // A channel without a feed, read from its page: in its place by
+        // its day, an undated video last, under the channel's name.
+        let on_page = |id: &str, title: &str, published: Option<f64>| VideoSummary {
+            id: id.to_owned(),
+            kind: "video".to_owned(),
+            title: title.to_owned(),
+            published,
+            ..VideoSummary::default()
+        };
+        let page = ChannelPage {
+            channel: ChannelSummary {
+                id: ID.to_owned(),
+                name: "Page".to_owned(),
+                ..ChannelSummary::default()
+            },
+            videos: vec![
+                on_page("ddddddddddd", "Undated", None),
+                // 2026-01-15
+                on_page("eeeeeeeeeee", "Between", Some(1_768_435_200.0)),
+            ],
+            ..ChannelPage::default()
+        };
+        let videos = merge(&feeds, latest(page), "en");
+        let titles: Vec<&str> = videos.iter().map(|v| v.title.as_str()).collect();
+        assert_eq!(titles, vec!["New", "Between", "Old", "Undated"]);
+        assert_eq!(videos[1].channel, "Page");
     }
 }

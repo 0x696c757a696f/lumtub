@@ -2,7 +2,7 @@
 // (lib/video_repository.dart): the videos opened, newest first, each once,
 // at most HISTORY_LIMIT. Written a moment after a change, not on each one.
 import {signal, Storage} from 'nsh';
-import type {VideoSummary} from 'lumtub-native';
+import {VideoFacts, type VideoSummary} from 'lumtub-native';
 import {incognito, recordHistory} from './preferences';
 
 /** The most entries kept (`historyLimit`). */
@@ -10,6 +10,10 @@ export const HISTORY_LIMIT = 5000;
 const KEY = 'history';
 /** How long after a change the history is written, in milliseconds. */
 const WRITE_AFTER = 1000;
+/** The streams asked at a time whether they still run, and how long until
+ * the next time, in milliseconds. */
+const LOOKS = 20;
+const LOOK_EVERY = 10 * 60_000;
 
 export interface Watched {
   video: VideoSummary;
@@ -63,6 +67,51 @@ export async function startHistory(): Promise<void> {
   } catch {
     history.set([]);
   }
+}
+
+let looked = 0;
+
+/** Asks which of the streams kept as live or upcoming still are, since a
+ * video stays as it was when it was watched (`checkHistoryLive`). */
+export async function lookAtStreams(): Promise<void> {
+  if (Date.now() - looked < LOOK_EVERY) return;
+  const marked = history()
+    .filter(e => e.video.live || e.video.starts != null)
+    .slice(0, LOOKS)
+    .map(e => e.video.id);
+  if (marked.length === 0) return;
+  looked = Date.now();
+  const now = await VideoFacts.live(marked);
+  const live = new Set(now.live);
+  const over = new Set(now.over);
+  if (!history().some(e => changes(e.video, live, over))) return;
+  history.set(
+    history().map(e =>
+      changes(e.video, live, over)
+        ? {
+            ...e,
+            // The count was of the people watching it then.
+            video: {
+              ...e.video,
+              live: live.has(e.video.id),
+              starts: null,
+              views: null,
+              count: '',
+            },
+          }
+        : e,
+    ),
+  );
+  write();
+}
+
+function changes(
+  video: VideoSummary,
+  live: ReadonlySet<string>,
+  over: ReadonlySet<string>,
+): boolean {
+  if (live.has(video.id)) return !video.live || video.starts != null;
+  return over.has(video.id) && (video.live || video.starts != null);
 }
 
 /** Puts [video] first, opened now. */

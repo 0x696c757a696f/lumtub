@@ -293,7 +293,7 @@ fn pump() {
 }
 
 /// What a look at some videos said: those that are live now, and those
-/// that are not; one in neither gave no answer.
+/// that neither are nor will be; one in neither gave no such answer.
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct LiveLook {
     pub live: Vec<String>,
@@ -344,10 +344,10 @@ impl VideoFacts {
                     continue;
                 };
                 state().book().learnt(&id, kept.clone());
-                if kept.live.as_deref() == Some("is_live") {
-                    look.live.push(id);
-                } else {
-                    look.over.push(id);
+                match kept.live.as_deref() {
+                    Some("is_live") => look.live.push(id),
+                    None => look.over.push(id),
+                    Some(_) => {}
                 }
             }
             if state().book().take_changed() {

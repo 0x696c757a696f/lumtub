@@ -30,7 +30,7 @@ import {layPageArea} from './src/app/stage';
 import {forcedDark, startAppearance} from './src/app/appearance';
 import {useTray} from './src/app/tray';
 import {startAppIcon} from './src/app/app-icon';
-import {history, startHistory} from './src/app/history';
+import {history, lookAtStreams, startHistory} from './src/app/history';
 import {
   aiFilter,
   audioDescription,
@@ -313,7 +313,11 @@ function App() {
   const carriedOver = languageKnown
     .then(() => FlutterImport.run(language()))
     .catch(() => {});
-  void carriedOver.then(startHistory);
+  void carriedOver.then(startHistory).then(lookAtStreams);
+  effect(() => {
+    if (page().name === 'home' || page().name === 'history')
+      void untracked(lookAtStreams);
+  });
   void carriedOver.then(startFollows);
   void carriedOver.then(startGroups);
   startAccount();

@@ -70,6 +70,13 @@ fn append_page(
 
 /// How many channel feeds are read at once.
 const FEEDS_AT_ONCE: usize = 8;
+/// The most channels without a feed whose page is read instead, and how
+/// many pages at once.
+const MAX_PAGES: usize = 12;
+const PAGES_AT_ONCE: usize = 2;
+/// The most channels asked for their picture in one go, and at once.
+const MAX_PICTURES: usize = 60;
+const PICTURES_AT_ONCE: usize = 3;
 /// How many zones the mixed "All" searches at once (`exploreMixQueries`).
 const MAX_MIX: usize = 6;
 /// The most pages a channel tab is read on for something to show: a
@@ -121,9 +128,7 @@ pub(crate) async fn on_core<T: Send + 'static>(
 ) -> Result<T, String> {
     let handle = http::runtime().spawn(work);
     let _abort = Abort(handle.abort_handle());
-    handle
-        .await
-        .map_err(|_| "The request was stopped.".to_owned())?
+    handle.await.map_err(|_| "Canceled".to_owned())?
 }
 
 /// The Subscriptions feed, and the channels it could not be read from.
@@ -144,6 +149,28 @@ fn split_feeds(answers: Vec<(String, Option<String>)>) -> (Vec<(String, String)>
         }
     }
     (feeds, failed)
+}
+
+/// The Videos tabs of the channels [ids], read at once; those that cannot
+/// be read or are gone are left out.
+async fn channel_pages(ids: &[String], language: &str) -> Vec<ChannelPage> {
+    let asks: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            let (id, language) = (id.clone(), language.to_owned());
+            tokio::spawn(async move {
+                let body = channel::request(&id, "videos", "", None);
+                let answer = innertube("browse", &web_headers(), &body).await.ok()?;
+                let page = channel::page(&answer, &id, "videos", &language);
+                (!page.channel.name.is_empty()).then_some(page)
+            })
+        })
+        .collect();
+    let mut pages = Vec::new();
+    for ask in asks {
+        pages.extend(ask.await.ok().flatten());
+    }
+    pages
 }
 
 /// The videos of the first page of results for each of [queries] at once
@@ -179,7 +206,7 @@ async fn search_all(
         }
     }
     if pages.iter().all(Vec::is_empty) {
-        return Err(failure.unwrap_or_else(|| "Nothing came back.".to_owned()));
+        return Err(failure.unwrap_or_else(|| "No answer".to_owned()));
     }
     Ok(pages)
 }
@@ -282,7 +309,7 @@ pub(crate) async fn post_innertube(
     let bytes = http::read_capped(response)
         .await
         .ok_or_else(|| "YouTube's answer was cut off or too large.".to_owned())?;
-    serde_json::from_slice(&bytes).map_err(|_| "YouTube's answer could not be read.".to_owned())
+    serde_json::from_slice(&bytes).map_err(|_| "No answer".to_owned())
 }
 
 /// [body] posted to [name] for comments: with the cookie sign-in when there
@@ -868,8 +895,10 @@ impl YouTube {
 
     /// The Subscriptions feed of the channels `ids` (at most
     /// [MAX_FOLLOWED], the rest left out): their latest videos, newest
-    /// first, counts written for `language`. A channel whose feed fails is
-    /// left out and named in `failed`; rejects only when every one fails.
+    /// first, counts written for `language`. Where feeds fail, the pages of
+    /// up to [MAX_PAGES] channels are read instead. A channel read neither
+    /// way is left out and named in `failed`; rejects only when every one
+    /// is.
     pub async fn subscriptions(
         ids: Vec<String>,
         language: String,
@@ -912,18 +941,53 @@ impl YouTube {
                 answers.push((id, ask.await.ok().flatten()));
             }
             let (feeds, failed) = split_feeds(answers);
-            if feeds.is_empty() {
-                return Err(message(
-                    "Couldn't connect. Check your network or proxy.",
-                    &[],
-                ));
+            let mut videos = Vec::new();
+            let mut read = HashSet::new();
+            for ids in failed[..failed.len().min(MAX_PAGES)].chunks(PAGES_AT_ONCE) {
+                for page in channel_pages(ids, &language).await {
+                    read.insert(page.channel.id.clone());
+                    videos.extend(channel::latest(page));
+                }
+                // Nothing at all came: YouTube is out of reach.
+                if feeds.is_empty() && read.is_empty() {
+                    return Err(message(
+                        "Couldn't connect. Check your network or proxy.",
+                        &[],
+                    ));
+                }
             }
             Ok(SubscriptionFeed {
-                videos: channel::merge(&feeds, &language),
-                failed,
+                videos: channel::merge(&feeds, videos, &language),
+                failed: failed.into_iter().filter(|id| !read.contains(id)).collect(),
             })
         })
         .await
+    }
+
+    /// The channels `ids` with their pictures, for those followed without
+    /// one: at most [MAX_PICTURES], a few asked at a time, those without
+    /// an answer or a picture left out.
+    pub async fn channel_pictures(ids: Vec<String>) -> Vec<channel::ChannelSummary> {
+        on_core(async move {
+            let mut found = Vec::new();
+            let ids: Vec<String> = ids
+                .into_iter()
+                .filter(|id| channel::is_channel_id(id))
+                .take(MAX_PICTURES)
+                .collect();
+            for ids in ids.chunks(PICTURES_AT_ONCE) {
+                let pages = channel_pages(ids, "en").await;
+                found.extend(
+                    pages
+                        .into_iter()
+                        .map(|page| page.channel)
+                        .filter(|channel| !channel.avatar.is_empty()),
+                );
+            }
+            Ok(found)
+        })
+        .await
+        .unwrap_or_default()
     }
 
     /// Video `id`'s details in the interface language `language` and the
@@ -931,7 +995,7 @@ impl YouTube {
     /// YouTube cannot be reached and no download has them.
     pub async fn details(id: String, language: String) -> Result<WatchDetails, String> {
         if !search::is_video_id(&id) {
-            return Err(message("That is not a YouTube video.", &[]));
+            return Err(message("This video isn't available", &[]));
         }
         let language = short_tag(language);
         let (asked, tag) = (id.clone(), language.clone());
@@ -951,7 +1015,7 @@ impl YouTube {
         language: String,
     ) -> Result<CommentPage, String> {
         if !search::is_video_id(&id) {
-            return Err(message("That is not a YouTube video.", &[]));
+            return Err(message("This video isn't available", &[]));
         }
         let language = short_tag(language);
         on_core(async move {
@@ -979,7 +1043,7 @@ impl YouTube {
         language: String,
     ) -> Result<CommentPage, String> {
         if !comments::is_post_id(&id) {
-            return Err(message("Nothing came back.", &[]));
+            return Err(message("No answer", &[]));
         }
         let language = short_tag(language);
         on_core(async move {
@@ -1029,7 +1093,7 @@ impl YouTube {
         language: String,
     ) -> Result<CommentPage, String> {
         if token.is_empty() || token.len() > comments::MAX_TOKEN {
-            return Err(message("Nothing came back.", &[]));
+            return Err(message("No answer", &[]));
         }
         let language = short_tag(language);
         on_core(async move {
@@ -1082,7 +1146,7 @@ impl YouTube {
         saved: bool,
     ) -> Result<Playable, String> {
         if !search::is_video_id(&id) {
-            return Err(message("That is not a YouTube video.", &[]));
+            return Err(message("This video isn't available", &[]));
         }
         let (width, height) = stream::screen();
         let chosen = if max_height.is_finite() {
@@ -1265,8 +1329,7 @@ pub(crate) async fn from_youtube(
     }
     let info = crate::account::info(id, settings, proxy).await?;
     stream::log_range(id, &info, settings);
-    stream::pick(&info, settings)
-        .ok_or_else(|| message("This video has no format this player can play.", &[]))
+    stream::pick(&info, settings).ok_or_else(|| message("This video isn't available", &[]))
 }
 
 #[cfg(test)]

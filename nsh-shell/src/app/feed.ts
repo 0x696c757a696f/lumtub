@@ -5,7 +5,7 @@
 // them while it reads.
 import {computed, signal, Storage, untracked} from 'nsh';
 import {ListOrder, VideoFacts, type VideoSummary, YouTube} from 'lumtub-native';
-import {follows} from './follows';
+import {fillPictures, follows} from './follows';
 import {language} from './l10n';
 import {lowResource} from './looks';
 import {feedAutoRefresh, feedRefreshMinutes} from './preferences';
@@ -123,6 +123,7 @@ export async function refreshFeed(): Promise<void> {
     readAt = Date.now();
     keep();
     void lookForLive(serial);
+    if (!lowResource()) void fillPictures();
   } catch (e) {
     if (serial === reading) feedError.set(e);
   } finally {

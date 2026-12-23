@@ -2,12 +2,14 @@
 // a Google account (lib/library_store.dart `followed`): newest first, each
 // once, at most MAX_FOLLOWS.
 import {signal, Storage} from 'nsh';
-import type {ChannelSummary} from 'lumtub-native';
+import {YouTube, type ChannelSummary} from 'lumtub-native';
 import {leaveGroups} from './groups';
 
 /** The most channels kept; the Subscriptions feed reads this many. */
 export const MAX_FOLLOWS = 500;
 const KEY = 'follows';
+/** The most channels asked for a picture after one read of the feed. */
+const PICTURES = 60;
 
 export const follows = signal<ChannelSummary[]>([]);
 
@@ -45,6 +47,30 @@ export function follow(channel: ChannelSummary): void {
 export function unfollow(id: string): void {
   follows.set(follows().filter(c => c.id !== id));
   leaveGroups([id]);
+  write();
+}
+
+/** Channels asked for their picture since the app started. */
+const asked = new Set<string>();
+
+/** Looks up the pictures of the channels followed without one, each once a
+ * session, and keeps them (`fillMissingAvatars`). */
+export async function fillPictures(): Promise<void> {
+  const ids = follows()
+    .filter(c => !c.avatar && !asked.has(c.id))
+    .slice(0, PICTURES)
+    .map(c => c.id);
+  if (ids.length === 0) return;
+  for (const id of ids) asked.add(id);
+  const found = new Map(
+    (await YouTube.channelPictures(ids)).map(c => [c.id, c.avatar]),
+  );
+  if (found.size === 0) return;
+  follows.set(
+    follows().map(c =>
+      c.avatar ? c : {...c, avatar: found.get(c.id) ?? c.avatar},
+    ),
+  );
   write();
 }
 

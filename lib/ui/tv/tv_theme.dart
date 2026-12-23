@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../device.dart';
 import '../../skins/skin.dart' show contrastRatio;
 import '../theme.dart';
 import 'tv_layout.dart';
@@ -171,4 +172,20 @@ ThemeData tvControls(ThemeData theme, {required bool square}) {
     )),
     listTileTheme: theme.listTileTheme.copyWith(minTileHeight: TvLayout.focusMin),
   );
+}
+
+/// A segment with [icon] before its [label]. On a TV the icon is laid out
+/// inside the label: a segment given an icon takes 8 px of padding of its
+/// own in place of the theme's, which leaves it under [TvLayout.focusMin].
+ButtonSegment<T> iconSegment<T>({required T value, required String label, required IconData icon}) {
+  const size = 18.0;
+  if (!Device.tv) {
+    return ButtonSegment(value: value, label: Text(label), icon: Icon(icon, size: size));
+  }
+  return ButtonSegment(
+      value: value,
+      label: Row(mainAxisSize: MainAxisSize.min, spacing: Space.s, children: [
+        Icon(icon, size: size),
+        Flexible(child: Text(label)),
+      ]));
 }

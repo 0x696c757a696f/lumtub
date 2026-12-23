@@ -30,6 +30,15 @@ void main() {
               label: const Text('Latest'),
               selected: true,
               onSelected: (_) {}),
+          SegmentedButton<int>(
+              key: const ValueKey('segments'),
+              showSelectedIcon: false,
+              segments: [
+                iconSegment(value: 0, label: 'Videos', icon: Icons.movie),
+                iconSegment(value: 1, label: 'Live', icon: Icons.sensors),
+              ],
+              selected: const {0},
+              onSelectionChanged: (_) {}),
         ]),
       ),
     ));
@@ -45,7 +54,7 @@ void main() {
       final focus = FocusNode();
       addTearDown(focus.dispose);
       await pump(tester, brightness, focus);
-      for (final key in ['filled', 'outlined', 'text', 'icon', 'chip']) {
+      for (final key in ['filled', 'outlined', 'text', 'icon', 'chip', 'segments']) {
         final size = tester.getSize(find.byKey(ValueKey(key)));
         expect(size.shortestSide, greaterThanOrEqualTo(TvLayout.focusMin), reason: key);
       }
@@ -76,6 +85,14 @@ void main() {
           .descendant(of: find.byKey(const ValueKey('filled')), matching: find.byType(RichText))
           .first);
       expect(words.text.style?.color, on);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    test('the words of a chosen chip or segment read on its tint in ${brightness.name}', () {
+      final scheme = buildAppTheme(const Color(0xFF3366FF), brightness).colorScheme;
+      final tint = Color.alphaBlend(scheme.primary.withValues(alpha: 0.22), scheme.surface);
+      expect(contrastRatio(scheme.onSurface.withValues(alpha: 1), tint), greaterThanOrEqualTo(4.5));
     });
   }
 

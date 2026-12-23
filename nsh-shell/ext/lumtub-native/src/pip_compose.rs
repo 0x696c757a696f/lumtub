@@ -1,4 +1,5 @@
-//! Draws the subtitles into video frames for picture in picture on iOS,
+//! Turns, mirrors and zooms video frames and draws the subtitles into them
+//! for picture in picture on iOS,
 //! which shows the frames alone, as the Flutter app's `FrameComposer.swift`
 //! (vendor/media_kit_video/ios): Core Image without colour management, into
 //! buffers of the picture's own pixel format and colour attachments, at
@@ -16,7 +17,7 @@ use objc2_foundation::NSString;
 
 use crate::apple_media::{self, CFRelease};
 use crate::player_ios::AffineTransform;
-use crate::subtitle_canvas::overlay_transform;
+use crate::subtitle_canvas::{overlay_transform, picture_transform, turned_size};
 use crate::warm::{CUBE, Hdr, hdr_cube};
 
 /// The tallest frame made: the picture-in-picture window is a few hundred
@@ -275,14 +276,14 @@ impl Composer {
     /// [picture] (a CVPixelBuffer) with the subtitles' picture, a CGImage
     /// and where it goes on its canvas, drawn in and the warm light [warm]
     /// (0xRRGGBB) over both: a new buffer, retained for the caller; none
-    /// when it cannot be made.
+    /// when it cannot be made. The picture is turned [rotate] degrees,
+    /// mirrored and zoomed as [picture_transform] says.
     pub(crate) fn compose(
         &mut self,
         picture: *const c_void,
         subtitles: Option<(*const c_void, [f64; 4], (f64, f64))>,
         warm: Option<u32>,
-        rotate: i64,
-        mirror: bool,
+        (rotate, mirror, zoom): (i64, bool, f64),
     ) -> Option<*const c_void> {
         // SAFETY: a live CVPixelBuffer.
         let (width, height, format) = unsafe {
@@ -300,8 +301,9 @@ impl Composer {
         } else {
             (width, height)
         };
-        let size = (out_width as f64, out_height as f64);
-        let shape = (out_width, out_height, format);
+        let drawn = (out_width as f64, out_height as f64);
+        let size = turned_size(drawn, rotate);
+        let shape = (size.0 as usize, size.1 as usize, format);
         if self.pool.as_ref().is_none_or(|p| p.shape != shape) {
             self.pool = Pool::new(shape);
         }
@@ -329,19 +331,14 @@ impl Composer {
         let video: Option<Retained<AnyObject>> = unsafe {
             msg_send![images, imageWithCVPixelBuffer: PixelBuffer(picture), options: &*raw]
         };
-        let scale = AffineTransform {
-            a: size.0 / width as f64,
-            b: 0.0,
-            c: 0.0,
-            d: size.1 / height as f64,
-            tx: 0.0,
-            ty: 0.0,
-        };
+        let buffer = (width as f64, height as f64);
+        let [a, b, c, d, tx, ty] = picture_transform(buffer, drawn, rotate, mirror, zoom);
+        let placed = AffineTransform { a, b, c, d, tx, ty };
         // SAFETY: CIImage's documented transform.
         let mut made: Retained<AnyObject> =
-            unsafe { msg_send![&video?, imageByApplyingTransform: scale] };
+            unsafe { msg_send![&video?, imageByApplyingTransform: placed] };
         if let Some((image, place, canvas)) = subtitles {
-            let [a, b, c, d, tx, ty] = overlay_transform(place, canvas, size, rotate, mirror)?;
+            let [a, b, c, d, tx, ty] = overlay_transform(place, canvas, size)?;
             let placed = AffineTransform { a, b, c, d, tx, ty };
             // SAFETY: CIImage's documented constructor and filters, of a
             // live CGImage.

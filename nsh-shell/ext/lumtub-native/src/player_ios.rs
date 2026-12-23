@@ -347,8 +347,9 @@ fn tag_colours(buffer: *const c_void) {
 }
 
 impl SinkParts {
-    /// Shows the last picture, with the subtitles and the warm light drawn
-    /// into it while picture in picture shows.
+    /// Shows the last picture; while picture in picture shows, which takes
+    /// the frames alone, turned, mirrored and zoomed itself with the
+    /// subtitles and the warm light drawn into it.
     fn show(&mut self) -> bool {
         let Some(last) = &self.last else {
             return false;
@@ -361,10 +362,12 @@ impl SinkParts {
                 .map(|o| (o.image.0, o.place, o.canvas));
             let warm =
                 Some(look.warm).filter(|w| w & apple_media::NO_WARMTH != apple_media::NO_WARMTH);
-            if look.pip.load(Ordering::SeqCst) && (subtitles.is_some() || warm.is_some()) {
+            let moved = (look.rotate, look.mirror, look.zoom);
+            let changed = moved != (0, false, 1.0) || subtitles.is_some() || warm.is_some();
+            if look.pip.load(Ordering::SeqCst) && changed {
                 tag_colours(last.0);
                 self.composer
-                    .compose(last.0, subtitles, warm, look.rotate, look.mirror)
+                    .compose(last.0, subtitles, warm, moved)
                     // Retained for this, and released once enqueued.
                     .map(Retainer)
             } else {
@@ -675,15 +678,21 @@ impl PlayerView {
             let _: () = msg_send![transaction, begin];
             let _: () = msg_send![transaction, setDisableActions: Bool::YES];
         }
-        let sideways = look.rotate % 180 == 90;
+        // In picture in picture the frames are turned themselves.
+        let (rotate, mirror, zoom) = if look.pip.load(Ordering::SeqCst) {
+            (0, false, 1.0)
+        } else {
+            (look.rotate, look.mirror, look.zoom)
+        };
+        let sideways = rotate % 180 == 90;
         let size = if sideways {
             CGSize::new(height, width)
         } else {
             CGSize::new(width, height)
         };
-        let angle = (look.rotate as f64).to_radians();
-        let zoom = if look.zoom > 0.0 { look.zoom } else { 1.0 };
-        let across = if look.mirror { -zoom } else { zoom };
+        let angle = (rotate as f64).to_radians();
+        let zoom = if zoom > 0.0 { zoom } else { 1.0 };
+        let across = if mirror { -zoom } else { zoom };
         let (sin, cos) = angle.sin_cos();
         let turn = AffineTransform {
             a: cos * across,

@@ -21,6 +21,7 @@
 //! `lineLoop` (loops the line shown, or ends a loop), `stats` (the
 //! statistics once, as a `stats` event), `subtitlesShown` (`{on, main?, second?}`: `main` false hides only the
 //! first subtitle, `second` false only the second, as the app draws that line itself),
+//! `blurSecond` (`{on}`, the second subtitle mpv draws),
 //! `progressEvery` (`{ms}`, 20 to 250: the least time between `progress` events),
 //! `lineSound` (`{start, end}` seconds: the sound of that line is cut out of the
 //! video's cache for line shadowing, as a `lineSound` event `{start, ok}`).
@@ -31,7 +32,9 @@
 //! (`{text}`) when the subtitle shown changes, `secondText` (the same for the
 //! second subtitle), `loop` (`{a, b}` seconds,
 //! null when unset) when the A-B loop changes, `aspect` (`{aspect}`, width
-//! over height) when the picture's shape is known or changes.
+//! over height as turned) when the picture's shape is known or changes,
+//! `notice` (`{text}`, a message to say), `reconnect` (`{at}`) when the page
+//! is to open the video again.
 //!
 //! States follow REQUIREMENTS.md section 2: idle, loading, buffering,
 //! playing, paused, seeking, ended, error. Each `loadfile` starts a new
@@ -119,6 +122,7 @@ const LOOP_B: u64 = 13;
 const ASPECT: u64 = 14;
 const SECOND_TEXT: u64 = 15;
 const VID: u64 = 16;
+const ROTATE: u64 = 17;
 
 /// The most of mpv's track list read, in bytes.
 const MAX_TRACK_LIST: usize = 256 * 1024;
@@ -338,6 +342,7 @@ pub(crate) fn start(
     mpv.observe(LOOP_A, "ab-loop-a", mpv::FORMAT_NONE);
     mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
     mpv.observe(ASPECT, "video-params/aspect", mpv::FORMAT_DOUBLE);
+    mpv.observe(ROTATE, "video-params/rotate", mpv::FORMAT_DOUBLE);
     mpv.observe(VID, "vid", mpv::FORMAT_NONE);
     mpv.log_messages("warn");
     let mpv = Arc::new(mpv);
@@ -792,6 +797,12 @@ impl Running {
                 place_second(&self.mpv);
                 subtitle_files::restyle(self.files());
             }
+            "blurSecond" => {
+                let on = args.get("on").and_then(JsonValue::as_bool) == Some(true);
+                if crate::sub_style::set_blurred(on) {
+                    subtitle_files::restyle(self.files());
+                }
+            }
             "skips" => {
                 let list = args
                     .get("segments")
@@ -884,7 +895,7 @@ impl Running {
                     .and_then(JsonValue::as_str)
                     .unwrap_or("contain");
                 let box_aspect = number("boxAspect").filter(|a| *a > 0.0);
-                let video_aspect = self.mpv.double("video-params/aspect").filter(|a| *a > 0.0);
+                let video_aspect = shown_aspect(&self.mpv);
                 let wider = match (box_aspect, video_aspect) {
                     (Some(b), Some(v)) => Some(b > v),
                     _ => None,
@@ -1107,6 +1118,14 @@ struct Playing<'a> {
     silence: &'a Mutex<crate::silence::Skipper>,
 }
 
+/// The shape of the picture as shown, its sides changing places when the
+/// file or the viewer turns it a quarter; none before the first picture.
+fn shown_aspect(mpv: &Mpv) -> Option<f64> {
+    let aspect = mpv.double("video-params/aspect").filter(|a| *a > 0.0)?;
+    let turned = mpv.int64("video-params/rotate").unwrap_or(0) % 180 == 90;
+    Some(if turned { 1.0 / aspect } else { aspect })
+}
+
 /// Tells the page the video stopped for good.
 fn stopped(emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
     emit(
@@ -1315,8 +1334,8 @@ fn events(
                         emit("loop", json!({"a": a, "b": b}));
                         continue;
                     }
-                    ASPECT => {
-                        if let Some(aspect) = number.filter(|a| *a > 0.0) {
+                    ASPECT | ROTATE => {
+                        if let Some(aspect) = shown_aspect(mpv) {
                             seen.pictured = true;
                             let fps = mpv.double("container-fps").unwrap_or(0.0);
                             emit("aspect", json!({"aspect": aspect, "fps": fps}));

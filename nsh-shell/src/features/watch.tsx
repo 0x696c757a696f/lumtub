@@ -2374,6 +2374,16 @@ function Playing(props: {
     );
     cleanup(() => clearTimeout(timer));
   });
+  // Blurred translation where the app does not draw the second line itself:
+  // mpv blurs its own (`secondBlurred`).
+  effect(() => {
+    const on =
+      blurSecondary() &&
+      learningMode() &&
+      !revealed() &&
+      (Boolean(props.mini) || pip() || systemPip());
+    untracked(() => player?.command('blurSecond', {on}));
+  });
   // What mpv draws goes above the bottom bar while the bars show.
   effect(() => {
     const bars = {up: shown() && !props.mini && !pip(), touch: fingers()};

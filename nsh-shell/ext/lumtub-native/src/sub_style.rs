@@ -114,6 +114,18 @@ static MAIN_TRACK: RwLock<(String, Option<String>)> = RwLock::new((String::new()
 /// Whether libmpv draws the subtitles (Settings' libass).
 static LIBASS: AtomicBool = AtomicBool::new(true);
 
+/// Whether the second subtitle mpv draws is blurred (blurred translation in
+/// picture in picture and the mini player).
+static BLURRED: AtomicBool = AtomicBool::new(false);
+
+/// How far the blur reaches, in ems (`blurEms`).
+const BLUR_EMS: f64 = 0.25;
+
+/// Blurs the second subtitle, or not; whether that changed.
+pub(crate) fn set_blurred(on: bool) -> bool {
+    BLURRED.swap(on, Ordering::Relaxed) != on
+}
+
 /// The family on a phone that draws [text], a subtitle in [language]: libass
 /// there has no font fallback. None on desktops, or when no one font does.
 fn phone_family(text: &str, language: &str) -> Option<String> {
@@ -585,6 +597,7 @@ pub(crate) fn second_ass(cues: &[(u64, u64, &str)], language: &str, scaled: bool
         cues,
         language,
         scaled,
+        BLURRED.load(Ordering::Relaxed),
     )
 }
 
@@ -596,6 +609,7 @@ impl Style {
         cues: &[(u64, u64, &str)],
         language: &str,
         scaled: bool,
+        blurred: bool,
     ) -> String {
         let sample: String = cues.iter().take(40).flat_map(|c| [c.2, "\n"]).collect();
         let font = phone_family(&sample, language)
@@ -618,9 +632,16 @@ impl Style {
             if self.bold { -1 } else { 0 },
             if self.background { 3 } else { 1 },
         );
+        // libass blurs the outline alone when there is one, so the letters
+        // lose it and are blurred themselves.
+        let blur = if blurred {
+            format!("{{\\bord0\\shad0\\blur{:.1}}}", size * BLUR_EMS)
+        } else {
+            String::new()
+        };
         for (start, end, text) in cues {
             out.push_str(&format!(
-                "Dialogue: 0,{},{},Default,,0,0,0,,{}\n",
+                "Dialogue: 0,{},{},Default,,0,0,0,,{blur}{}\n",
                 ass_stamp(*start),
                 ass_stamp(*end),
                 ass_text(text, room)
@@ -881,7 +902,14 @@ mod tests {
         let style = Style::default();
         let view = View::default();
         let look = style.look(view, false, 1.0);
-        let ass = style.second_copy(look, 16.0 / 9.0, &[(1000, 2500, "a {b}\nc")], "", true);
+        let ass = style.second_copy(
+            look,
+            16.0 / 9.0,
+            &[(1000, 2500, "a {b}\nc")],
+            "",
+            true,
+            false,
+        );
         // 0xFFE7A8 at 0.95, BGR in ASS.
         assert!(ass.contains("PlayResX: 1280"), "{ass}");
         assert!(ass.contains(",&H0DA8E7FF,"), "{ass}");
@@ -890,6 +918,8 @@ mod tests {
         assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
         let options = style.options();
         assert!(options.contains(&("secondary-sub-ass-override", "scale".to_string())));
+        let blurred = style.second_copy(look, 1.0, &[(0, 1, "a")], "", true, true);
+        assert!(blurred.contains(&format!(",,{{\\bord0\\shad0\\blur{:.1}}}a\n", size * 0.25)));
     }
 
     #[test]

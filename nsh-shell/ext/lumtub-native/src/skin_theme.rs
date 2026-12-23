@@ -337,9 +337,18 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     put("selected-foreground", on_selected);
     // A picture's stand-in: the page under a wash of the accent
     // (`primaryContainer`), the text on it.
+    let wash = page.lerp(accent, if dark { 0.18 } else { 0.10 });
+    put("primary-wash", wash);
+    // A mark on the wash: the accent where it stands out from it as a
+    // control's edge has to, the text's colour where it does not.
+    let on_wash = Color::parse(&accent.hex()).unwrap_or(accent);
     put(
-        "primary-wash",
-        page.lerp(accent, if dark { 0.18 } else { 0.10 }),
+        "primary-wash-foreground",
+        if contrast(on_wash, Color::parse(&wash.hex()).unwrap_or(wash)) >= BORDER_CONTRAST {
+            accent
+        } else {
+            text
+        },
     );
     put("border", hairline);
     put(
@@ -375,6 +384,28 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     out.insert(
         "radius-thumbnail".into(),
         json!(length(radius("thumbnailRadius", 8.0))),
+    );
+    // A group of settings rows: a wash of the page's colour that lets the
+    // skin's page through, at least so round that it reads as one shape;
+    // solid where the skin is made for contrast.
+    out.insert(
+        "group-fill".into(),
+        json!(if strong {
+            1.0
+        } else if dark {
+            0.42
+        } else {
+            0.5
+        }),
+    );
+    let card_radius = radius("cardRadius", 8.0);
+    out.insert(
+        "group-radius".into(),
+        json!(if card_radius > 0.0 {
+            card_radius.max(12.0)
+        } else {
+            0.0
+        }),
     );
     window_bars(side, &mut out, card, text, selected, on_selected);
     tab_bar(side, &mut out, page, card, [text, accent, muted_text]);
@@ -1289,6 +1320,7 @@ mod tests {
                     ("secondary-foreground", "secondary", TEXT_CONTRAST),
                     ("accent-foreground", "accent", TEXT_CONTRAST),
                     ("selected-foreground", "selected", TEXT_CONTRAST),
+                    ("primary-wash-foreground", "primary-wash", BORDER_CONTRAST),
                     ("muted-foreground", "background", TEXT_CONTRAST),
                     ("muted-foreground", "card", TEXT_CONTRAST),
                     ("muted-foreground", "muted", TEXT_CONTRAST),
@@ -1343,6 +1375,8 @@ mod tests {
             "accent-foreground",
             "selected",
             "selected-foreground",
+            "primary-wash",
+            "primary-wash-foreground",
             "border",
             "input",
             "ring",
@@ -1417,6 +1451,8 @@ mod tests {
             "ink-hover",
             "ink-pressed",
             "ink-focus",
+            "group-fill",
+            "group-radius",
             "icon-shadow",
             "icon-shadow-x",
             "icon-shadow-y",

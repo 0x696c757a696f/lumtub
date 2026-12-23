@@ -32,6 +32,7 @@ import {
   Icon,
   Modal,
   Pressable,
+  pressTarget,
   space,
   Spinner,
   TextInput,
@@ -345,28 +346,34 @@ function ImportDialog() {
 
 const allOut = signal(false);
 
-/** Settings' own "Sign out" row while any sign-in is there: it ends both, as the Flutter app's (settings_page.dart). */
-export function SignOutRow() {
+/** Settings' own "Sign out" row while any sign-in is there: it ends both.
+ * A row of the groups' card, or of the [side] list on a wide window. */
+export function SignOutRow(props: {side?: boolean}) {
   return (
     <If when={account().webSignedIn || account().googleState === 'signedIn'}>
       <Pressable
-        look="band"
+        look={props.side ? 'row' : 'band'}
         role="button"
         accessibilityLabel={tr('Sign out')}
         onPress={() => allOut.set(true)}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: space.lg,
-          paddingHorizontal: space.lg,
-          paddingVertical: space.sm,
-          minHeight: 56,
+          gap: space.md,
+          paddingHorizontal: space.md,
+          paddingVertical: props.side ? 0 : space.sm,
+          minHeight: props.side ? Math.max(40, pressTarget) : 56,
         }}
       >
-        <Icon name="signOut" size={24} tone="foreground" />
+        <View style={{width: props.side ? 20 : 36, alignItems: 'center'}}>
+          <Icon name="signOut" size={20} tone="foreground" />
+        </View>
         <Text
           class="text-foreground"
-          style={{fontSize: type.title, fontWeight: '500'}}
+          style={{
+            fontSize: props.side ? type.body : type.title,
+            fontWeight: '500',
+          }}
         >
           {tr('Sign out')}
         </Text>

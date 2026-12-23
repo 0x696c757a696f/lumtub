@@ -809,6 +809,7 @@ export function learningEntries(): Entry[] {
             icon="chartBar"
             title={tr('Find your level in 2 minutes')}
             subtitle={tr('A quick yes/no word test that sets your level')}
+            opens
             onPress={() => navigate({name: 'levelTest'})}
           />
         ),

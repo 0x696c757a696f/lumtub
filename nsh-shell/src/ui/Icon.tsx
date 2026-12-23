@@ -8,6 +8,7 @@ export type IconTone =
   | 'muted-foreground'
   | 'primary'
   | 'primary-foreground'
+  | 'primary-wash-foreground'
   | 'destructive'
   | 'titlebar-foreground'
   | 'topbar-foreground'

@@ -106,6 +106,7 @@ import {
   language,
   languageChoice,
   languages,
+  rtl,
   tr,
   trMessage,
   trn,
@@ -327,6 +328,7 @@ import {
   expanding,
   dismiss,
   AlertDialog,
+  Avatar,
   Button,
   compact,
   confirm,
@@ -340,6 +342,7 @@ import {
   PickMenu,
   type PickerItem,
   Pressable,
+  pressTarget,
   Prompt,
   rowHeight,
   SearchField,
@@ -350,6 +353,7 @@ import {
   Tap,
   TextInput,
   Tick,
+  tint,
   type,
   VIDEO_LAYOUTS,
   videoLayout,
@@ -575,6 +579,33 @@ const CATEGORIES: {
   },
 ];
 
+/** The groups as the list shows them: under three headings, each over one
+ * card on a narrow window. */
+const CATEGORY_CARDS = (
+  [
+    [
+      'Player',
+      [
+        'play',
+        'quality',
+        'sound',
+        'picture',
+        'subtitles',
+        'learning',
+        'controls',
+      ],
+    ],
+    [
+      'YouTube',
+      ['account', 'recommend', 'filters', 'subscriptions', 'enhance'],
+    ],
+    ['General', ['style', 'network', 'privacy', 'storage', 'about']],
+  ] as const
+).map(([heading, ids]) => ({
+  heading,
+  groups: ids.map(id => CATEGORIES.find(c => c.id === id)!),
+}));
+
 /** What a bug report needs (`AppController.diagnostics`): the version, the
  * system, the graphics card, the components and the playback settings. */
 function diagnostics(): string {
@@ -614,6 +645,14 @@ export interface Entry {
   title: string;
   /** Other words it is found by. */
   words?: string;
+  /** The English its title is made from, where that is a pattern filled in
+   * (`Disable {0}`): what `SECTIONS` names it by. */
+  key?: string;
+  /** Where it stands among the cards: a `heading` over the next card, a
+   * `note` under the card before it, `own` on the page with no card around
+   * it (it draws its own), or a `gap`, which only ends the card. A row in
+   * a card has none. */
+  kind?: 'heading' | 'note' | 'own' | 'gap';
   row: () => JSX.Element;
 }
 
@@ -692,6 +731,18 @@ export function GlassRows() {
  * at the left, the chosen group's settings at the right; in a narrow
  * window the groups alone, a group opening as a page of its own ([own]),
  * over the list kept as it was. [sub] is a page inside a group. */
+/** How wide the settings page is drawn, and from it a row of its cards:
+ * what a row shows beside its name depends on the room it has. */
+const pageWidth = signal(0);
+function rowWidth(): number {
+  const page = pageWidth();
+  const pane =
+    page < SETTINGS_WIDE ? page : tv() ? page * 0.7 : page - SIDE_WIDTH - 1;
+  return Math.min(PAGE_WIDTH, pane) - 2 * space.lg;
+}
+/** From this width a row shows the choice made at its end. */
+const VALUE_BESIDE = 480;
+
 export function SettingsPage(props: {
   category?: string;
   own?: boolean;
@@ -699,9 +750,8 @@ export function SettingsPage(props: {
   group?: string;
 }) {
   const width = signal(0);
-  // The account first (Flutter's `initial`); a TV's focus starts on the
-  // first group.
-  const chosen = signal(tv() ? 'play' : 'account');
+  // A wide window opens on the first group (Flutter's `initial`).
+  const chosen = signal('play');
   const query = signal('');
   const wide = () => width() >= SETTINGS_WIDE;
   const searching = () => query().trim().length > 0;
@@ -711,14 +761,14 @@ export function SettingsPage(props: {
     const rows: Entry[] = [];
     for (const c of CATEGORIES) {
       const whole = tr(c.title).toLowerCase().includes(q);
-      for (const e of entries(c.id)) {
-        if (
-          whole ||
-          e.title.toLowerCase().includes(q) ||
-          (e.words ?? '').toLowerCase().includes(q)
-        )
-          rows.push(e);
-      }
+      const found = entries(c.id).filter(
+        e =>
+          (!e.kind || e.kind === 'own') &&
+          (whole ||
+            e.title.toLowerCase().includes(q) ||
+            (e.words ?? '').toLowerCase().includes(q)),
+      );
+      if (found.length > 0) rows.push(headerEntry(tr(c.title)), ...found);
     }
     return rows;
   };
@@ -765,26 +815,57 @@ export function SettingsPage(props: {
         </View>
       </If>
       <If when={!searching() || wide()}>
-        <View role="tablist" accessibilityLabel={tr('Settings')}>
-          <Each of={CATEGORIES}>
-            {c => (
-              <>
-                <CategoryTile
-                  title={tr(c().title)}
-                  subtitle={
-                    tv() || c().id === 'account' || c().id === 'about'
-                      ? ''
-                      : tr(c().subtitle)
-                  }
-                  icon={c().icon}
-                  selected={wide() && !searching() && chosen() === c().id}
-                  onPress={() => choose(c().id)}
-                />
-                <If when={c().id === 'account'}>
-                  <SignOutRow />
-                </If>
-              </>
-            )}
+        <View
+          role="tablist"
+          accessibilityLabel={tr('Settings')}
+          style={{paddingHorizontal: wide() ? space.sm : 0}}
+        >
+          <If when={!wide()}>
+            <RowCard>
+              <AccountTile onPress={() => choose('account')} />
+            </RowCard>
+          </If>
+          <Each of={CATEGORY_CARDS}>
+            {card => {
+              const tiles = () => (
+                <>
+                  <Each of={card().groups}>
+                    {(c, at) => (
+                      <If when={wide() || c().id !== 'account'}>
+                        <CategoryTile
+                          title={tr(c().title)}
+                          subtitle={
+                            wide() || c().id === 'account' || c().id === 'about'
+                              ? ''
+                              : tr(c().subtitle)
+                          }
+                          icon={c().icon}
+                          selected={
+                            wide() && !searching() && chosen() === c().id
+                          }
+                          wide={wide()}
+                          lined={
+                            at() > (card().groups[0].id === 'account' ? 1 : 0)
+                          }
+                          onPress={() => choose(c().id)}
+                        />
+                      </If>
+                    )}
+                  </Each>
+                  <If when={card().heading === 'YouTube'}>
+                    <SignOutRow side={wide()} />
+                  </If>
+                </>
+              );
+              return (
+                <>
+                  <PageHeading text={tr(card().heading)} />
+                  <If when={wide()} else={<RowCard>{tiles()}</RowCard>}>
+                    {tiles()}
+                  </If>
+                </>
+              );
+            }}
           </Each>
         </View>
       </If>
@@ -794,19 +875,32 @@ export function SettingsPage(props: {
     </Scroll>
   );
 
-  const scrolled = (rows: Entry[]) => (
+  // A wide window names the group over its rows; a pushed page has its
+  // name in the bar.
+  const scrolled = (rows: Entry[], named?: string) => (
     <Scroll
       style={{flex: 1}}
-      contentStyle={{paddingVertical: space.sm, paddingBottom: space.xl}}
+      contentStyle={{
+        paddingVertical: space.sm,
+        paddingHorizontal: wide() ? space.sm : 0,
+        paddingBottom: space.xl,
+      }}
       {...scrollKeys()}
     >
+      <If when={named}>{id => <GroupTitle id={id()} />}</If>
       <Rows entries={rows} />
     </Scroll>
   );
   const group = (id: string) => scrolled(entries(id));
 
   return (
-    <View style={{flex: 1}} onLayout={e => width.set(e.bounds.size.width)}>
+    <View
+      style={{flex: 1}}
+      onLayout={e => {
+        width.set(e.bounds.size.width);
+        pageWidth.set(e.bounds.size.width);
+      }}
+    >
       <View
         style={{
           flex: 1,
@@ -816,11 +910,13 @@ export function SettingsPage(props: {
       >
         <If when={wide()}>
           <View style={{flex: 1, flexDirection: 'row'}}>
-            <View style={{flex: tv() ? 3 : 4}}>{list()}</View>
+            <View style={tv() ? {flex: 3} : {width: SIDE_WIDTH}}>{list()}</View>
             <View class="bg-border" style={{width: 1}} />
-            <View style={{flex: tv() ? 7 : 6}}>
+            <View style={{flex: tv() ? 7 : 1}}>
               <If when={searching()}>{scrolled(matching())}</If>
-              <If when={!searching()}>{group(chosen())}</If>
+              <If when={!searching()}>
+                {scrolled(entries(chosen()), chosen())}
+              </If>
             </View>
           </View>
         </If>
@@ -951,16 +1047,16 @@ function BlockedPage() {
   );
 }
 
-/** A heading inside a settings page (`_header`). */
+/** A heading over a card of a settings page (`SettingsSectionHeader`). */
 export function PageHeading(props: {text: string}) {
   return (
     <Text
       role="header"
-      class="text-primary"
+      class="text-muted-foreground"
       style={{
         fontSize: type.body,
         fontWeight: '600',
-        paddingHorizontal: space.lg,
+        paddingHorizontal: space.lg + space.xs,
         paddingTop: space.lg,
         paddingBottom: space.xs,
       }}
@@ -1010,11 +1106,11 @@ export function PageTip(props: {text: string}) {
 }
 
 function headerEntry(title: string): Entry {
-  return {title, row: () => <PageHeading text={title} />};
+  return {title, kind: 'heading', row: () => <PageHeading text={title} />};
 }
 
 function tipEntry(text: () => string): Entry {
-  return {title: '', row: () => <PageTip text={text()} />};
+  return {title: '', kind: 'note', row: () => <PageTip text={text()} />};
 }
 
 /** A row that opens the page [sub] of [category]. */
@@ -1030,6 +1126,7 @@ function OpenRow(props: {
       icon={props.icon}
       title={props.title}
       subtitle={props.subtitle}
+      opens
       onPress={() =>
         navigate({name: 'settings', category: props.category, sub: props.sub})
       }
@@ -1037,17 +1134,98 @@ function OpenRow(props: {
   );
 }
 
-/** A group in the list: its icon, name and what it holds (a `ListTile`). */
+/** The account over a narrow window's list: whose it is, or that signing
+ * in is offered, and the mark of a page that opens. */
+function AccountTile(props: {onPress: () => void}) {
+  const signedIn = () => account().active && !!account().name;
+  return (
+    <Pressable
+      look="band"
+      role="tab"
+      accessibilityLabel={tr('YouTube account')}
+      onPress={props.onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.md,
+      }}
+    >
+      <If
+        when={signedIn()}
+        else={
+          <View
+            class="bg-primary-wash rounded-full"
+            style={{
+              width: ACCOUNT_PICTURE,
+              height: ACCOUNT_PICTURE,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="userCircle" size={26} tone="primary-wash-foreground" />
+          </View>
+        }
+      >
+        <Avatar
+          channel={{name: account().name ?? '', avatar: account().avatar ?? ''}}
+          size={ACCOUNT_PICTURE}
+        />
+      </If>
+      <View style={{flex: 1, gap: 2}}>
+        <Text
+          class="text-foreground"
+          style={{
+            fontSize: type.large,
+            lineHeight: 24,
+            fontWeight: '600',
+            numberOfLines: 1,
+          }}
+        >
+          {signedIn() ? account().name : tr('YouTube account')}
+        </Text>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.caption, lineHeight: 17, numberOfLines: 2}}
+        >
+          {signedIn()
+            ? tr('YouTube account')
+            : tr(
+                'Browser sign-in, Google sign-in, syncing subscriptions and playlists',
+              )}
+        </Text>
+      </View>
+      <Icon
+        name={rtl() ? 'caretLeft' : 'caretRight'}
+        size={16}
+        tone="muted-foreground"
+      />
+    </Pressable>
+  );
+}
+
+/** The side of the account's picture over the list. */
+const ACCOUNT_PICTURE = 48;
+
+/** A group in the list. On a narrow window a row of a card: its icon on a
+ * patch washed with the skin's accent, its name, what it holds and the mark
+ * of a page that opens. On a [wide] one a short row of the side list: icon and
+ * name, the chosen one on the skin's selected ground. */
 function CategoryTile(props: {
   title: string;
   subtitle: string;
   icon: IconName;
   selected: boolean;
+  wide: boolean;
+  /** Whether a hairline parts it from the row over it in its card. */
+  lined?: boolean;
   onPress: () => void;
 }) {
+  const patch = () => (props.wide ? 20 : ICON_PATCH);
   return (
     <Pressable
-      look="band"
+      look={props.wide ? 'row' : 'band'}
       role="tab"
       selected={props.selected}
       accessibilityLabel={props.title}
@@ -1055,25 +1233,58 @@ function CategoryTile(props: {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.lg,
-        // A Material `ListTile`'s sides: 16 and 24.
-        paddingLeft: space.lg,
-        paddingRight: space.xl,
-        paddingVertical: space.sm,
-        minHeight: rowHeight(props.subtitle.length > 0),
+        gap: space.md,
+        paddingHorizontal: props.wide ? space.md : space.lg,
+        paddingVertical: props.wide ? 0 : space.sm,
+        minHeight: props.wide
+          ? Math.max(SIDE_ROW, pressTarget)
+          : rowHeight(props.subtitle.length > 0),
       }}
     >
-      <Icon name={props.icon} size={24} tone="muted-foreground" />
-      <View style={{flex: 1}}>
-        <Text
-          class="text-foreground"
+      <If when={props.lined && !props.wide}>
+        <View
+          class="bg-border"
           style={{
-            fontSize: type.title,
-            lineHeight: 24,
-            fontWeight: '600',
-            // Over a second line the name stands 2 points higher.
-            marginTop: props.subtitle ? -2 : 0,
-            marginBottom: props.subtitle ? 2 : 0,
+            position: 'absolute',
+            top: 0,
+            left: rtl() ? 0 : TILE_NAME_START,
+            right: rtl() ? TILE_NAME_START : 0,
+            height: 1,
+          }}
+        />
+      </If>
+      <View
+        class={props.wide ? undefined : 'bg-primary-wash'}
+        style={{
+          width: patch(),
+          height: patch(),
+          borderRadius: ICON_PATCH / 3,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon
+          name={props.icon}
+          size={20}
+          tone={
+            props.selected
+              ? 'selected-foreground'
+              : props.wide
+                ? 'foreground'
+                : 'primary-wash-foreground'
+          }
+        />
+      </View>
+      <View style={{flex: 1, gap: 2}}>
+        <Text
+          class={
+            props.selected ? 'text-selected-foreground' : 'text-foreground'
+          }
+          style={{
+            fontSize: props.wide ? type.body : type.title,
+            lineHeight: 22,
+            fontWeight: props.selected ? '600' : '500',
+            numberOfLines: props.wide ? 1 : undefined,
           }}
         >
           {props.title}
@@ -1081,19 +1292,132 @@ function CategoryTile(props: {
         <If when={props.subtitle.length > 0}>
           <Text
             class="text-muted-foreground"
-            style={{fontSize: type.caption, lineHeight: 16, fontWeight: '600'}}
+            style={{fontSize: type.caption, lineHeight: 16, numberOfLines: 2}}
           >
             {props.subtitle}
           </Text>
         </If>
       </View>
+      <If when={!props.wide}>
+        <Icon
+          name={rtl() ? 'caretLeft' : 'caretRight'}
+          size={16}
+          tone="muted-foreground"
+        />
+      </If>
     </Pressable>
+  );
+}
+
+/** The side of the patch a group's icon stands on in a card. */
+const ICON_PATCH = 36;
+/** Where a group's name starts from its card's edge: the row's padding,
+ * the patch and the gap after it. */
+const TILE_NAME_START = space.lg + ICON_PATCH + space.md;
+/** A group's row in the side list, and the list's width. */
+const SIDE_ROW = 40;
+const SIDE_WIDTH = 272;
+
+/** The widest a page of settings is drawn: its cards start at the page's
+ * near side and are no wider. */
+const PAGE_WIDTH = 760;
+
+/** What a page shows from top to bottom: cards of rows, and between them
+ * what stands on the page itself. */
+type Block = {rows: Entry[]} | {own: Entry};
+
+/** [entries] in the blocks they are shown in, read once from first to last:
+ * rows that follow each other share a card, and a heading, a note, a gap or
+ * a row with a card of its own ends it. */
+function blocks(entries: Entry[]): Block[] {
+  const found: Block[] = [];
+  let card: Entry[] | undefined;
+  for (const entry of entries) {
+    if (entry.kind) {
+      card = undefined;
+      if (entry.kind !== 'gap') found.push({own: entry});
+    } else {
+      if (!card) {
+        card = [];
+        found.push({rows: card});
+      }
+      card.push(entry);
+    }
+  }
+  return found;
+}
+
+/** A group's name and what it holds, over its rows on a wide window. */
+function GroupTitle(props: {id: string}) {
+  const group = () => CATEGORIES.find(c => c.id === props.id);
+  return (
+    <View
+      style={{
+        width: '100%',
+        maxWidth: PAGE_WIDTH,
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+        gap: 2,
+      }}
+    >
+      <Text
+        role="header"
+        class="text-foreground"
+        style={{fontSize: type.heading, fontWeight: '600'}}
+      >
+        {tr(group()?.title ?? '')}
+      </Text>
+      <If when={!tv() && props.id !== 'account' && props.id !== 'about'}>
+        <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+          {tr(group()?.subtitle ?? '')}
+        </Text>
+      </If>
+    </View>
+  );
+}
+
+/** The hairline over a card's row, from where its name starts to the far
+ * edge. A row after the first holds it in its top point and stands one
+ * point up, on the row before: a row that shows nothing then lays its line
+ * on the line before it, and none is drawn twice. */
+const LINED = {marginTop: -1, paddingTop: 1} as const;
+const line = () =>
+  ({
+    position: 'absolute',
+    top: 0,
+    left: rtl() ? 0 : NAME_START,
+    right: rtl() ? NAME_START : 0,
+    height: 1,
+  }) as const;
+/** Where a row's name starts from the card's edge: the row's padding, its
+ * icon and the gap after it. */
+const NAME_START = 56;
+
+/** A card of settings: a wash of the page's colour inside a hairline. The
+ * skin's page shows through, so the card groups its rows without standing
+ * on the page as a block of another colour; a skin made for contrast has
+ * it solid. One translucent fill, no layer of its own. */
+export function RowCard(props: {children?: JSX.Element}) {
+  return (
+    <View
+      class="border border-border"
+      style={{
+        marginHorizontal: space.lg,
+        marginVertical: space.sm,
+        overflow: 'hidden',
+        borderRadius: token('group-radius'),
+        backgroundColor: tint('background', token('group-fill')),
+      }}
+    >
+      {props.children}
+    </View>
   );
 }
 
 function Rows(props: {entries: Entry[]}) {
   return (
-    <View>
+    <View style={{width: '100%', maxWidth: PAGE_WIDTH}}>
       <If when={props.entries.length === 0}>
         <View style={{padding: space.xl, alignItems: 'center'}}>
           <Text class="text-muted-foreground" style={{fontSize: type.body}}>
@@ -1101,7 +1425,27 @@ function Rows(props: {entries: Entry[]}) {
           </Text>
         </View>
       </If>
-      <Each of={props.entries}>{e => e().row()}</Each>
+      <Each of={blocks(props.entries)}>
+        {block => {
+          const here = block();
+          return 'own' in here ? (
+            here.own.row()
+          ) : (
+            <RowCard>
+              <Each of={here.rows}>
+                {(e, at) => (
+                  <View style={at() > 0 ? LINED : undefined}>
+                    <If when={at() > 0}>
+                      <View class="bg-border" style={line()} />
+                    </If>
+                    {e().row()}
+                  </View>
+                )}
+              </Each>
+            </RowCard>
+          );
+        }}
+      </Each>
     </View>
   );
 }
@@ -1663,6 +2007,7 @@ function RelayServers(props: {kind: 'piped' | 'invidious'; page?: boolean}) {
                     'Current: automatically selects the fastest instance. You can run speed tests or choose manually; the list updates daily.',
                   )
           }
+          opens
           onPress={() =>
             navigate({name: 'settings', category: 'network', sub: props.kind})
           }
@@ -1991,6 +2336,7 @@ function BlockListRow(props: {media: boolean}) {
                 onCount(),
               )
       }
+      opens
       onPress={() =>
         navigate({
           name: 'settings',
@@ -2136,8 +2482,11 @@ export function SettingRow(props: {
   subtitle?: string;
   disabled?: boolean;
   onPress?: () => void;
+  /** It opens a page: the mark of one stands at its end. */
+  opens?: boolean;
   /** A choice among [items]: the row opens their list and shows the one
-   * chosen under its name, as the Flutter app's `PopupItem`. */
+   * chosen, at its end where the row is wide enough and under its name
+   * where it is not. */
   pick?: {
     items: PickerItem[];
     value: string;
@@ -2148,10 +2497,11 @@ export function SettingRow(props: {
 }) {
   // A phone's row puts what does not fit beside the name under it.
   const narrow = () => windowSize().width < PHONE_BELOW;
-  const subtitle = () =>
-    props.subtitle ??
+  const chosen = () =>
     props.pick?.items.find(item => item.value === props.pick?.value)?.title ??
     '';
+  const beside = () => !!props.pick && rowWidth() >= VALUE_BESIDE;
+  const subtitle = () => props.subtitle ?? (beside() ? '' : chosen());
   const style = () =>
     ({
       flexDirection: 'row',
@@ -2160,26 +2510,58 @@ export function SettingRow(props: {
       gap: space.lg,
       paddingHorizontal: space.lg,
       paddingVertical: compact() ? space.xs : space.sm,
-      minHeight: rowHeight(subtitle().length > 0),
+      minHeight: rowHeight(false),
       opacity: props.disabled ? 0.38 : 1,
     }) as const;
   const body = () => (
     <>
-      {props.leading ?? <Icon name={props.icon} size={24} tone="foreground" />}
+      {props.leading ?? (
+        <Icon name={props.icon} size={24} tone="muted-foreground" />
+      )}
       <View style={{flex: 1, gap: 2, minWidth: narrow() ? 120 : undefined}}>
         <Text
           class="text-foreground"
-          style={{fontSize: type.title, fontWeight: '600'}}
+          style={{fontSize: type.title, lineHeight: 22, fontWeight: '500'}}
         >
           {props.title}
         </Text>
         <If when={subtitle().length > 0}>
-          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption, lineHeight: 17}}
+          >
             {subtitle()}
           </Text>
         </If>
       </View>
       {props.children}
+      <If when={props.pick}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.xs,
+            maxWidth: '45%',
+          }}
+        >
+          <If when={beside()}>
+            <Text
+              class="text-muted-foreground"
+              style={{flexShrink: 1, fontSize: type.body, numberOfLines: 2}}
+            >
+              {chosen()}
+            </Text>
+          </If>
+          <Icon name="caretDown" size={16} tone="muted-foreground" />
+        </View>
+      </If>
+      <If when={props.opens}>
+        <Icon
+          name={rtl() ? 'caretLeft' : 'caretRight'}
+          size={16}
+          tone="muted-foreground"
+        />
+      </If>
     </>
   );
   const ripple = createRipple();
@@ -2828,7 +3210,342 @@ function sponsorEntries(): Entry[] {
   ];
 }
 
+/** Ends a card: the rows after it share the next one. */
+const GAP: Entry = {title: '', kind: 'gap', row: () => null};
+
+/** The cards of each group, in the Flutter app's split (`settingSections()`
+ * in lib/ui/pages/settings_sections.dart): a card's heading ('' for a card
+ * without one), then its rows by the English of their titles. No card holds
+ * more than eight rows. */
+const SECTIONS: Record<string, readonly (readonly string[])[]> = {
+  play: [
+    [
+      '',
+      'Speed settings',
+      'Autoplay',
+      'Playback order',
+      'Resume from last position',
+      'Remember speed and volume per channel',
+      'Remove from Watch later when finished',
+    ],
+    [
+      'Mini player',
+      'In-app mini player',
+      'Picture in picture when leaving the app',
+    ],
+    ['Fullscreen', 'Auto fullscreen', 'Exit fullscreen automatically'],
+    ['Lights off', 'Lights off while playing', 'Lights-off darkness'],
+    [
+      'Background playback',
+      'Pause when minimized',
+      'Audio only when minimized',
+      'Keep playing in the background',
+    ],
+    [
+      'Related videos',
+      'Show related videos on the video page',
+      'Expand video description by default',
+    ],
+  ],
+  quality: [
+    [
+      'Quality',
+      'Default quality',
+      'Playback strategy',
+      'Playback strategy on battery',
+      'HDR videos',
+    ],
+    ['Video format', 'Disable {0}', 'Current rule', 'AV1 on this device'],
+    [
+      'Decoding',
+      'Enable hardware decoding',
+      'Hardware decoding mode',
+      'Decode directly to video memory',
+      'Decoding status',
+      'Match the frame rate',
+      'Graphics card',
+    ],
+    ['Diagnostics', 'Playback test'],
+  ],
+  sound: [
+    [
+      'Audio',
+      'Default audio quality',
+      'Dubbed audio',
+      'Audio output device',
+      'Mix with other apps',
+    ],
+    [
+      'Volume',
+      'Player volume',
+      'Max volume',
+      'Volume normalization',
+      'Volume balance',
+      'Skip silence',
+    ],
+  ],
+  picture: [
+    [
+      '',
+      'Video scaling algorithm',
+      'Picture enhancement',
+      'Debanding',
+      'Frame interpolation',
+    ],
+    [
+      'Advanced',
+      'Video sync',
+      'Auto sync',
+      'Video and A/V sync adjustments',
+      'Custom mpv options',
+      'Advanced libmpv options',
+    ],
+  ],
+  learning: [
+    ['', 'Learning mode', 'Learning pack'],
+    [
+      'Subtitles',
+      'Pause while the mouse is on a subtitle line',
+      'Show pinyin and kana above subtitles',
+      'Hard words only',
+      'Show new and learning words',
+      'Romanization above Korean',
+      'Pause after each line',
+      'Blur the translation',
+    ],
+    [
+      'Words',
+      'Import known words',
+      'Voice for reading words',
+      'Meanings in',
+      'My English level',
+      'Find your level in 2 minutes',
+      'My level in other languages',
+    ],
+    ['About', 'Data sources and licenses', 'Activation and privacy'],
+  ],
+  controls: [
+    [
+      'Player',
+      'Playback controls display time',
+      'Most replayed curve',
+      'Thin progress line',
+    ],
+    [
+      'Keyboard shortcuts',
+      'Enable keyboard controls',
+      'Seek duration',
+      'Long seek duration',
+      'Volume step',
+      'Customize shortcuts',
+      'Keyboard shortcuts help',
+    ],
+    [
+      'Gestures',
+      'Scroll wheel over the video',
+      'Mouse and touch on the video',
+      'Touch gestures on the video',
+      'Swipe up or down outside fullscreen',
+      'Right click on the video',
+      'Middle click on the video',
+    ],
+  ],
+  account: [
+    ['', 'YouTube account'],
+    [
+      '',
+      'Subscribe when following',
+      'Sync watch history to YouTube',
+      'Show the number of new notifications',
+    ],
+    ['', 'Scrobble songs to ListenBrainz'],
+  ],
+  recommend: [
+    [
+      'For you',
+      'Show For you on Home',
+      'Source of For you',
+      'Auto-refresh For you',
+      'Shorts in For You',
+      'Vertical videos in For You',
+      'Clear Not interested',
+    ],
+    ['Home', 'Show Continue watching on Home', 'Show Recently watched on Home'],
+    [
+      'Focus mode',
+      'Focus mode: hide the home page',
+      'Focus mode: hide related videos',
+      'Focus mode: hide comments',
+    ],
+  ],
+  filters: [
+    [
+      'Channels',
+      'Blocked channels',
+      'Block controversial religious groups',
+      'Block state propaganda media',
+      'Update block lists automatically',
+    ],
+    [
+      'Videos',
+      'Hide Shorts',
+      'Hide AI-generated videos',
+      'Title keyword filter',
+      'Minimum video length',
+      'Hide watched videos',
+      'Hide members-only videos',
+    ],
+  ],
+  subscriptions: [
+    [
+      '',
+      'Refresh automatically when opening Subscriptions',
+      'Auto-refresh interval',
+      'Apply filters to subscription feed too',
+      'Refresh subscription feed now',
+    ],
+    ['Backup', 'Import from file', 'Export subscriptions'],
+  ],
+  style: [
+    [
+      '',
+      'Language',
+      'Skins',
+      'App icon',
+      'App font',
+      'Pure black theme',
+      'Compact mode',
+      'Low resource mode',
+    ],
+    ['Warm light', 'Warm light'],
+    [
+      'Videos',
+      'Video list style',
+      'Minimum video card width',
+      'Thumbnail quality',
+      'Use dark theme on the video page',
+    ],
+    ['Animation', 'Page transitions', 'Reduce animations'],
+    [
+      'Home',
+      'Default start page',
+      'Navigation bar style',
+      'Hide the side rail while watching',
+      'Side rail icons only',
+      'Show bottom status bar',
+    ],
+    [
+      'Window',
+      'Window transparency',
+      'Use the system title bar',
+      'Hide the title bar',
+      'Hide the menu bar',
+      'Minimize to tray on close',
+      'Minimize to tray',
+      'X11 compatibility mode',
+    ],
+  ],
+  network: [
+    [
+      '',
+      'Network proxy',
+      'Encrypted DNS',
+      'IPv4 only',
+      'Ask again with my account when blocked',
+    ],
+    [
+      '',
+      'Certificate authorities',
+      'Restricted CA trust',
+      'Post-quantum encryption',
+      'Key exchange by site',
+    ],
+    [
+      'Playback source',
+      'Playback source',
+      'Fall back to Piped or Invidious when YouTube refuses',
+      'Piped servers',
+      'Invidious instance',
+    ],
+    ['Buffering', 'Buffering mode', 'Buffer size', 'Buffer duration'],
+    ['Diagnostics', 'Network check'],
+  ],
+  privacy: [
+    [
+      '',
+      'Incognito mode',
+      'Save watch history',
+      'Save playback position',
+      'Watch statistics',
+    ],
+    [
+      'Clear',
+      'Clear watch history',
+      'Clear search history',
+      'Clear playback progress',
+      'Clear local data',
+    ],
+    ['', 'Connected servers'],
+  ],
+  storage: [
+    [
+      'Update',
+      'Update Lumtub automatically',
+      'Check for component updates automatically',
+      'Components & data packs',
+    ],
+    ['Downloads', 'Download location', 'Simultaneous downloads'],
+    ['', 'Cache location', 'Clear cache', 'Data location'],
+    ['Backup', 'Export settings', 'Sync across devices'],
+    ['', 'Reset all settings'],
+  ],
+  about: [
+    ['', 'Current version', 'Check for updates'],
+    [
+      'Support Lumtub',
+      'Support development',
+      'Star it on GitHub',
+      'Support reminder',
+    ],
+    ['', 'Source code', 'Feedback'],
+    ['Diagnostics', 'Error log', 'Log level', 'Copy diagnostics'],
+    ['', 'Open source licenses'],
+  ],
+};
+
+/** The rows of the group [id] in its cards (`SECTIONS`), a heading over each
+ * card that has one. A card none of whose rows is here is left out; a row no
+ * card names comes last, in a card without a heading. One pass over the rows
+ * and one over the cards. */
 function entries(id: string): Entry[] {
+  const rows = groupEntries(id);
+  const cards = SECTIONS[id];
+  if (!cards) return rows;
+  const place = new Map<string, [card: number, at: number]>();
+  cards.forEach((card, c) => {
+    for (let at = 1; at < card.length; at++) place.set(tr(card[at]), [c, at]);
+  });
+  const held: {at: number; row: Entry}[][] = cards.map(() => []);
+  const rest: Entry[] = [];
+  for (const row of rows) {
+    const found = place.get(row.key ? tr(row.key) : row.title);
+    if (found) held[found[0]].push({at: found[1], row});
+    else rest.push(row);
+  }
+  const ordered: Entry[] = [];
+  held.forEach((card, c) => {
+    if (card.length === 0) return;
+    const heading = cards[c][0];
+    ordered.push(heading ? headerEntry(tr(heading)) : GAP);
+    card.sort((a, b) => a.at - b.at);
+    for (const one of card) ordered.push(one.row);
+  });
+  if (rest.length > 0) ordered.push(GAP, ...rest);
+  return ordered;
+}
+
+/** Every row of the group [id], before its cards. */
+function groupEntries(id: string): Entry[] {
   switch (id) {
     case 'account':
       return [
@@ -2837,6 +3554,7 @@ function entries(id: string): Entry[] {
           words: tr(
             'Browser sign-in, Google sign-in, syncing subscriptions and playlists',
           ),
+          kind: 'own',
           row: () => <AccountSettings />,
         },
         {
@@ -3125,6 +3843,24 @@ function entries(id: string): Entry[] {
                     checked={audioOnlyInBackground()}
                     disabled={pauseOnMinimize()}
                     onChange={on => useSwitch(audioOnlyInBackground, on)}
+                  />
+                ),
+              },
+            ]
+          : []),
+        ...(platform.os === 'android' && !tv()
+          ? [
+              {
+                title: tr('Keep playing in the background'),
+                words: 'battery',
+                row: () => (
+                  <SettingRow
+                    icon="lightning"
+                    title={tr('Keep playing in the background')}
+                    subtitle={tr(
+                      'Some phones close apps playing in the background to save battery. Let Lumtub run without battery limits so playback is not cut off.',
+                    )}
+                    onPress={() => void Power.askUnrestricted()}
                   />
                 ),
               },
@@ -3575,6 +4311,7 @@ function entries(id: string): Entry[] {
               subtitle={tr(
                 'How long you watched each day and your most watched channels, kept on this computer only',
               )}
+              opens
               onPress={() => navigate({name: 'watchStats'})}
             />
           ),
@@ -4527,6 +5264,7 @@ function entries(id: string): Entry[] {
               icon="heart"
               title={tr('Support development')}
               subtitle={tr('Sponsor Lumtub on GitHub Sponsors or with crypto')}
+              opens
               onPress={() => navigate({name: 'support'})}
             />
           ),
@@ -4600,6 +5338,7 @@ function entries(id: string): Entry[] {
               subtitle={tr(
                 'Stored only on this device. Sign-in credentials and stream URLs are never saved',
               )}
+              opens
               onPress={() => navigate({name: 'logs'})}
             />
           ),
@@ -4745,6 +5484,7 @@ function entries(id: string): Entry[] {
           : []),
         ...CODECS.map((codec, i) => ({
           title: tr('Disable {0}', codec.name),
+          key: 'Disable {0}',
           words: tr('video format disable video codecs'),
           row: () => (
             <SwitchRow
@@ -4895,24 +5635,6 @@ function entries(id: string): Entry[] {
                   />
                 ),
               },
-              ...(tv()
-                ? []
-                : [
-                    {
-                      title: tr('Keep playing in the background'),
-                      words: 'battery',
-                      row: () => (
-                        <SettingRow
-                          icon="lightning"
-                          title={tr('Keep playing in the background')}
-                          subtitle={tr(
-                            'Some phones close apps playing in the background to save battery. Let Lumtub run without battery limits so playback is not cut off.',
-                          )}
-                          onPress={() => void Power.askUnrestricted()}
-                        />
-                      ),
-                    },
-                  ]),
             ]
           : []),
         {
@@ -5254,6 +5976,7 @@ function entries(id: string): Entry[] {
                   ? tr('Legacy')
                   : Skins.name(skin(), language()),
               )}
+              opens
               onPress={() => navigate({name: 'skins'})}
             >
               <View
@@ -5754,6 +6477,7 @@ function ConnectedServers(props: {page?: boolean}) {
           subtitle={tr(
             'Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here',
           )}
+          opens
           onPress={() =>
             navigate({name: 'settings', category: 'privacy', sub: 'servers'})
           }
@@ -5843,6 +6567,7 @@ function ConnectedServers(props: {page?: boolean}) {
             icon="translate"
             title={tr('Translation')}
             subtitle={`${translationServiceName()}\n${tr('Text is sent to the chosen service only when you click Translate, turn on subtitle translation or use AI summary')}`}
+            opens
             onPress={() =>
               navigate({
                 name: 'settings',
@@ -5978,6 +6703,7 @@ function ComponentsRow(props: {page?: boolean}) {
           icon="puzzlePiece"
           title={tr('Components & data packs')}
           subtitle={`yt-dlp ${status().ytDlp ?? tr('Not installed')}`}
+          opens
           onPress={() =>
             navigate({name: 'settings', category: 'storage', sub: 'components'})
           }

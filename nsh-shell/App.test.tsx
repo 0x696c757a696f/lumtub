@@ -158,6 +158,31 @@ test("settings list the app's groups and search finds a setting", async () => {
   await app.waitFor('text:No matching settings');
 });
 
+test('a settings group shows its rows in cards under their headings', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  // A wide window opens on the first group, as the Flutter app does.
+  await app.waitFor('role:switch[Autoplay]');
+  const top = (name: string) => app.layout(name)?.y ?? -1;
+  const order = [
+    'role:switch[Autoplay]',
+    'role:switch[Remove from Watch later when finished]',
+    'role:header[Mini player]',
+    'role:switch[In-app mini player]',
+    'role:header[Fullscreen]',
+    'role:switch[Auto fullscreen]',
+    'role:header[Lights off]',
+  ].map(top);
+  expect(order.every(y => y >= 0)).toBe(true);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  // What a search finds stands under its group's name, not its card's.
+  await app.press('role:tab[Appearance]');
+  await app.waitFor('role:header[Animation]');
+  await app.type('label:Search settings', 'autoplay');
+  await app.waitFor('role:header[Playback settings]');
+  expect(app.shows('role:header[Mini player]')).toBe(false);
+});
+
 test('the account switches start as the Flutter app has them and are kept', async () => {
   const app = await open('./App.tsx', desktop);
   // No bell without the browser sign-in.
@@ -1017,9 +1042,16 @@ test('the page keys move a settings group', async () => {
   const before = top();
   await app.keyboard.press('pagedown');
   await app.waitUntil(() => top() < before);
+  // The list has come to rest when the row stands still.
+  let down = top();
+  await app.waitUntil(() => {
+    const now = top();
+    const still = now === down;
+    down = now;
+    return still;
+  });
   await app.keyboard.press('pageup');
-  // A page back from the end of the list is short of where it began.
-  await app.waitUntil(() => top() > before - 100);
+  await app.waitUntil(() => top() > down);
 });
 
 test('the shortcut help lists the keys and closes with Escape', async () => {
@@ -1961,12 +1993,12 @@ test('closing the diagnostics dialog stops the playback test', async () => {
   };
   await start();
   await app.press('role:button[Close]');
-  await app.waitFor('text:Diagnostics', {state: 'gone'});
+  await app.waitFor('label:Testing H.264…', {state: 'gone'});
   // A second test is refused while one runs, so this starts only because
   // closing stopped the first.
   await start();
   await app.press('role:button[Close]');
-  await app.waitFor('text:Diagnostics', {state: 'gone'});
+  await app.waitFor('label:Testing H.264…', {state: 'gone'});
 });
 
 test('the network check starts when opened', async () => {
@@ -1985,7 +2017,10 @@ test('the network check starts when opened', async () => {
       .some(text => text === 'Checking…' || text.startsWith('Thumbnails')),
   );
   await app.press('role:button[Close]');
-  await app.waitFor('text:Diagnostics', {state: 'gone'});
+  await app.waitFor(
+    'text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.',
+    {state: 'gone'},
+  );
 });
 
 test("For you's source, refresh and Shorts are kept, and Not interested can be cleared", async () => {
@@ -2116,7 +2151,15 @@ test('storage shows the cache, the folders and resets nothing until confirmed', 
   await app.waitUntil(() => app.texts().some(t => t.startsWith('Using ')));
   await app.waitFor('text:Data location');
   await app.press('label:Components & data packs');
-  await app.waitFor('text:Check for updates now');
+  // With a network the page opens on a check that is still running.
+  await app.waitUntil(() =>
+    app
+      .texts()
+      .some(
+        text =>
+          text === 'Check for updates now' || text === 'Checking for updates…',
+      ),
+  );
   app.onDialog(() => 'Cancel');
   await app.press('role:button[Back]');
   await app.press('label:Reset all settings');
@@ -2140,8 +2183,15 @@ test('Lumtub updates itself on request and lists its data packs', async () => {
   await app.press('role:button[Back]');
   await app.press('role:tab[About]');
   await app.waitFor('text:Check for updates');
-  await app.waitFor(
-    'text:Checked at startup and every 6 hours; you can also check now.',
+  // Without a network the check made at the start has failed by now.
+  await app.waitUntil(() =>
+    app
+      .texts()
+      .some(
+        text =>
+          text.startsWith('Checked at startup and every 6 hours') ||
+          text.startsWith('Could not check for app updates'),
+      ),
   );
 });
 

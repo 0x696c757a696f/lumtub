@@ -56,6 +56,7 @@ export function PostcardWriter(props: {
   };
   return (
     <Modal
+      as="panel"
       open
       width={480}
       title={tr('Write a postcard')}
@@ -168,6 +169,7 @@ export function PostcardOpener(props: {
       when={card()}
       else={
         <Modal
+          as="panel"
           open
           width={480}
           title={tr('Open a postcard')}
@@ -231,6 +233,7 @@ function Postcard(props: {
   };
   return (
     <Modal
+      as="panel"
       open
       width={480}
       title={tr('A postcard')}

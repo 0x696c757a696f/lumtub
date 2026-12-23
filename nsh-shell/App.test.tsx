@@ -1136,7 +1136,7 @@ test('a dialog closed by its button goes and opens again', async () => {
   for (let i = 0; i < 2; i++) {
     await app.keyboard.press('shift+/');
     await app.waitFor('text:Play or pause');
-    await app.press('role:button[Close]');
+    await app.press('role:button[Close] >> nth=1');
     await app.waitUntil(() => !app.shows('text:Play or pause'));
   }
 });
@@ -1390,7 +1390,7 @@ test('a postcard link is read, shown as plain words and played from its moment',
   expect(app.shows('text:Listen to this')).toBe(true);
   expect(app.shows('text:— Me')).toBe(true);
   expect(app.shows('text:A song, from 1:23')).toBe(true);
-  await app.press('role:button[Close]');
+  await app.press('role:button[Close] >> nth=1');
   await drawnBack(app);
   await app.waitFor('text:A postcard', {state: 'gone'});
   await app.press('role:button[Open a postcard]');
@@ -1759,6 +1759,49 @@ test('the watch history says when each video was watched, deletes the ones ticke
   expect(app.texts()).toContain('Daily average');
 });
 
+test('a stream watched live no longer shows as live in the history once it is over', async () => {
+  const video = (id: string, title: string) => ({
+    id,
+    title,
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: null,
+    views: 12,
+    live: true,
+    length: '',
+    count: '12',
+    thumbnail: '',
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'VideoFacts.live': () =>
+          Promise.resolve({live: ['stillonair1'], over: ['endedlong01']}),
+        'VideoFacts.fill': () => Promise.resolve(null),
+      },
+    },
+    storage: {
+      history: JSON.stringify([
+        {video: video('stillonair1', 'Still on air'), at: 2},
+        {video: video('endedlong01', 'Ended long ago'), at: 1},
+      ]),
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Ended long ago');
+  await app.waitUntil(() => {
+    const kept = JSON.parse(app.storage().history ?? '[]') as {
+      video: {id: string; live: boolean; count: string};
+    }[];
+    return (
+      kept.length === 2 &&
+      kept.every(e => e.video.live === (e.video.id === 'stillonair1')) &&
+      kept[1].video.count === ''
+    );
+  });
+});
+
 test('the AI summary button opens a dialog that says to set up the AI interface first', async () => {
   const video = {
     id: 'bad',
@@ -1788,10 +1831,58 @@ test('the AI summary button opens a dialog that says to set up the AI interface 
         t.startsWith('AI summary uses the AI interface under Settings'),
       ),
   ).toBe(true);
-  await app.press('label:Close');
+  await app.press('label:Close >> nth=1');
   await drawnBack(app);
   expect(app.shows('text:Set up AI service')).toBe(false);
 });
+
+for (const [form, size] of [
+  ['phone', {platform: 'ios', width: 430, height: 800}],
+  ['desktop', desktop],
+] as const) {
+  test(`the AI summary on a ${form} slides in ${form === 'phone' ? 'under the player' : 'at the side'}`, async () => {
+    const video = {
+      id: 'bad',
+      title: 'Odd one',
+      channel: 'Channel',
+      channelId: 'UCx',
+      seconds: 600,
+      views: null,
+      live: false,
+      length: '10:00',
+      count: '',
+      thumbnail: '',
+    };
+    const app = await open('./App.tsx', {
+      ...size,
+      storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    });
+    await app.press(
+      form === 'phone' ? 'role:tab[Library]' : 'role:tab[History]',
+    );
+    await app.press('text:Odd one');
+    if (form === 'phone') {
+      await app.waitFor('text:More');
+      await app.press('text:More');
+    }
+    const summary = form === 'phone' ? 'text:AI summary' : 'label:AI summary';
+    await app.waitFor(summary);
+    await app.press(summary);
+    await app.waitFor('text:Set up AI service');
+    await app.waitUntil(() => {
+      const text = app.layout('text:Set up AI service');
+      if (!text) return false;
+      return form === 'phone'
+        ? text.y > (size.width * 9) / 16 && text.y + text.height <= size.height
+        : text.x > size.width / 2 && text.x + text.width <= size.width;
+    });
+    // Escape takes the sheet away and leaves the page under it.
+    await app.keyboard.press('escape');
+    await drawnBack(app);
+    expect(app.shows('text:Set up AI service')).toBe(false);
+    expect(app.shows('text:Odd one')).toBe(true);
+  });
+}
 
 test('the download dialog offers the simple choices when the formats cannot be read', async () => {
   const video = {
@@ -2113,7 +2204,7 @@ test('the mouse choices are kept and the shortcuts help lists the keys', async (
     expect(app.shows(`text:${row}`)).toBe(true);
   expect(app.shows('text:0 - 9')).toBe(true);
   expect(app.texts().some(text => text.includes(' / '))).toBe(true);
-  await app.press('role:button[Close]');
+  await app.press('role:button[Close] >> nth=1');
   await app.waitUntil(() => !app.shows('text:Show these shortcuts'));
   await app.press('label:Mouse and touch on the video');
   await app.waitFor('text:Double-click the video');
@@ -2156,12 +2247,12 @@ test('closing the diagnostics dialog stops the playback test', async () => {
     await app.waitFor('label:Testing H.264…');
   };
   await start();
-  await app.press('role:button[Close]');
+  await app.press('role:button[Close] >> nth=1');
   await app.waitFor('label:Testing H.264…', {state: 'gone'});
   // A second test is refused while one runs, so this starts only because
   // closing stopped the first.
   await start();
-  await app.press('role:button[Close]');
+  await app.press('role:button[Close] >> nth=1');
   await app.waitFor('label:Testing H.264…', {state: 'gone'});
 });
 
@@ -2180,7 +2271,7 @@ test('the network check starts when opened', async () => {
       .texts()
       .some(text => text === 'Checking…' || text.startsWith('Thumbnails')),
   );
-  await app.press('role:button[Close]');
+  await app.press('role:button[Close] >> nth=1');
   await app.waitFor(
     'text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.',
     {state: 'gone'},
@@ -2624,7 +2715,7 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
         t.includes('Orders, refunds and questions: 7poad30n5@mozmail.com'),
       ),
   );
-  await app.press('role:dialog[Orders and refunds] >> label:Close');
+  await app.press('role:dialog[Orders and refunds] >> label:Close >> nth=1');
   await app.press('label:I bought it: unlock');
   await app.waitFor('text:Unlock your purchase');
   await app.type(
@@ -3437,6 +3528,35 @@ function grown(app: App, title: string, nth = 0): boolean {
 function menuOpen(app: App): boolean {
   return (app.layout('role:tablist')?.width ?? 0) > 200;
 }
+
+test('the remote stays on the page shown, not on the one left', async () => {
+  const app = await open('./App.tsx', {...tvSet, storage: tvHistory()});
+  await app.waitFor('text:Half seen');
+  await app.wait(700);
+  await app.keyboard.press('left');
+  await app.waitUntil(() => menuOpen(app));
+  for (const key of ['down', 'down', 'down', 'enter']) {
+    await app.keyboard.press(key);
+    await app.wait(100);
+  }
+  await app.waitFor('text:Watch history');
+  /** Whether the remote is on the video: its ring is over the title. */
+  const onVideo = () => {
+    const ring = app.layout('id:tv-focus');
+    const title = app.layout('text:Half seen');
+    return (
+      ring !== null &&
+      title !== null &&
+      Math.abs(ring.x - title.x) < 12 &&
+      title.y - (ring.y + ring.height) < 24
+    );
+  };
+  await app.waitUntil(onVideo);
+  // Nothing is under the only row, where Home's cards rest out of sight.
+  await app.keyboard.press('down');
+  await app.wait(300);
+  expect(onVideo()).toBe(true);
+});
 
 test("a TV has the side menu in the Flutter app's order, inside the safe area, and no bars", async () => {
   const app = await open('./App.tsx', {...tvSet, storage: onTv});

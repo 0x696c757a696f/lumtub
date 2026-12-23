@@ -390,6 +390,7 @@ function DownloadDialog(props: {video: VideoSummary; onClose: () => void}) {
 
   return (
     <Modal
+      as="panel"
       open
       width={500}
       title={tr('Download video')}
@@ -429,160 +430,155 @@ function DownloadDialog(props: {video: VideoSummary; onClose: () => void}) {
         </>
       }
     >
-      <Scroll style={{flexShrink: 1}}>
-        <View style={{gap: space.md}}>
+      <View style={{gap: space.md}}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.caption, numberOfLines: 2}}
+        >
+          {props.video.title}
+        </Text>
+        <If when={failure()}>
           <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, numberOfLines: 2}}
+            role="alert"
+            class="text-destructive"
+            style={{fontSize: type.body, numberOfLines: 4}}
           >
-            {props.video.title}
+            {tr('Could not read video formats: {0}', failure())}
           </Text>
-          <If when={failure()}>
-            <Text
-              role="alert"
-              class="text-destructive"
-              style={{fontSize: type.body, numberOfLines: 4}}
-            >
-              {tr('Could not read video formats: {0}', failure())}
-            </Text>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              {tr('You can download with the simple options instead.')}
-            </Text>
-            <Each
-              of={[...QUALITIES]}
-              key={(q: (typeof QUALITIES)[number]) => q.value}
-            >
-              {q => (
-                <Pressable
-                  accessibilityLabel={tr(q().label)}
-                  style={{
-                    height: 48,
-                    justifyContent: 'center',
-                    paddingHorizontal: space.lg,
-                  }}
-                  onPress={() => (
-                    download(props.video, q().value),
-                    props.onClose()
-                  )}
-                >
-                  <Text class="text-foreground" style={{fontSize: type.body}}>
-                    {tr(q().label)}
-                  </Text>
-                </Pressable>
-              )}
-            </Each>
-          </If>
-          <If when={!read() && !failure()}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-                paddingVertical: space.lg,
-              }}
-            >
-              <Spinner size={20} />
-              <Text class="text-foreground" style={{fontSize: type.body}}>
-                {tr('Reading video formats…')}
-              </Text>
-            </View>
-          </If>
-          <If when={read()}>
-            <Section title={tr('Video codec')}>
-              <Chips
-                items={codecs()}
-                label={c =>
-                  c === 'auto'
-                    ? tr('Auto (best available format)')
-                    : c === 'audio'
-                      ? tr('Audio only')
-                      : (CODEC_LABELS[c] ?? c)
-                }
-                selected={c => codecChosen() && codec() === c}
-                onPick={pickCodec}
-              />
-              <If when={!codecChosen()}>
-                <Text class="text-destructive" style={{fontSize: type.caption}}>
-                  {tr(
-                    'This video has no {0} format; choose another codec',
-                    CODEC_LABELS[missing()] ?? missing(),
-                  )}
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {tr('You can download with the simple options instead.')}
+          </Text>
+          <Each
+            of={[...QUALITIES]}
+            key={(q: (typeof QUALITIES)[number]) => q.value}
+          >
+            {q => (
+              <Pressable
+                accessibilityLabel={tr(q().label)}
+                style={{
+                  height: 48,
+                  justifyContent: 'center',
+                  paddingHorizontal: space.lg,
+                }}
+                onPress={() => (
+                  download(props.video, q().value),
+                  props.onClose()
+                )}
+              >
+                <Text class="text-foreground" style={{fontSize: type.body}}>
+                  {tr(q().label)}
                 </Text>
-              </If>
-            </Section>
-            <If when={(choices()?.heights.length ?? 0) > 0}>
-              <Section title={tr('Video quality')}>
-                <Chips
-                  items={choices()?.heights ?? []}
-                  label={h => h.label}
-                  selected={h => h.height === choices()?.height}
-                  onPick={h => (
-                    wantedHeight.set(h.height),
-                    note.set(''),
-                    checkContainer()
-                  )}
-                />
-              </Section>
+              </Pressable>
+            )}
+          </Each>
+        </If>
+        <If when={!read() && !failure()}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.md,
+              paddingVertical: space.lg,
+            }}
+          >
+            <Spinner size={20} />
+            <Text class="text-foreground" style={{fontSize: type.body}}>
+              {tr('Reading video formats…')}
+            </Text>
+          </View>
+        </If>
+        <If when={read()}>
+          <Section title={tr('Video codec')}>
+            <Chips
+              items={codecs()}
+              label={c =>
+                c === 'auto'
+                  ? tr('Auto (best available format)')
+                  : c === 'audio'
+                    ? tr('Audio only')
+                    : (CODEC_LABELS[c] ?? c)
+              }
+              selected={c => codecChosen() && codec() === c}
+              onPick={pickCodec}
+            />
+            <If when={!codecChosen()}>
+              <Text class="text-destructive" style={{fontSize: type.caption}}>
+                {tr(
+                  'This video has no {0} format; choose another codec',
+                  CODEC_LABELS[missing()] ?? missing(),
+                )}
+              </Text>
             </If>
-            <If when={(choices()?.containers.length ?? 0) > 0}>
-              <Section title={tr('Container')}>
-                <Chips
-                  items={choices()?.containers ?? []}
-                  label={c => containerLabel(c.name)}
-                  selected={c => c.name === container()}
-                  disabled={c => c.problem != null}
-                  onPick={c => (container.set(c.name), note.set(''))}
-                />
-                <Each
-                  of={(choices()?.containers ?? []).filter(
-                    c => c.problem != null,
-                  )}
-                  key={(c: ContainerChoice) => c.name}
-                >
-                  {c => (
-                    <Text
-                      class="text-muted-foreground"
-                      style={{fontSize: type.caption}}
-                    >
-                      {tr(
-                        '{0}: {1}',
-                        containerLabel(c().name),
-                        problemLabel(c().problem ?? ''),
-                      )}
-                    </Text>
-                  )}
-                </Each>
-                <If when={note()}>
+          </Section>
+          <If when={(choices()?.heights.length ?? 0) > 0}>
+            <Section title={tr('Video quality')}>
+              <Chips
+                items={choices()?.heights ?? []}
+                label={h => h.label}
+                selected={h => h.height === choices()?.height}
+                onPick={h => (
+                  wantedHeight.set(h.height),
+                  note.set(''),
+                  checkContainer()
+                )}
+              />
+            </Section>
+          </If>
+          <If when={(choices()?.containers.length ?? 0) > 0}>
+            <Section title={tr('Container')}>
+              <Chips
+                items={choices()?.containers ?? []}
+                label={c => containerLabel(c.name)}
+                selected={c => c.name === container()}
+                disabled={c => c.problem != null}
+                onPick={c => (container.set(c.name), note.set(''))}
+              />
+              <Each
+                of={(choices()?.containers ?? []).filter(
+                  c => c.problem != null,
+                )}
+                key={(c: ContainerChoice) => c.name}
+              >
+                {c => (
                   <Text
                     class="text-muted-foreground"
                     style={{fontSize: type.caption}}
                   >
-                    {note()}
+                    {tr(
+                      '{0}: {1}',
+                      containerLabel(c().name),
+                      problemLabel(c().problem ?? ''),
+                    )}
                   </Text>
-                </If>
-              </Section>
-            </If>
-            <If when={codec() !== 'audio'}>
-              <SubtitleSection
-                picks={subtitles}
-                webm={choices()?.container === 'webm'}
-              />
-            </If>
-            <If when={summary()}>
-              <Text
-                role="status"
-                class="text-foreground"
-                style={{fontSize: type.body, fontWeight: '600'}}
-              >
-                {summary()}
-              </Text>
-            </If>
+                )}
+              </Each>
+              <If when={note()}>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.caption}}
+                >
+                  {note()}
+                </Text>
+              </If>
+            </Section>
           </If>
-        </View>
-      </Scroll>
+          <If when={codec() !== 'audio'}>
+            <SubtitleSection
+              picks={subtitles}
+              webm={choices()?.container === 'webm'}
+            />
+          </If>
+          <If when={summary()}>
+            <Text
+              role="status"
+              class="text-foreground"
+              style={{fontSize: type.body, fontWeight: '600'}}
+            >
+              {summary()}
+            </Text>
+          </If>
+        </If>
+      </View>
     </Modal>
   );
 }

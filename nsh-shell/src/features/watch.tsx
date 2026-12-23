@@ -832,7 +832,7 @@ export function WatchPage(props: {
                         <Button
                           label={tr('Retry')}
                           icon="arrowClockwise"
-                          variant="secondary"
+                          variant="soft"
                           size="sm"
                           onPress={() => playable.refetch()}
                         />
@@ -2915,7 +2915,7 @@ function Playing(props: {
               <Button
                 label={tr('Retry')}
                 icon="arrowClockwise"
-                variant="secondary"
+                variant="soft"
                 size="sm"
                 onPress={retry}
               />

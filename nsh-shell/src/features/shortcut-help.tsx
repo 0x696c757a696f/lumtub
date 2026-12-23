@@ -1,7 +1,7 @@
 // The sheets that say what the keys, the mouse and a finger do on the
 // video (lib/ui/player_shortcuts.dart `showShortcutHelp`, `showMouseHelp`,
 // `showGestureHelp`).
-import {keymap, platform, Scroll, signal, Text, View} from 'nsh';
+import {keymap, platform, signal, Text, View} from 'nsh';
 import {tr} from '../app/l10n';
 import {
   longSeekSeconds,
@@ -205,6 +205,7 @@ export function ShortcutHelp() {
   };
   return (
     <Modal
+      as="sheet"
       open={shown() !== null}
       title={drawn()?.title ?? ''}
       width={468}
@@ -217,7 +218,7 @@ export function ShortcutHelp() {
         />
       }
     >
-      <Scroll style={{maxHeight: 420}}>
+      <View>
         <Each of={drawn()?.rows ?? []} key={(row: HelpRow) => row.join('\n')}>
           {row => (
             <View
@@ -268,7 +269,7 @@ export function ShortcutHelp() {
             </Text>
           )}
         </If>
-      </Scroll>
+      </View>
     </Modal>
   );
 }

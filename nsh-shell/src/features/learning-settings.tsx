@@ -242,6 +242,7 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
   };
   return (
     <Modal
+      as="panel"
       open={props.open}
       title={tr('Enter license code')}
       width={460}
@@ -444,6 +445,7 @@ function NoticeRow(props: {
         onPress={() => open.set(true)}
       />
       <Modal
+        as="panel"
         open={open()}
         title={props.title}
         width={560}
@@ -456,14 +458,12 @@ function NoticeRow(props: {
           />
         }
       >
-        <Scroll style={{flexShrink: 1}}>
-          <Text
-            class="text-foreground select-text"
-            style={{fontSize: type.caption}}
-          >
-            {props.text()}
-          </Text>
-        </Scroll>
+        <Text
+          class="text-foreground select-text"
+          style={{fontSize: type.caption}}
+        >
+          {props.text()}
+        </Text>
       </Modal>
     </>
   );

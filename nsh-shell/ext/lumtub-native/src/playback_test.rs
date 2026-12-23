@@ -212,7 +212,7 @@ fn measure(
     let sample = if started {
         play(&player, codec, seconds, cancelled).unwrap_or_else(failed)
     } else {
-        failed(message("The video could not be opened.", &[]))
+        failed(message("Did not start", &[]))
     };
     player.destroy();
     sample

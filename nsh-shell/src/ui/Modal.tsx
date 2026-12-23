@@ -12,7 +12,11 @@ import {
   windowSize,
 } from 'nsh';
 import {Dialog} from 'nsh/base';
-import {display, motionReduced, space} from './tokens';
+import {Button} from './Button';
+import {EdgeSheet} from './EdgeSheet';
+import {Icon} from './Icon';
+import type {IconName} from './icons';
+import {display, motionReduced, space, type} from './tokens';
 import {
   DIALOG_FROM,
   DIALOG_FROM_PRESS,
@@ -20,7 +24,8 @@ import {
   EASE_IN,
   TIMES,
 } from '../app/motion';
-import {touchFirst} from '../app/form';
+import {isPhone, touchFirst} from '../app/form';
+import {tr} from '../app/l10n';
 import {recentPress} from '../app/tap-origin';
 import {TvLayer} from '../app/tv';
 
@@ -43,18 +48,226 @@ export function escapeCloses(open: () => boolean, close: () => void) {
   });
 }
 
-/** A dialog over the page (`showAppDialog`'s AlertDialog): a title in
- * Material's 24-point headline, the content and the actions at its end.
- * Escape, a press beside it and buttons using [dismiss] draw it back before
- * [onClose] or their own work runs. */
-export function Modal(props: {
+interface ModalProps {
   open: boolean;
   title: string;
+  /** Before the title, and a word in a frame after it. */
+  icon?: IconName;
+  badge?: string;
   onClose: () => void;
+  /** A dialog's width. */
   width?: number;
+  /** Where a `panel` or a `sheet` is not a dialog: in a wide window both
+   * slide in from its end edge, and on a phone a `panel` rises from the
+   * bottom, up to the player (`showPanel`, `showSheet`). */
+  as?: 'panel' | 'sheet';
+  /** The content scrolls a list of its own ([LIST]). */
+  filled?: boolean;
   children?: JSX.Element;
   actions?: JSX.Element;
+}
+
+/** A list that scrolls in a [ModalProps.filled]: the room a sheet has, and
+ * its own height in a dialog. */
+export const LIST = {flexBasis: 420, flexGrow: 1, flexShrink: 1} as const;
+
+/** A window this wide takes a sheet at its side (`sideSheetBreakpoint`). */
+const SIDE_FROM = 720;
+/** The width of a sheet at the side, of the window's and at least and at
+ * most (`sideSheetWidth`). */
+const SIDE_WIDTH = {share: 0.4, least: 360, most: 560};
+/** A sheet's title (`titleLarge`). */
+const SHEET_TITLE = 22;
+
+/** Something over the page with a title, the content and the actions at
+ * its end: a dialog, or the sheet that [ModalProps.as] says. Escape, a
+ * press beside it and buttons using [dismiss] draw it back before [onClose]
+ * or their own work runs. */
+export function Modal(props: ModalProps) {
+  const fitting = () => {
+    if (!props.as) return 'dialog';
+    if (isPhone()) return props.as === 'panel' ? 'bottom' : 'dialog';
+    return windowSize().width >= SIDE_FROM ? 'side' : 'dialog';
+  };
+  // One that is open stays as it opened.
+  const form = signal(untracked(fitting));
+  effect(() => {
+    const fits = fitting();
+    if (!props.open) form.set(fits);
+  });
+  return (
+    <If when={form() !== 'dialog'} else={<DialogModal {...props} />}>
+      <SheetModal {...props} bottom={form() === 'bottom'} />
+    </If>
+  );
+}
+
+/** The title of a dialog or a sheet. */
+function Title(props: {
+  text: string;
+  icon?: IconName;
+  badge?: string;
+  size: number;
 }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        flexShrink: 1,
+      }}
+    >
+      <If when={props.icon}>
+        {name => <Icon name={name()} size={24} tone="primary" />}
+      </If>
+      <Text
+        role="header"
+        class="text-popover-foreground"
+        style={{fontSize: props.size, flexShrink: 1}}
+      >
+        {props.text}
+      </Text>
+      <If when={props.badge}>
+        <View
+          class="border border-border rounded-(--radius)"
+          style={{paddingHorizontal: space.xs}}
+        >
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {props.badge}
+          </Text>
+        </View>
+      </If>
+    </View>
+  );
+}
+
+/** The buttons at the end of a dialog or a sheet. */
+function Actions(props: {children?: JSX.Element}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        gap: space.sm,
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+/** In [leavers] while [open]: the one opened last is on top. */
+function listing(leave: (done: () => void) => void) {
+  const listed = (open: boolean) => {
+    const at = leavers.indexOf(leave);
+    if (at >= 0) leavers.splice(at, 1);
+    if (open) leavers.push(leave);
+  };
+  cleanup(() => listed(false));
+  return listed;
+}
+
+/** A sheet's inside (`PanelDialog` in a sheet). */
+function SheetModal(props: ModalProps & {bottom: boolean}) {
+  /** It slides away before what [after] does. */
+  const leaving = signal(false);
+  let after: (() => void) | undefined;
+  const leave = (done: () => void) => {
+    if (untracked(leaving)) return;
+    if (!untracked(() => props.open)) return done();
+    after = done;
+    leaving.set(true);
+  };
+  const listed = listing(leave);
+  effect(() => {
+    const open = props.open;
+    untracked(() => listed(open));
+  });
+  const close = () => leave(props.onClose);
+  escapeCloses(() => props.open, close);
+  const width = () =>
+    Math.min(
+      SIDE_WIDTH.most,
+      Math.max(SIDE_WIDTH.least, windowSize().width * SIDE_WIDTH.share),
+    );
+  const room = () => (props.bottom ? {flexShrink: 1} : {flex: 1});
+  return (
+    <EdgeSheet
+      open={props.open && !leaving()}
+      label={props.title}
+      bottom={props.bottom}
+      width={width()}
+      onClose={close}
+      onGone={() => {
+        const done = after;
+        after = undefined;
+        done?.();
+        // Still wanted (its caller kept it): back again.
+        leaving.set(false);
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingStart: space.xl,
+          paddingEnd: props.bottom ? space.xl : space.md,
+          paddingTop: props.bottom ? 0 : space.md,
+          paddingBottom: props.bottom ? space.md : space.sm,
+        }}
+      >
+        <Title
+          text={props.title}
+          icon={props.icon}
+          badge={props.badge}
+          size={SHEET_TITLE}
+        />
+        <If when={!props.bottom}>
+          <Button
+            label={tr('Close')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            onPress={close}
+          />
+        </If>
+      </View>
+      <If
+        when={props.filled}
+        else={
+          <Scroll
+            style={room()}
+            contentStyle={{
+              paddingHorizontal: space.xl,
+              paddingBottom: space.sm,
+            }}
+          >
+            {props.children}
+          </Scroll>
+        }
+      >
+        <View style={{...room(), paddingHorizontal: space.xl}}>
+          {props.children}
+        </View>
+      </If>
+      <If when={props.actions}>
+        <View
+          class={props.bottom ? '' : 'border-t border-border'}
+          style={{paddingHorizontal: space.lg, paddingVertical: space.sm}}
+        >
+          <Actions>{props.actions}</Actions>
+        </View>
+      </If>
+    </EdgeSheet>
+  );
+}
+
+/** A dialog over the page (`showAppDialog`'s AlertDialog), its title in
+ * Material's 24-point headline. */
+function DialogModal(props: ModalProps) {
   // It grows out of the place just pressed, or a little in place, and draws
   // back there as it goes (`DialogGrowth`).
   const grow = createMotion();
@@ -107,12 +320,7 @@ export function Modal(props: {
     () => leave(props.onClose),
   );
   let gone = false;
-  /** In [leavers] while open: the one opened last is on top. */
-  const listed = (open: boolean) => {
-    const at = leavers.indexOf(leave);
-    if (at >= 0) leavers.splice(at, 1);
-    if (open) leavers.push(leave);
-  };
+  const listed = listing(leave);
   effect(() => {
     const open = props.open;
     untracked(() => {
@@ -136,7 +344,6 @@ export function Modal(props: {
   cleanup(() => {
     gone = true;
     clearTimeout(closing);
-    listed(false);
   });
   /** The content's height is known: grow about the press from here on. The
    * dialog's middle is the window's, a tenth of its width down. */
@@ -173,24 +380,15 @@ export function Modal(props: {
       }}
     >
       <View style={{gap: space.md, flexShrink: 1}} onLayout={placed}>
-        <Text
-          role="header"
-          class="text-popover-foreground"
-          style={{fontSize: display.sm}}
-        >
-          {props.title}
-        </Text>
+        <Title
+          text={props.title}
+          icon={props.icon}
+          badge={props.badge}
+          size={display.sm}
+        />
         <TvLayer.Provider value="none">
           <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'flex-end',
-              gap: space.sm,
-            }}
-          >
-            {props.actions}
-          </View>
+          <Actions>{props.actions}</Actions>
         </TvLayer.Provider>
       </View>
     </Dialog>

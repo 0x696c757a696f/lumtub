@@ -1,7 +1,7 @@
 // The diagnostics dialog (lib/ui/diagnostics_dialog.dart): each kind of
 // request tried on its own, and the playback test. The rows Network check
 // and Playback test open it.
-import {cleanup, Clipboard, platform, Scroll, signal, Text, View} from 'nsh';
+import {cleanup, Clipboard, platform, signal, Text, View} from 'nsh';
 import {
   Diagnostics,
   type NetworkCheck,
@@ -224,6 +224,7 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
   };
   return (
     <Modal
+      as="sheet"
       open
       title={tr('Diagnostics')}
       width={560}
@@ -248,7 +249,7 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
         </>
       }
     >
-      <Scroll style={{flexShrink: 1}} contentStyle={{gap: space.sm}}>
+      <View style={{gap: space.sm}}>
         <Part
           title={tr('Network')}
           action={checking() ? tr('Checking…') : tr('Check again')}
@@ -334,7 +335,7 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
             />
           )}
         </Each>
-      </Scroll>
+      </View>
     </Modal>
   );
 }

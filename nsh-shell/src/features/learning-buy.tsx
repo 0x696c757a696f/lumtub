@@ -1,7 +1,7 @@
 // Selling the learning pack (lib/ui/learning/learning_pitch.dart, learning_page.dart:
 // `_Pitch`, `claimPurchase`, `manageLicenseDevices`, `showLearningOrders`,
 // `showLearningLocked`, learning_home.dart `_StatusCard`).
-import {Clipboard, resource, Scroll, signal, Text, View} from 'nsh';
+import {Clipboard, resource, signal, Text, View} from 'nsh';
 import {Learning, LearningBuy} from 'lumtub-native';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr} from '../app/l10n';
@@ -473,6 +473,7 @@ function LockedDialog(props: {title?: string; lead?: string}) {
   const close = () => askLearning();
   return (
     <Modal
+      as="panel"
       open
       title={props.title ?? tr('A learning pack feature')}
       width={480}
@@ -497,7 +498,7 @@ function LockedDialog(props: {title?: string; lead?: string}) {
         </>
       }
     >
-      <Scroll style={{maxHeight: 360}} contentStyle={{gap: space.sm}}>
+      <View style={{gap: space.sm}}>
         <Text
           class="text-foreground"
           style={{fontSize: type.title - 2, fontWeight: '600'}}
@@ -523,7 +524,7 @@ function LockedDialog(props: {title?: string; lead?: string}) {
         <View style={{paddingTop: space.md}}>
           <Price size={20} />
         </View>
-      </Scroll>
+      </View>
     </Modal>
   );
 }
@@ -532,6 +533,7 @@ function LockedDialog(props: {title?: string; lead?: string}) {
 function NoticeDialog(props: {title: string; text: string; width: number}) {
   return (
     <Modal
+      as="panel"
       open
       title={props.title}
       width={props.width}
@@ -544,14 +546,14 @@ function NoticeDialog(props: {title: string; text: string; width: number}) {
         />
       }
     >
-      <Scroll style={{maxHeight: 420}}>
+      <View>
         <Text
           class="text-foreground select-text"
           style={{fontSize: type.caption, lineHeight: 19}}
         >
           {props.text}
         </Text>
-      </Scroll>
+      </View>
     </Modal>
   );
 }
@@ -641,6 +643,7 @@ function ClaimDialog() {
     })[source()];
   return (
     <Modal
+      as="panel"
       open
       title={tr('Unlock your purchase')}
       width={460}
@@ -663,7 +666,7 @@ function ClaimDialog() {
         </>
       }
     >
-      <Scroll style={{maxHeight: 440}} contentStyle={{gap: space.md}}>
+      <View style={{gap: space.md}}>
         <Chips
           items={[...SOURCES]}
           label={id => SOURCE_NAMES[id]}
@@ -722,7 +725,7 @@ function ClaimDialog() {
             onPress={() => askLearning({name: 'enter'})}
           />
         </View>
-      </Scroll>
+      </View>
     </Modal>
   );
 }
@@ -785,6 +788,7 @@ function ConfirmDialog(props: {
   const kept = LearningBuy.keepRecord(props.order, record);
   return (
     <Modal
+      as="panel"
       open
       title={tr('Unlocked')}
       width={480}
@@ -804,7 +808,7 @@ function ConfirmDialog(props: {
         </>
       }
     >
-      <Scroll style={{maxHeight: 420}} contentStyle={{gap: space.sm}}>
+      <View style={{gap: space.sm}}>
         <Text class="text-foreground" style={{fontSize: type.body}}>
           {kept
             ? tr('This confirmation of your purchase was saved to {0}', kept)
@@ -824,7 +828,7 @@ function ConfirmDialog(props: {
         <If when={learningState().shareCodes.length > 0}>
           <ShareCodes codes={learningState().shareCodes} />
         </If>
-      </Scroll>
+      </View>
     </Modal>
   );
 }
@@ -868,6 +872,7 @@ function DevicesDialog(props: {code: string}) {
   const waiting = () => pending() && s().devices.length >= s().maxDevices;
   return (
     <Modal
+      as="panel"
       open
       title={tr('Devices')}
       width={460}
@@ -890,7 +895,7 @@ function DevicesDialog(props: {code: string}) {
         </>
       }
     >
-      <Scroll style={{maxHeight: 420}} contentStyle={{gap: space.sm}}>
+      <View style={{gap: space.sm}}>
         <Text class="text-muted-foreground" style={{fontSize: type.body}}>
           {pending()
             ? tr(
@@ -977,7 +982,7 @@ function DevicesDialog(props: {code: string}) {
           size="sm"
           onPress={() => askLearning({name: 'privacy'})}
         />
-      </Scroll>
+      </View>
     </Modal>
   );
 }

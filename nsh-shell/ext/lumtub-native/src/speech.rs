@@ -268,7 +268,8 @@ async fn recognize_parts(
     let mut heard: Vec<Option<Heard>> = vec![None; total];
     let mut done = 0;
     while let Some(finished) = tasks.join_next().await {
-        let (i, offset, answer) = finished.map_err(|_| message("The request was stopped.", &[]))?;
+        let (i, offset, answer) =
+            finished.map_err(|_| message("Speech recognition was cancelled", &[]))?;
         heard[i] = Some((offset, answer?));
         done += 1;
         set_progress(2, done, total);

@@ -759,7 +759,7 @@ async fn run(
         .kill_on_drop(true);
     let mut child = command
         .spawn()
-        .map_err(|_| message("yt-dlp could not be started.", &[]))?;
+        .map_err(|_| message("Component installation ran into a problem", &[]))?;
     let _tree = ytdlp::Tree(
         child
             .id()
@@ -768,11 +768,11 @@ async fn run(
     let stdout = child
         .stdout
         .take()
-        .ok_or_else(|| message("yt-dlp could not be started.", &[]))?;
+        .ok_or_else(|| message("Component installation ran into a problem", &[]))?;
     let mut stderr = child
         .stderr
         .take()
-        .ok_or_else(|| message("yt-dlp could not be started.", &[]))?;
+        .ok_or_else(|| message("Component installation ran into a problem", &[]))?;
     let errors = tokio::spawn(async move {
         let mut errors = Vec::new();
         let _ = (&mut stderr).take(64 * 1024).read_to_end(&mut errors).await;
@@ -820,10 +820,7 @@ async fn run(
         let _ = child.start_kill();
         return Err(String::new());
     };
-    let status = child
-        .wait()
-        .await
-        .map_err(|_| message("yt-dlp's answer could not be read.", &[]))?;
+    let status = child.wait().await.map_err(|_| message("No answer", &[]))?;
     let errors = errors.await.unwrap_or_default();
     if !status.success() {
         return Err(ytdlp::reason(&errors));

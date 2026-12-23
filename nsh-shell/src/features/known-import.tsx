@@ -140,6 +140,7 @@ export function KnownImportDialog() {
   );
   return (
     <Modal
+      as="panel"
       open
       title={tr('Import known words')}
       width={460}

@@ -154,6 +154,7 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
 
   return (
     <Modal
+      as="panel"
       open
       width={460}
       title={tr('Cast')}

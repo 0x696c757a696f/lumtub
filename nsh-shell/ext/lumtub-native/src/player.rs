@@ -503,7 +503,7 @@ impl Running {
             .command(&["loadfile", video, "replace", "-1", &options])
             && !self.mpv.command(&["loadfile", video, "replace", &options])
         {
-            self.state("error", Some("The video could not be opened."));
+            self.state("error", Some("Did not start"));
         }
     }
 

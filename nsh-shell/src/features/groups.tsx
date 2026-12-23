@@ -33,6 +33,7 @@ import {
   Arrange,
   Button,
   Chips,
+  LIST,
   Modal,
   Prompt,
   SearchField,
@@ -128,9 +129,11 @@ function GroupChannels(props: {id: number; onClose: () => void}) {
     );
   return (
     <Modal
+      as="sheet"
       open
       title={tr('Channels in “{0}”', group()?.name ?? '')}
       width={420}
+      filled
       onClose={props.onClose}
       actions={
         <Button
@@ -145,7 +148,7 @@ function GroupChannels(props: {id: number; onClose: () => void}) {
         placeholder={tr('Filter channels')}
         onChange={filter.set}
       />
-      <Scroll style={{height: 420}}>
+      <Scroll style={LIST}>
         <Each of={shown()} key={(c: ChannelSummary) => c.id}>
           {channel => (
             <Tick
@@ -177,6 +180,7 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
   const all = () => orderedGroups();
   return (
     <Modal
+      as="sheet"
       open
       title={tr('Subscription groups')}
       width={420}
@@ -218,7 +222,7 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
             />
           </View>
         </If>
-        <Scroll style={{flexShrink: 1, maxHeight: 360}}>
+        <View>
           <Each of={all()} key={(g: Group) => g.id}>
             {group => (
               <View
@@ -256,7 +260,7 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
               </View>
             )}
           </Each>
-        </Scroll>
+        </View>
       </If>
       <If when={naming()}>
         {ask => (

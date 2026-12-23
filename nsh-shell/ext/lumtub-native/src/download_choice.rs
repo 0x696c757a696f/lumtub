@@ -247,7 +247,7 @@ impl DownloadFormats {
     /// sentence to show when they cannot be read, or there are none.
     pub async fn read(id: String) -> Result<bool, String> {
         if !is_video_id(&id) {
-            return Err(message("That is not a YouTube video.", &[]));
+            return Err(message("This video isn't available", &[]));
         }
         if read_of(&id).is_some() {
             return Ok(true);
@@ -388,7 +388,7 @@ impl DownloadFormats {
 /// Video [id]'s largest cover (`_coverBytes`).
 pub(crate) async fn cover_bytes(id: &str) -> Result<Vec<u8>, String> {
     if !is_video_id(id) {
-        return Err(message("That is not a YouTube video.", &[]));
+        return Err(message("This video isn't available", &[]));
     }
     let mut reached = false;
     for name in ["maxresdefault", "sddefault", "hqdefault"] {

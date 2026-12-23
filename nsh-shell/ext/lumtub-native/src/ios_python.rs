@@ -79,7 +79,7 @@ pub(crate) async fn python() -> Result<Arc<Python>, String> {
     if let Some(ready) = READY.lock().expect("lock poisoned by a panic").clone() {
         return Ok(ready);
     }
-    let failed = || message("yt-dlp could not be started.", &[]);
+    let failed = || message("Component installation ran into a problem", &[]);
     let python = tokio::task::spawn_blocking(prepare)
         .await
         .map_err(|_| failed())?

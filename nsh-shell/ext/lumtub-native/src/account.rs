@@ -1531,7 +1531,7 @@ impl Account {
             "watchLater" => (web::WATCH_LATER, 3),
             "liked" => (web::LIKED_VIDEOS, 3),
             "home" => (web::HOME, 3),
-            _ => return Err(message("Nothing came back.", &[])),
+            _ => return Err(message("No answer", &[])),
         };
         if !state().via_web() {
             return Err(not_writable());

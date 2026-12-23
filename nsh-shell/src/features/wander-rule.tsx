@@ -1,4 +1,4 @@
-import {Scroll, signal, Text, View} from 'nsh';
+import {signal, Text, View} from 'nsh';
 import {Wander, type WanderRule} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {
@@ -127,6 +127,7 @@ export function RulePanel(props: {
   };
   return (
     <Modal
+      as="panel"
       open
       width={520}
       title={tr('How the next video is picked')}
@@ -147,7 +148,7 @@ export function RulePanel(props: {
         </>
       }
     >
-      <Scroll style={{maxHeight: 440}} contentStyle={{gap: space.md}}>
+      <View style={{gap: space.md}}>
         <View role="radiogroup" style={{gap: space.xs}}>
           <Each of={MODES}>
             {kind => (
@@ -315,7 +316,7 @@ export function RulePanel(props: {
             )}
           </Text>
         </View>
-      </Scroll>
+      </View>
     </Modal>
   );
 }

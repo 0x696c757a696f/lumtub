@@ -110,7 +110,7 @@ async fn addresses(id: &str) -> Result<Addresses, String> {
     })
     .await?;
     let settings = stream::settings(0, 0, 0);
-    let none = || message("The live has no streams to record.", &[]);
+    let none = || message("No downloadable formats found", &[]);
     let (video, audio) = live_split(&info, &settings, 0).ok_or_else(none)?;
     let formats = info
         .get("formats")

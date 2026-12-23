@@ -386,7 +386,7 @@ impl Chat {
     /// Top chat; the number to ask [take] and [close] with.
     pub fn open(id: String, all: bool) -> Result<f64, String> {
         if !crate::search::is_video_id(&id) {
-            return Err(message("That is not a YouTube video.", &[]));
+            return Err(message("This video isn't available", &[]));
         }
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
         let stop = Arc::new(AtomicBool::new(false));

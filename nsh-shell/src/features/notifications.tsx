@@ -22,6 +22,7 @@ import {
   dismiss,
   Avatar,
   Button,
+  LIST,
   Modal,
   Spinner,
   Tap,
@@ -259,10 +260,12 @@ export function NotificationsDialog() {
   const close = () => listing.set(false);
   return (
     <Modal
+      as="panel"
       open={listing() && bellAvailable()}
       title={tr('Notifications')}
       onClose={close}
       width={520}
+      filled
       actions={
         <Button
           label={tr('Close')}
@@ -271,7 +274,7 @@ export function NotificationsDialog() {
         />
       }
     >
-      <View style={{height: 420}}>
+      <View style={LIST}>
         <If
           when={noticesLoaded()}
           else={

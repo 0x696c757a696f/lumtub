@@ -361,12 +361,7 @@ pub(crate) type Command = crate::ios_python::Command;
 /// not installed.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub(crate) async fn tools() -> Result<Tools, String> {
-    let missing = || {
-        message(
-            "yt-dlp is not installed. Open Lumtub once to install it.",
-            &[],
-        )
-    };
+    let missing = || message("Component installation ran into a problem", &[]);
     let root = app_root().ok_or_else(missing)?;
     let cache = crate::local_files::cache_root().ok_or_else(missing)?;
     let components = root.join("components");
@@ -385,7 +380,7 @@ pub(crate) async fn tools() -> Result<Tools, String> {
 #[cfg(any(target_os = "android", target_os = "ios"))]
 pub(crate) async fn tools() -> Result<Tools, String> {
     let python = crate::phone_python::python().await?;
-    let missing = || message("yt-dlp could not be started.", &[]);
+    let missing = || message("Component installation ran into a problem", &[]);
     let root = app_root().ok_or_else(missing)?;
     let cache = crate::local_files::cache_root().ok_or_else(missing)?;
     let program = crate::phone_python::ytdlp(&python, &root.join("components"))
@@ -541,7 +536,7 @@ async fn run(
     if !status.success() {
         return Err(message("yt-dlp failed: {0}", &[&reason(&errors)]));
     }
-    serde_json::from_slice(&answer).map_err(|_| message("yt-dlp's answer could not be read.", &[]))
+    serde_json::from_slice(&answer).map_err(|_| message("No answer", &[]))
 }
 
 /// The first warnings of yt-dlp's error output, without the ones that may
@@ -568,7 +563,7 @@ pub(crate) async fn output(
     mut command: Command,
     timeout: Duration,
 ) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>), String> {
-    let missing = || message("yt-dlp's answer could not be read.", &[]);
+    let missing = || message("No answer", &[]);
     command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -576,7 +571,7 @@ pub(crate) async fn output(
         .kill_on_drop(true);
     let mut child = command
         .spawn()
-        .map_err(|_| message("yt-dlp could not be started.", &[]))?;
+        .map_err(|_| message("Component installation ran into a problem", &[]))?;
     let _tree = Tree(
         child
             .id()
@@ -605,7 +600,7 @@ pub(crate) async fn output(
                 timeout.as_secs(),
                 last_lines(&errors)
             );
-            Err(stalled_in(timeout))
+            Err(stalled())
         }
     }
 }
@@ -626,14 +621,7 @@ async fn keep_head(
 /// The sentence for a run stopped at [TIMEOUT]; its words are ones the
 /// failure classes read as a network error.
 fn stalled() -> String {
-    stalled_in(TIMEOUT)
-}
-
-fn stalled_in(timeout: Duration) -> String {
-    message(
-        "yt-dlp timed out: no answer in {0} s.",
-        &[&timeout.as_secs().to_string()],
-    )
+    message("yt-dlp timed out loading", &[])
 }
 
 /// The last [STALLED_LINES] lines of [errors] for the log, without the

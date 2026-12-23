@@ -4,7 +4,6 @@ import {
   effect,
   type JSX,
   resource,
-  Scroll,
   signal,
   Text,
   View,
@@ -26,7 +25,6 @@ import {recognizeSpeech, speechJob} from '../app/speech';
 import {
   dismiss,
   Button,
-  Icon,
   LinkedText,
   Modal,
   Pressable,
@@ -40,6 +38,8 @@ import {VideoNotesList} from './video-notes';
 /** How often the progress through the parts of a long video is read, in
  * milliseconds. */
 const PROGRESS_EVERY = 500;
+/** The line height of the summary, 1.6 times its text. */
+const LINE = type.body * 1.6;
 
 /** A part of the overview that seeks: its time, then what is said there
  * (lib/ui/summary_dialog.dart `_OverviewView` `row`). */
@@ -251,8 +251,11 @@ export function SummaryDialog(props: {
   };
   return (
     <Modal
+      as="panel"
       open
       title={tr('AI summary')}
+      icon="sparkle"
+      badge={tr('Experimental')}
       width={560}
       onClose={props.onClose}
       actions={
@@ -300,18 +303,7 @@ export function SummaryDialog(props: {
         </>
       }
     >
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <Icon name="sparkle" size={16} />
-        <View
-          class="border border-border rounded-(--radius)"
-          style={{paddingHorizontal: space.xs}}
-        >
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr('Experimental')}
-          </Text>
-        </View>
-      </View>
-      <Scroll style={{flexShrink: 1}}>
+      <View>
         <If when={speechError()}>
           <Text
             role="alert"
@@ -387,7 +379,7 @@ export function SummaryDialog(props: {
                     else={
                       <Text
                         class="text-foreground select-text"
-                        style={{fontSize: type.body}}
+                        style={{fontSize: type.body, lineHeight: LINE}}
                       >
                         <LinkedText text={body()} onSeek={seek} />
                       </Text>
@@ -430,7 +422,7 @@ export function SummaryDialog(props: {
           title={props.details?.title || props.video.title}
           onSeek={seek}
         />
-      </Scroll>
+      </View>
     </Modal>
   );
 }

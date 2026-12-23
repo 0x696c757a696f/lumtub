@@ -14,23 +14,23 @@ import {
   View,
   windowSize,
 } from 'nsh';
-import {Sheet} from 'nsh/base';
 import {watchesLikePhone} from '../app/form';
-import {rtl, tr} from '../app/l10n';
-import {tv, TvLayer} from '../app/tv';
+import {tr} from '../app/l10n';
+import {tv} from '../app/tv';
 import {
   Button,
   Chips,
+  EdgeSheet,
   escapeCloses,
   Icon,
   type IconName,
+  safeBeside,
   moving,
   OnOff,
   Pressable,
   RippleButton,
   space,
   STATE_LAYER,
-  tint,
   type,
 } from '../ui';
 
@@ -40,8 +40,6 @@ const PANEL_WIDTH = 400;
 const LEFT_BESIDE = 24;
 /** A heading's least height, the same with and without buttons. */
 const HEADING = 52;
-/** The dimming of what is beside a panel (`Colors.black26`). */
-const BESIDE = 0.26;
 /** A switch tile's width, and its corner (`PanelToggle`). */
 const TOGGLE = {width: 116, radius: 8};
 /** The actions of a heading are named where it has this much room for the
@@ -106,11 +104,6 @@ export function PlayerPanel(props: {
   };
   const width = () =>
     Math.min(props.width ?? PANEL_WIDTH, windowSize().width - LEFT_BESIDE);
-  /** The room under a video across the top, or half the window. */
-  const height = () => {
-    const window = windowSize();
-    return Math.max(window.height / 2, window.height - (window.width * 9) / 16);
-  };
   const own = {};
   const uncover = () => {
     if (covering === own) panelCovers.set(0);
@@ -118,7 +111,7 @@ export function PlayerPanel(props: {
   effect(() => {
     if (!state.open() || below()) return uncover();
     covering = own;
-    panelCovers.set(width());
+    panelCovers.set(width() + safeBeside());
   });
   cleanup(uncover);
   escapeCloses(state.open, () => props.onClose());
@@ -126,101 +119,63 @@ export function PlayerPanel(props: {
     TITLE_ROOM + ACTION_ROOM * (props.actions?.length ?? 0) <=
     (below() ? windowSize().width : width());
   return (
-    <Sheet
+    <EdgeSheet
       open={state.open()}
-      side={below() ? 'bottom' : rtl() ? 'left' : 'right'}
-      closeOnSwipe
-      grabber={below()}
-      grabberStyle={{
-        alignSelf: 'center',
-        paddingTop: space.lg,
-        paddingBottom: space.md,
-        paddingHorizontal: space.xl,
-      }}
-      grabberContent={
-        <View
-          class="bg-muted-foreground rounded-full"
-          style={{width: 32, height: 4}}
-        />
-      }
-      grabberAccessibilityLabel={tr('Close')}
-      accessibilityLabel={props.title}
-      backdropStyle={{backgroundColor: tint('video', BESIDE)}}
-      popupClass={
-        below()
-          ? 'bg-popover border-t border-border rounded-t-(--radius-lg)'
-          : rtl()
-            ? 'bg-popover border-r border-border'
-            : 'bg-popover border-l border-border'
-      }
-      popupStyle={
-        below()
-          ? {
-              height: height(),
-              maxHeight: '90%',
-              paddingBottom: 'env(safe-area-inset-bottom)',
-            }
-          : {
-              width: width(),
-              paddingTop: 'env(safe-area-inset-top)',
-              paddingLeft: rtl() ? 'env(safe-area-inset-left)' : 0,
-              paddingRight: rtl() ? 0 : 'env(safe-area-inset-right)',
-              paddingBottom: 'env(safe-area-inset-bottom)',
-            }
-      }
-      onOpenChange={e => !e.open && props.onClose()}
-      onClose={() => !untracked(state.open) && state.gone()}
+      label={props.title}
+      bottom={below()}
+      whole
+      width={width()}
+      onClose={props.onClose}
+      onGone={() => !untracked(state.open) && state.gone()}
     >
-      <TvLayer.Provider value="none">
-        <View
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: HEADING,
+          gap: tv() ? space.sm : 0,
+          paddingLeft: space.lg,
+          paddingRight: space.sm,
+          paddingTop: below() ? 0 : space.md,
+          paddingBottom: space.xs,
+        }}
+      >
+        <Text
+          role="header"
+          class="text-popover-foreground"
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            minHeight: HEADING,
-            gap: tv() ? space.sm : 0,
-            paddingLeft: space.lg,
-            paddingRight: space.sm,
-            paddingTop: below() ? 0 : space.md,
-            paddingBottom: space.xs,
+            fontSize: type.title,
+            fontWeight: '600',
+            flex: 1,
+            numberOfLines: 1,
           }}
         >
-          <Text
-            role="header"
-            class="text-popover-foreground"
-            style={{
-              fontSize: type.title,
-              fontWeight: '600',
-              flex: 1,
-              numberOfLines: 1,
-            }}
-          >
-            {props.title}
-          </Text>
-          <Each of={props.actions ?? []}>
-            {action => (
-              <Button
-                label={action().label}
-                icon={action().icon}
-                iconOnly={!named()}
-                variant="ghost"
-                size={tv() ? undefined : 'sm'}
-                onPress={action().onPress}
-              />
-            )}
-          </Each>
-          <If when={!below()}>
+          {props.title}
+        </Text>
+        <Each of={props.actions ?? []}>
+          {action => (
             <Button
-              label={tr('Close')}
-              icon="x"
-              iconOnly
+              label={action().label}
+              icon={action().icon}
+              iconOnly={!named()}
               variant="ghost"
-              onPress={props.onClose}
+              size={tv() ? undefined : 'sm'}
+              onPress={action().onPress}
             />
-          </If>
-        </View>
-        {props.children}
-      </TvLayer.Provider>
-    </Sheet>
+          )}
+        </Each>
+        <If when={!below()}>
+          <Button
+            label={tr('Close')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            onPress={props.onClose}
+          />
+        </If>
+      </View>
+      {props.children}
+    </EdgeSheet>
   );
 }
 

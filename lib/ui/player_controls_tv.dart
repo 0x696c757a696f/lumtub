@@ -141,17 +141,19 @@ class _TvButton extends StatefulWidget {
 class _TvButtonState extends State<_TvButton> {
   bool _focused = false;
 
+  /// OK is down on this button: it sinks until the key is let go.
+  bool _pressed = false;
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.select ||
-        key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter ||
-        key == LogicalKeyboardKey.gameButtonA) {
-      widget.onTap();
+    if (!isTvOk(event.logicalKey)) return KeyEventResult.ignored;
+    if (event is KeyUpEvent) {
+      if (_pressed) setState(() => _pressed = false);
       return KeyEventResult.handled;
     }
-    return KeyEventResult.ignored;
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    setState(() => _pressed = true);
+    widget.onTap();
+    return KeyEventResult.handled;
   }
 
   @override
@@ -169,13 +171,20 @@ class _TvButtonState extends State<_TvButton> {
           onTap: widget.onTap,
           excludeSemantics: true,
           child: Focus(
-            onFocusChange: (focused) => setState(() => _focused = focused),
+            onFocusChange: (focused) => setState(() {
+              _focused = focused;
+              if (!focused) _pressed = false;
+            }),
             onKeyEvent: _onKey,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: widget.onTap,
               child: AnimatedScale(
-                scale: _focused ? TvLayout.focusScale : 1,
+                scale: _pressed
+                    ? TvLayout.pressScale
+                    : _focused
+                        ? TvLayout.focusScale
+                        : 1,
                 duration: duration,
                 curve: Ease.curve,
                 child: AnimatedContainer(
@@ -184,7 +193,11 @@ class _TvButtonState extends State<_TvButton> {
                   height: size,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _focused ? Colors.white : const Color(0x33FFFFFF),
+                    color: _pressed
+                        ? const Color(0xCCFFFFFF)
+                        : _focused
+                            ? Colors.white
+                            : const Color(0x33FFFFFF),
                   ),
                   child: Icon(widget.icon, size: 26, color: _focused ? Colors.black : Colors.white),
                 ),

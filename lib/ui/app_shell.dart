@@ -514,10 +514,7 @@ class _AppShellState extends State<AppShell> {
     open();
     Future<void>.delayed(Motion.of(Ease.move) + const Duration(milliseconds: 50), () {
       if (!mounted || !_tvNavFocus.hasFocus) return;
-      _tvPageFocus.traversalDescendants
-          .where((node) => node.context?.mounted ?? false)
-          .firstOrNull
-          ?.requestFocus();
+      Device.tvStart(_tvPageFocus.traversalDescendants)?.requestFocus();
     });
   }
 

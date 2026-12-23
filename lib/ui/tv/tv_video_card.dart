@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../device.dart';
 import '../../l10n/l10n.dart';
 import '../../models.dart';
 import '../accessibility.dart';
@@ -14,6 +15,7 @@ import '../theme.dart';
 import '../video_card.dart';
 import '../video_morph.dart';
 import 'tv_layout.dart';
+import 'tv_press.dart';
 
 /// A video card for the remote: the picture first, its title under it, and
 /// nothing else to reach inside it. The focused card grows and gets a ring
@@ -82,6 +84,14 @@ class _TvVideoCardState extends State<TvVideoCard> {
   Timer? _hold;
   bool _menuShown = false;
 
+  /// OK is down on this card: it sinks back from its focused size until
+  /// the key is let go or the menu opens.
+  bool _pressed = false;
+
+  void _press(bool down) {
+    if (down != _pressed && mounted) setState(() => _pressed = down);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -116,7 +126,11 @@ class _TvVideoCardState extends State<TvVideoCard> {
 
   void _focusChanged(bool focused) {
     if (focused == _focused) return;
-    setState(() => _focused = focused);
+    setState(() {
+      _focused = focused;
+      if (!focused) _pressed = false;
+    });
+    if (!focused) _hold?.cancel();
     if (focused) {
       tvFocusedVideo.value = widget.item;
       widget.onFocused?.call();
@@ -156,12 +170,6 @@ class _TvVideoCardState extends State<TvVideoCard> {
     );
   }
 
-  static bool _isOk(LogicalKeyboardKey key) =>
-      key == LogicalKeyboardKey.select ||
-      key == LogicalKeyboardKey.enter ||
-      key == LogicalKeyboardKey.numpadEnter ||
-      key == LogicalKeyboardKey.gameButtonA;
-
   /// OK acts when it is let go, so holding it can open the menu instead.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     final key = event.logicalKey;
@@ -169,19 +177,22 @@ class _TvVideoCardState extends State<TvVideoCard> {
       if (event is KeyDownEvent) _menu();
       return KeyEventResult.handled;
     }
-    if (!_isOk(key)) return KeyEventResult.ignored;
+    if (!isTvOk(key)) return KeyEventResult.ignored;
     switch (event) {
       case KeyDownEvent():
         _menuShown = false;
+        _press(true);
         _hold?.cancel();
         _hold = Timer(TvLayout.holdForMenu, () {
           _menuShown = true;
+          _press(false);
           _menu();
         });
       case KeyUpEvent():
         final held = _hold?.isActive ?? false;
         _hold?.cancel();
         _hold = null;
+        _press(false);
         if (held && !_menuShown) _open();
       case KeyRepeatEvent():
         break;
@@ -218,7 +229,8 @@ class _TvVideoCardState extends State<TvVideoCard> {
             child: Icon(AppIcons.televisionSimple, size: 32, color: colors.outline)),
       ),
     );
-    return Focus(
+    return TvContent(
+        child: Focus(
       focusNode: _node,
       onFocusChange: _focusChanged,
       onKeyEvent: _onKey,
@@ -229,54 +241,58 @@ class _TvVideoCardState extends State<TvVideoCard> {
           label: spokenVideo(context, item, reason: widget.reason, watched: widget.watched),
           actions: menuAction(_menu),
           child: AnimatedScale(
-            scale: _focused ? TvLayout.focusScale : 1,
+            scale: _focused && !_pressed ? TvLayout.focusScale : 1,
             duration: Motion.of(Ease.press),
             curve: Ease.out,
-            child: _onSkin(
-                context,
-                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      decoration: BoxDecoration(
-                        borderRadius: radius,
-                        border: _focused
-                            ? Border.all(color: colors.onSurface, width: TvLayout.focusBorder)
-                            : null,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: radius,
-                        child: Stack(fit: StackFit.expand, children: [
-                          RepaintBoundary(child: picture),
-                          if (item.isLive || item.isUpcoming)
-                            PositionedDirectional(
-                                end: Space.s,
-                                bottom: Space.s,
-                                child: DurationBadge(
-                                    item.isLive ? tr('Live now') : tr('Upcoming live'),
-                                    color: item.isLive ? const Color(0xFFCC0000) : null))
-                          else if (item.durationLabel.isNotEmpty)
-                            PositionedDirectional(
-                                end: Space.s,
-                                bottom: Space.s,
-                                child: DurationBadge(item.durationLabel)),
-                          if (item.membersOnly)
-                            const PositionedDirectional(
-                                start: Space.s, top: Space.s, child: MembersOnlyBadge()),
-                          WatchProgressBar(item: item),
-                        ]),
+            child: AnimatedOpacity(
+              opacity: _pressed ? TvLayout.pressOpacity : 1,
+              duration: Motion.of(Ease.press),
+              child: _onSkin(
+                  context,
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          borderRadius: radius,
+                          border: _focused
+                              ? Border.all(color: colors.onSurface, width: TvLayout.focusBorder)
+                              : null,
+                        ),
+                        child: ClipRRect(
+                          borderRadius: radius,
+                          child: Stack(fit: StackFit.expand, children: [
+                            RepaintBoundary(child: picture),
+                            if (item.isLive || item.isUpcoming)
+                              PositionedDirectional(
+                                  end: Space.s,
+                                  bottom: Space.s,
+                                  child: DurationBadge(
+                                      item.isLive ? tr('Live now') : tr('Upcoming live'),
+                                      color: item.isLive ? const Color(0xFFCC0000) : null))
+                            else if (item.durationLabel.isNotEmpty)
+                              PositionedDirectional(
+                                  end: Space.s,
+                                  bottom: Space.s,
+                                  child: DurationBadge(item.durationLabel)),
+                            if (item.membersOnly)
+                              const PositionedDirectional(
+                                  start: Space.s, top: Space.s, child: MembersOnlyBadge()),
+                            WatchProgressBar(item: item),
+                          ]),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: Space.s),
-                  title,
-                  channel,
-                ])),
+                    const SizedBox(height: Space.s),
+                    title,
+                    channel,
+                  ])),
+            ),
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

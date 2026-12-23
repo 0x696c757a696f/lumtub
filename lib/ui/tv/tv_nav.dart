@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../skins/skin.dart' show contrastRatio;
@@ -5,6 +8,7 @@ import '../motion.dart';
 import '../skin_paint.dart';
 import '../theme.dart';
 import 'tv_layout.dart';
+import 'tv_press.dart';
 
 /// One place in the TV's side menu.
 class TvNavEntry {
@@ -84,6 +88,30 @@ class _TvNavState extends State<TvNav> {
     }
   }
 
+  /// Up and down step through the menu's own rows and stop at its ends.
+  /// Left to the nearest control by position, they could land on a card of
+  /// the page the open menu lies over.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final step = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowUp => -1,
+      LogicalKeyboardKey.arrowDown => 1,
+      _ => 0,
+    };
+    if (step == 0) return KeyEventResult.ignored;
+    if (event is KeyUpEvent) return KeyEventResult.handled;
+    final all = _all;
+    final at = all.indexWhere((entry) => _nodes[entry.label]?.hasFocus ?? false);
+    if (at < 0) return KeyEventResult.ignored;
+    final next = at + step;
+    if (next < 0 || next >= all.length) return KeyEventResult.handled;
+    final to = _nodes[all[next].label];
+    if (to == null || to.context == null) return KeyEventResult.handled;
+    to.requestFocus();
+    unawaited(Scrollable.ensureVisible(to.context!,
+        alignment: 0.5, duration: Motion.of(Ease.press), curve: Ease.out));
+    return KeyEventResult.handled;
+  }
+
   Widget _row(TvNavEntry entry) => _TvNavRow(
         entry: entry,
         open: _open,
@@ -98,10 +126,17 @@ class _TvNavState extends State<TvNav> {
     // through the menu's names.
     final menu = (page.a == 0 ? colors.surface : page).withValues(alpha: 1);
     final width = _open ? TvLayout.navOpen : TvLayout.navClosed;
-    return Stack(children: [
+    // The menu's panel and the dimming run out to the screen's edges,
+    // through the margin a TV may cut off; the rows keep inside it.
+    const edge = TvLayout.safeArea;
+    return Stack(clipBehavior: Clip.none, children: [
       // The page dims while the menu is open over it, so the names read
       // and the eye knows where the remote is.
-      Positioned.fill(
+      Positioned(
+        left: -edge.left,
+        top: -edge.top,
+        right: -edge.right,
+        bottom: -edge.bottom,
         child: IgnorePointer(
           child: AnimatedOpacity(
             opacity: _open ? 1 : 0,
@@ -120,37 +155,42 @@ class _TvNavState extends State<TvNav> {
         ),
       ),
       PositionedDirectional(
-        start: 0,
-        top: 0,
-        bottom: 0,
+        start: -edge.left,
+        top: -edge.top,
+        bottom: -edge.bottom,
         child: FocusTraversalGroup(
           child: Focus(
             focusNode: widget.focusNode,
             skipTraversal: true,
             onFocusChange: _focusChanged,
+            onKeyEvent: _onKey,
             child: AnimatedContainer(
               duration: Motion.of(Ease.press),
               curve: Ease.out,
-              width: width,
+              width: width + edge.left,
               decoration: BoxDecoration(color: _open ? menu : Colors.transparent),
               // Every row keeps the TV focus minimum; when more pages are
               // listed than fit, the rows scroll instead of shrinking.
               // The skin's side bar, as its rail looks on a computer.
               child: SkinBox(
                 surface: context.skin?.sideBar,
-                child: LayoutBuilder(builder: (context, box) {
-                  final rows = _all.length * (TvLayout.focusMin + 2 * Space.xxs);
-                  if (rows > box.maxHeight) {
-                    return ListView(children: [for (final entry in _all) _row(entry)]);
-                  }
-                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    for (final entry in widget.top) _row(entry),
-                    const Spacer(),
-                    for (final entry in widget.pages) _row(entry),
-                    const Spacer(flex: 3),
-                    for (final entry in widget.bottom) _row(entry),
-                  ]);
-                }),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                      start: edge.left, top: edge.top, bottom: edge.bottom),
+                  child: LayoutBuilder(builder: (context, box) {
+                    final rows = _all.length * (TvLayout.focusMin + 2 * Space.xxs);
+                    if (rows > box.maxHeight) {
+                      return ListView(children: [for (final entry in _all) _row(entry)]);
+                    }
+                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (final entry in widget.top) _row(entry),
+                      const Spacer(),
+                      for (final entry in widget.pages) _row(entry),
+                      const Spacer(flex: 3),
+                      for (final entry in widget.bottom) _row(entry),
+                    ]);
+                  }),
+                ),
               ),
             ),
           ),
@@ -211,7 +251,10 @@ class _TvNavRowState extends State<_TvNavRow> {
         label: entry.label,
         onTap: entry.onSelect,
         excludeSemantics: true,
-        child: SkinBox(
+        // Closed, the row is a round button; open, a pill as wide as the
+        // menu. OK held sinks it (TvPress).
+        child: TvPress(
+            child: SkinBox(
           surface: entry.selected && !_focused ? plate : null,
           radius: TvLayout.focusMin / 2,
           child: Material(
@@ -249,7 +292,7 @@ class _TvNavRowState extends State<_TvNavRow> {
               ),
             ),
           ),
-        ),
+        )),
       ),
     );
   }

@@ -422,7 +422,10 @@ class _ExplorePageState extends State<ExplorePage> {
         SliverToBoxAdapter(
             child: Padding(
           padding: const EdgeInsets.fromLTRB(AppStyle.pagePadding, 12, AppStyle.pagePadding, 16),
-          child: narrow
+          // A TV takes the phone's line too: chips the remote walks along,
+          // and the filters in a sheet of rows instead of drop-downs made
+          // for a pointer.
+          child: narrow || Device.tv
               // One line on a phone: the orders scroll, the filters wait in a sheet.
               ? ChipStrip(
                   compact: true,

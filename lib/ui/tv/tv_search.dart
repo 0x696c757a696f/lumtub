@@ -10,6 +10,7 @@ import '../close_route.dart';
 import '../motion.dart';
 import '../theme.dart';
 import 'tv_layout.dart';
+import 'tv_press.dart';
 
 /// Opens search as a TV app does: a page with a keyboard to walk with the
 /// arrows, recent searches and YouTube's suggestions beside it, and a key
@@ -307,19 +308,21 @@ class _KeyState extends State<_Key> {
       label: widget.label,
       excludeSemantics: true,
       onTap: widget.onPressed,
-      child: Material(
-        color: background,
-        borderRadius: BorderRadius.circular(Radii.l),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          focusNode: widget.focusNode,
-          autofocus: widget.autofocus,
-          focusColor: Colors.transparent,
-          onFocusChange: (focused) => setState(() => _focused = focused),
-          onTap: widget.onPressed,
-          child: Tooltip(
-            message: icon != null && !widget.wide ? widget.label : '',
-            child: SizedBox(height: TvLayout.focusMin, child: Center(child: face)),
+      child: TvPress(
+        child: Material(
+          color: background,
+          borderRadius: BorderRadius.circular(Radii.l),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            focusNode: widget.focusNode,
+            autofocus: widget.autofocus,
+            focusColor: Colors.transparent,
+            onFocusChange: (focused) => setState(() => _focused = focused),
+            onTap: widget.onPressed,
+            child: Tooltip(
+              message: icon != null && !widget.wide ? widget.label : '',
+              child: SizedBox(height: TvLayout.focusMin, child: Center(child: face)),
+            ),
           ),
         ),
       ),
@@ -345,7 +348,8 @@ class _SuggestionRowState extends State<_SuggestionRow> {
     final foreground = _focused ? colors.surface : colors.onSurface;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.xs),
-      child: Material(
+      child: TvPress(
+          child: Material(
         color: _focused ? colors.onSurface : Colors.transparent,
         borderRadius: BorderRadius.circular(Radii.l),
         clipBehavior: Clip.antiAlias,
@@ -373,7 +377,7 @@ class _SuggestionRowState extends State<_SuggestionRow> {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 }

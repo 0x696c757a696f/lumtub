@@ -1,20 +1,24 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ClipOp;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
+import '../device.dart';
 import '../skins/skin.dart';
 import '../window_frame.dart';
 import 'accessibility.dart';
 import 'glass_look.dart';
 import 'mac_menu_bar.dart';
+import 'motion.dart';
 import 'skin_chrome.dart';
 import 'skin_paint.dart';
 import 'theater_mode.dart';
 import 'theme.dart';
+import 'tv/tv_layout.dart';
 
 /// What a skin draws round every page: its backdrop, its title bar and
 /// menu bar, and the edges that resize the window. It sits above the
@@ -141,10 +145,14 @@ class _WindowChromeState extends State<WindowChrome> {
           // The legacy look has no bars of its own and keeps the system's
           // frame; hiding the title bar gives it a plain menu bar in the
           // theme's colours that holds the window buttons, as a skin's does.
-          final bars = skin ??
-              (appearance.hideTitleBar && !appearance.hideMenuBar && WindowFrame.supported
-                  ? legacyBars(Theme.of(context))
-                  : null);
+          // A TV has no window: no title bar, menu bar or window buttons
+          // under any skin (docs/TV.md section 1).
+          final bars = Device.tv
+              ? null
+              : skin ??
+                  (appearance.hideTitleBar && !appearance.hideMenuBar && WindowFrame.supported
+                      ? legacyBars(Theme.of(context))
+                      : null);
           final glass = context.glass;
           // Picture in picture shows the video alone, in its own frame,
           // solid even while the window is glass.
@@ -208,7 +216,23 @@ class _WindowChromeState extends State<WindowChrome> {
             Expanded(
                 child: _peek.value
                     ? Listener(onPointerDown: (_) => _peek.value = false, child: child!)
-                    : child!),
+                    // The page's background runs to the screen's edges, as
+                    // a TV app's does; what is read or pressed keeps inside
+                    // the part every set shows. A video in full screen
+                    // fills it all; the padding stays in the tree so the
+                    // pages keep their state.
+                    : Device.tv
+                        ? _TvMargin(
+                            veil: WindowChrome.fullscreen.value || glass != null
+                                ? null
+                                : Theme.of(context).scaffoldBackgroundColor,
+                            child: Padding(
+                                padding: WindowChrome.fullscreen.value
+                                    ? EdgeInsets.zero
+                                    : TvLayout.safeArea,
+                                child: child),
+                          )
+                        : child!),
           ]);
           if (skin != null) {
             content = SkinBackdrop(
@@ -242,4 +266,111 @@ class _WindowChromeState extends State<WindowChrome> {
         },
         child: widget.child,
       );
+}
+
+/// Tells the TV's margin when a sheet or dialog dims the page, so the
+/// dimming reaches the screen's edges with it. Routes are pushed and
+/// popped one at a time; the list holds only those now open that dim.
+class TvScrim extends NavigatorObserver {
+  TvScrim._();
+  static final instance = TvScrim._();
+
+  /// The colour over the page now, or null while nothing dims it.
+  final dim = ValueNotifier<Color?>(null);
+  final _open = <ModalRoute<Object?>>[];
+
+  static bool _dims(Route<Object?>? route) =>
+      route is ModalRoute<Object?> && !route.opaque && (route.barrierColor?.a ?? 0) > 0;
+
+  void _changed() => dim.value = _open.isEmpty ? null : _open.last.barrierColor;
+
+  void _add(Route<Object?>? route) {
+    if (!_dims(route)) return;
+    _open.add(route! as ModalRoute<Object?>);
+    _changed();
+  }
+
+  void _drop(Route<Object?>? route) {
+    if (_open.remove(route)) _changed();
+  }
+
+  @override
+  void didPush(Route<Object?> route, Route<Object?>? previousRoute) => _add(route);
+
+  @override
+  void didPop(Route<Object?> route, Route<Object?>? previousRoute) => _drop(route);
+
+  @override
+  void didRemove(Route<Object?> route, Route<Object?>? previousRoute) => _drop(route);
+
+  @override
+  void didReplace({Route<Object?>? newRoute, Route<Object?>? oldRoute}) {
+    _drop(oldRoute);
+    _add(newRoute);
+  }
+}
+
+/// The margin a TV keeps clear round its pages (`TvLayout.safeArea`),
+/// painted so the page does not end in a frame 5 % in from the screen's
+/// edges: the page's [veil] over a skin's picture carries on through it,
+/// and so does the dimming under a sheet or dialog ([TvScrim]). The side
+/// menu's strip takes no veil: its own panel runs to the edge there
+/// (`TvNav`). [child] keeps its place in the tree whatever is painted.
+class _TvMargin extends StatelessWidget {
+  const _TvMargin({required this.veil, required this.child});
+
+  /// Null while a video fills the screen: there is no margin then.
+  final Color? veil;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    return ValueListenableBuilder<Color?>(
+      valueListenable: TvScrim.instance.dim,
+      child: child,
+      builder: (context, dim, child) => TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: veil == null ? Colors.transparent : dim ?? Colors.transparent),
+        duration: Motion.fade(Ease.fade),
+        child: child,
+        builder: (context, dim, child) => CustomPaint(
+          painter: veil == null ? null : _TvMarginPainter(veil!, direction, menu: false),
+          foregroundPainter:
+              dim == null || dim.a == 0 ? null : _TvMarginPainter(dim, direction, menu: true),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _TvMarginPainter extends CustomPainter {
+  const _TvMarginPainter(this.color, this.direction, {required this.menu});
+  final Color color;
+  final TextDirection direction;
+
+  /// Whether the side menu's strip is painted too.
+  final bool menu;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (color.a == 0) return;
+    const edge = TvLayout.safeArea;
+    final strip = menu ? 0.0 : edge.left + TvLayout.navClosed;
+    final page = direction == TextDirection.rtl
+        ? Rect.fromLTRB(0, 0, size.width - strip, size.height)
+        : Rect.fromLTRB(strip, 0, size.width, size.height);
+    final inner =
+        Rect.fromLTRB(edge.left, edge.top, size.width - edge.right, size.height - edge.bottom);
+    canvas
+      ..save()
+      ..clipRect(page)
+      ..clipRect(inner, clipOp: ClipOp.difference)
+      ..drawRect(page, Paint()..color = color)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_TvMarginPainter old) =>
+      old.color != color || old.direction != direction || old.menu != menu;
 }

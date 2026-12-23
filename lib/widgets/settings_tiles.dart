@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../device.dart';
 import '../l10n/l10n.dart';
 import '../ui/app_icons.dart';
 import '../ui/common.dart';
@@ -16,6 +17,43 @@ TextStyle? _titleStyle(BuildContext context) =>
 TextStyle? _subtitleStyle(BuildContext context) {
   final theme = Theme.of(context);
   return theme.textTheme.bodySmall?.copyWith(height: 1.4, color: theme.colorScheme.outline);
+}
+
+/// A row whose description depends on whether the remote is on it. On a
+/// TV a page of settings is read from the sofa: each description keeps to
+/// one line, and the row in focus shows its whole text (docs/TV.md
+/// section 4). Elsewhere the description is always whole.
+class _Described extends StatefulWidget {
+  const _Described({required this.subtitle, required this.builder});
+  final String? subtitle;
+  final Widget Function(BuildContext context, Widget? subtitle, ValueChanged<bool>? onFocusChange)
+      builder;
+
+  @override
+  State<_Described> createState() => _DescribedState();
+}
+
+class _DescribedState extends State<_Described> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.subtitle;
+    if (text == null) return widget.builder(context, null, null);
+    if (!Device.tv) {
+      return widget.builder(context, Text(text, style: _subtitleStyle(context)), null);
+    }
+    return widget.builder(
+      context,
+      Text(text,
+          maxLines: _focused ? null : 1,
+          overflow: _focused ? null : TextOverflow.ellipsis,
+          style: _subtitleStyle(context)),
+      (focused) {
+        if (focused != _focused) setState(() => _focused = focused);
+      },
+    );
+  }
 }
 
 Widget _cancelButton(BuildContext context) => TextButton(
@@ -56,13 +94,17 @@ class NormalItem extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-        enabled: enabled,
-        onTap: onTap,
-        leading: leading,
-        trailing: trailing ?? (page ? const RowCaret() : null),
-        title: Text(title, style: _titleStyle(context)),
-        subtitle: subtitle == null ? null : Text(subtitle!, style: _subtitleStyle(context)),
+  Widget build(BuildContext context) => _Described(
+        subtitle: subtitle,
+        builder: (context, subtitle, onFocusChange) => ListTile(
+          enabled: enabled,
+          onTap: onTap,
+          onFocusChange: onFocusChange,
+          leading: leading,
+          trailing: trailing ?? (page ? const RowCaret() : null),
+          title: Text(title, style: _titleStyle(context)),
+          subtitle: subtitle,
+        ),
       );
 }
 
@@ -94,17 +136,20 @@ class SwitchItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final split = onTap != null;
-    final subtitleText = subtitle == null ? null : Text(subtitle!, style: _subtitleStyle(context));
     final titleStyle = split && !value
         ? _titleStyle(context)?.copyWith(color: colors.outline)
         : _titleStyle(context);
-    final tile = ListTile(
-      enabled: enabled,
-      leading: leading,
-      title: Text(title, style: titleStyle),
-      subtitle: subtitleText,
-      trailing: split ? null : _switch(),
-      onTap: split ? onTap : () => onChanged(!value),
+    final tile = _Described(
+      subtitle: subtitle,
+      builder: (context, subtitle, onFocusChange) => ListTile(
+        enabled: enabled,
+        leading: leading,
+        title: Text(title, style: titleStyle),
+        subtitle: subtitle,
+        trailing: split ? null : _switch(),
+        onTap: split ? onTap : () => onChanged(!value),
+        onFocusChange: onFocusChange,
+      ),
     );
     // One stop for the screen reader: the title read with the switch's
     // state, not an unnamed switch beside it.

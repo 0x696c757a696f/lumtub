@@ -269,7 +269,7 @@ pub static EN: Text = Text {
             alt: "Live chat flying across a live stream",
         },
         Highlight {
-            title: "36 skins and 10 color schemes",
+            title: "40 skins and 11 color schemes",
             body: "Skins change the whole look, from Y2K gloss and Frutiger Aero scenes to one bit pixels, with their own title bar and menu bar if you like. Twelve new ones, from Star Atlas and Obsidian Glass to Clay and Neo-Brutal, each have a light and a dark side. Try them right here: the window below is drawn live from the same skin files the app reads.",
             shot: "skin-aero.png",
             alt: "The home page in the Bubble Gel skin",
@@ -688,7 +688,7 @@ pub static ZH: Text = Text {
             alt: "直播聊天以弹幕形式飞过画面",
         },
         Highlight {
-            title: "36 套皮肤和 10 套配色",
+            title: "40 套皮肤和 11 套配色",
             body: "皮肤会改变整个界面，从千禧年果冻、Frutiger Aero 风景到黑白点阵都有，还能换标题栏和菜单栏。新加的十二套从「学术星图」「黑曜玻璃」到「软陶」「新粗野」，每套都有浅色和深色两面。下面就能直接试：这个窗口是用应用里同一份皮肤文件实时画出来的。",
             shot: "skin-aero.png",
             alt: "泡泡凝胶皮肤下的首页",

@@ -19,6 +19,7 @@ import {
   type,
   VideoSeekBar,
 } from '../ui';
+import {BAR_EASE} from './player-bars';
 
 /** The shade under the bars, as over the desktop's. */
 const SHADE = () => tint('video', 0.75);
@@ -135,13 +136,14 @@ export function TvBars(props: {
   return (
     <>
       <View
-        class={moving('transition-opacity duration-200')}
+        class={moving('transition-all duration-200')}
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           top: 0,
-          opacity: props.shown ? 1 : 0,
+          translate: props.shown ? '0 0' : '0 -100%',
+          transitionTimingFunction: BAR_EASE,
           backgroundImage: `linear-gradient(to top, transparent, ${SHADE()})`,
           paddingHorizontal: TV.safeX,
           paddingTop: TV.safeY,
@@ -175,13 +177,14 @@ export function TvBars(props: {
         </If>
       </View>
       <View
-        class={moving('transition-opacity duration-200')}
+        class={moving('transition-all duration-200')}
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           bottom: 0,
-          opacity: props.shown ? 1 : 0,
+          translate: props.shown ? '0 0' : '0 120%',
+          transitionTimingFunction: BAR_EASE,
           backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE()})`,
           paddingHorizontal: TV.safeX,
           // The buttons stand where the Flutter app's do.

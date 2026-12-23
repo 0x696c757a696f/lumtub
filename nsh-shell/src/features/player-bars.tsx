@@ -30,6 +30,7 @@ import {
   Icon,
   type IconName,
   moving,
+  PlayMark,
   Pressable,
   pressTarget,
   slopFor,
@@ -47,7 +48,7 @@ import {sideTab, THEATER_BESIDE, theaterPanelOpen} from './watch-details';
 import {likeFromPlayer} from './youtube-actions';
 
 /** The bars' way in and out: `Ease.out`, as the Flutter app's slide them. */
-const BAR_EASE = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
+export const BAR_EASE = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 
 /** SponsorBlock's colour for each kind of part (`_sponsorColors`). */
 const SPONSOR_COLORS: Record<string, string> = {
@@ -201,6 +202,13 @@ export function PlayerBars(props: {
       height={fingers() ? 40 : 34}
       // Phosphor's triangle fills more of its box than Flutter's icon.
       iconSize={fingers() ? 20 : 16}
+      glyph={size => (
+        <PlayMark
+          playing={props.playing}
+          size={size}
+          color={tint('on-video')}
+        />
+      )}
       waiting={!props.ready}
       onPress={() => (props.onToggle(), props.onShow())}
     />
@@ -275,8 +283,8 @@ export function PlayerBars(props: {
           left: 0,
           right: 0,
           top: 0,
-          opacity: props.shown ? 1 : 0,
-          transform: [{translateY: props.shown ? 0 : -24}],
+          // Out over the edge by its own height, as `_bar` slides.
+          translate: props.shown ? '0 0' : '0 -100%',
           transitionTimingFunction: BAR_EASE,
           backgroundImage: `linear-gradient(to top, transparent, ${SHADE()})`,
           paddingLeft: fullscreenNow() ? space.sm : space.xs,
@@ -465,8 +473,7 @@ export function PlayerBars(props: {
             left: 0,
             right: 0,
             bottom: 0,
-            opacity: props.shown ? 1 : 0,
-            transform: [{translateY: props.shown ? 0 : 24}],
+            translate: props.shown ? '0 0' : '0 120%',
             transitionTimingFunction: BAR_EASE,
             backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE()})`,
             paddingTop: compact() ? space.md : space.lg,

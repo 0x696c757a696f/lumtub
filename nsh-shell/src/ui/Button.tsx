@@ -86,6 +86,8 @@ export interface ButtonProps {
   /** Gives the caller its focus on a TV. */
   focus?: (focus: () => void) => void;
   iconSize?: number;
+  /** Draws what stands in the place of [icon], at the icon's size. */
+  glyph?: (size: number) => JSX.Element;
   /** The mark that travels between the chips of a strip (`createGlide`):
    * once it is drawn the chosen chip leaves its ground to it. */
   mark?: {
@@ -423,16 +425,24 @@ function SkinButton(props: ButtonProps) {
       </If>
       <If when={!props.busy && props.icon}>
         {name => (
-          <Icon
-            name={name() as IconName}
-            size={iconSize()}
-            fill={props.fill}
-            tone={
-              props.active && (variant() === 'video' || variant() === 'ghost')
-                ? 'primary'
-                : words().icon
+          <If
+            when={props.glyph}
+            else={
+              <Icon
+                name={name() as IconName}
+                size={iconSize()}
+                fill={props.fill}
+                tone={
+                  props.active &&
+                  (variant() === 'video' || variant() === 'ghost')
+                    ? 'primary'
+                    : words().icon
+                }
+              />
             }
-          />
+          >
+            {props.glyph?.(iconSize())}
+          </If>
         )}
       </If>
       <If when={!props.iconOnly}>

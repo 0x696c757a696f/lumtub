@@ -84,6 +84,7 @@ fn figures(mpv: &Mpv) -> JsonValue {
         // Whether the screen shows HDR, null where the system does not say.
         "screenHdr": dynamic_range::screen_shows_hdr(way),
         "hwdec": name("hwdec-current"),
+        "pixelFormat": name("video-out-params/pixelformat"),
         "fps": number("estimated-vf-fps"),
         "sourceFps": number("container-fps"),
         "dropped": number("frame-drop-count"),

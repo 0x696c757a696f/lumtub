@@ -127,7 +127,7 @@ fn copying(hwdec: &str) -> String {
 
 /// The memory this process holds in megabytes, 0 where it cannot be read.
 #[cfg(any(target_os = "linux", target_os = "android"))]
-fn resident_mb() -> u64 {
+pub(crate) fn resident_mb() -> u64 {
     let pages = std::fs::read_to_string("/proc/self/statm")
         .ok()
         .and_then(|s| s.split_whitespace().nth(1)?.parse::<u64>().ok())
@@ -139,7 +139,7 @@ fn resident_mb() -> u64 {
 
 /// The memory this process holds in megabytes, 0 where it cannot be read.
 #[cfg(windows)]
-fn resident_mb() -> u64 {
+pub(crate) fn resident_mb() -> u64 {
     use windows_sys::Win32::System::ProcessStatus::{
         K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
     };
@@ -158,7 +158,7 @@ fn resident_mb() -> u64 {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "android", windows)))]
-fn resident_mb() -> u64 {
+pub(crate) fn resident_mb() -> u64 {
     0
 }
 

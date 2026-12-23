@@ -716,6 +716,39 @@ test('a screenshot says where it went and offers its folder', async () => {
   expect(app.shows('role:button[Open folder]')).toBe(true);
 });
 
+test("Diagnostics shows the playing video's figures, and says when nothing plays", async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fill the window (W)');
+  await app.press('label:Settings');
+  await app.press('role:tab[Quality & decoding]');
+  await app.waitFor('label:Back to the watch page');
+  await app.press('label:Playback test');
+  await app.waitFor('text:Playing now');
+  await app.nativeEvent('label:Test video >> nth=0', 'stats', {
+    codec: 'h264',
+    width: 1920,
+    height: 1080,
+    hwdec: 'vaapi-copy',
+    pixelFormat: 'nv12',
+    fps: 29.97,
+    dropped: 2,
+    decoderDropped: 1,
+  });
+  await app.waitFor('text:1920×1080 · 29.97 fps');
+  for (const row of [
+    'h264',
+    'Hardware (vaapi-copy), frames copied back to memory',
+    'nv12',
+    '1 by the decoder, 2 by the display',
+  ])
+    expect(app.shows(`text:${row}`)).toBe(true);
+  expect(app.shows('text:Nothing is playing.')).toBe(false);
+  await app.press('role:button[Close]');
+  await app.press('label:Close the mini player and stop playback');
+  await app.press('label:Playback test');
+  await app.waitFor('text:Nothing is playing.');
+});
+
 test('a failure in the middle of a video offers Retry', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');

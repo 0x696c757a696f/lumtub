@@ -7,6 +7,7 @@ import {
   type NetworkCheck,
   type PlaybackSample,
 } from 'lumtub-native';
+import {decoding, inspect} from '../app/decoding';
 import {appVersion} from '../app/updates';
 import {tr, trMessage} from '../app/l10n';
 import {playing} from '../app/nav';
@@ -21,6 +22,7 @@ import {
   type,
   ProgressBar,
 } from '../ui';
+import type {PlayerFigures} from './player-stats';
 import {SettingRow} from './settings';
 
 /** How long each codec plays, in seconds. */
@@ -35,6 +37,38 @@ function measured(s: PlaybackSample): string {
     `${s.memoryMb ?? '?'} MB`,
     tr('{0} dropped', s.dropped ?? 0),
   ].join(' · ');
+}
+
+/** What the player says of the video playing now, as rows of a name and
+ * a value (`playbackNow`). */
+function playingNow(f: PlayerFigures): [string, string][] {
+  const hwdec = f.hwdec?.trim() ?? '';
+  const fps =
+    f.fps == null
+      ? ''
+      : ` · ${f.fps.toFixed(Number.isInteger(f.fps) ? 0 : 2)} fps`;
+  return [
+    [tr('Video codec'), f.codec ?? ''],
+    [tr('Picture'), f.width == null ? '' : `${f.width}×${f.height}${fps}`],
+    [
+      tr('Decoding'),
+      hwdec === '' || hwdec === 'no'
+        ? tr('Software')
+        : hwdec.endsWith('-copy')
+          ? tr('Hardware ({0}), frames copied back to memory', hwdec)
+          : tr('Hardware ({0}), frames stay on the GPU', hwdec),
+    ],
+    [tr('Pixel format'), f.pixelFormat ?? ''],
+    [
+      tr('Dropped frames'),
+      tr(
+        '{0} by the decoder, {1} by the display',
+        f.decoderDropped ?? 0,
+        f.dropped ?? 0,
+      ),
+    ],
+    [tr('Memory'), `${Diagnostics.memoryMb()} MB`],
+  ];
 }
 
 const state = (c: NetworkCheck) =>
@@ -90,9 +124,11 @@ function Part(props: {
           onPress={props.onRun}
         />
       </View>
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-        {props.note}
-      </Text>
+      <If when={props.note}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {props.note}
+        </Text>
+      </If>
     </View>
   );
 }
@@ -104,6 +140,14 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
   const checks = signal<NetworkCheck[]>([]);
   const testing = signal<string | undefined>(undefined);
   const samples = signal<PlaybackSample[]>([]);
+  /** Whether a video plays, asked for its figures (`_readNow`). */
+  const asked = signal(false);
+  const readNow = () => asked.set(inspect());
+  readNow();
+  const now = () => {
+    const figures = asked() ? decoding() : null;
+    return figures ? playingNow(figures) : [];
+  };
   const check = async () => {
     if (checking()) return;
     checking.set(true);
@@ -159,6 +203,12 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
           c =>
             `${trMessage(c.name)}: ${state(c)}${c.ms == null ? '' : ` · ${c.ms} ms`}${c.route === '' ? '' : ` · ${trMessage(c.route)}`}${c.detail === '' ? '' : ` · ${trMessage(c.detail)}`}`,
         ),
+      );
+    if (now().length > 0)
+      lines.push(
+        '',
+        tr('Playing now'),
+        ...now().map(([name, value]) => `${name}: ${value}`),
       );
     if (samples().length > 0)
       lines.push(
@@ -222,6 +272,31 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
                 .map(trMessage)
                 .join('\n')}
             />
+          )}
+        </Each>
+        <Part
+          title={tr('Playing now')}
+          action={tr('Refresh')}
+          busy={false}
+          note={now().length === 0 ? tr('Nothing is playing.') : ''}
+          onRun={readNow}
+        />
+        <Each of={now()} key={(row: [string, string]) => row[0]}>
+          {row => (
+            <View style={{flexDirection: 'row', paddingVertical: 2}}>
+              <Text
+                class="text-muted-foreground"
+                style={{width: 150, fontSize: type.body}}
+              >
+                {row()[0]}
+              </Text>
+              <Text
+                class="text-foreground select-text"
+                style={{flex: 1, fontSize: type.body}}
+              >
+                {row()[1]}
+              </Text>
+            </View>
           )}
         </Each>
         <Part

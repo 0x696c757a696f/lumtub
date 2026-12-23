@@ -475,6 +475,12 @@ impl Diagnostics {
         lumtub_player::stats_fit::scale((room_width, room_height), (card_width, card_height), drawn)
     }
 
+    /// The memory Lumtub holds now, in megabytes; 0 where it cannot be
+    /// read.
+    pub fn memory_mb() -> f64 {
+        crate::playback_test::resident_mb() as f64
+    }
+
     /// [text] as it may be copied and sent to someone else.
     pub fn shareable(text: String) -> String {
         lumtub_platform::redact::redact_for_sharing(&text)

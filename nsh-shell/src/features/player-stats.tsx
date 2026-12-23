@@ -17,6 +17,8 @@ export interface PlayerFigures {
   path: string | null;
   screenHdr: boolean | null;
   hwdec: string | null;
+  /** The pixel format of the frames shown, such as `nv12`. */
+  pixelFormat: string | null;
   fps: number | null;
   sourceFps: number | null;
   dropped: number | null;
@@ -43,6 +45,7 @@ const UNKNOWN: PlayerFigures = {
   path: null,
   screenHdr: null,
   hwdec: null,
+  pixelFormat: null,
   fps: null,
   sourceFps: null,
   dropped: null,

@@ -1,4 +1,13 @@
-import {effect, Image, List, platform, signal, Text, View} from 'nsh';
+import {
+  effect,
+  Image,
+  lifecycle,
+  List,
+  platform,
+  signal,
+  Text,
+  View,
+} from 'nsh';
 import {scrollKeys} from '../app/page-scroll';
 import {
   Downloads,
@@ -8,7 +17,8 @@ import {
 } from 'lumtub-native';
 import {Failures} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
-import {watchDownloads} from '../app/download-toast';
+import {downloadsRunning, watchDownloads} from '../app/download-toast';
+import {page} from '../app/nav';
 import {say} from '../app/say';
 import {clock} from '../app/clock';
 import {isPhone, touchFirst} from '../app/form';
@@ -22,6 +32,10 @@ import {
   type,
   PageHeading,
 } from '../ui';
+
+/** About how tall a download is before it is measured, in points: a list
+ * takes an unmeasured row for 50 and builds too many of them. */
+const ROW_ESTIMATE = 96;
 
 /** How often the list is read while the page is open, in milliseconds. */
 const REFRESH = 1000;
@@ -106,7 +120,12 @@ export function download(video: VideoSummary, quality: string): boolean {
  * Flutter app, each with its progress and actions, and the folder. */
 export function DownloadsPage() {
   const list = signal<DownloadList>(Downloads.list());
+  // Read again when the page shows, and each second while a download runs;
+  // not at rest under another page nor behind another window.
   effect(() => {
+    if (page().name !== 'downloads' || lifecycle() === 'background') return;
+    list.set(Downloads.list());
+    if (!downloadsRunning()) return;
     const timer = setInterval(() => list.set(Downloads.list()), REFRESH);
     return () => clearInterval(timer);
   });
@@ -190,6 +209,7 @@ export function DownloadsPage() {
           <List
             each={list().items}
             keyExtractor={item => item.id}
+            estimatedItemSize={ROW_ESTIMATE}
             header={header()}
             style={{flex: 1}}
             contentClass="px-6 pb-6"

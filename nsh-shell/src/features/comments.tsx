@@ -40,6 +40,10 @@ import {
 import {EASE_POINTS, EXPAND} from '../app/motion';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
+/** About how tall a comment is before it is measured, in points: a list
+ * takes an unmeasured row for 50 and builds too many of them. */
+const ROW_ESTIMATE = 96;
+
 /** The avatar's size beside a comment, in points. */
 const AVATAR = 32;
 /** A reply's avatar. */
@@ -384,6 +388,7 @@ export function Comments(props: {
       ref={node => props.listRef?.(node)}
       each={shown()}
       keyExtractor={c => c.id}
+      estimatedItemSize={ROW_ESTIMATE}
       onLoadMore={loadMore}
       header={header}
       footer={footer()}

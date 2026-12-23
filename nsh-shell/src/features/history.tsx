@@ -31,6 +31,10 @@ import {
   SkeletonGrid,
 } from '../ui';
 
+/** About how tall a watched video is before it is measured, in points: a list
+ * takes an unmeasured row for 50 and builds too many of them. */
+const ROW_ESTIMATE = 106;
+
 /** The width of a picture in selection mode, in points (16:9). */
 const PICTURE = 152;
 
@@ -331,6 +335,7 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
         <List
           each={shown()}
           keyExtractor={v => v.id}
+          estimatedItemSize={ROW_ESTIMATE}
           header={header}
           footer={nothingFound}
           style={{flex: 1}}

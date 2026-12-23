@@ -1,7 +1,7 @@
 // Asks now and then whether to support Lumtub, and once for a star on
 // GitHub (lib/ui/app_shell.dart `_askForSupport`, lib/ui/pages/support_page.dart
 // `askForSupport`, `askForStar`); the timing is kept by `Reminder`.
-import {cleanup, effect, openUrl} from 'nsh';
+import {cleanup, effect, lifecycle, openUrl} from 'nsh';
 import {Reminder} from 'lumtub-native';
 import {tr} from './l10n';
 import {navigate, playing} from './nav';
@@ -59,6 +59,8 @@ export async function askForSupport(): Promise<void> {
 /** Counts today as a day of use and looks every few minutes whether to ask. */
 export function startSupportReminder(): void {
   effect(() => {
+    // Nobody is asked while the app is out of sight.
+    if (lifecycle() === 'background') return;
     const now = new Date();
     Reminder.used(now.getTime(), today(now));
     const timer = setInterval(() => void askForSupport(), CHECK_EVERY);

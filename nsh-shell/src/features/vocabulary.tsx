@@ -38,6 +38,10 @@ import {packName} from './learning-settings';
 import {clock} from './review';
 import {felt} from '../app/haptics';
 
+/** About how tall a word is before it is measured, in points: a list
+ * takes an unmeasured row for 50 and builds too many of them. */
+const ROW_ESTIMATE = 72;
+
 /** The weeks the heat map shows. */
 const WEEKS = 26;
 
@@ -856,6 +860,7 @@ export function VocabularyPage() {
         <List
           each={shown()}
           keyExtractor={w => w.key}
+          estimatedItemSize={ROW_ESTIMATE}
           header={header()}
           style={{flex: 1}}
           contentClass="px-6 pb-6"

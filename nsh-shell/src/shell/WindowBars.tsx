@@ -5,6 +5,7 @@ import {
   type JSX,
   type KeyEvent,
   keymap,
+  lifecycle,
   openUrl,
   platform,
   signal,
@@ -377,8 +378,13 @@ function Clock() {
   const format = () =>
     new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
   const now = signal(format());
-  const timer = setInterval(() => now.set(format()), 15_000);
-  cleanup(() => clearInterval(timer));
+  // Not while the window is out of sight; it catches up on return.
+  effect(() => {
+    if (lifecycle() === 'background') return;
+    now.set(format());
+    const timer = setInterval(() => now.set(format()), 15_000);
+    cleanup(() => clearInterval(timer));
+  });
   return (
     <Text
       class="text-menubar-foreground"

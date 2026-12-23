@@ -14,6 +14,9 @@ const EVERY_MS = 2500;
 const watching = signal(false);
 let started = false;
 
+/** Whether a download is queued or running, as far as the last look saw. */
+export const downloadsRunning = (): boolean => watching();
+
 /** Says each download that ended since the last look, and whether any is
  * still queued or running. */
 function look(): boolean {

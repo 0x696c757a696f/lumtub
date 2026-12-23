@@ -88,6 +88,10 @@ import {shortcutHelpOpen} from './shortcut-help';
 import {SummaryDialog} from './summary-dialog';
 import {Translatable} from './translatable';
 
+/** About how tall a video of Up next is before it is measured, in points: a list
+ * takes an unmeasured row for 50 and builds too many of them. */
+const ROW_ESTIMATE = 94;
+
 /** The side panel's width beside the video in a wide window
  * (lib/ui/pages/watch_page.dart `_sidePanelWidth`). */
 export const SIDE_PANEL = 400;
@@ -1147,6 +1151,7 @@ export function UpNext(props: {
       ref={node => props.listRef?.(node)}
       each={entries()}
       keyExtractor={entry => entry.key}
+      estimatedItemSize={ROW_ESTIMATE}
       header={props.header}
       footer={footer()}
       style={{flex: 1}}

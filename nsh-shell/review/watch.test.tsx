@@ -676,3 +676,36 @@ test('a time in a description seeks the video', async () => {
   await app.press('text:1:02:03');
   await app.waitFor('text:at 3723');
 });
+
+test('a progress tick lays out nothing of the bars while they are hidden', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  const tick = (position: number) =>
+    app.nativeEvent(player, 'progress', {
+      position,
+      duration: 600,
+      buffered: position + 20,
+      time: `0:${String(position).padStart(2, '0')}`,
+      length: '10:00',
+    });
+  await app.nativeEvent(player, 'state', {state: 'playing'});
+  await tick(1);
+  await app.waitUntil(
+    () => app.viewStyle('label:Pause (Space)')?.effectiveOpacity === 0,
+    {timeout: 15000},
+  );
+  const before = app.workCounts();
+  for (let position = 2; position < 12; position++) await tick(position);
+  const after = app.workCounts();
+  // Only the thin line along the bottom moves: the time and the seek bar
+  // behind the picture stay as they were (150 layouts and 20 texts before).
+  expect(after.textMeasures - before.textMeasures).toBe(0);
+  expect(after.layouts - before.layouts).toBeLessThan(40);
+  await app.keyboard.press('right');
+  await app.waitUntil(
+    () => (app.viewStyle('label:Pause (Space)')?.effectiveOpacity ?? 0) > 0,
+  );
+  await tick(30);
+  await app.waitUntil(() => app.texts().some(t => t.startsWith('0:30')));
+});

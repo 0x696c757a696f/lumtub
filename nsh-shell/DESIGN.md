@@ -290,6 +290,16 @@ app keeps; the audit is in the project files
 - **Components run once**: props and signals are read in bindings;
   timers and listeners a component starts stop in `cleanup`; lists of
   growing data are `List`, rows keyed by id.
+- **A list says how tall its rows are** (`estimatedItemSize`): NSH takes
+  an unmeasured row for 50 points and builds as many as fill the view at
+  that height, which for video cards is every loaded one.
+- **What is out of sight does no work.** A page under another or at rest
+  (`src/shell/PageStack.tsx`, the budget in `docs/PERFORMANCE.md`) keeps
+  its views and stops its timers (`page().name`, `lifecycle()`); it reads
+  the scroll keys and its refresh through `OwnPage`
+  (`src/app/page-scroll.ts`), never through module state, so that it takes
+  nothing from the page shown. The player's bars take the progress only
+  while they show (`drawn` in `src/features/watch.tsx`).
 - **Decisions the system needs at once are props** (`closeOnEscape`,
   `disabled`), confirmations of consequential acts are `AlertDialog`
   (`confirm`), forms use `TextField` with a visible label.

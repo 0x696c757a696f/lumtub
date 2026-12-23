@@ -1,7 +1,9 @@
 // The skin and the text font, kept across runs, applied as the theme with
 // the font stacks for the language shown (Skins.theme, from the Rust side).
 import {
+  cleanup,
   effect,
+  lifecycle,
   setColorScheme,
   setTheme,
   signal,
@@ -329,21 +331,32 @@ export async function startAppearance(): Promise<void> {
   applyDark();
   applyWarm();
   // A schedule moves the light and the theme on its own; checked once a
-  // minute.
-  setInterval(() => {
-    if (warmChoice().eyeCare === 'hours' || warmChoice().eyeCare === 'sun')
-      applyWarm();
-    if (darkChoice().mode === 'sun' || darkChoice().mode === 'hours')
-      applyDark();
-  }, WARM_CHECK_EVERY);
+  // minute while one is set and the app is in front, and on its return.
+  effect(() => {
+    const warm = ['hours', 'sun'].includes(warmChoice().eyeCare);
+    const dark = ['hours', 'sun'].includes(darkChoice().mode);
+    if (!(warm || dark) || lifecycle() === 'background') return;
+    const check = () => {
+      if (warm) applyWarm();
+      if (dark) applyDark();
+    };
+    untracked(check);
+    const timer = setInterval(check, WARM_CHECK_EVERY);
+    cleanup(() => clearInterval(timer));
+  });
   effect(() => {
     forcedDark();
     untracked(applyDark);
   });
   ownSkins.set(Skins.own());
-  setInterval(() => {
-    if (skinsPageOpen() || ownSkins().includes(skin())) reloadSkins();
-  }, SKIN_CHECK_EVERY);
+  // An own skin is read again as its files are edited, while it is worn
+  // or the skins page is open, and the app is in front.
+  effect(() => {
+    const read = skinsPageOpen() || ownSkins().includes(skin());
+    if (!read || lifecycle() === 'background') return;
+    const timer = setInterval(reloadSkins, SKIN_CHECK_EVERY);
+    cleanup(() => clearInterval(timer));
+  });
   let accented = '';
   effect(() => {
     warmNow();

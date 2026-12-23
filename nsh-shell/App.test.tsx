@@ -2584,6 +2584,38 @@ test('blocking a channel takes its videos off the lists on screen', async () => 
   expect(app.shows('text:Staying one')).toBe(true);
 });
 
+test('a section left for another rests: coming back builds nothing and finds its list where it was', async () => {
+  const watched = Array.from({length: 40}, (_, i) => ({
+    video: {
+      ...odd,
+      id: `resting00${String(i).padStart(2, '0')}`,
+      title: i === 0 ? 'Resting first' : `Resting ${i}`,
+    },
+    at: 100 - i,
+  }));
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify(watched)},
+  });
+  const start = app.workCounts().mountItems;
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Resting first');
+  await app.scroll('text:Watch history', 900);
+  const first = () => app.layout('text:Resting first');
+  await app.waitUntil(() => (first()?.y ?? 0) < 0);
+  const built = app.workCounts().mountItems - start;
+  await app.press('role:tab[Downloads]');
+  await app.waitFor('text:No downloads yet');
+  // At rest it is out of sight, and of the tests' too.
+  expect(first()).toBe(null);
+  const before = app.workCounts().mountItems;
+  await app.press('role:tab[History]');
+  await app.waitFor('text:No downloads yet', {state: 'gone'});
+  // History is shown as it was left, not built a second time.
+  expect(app.workCounts().mountItems - before).toBeLessThan(built / 4);
+  expect([first()?.hidden, (first()?.y ?? 0) < 0]).toEqual([false, true]);
+});
+
 test("a video's menu says what it did and names a new playlist in a dialog", async () => {
   const app = await open('./App.tsx', withOdd);
   await app.press('role:tab[History]');
@@ -3383,6 +3415,9 @@ for (const [form, size] of [
     const app = await open('./App.tsx', {
       ...size,
       storage: {
+        // A desktop reads the feed anew as it opens, which would take the
+        // kept videos away under the test.
+        preferences: JSON.stringify({homeAutoRefresh: false}),
         history: JSON.stringify([{video: video(99), at: 1}]),
         forYou: JSON.stringify({
           shownAt: Date.now() - 60_000,

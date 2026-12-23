@@ -71,6 +71,10 @@ import {
   PageHeading,
 } from '../ui';
 
+/** About how tall a row of playlists is before it is measured, in points: a list
+ * takes an unmeasured row for 50 and builds too many of them. */
+const ROW_ESTIMATE = 230;
+
 /** The gap between playlist cards, as the video grid's; they are as narrow
  * as its cards may get. */
 const GAP = 16;
@@ -230,6 +234,7 @@ export function PlaylistsPage() {
         {...scrollKeys()}
         each={rows()}
         keyExtractor={row => row.map(l => l.id).join()}
+        estimatedItemSize={ROW_ESTIMATE}
         header={header}
         footer={
           <>

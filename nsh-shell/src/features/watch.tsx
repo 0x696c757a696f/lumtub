@@ -1137,6 +1137,20 @@ function Playing(props: {
    * are applied. */
   let started = false;
   const shown = signal(true);
+  /** The progress as the bars draw it. It stands still while they are
+   * hidden: each tick would lay their views out again behind the picture,
+   * about twenty of them, for nothing anyone sees. */
+  let drawnLast = {position: 0, buffered: 0, time: '0:00', total: '0:00'};
+  const drawn = computed(() => {
+    if (shown())
+      drawnLast = {
+        position: position(),
+        buffered: buffered(),
+        time: time(),
+        total: total(),
+      };
+    return drawnLast;
+  });
   const overBar = signal(false);
   const volumeOpen = signal(false);
   /** The last press on the picture was a finger's or a pen's (`_touched`). */
@@ -2695,8 +2709,8 @@ function Playing(props: {
               shown={shown()}
               title={props.title}
               playing={playing()}
-              position={position()}
-              buffered={buffered()}
+              position={drawn().position}
+              buffered={drawn().buffered}
               length={length()}
               shortSide={Math.min(box().width, box().height)}
               onToggle={() => (toggle(), showBars())}
@@ -2729,10 +2743,10 @@ function Playing(props: {
                   channel={props.channel}
                   playing={playing()}
                   live={props.live}
-                  position={position()}
-                  buffered={buffered()}
+                  position={drawn().position}
+                  buffered={drawn().buffered}
                   length={length()}
-                  time={`${time()} / ${total()}`}
+                  time={`${drawn().time} / ${drawn().total}`}
                   marks={props.chapters.map(c => c.start)}
                   hasNext={props.hasNext}
                   danmaku={danmaku().enabled}
@@ -2791,11 +2805,11 @@ function Playing(props: {
                 boxWidth={box().width}
                 playable={props.playable}
                 playing={playing()}
-                position={position()}
-                buffered={buffered()}
+                position={drawn().position}
+                buffered={drawn().buffered}
                 length={length()}
-                time={time()}
-                total={total()}
+                time={drawn().time}
+                total={drawn().total}
                 chapters={props.chapters}
                 hasNext={props.hasNext}
                 muted={muted()}

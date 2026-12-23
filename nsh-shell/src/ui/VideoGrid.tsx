@@ -49,6 +49,13 @@ function wholeRows<T>(items: T[], columns: number): T[] {
   return whole === 0 ? items : items.slice(0, whole);
 }
 
+/** About what a card's text under its picture takes, and a list row with
+ * and without a picture, in points: what a list takes an unmeasured row
+ * for (`estimatedItemSize`). */
+const CARD_TEXT = 104;
+const PICTURE_ROW = 106;
+const TEXT_ROW = 64;
+
 /** Grids made so far, to tell their cards apart. */
 let grids = 0;
 
@@ -109,6 +116,15 @@ export function VideoGrid(props: {
     });
     return out;
   };
+  /** About how tall a row of cards is before it is measured, so the list
+   * builds the rows near the window and not every row loaded: a list
+   * takes an unmeasured row for 50 points, a sixth of a card's height. */
+  const rowHeight = () =>
+    Math.round(
+      (width() > 0 ? cardWidth() : minCardWidth()) * (9 / 16) +
+        CARD_TEXT +
+        rowGap(),
+    );
   const open = (video: VideoSummary) => props.onOpen(video, videos());
   /** Cards that change rows are one element moving (`ReflowItem`), within
    * this grid only. */
@@ -136,6 +152,9 @@ export function VideoGrid(props: {
             <List
               each={videos()}
               keyExtractor={v => v.id}
+              estimatedItemSize={
+                videoLayout() === 'text' ? TEXT_ROW : PICTURE_ROW
+              }
               onLoadMore={props.onEnd}
               header={props.header}
               footer={props.footer}
@@ -162,6 +181,7 @@ export function VideoGrid(props: {
           <List
             each={rows()}
             keyExtractor={row => row.map(v => v.id).join() || 'seen'}
+            estimatedItemSize={rowHeight()}
             onLoadMore={props.onEnd}
             header={props.header}
             footer={props.footer}

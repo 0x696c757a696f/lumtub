@@ -12,6 +12,10 @@ import {Comments} from './comments';
 import type {ListOf} from './feed';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
+/** About how tall a post is before it is measured, in points: a list
+ * takes an unmeasured row for 50 and builds too many of them. */
+const ROW_ESTIMATE = 280;
+
 /** The widest a post is shown, in points. */
 const POST_WIDTH = 760;
 /** The height of a post's pictures, in points (`PostCard`). */
@@ -154,6 +158,7 @@ export function postList(
       {...scrollKeys()}
       each={posts()}
       keyExtractor={p => p.id}
+      estimatedItemSize={ROW_ESTIMATE}
       onLoadMore={onEnd}
       header={
         <View>

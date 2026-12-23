@@ -15,6 +15,7 @@ packages only when asked:
 | `[full]`, or the label `full build` | the platforms whose files that push changed |
 | `[ios]`, `[android]`, `[macos]`, `[linux]` or `[windows]` | that platform alone, whatever changed (`[ios] [windows]`: those two) |
 | `[all]` or `[showcase]` | every platform |
+| `[linux] [showcase]` | Linux alone, and its README pictures (below) |
 
 "Whose files that push changed" comes from `.github/scripts/build_platforms.py`:
 
@@ -29,6 +30,17 @@ packages only when asked:
 
 A push that merges `main` into the branch usually touches shared files, so
 it builds everything: while debugging one platform, name it (`[ios]`).
+
+## README pictures
+
+A commit whose message has `[showcase]` also takes pictures of the app:
+the Windows x64, Linux x64 and macOS packages start on the build machine,
+walk through their pages with open films (`runShowcase` in
+`lib/app/smoke_check.dart`) and the job "README pictures" pushes what they
+took to the `readme-shots` branch, one folder per system. With a system
+named too (`[linux] [showcase]`) only that system is built and only its
+folder is pushed. `docs/screenshots/frame.py` then puts the pictures on
+their stage for the README and the website.
 
 ## main, manual runs, releases
 

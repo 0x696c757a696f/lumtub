@@ -3500,6 +3500,11 @@ test("a skin's deck or display sits under the picture and follows the skin", asy
   // Aero's deck: its own screen, with the time in two figures each.
   await app.waitFor('text:/^00:00 \\/ /');
   expect(app.layout('label:Forward 10 s')?.height ?? 0).toBeGreaterThan(20);
+  // A phone wears the skin's own phone corners and card room
+  // (`overrides.mobile`), not the desktop's.
+  const worn = themeOf('aero').light;
+  expect(parseFloat(worn['radius-lg'])).toBe(16);
+  expect(Number(worn['card-padding'])).toBe(6);
 });
 
 test('the rail keeps the section a watch page was opened from marked', async () => {

@@ -9,7 +9,7 @@ use serde_json::Value;
 use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::SystemTime;
 
 use crate::{fonts, skin_paint, skin_theme};
@@ -191,16 +191,30 @@ fn refresh_user() -> bool {
     true
 }
 
-/// Whether skins are drawn as on a TV, with their `overrides.tv`.
-static TV: AtomicBool = AtomicBool::new(false);
+/// The device skins are drawn for, as an index into [`DEVICES`].
+static DEVICE: AtomicU8 = AtomicU8::new(0);
 
-/// The device whose `overrides` a skin's sides take (`Skin.formFactor`):
-/// `tv` on a TV, else the desktop's, which phones and tablets share here.
+/// The devices a skin's `overrides` name (`Skin.formFactor`).
+const DEVICES: [&str; 4] = ["desktop", "mobile", "tablet", "tv"];
+
+/// The short side from which a touch screen is a tablet's, in points
+/// (`Device.tablet`).
+const TABLET_FROM: f64 = 600.0;
+
+/// The device whose `overrides` a skin's sides take (`Skin.formFactor`).
 pub(crate) fn device() -> &'static str {
-    if TV.load(Ordering::Relaxed) {
-        "tv"
-    } else {
-        "desktop"
+    DEVICES[usize::from(DEVICE.load(Ordering::Relaxed)) % DEVICES.len()]
+}
+
+/// Which of [`DEVICES`] this is (`Device.load`): a TV; else on a touch
+/// system a tablet when the screen's short side is one's, or a phone;
+/// else a desktop, however small its window.
+fn device_of(touch: bool, tv: bool, short_side: f64) -> u8 {
+    match (tv, touch) {
+        (true, _) => 3,
+        (false, false) => 0,
+        (false, true) if short_side >= TABLET_FROM => 2,
+        (false, true) => 1,
     }
 }
 
@@ -533,10 +547,12 @@ pub struct Skins;
 
 #[module]
 impl Skins {
-    /// Draws the skins as on a TV (`on`), with their `overrides.tv`, or as
-    /// on a desktop; the themes asked for after it follow.
-    pub fn set_tv(on: bool) {
-        if TV.swap(on, Ordering::Relaxed) != on {
+    /// Draws the skins for this device, with its `overrides`: a TV (`tv`),
+    /// a phone or a tablet (`touch`, by the screen's `short_side` in
+    /// points) or a desktop; the themes asked for after it follow.
+    pub fn set_device(touch: bool, tv: bool, short_side: f64) {
+        let device = device_of(touch, tv, short_side);
+        if DEVICE.swap(device, Ordering::Relaxed) != device {
             forget_side();
         }
     }
@@ -895,6 +911,22 @@ mod tests {
 
     /// The skin the app starts with.
     const DEFAULT_SKIN: &str = "mint";
+
+    #[test]
+    fn a_skin_is_drawn_for_a_tv_a_phone_a_tablet_or_a_desktop() {
+        let named = |touch, tv, short| DEVICES[usize::from(device_of(touch, tv, short))];
+        assert_eq!(named(false, false, 400.0), "desktop");
+        assert_eq!(named(true, false, 599.0), "mobile");
+        assert_eq!(named(true, false, 600.0), "tablet");
+        assert_eq!(named(true, true, 540.0), "tv");
+        assert_eq!(named(false, true, 1080.0), "tv");
+        // A phone's own corners (`overrides.mobile`) are laid over the
+        // skin's; a desktop keeps the skin's.
+        let skin = skin_tsx::read(&source("aero").unwrap()).unwrap();
+        let radius = |device| skin_tsx::side(&skin, device, "light")["shape"]["cardRadius"].clone();
+        assert_ne!(radius("mobile"), radius("desktop"));
+        assert_eq!(radius("tablet"), radius("desktop"));
+    }
 
     #[test]
     fn an_imported_skin_is_the_skin_file_nearest_the_top() {

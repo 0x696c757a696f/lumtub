@@ -295,7 +295,7 @@ function App() {
   const bench = Bench.video();
   if (bench) page.set({name: 'watch', playable: bench});
   // Whether this is a TV comes first: its skins and its defaults differ.
-  const tvKnown = startTv();
+  const tvKnown = startTv(touchFirst);
   const languageKnown = tvKnown.then(startLanguage);
   void languageKnown.then(startAppearance);
   void tvKnown.then(startPreferences);

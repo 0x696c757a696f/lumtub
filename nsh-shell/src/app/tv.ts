@@ -17,6 +17,7 @@ import {
   Storage,
   untracked,
   type ViewRef,
+  windowSize,
 } from 'nsh';
 import {Skins, Tv, type TvBox, type TvStop} from 'lumtub-native';
 
@@ -66,12 +67,14 @@ export const tv = signal(
   platform.os === 'android' && (platform.idiom === 'tv' || Tv.detect()),
 );
 
-/** Reads the layout set in storage, and draws skins as on a TV
- * (`overrides.tv`); before the first theme is set. */
-export async function startTv(): Promise<void> {
+/** Reads the layout set in storage, and draws skins for this device (its
+ * `overrides`): a TV, or with `touch` a phone or a tablet, else a desktop;
+ * before the first theme is set. */
+export async function startTv(touch: boolean): Promise<void> {
   const kept = await Storage.getItem(OVERRIDE);
   if (kept === 'on' || kept === 'off') tv.set(kept === 'on');
-  Skins.setTv(tv());
+  const size = windowSize();
+  Skins.setDevice(touch, tv(), Math.min(size.width, size.height));
 }
 
 /** A place the remote's focus can be. */

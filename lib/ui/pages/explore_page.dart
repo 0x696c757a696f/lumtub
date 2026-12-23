@@ -23,6 +23,7 @@ import '../linked_text.dart';
 import '../motion.dart';
 import '../reveal.dart';
 import '../theme.dart';
+import '../tv/tv_theme.dart';
 import '../video_card.dart';
 import '../wander/wander_view.dart';
 
@@ -56,18 +57,15 @@ class _ExplorePageState extends State<ExplorePage> {
   Widget _halves() => SegmentedButton<Object>(
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(
+          iconSegment(
               value: ExploreSection.popular,
-              label: Text(ExploreSection.popular.label),
-              icon: const Icon(AppIcons.filmReelFill, size: 18)),
-          ButtonSegment(
+              label: ExploreSection.popular.label,
+              icon: AppIcons.filmReelFill),
+          iconSegment(
               value: ExploreSection.live,
-              label: Text(ExploreSection.live.label),
-              icon: Icon(AppIcons.broadcast, size: 18)),
-          ButtonSegment(
-              value: _wanderSegment,
-              label: Text(tr('Wander')),
-              icon: Icon(AppIcons.compass, size: 18)),
+              label: ExploreSection.live.label,
+              icon: AppIcons.broadcast),
+          iconSegment(value: _wanderSegment, label: tr('Wander'), icon: AppIcons.compass),
         ],
         // 宗教与信仰 and 学术 show as part of the half they were opened from.
         selected: {_wandering ? _wanderSegment : controller.exploreHalf},
@@ -422,7 +420,10 @@ class _ExplorePageState extends State<ExplorePage> {
         SliverToBoxAdapter(
             child: Padding(
           padding: const EdgeInsets.fromLTRB(AppStyle.pagePadding, 12, AppStyle.pagePadding, 16),
-          child: narrow
+          // A TV takes the phone's line too: chips the remote walks along,
+          // and the filters in a sheet of rows instead of drop-downs made
+          // for a pointer.
+          child: narrow || Device.tv
               // One line on a phone: the orders scroll, the filters wait in a sheet.
               ? ChipStrip(
                   compact: true,

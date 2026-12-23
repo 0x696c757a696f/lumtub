@@ -59,6 +59,7 @@ import 'subtitle_style_panel.dart';
 import 'theater_mode.dart';
 import 'theme.dart';
 import 'tv/tv_layout.dart';
+import 'tv/tv_press.dart';
 import 'video_aspect.dart';
 import 'video_box.dart';
 import 'window_chrome.dart';

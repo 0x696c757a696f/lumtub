@@ -10,6 +10,8 @@ import 'flat_press.dart';
 import 'motion.dart';
 import 'palettes.dart';
 import 'skin_paint.dart';
+import 'tv/tv_layout.dart';
+import 'tv/tv_theme.dart';
 import 'warm_layer.dart';
 
 /// Shared spacing and shapes: flat, hairline borders, small corners.
@@ -316,7 +318,9 @@ ThemeData buildAppTheme(
   // A skin's buttons paint their own surface under the label.
   ButtonStyle skinned(ButtonStyle style, SkinSurface? surface, Color? text) {
     if (surface == null) return style;
-    final radius = surface.radius ?? controlRadius.topLeft.x;
+    final own = surface.radius ?? controlRadius.topLeft.x;
+    // A TV's worded buttons are pills, unless the skin's corners are sharp.
+    final radius = Device.tv && own >= 4 ? TvLayout.focusMin / 2 : own;
     return style.copyWith(
       backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
       // Off, the skin's surface fades into the page and the label takes the
@@ -710,9 +714,11 @@ ThemeData buildAppTheme(
       titleLarge: d(text.titleLarge),
     );
   }
-  return theme.copyWith(
+  final themed = theme.copyWith(
       textTheme: text,
       extensions: [AppTones(chrome: chrome, warmth: highContrast ? 0 : warmth), SkinTheme(skin)]);
+  // A TV's controls are sized and lit for a remote (docs/TV.md section 2).
+  return Device.tv ? tvControls(themed, square: controlRadius.topLeft.x < 4) : themed;
 }
 
 /// What the colour scheme does not carry: the palette's top bar and side

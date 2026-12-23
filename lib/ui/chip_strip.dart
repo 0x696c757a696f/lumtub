@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../device.dart';
 import '../l10n/l10n.dart';
 import 'app_icons.dart';
 import 'common.dart';
@@ -225,7 +226,8 @@ class _ChipStripState extends State<ChipStrip> {
       onLongPress: widget.onLongPress == null ? null : () => widget.onLongPress!(i),
       onSecondaryTap: widget.onLongPress == null ? null : () => widget.onLongPress!(i),
       child: ChoiceChip(
-        visualDensity: widget.compact ? VisualDensity.compact : null,
+        // A TV's chips keep their full height for the remote's focus.
+        visualDensity: widget.compact && !Device.tv ? VisualDensity.compact : null,
         avatar: choice.icon == null
             ? null
             : Icon(choice.icon,
@@ -247,7 +249,14 @@ class _ChipStripState extends State<ChipStrip> {
     if (color == null) return null;
     final off = WidgetStateProperty.resolveAs<Color?>(color, const {});
     final on = WidgetStateProperty.resolveAs<Color?>(color, const {WidgetState.selected});
-    return TextStyle(color: Color.lerp(off, on, cover));
+    final resting = Color.lerp(off, on, cover);
+    // Under the remote's focus a TV's chip is filled, and its words take
+    // the colour that reads on the fill.
+    if (!Device.tv || resting == null) return TextStyle(color: resting);
+    return TextStyle(
+        color: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.focused)
+            ? WidgetStateProperty.resolveAs<Color?>(color, const {WidgetState.focused}) ?? resting
+            : resting));
   }
 
   /// The chips' own look, which the strip paints under them instead: their

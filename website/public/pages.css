@@ -1,0 +1,83 @@
+/* The pages outside the main one: the learning guide in each language,
+   /get/, the postcard and the 404 page. Same colours as style.css: those
+   of Mint, the app's default skin. */
+@font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --bg: #f6faf8; --bg-alt: #ebf5f0; --surface: #ffffff; --text: #0f1a17; --muted: #4b5d57; --line: #d6e5dd;
+  --accent: #0a6e53; --accent-soft: #d5f1e5;
+  --mint-from: #8eefcf; --mint-to: #2fc497; --mint-line: #1fa47d; --on-mint: #0b1311;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1311; --bg-alt: #0f1a16; --surface: #142019; --text: #e3f2ec; --muted: #9db3aa; --line: #22332b;
+    --accent: #5fe0b6; --accent-soft: #17382d;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Geist", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line); }
+a:hover { color: var(--accent); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--mint-from); color: var(--on-mint); }
+[hidden] { display: none !important; }
+
+h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.12; font-weight: 600; letter-spacing: -0.025em; margin: 0 0 16px; text-wrap: balance; }
+h2 { font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; margin: 56px 0 12px; padding-top: 24px; border-top: 1px solid var(--line); }
+h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; }
+p, li { color: var(--muted); text-wrap: pretty; }
+p.lead { font-size: 18px; color: var(--text); }
+strong { color: var(--text); font-weight: 600; }
+ul, ol { padding-left: 1.3em; }
+li { margin: 4px 0; }
+li::marker { color: var(--accent); }
+code { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+a.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  font-size: 15px; font-weight: 600; text-decoration: none;
+}
+a.btn:hover { color: var(--text); border-color: var(--mint-line); }
+a.btn.primary { background: linear-gradient(180deg, var(--mint-from), var(--mint-to)); border-color: var(--mint-line); color: var(--on-mint); }
+a.btn.primary:hover { color: var(--on-mint); filter: brightness(1.05); }
+
+/* The learning guide */
+header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 48px; }
+header.top > a { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; text-decoration: none; }
+header.top > a img { border-radius: 7px; }
+header.top .lang { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-end; font-size: 14px; color: var(--muted); }
+header.top .lang a { color: var(--muted); text-decoration: none; }
+header.top .lang a:hover { color: var(--accent); }
+header.top .lang span { color: var(--text); font-weight: 600; }
+.demo { margin: 32px 0 8px; }
+.demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0 8px; align-items: start; }
+.shots img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.quick { margin: 20px 0 0; }
+.caption { font-size: 13px; text-align: center; margin: 0; }
+.quick + .caption { text-align: left; }
+.box { background: var(--surface); border: 1px solid var(--mint-line); box-shadow: 0 0 0 3px var(--accent-soft); border-radius: 16px; padding: 20px 24px; margin: 24px 0; }
+footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+@media (max-width: 520px) { .shots { grid-template-columns: 1fr; } }
+
+/* One message in the middle of the window: /get/, the postcard, 404. */
+body.centered { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; text-align: center; }
+body.centered main { width: 100%; max-width: 520px; padding: 0; }
+body.centered main > img { display: block; margin: 0 auto 24px; border-radius: 18px; }
+body.centered h1 { font-size: 32px; line-height: 1.2; overflow-wrap: anywhere; }
+body.centered main > p { margin: 0 0 32px; }
+
+/* The postcard */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; text-align: left; }
+.card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--line); }
+.card .body { padding: 20px; }
+.message { font-size: 18px; line-height: 28px; color: var(--text); margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.from { margin: 0 0 16px; overflow-wrap: anywhere; }
+.video { font-size: 14px; line-height: 20px; margin: 0 0 20px; overflow-wrap: anywhere; }
+body.centered main > p.note, .note { font-size: 13px; line-height: 20px; margin: 16px 0 0; text-align: center; }

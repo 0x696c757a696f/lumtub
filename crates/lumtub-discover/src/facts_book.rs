@@ -222,6 +222,13 @@ impl Book {
         self.put(id, facts);
     }
 
+    /// What was learnt about `id` without a card waiting for it.
+    pub fn learnt(&mut self, id: &str, facts: Kept) {
+        if facts.any() {
+            self.put(id, facts);
+        }
+    }
+
     fn put(&mut self, id: &str, facts: Kept) {
         self.turns += 1;
         self.turn.insert(id.to_owned(), self.turns);

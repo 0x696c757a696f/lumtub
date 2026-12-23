@@ -9,6 +9,7 @@ import {scrollKeys} from '../app/page-scroll';
 import {tr} from '../app/l10n';
 import {back} from '../app/nav';
 import {Avatar, Button, Icon, Pressable, space, type, VideoRow} from '../ui';
+import {pull} from '../ui/pull';
 import {Comments} from './comments';
 import type {ListOf} from './feed';
 import {ImmersiveSwitch, Translatable} from './translatable';
@@ -159,42 +160,48 @@ export function postList(
   onScroll?: (y: number) => void,
 ): ListOf<PostSummary> {
   const keys = scrollKeys();
-  return (posts, onEnd, header, footer, refresh) => (
-    <List
-      onRefresh={refresh.onRefresh}
-      refreshing={refresh.refreshing}
-      ref={keys.ref}
-      onScroll={e => {
-        keys.onScroll(e);
-        onScroll?.(e.offset.y);
-      }}
-      each={posts()}
-      keyExtractor={p => p.id}
-      estimatedItemSize={ROW_ESTIMATE}
-      onLoadMore={onEnd}
-      header={
-        <View>
-          {header}
-          <View style={{flexDirection: 'row', paddingBottom: space.md}}>
-            <ImmersiveSwitch />
+  return (posts, onEnd, header, footer, refresh) => {
+    const pulling = pull(
+      () => refresh.onRefresh,
+      () => refresh.refreshing,
+    );
+    return (
+      <List
+        onRefresh={pulling.onRefresh}
+        refreshing={pulling.refreshing}
+        ref={keys.ref}
+        onScroll={e => {
+          keys.onScroll(e);
+          onScroll?.(e.offset.y);
+        }}
+        each={posts()}
+        keyExtractor={p => p.id}
+        estimatedItemSize={ROW_ESTIMATE}
+        onLoadMore={onEnd}
+        header={
+          <View>
+            {header}
+            <View style={{flexDirection: 'row', paddingBottom: space.md}}>
+              <ImmersiveSwitch />
+            </View>
           </View>
-        </View>
-      }
-      footer={footer}
-      style={{flex: 1}}
-      contentClass="px-6 pb-6"
-    >
-      {post => (
-        <PostCard
-          post={post()}
-          channel={channel()}
-          selected={open()?.id === post().id}
-          onOpen={onOpen}
-          onComments={onComments}
-        />
-      )}
-    </List>
-  );
+        }
+        footer={footer}
+        style={{flex: 1}}
+        contentClass="px-6 pb-6"
+      >
+        {post => (
+          <PostCard
+            post={post()}
+            channel={channel()}
+            selected={open()?.id === post().id}
+            onOpen={onOpen}
+            onComments={onComments}
+          />
+        )}
+      </List>
+    );
+  };
 }
 
 /** A post opened from a pasted link, on a page of its own with its

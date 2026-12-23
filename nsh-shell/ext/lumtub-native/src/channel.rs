@@ -7,6 +7,8 @@
 //! channels (their public Atom feeds, read by the core's `feed::parse`, as
 //! lib/channel_feed.dart does).
 
+use std::collections::HashSet;
+
 use lumtub_extractor::{feed, listing, posts};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
@@ -41,7 +43,7 @@ const MAX_TEXT: usize = 300;
 const MAX_NODES: usize = 4_000;
 
 /// The most videos the Subscriptions feed shows.
-const MAX_FEED: usize = 300;
+const MAX_FEED: usize = 1500;
 
 /// A channel as pages show it.
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
@@ -433,16 +435,13 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
     }
     // RFC 3339 times of one feed format sort as text.
     found.sort_by(|a, b| b.0.cmp(&a.0));
-    let mut out: Vec<VideoSummary> = Vec::new();
-    for (_, video) in found {
-        if out.len() >= MAX_FEED {
-            break;
-        }
-        if out.iter().all(|v| v.id != video.id) {
-            out.push(video);
-        }
-    }
-    out
+    let mut seen = HashSet::new();
+    found
+        .into_iter()
+        .map(|(_, video)| video)
+        .filter(|video| seen.insert(video.id.clone()))
+        .take(MAX_FEED)
+        .collect()
 }
 
 #[cfg(test)]

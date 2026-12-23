@@ -6,6 +6,7 @@ import {tv, TV} from '../app/tv';
 import {pageRefresh, scrollKeys} from '../app/page-scroll';
 import {isPhone} from '../app/form';
 import {Button} from './Button';
+import {pull} from './pull';
 import {PageHeading} from './PageHeading';
 import {tr} from '../app/l10n';
 import {reflow, reflowTransition} from '../app/reflow';
@@ -76,7 +77,7 @@ export function VideoGrid(props: {
   header?: JSX.Element;
   footer?: JSX.Element;
   /** Pulling the list down loads it again (`PullToRefresh`); [refreshing]
-   * while it does. */
+   * while it loads, whoever asked. */
   onRefresh?: () => void;
   refreshing?: boolean;
   /** More videos may still come: the last row shows only when full
@@ -109,6 +110,10 @@ export function VideoGrid(props: {
       ? new Map(videos().map((v, i) => [v.id, of(i, videos().length)]))
       : undefined;
   });
+  const pulling = pull(
+    () => props.onRefresh,
+    () => props.refreshing,
+  );
   if (untracked(() => props.onRefresh)) {
     pageRefresh(() => props.onRefresh?.());
   }
@@ -175,8 +180,8 @@ export function VideoGrid(props: {
               onLoadMore={props.onEnd}
               header={props.header}
               footer={props.footer}
-              onRefresh={props.onRefresh}
-              refreshing={props.refreshing}
+              onRefresh={pulling.onRefresh}
+              refreshing={pulling.refreshing}
               style={{flex: 1}}
               contentClass="px-6 pb-6"
               ref={keys.ref}
@@ -204,8 +209,8 @@ export function VideoGrid(props: {
             onLoadMore={props.onEnd}
             header={props.header}
             footer={props.footer}
-            onRefresh={props.onRefresh}
-            refreshing={props.refreshing}
+            onRefresh={pulling.onRefresh}
+            refreshing={pulling.refreshing}
             style={{flex: 1}}
             contentClass="px-6 pb-6"
             ref={keys.ref}

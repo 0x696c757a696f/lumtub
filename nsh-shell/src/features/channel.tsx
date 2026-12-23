@@ -62,7 +62,6 @@ import {
   SideRail,
   space,
   STATE_LAYER,
-  Spinner,
   type,
   VideoGrid,
   slopFor,
@@ -1111,7 +1110,7 @@ export function SubscriptionsPage(props: {
   effect(() => {
     follows();
     language();
-    untracked(openFeed);
+    void untracked(openFeed);
   });
   const width = signal(0);
   const listing = signal(false);
@@ -1193,31 +1192,30 @@ export function SubscriptionsPage(props: {
             follows().length,
           )}
         />
-        <If when={!feedLoading()} else={<Spinner label={tr('Loading…')} />}>
-          {/* A TV has no file picker (docs/TV.md, pages). */}
-          <If when={!tv()}>
-            <Button
-              label={tr('Import from file')}
-              icon="downloadSimple"
-              iconOnly
-              variant="ghost"
-              onPress={() => void importFollows().then(s => s && say(s))}
-            />
-            <Button
-              label={tr('Export subscriptions')}
-              icon="fileArrowUp"
-              iconOnly
-              variant="ghost"
-              onPress={() => void exportFollows().then(say)}
-            />
-          </If>
+        {/* A TV has no file picker (docs/TV.md, pages). */}
+        <If when={!tv()}>
           <Button
-            label={tr('Refresh')}
-            icon="arrowsClockwise"
+            label={tr('Import from file')}
+            icon="downloadSimple"
+            iconOnly
             variant="ghost"
-            onPress={() => void refreshFeed()}
+            onPress={() => void importFollows().then(s => s && say(s))}
+          />
+          <Button
+            label={tr('Export subscriptions')}
+            icon="fileArrowUp"
+            iconOnly
+            variant="ghost"
+            onPress={() => void exportFollows().then(say)}
           />
         </If>
+        <Button
+          label={tr('Refresh')}
+          icon="arrowsClockwise"
+          variant="ghost"
+          disabled={feedLoading()}
+          onPress={() => void refreshFeed()}
+        />
       </View>
       <GroupChips
         selected={groupId()}

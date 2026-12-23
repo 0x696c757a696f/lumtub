@@ -6,6 +6,7 @@ import {LocalFiles, Translate, WatchTime} from 'lumtub-native';
 import {confirm} from '../ui/confirm';
 import {forgetChannels} from './channel-playback';
 import {forgetBrandings} from './dearrow';
+import {forgetFeed} from './feed';
 import {forgetForYou, KEPT_FEED} from './for-you';
 import {forgetAll} from './history';
 import {tr, trMessage} from './l10n';
@@ -134,7 +135,10 @@ export async function clearLocalData(
     forgetForYou();
     await Storage.removeItem(KEPT_FEED);
   }
-  if (kinds.includes('cache')) said = await clearCache(true);
+  if (kinds.includes('cache')) {
+    said = await clearCache(true);
+    await forgetFeed();
+  }
   if (kinds.includes('settings')) {
     forgetChannels();
     await resetSettings();

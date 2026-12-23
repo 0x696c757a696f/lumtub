@@ -949,6 +949,62 @@ test('subscriptions without followed channels say how to follow one', async () =
   await app.waitFor('text:No followed channels yet');
 });
 
+test('subscriptions show the last videos at once, mark those live now and show no ring', async () => {
+  const video = (id: string, channelId: string, live = false) => ({
+    id,
+    kind: 'video',
+    title: `Video ${id}`,
+    channel: 'One',
+    channelId,
+    seconds: 60,
+    views: 5,
+    live,
+    starts: null,
+    published: Date.now() / 1000 - 600,
+    members: false,
+    length: '1:00',
+    count: '5',
+    thumbnail: '',
+  });
+  const one = 'UCaaaaaaaaaaaaaaaaaaaaaa';
+  const feed = {
+    videos: [video('newvideo002', one), video('newvideo001', one)],
+    failed: [],
+  };
+  const app = await open('./App.tsx', {
+    ...phone,
+    storage: {
+      follows: JSON.stringify([{id: one, name: 'One', avatar: ''}]),
+      subscriptionFeed: JSON.stringify([
+        video('keptvideo01', one),
+        video('notfollowed', 'UCbbbbbbbbbbbbbbbbbbbbbb'),
+      ]),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.subscriptions': () =>
+          new Promise(done => setTimeout(() => done(feed), 1500)),
+        'VideoFacts.live': () =>
+          Promise.resolve({live: ['newvideo001'], over: []}),
+      },
+    },
+  });
+  await app.press('role:tab[Subscriptions]');
+  await app.waitFor('text:Video keptvideo01');
+  expect(app.shows('text:Video notfollowed')).toBe(false);
+  expect(app.shows('role:progressbar')).toBe(false);
+  await app.waitFor('text:Video newvideo002');
+  // The one live now goes first and is kept so for the next launch.
+  await app.waitUntil(() =>
+    (app.storage().subscriptionFeed ?? '').includes('"live":true'),
+  );
+  await app.waitUntil(() => {
+    const live = app.layout('text:Video newvideo001');
+    const other = app.layout('text:Video newvideo002');
+    return !!live && !!other && live.y < other.y;
+  });
+});
+
 test('subscriptions list the channels down the left and narrow the videos to one', async () => {
   const channel = (id: string, name: string) => ({
     id,

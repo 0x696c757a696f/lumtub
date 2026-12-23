@@ -12,6 +12,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use lumtub_discover::facts_book::{Book, Kept, Lacks};
+use lumtub_discover::live_looks::{self, LOOKS_AT_MOST};
 use lumtub_discover::wander::parse_time;
 use lumtub_extractor::video_facts::{Facts, player_why};
 use lumtub_extractor::{innertube, quick, tv_history};
@@ -30,6 +31,8 @@ const SAVE_AFTER: Duration = Duration::from_secs(2);
 const PLAYER_REST: Duration = Duration::from_secs(30 * 60);
 /// Cards of one video that wait for its answer; more read what is known.
 const WAITERS_A_VIDEO: usize = 8;
+/// Videos of the Subscriptions feed asked at once whether they are live.
+const LOOKS_AT_ONCE: usize = 6;
 /// A search finds the video, when it does, among its first results.
 const SEARCH_FIRST: usize = 5;
 
@@ -206,16 +209,15 @@ async fn without_player(id: &str, asked: i64) -> Option<Kept> {
     .filter(Kept::any)
 }
 
-/// The facts YouTube gives for `id`; none when it cannot be reached or
-/// says nothing.
-async fn ask(id: &str) -> Option<Kept> {
-    let asked = now();
-    let resting = state()
+/// Whether `/player` is left alone for now.
+fn resting() -> bool {
+    state()
         .player_refused
-        .is_some_and(|at| at.elapsed() < PLAYER_REST);
-    if resting {
-        return without_player(id, asked).await;
-    }
+        .is_some_and(|at| at.elapsed() < PLAYER_REST)
+}
+
+/// The facts `/player` gives for `id`; else what its two clients answered.
+async fn by_player(id: &str, asked: i64) -> Result<Kept, Box<[Option<Value>; 2]>> {
     let mut headers = pairs(&quick::headers());
     let mut body = quick::request(id);
     if let Some(visitor) = crate::visitor::for_start().await {
@@ -223,15 +225,35 @@ async fn ask(id: &str) -> Option<Kept> {
     }
     let first = post_innertube("player", &headers, &body).await.ok();
     if let Some(kept) = first.as_ref().and_then(|answer| of_player(answer, asked)) {
-        return Some(kept);
+        return Ok(kept);
     }
     let tv = tv_history::anonymous_player(id);
     let second = post_innertube("player", &pairs(&tv["headers"]), &tv["body"])
         .await
         .ok();
     if let Some(kept) = second.as_ref().and_then(|answer| of_player(answer, asked)) {
-        return Some(kept);
+        return Ok(kept);
     }
+    if second
+        .as_ref()
+        .is_some_and(|answer| answer["playabilityStatus"]["status"] == "LOGIN_REQUIRED")
+    {
+        state().player_refused = Some(Instant::now());
+    }
+    Err(Box::new([first, second]))
+}
+
+/// The facts YouTube gives for `id`; none when it cannot be reached or
+/// says nothing.
+async fn ask(id: &str) -> Option<Kept> {
+    let asked = now();
+    if resting() {
+        return without_player(id, asked).await;
+    }
+    let [first, second] = match by_player(id, asked).await {
+        Ok(kept) => return Some(kept),
+        Err(answers) => *answers,
+    };
     let found = without_player(id, asked).await;
     let mut state = state();
     if !std::mem::replace(&mut state.told_why, true) {
@@ -244,9 +266,6 @@ async fn ask(id: &str) -> Option<Kept> {
             why(second.as_ref()),
             if found.is_some() { "did" } else { "neither" }
         );
-    }
-    if second.is_some_and(|answer| answer["playabilityStatus"]["status"] == "LOGIN_REQUIRED") {
-        state.player_refused = Some(Instant::now());
     }
     found
 }
@@ -273,12 +292,73 @@ fn pump() {
     }
 }
 
+/// What a look at some videos said: those that are live now, and those
+/// that are not; one in neither gave no answer.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct LiveLook {
+    pub live: Vec<String>,
+    pub over: Vec<String>,
+}
+
 /// What listings leave out of their videos.
 #[module]
 pub struct VideoFacts;
 
 #[module]
 impl VideoFacts {
+    /// The videos of the Subscriptions feed `videos` to ask
+    /// [`VideoFacts::live`] about, in that order: `was`, those live at the
+    /// last look, then the newest.
+    pub fn to_look(videos: Vec<VideoSummary>, was: Vec<String>) -> Vec<String> {
+        live_looks::to_look(
+            videos.iter().map(|v| (v.id.as_str(), v.published)),
+            &was,
+            now(),
+        )
+    }
+
+    /// Whether each of `ids` is live now, a few asked at a time; what else
+    /// YouTube says of them is kept for their cards. Asks nothing while
+    /// `/player` is left alone.
+    pub async fn live(ids: Vec<String>) -> LiveLook {
+        on_core(async move {
+            let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(LOOKS_AT_ONCE));
+            let mut asks = tokio::task::JoinSet::new();
+            for id in ids
+                .into_iter()
+                .filter(|id| search::is_video_id(id))
+                .take(LOOKS_AT_MOST)
+            {
+                let gate = std::sync::Arc::clone(&gate);
+                asks.spawn(async move {
+                    let _turn = gate.acquire_owned().await.ok()?;
+                    if resting() {
+                        return None;
+                    }
+                    Some((by_player(&id, now()).await.ok()?, id))
+                });
+            }
+            let mut look = LiveLook::default();
+            while let Some(answer) = asks.join_next().await {
+                let Ok(Some((kept, id))) = answer else {
+                    continue;
+                };
+                state().book().learnt(&id, kept.clone());
+                if kept.live.as_deref() == Some("is_live") {
+                    look.live.push(id);
+                } else {
+                    look.over.push(id);
+                }
+            }
+            if state().book().take_changed() {
+                save_later();
+            }
+            Ok(look)
+        })
+        .await
+        .unwrap_or_default()
+    }
+
     /// `video` with the length, views and day its listing left out, its
     /// counts written for `language` (the interface language's tag): at
     /// once when they are known, else once YouTube was asked (each video

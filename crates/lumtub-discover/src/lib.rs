@@ -3,6 +3,7 @@
 
 pub mod facts_book;
 pub mod feed_mix;
+pub mod live_looks;
 pub mod postcard;
 pub mod taste;
 pub mod wander;

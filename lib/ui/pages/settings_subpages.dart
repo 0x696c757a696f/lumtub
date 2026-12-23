@@ -19,6 +19,7 @@ import '../../piped_streams.dart';
 import '../../player_settings.dart';
 import '../../save_file.dart';
 import '../../translation.dart';
+import '../../widgets/settings_section.dart';
 import '../../widgets/settings_tiles.dart';
 import '../../windows_shell.dart';
 import '../app_icons.dart';
@@ -29,40 +30,19 @@ import '../skin_paint.dart';
 import '../subtitle_style.dart';
 import '../theme.dart';
 import 'downloads_page.dart' show openInExplorer;
-import 'settings_sections.dart' show SettingEntry, themeModes, trimSpeed, labelOf;
+import 'settings_sections.dart' show SettingEntry, SettingSection, themeModes, trimSpeed, labelOf;
 import 'support_page.dart';
 import 'translation_settings_page.dart';
 
 const _repository = 'https://github.com/0x696c757a696f/lumtub';
 
-Widget _header(BuildContext context, String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Semantics(
-          header: true,
-          child: Text(text,
-              style:
-                  Theme.of(context).textTheme.titleSmall?.copyWith(color: context.colors.primary))),
-    );
+Widget _header(BuildContext context, String text) => SettingsHeading(text);
 
-Widget _tip(BuildContext context, String text) => Padding(
-      padding: const EdgeInsets.all(12).copyWith(left: 16, right: 16),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(AppIcons.info, size: 16, color: context.colors.outline)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: Text(text,
-                style: TextStyle(fontSize: 12, height: 1.5, color: context.colors.outline))),
-      ]),
-    );
+Widget _tip(BuildContext context, String text) => SettingsNote(text, icon: AppIcons.info);
 
 TextStyle _faint(BuildContext context) => TextStyle(fontSize: 12, color: context.colors.outline);
 
-Widget _plainNote(BuildContext context, String text) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(text, style: TextStyle(color: context.colors.outline, height: 1.6)),
-    );
+Widget _plainNote(BuildContext context, String text) => SettingsNote(text);
 
 Widget _cancel(BuildContext context) => TextButton(
       onPressed: () => Navigator.pop(context),
@@ -81,7 +61,9 @@ Future<void> _openList(
         listenable: controller,
         builder: (context, _) => Scaffold(
           appBar: SkinAppBar(AppBar(title: Text(title), actions: actions?.call(context))),
-          body: ListView(padding: const EdgeInsets.only(bottom: 40), children: rows(context)),
+          body: ListView(
+              padding: const EdgeInsets.only(top: Space.m, bottom: Space.xxxl),
+              children: sectioned(rows(context))),
         ),
       ),
     ));
@@ -390,12 +372,8 @@ Future<void> openPlaySpeed(BuildContext context, AppController controller) => _o
       (context) {
         final settings = controller.settings;
         return [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-                tr('Tap the buttons below to set the default (preferred) speed or delete it'),
-                style: TextStyle(color: context.colors.outline)),
-          ),
+          _plainNote(context,
+              tr('Tap the buttons below to set the default (preferred) speed or delete it')),
           ListTile(
               title: Text(tr('Default speed')),
               subtitle: Text('${trimSpeed(settings.defaultSpeed)}x')),
@@ -408,7 +386,7 @@ Future<void> openPlaySpeed(BuildContext context, AppController controller) => _o
             ]),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.l),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               for (final speed in settings.speeds)
                 speed == settings.defaultSpeed
@@ -1042,7 +1020,7 @@ class _FontPageState extends State<_FontPage> {
               if (!offered.contains(name) && name.toLowerCase().contains(needle)) name
           ];
           final percent = (appearance.textScale * 100).round();
-          final head = [
+          final head = sectioned([
             _header(context, tr('Font')),
             for (final (family, label) in fontChoices)
               RadioListTile<String?>(
@@ -1074,9 +1052,9 @@ class _FontPageState extends State<_FontPage> {
                   padding: const EdgeInsets.all(16),
                   child: Text(tr('No installed fonts match'),
                       style: TextStyle(color: context.colors.outline))),
-          ];
+          ]);
           final shown = _loading ? const <String>[] : installed;
-          final tail = [
+          final tail = sectioned([
             _header(context, tr('Font size')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1118,22 +1096,26 @@ class _FontPageState extends State<_FontPage> {
             ),
             _tip(context,
                 tr("Noto Sans CJK SC is bundled with Lumtub. System fonts are read from the current Windows user's font collection.")),
-          ];
+          ]);
           // Hundreds of installed fonts, each in its own face: only the
           // rows on screen are built.
           return RadioGroup<String?>(
             groupValue: appearance.fontFamily,
             onChanged: _pick,
             child: ListView.builder(
-              padding: const EdgeInsets.only(bottom: 40),
+              padding: const EdgeInsets.only(top: Space.m, bottom: Space.xxxl),
               itemCount: head.length + shown.length + tail.length,
               itemBuilder: (context, i) {
                 if (i < head.length) return head[i];
                 i -= head.length;
                 if (i < shown.length) {
-                  return RadioListTile<String?>(
-                      value: shown[i],
-                      title: Text(shown[i], style: TextStyle(fontFamily: shown[i])));
+                  return SettingsColumn(
+                    centered: true,
+                    bottom: 0,
+                    child: RadioListTile<String?>(
+                        value: shown[i],
+                        title: Text(shown[i], style: TextStyle(fontFamily: shown[i]))),
+                  );
                 }
                 return tail[i - shown.length];
               },
@@ -1229,46 +1211,48 @@ class _PicturePageState extends State<_PicturePage> {
           const SizedBox(width: 8)
         ],
       )),
-      body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
-        _header(context, tr('Video')),
-        for (final (key, label) in pictureProperties)
-          _row(
-            label: label,
-            value: _values[key] ?? 0,
-            min: -pictureLimit(key),
-            max: pictureLimit(key),
-            step: 1,
-            onChanged: (v) {
-              setState(() => _values[key] = v);
-              unawaited(_c.previewProperty(key, '$v'));
-            },
-            onReset: () {
-              setState(() => _values.remove(key));
-              unawaited(_c.previewProperty(key, '0'));
-              unawaited(_persist());
-            },
-          ),
-        _header(context, tr('A/V sync')),
-        _row(
-          label: tr('Audio delay'),
-          value: _delay,
-          min: -2000,
-          max: 2000,
-          step: 10,
-          suffix: ' ms',
-          onChanged: (v) {
-            setState(() => _delay = v);
-            _previewDelay();
-          },
-          onReset: () {
-            setState(() => _delay = 0);
-            _previewDelay();
-            unawaited(_persist());
-          },
-        ),
-        _tip(context,
-            tr('Previews live on the playing video while dragging. Positive audio delay plays sound later; negative plays it earlier. These values apply to all subsequent videos.')),
-      ]),
+      body: ListView(
+          padding: const EdgeInsets.only(top: Space.m, bottom: Space.xxxl),
+          children: sectioned([
+            _header(context, tr('Video')),
+            for (final (key, label) in pictureProperties)
+              _row(
+                label: label,
+                value: _values[key] ?? 0,
+                min: -pictureLimit(key),
+                max: pictureLimit(key),
+                step: 1,
+                onChanged: (v) {
+                  setState(() => _values[key] = v);
+                  unawaited(_c.previewProperty(key, '$v'));
+                },
+                onReset: () {
+                  setState(() => _values.remove(key));
+                  unawaited(_c.previewProperty(key, '0'));
+                  unawaited(_persist());
+                },
+              ),
+            _header(context, tr('A/V sync')),
+            _row(
+              label: tr('Audio delay'),
+              value: _delay,
+              min: -2000,
+              max: 2000,
+              step: 10,
+              suffix: ' ms',
+              onChanged: (v) {
+                setState(() => _delay = v);
+                _previewDelay();
+              },
+              onReset: () {
+                setState(() => _delay = 0);
+                _previewDelay();
+                unawaited(_persist());
+              },
+            ),
+            _tip(context,
+                tr('Previews live on the playing video while dragging. Positive audio delay plays sound later; negative plays it earlier. These values apply to all subsequent videos.')),
+          ])),
     );
   }
 }
@@ -1334,7 +1318,7 @@ Future<void> openComponents(BuildContext context, AppController controller) =>
 
 /// 组件与数据包 › 数据包: models, language data and shaders downloaded only
 /// when wanted, with their size, license and a delete button.
-class PacksSection extends StatelessWidget {
+class PacksSection extends StatelessWidget implements OwnSections {
   const PacksSection(this.packs, {super.key});
   final PackManager packs;
 
@@ -1390,62 +1374,66 @@ class PacksSection extends StatelessWidget {
         listenable: packs,
         builder: (context, _) {
           final offered = packs.offered;
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _header(context, tr('Data packs')),
-            for (final installed in packs.installed)
-              NormalItem(
-                title: installed.pack.title,
-                subtitle:
-                    '${installed.pack.kind.label} · ${installed.pack.version} · ${formatBytes(installed.pack.size)} · ${installed.pack.license}',
-                leading: Icon(AppIcons.archive),
-                onTap: () => _details(context, installed.pack),
-                trailing: IconButton(
-                    tooltip: tr('Delete'),
-                    icon: Icon(AppIcons.trash),
-                    onPressed: packs.progress.isEmpty ? () => _remove(context, installed) : null),
-              ),
-            for (final pack in offered)
-              NormalItem(
-                title: pack.title,
-                subtitle: [
-                  '${pack.kind.label} · ${pack.version} · ${formatBytes(pack.size)} · ${pack.license}',
-                  if (packs.progress[pack.id] case final done?)
-                    tr('Downloading… {0}%', [(done * 100).floor()]),
-                  if (packs.installedOf(pack.id) != null) tr('Update available'),
-                ].join('\n'),
-                leading: Icon(AppIcons.archive),
-                onTap: () => _details(context, pack),
-                trailing: packs.progress.containsKey(pack.id)
-                    ? const SizedBox(
-                        width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : TextButton(
-                        onPressed: packs.progress.isEmpty ? () => _install(context, pack) : null,
-                        child: Text(tr('Download'))),
-              ),
-            if (packs.installed.isEmpty && offered.isEmpty)
-              NormalItem(
-                  title: tr('No data packs yet'),
-                  subtitle: tr(
-                      'Offline subtitles, summaries and upscaling will download their models here when you turn them on.'),
-                  leading: Icon(AppIcons.archive)),
-            NormalItem(
-              title: packs.refreshing
-                  ? tr('Checking the data pack list…')
-                  : tr('Check the data pack list'),
-              subtitle: packs.error ??
-                  tr('Nothing is downloaded until you choose. Every file is checked against a list signed like Lumtub\'s updates'),
-              leading: Icon(AppIcons.arrowsClockwise),
-              enabled: !packs.refreshing,
-              onTap: packs.refresh,
-            ),
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: sectioned([
+                _header(context, tr('Data packs')),
+                for (final installed in packs.installed)
+                  NormalItem(
+                    title: installed.pack.title,
+                    subtitle:
+                        '${installed.pack.kind.label} · ${installed.pack.version} · ${formatBytes(installed.pack.size)} · ${installed.pack.license}',
+                    leading: Icon(AppIcons.archive),
+                    onTap: () => _details(context, installed.pack),
+                    trailing: IconButton(
+                        tooltip: tr('Delete'),
+                        icon: Icon(AppIcons.trash),
+                        onPressed:
+                            packs.progress.isEmpty ? () => _remove(context, installed) : null),
+                  ),
+                for (final pack in offered)
+                  NormalItem(
+                    title: pack.title,
+                    subtitle: [
+                      '${pack.kind.label} · ${pack.version} · ${formatBytes(pack.size)} · ${pack.license}',
+                      if (packs.progress[pack.id] case final done?)
+                        tr('Downloading… {0}%', [(done * 100).floor()]),
+                      if (packs.installedOf(pack.id) != null) tr('Update available'),
+                    ].join('\n'),
+                    leading: Icon(AppIcons.archive),
+                    onTap: () => _details(context, pack),
+                    trailing: packs.progress.containsKey(pack.id)
+                        ? const SizedBox(
+                            width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : TextButton(
+                            onPressed:
+                                packs.progress.isEmpty ? () => _install(context, pack) : null,
+                            child: Text(tr('Download'))),
+                  ),
+                if (packs.installed.isEmpty && offered.isEmpty)
+                  NormalItem(
+                      title: tr('No data packs yet'),
+                      subtitle: tr(
+                          'Offline subtitles, summaries and upscaling will download their models here when you turn them on.'),
+                      leading: Icon(AppIcons.archive)),
+                NormalItem(
+                  title: packs.refreshing
+                      ? tr('Checking the data pack list…')
+                      : tr('Check the data pack list'),
+                  subtitle: packs.error ??
+                      tr('Nothing is downloaded until you choose. Every file is checked against a list signed like Lumtub\'s updates'),
+                  leading: Icon(AppIcons.arrowsClockwise),
+                  enabled: !packs.refreshing,
+                  onTap: packs.refresh,
+                ),
+              ]));
         },
       );
 }
 
 // About
 
-List<SettingEntry> aboutEntries(AppController controller) {
+List<SettingSection> aboutSections(AppController controller) {
   const logLevelNames = [
     LogLevel.off,
     LogLevel.error,
@@ -1461,145 +1449,157 @@ List<SettingEntry> aboutEntries(AppController controller) {
         (logLevelNames[4], tr('Debug: also every step and timing')),
       ];
   return [
-    SettingEntry(
-      tr('Version'),
-      (context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(children: [
-          Icon(AppIcons.monitorPlayFill, size: 72, color: context.colors.primary),
-          const SizedBox(height: 4),
-          Text('Lumtub', style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 2)),
-          Text(tr('A third-party YouTube client built with Flutter and mpv'),
-              style: TextStyle(color: context.colors.outline)),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: Icon(AppIcons.gitCommit),
-            title: Text(tr('Current version')),
-            trailing:
-                Text(appVersion, style: TextStyle(fontSize: 14, color: context.colors.outline)),
-            onTap: () => copyText(context, appVersion, tr('Version number copied')),
-          ),
-        ]),
-      ),
-      subtitle: tr('Current version update'),
-    ),
-    SettingEntry(
-      tr('Check for updates'),
-      (context) => _UpdateCheckRow(controller: controller),
-      subtitle: tr('Release page new version auto update'),
-    ),
-    SettingEntry(
-      tr('Support development'),
-      (context) => NormalItem(
-        title: tr('Support development'),
-        subtitle: tr('Sponsor Lumtub on GitHub Sponsors or with crypto'),
-        leading: const Icon(AppIcons.heartFill, color: Color(0xFFEA4AAA)),
-        onTap: () => openSupport(context),
-      ),
-      subtitle: tr('sponsor donate support'),
-    ),
-    SettingEntry(
-      tr('Star it on GitHub'),
-      (context) => NormalItem(
-        title: tr('Star it on GitHub'),
-        subtitle: tr('Helps more people find Lumtub'),
-        leading: Icon(AppIcons.star, color: const Color(0xFFE3B341)),
-        onTap: () => openExternal(_repository),
-      ),
-      subtitle: 'GitHub star',
-    ),
-    SettingEntry(
-      tr('Support reminder'),
-      (context) => StatefulBuilder(
-        builder: (context, setState) {
-          final reminder = controller.supportReminder;
-          return SwitchItem(
-            title: tr('Support reminder'),
-            subtitle:
-                tr('Now and then, at most once every two months, ask whether to support Lumtub'),
-            leading: Icon(AppIcons.bell),
-            enabled: reminder != null,
-            value: reminder?.enabled ?? false,
-            onChanged: (v) {
-              reminder?.enabled = v;
-              setState(() {});
-            },
-          );
-        },
-      ),
-      subtitle: tr('sponsor donate support reminder'),
-    ),
-    SettingEntry(
-      tr('Source code'),
-      (context) => NormalItem(
-        title: tr('GitHub repository'),
-        subtitle: 'github.com/0x696c757a696f/lumtub',
-        leading: Icon(AppIcons.code),
-        onTap: () => openExternal(_repository),
-      ),
-      subtitle: tr('GitHub source code'),
-    ),
-    SettingEntry(
-      tr('Feedback'),
-      (context) => NormalItem(
-        title: tr('Feedback'),
-        subtitle: tr('File an issue on GitHub with the diagnostics and error log attached'),
-        leading: Icon(AppIcons.chatCenteredText),
-        onTap: () => openExternal('$_repository/issues/new/choose'),
-      ),
-      subtitle: 'issue bug',
-    ),
-    SettingEntry(
-      tr('Error log'),
-      (context) => NormalItem(
-        title: tr('Error log'),
-        subtitle:
-            tr('Stored only on this device. Sign-in credentials and stream URLs are never saved'),
-        leading: Icon(AppIcons.bug),
-        onTap: () => openLogs(context, controller),
-      ),
-      subtitle: tr('Log'),
-    ),
-    SettingEntry(
-      tr('Log level'),
-      (context) => NormalItem(
-        title: tr('Log level'),
-        subtitle: tr(
-            'Now: {0}. Set it to Debug for a while to track a problem down; it records more detail',
-            [labelOf(logLevels(), controller.preferences.logLevel)]),
-        leading: Icon(AppIcons.slidersHorizontal),
-        onTap: () => pickFromDialog<LogLevel>(
-          context,
-          title: tr('Log level'),
-          value: controller.preferences.logLevel,
-          values: logLevels(),
-          onSelected: (v) =>
-              controller.savePreferences(controller.preferences.copyWith(logLevel: v)),
+    SettingSection(entries: [
+      SettingEntry(
+        tr('Version'),
+        (context) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(children: [
+            Icon(AppIcons.monitorPlayFill, size: 72, color: context.colors.primary),
+            const SizedBox(height: 4),
+            Text('Lumtub', style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 2)),
+            Text(tr('A third-party YouTube client built with Flutter and mpv'),
+                style: TextStyle(color: context.colors.outline)),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: Icon(AppIcons.gitCommit),
+              title: Text(tr('Current version')),
+              trailing:
+                  Text(appVersion, style: TextStyle(fontSize: 14, color: context.colors.outline)),
+              onTap: () => copyText(context, appVersion, tr('Version number copied')),
+            ),
+          ]),
         ),
+        subtitle: tr('Current version update'),
       ),
-      subtitle: tr('log level debug verbose'),
-    ),
-    SettingEntry(
-      tr('Copy diagnostics'),
-      (context) => NormalItem(
-        title: tr('Copy diagnostics'),
-        subtitle: tr('Version, system, graphics card, components and playback settings'),
-        leading: Icon(AppIcons.copy),
-        onTap: () => copyText(context, controller.diagnostics(), tr('Diagnostics copied')),
+      SettingEntry(
+        tr('Check for updates'),
+        (context) => _UpdateCheckRow(controller: controller),
+        subtitle: tr('Release page new version auto update'),
       ),
-      subtitle: tr('feedback issues'),
-    ),
-    SettingEntry(
-      tr('Open source licenses'),
-      (context) => NormalItem(
-        title: tr('Open source licenses'),
-        subtitle: tr('AGPLv3; playback is built on mpv, media_kit and yt-dlp'),
-        leading: Icon(AppIcons.gavel),
-        onTap: () => showLicensePage(
-            context: context, applicationName: 'Lumtub', applicationVersion: appVersion),
+    ]),
+    SettingSection(heading: tr('Support Lumtub'), entries: [
+      SettingEntry(
+        tr('Support development'),
+        (context) => NormalItem(
+          title: tr('Support development'),
+          subtitle: tr('Sponsor Lumtub on GitHub Sponsors or with crypto'),
+          leading: const Icon(AppIcons.heartFill, color: Color(0xFFEA4AAA)),
+          page: true,
+          onTap: () => openSupport(context),
+        ),
+        subtitle: tr('sponsor donate support'),
       ),
-      subtitle: 'mpv media_kit yt-dlp license',
-    ),
+      SettingEntry(
+        tr('Star it on GitHub'),
+        (context) => NormalItem(
+          title: tr('Star it on GitHub'),
+          subtitle: tr('Helps more people find Lumtub'),
+          leading: Icon(AppIcons.star, color: const Color(0xFFE3B341)),
+          onTap: () => openExternal(_repository),
+        ),
+        subtitle: 'GitHub star',
+      ),
+      SettingEntry(
+        tr('Support reminder'),
+        (context) => StatefulBuilder(
+          builder: (context, setState) {
+            final reminder = controller.supportReminder;
+            return SwitchItem(
+              title: tr('Support reminder'),
+              subtitle:
+                  tr('Now and then, at most once every two months, ask whether to support Lumtub'),
+              leading: Icon(AppIcons.bell),
+              enabled: reminder != null,
+              value: reminder?.enabled ?? false,
+              onChanged: (v) {
+                reminder?.enabled = v;
+                setState(() {});
+              },
+            );
+          },
+        ),
+        subtitle: tr('sponsor donate support reminder'),
+      ),
+    ]),
+    SettingSection(entries: [
+      SettingEntry(
+        tr('Source code'),
+        (context) => NormalItem(
+          title: tr('GitHub repository'),
+          subtitle: 'github.com/0x696c757a696f/lumtub',
+          leading: Icon(AppIcons.code),
+          onTap: () => openExternal(_repository),
+        ),
+        subtitle: tr('GitHub source code'),
+      ),
+      SettingEntry(
+        tr('Feedback'),
+        (context) => NormalItem(
+          title: tr('Feedback'),
+          subtitle: tr('File an issue on GitHub with the diagnostics and error log attached'),
+          leading: Icon(AppIcons.chatCenteredText),
+          onTap: () => openExternal('$_repository/issues/new/choose'),
+        ),
+        subtitle: 'issue bug',
+      ),
+    ]),
+    SettingSection(heading: tr('Diagnostics'), entries: [
+      SettingEntry(
+        tr('Error log'),
+        (context) => NormalItem(
+          title: tr('Error log'),
+          subtitle:
+              tr('Stored only on this device. Sign-in credentials and stream URLs are never saved'),
+          leading: Icon(AppIcons.bug),
+          page: true,
+          onTap: () => openLogs(context, controller),
+        ),
+        subtitle: tr('Log'),
+      ),
+      SettingEntry(
+        tr('Log level'),
+        (context) => NormalItem(
+          title: tr('Log level'),
+          subtitle: tr(
+              'Now: {0}. Set it to Debug for a while to track a problem down; it records more detail',
+              [labelOf(logLevels(), controller.preferences.logLevel)]),
+          leading: Icon(AppIcons.slidersHorizontal),
+          onTap: () => pickFromDialog<LogLevel>(
+            context,
+            title: tr('Log level'),
+            value: controller.preferences.logLevel,
+            values: logLevels(),
+            onSelected: (v) =>
+                controller.savePreferences(controller.preferences.copyWith(logLevel: v)),
+          ),
+        ),
+        subtitle: tr('log level debug verbose'),
+      ),
+      SettingEntry(
+        tr('Copy diagnostics'),
+        (context) => NormalItem(
+          title: tr('Copy diagnostics'),
+          subtitle: tr('Version, system, graphics card, components and playback settings'),
+          leading: Icon(AppIcons.copy),
+          onTap: () => copyText(context, controller.diagnostics(), tr('Diagnostics copied')),
+        ),
+        subtitle: tr('feedback issues'),
+      ),
+    ]),
+    SettingSection(entries: [
+      SettingEntry(
+        tr('Open source licenses'),
+        (context) => NormalItem(
+          title: tr('Open source licenses'),
+          subtitle: tr('AGPLv3; playback is built on mpv, media_kit and yt-dlp'),
+          leading: Icon(AppIcons.gavel),
+          onTap: () => showLicensePage(
+              context: context, applicationName: 'Lumtub', applicationVersion: appVersion),
+        ),
+        subtitle: 'mpv media_kit yt-dlp license',
+      ),
+    ]),
   ];
 }
 

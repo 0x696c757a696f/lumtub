@@ -4,7 +4,7 @@
 //! lib/android_subtitle_fonts.dart). Every function is linear in the text,
 //! but [wrap], which tries ten widths to balance its lines.
 
-use crate::subtitle_fonts::Fonts;
+use crate::subtitle_fonts::{Fonts, Stretch};
 
 /// mpv lays text subtitles out on a canvas this many units tall.
 const CANVAS: f64 = 720.0;
@@ -194,8 +194,13 @@ pub fn wrap(text: &str, room: f64) -> String {
 }
 
 /// [cues] (start and end in ms, text) as an SRT file with the lines broken
-/// at [room] ems. Blank lines would end an SRT cue.
-pub fn wrapped_srt(cues: &[(u64, u64, &str)], room: f64) -> String {
+/// at [room] ems, and the stretches [runs] gives for a text each in its font
+/// family. Blank lines would end an SRT cue.
+pub fn wrapped_srt(
+    cues: &[(u64, u64, &str)],
+    room: f64,
+    runs: impl Fn(&str) -> Option<Vec<Stretch>>,
+) -> String {
     let stamp = |ms: u64| {
         format!(
             "{:02}:{:02}:{:02},{:03}",
@@ -213,7 +218,17 @@ pub fn wrapped_srt(cues: &[(u64, u64, &str)], room: f64) -> String {
             stamp(*start),
             stamp(*end)
         ));
-        for line in wrap(text, room).split('\n') {
+        let mut text = wrap(text, room);
+        if let Some(runs) = runs(&text) {
+            text = runs
+                .iter()
+                .map(|(part, family)| match family {
+                    Some(family) => format!("<font face=\"{family}\">{part}</font>"),
+                    None => part.clone(),
+                })
+                .collect();
+        }
+        for line in text.split('\n') {
             if !line.trim().is_empty() {
                 out.push_str(line);
                 out.push('\n');
@@ -361,16 +376,14 @@ pub fn phone_fonts(files: &[String], ios: bool) -> Fonts {
         ("Roboto-", "Roboto")
     };
     fonts.latin = has(latin.0).then(|| latin.1.to_owned());
-    let korean = if has("NotoSansKR-") {
-        "Noto Sans KR"
-    } else {
-        "Noto Sans SC"
+    let own = |prefix: &str, family: &'static str| {
+        if has(prefix) { family } else { "Noto Sans SC" }
     };
     let cjk = if ios {
         [
-            ("ja", "Noto Sans SC"),
-            ("ko", korean),
-            ("zh-Hant", "Noto Sans SC"),
+            ("ja", own("NotoSansJP", "Noto Sans JP")),
+            ("ko", own("NotoSansKR", "Noto Sans KR")),
+            ("zh-Hant", own("NotoSansTC", "Noto Sans TC")),
             ("zh", "Noto Sans SC"),
         ]
     } else {
@@ -386,18 +399,32 @@ pub fn phone_fonts(files: &[String], ios: bool) -> Fonts {
         .map(|(form, family)| (form.to_owned(), family.to_owned()))
         .collect();
     for script in SCRIPT_FILES {
-        let file = files.iter().find(|f| {
-            f.strip_prefix("NotoSans")
-                .or_else(|| f.strip_prefix("NotoSerif").filter(|_| *script == "Tibetan"))
-                .or_else(|| f.strip_prefix("NotoNaskh").filter(|_| *script == "Arabic"))
-                .and_then(|rest| rest.strip_prefix(script))
-                .is_some_and(|rest| rest.starts_with('-'))
-        });
-        if let Some(file) = file {
+        if let Some(file) = files.iter().find(|f| draws(f, script)) {
             fonts.families.insert((*script).to_owned(), family_of(file));
         }
     }
     fonts
+}
+
+/// Whether [file] is the plain Noto face of [script], by its name.
+fn draws(file: &str, script: &str) -> bool {
+    file.strip_prefix("NotoSans")
+        .or_else(|| {
+            file.strip_prefix("NotoSerif")
+                .filter(|_| script == "Tibetan")
+        })
+        .or_else(|| {
+            file.strip_prefix("NotoNaskh")
+                .filter(|_| script == "Arabic")
+        })
+        .and_then(|rest| rest.strip_prefix(script))
+        .is_some_and(|rest| rest.starts_with('-'))
+}
+
+/// The font for [script] among [files], and its family.
+pub fn script_font<'a>(files: &'a [String], script: &str) -> Option<(&'a str, String)> {
+    let file = files.iter().find(|f| draws(f, script))?;
+    Some((file, family_of(file)))
 }
 
 /// "NotoNaskhArabic-Regular.ttf" is the family "Noto Naskh Arabic".
@@ -455,13 +482,32 @@ mod tests {
 
     #[test]
     fn a_track_is_written_with_its_lines_broken() {
-        let srt = wrapped_srt(&[(1500, 3_600_000, "one two three four\n\nfive")], 5.0);
+        let cues = [(1500, 3_600_000, "one two three four\n\nfive")];
+        let srt = wrapped_srt(&cues, 5.0, |_| None);
         assert!(
             srt.starts_with("1\n00:00:01,500 --> 01:00:00,000\n"),
             "{srt}"
         );
         assert!(srt.ends_with("five\n\n"), "{srt}");
         assert!(!srt.trim_end().contains("\n\n"), "{srt}");
+    }
+
+    #[test]
+    fn a_line_mixing_scripts_names_the_font_of_each_stretch() {
+        let files = ["NotoSansSC-Regular.otf", "NotoSans-Regular.ttf"];
+        let arabic = "NotoNaskhArabic-Regular.ttf";
+        let files: Vec<String> = files.iter().chain([&arabic]).map(|f| (*f).into()).collect();
+        let fonts = phone_fonts(&files, true);
+        let cues = [(0, 1000, "مرحبا 你好"), (1000, 2000, "مرحبا")];
+        let family = Some("Noto Naskh Arabic");
+        let srt = wrapped_srt(&cues, 0.0, |text| fonts.runs_against(text, "ar", family));
+        assert!(
+            srt.contains(
+                "\n<font face=\"Noto Naskh Arabic\">مرحبا </font><font face=\"Noto Sans SC\">你好</font>\n"
+            ),
+            "{srt}"
+        );
+        assert!(srt.ends_with("\nمرحبا\n\n"), "{srt}");
     }
 
     #[test]

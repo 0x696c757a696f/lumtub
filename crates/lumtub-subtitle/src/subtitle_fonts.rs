@@ -366,6 +366,20 @@ impl Fonts {
         (!out.is_empty()).then_some(out)
     }
 
+    /// [text] in stretches ([Fonts::runs]) when another family than [font],
+    /// its style's, draws some of it; none when it is drawn as it is.
+    pub fn runs_against(
+        &self,
+        text: &str,
+        language: &str,
+        font: Option<&str>,
+    ) -> Option<Vec<Stretch>> {
+        let runs = self.runs(text, language)?;
+        runs.iter()
+            .any(|(_, family)| Some(family.as_str()) != font)
+            .then(|| named(runs))
+    }
+
     /// For the lines libmpv shows (the main subtitle's first): whether
     /// libmpv can draw them, and the family of the main one. With
     /// [together] the second line is drawn in the main one's style, so one
@@ -454,6 +468,23 @@ pub fn stretches(text: &str, families: &HashMap<String, String>) -> Vec<(String,
     out
 }
 
+/// [stretches] of a text that has one in a script of [families].
+pub fn stretches_named(text: &str, families: &HashMap<String, String>) -> Option<Vec<Stretch>> {
+    if families.is_empty() {
+        return None;
+    }
+    let runs = stretches(text, families);
+    runs.iter()
+        .any(|(_, family)| family.is_some())
+        .then_some(runs)
+}
+
+fn named(runs: Vec<(String, String)>) -> Vec<Stretch> {
+    runs.into_iter()
+        .map(|(text, family)| (text, Some(family)))
+        .collect()
+}
+
 /// The longest line read; a subtitle line is short.
 const MAX_LINE: usize = 64 << 10;
 
@@ -533,11 +564,6 @@ pub fn lines_runs(
     font: Option<&str>,
     families: &HashMap<String, String>,
 ) -> Vec<Option<Vec<Stretch>>> {
-    let some = |runs: Vec<(String, String)>| {
-        runs.into_iter()
-            .map(|(text, family)| (text, Some(family)))
-            .collect::<Vec<_>>()
-    };
     lines
         .iter()
         .map(|line| match mode {
@@ -548,21 +574,10 @@ pub fn lines_runs(
                 fonts
                     .runs(line, language)
                     .filter(|runs| runs.len() > 1)
-                    .map(some)
+                    .map(named)
             }
-            LinesMode::Against => fonts
-                .runs(line, language)
-                .filter(|runs| runs.iter().any(|(_, family)| Some(family.as_str()) != font))
-                .map(some),
-            LinesMode::Stretches => {
-                if families.is_empty() {
-                    return None;
-                }
-                let runs = stretches(line, families);
-                runs.iter()
-                    .any(|(_, family)| family.is_some())
-                    .then_some(runs)
-            }
+            LinesMode::Against => fonts.runs_against(line, language, font),
+            LinesMode::Stretches => stretches_named(line, families),
         })
         .collect()
 }

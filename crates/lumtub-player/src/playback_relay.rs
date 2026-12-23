@@ -200,6 +200,14 @@ pub fn loopback_refused(message: &str) -> bool {
     })
 }
 
+/// Whether mpv's [message] says a server refused an address: 403, or 410
+/// for one that expired.
+pub fn forbidden(message: &str) -> bool {
+    ["HTTP error 403", "HTTP error 410"]
+        .iter()
+        .any(|said| message.contains(said))
+}
+
 /// Whether libmpv's cache, as its `demuxer-cache-state` [state] tells,
 /// holds [at] seconds of a split live stream (`_splitHolds`). It has only
 /// the fragments fetched so far: a seek outside them would leave the
@@ -291,6 +299,14 @@ mod tests {
             let body = b"0123456789"[from..=to].to_vec();
             Ok((200, Box::new(std::io::Cursor::new(body))))
         }
+    }
+
+    #[test]
+    fn only_refused_addresses_are_forbidden() {
+        assert!(forbidden("http: HTTP error 403 Forbidden"));
+        assert!(forbidden("http: HTTP error 410 Gone"));
+        assert!(!forbidden("http: HTTP error 429 Too Many Requests"));
+        assert!(!forbidden("Can not open external file"));
     }
 
     fn get(address: &str) -> String {

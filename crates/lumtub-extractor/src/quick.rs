@@ -343,6 +343,24 @@ pub unsafe extern "C" fn lumtub_quick_request(id: *const u8, len: usize) -> *mut
     }))
 }
 
+/// YouTube's experiment that lets a client without a PO token read only the
+/// first minute or so of its streams (from `fexp`, 2026-12): the rest, and
+/// at times the sound from its first byte, is answered with 403.
+const TOKEN_EXPERIMENT: &str = "52227522";
+
+/// Whether the `/player` answer [player] was given under
+/// [TOKEN_EXPERIMENT]. YouTube puts a visitor in it, not a video: asked as
+/// another visitor, the answer is most often free of it.
+pub fn cut_short(player: &Value) -> bool {
+    player
+        .pointer("/streamingData/adaptiveFormats")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|f| lumtub_net::encoding::query(f.get("url")?.as_str()?, "fexp"))
+        .any(|ids| ids.split(',').any(|id| id == TOKEN_EXPERIMENT))
+}
+
 /// The headers the `/player` request goes with.
 pub fn headers() -> Value {
     let config = stream_config::current();
@@ -737,5 +755,15 @@ mod tests {
             .remove("url");
         assert!(info(&ciphered, &s).is_none());
         assert!(info(&player(), &settings(r#"{"disabled":["h264","vp9","av1"]}"#)).is_none());
+    }
+
+    #[test]
+    fn a_visitor_in_the_token_experiment_is_told_by_the_addresses() {
+        let player = |url: &str| json!({"streamingData": {"adaptiveFormats": [{"itag": 18}, {"url": url}]}});
+        let at = "https://rr1.googlevideo.com/videoplayback?expire=1&fexp=";
+        assert!(cut_short(&player(&format!("{at}51552689%2C52227522%2C51565116&c=X"))));
+        assert!(!cut_short(&player(&format!("{at}51552689%2C522275220"))));
+        assert!(!cut_short(&player("https://rr1.googlevideo.com/videoplayback?c=X")));
+        assert!(!cut_short(&json!({"playabilityStatus": {"status": "ERROR"}})));
     }
 }

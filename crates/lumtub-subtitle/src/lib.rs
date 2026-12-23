@@ -5,6 +5,7 @@ pub mod ass;
 pub mod caption_lines;
 pub mod caption_sync;
 pub mod church_words;
+pub mod font_packs;
 pub mod insights;
 pub mod language_names;
 pub mod libass_layout;

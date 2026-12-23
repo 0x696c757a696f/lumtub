@@ -252,6 +252,9 @@ pub fn script(install: &Install) -> String {
         lines.extend([
             "  $unpacked = Join-Path $env:TEMP ('lumtub-update-' + [guid]::NewGuid())".to_owned(),
             format!("  Expand-Archive -LiteralPath {package} -DestinationPath $unpacked -Force"),
+            // Whether this copy keeps its data beside it is its own to say:
+            // the package's marker would move a copy that does not.
+            "  Remove-Item -LiteralPath (Join-Path $unpacked 'portable.txt') -Force -ErrorAction SilentlyContinue".to_owned(),
             format!(
                 "  Copy-Item -Path (Join-Path $unpacked '*') -Destination {} -Recurse -Force",
                 quote(folder)
@@ -670,7 +673,9 @@ mod tests {
         assert!(
             script.contains(r"Expand-Archive -LiteralPath 'C:\it''s\Lumtub_0.2.2_windows-x64.zip'")
         );
-        assert!(script.contains(r"-Destination 'C:\Lumtub'"));
+        let marker = script.find("portable.txt").expect("the marker stays behind");
+        let copy = script.find(r"-Destination 'C:\Lumtub'").expect("the copy");
+        assert!(marker < copy);
         assert!(!script.contains("/VERYSILENT"));
         assert!(script.ends_with(r"Start-Process -FilePath 'C:\Lumtub\lumtub.exe'"));
     }

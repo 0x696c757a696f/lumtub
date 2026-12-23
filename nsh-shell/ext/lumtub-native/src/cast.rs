@@ -987,6 +987,9 @@ impl Cast {
         let (asked_closed, asked_running) = (closed.clone(), running.clone());
         std::thread::spawn(move || {
             ask_local_network();
+            // Given back when the last of the three searches ends.
+            #[cfg(target_os = "android")]
+            let lock = Arc::new(crate::android_phone::MulticastLock::hold());
             for discover in [
                 cast_dlna::discover,
                 cast_mdns::discover,
@@ -994,7 +997,11 @@ impl Cast {
             ] {
                 let (closed, running, emit) =
                     (asked_closed.clone(), asked_running.clone(), emit.clone());
+                #[cfg(target_os = "android")]
+                let lock = lock.clone();
                 std::thread::spawn(move || {
+                    #[cfg(target_os = "android")]
+                    let _lock = lock;
                     discover(SEARCH, &closed, &emit);
                     if running.fetch_sub(1, Ordering::SeqCst) == 1 {
                         closed.store(true, Ordering::SeqCst);

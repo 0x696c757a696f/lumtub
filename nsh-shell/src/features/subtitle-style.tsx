@@ -1,10 +1,26 @@
 // The two dialogs of the first subtitle's style (lib/ui/subtitle_style.dart
 // `pickSubtitleFont` and `pickSubtitleColor`).
-import {signal, View} from 'nsh';
+import {signal, Text, View} from 'nsh';
 import {SubtitleStyle} from 'lumtub-native';
 import {tr} from '../app/l10n';
-import {SUBTITLE_COLORS} from '../app/preferences';
-import {dismiss, Button, Modal, Prompt, space, Swatch, TextField} from '../ui';
+import {
+  secondColor,
+  secondFont,
+  secondOpacity,
+  secondScale,
+  SUBTITLE_COLORS,
+  subtitleLook,
+} from '../app/preferences';
+import {
+  dismiss,
+  Button,
+  Modal,
+  Prompt,
+  space,
+  Swatch,
+  TextField,
+  tint,
+} from '../ui';
 import {felt} from '../app/haptics';
 
 /** The label of colour [rgb], `#RRGGBB`. */
@@ -104,5 +120,71 @@ export function SubtitleColorDialog(props: {
         </View>
       </View>
     </Modal>
+  );
+}
+
+/** The preview's letters at size 1.0 (the Flutter view's 32 points, shrunk
+ * to the preview). */
+const PREVIEW_SIZE = 32 * 0.45;
+
+/** Both subtitles as they will look, over a dark frame
+ * (`SubtitlePreview`). */
+export function SubtitlePreview() {
+  const line = (
+    text: string,
+    font: () => string,
+    scale: () => number,
+    color: () => number,
+    opacity: () => number,
+  ) => (
+    <Text
+      style={{
+        opacity: opacity(),
+        fontSize: PREVIEW_SIZE * scale(),
+        fontFamily: font() || undefined,
+        fontWeight: subtitleLook().bold ? '700' : '400',
+        color: colorLabel(color()),
+        textAlign: 'center',
+        backgroundColor: subtitleLook().background
+          ? tint('video', 0.62)
+          : 'transparent',
+        textShadow: subtitleLook().background
+          ? 'none'
+          : `0 1.5px 5px ${tint('shadow', 0.78)}`,
+      }}
+    >
+      {text}
+    </Text>
+  );
+  return (
+    <View
+      style={{
+        height: 150,
+        marginHorizontal: space.lg,
+        marginVertical: space.sm,
+        paddingHorizontal: space.md,
+        paddingBottom: space.md,
+        justifyContent: 'flex-end',
+        alignItems: 'center',
+        gap: 2,
+        borderRadius: 8,
+        backgroundImage: 'linear-gradient(#37474f, #101418)',
+      }}
+    >
+      {line(
+        tr('The second subtitle shows here'),
+        secondFont,
+        secondScale,
+        secondColor,
+        secondOpacity,
+      )}
+      {line(
+        tr('The first subtitle shows here'),
+        () => subtitleLook().font,
+        () => subtitleLook().scale,
+        () => subtitleLook().color,
+        () => subtitleLook().opacity,
+      )}
+    </View>
   );
 }

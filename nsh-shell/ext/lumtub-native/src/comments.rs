@@ -7,6 +7,7 @@ use lumtub_extractor::comments;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
+use crate::emoji_pictures::ChatPart;
 use crate::search;
 
 /// The most comments one page keeps (YouTube sends about 20).
@@ -15,6 +16,8 @@ const MAX_COMMENTS: usize = 100;
 const MAX_TEXT: usize = 10_000;
 /// The longest name, date or count kept, in characters.
 const MAX_SHORT: usize = 300;
+/// The most custom emoji one comment keeps.
+const MAX_EMOJIS: usize = 100;
 /// The longest continuation token taken from the page.
 pub(crate) const MAX_TOKEN: usize = 4096;
 
@@ -24,6 +27,8 @@ pub struct CommentRow {
     pub id: String,
     pub author: String,
     pub text: String,
+    /// The emoji in [text] drawn as pictures, each a name and its address.
+    pub emojis: Vec<ChatPart>,
     /// The author's picture; empty when the answer has none.
     pub avatar: String,
     /// The author's channel, which the picture and name open; empty when
@@ -143,6 +148,16 @@ fn rows(page: comments::Page) -> CommentPage {
             id: cut(&c.id, MAX_SHORT),
             author: cut(&c.author, MAX_SHORT),
             text: cut(&c.text, MAX_TEXT),
+            emojis: c
+                .emojis
+                .into_iter()
+                .take(MAX_EMOJIS)
+                .map(|(name, url)| ChatPart {
+                    text: cut(&name, MAX_SHORT),
+                    picture: picture(Some(url)),
+                })
+                .filter(|e| !e.picture.is_empty())
+                .collect(),
             avatar: picture(c.avatar),
             channel_id: cut(&c.channel_id.unwrap_or_default(), MAX_SHORT),
             heart_avatar: picture(c.heart_avatar),
@@ -272,6 +287,7 @@ mod tests {
             id: String::new(),
             author: author.into(),
             text: text.into(),
+            emojis: Vec::new(),
             avatar: String::new(),
             published: String::new(),
             likes: String::new(),
@@ -300,5 +316,37 @@ mod tests {
         assert_eq!(find("  video\t great "), [0.0]);
         assert_eq!(find("bob anna"), Vec::<f64>::new());
         assert_eq!(find("   "), [0.0, 1.0, 2.0]);
+    }
+
+    #[test]
+    fn the_creators_heart_and_the_channel_reach_the_row() {
+        let page = rows(comments::Page {
+            comments: vec![comments::Comment {
+                id: "c1".into(),
+                author: "@viewer".into(),
+                text: "Nice".into(),
+                avatar: None,
+                channel_id: Some("UCviewer".into()),
+                published: String::new(),
+                likes: String::new(),
+                reply_count: 0,
+                replies_token: None,
+                pinned: false,
+                hearted: true,
+                heart_avatar: Some("https://yt3.ggpht.com/creator".into()),
+                heart_tooltip: Some("Hearted".into()),
+                by_uploader: false,
+                emojis: Default::default(),
+                rating: None,
+                detail_token: None,
+                reply_params: None,
+            }],
+            ..Default::default()
+        });
+        let row = &page.comments[0];
+        assert!(row.hearted && !row.by_uploader);
+        assert_eq!(row.channel_id, "UCviewer");
+        assert_eq!(row.heart_avatar, "https://yt3.ggpht.com/creator");
+        assert_eq!(row.heart_tooltip, "Hearted");
     }
 }

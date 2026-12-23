@@ -147,6 +147,8 @@ export function VideoCard(props: {
       width={props.width}
       disabled={playlist()}
       onOpen={open}
+      onRemove={props.onRemove}
+      removeLabel={props.removeLabel}
     >
       <Surface
         part="card"
@@ -350,7 +352,12 @@ export function VideoCard(props: {
                 pad() + 4 + (props.watched ? 18 : 0) + (metaHeight() - 24) / 2,
             }}
           >
-            <VideoMenuButton video={props.video} onOpen={open} />
+            <VideoMenuButton
+              video={props.video}
+              onOpen={open}
+              onRemove={props.onRemove}
+              removeLabel={props.removeLabel}
+            />
           </View>
         </If>
         <If when={props.onRemove}>

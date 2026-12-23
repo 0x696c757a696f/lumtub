@@ -1,7 +1,7 @@
 // The diagnostics dialog (lib/ui/diagnostics_dialog.dart): each kind of
 // request tried on its own, and the playback test. The rows Network check
 // and Playback test open it.
-import {Clipboard, platform, Scroll, signal, Text, View} from 'nsh';
+import {cleanup, Clipboard, platform, Scroll, signal, Text, View} from 'nsh';
 import {
   Diagnostics,
   type NetworkCheck,
@@ -25,9 +25,6 @@ import {SettingRow} from './settings';
 
 /** How long each codec plays, in seconds. */
 const SECONDS = 15;
-/** The codecs tried, in order. */
-const CODECS = ['h264', 'vp9', 'av1'];
-const NAMES: Record<string, string> = {h264: 'H.264', vp9: 'VP9', av1: 'AV1'};
 
 /** What a sample measured, as a line (`_report`'s). */
 function measured(s: PlaybackSample): string {
@@ -39,16 +36,6 @@ function measured(s: PlaybackSample): string {
     tr('{0} dropped', s.dropped ?? 0),
   ].join(' · ');
 }
-
-/** Addresses with their last part hidden, for what is copied. */
-const masked = (text: string) =>
-  text.replace(
-    /\b\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){4,7}\b/gi,
-    ip =>
-      ip.includes('.')
-        ? ip.replace(/\.\d+$/, '.x')
-        : `${ip.split(':').slice(0, 4).join(':')}:…`,
-  );
 
 const state = (c: NetworkCheck) =>
   c.skipped ? '–' : c.ok ? 'OK' : tr('Failed');
@@ -128,6 +115,12 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
     }
   };
   if (!props.playback) void check();
+  let run: number | undefined;
+  let closed = false;
+  cleanup(() => {
+    closed = true;
+    if (run !== undefined) Diagnostics.cancelPlayback(run);
+  });
   const test = async () => {
     const sure = await confirm(
       tr('Playback test'),
@@ -137,17 +130,22 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
       tr('Start'),
       false,
     );
-    if (!sure) return;
+    if (!sure || closed) return;
+    const started = Diagnostics.startPlayback();
+    if (!started) return;
+    run = started.id;
     playing.set(undefined);
     samples.set([]);
-    testing.set('');
     try {
-      for (const codec of CODECS) {
-        testing.set(NAMES[codec]);
-        const sample = await Diagnostics.playback(codec, SECONDS);
-        samples.set([...samples(), sample]);
+      let codec: string | undefined | null = started.codec;
+      while (codec && !closed) {
+        testing.set(codec);
+        const step = await Diagnostics.playbackStep(started.id, SECONDS);
+        if (step.sample) samples.set([...samples(), step.sample]);
+        codec = step.next;
       }
     } finally {
+      Diagnostics.cancelPlayback(started.id);
       testing.set(undefined);
     }
   };
@@ -159,7 +157,7 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
         tr('Network'),
         ...checks().map(
           c =>
-            `${trMessage(c.name)}: ${state(c)}${c.ms == null ? '' : ` · ${c.ms} ms`}${c.route === '' ? '' : ` · ${trMessage(c.route)}`}${c.detail === '' ? '' : ` · ${masked(trMessage(c.detail))}`}`,
+            `${trMessage(c.name)}: ${state(c)}${c.ms == null ? '' : ` · ${c.ms} ms`}${c.route === '' ? '' : ` · ${trMessage(c.route)}`}${c.detail === '' ? '' : ` · ${trMessage(c.detail)}`}`,
         ),
       );
     if (samples().length > 0)
@@ -171,7 +169,7 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
             `${s.codec}: ${s.error === '' ? measured(s) : trMessage(s.error)}`,
         ),
       );
-    return lines.join('\n');
+    return Diagnostics.shareable(lines.join('\n'));
   };
   return (
     <Modal

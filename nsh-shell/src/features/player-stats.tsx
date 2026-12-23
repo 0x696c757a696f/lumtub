@@ -1,4 +1,5 @@
 import {Text, View, signal, untracked} from 'nsh';
+import {Diagnostics} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {space, tint, type} from '../ui';
 
@@ -159,13 +160,16 @@ export function PlayerStats(props: {
   let card = {width: 0, height: 0};
   /** Fits the card into the room; either may be laid out first. */
   const fit = () => {
-    const {width, height} = card;
-    const {width: across, height: down} = untracked(room);
-    const drawn = untracked(scale);
-    if (!width || !height || !across) return;
-    const next = Math.min(1, (across * drawn) / width, (down * drawn) / height);
-    // Rounding in the layout must not keep it changing.
-    if (Math.abs(next - drawn) > 0.02) scale.set(Math.max(0.1, next));
+    const {width, height} = untracked(room);
+    scale.set(
+      Diagnostics.statsScale(
+        width,
+        height,
+        card.width,
+        card.height,
+        untracked(scale),
+      ),
+    );
   };
   const text = () => ({
     fontSize: type.caption * scale(),

@@ -5,6 +5,7 @@ import {
   type InputRef,
   type JSX,
   List,
+  type ListRef,
   openUrl,
   resource,
   signal,
@@ -28,6 +29,7 @@ import {
   Chips,
   EmojiButton,
   Icon,
+  LinkedText,
   Pressable,
   SearchField,
   space,
@@ -68,13 +70,16 @@ export function Comments(props: {
   /** The channel of the video or post, whose picture marks the comments it
    * liked. */
   creator?: Creator;
+  /** Plays the video from a time a comment names; none for a post. */
+  onSeek?: (seconds: number) => void;
+  listRef?: (list: ListRef) => void;
 }) {
   const newest = signal(false);
   const more = signal<CommentRow[]>([]);
   const continuation = signal<string | null>(null);
   const loadingMore = signal(false);
   const moreFailed = signal<unknown>(undefined);
-  /** 搜索评论: open, the words typed, and whether every page is being read
+  /** Comment search: open, the words typed, and whether every page is being read
    * for it. */
   const searching = signal(false);
   const query = signal('');
@@ -376,6 +381,7 @@ export function Comments(props: {
 
   return (
     <List
+      ref={node => props.listRef?.(node)}
       each={shown()}
       keyExtractor={c => c.id}
       onLoadMore={loadMore}
@@ -390,6 +396,7 @@ export function Comments(props: {
           creator={props.creator}
           post={props.post === true}
           video={canWrite() ? props.id : undefined}
+          onSeek={props.onSeek}
         />
       )}
     </List>
@@ -403,6 +410,7 @@ function CommentView(props: {
   reply?: boolean;
   video?: string;
   creator?: Creator;
+  onSeek?: (seconds: number) => void;
 }) {
   const open = signal(false);
   const replying = signal(false);
@@ -411,6 +419,11 @@ function CommentView(props: {
   const loading = signal(false);
   const failed = signal<unknown>(undefined);
   const size = () => (props.reply ? REPLY_AVATAR : AVATAR);
+  /** Widens the picture's target to 48 points. */
+  const slop = () => {
+    const each = (48 - size()) / 2;
+    return {top: each, bottom: each, left: each, right: each};
+  };
 
   async function load(token: string) {
     loading.set(true);
@@ -450,8 +463,9 @@ function CommentView(props: {
   };
   const openAuthor = () => {
     const id = props.comment.channelId;
-    if (id)
-      openChannel({id, name: props.comment.author.replace(/^@/, '')} as never);
+    if (!id) return;
+    const name = props.comment.author.replace(/^@/, '');
+    openChannel({id, name, avatar: '', subscribers: ''});
   };
   const heartLabel = () =>
     props.creator?.name
@@ -479,6 +493,7 @@ function CommentView(props: {
         accessibilityLabel={props.comment.author}
         disabled={!props.comment.channelId}
         onPress={openAuthor}
+        hitSlop={slop()}
         style={{width: size(), height: size(), alignSelf: 'flex-start'}}
       >
         <If
@@ -538,7 +553,11 @@ function CommentView(props: {
                 class={`${look || 'text-foreground'} select-text`}
                 style={{fontSize: type.body, lineHeight: type.body * 1.45}}
               >
-                {text}
+                <LinkedText
+                  text={text}
+                  emojis={props.comment.emojis}
+                  onSeek={seconds => props.onSeek?.(seconds)}
+                />
               </Text>
             )}
           />
@@ -669,6 +688,7 @@ function CommentView(props: {
                     comment={reply()}
                     creator={props.creator}
                     post={props.post}
+                    onSeek={props.onSeek}
                     reply
                   />
                 )}
@@ -705,6 +725,7 @@ function ownComment(text: string): CommentRow {
     id: `own:${Date.now()}`,
     author: account().name ?? tr('Me'),
     text: text.trim(),
+    emojis: [],
     avatar: account().avatar ?? '',
     published: tr('Just now'),
     likes: '',

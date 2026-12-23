@@ -1,4 +1,4 @@
-//! 窗口透明 (docs/specs/window-glass.md): the desktop seen through the
+//! Window transparency (docs/specs/window-glass.md): the desktop seen through the
 //! window. NSH makes the window see-through (`transparent`) and gives
 //! Windows 11 22H2 and macOS their system blur (`backdrop`); Windows 10
 //! 1803 and later blur here, with the accent policy the Flutter app's

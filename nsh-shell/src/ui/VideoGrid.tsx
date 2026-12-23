@@ -8,7 +8,7 @@ import {isPhone} from '../app/form';
 import {Button} from './Button';
 import {PageHeading} from './PageHeading';
 import {tr} from '../app/l10n';
-import {REFLOW, reflow} from '../app/reflow';
+import {reflow, reflowTransition} from '../app/reflow';
 import {VideoRow} from './VideoRow';
 import {compact, space} from './tokens';
 
@@ -16,7 +16,7 @@ import {compact, space} from './tokens';
  * gap between cards: its grid (lib/ui/video_card.dart `VideoGrid`). */
 export const minCardWidth = signal(250);
 
-/** 视频列表样式 (`VideoLayout`): cards in a grid, rows with a small
+/** Video list style (`VideoLayout`): cards in a grid, rows with a small
  * picture, or rows of text only. */
 export const VIDEO_LAYOUTS = [
   {id: 'grid', name: 'Grid (default)'},
@@ -196,7 +196,7 @@ export function VideoGrid(props: {
                     {video => (
                       <View
                         sharedElement={flow + video().id}
-                        sharedTransition={REFLOW}
+                        sharedTransition={reflowTransition()}
                       >
                         <VideoCard
                           video={video()}
@@ -230,6 +230,8 @@ function TvGrid(props: {
   videos: VideoSummary[];
   onOpen: (video: VideoSummary) => void;
   onEnd?: () => void;
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
   wholeRows?: boolean;
   reasons?: Map<string, string>;
   watched?: Map<string, string>;
@@ -277,6 +279,8 @@ function TvGrid(props: {
                     width={cardWidth()}
                     group=""
                     onOpen={props.onOpen}
+                    onRemove={props.onRemove}
+                    removeLabel={props.removeLabel}
                     reason={reasons()?.get(video().id)}
                     watched={watched()?.get(video().id)}
                   />
@@ -317,6 +321,8 @@ function TvShelf(props: {
   title: string;
   videos: VideoSummary[];
   onOpen: (video: VideoSummary) => void;
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
   action?: JSX.Element;
 }) {
   return (
@@ -342,6 +348,8 @@ function TvShelf(props: {
                   width={TV.cardWidth}
                   group={`shelf:${props.title}`}
                   onOpen={props.onOpen}
+                  onRemove={props.onRemove}
+                  removeLabel={props.removeLabel}
                 />
               )}
             </Each>

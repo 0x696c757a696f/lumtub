@@ -55,6 +55,8 @@ const keysSaved = signal(0);
 const text = (key: string) => String(translationConfig()[key] ?? '');
 const service = () => text('service') || 'google';
 const serviceRow = () => SERVICES.find(s => s.id === service()) ?? SERVICES[0];
+/** The chosen translation service's name. */
+export const translationServiceName = () => tr(serviceRow().label);
 const aiPreset = () =>
   AI_PRESETS.find(p => p.id === text('aiPreset')) ?? AI_PRESETS[0];
 const aiBaseUrl = () => text('aiBaseUrl') || aiPreset().baseUrl;
@@ -65,7 +67,7 @@ const speechBaseUrl = () =>
   text('speechBaseUrl').trim() || speechPreset().baseUrl;
 const speechModel = () => text('speechModel').trim() || speechPreset().model;
 
-/** 设置 › 翻译与 AI (lib/ui/pages/translation_settings_page.dart): the
+/** Settings › Translation and AI (lib/ui/pages/translation_settings_page.dart): the
  * service behind translation and translated subtitles, the one AI
  * interface AI translation and AI summary share, and how translations
  * show. */
@@ -432,7 +434,7 @@ function ServiceRows() {
   );
 }
 
-/** 语音识别's endpoint, model and key, and the tips of its service. */
+/** Speech recognition's endpoint, model and key, and the tips of its service. */
 function SpeechRows() {
   const preset = speechPreset;
   return (

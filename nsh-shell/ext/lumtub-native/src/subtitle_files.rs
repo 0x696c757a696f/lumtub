@@ -317,33 +317,69 @@ fn main_copy((source, language): &(String, String)) -> Option<(String, bool)> {
     written(&main_copy_of(source)?, &sub_style::main_copy(&lines(&cues)))
 }
 
+/// One worker's work, the latest request winning: at most one runs and at
+/// most one waits.
+struct Latest<T>(Mutex<(bool, Option<T>)>);
+
+impl<T> Latest<T> {
+    const fn new() -> Self {
+        Self(Mutex::new((false, None)))
+    }
+
+    /// Puts [value] in place of the one waiting; true when no worker runs and
+    /// the caller has to start one.
+    fn push(&self, value: T) -> bool {
+        let mut state = self.0.lock().expect("lock poisoned by a panic");
+        state.1 = Some(value);
+        !std::mem::replace(&mut state.0, true)
+    }
+
+    /// What the worker does next; `None` ends it.
+    fn next(&self) -> Option<T> {
+        let mut state = self.0.lock().expect("lock poisoned by a panic");
+        let value = state.1.take();
+        state.0 = value.is_some();
+        value
+    }
+}
+
+static RESTYLE: Latest<(Player, u64)> = Latest::new();
+
 /// Makes the copies again for the style or player size now, off the calling
 /// thread, and loads those that changed.
 pub(crate) fn restyle(player: Player) {
     let generation = player.generation.load(Ordering::SeqCst);
-    http::runtime().spawn_blocking(move || {
-        let Some(mpv) = player.live(generation) else {
-            return;
-        };
-        let kept = |source: &Mutex<Option<(String, String)>>| {
-            source.lock().expect("lock poisoned by a panic").clone()
-        };
-        let loaded = |copy: Option<PathBuf>| {
-            copy.is_some_and(|c| !tracks_of(&mpv, &c.to_string_lossy()).is_empty())
-        };
-        if let Some(source) = kept(&MAIN_SOURCE)
-            && loaded(main_copy_of(&source.0))
-            && let Some((copy, true)) = main_copy(&source)
-        {
-            reload_track(&player, generation, &copy);
-        }
-        if let Some(source) = kept(&SECOND_SOURCE)
-            && loaded(copy_of(&source.0))
-            && let Some((copy, true)) = style_copy(&mpv, &source)
-        {
-            reload_track(&player, generation, &copy);
-        }
-    });
+    if RESTYLE.push((player, generation)) {
+        http::runtime().spawn_blocking(|| {
+            while let Some((player, generation)) = RESTYLE.next() {
+                restyle_now(&player, generation);
+            }
+        });
+    }
+}
+
+fn restyle_now(player: &Player, generation: u64) {
+    let Some(mpv) = player.live(generation) else {
+        return;
+    };
+    let kept = |source: &Mutex<Option<(String, String)>>| {
+        source.lock().expect("lock poisoned by a panic").clone()
+    };
+    let loaded = |copy: Option<PathBuf>| {
+        copy.is_some_and(|c| !tracks_of(&mpv, &c.to_string_lossy()).is_empty())
+    };
+    if let Some(source) = kept(&MAIN_SOURCE)
+        && loaded(main_copy_of(&source.0))
+        && let Some((copy, true)) = main_copy(&source)
+    {
+        reload_track(player, generation, &copy);
+    }
+    if let Some(source) = kept(&SECOND_SOURCE)
+        && loaded(copy_of(&source.0))
+        && let Some((copy, true)) = style_copy(&mpv, &source)
+    {
+        reload_track(player, generation, &copy);
+    }
 }
 
 /// The query value of [name] in [url].
@@ -1020,6 +1056,20 @@ mod tests {
 
     const TRACK: &str =
         "https://www.youtube.com/api/timedtext?v=abc&lang=en&kind=asr&fmt=vtt&tlang=zh-Hans";
+
+    #[test]
+    fn quick_restyles_run_at_most_twice_and_the_last_wins() {
+        let latest = Latest::new();
+        assert!(latest.push(1));
+        assert_eq!(latest.next(), Some(1));
+        // While that one runs.
+        for size in 2..=20 {
+            assert!(!latest.push(size));
+        }
+        assert_eq!(latest.next(), Some(20));
+        assert_eq!(latest.next(), None);
+        assert!(latest.push(21));
+    }
 
     #[test]
     fn a_translation_is_told_from_its_original() {

@@ -197,10 +197,10 @@ pub(crate) struct Addresses {
     pub(crate) proxy: Option<String>,
     /// The subtitles' addresses, in [Playable::subtitles]' order.
     pub(crate) subtitles: Vec<String>,
-    /// The file of the video's 语音识别 subtitle, the one place after the
+    /// The file of the video's speech recognition subtitle, the one place after the
     /// others in the list.
     pub(crate) speech: Option<String>,
-    /// YouTube's measured loudness of the video, for 音量平衡.
+    /// YouTube's measured loudness of the video, for volume balance.
     pub(crate) loudness: Option<f64>,
     /// The seek bar's preview frames, found by `Storyboards.tile`.
     pub(crate) storyboard: Option<Storyboard>,
@@ -260,7 +260,7 @@ pub(crate) fn keep(addresses: Addresses) -> u64 {
     number
 }
 
-/// Keeps [path] as the 语音识别 subtitle of the video kept under [number],
+/// Keeps [path] as the speech recognition subtitle of the video kept under [number],
 /// the place after the others; false when the video is unknown or too old.
 pub(crate) fn set_speech(number: u64, path: String) -> bool {
     let mut store = STORE.lock().expect("lock poisoned by a panic");

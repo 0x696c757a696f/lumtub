@@ -1,9 +1,13 @@
 import {
+  cleanup,
   colorScheme,
   computed,
+  effect,
+  keymap,
   signal,
   Text,
   token,
+  untracked,
   View,
   type ViewRef,
   windowSize,
@@ -20,12 +24,14 @@ import {
   Pressable,
   space,
   skinRevision,
+  Spinner,
   STATE_LAYER,
   Surface,
   TextInput,
   type,
 } from '../ui';
 import {account, syncAccount, syncing} from '../app/account';
+import {checkComponents, componentStatus} from '../app/components';
 import {tr} from '../app/l10n';
 import {incognito, toggleIncognito} from '../app/preferences';
 import {touchFirst, SETTINGS_WIDE} from '../app/form';
@@ -237,6 +243,12 @@ function Wordmark(props: {logo?: SkinLogo | null}) {
 export function TopBar() {
   const width = signal(0);
   const text = signal('');
+  /** The suggestion the arrow keys marked, -1 for none. */
+  const picked = signal(-1);
+  const write = (value: string) => {
+    picked.set(-1);
+    text.set(value);
+  };
   const focused = signal(false);
   let box: ViewRef | undefined;
   let accountButton: ViewRef | undefined;
@@ -249,6 +261,33 @@ export function TopBar() {
     OPTIONS_MOST,
     SUGGEST_WAIT,
   );
+  /** The arrow keys mark a row: the first one only the first
+   * (`_SearchFieldState._onKey`). */
+  const step = (by: number) => {
+    const count = options().length;
+    if (count === 0) return;
+    const at = picked();
+    picked.set(at < 0 ? 0 : (at + by + count) % count);
+  };
+  let unbind: (() => void) | undefined;
+  effect(() => {
+    const on = focused();
+    untracked(() => {
+      unbind?.();
+      unbind = on
+        ? keymap.bind(
+            {
+              down: () => step(1),
+              up: () => step(-1),
+              escape: () => (field?.blur(), focused.set(false)),
+            },
+            // The arrows move the caret in an input unless taken always.
+            {when: 'always', overFocused: true},
+          )
+        : undefined;
+    });
+  });
+  cleanup(() => unbind?.());
   // Settings' keys for Search and Incognito mode (Controls & shortcuts).
   bindShortcuts({
     search: focusSearch,
@@ -262,7 +301,7 @@ export function TopBar() {
   function submit(value: string) {
     const query = value.trim();
     if (!query) return;
-    text.set(query);
+    write(query);
     focused.set(false);
     void openLink(query).then(opened => {
       if (opened) return;
@@ -340,14 +379,35 @@ export function TopBar() {
             accessibilityLabel={tr('Search YouTube')}
             returnKeyType="search"
             maxLength={500}
-            onChange={e => text.set(e.value)}
-            onSubmit={e => submit(e.text)}
+            onChange={e => {
+              // Typing reopens the list Escape closed.
+              focused.set(true);
+              write(e.value);
+            }}
+            onSubmit={e => submit(options()[picked()]?.text ?? e.text)}
             style={{flex: 1, fontSize: type.title}}
           />
-          <If when={!touchFirst}>
-            <Text class="text-muted-foreground" style={{fontSize: type.small}}>
-              Ctrl+K
-            </Text>
+          <If
+            when={text().length > 0}
+            else={
+              <If when={!touchFirst}>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.small}}
+                >
+                  {keymap.label('mod+k')}
+                </Text>
+              </If>
+            }
+          >
+            <Button
+              label={tr('Clear')}
+              icon="x"
+              iconOnly
+              variant="ghost"
+              size="sm"
+              onPress={() => (write(''), field?.focus())}
+            />
           </If>
           <Popover
             open={focused() && options().length > 0}
@@ -367,9 +427,9 @@ export function TopBar() {
               }}
             >
               <Each of={options()}>
-                {q => (
+                {(q, i) => (
                   <View
-                    class={`${STATE_LAYER} rounded-(--radius)`}
+                    class={`${STATE_LAYER} rounded-(--radius) ${i() === picked() ? 'bg-foreground/8' : ''}`}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -380,6 +440,7 @@ export function TopBar() {
                     <Pressable
                       look="plain"
                       accessibilityLabel={q().text}
+                      accessibilityState={{selected: i() === picked()}}
                       onPress={() => submit(q().text)}
                       style={{
                         flex: 1,
@@ -447,12 +508,29 @@ export function TopBar() {
           onPress={() => toggleIncognito()}
         />
         <If when={!touchFirst}>
-          <Button
-            label={tr('Check for component updates')}
-            icon="arrowLineDown"
-            iconOnly
-            variant="bar"
-          />
+          <If
+            when={!componentStatus().checking}
+            else={
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Spinner label={tr('Check for component updates')} />
+              </View>
+            }
+          >
+            <Button
+              label={tr('Check for component updates')}
+              icon="arrowLineDown"
+              iconOnly
+              variant="bar"
+              onPress={() => void checkComponents(true)}
+            />
+          </If>
         </If>
         <BellButton />
         <Button

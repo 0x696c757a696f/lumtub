@@ -35,7 +35,7 @@ const SPEEDS: [f64; 8] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 3.0];
 const SUBTITLE_MODES: &[&str] = &["off", "manual", "always", "foreign"];
 const STRATEGIES: &[&str] = &["auto", "quality", "lowResource"];
 const BATTERY: &[&str] = &["same", "auto", "quality", "lowResource"];
-const CODECS: &[&str] = &["av1", "vp9", "vp8"];
+const CODECS: &[&str] = &["av1", "vp9", "h264", "vp8"];
 const SPONSORS: &[&str] = &[
     "sponsor",
     "selfpromo",
@@ -390,7 +390,7 @@ fn speed_list(speeds: impl Iterator<Item = f64>) -> Vec<f64> {
     list
 }
 
-/// The 弹幕 settings kept as [raw] (`DanmakuSettings.fromJson`): numbers are
+/// The danmaku settings kept as [raw] (`DanmakuSettings.fromJson`): numbers are
 /// cut to their ranges, and the old too small size and too fast crossings
 /// give way to today's defaults.
 fn danmaku(raw: &Value) -> Value {
@@ -795,7 +795,7 @@ impl Preferences {
                 .is_some_and(|(_, rule)| rule.read(&value.into()).as_f64() == Some(value))
     }
 
-    /// The 弹幕 settings [raw] (JSON) holds, with what is missing or out of
+    /// The danmaku settings [raw] (JSON) holds, with what is missing or out of
     /// range put right.
     pub fn danmaku(raw: String) -> String {
         danmaku(&serde_json::from_str(&raw).unwrap_or(Value::Null)).to_string()

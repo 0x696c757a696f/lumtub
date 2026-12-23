@@ -17,6 +17,8 @@ use crate::android_media::string_extra;
 const SIGN_IN: &str = "io.github.lumtub.nsh.WebSignInActivity";
 const INSTALLER: &str = "io.github.lumtub.nsh.ApkInstaller";
 const BOT_GUARD: &str = "io.github.lumtub.nsh.BotGuardPage";
+const DOWNLOADS: &str = "io.github.lumtub.nsh.SharedDownloads";
+const DEVICE_SEARCH: &str = "io.github.lumtub.nsh.DeviceSearch";
 
 /// `ActivityInfo.SCREEN_ORIENTATION_*`: unspecified (rotate with the
 /// phone), landscape and portrait, each either way up.
@@ -56,6 +58,109 @@ pub(crate) async fn microphone_allowed() -> bool {
     use nsh_android::permissions::{self, Permission};
     let answer = permissions::request(&["android.permission.RECORD_AUDIO"]).await;
     matches!(answer.as_deref(), Ok([Permission::Granted]))
+}
+
+/// The public Download/Lumtub folder, once the app may write there
+/// (`MainActivity.downloadsFolder`): from Android 11 at once, before that
+/// after storage access is allowed, which only [ask] asks for. Blocks on
+/// file work: not for NSH's main thread.
+pub(crate) async fn shared_downloads(ask: bool) -> Option<String> {
+    use nsh_android::permissions::{self, Permission};
+    let needs = nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let downloads = class(env, DOWNLOADS)?;
+        env.call_static_method(
+            &downloads,
+            "needsAccess",
+            "(Landroid/content/Context;)Z",
+            &[JValue::Object(&context)],
+        )?
+        .z()
+    })
+    .ok()?;
+    if needs {
+        if !ask {
+            return None;
+        }
+        let answer = permissions::request(&["android.permission.WRITE_EXTERNAL_STORAGE"]).await;
+        if !matches!(answer.as_deref(), Ok([Permission::Granted])) {
+            return None;
+        }
+    }
+    nsh_android::with_env(|env| {
+        let downloads = class(env, DOWNLOADS)?;
+        let folder = env
+            .call_static_method(&downloads, "folder", "()Ljava/lang/String;", &[])?
+            .l()?;
+        if folder.is_null() {
+            return Ok(None);
+        }
+        let folder = JString::from(folder);
+        Ok::<_, Error>(Some(String::from(env.get_string(&folder)?)))
+    })
+    .ok()
+    .flatten()
+}
+
+/// Shows a downloaded file to the gallery and file managers.
+pub(crate) fn scan_file(path: &str) {
+    let done = nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let downloads = class(env, DOWNLOADS)?;
+        let path = env.new_string(path)?;
+        let done = env.call_static_method(
+            &downloads,
+            "scan",
+            "(Landroid/content/Context;Ljava/lang/String;)V",
+            &[JValue::Object(&context), JValue::Object(&path)],
+        );
+        if done.is_err() && env.exception_check().unwrap_or(false) {
+            let _ = env.exception_clear();
+        }
+        done.map(|_| ())
+    });
+    if done.is_err() {
+        crate::app_warn!("downloads: the media library was not told of a file");
+    }
+}
+
+/// Wi-Fi's multicast lock, held while this lives.
+pub(crate) struct MulticastLock;
+
+impl MulticastLock {
+    pub(crate) fn hold() -> Self {
+        let done = nsh_android::with_env(|env| {
+            let context = app_context().ok_or(Error::NullPtr("context"))?;
+            let search = class(env, DEVICE_SEARCH)?;
+            let done = env.call_static_method(
+                &search,
+                "hold",
+                "(Landroid/content/Context;)V",
+                &[JValue::Object(&context)],
+            );
+            if done.is_err() && env.exception_check().unwrap_or(false) {
+                let _ = env.exception_clear();
+            }
+            done.map(|_| ())
+        });
+        if let Err(err) = done {
+            crate::app_warn!("cast: no multicast lock: {err}");
+        }
+        MulticastLock
+    }
+}
+
+impl Drop for MulticastLock {
+    fn drop(&mut self) {
+        let _ = nsh_android::with_env(|env| {
+            let search = class(env, DEVICE_SEARCH)?;
+            let done = env.call_static_method(&search, "release", "()V", &[]);
+            if done.is_err() && env.exception_check().unwrap_or(false) {
+                let _ = env.exception_clear();
+            }
+            done.map(|_| ())
+        });
+    }
 }
 
 /// Hands the verified APK at [path] to Android's package installer, which

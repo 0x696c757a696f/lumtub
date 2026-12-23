@@ -1,4 +1,4 @@
-// 跨设备同步 (lib/ui/pages/learning_sync_settings.dart): the row in the
+// Sync across devices (lib/ui/pages/learning_sync_settings.dart): the row in the
 // settings that sets up sync with a WebDAV folder of the learner's own, and
 // what it shows and offers once it is on.
 import {cleanup, Scroll, signal, Text} from 'nsh';
@@ -361,7 +361,7 @@ function Manage(props: {onClose: () => void}) {
   );
 }
 
-/** 跨设备同步 in the settings (`LearningSyncSettings`). */
+/** Sync across devices in the settings (`LearningSyncSettings`). */
 export function SyncRow() {
   const view = signal(LearningSync.view());
   const dialog = signal<'set' | 'manage' | undefined>(undefined);

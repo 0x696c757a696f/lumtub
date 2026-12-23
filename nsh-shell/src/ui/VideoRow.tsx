@@ -61,7 +61,12 @@ export function VideoRow(props: {
     openFrom(thumbnail, () => props.onOpen(props.video));
   };
   return (
-    <WithVideoMenu video={props.video} onOpen={open}>
+    <WithVideoMenu
+      video={props.video}
+      onOpen={open}
+      onRemove={props.onRemove}
+      removeLabel={props.removeLabel}
+    >
       <View
         class={`group ${press.class()}`}
         style={{flexDirection: 'row', alignItems: 'center'}}

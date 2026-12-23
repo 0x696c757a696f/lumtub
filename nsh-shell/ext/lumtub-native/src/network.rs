@@ -76,7 +76,7 @@ pub struct DnsTest {
     pub ms: f64,
 }
 
-/// 限制 CA 信任范围's levels, in the order offered (lib/ca_restrict.dart
+/// The levels of the CA trust limit, in the order offered (lib/ca_restrict.dart
 /// `CaRestrict`): the groups follow a threat model (state censorship,
 /// arrests over circumvention and known HTTPS interception); they say
 /// where an authority is, not that it misbehaved.
@@ -144,6 +144,18 @@ impl Network {
     /// one.
     pub fn proxy_address(address: String) -> Option<String> {
         proxy::normalize(&address)
+    }
+
+    /// The proxy traffic goes through now, its password hidden; empty when
+    /// it connects directly. Reading the system's setting runs off the
+    /// caller's thread.
+    pub async fn proxy_in_use() -> String {
+        let route = lumtub_net::http::runtime().spawn(proxy::route()).await;
+        route
+            .ok()
+            .and_then(|r| r.ytdlp)
+            .filter(|a| !a.is_empty())
+            .map_or_else(String::new, |a| proxy::redacted(&a))
     }
 
     /// What each site agreed on the last time the app connected to it.
@@ -248,7 +260,7 @@ impl Network {
         Some(countries)
     }
 
-    /// The levels of 限制 CA 信任范围, in the order offered.
+    /// The levels of the CA trust limit, in the order offered.
     pub fn restrict_levels() -> Vec<String> {
         RESTRICT_LEVELS.iter().map(|l| (*l).to_owned()).collect()
     }

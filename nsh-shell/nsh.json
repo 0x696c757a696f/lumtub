@@ -23,6 +23,7 @@
     "title": "Lumtub",
     "defaultSize": { "width": 1100, "height": 720 },
     "minSize": { "width": 640, "height": 420 },
+    "restoreBounds": true,
     "titleBar": { "style": "hidden", "height": 32 }
   },
   "android": {
@@ -36,7 +37,10 @@
       "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
       "RECORD_AUDIO",
       "REQUEST_INSTALL_PACKAGES",
-      "ACCESS_LOCAL_NETWORK"
+      "ACCESS_LOCAL_NETWORK",
+      "ACCESS_WIFI_STATE",
+      "CHANGE_WIFI_MULTICAST_STATE",
+      "WRITE_EXTERNAL_STORAGE"
     ],
     "application": [
       "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",

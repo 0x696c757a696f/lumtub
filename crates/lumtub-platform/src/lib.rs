@@ -2,6 +2,7 @@
 //! PAC files, 7z unpacking, log redaction and the last run's marker.
 
 pub mod atomic;
+pub mod folders;
 pub mod last_run;
 pub mod memory;
 pub mod pac;

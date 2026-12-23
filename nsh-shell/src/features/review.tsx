@@ -117,7 +117,7 @@ function Line(props: {card: BookCard; gap?: boolean}) {
   );
 }
 
-/** One labelled line of the back: 意思, 词性, 原句, 译文 (`_row`). */
+/** One labelled line of the back: meaning, part of speech, sentence, translation (`_row`). */
 function Row(props: {label: string; children: JSX.Element}) {
   return (
     <View
@@ -529,7 +529,7 @@ function Done(props: {done: number}) {
   );
 }
 
-/** 复习单词 (lib/ui/learning/review_page.dart): the cards due and some
+/** Word review (lib/ui/learning/review_page.dart): the cards due and some
  * new ones, each turned over to its answer and graded; [video] keeps
  * to the words heard in one video. */
 export function ReviewPage(props: {video?: string}) {

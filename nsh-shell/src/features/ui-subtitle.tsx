@@ -6,6 +6,7 @@ import {SubtitleStyle} from 'lumtub-native';
 import {Text, View} from 'nsh';
 import {
   secondColor,
+  secondFont,
   secondOpacity,
   secondScale,
   subtitleLook,
@@ -52,6 +53,7 @@ export function UiSubtitle(props: {
     rgb: () => number,
     opacity: () => number,
     height: number,
+    font: () => string,
   ) => (
     <View
       style={{
@@ -69,7 +71,7 @@ export function UiSubtitle(props: {
           fontSize: size() * scale,
           lineHeight: size() * scale * height,
           fontWeight: look().bold ? '700' : '400',
-          fontFamily: look().font || undefined,
+          fontFamily: font() || undefined,
           color: color(rgb()),
           textAlign: 'center',
           textShadow: look().background ? 'none' : outline(),
@@ -94,7 +96,14 @@ export function UiSubtitle(props: {
       }}
     >
       <If when={props.second}>
-        {line(props.second, secondScale(), secondColor, secondOpacity, 1.28)}
+        {line(
+          props.second,
+          secondScale(),
+          secondColor,
+          secondOpacity,
+          1.28,
+          secondFont,
+        )}
       </If>
       <If when={props.text}>
         {line(
@@ -103,6 +112,7 @@ export function UiSubtitle(props: {
           () => look().color,
           () => look().opacity,
           1.32,
+          () => look().font,
         )}
       </If>
     </View>

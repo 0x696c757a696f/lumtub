@@ -257,6 +257,11 @@ fn load(state: &mut State) {
     state.loaded = true;
     state.concurrent = DEFAULT_CONCURRENT;
     state.directory = default_directory();
+    // Off the caller's thread; it takes the lock once this is done.
+    #[cfg(target_os = "android")]
+    http::runtime().spawn(async {
+        adopt_shared_folder(false).await;
+    });
     let Some(file) = list_file() else { return };
     let Some(Value::Object(mut data)) = std::fs::File::open(&file).ok().and_then(|f| {
         let mut text = String::new();
@@ -357,6 +362,8 @@ fn pump(state: &mut State) {
         let (id, saved) = (task.id(), task.saved.clone());
         crate::app_info!("Downloading {id}");
         http::runtime().spawn(async move {
+            #[cfg(target_os = "android")]
+            let saved = begin_in_shared_folder(&id, saved).await;
             let result =
                 if saved["item"].get("live_status").and_then(Value::as_str) == Some("is_live") {
                     let stem = saved
@@ -380,9 +387,53 @@ fn pump(state: &mut State) {
     }
 }
 
+/// Android's downloads go to the public Download/Lumtub once the app may
+/// write there; asked for only with [ask].
+#[cfg(target_os = "android")]
+async fn adopt_shared_folder(ask: bool) -> Option<String> {
+    let shared = crate::android_phone::shared_downloads(ask).await?;
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    if state.directory != shared {
+        state.directory.clone_from(&shared);
+        save(&state);
+    }
+    Some(shared)
+}
+
+/// Before [id] runs: a task not begun in the app's own folder moves to the
+/// public one.
+#[cfg(target_os = "android")]
+async fn begin_in_shared_folder(id: &str, mut saved: Map<String, Value>) -> Map<String, Value> {
+    let shared = adopt_shared_folder(true).await;
+    // A recording's file is named before it runs.
+    let started = saved.contains_key("started") || saved.contains_key("file");
+    let current = saved
+        .get("directory")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let folder = lumtub_platform::folders::download_folder(
+        current,
+        &default_directory(),
+        shared.as_deref(),
+        started,
+    )
+    .to_owned();
+    saved.insert("directory".into(), json!(folder));
+    saved.insert("started".into(), json!(true));
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
+        task.saved.insert("directory".into(), json!(folder));
+        task.saved.insert("started".into(), json!(true));
+        save(&state);
+    }
+    saved
+}
+
 /// Records how [id]'s run ended and starts the next; a run paused or
 /// cancelled meanwhile keeps that state.
 fn finished(id: &str, result: Result<String, String>) {
+    #[cfg(target_os = "android")]
+    let file = result.as_ref().ok().cloned();
     let mut guard = state().lock().expect("lock poisoned by a panic");
     let state = &mut *guard;
     if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
@@ -419,6 +470,13 @@ fn finished(id: &str, result: Result<String, String>) {
     }
     pump(state);
     save(state);
+    #[cfg(target_os = "android")]
+    {
+        drop(guard);
+        if let Some(file) = file {
+            crate::android_phone::scan_file(&file);
+        }
+    }
 }
 
 /// Whether task [id] still runs, not paused or cancelled.

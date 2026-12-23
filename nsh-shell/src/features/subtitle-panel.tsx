@@ -17,7 +17,9 @@ import {
   type,
 } from '../ui';
 import {Heading, Link, PlayerPanel} from './player-panel';
-import {subtitleStyleEntries} from './settings';
+import {subtitleFaceEntries, subtitleStyleEntries} from './settings';
+import {SubtitlePreview} from './subtitle-style';
+import {tv} from '../app/tv';
 import {felt} from '../app/haptics';
 
 /** The names of [subtitles] in the interface language (the core's CLDR
@@ -304,6 +306,7 @@ export function SubtitleStylePanel(props: {
   onAll: () => void;
   onClose: () => void;
 }) {
+  const side = signal<'first' | 'second'>('first');
   return (
     <PlayerPanel
       title={tr('Subtitle style')}
@@ -323,6 +326,24 @@ export function SubtitleStylePanel(props: {
             label={tr('All subtitle settings')}
             onPress={props.onAll}
           />
+          <If when={!tv()}>
+            <SubtitlePreview />
+          </If>
+          <Chips
+            items={['first', 'second'] as const}
+            label={which =>
+              which === 'first' ? tr('First subtitle') : tr('Second subtitle')
+            }
+            selected={which => which === side()}
+            onPick={side.set}
+          />
+          <Each of={[side()]} key={which => which}>
+            {which => (
+              <Each of={subtitleFaceEntries(which() === 'second')}>
+                {e => e().row()}
+              </Each>
+            )}
+          </Each>
           <Each of={subtitleStyleEntries()}>{e => e().row()}</Each>
         </View>
       </Scroll>

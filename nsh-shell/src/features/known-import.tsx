@@ -1,4 +1,4 @@
-// 导入已会的词 (lib/ui/learning/known_import.dart): words the learner already
+// Import of known words (lib/ui/learning/known_import.dart): words the learner already
 // knows, from an Anki deck they studied or a word list, so the subtitles stop
 // marking them and a video's difficulty counts them. Only words come in.
 import {type JSX, Picker, resource, signal, Text, View} from 'nsh';

@@ -28,17 +28,27 @@ struct Shared {
 /// The least time between two reopenings for broken data.
 const BROKEN_EVERY: Duration = Duration::from_secs(30);
 
-static SHARED: Mutex<Shared> = Mutex::new(Shared {
-    recovery: Recovery::new(),
-    video: String::new(),
-    start: None,
-    route: Route::new(),
-    live: false,
-    broken: None,
-});
+impl Shared {
+    const fn new() -> Self {
+        Self {
+            recovery: Recovery::new(),
+            video: String::new(),
+            start: None,
+            route: Route::new(),
+            live: false,
+            broken: None,
+        }
+    }
+}
+
+static SHARED: Mutex<Shared> = Mutex::new(Shared::new());
+
+fn lock(state: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
+    state.lock().expect("lock poisoned by a panic")
+}
 
 fn shared() -> MutexGuard<'static, Shared> {
-    SHARED.lock().unwrap_or_else(|e| e.into_inner())
+    lock(&SHARED)
 }
 
 /// Video [id] is being opened (empty when it cannot be resolved again):
@@ -105,11 +115,19 @@ impl Watch {
         &mut self,
         emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
     ) -> bool {
+        self.lost_in(&SHARED, emit)
+    }
+
+    fn lost_in(
+        &mut self,
+        state: &Mutex<Shared>,
+        emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
+    ) -> bool {
         if self.sent {
             return true;
         }
         let now = Instant::now();
-        let mut shared = shared();
+        let mut shared = lock(state);
         if shared.video.is_empty() {
             return false;
         }
@@ -142,6 +160,17 @@ impl Watch {
         playing: bool,
         emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
     ) -> bool {
+        self.said_in(&SHARED, prefix, text, playing, emit)
+    }
+
+    fn said_in(
+        &mut self,
+        state: &Mutex<Shared>,
+        prefix: &str,
+        text: &str,
+        playing: bool,
+        emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
+    ) -> bool {
         let text = text.trim();
         self.refused |= playback_relay::loopback_refused(text);
         let lost = prefix == "curl" && text.starts_with("transfer failed");
@@ -153,7 +182,7 @@ impl Watch {
             return true;
         }
         {
-            let mut shared = shared();
+            let mut shared = lock(state);
             if shared
                 .broken
                 .is_some_and(|at| now.duration_since(at) < BROKEN_EVERY)
@@ -162,7 +191,7 @@ impl Watch {
             }
             shared.broken = Some(now);
         }
-        self.lost(emit)
+        self.lost_in(state, emit)
     }
 
     /// Whether the file ending at [duration] stopped short of its end; a
@@ -237,16 +266,23 @@ mod tests {
                 .expect("lock poisoned by a panic")
                 .push(name.to_owned());
         };
-        opened("reconnect-test");
-        routed(true, false, false);
+        let state = Mutex::new(Shared::new());
+        {
+            let mut shared = lock(&state);
+            shared.video = "reconnect-test".to_owned();
+            shared.route.opened(true, false, Instant::now());
+        }
         let mut watch = Watch::default();
+        let mut said = |prefix: &str, text: &str, playing: bool| {
+            assert!(watch.said_in(&state, prefix, text, playing, &emit));
+            watch.sent
+        };
         // Not while paused or for other lines.
-        assert!(watch.said("curl", "transfer failed: reset", false, &emit));
-        assert!(watch.said("ffmpeg", "transfer failed", true, &emit));
-        assert!(!watch.sent);
-        assert!(watch.said("curl", "transfer failed: reset", true, &emit));
-        assert!(watch.sent && !allowed().0 || crate::stream_relay::strict_tls());
-        assert!(watch.said("curl", "transfer failed: reset", true, &emit));
+        assert!(!said("curl", "transfer failed: reset", false));
+        assert!(!said("ffmpeg", "transfer failed", true));
+        assert!(said("curl", "transfer failed: reset", true));
+        assert!(!lock(&state).route.use_relay() || crate::stream_relay::strict_tls());
+        assert!(said("curl", "transfer failed: reset", true));
         let names = sent.lock().expect("lock poisoned by a panic").clone();
         assert_eq!(names, ["state", "reconnect"]);
     }

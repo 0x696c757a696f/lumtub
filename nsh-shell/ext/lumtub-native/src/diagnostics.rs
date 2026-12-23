@@ -1,4 +1,4 @@
-//! 网络检查 (lib/app/diagnostics.dart `runNetworkCheck`): each kind of
+//! The network check (lib/app/diagnostics.dart `runNetworkCheck`): each kind of
 //! request tried on its own, with the way it went and where it came out;
 //! and the playback test (playback_test.rs).
 //! Names, routes and details are messages for the TSX side's `trMessage`.
@@ -9,7 +9,7 @@ use lumtub_extractor::quick;
 use lumtub_net::{dns, http};
 use nsh_core::prelude::*;
 
-use crate::playback_test::PlaybackSample;
+use crate::playback_test::{PlaybackStart, PlaybackStep};
 use crate::youtube::{message, on_core};
 use crate::{proxy, stream, ytdlp};
 
@@ -446,11 +446,38 @@ impl Diagnostics {
         on_core(async { Ok(run().await) }).await
     }
 
-    /// Plays the test video as [codec] (`h264`, `vp9` or `av1`) for
-    /// [seconds], muted and unseen, and measures the processor, memory and
-    /// dropped frames.
-    pub async fn playback(codec: String, seconds: f64) -> PlaybackSample {
-        crate::playback_test::sample(codec, seconds.clamp(1.0, 60.0) as u64).await
+    /// Begins the playback test; `None` while one is running.
+    pub fn start_playback() -> Option<PlaybackStart> {
+        crate::playback_test::start()
+    }
+
+    /// Plays the test video as the codec the run [id] is at, for [seconds],
+    /// muted and unseen, and measures the processor, memory and dropped
+    /// frames.
+    pub async fn playback_step(id: f64, seconds: f64) -> PlaybackStep {
+        crate::playback_test::step(id, seconds.clamp(1.0, 60.0) as u64).await
+    }
+
+    /// Stops the run [id].
+    pub fn cancel_playback(id: f64) {
+        crate::playback_test::cancel(id);
+    }
+
+    /// The scale the player's statistics are drawn at to fit their room,
+    /// from the card's size at the scale [drawn].
+    pub fn stats_scale(
+        room_width: f64,
+        room_height: f64,
+        card_width: f64,
+        card_height: f64,
+        drawn: f64,
+    ) -> f64 {
+        lumtub_player::stats_fit::scale((room_width, room_height), (card_width, card_height), drawn)
+    }
+
+    /// [text] as it may be copied and sent to someone else.
+    pub fn shareable(text: String) -> String {
+        lumtub_platform::redact::redact_for_sharing(&text)
     }
 }
 

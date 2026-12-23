@@ -288,7 +288,7 @@ function Body(props: StudyBarProps) {
   );
 }
 
-/** 跟读: the line said from its end, a little more each time. */
+/** Shadowing: the line said from its end, a little more each time. */
 function Shadowing(props: StudyBarProps) {
   const {study} = props;
   const run = () => study.view()!;

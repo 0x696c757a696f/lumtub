@@ -40,6 +40,9 @@ export function TvVideoCard(props: {
   onOpen: (video: VideoSummary) => void;
   reason?: string;
   watched?: string;
+  /** The menu's entry that takes the video off its list. */
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
 }) {
   const translation = translatedTitle(
     () => titleFor(props.video),
@@ -71,6 +74,8 @@ export function TvVideoCard(props: {
       video={props.video}
       width={props.width}
       onOpen={open}
+      onRemove={props.onRemove}
+      removeLabel={props.removeLabel}
       open={menu()}
       onOpenChange={open => menu.set(open)}
     >

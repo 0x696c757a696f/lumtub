@@ -79,6 +79,13 @@ fn portable_root() -> Option<PathBuf> {
     .clone()
 }
 
+/// `%LOCALAPPDATA%\Lumtub`, taking over the old `YTPlus` folder once.
+fn local_root(local: &Path) -> PathBuf {
+    static ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| lumtub_platform::folders::data_root(local))
+        .clone()
+}
+
 /// The Flutter app's data folder (lib/app_directories.dart): `LUMTUB_HOME`,
 /// else `userdata` beside the program in portable mode (Windows), else the
 /// platform's place for it.
@@ -96,8 +103,7 @@ pub(crate) fn app_root() -> Option<PathBuf> {
         return var("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"));
     }
     if cfg!(windows) {
-        return portable_root()
-            .or_else(|| var("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lumtub")));
+        return portable_root().or_else(|| var("LOCALAPPDATA").map(|d| local_root(d.as_ref())));
     }
     if cfg!(target_os = "macos") {
         return var("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/Lumtub"));

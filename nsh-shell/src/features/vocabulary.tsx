@@ -732,7 +732,7 @@ function Exports(props: {empty: boolean}) {
   );
 }
 
-/** 生词本 (`_VocabularyPage`): the overview of today's review, the words'
+/** The word book (`_VocabularyPage`): the overview of today's review, the words'
  * states, the days studied and where the words come from, above every
  * word, searched and filtered by language, video, and words or lines. */
 export function VocabularyPage() {

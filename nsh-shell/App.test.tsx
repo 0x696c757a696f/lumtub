@@ -233,7 +233,9 @@ test('a proxy address that is not one is refused', async () => {
   await app.clear('label:Proxy address');
   await app.type('label:Proxy address', '127.0.0.1:7890');
   await app.press('label:Save');
-  await app.waitFor('text:Current: http://127.0.0.1:7890');
+  await app.waitFor(
+    'text:Enter manually. Currently using http://127.0.0.1:7890',
+  );
   expect(
     app.shows(
       'text:Enter host:port, optionally prefixed with http:// or socks5://',
@@ -1447,6 +1449,27 @@ test('the search box offers recent searches, picks one and deletes one', async (
   );
 });
 
+test('the arrow keys pick a suggestion, Escape closes and Clear empties', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      searches: JSON.stringify(['gregorian chant', 'gregorian hymns']),
+    },
+  });
+  await app.type('label:Search YouTube', 'greg');
+  await app.waitFor('label:gregorian hymns');
+  await app.keyboard.press('escape');
+  await app.waitFor('label:gregorian hymns', {state: 'gone'});
+  await app.press('label:Clear');
+  expect(app.value('label:Search YouTube')).toBe('');
+  await app.type('label:Search YouTube', 'greg');
+  await app.waitFor('label:gregorian hymns');
+  await app.keyboard.press('down');
+  await app.keyboard.press('down');
+  await app.submit('label:Search YouTube');
+  expect(app.value('label:Search YouTube')).toBe('gregorian hymns');
+});
+
 test("the skin's title bar and menu bar open pages, and the settings hide them", async () => {
   const app = await open('./App.tsx', desktop);
   for (const name of ['Minimize', 'Maximize', 'Close'])
@@ -1894,6 +1917,27 @@ test('a named Piped server is asked for when none is kept, and the fallback swit
   const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect(kept.playbackSourceV2).toBe('pipedCustom');
   expect(kept.pipedServer).toBe('https://pipedapi.example.org');
+});
+
+test('closing the diagnostics dialog stops the playback test', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Quality & decoding]');
+  app.onDialog(() => 'Start');
+  const start = async () => {
+    await app.press('label:Playback test');
+    await app.waitFor('text:Diagnostics');
+    await app.press('role:button[Start]');
+    await app.waitFor('label:Testing H.264…');
+  };
+  await start();
+  await app.press('role:button[Close]');
+  await app.waitFor('text:Diagnostics', {state: 'gone'});
+  // A second test is refused while one runs, so this starts only because
+  // closing stopped the first.
+  await start();
+  await app.press('role:button[Close]');
+  await app.waitFor('text:Diagnostics', {state: 'gone'});
 });
 
 test('the network check starts when opened', async () => {
@@ -2501,6 +2545,45 @@ const withOdd = {
   storage: {history: JSON.stringify([{video: odd, at: Date.now()}])},
 };
 
+test("a video's menu takes it off the list its card is in", async () => {
+  const app = await open('./App.tsx', withOdd);
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Odd one');
+  await app.rightClick('text:Odd one');
+  await app.press('text:Delete from history');
+  await app.waitFor('text:No watch history yet');
+});
+
+test('blocking a channel takes its videos off the lists on screen', async () => {
+  const kept = {...odd, kind: 'video', members: false};
+  // Whole rows, so none waits for the next page.
+  const videos = [
+    {...kept, id: 'blocked0000', title: 'Blocked one'},
+    ...Array.from({length: 11}, (_, i) => ({
+      ...kept,
+      id: `staying00${String(i).padStart(2, '0')}`,
+      title: i === 0 ? 'Staying one' : `Staying ${i}`,
+      channelId: 'UCy',
+    })),
+  ];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([{video: odd, at: 1}]),
+      forYou: JSON.stringify({
+        shownAt: Date.now(),
+        videos,
+        reasons: videos.map(() => ''),
+      }),
+    },
+  });
+  await app.waitFor('text:Blocked one');
+  await app.rightClick('text:Blocked one');
+  await app.press('text:Block this channel');
+  await app.waitFor('text:Blocked one', {state: 'gone'});
+  expect(app.shows('text:Staying one')).toBe(true);
+});
+
 test("a video's menu says what it did and names a new playlist in a dialog", async () => {
   const app = await open('./App.tsx', withOdd);
   await app.press('role:tab[History]');
@@ -2646,12 +2729,13 @@ test('the subtitle font may be one typed in and the colour a typed #RRGGBB', asy
     'Fira Sans',
   );
   await app.press('role:button[Save]');
-  await app.press('role:button[Color]');
+  await app.press('role:button[Color] >> nth=0');
   await app.clear('label:Custom color');
   await app.type('label:Custom color', '#102030');
   await app.press('role:button[OK]');
-  await app.wait(200); // the dialog draws back
-  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  const prefs = () => JSON.parse(app.storage().preferences ?? '{}');
+  await app.waitUntil(() => prefs().subtitleColor === 0x102030);
+  const kept = prefs();
   expect([kept.subtitleFont, kept.subtitleColor]).toEqual([
     'Fira Sans',
     0x102030,
@@ -3156,6 +3240,25 @@ test("a swipe across a phone's watch page turns to the next tab and back", async
   await app.waitUntil(() => !app.shows('text:Up next'));
 });
 
+test('the watch tab pressed again takes its list back to the top', async () => {
+  const app = await open('./App.tsx', {
+    platform: 'ios',
+    width: 393,
+    height: 420,
+    storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+  });
+  await app.press('role:tab[Library]');
+  await app.press('text:Kept video >> nth=0');
+  await app.waitFor('role:tab[Overview]');
+  const top = () => app.layout('label:Expand')?.y;
+  await app.waitUntil(() => top() !== undefined);
+  const before = top()!;
+  await app.scroll('label:Expand', 120);
+  await app.waitUntil(() => top() !== before);
+  await app.press('role:tab[Overview]');
+  await app.waitUntil(() => top() === before);
+});
+
 test('a swipe from the edge of an iPhone goes back, a short one does not', async () => {
   const app = await watching('ios');
   // Held short of a third of the width and let go at rest.
@@ -3371,3 +3474,61 @@ for (const [form, size] of [
     await app.waitUntil(() => over('Explore'));
   });
 }
+
+test("the second subtitle's colour and opacity are kept, and restored", async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:button[Subtitle settings]');
+  await app.waitFor('text:The second subtitle shows here');
+  await app.press('role:combobox[Second subtitle style · Opacity]');
+  await app.waitFor('role:option[50%]');
+  await app.press('role:option[50%]');
+  await app.waitUntil(
+    () =>
+      JSON.parse(app.storage().preferences ?? '{}').secondaryOpacity === 0.5,
+  );
+  await app.press('role:button[Restore default style]');
+  await app.waitUntil(
+    () =>
+      JSON.parse(app.storage().preferences ?? '{}').secondaryOpacity === 0.95,
+  );
+});
+
+test('a codec that has to stay cannot be disabled', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Quality & decoding]');
+  await app.press('role:switch[Disable AV1]');
+  await app.press('role:switch[Disable VP9]');
+  await app.press('role:switch[Disable H.264]');
+  // No hardware decoder in tests, so H.264 is the one that has to stay.
+  await app.waitFor(
+    'text:VP9 and AV1 are not decoded in hardware here, so H.264 cannot be disabled, or every video would be decoded on the CPU',
+  );
+  expect(
+    JSON.parse(app.storage().preferences ?? '{}').disabledCodecs,
+  ).not.toContain('h264');
+});
+
+test('the shortcuts, font, servers and libmpv pages show their rows', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Controls & shortcuts]');
+  await app.press('role:button[Customize shortcuts]');
+  await app.waitFor('text:Every page');
+  await app.press('role:button[Back]');
+  await app.press('role:tab[Privacy settings]');
+  await app.press('label:Connected servers');
+  await app.waitFor('text:Browser sign-in');
+  await app.press('role:switch[Update checks]');
+  await app.waitUntil(
+    () =>
+      JSON.parse(app.storage().preferences ?? '{}').autoCheckUpdates !==
+      undefined,
+  );
+  await app.press('role:button[Back]');
+  await app.press('role:tab[Picture]');
+  await app.press('label:Advanced libmpv options');
+  await app.waitFor('text:hwdec-codecs');
+});

@@ -1,4 +1,13 @@
-import {effect, type JSX, resource, signal, Text, untracked, View} from 'nsh';
+import {
+  computed,
+  effect,
+  type JSX,
+  resource,
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
 import type {SearchPage, VideoSummary} from 'lumtub-native';
 import {
   Button,
@@ -9,7 +18,7 @@ import {
   space,
   type,
 } from '../ui';
-import {hideWatched} from '../app/filters';
+import {hideWatched, type ListKind, stillListed} from '../app/filters';
 import {tr, trMessage} from '../app/l10n';
 import {pageRefresh} from '../app/page-scroll';
 import {finished} from '../app/progress';
@@ -39,6 +48,8 @@ export interface Refresh {
 /** A grid of videos loaded a page at a time (see [PagedList]). */
 export function Feed<P extends SearchPage>(props: {
   key: string;
+  /** The rules that leave videos out of it as they change. */
+  rules?: ListKind;
   halt?: () => boolean;
   rest?: (shown: number) => JSX.Element;
   /** Rows of placeholder cards while the first page loads (3). */
@@ -53,6 +64,10 @@ export function Feed<P extends SearchPage>(props: {
     <PagedList
       {...props}
       items={(page: P) => page.videos}
+      shown={videos => {
+        const rules = props.rules;
+        return rules ? stillListed(videos, rules) : videos;
+      }}
       list={(videos, onEnd, header, footer, refresh) => (
         <VideoGrid
           videos={videos()}
@@ -78,6 +93,9 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   next?: (page: number, continuation: string | null) => Promise<P> | null;
   items: (page: P) => T[];
   list: ListOf<T>;
+  /** What of the loaded items is still shown, asked again as the rules
+   * change. */
+  shown?: (items: T[]) => T[];
   empty: JSX.Element;
   /** Above the items, with what is shown and whether the first page is
    * still loading. Made once and moved from state to state, so that a menu
@@ -133,8 +151,12 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   /** What is shown: the loaded items, videos watched to the end left out
    * with Settings' "Hide watched videos" and those labeled as AI with
    * "Hide AI-generated videos". */
-  const videos = () =>
-    withoutAi(hideWatched() ? loaded().filter(v => !finished(v.id)) : loaded());
+  const videos = computed(() => {
+    const kept = withoutAi(
+      hideWatched() ? loaded().filter(v => !finished(v.id)) : loaded(),
+    );
+    return props.shown ? props.shown(kept) : kept;
+  });
 
   async function loadMore() {
     const asked = props.key;

@@ -124,10 +124,9 @@ pub fn live(info: &Value, settings: &Settings) -> Option<Live> {
     let chosen = match stream_pick::live_hls(info, settings) {
         Some(Hls::Format(i)) => at(i).map(|f| (url(f), agent(f))),
         Some(Hls::Info) => Some((url(info), agent(info))),
-        Some(Hls::Manifest(m)) => Some((
-            Some(m).filter(|u| u.starts_with("https://")),
-            agent(info),
-        )),
+        Some(Hls::Manifest(m)) => {
+            Some((Some(m).filter(|u| u.starts_with("https://")), agent(info)))
+        }
         None => None,
     };
     if let Some((found, agent)) = chosen {
@@ -194,9 +193,10 @@ pub fn open_live(
 pub fn loopback_refused(message: &str) -> bool {
     message.lines().any(|line| {
         let line = line.to_ascii_lowercase();
-        ["127.0.0.1", "localhost"]
-            .iter()
-            .any(|host| line.find(host).is_some_and(|at| line[at..].contains("refused")))
+        ["127.0.0.1", "localhost"].iter().any(|host| {
+            line.find(host)
+                .is_some_and(|at| line[at..].contains("refused"))
+        })
     })
 }
 

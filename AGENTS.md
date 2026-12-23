@@ -51,5 +51,26 @@ Before each change:
 - Run the checks of the code you touched before pushing (tests, lints,
   type check), and add a test for what you changed.
 
+## Resources
+
+Every change is weighed against six resources. The numbers are in
+[docs/PERFORMANCE.md](docs/PERFORMANCE.md) (section 2, the budget table)
+and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (sections 3, 6, 17 and
+22). A new request, process, timer, queue or cache joins a row of that
+table or adds its own; nothing is unbounded.
+
+| Resource | Rule |
+| --- | --- |
+| CPU | Work only for what is on screen: lazy lists, one commit per loaded page. Nothing polls or animates while hidden, minimised, in the tray or under another page, and no timer wakes an idle app. Anything longer than a few milliseconds runs in Rust off the UI thread. |
+| GPU | One pending frame per video output, the newest wins. A paused video renders no frames and a hidden window renders nothing. Large still areas are drawn once and kept; no blur or opacity layer over a large area. Pictures are decoded at the size they are drawn. Decorations are left out in Low resource mode. |
+| Memory | Every cache and queue has a cap and says what leaves first. Caches shrink when the window hides and on low-memory devices. Large data is mapped or streamed, not held whole. The player's cache follows the device class. |
+| Network | Time limits and a size cap on every reply, bounded retries with back-off and jitter, one request at a time per action, a cool-down after 429 and bot checks. Leaving a screen cancels its requests. No prefetch on battery, on a metered network, while a video plays or in Low resource mode. The user's proxy, DNS and certificate settings hold on every path. |
+| Disk | Files are written atomically and saves are debounced, never one write per event. Every cache on disk has a size and age cap, the oldest out first. Stream addresses are never stored. Logs are capped. |
+| Battery and heat | Hardware decoding first. On battery, power saving or Low resource mode: no prefetch, no background jobs, fewer animations. Periodic work runs only for what the user turned on, at a slow interval. |
+
+A change made for speed, memory or power shows numbers from before and
+after on the same device and steps (docs/PERFORMANCE.md, "Measure before
+and after"). A change that grows a package by more than 1 MiB says why.
+
 Commits, pull requests and code carry no AI attribution of any kind, and
 pull request titles, descriptions and commit messages are in English.

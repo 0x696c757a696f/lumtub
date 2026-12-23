@@ -31,7 +31,7 @@ import {
   SkeletonGrid,
 } from '../ui';
 
-/** The width of a picture in 选择 mode, in points (16:9). */
+/** The width of a picture in selection mode, in points (16:9). */
 const PICTURE = 152;
 
 /** The search typed, there again after a video (`PageMemory`). */
@@ -145,7 +145,7 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
 
 /** Watch history (lib/ui/pages/history_page.dart): the videos played on
  * this device, newest first, with a search by title or channel, each one's
- * delete button, a 选择 mode to delete several at once, the watch
+ * delete button, a selection mode to delete several at once, the watch
  * statistics, and Clear all after a question. */
 export function HistoryPage(props: {onOpen: (video: VideoSummary) => void}) {
   return (
@@ -350,7 +350,7 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
   );
 }
 
-/** One history entry in 选择 mode: a checkbox, the picture and the title
+/** One history entry in selection mode: a checkbox, the picture and the title
  * (`_SelectRow`); pressing anywhere on it ticks it. */
 function SelectRow(props: {
   video: VideoSummary;

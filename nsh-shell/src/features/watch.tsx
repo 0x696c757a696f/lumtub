@@ -13,6 +13,7 @@ import {
   PanResponder,
   platform,
   resource,
+  screenReaderEnabled,
   signal,
   Text,
   untracked,
@@ -22,6 +23,7 @@ import {
   createMotion,
   type ViewRef,
   type ViewStyle,
+  keymap,
 } from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {
@@ -487,21 +489,29 @@ export function WatchPage(props: {
     const video = targetVideo();
     return video ? channelKey(video.channelId, video.channel) : '';
   };
-  /** [ready] with the subtitles 语音识别 made for the video. */
+  /** [ready] with the subtitles speech recognition made for the video. */
   const withSpeechOf = (ready: Playable | undefined) =>
     ready && withSpeech(id(), ready);
   // Playing another video ends the cast of this one.
   effect(() => leaveCast(id()));
   // An unfinished video opens where it stopped (Settings' "Resume from
   // last position"); where it is is remembered every few seconds.
+  /** Where saved progress takes the video, until the notice says so. */
+  let fromProgress = 0;
   effect(() => {
     const opened = id();
-    untracked(() =>
-      resume.set(
-        takeMoment(opened) ?? (resumePlayback() ? resumeAt(opened) : 0),
-      ),
-    );
+    untracked(() => {
+      const moment = takeMoment(opened);
+      const saved = resumePlayback() ? resumeAt(opened) : 0;
+      fromProgress = moment === undefined ? saved : 0;
+      resume.set(moment ?? saved);
+    });
   });
+  const resumed = () => {
+    if (fromProgress > 0) say(tr('Resume from {0}', clock(fromProgress)));
+    fromProgress = 0;
+    resume.set(0);
+  };
   let recorded = 0;
   const playedTo = (position: number, duration: number, playing: boolean) => {
     if ('video' in props.target) noteWatching(id(), position, duration);
@@ -548,7 +558,7 @@ export function WatchPage(props: {
       details.loading() ? '' : (details()?.description ?? ''),
     );
   });
-  // The live chat or chat replay, beside the video and as 弹幕.
+  // The live chat or chat replay, beside the video and as danmaku.
   const chat = followChat(() => (details()?.chat ? id() : undefined));
   const title = () =>
     'video' in props.target
@@ -597,6 +607,7 @@ export function WatchPage(props: {
       chatFirst={live() || theaterSide()}
       trailing={trailing}
       creator={details()?.channel ?? undefined}
+      onSeek={s => chat.seek.set(s)}
     />
   );
   const below = () => {
@@ -773,7 +784,11 @@ export function WatchPage(props: {
                       listInTab={listInTab()}
                       maxHeight={maxHeight()}
                       resume={resume()}
-                      onResumed={() => resume.set(0)}
+                      onResumed={resumed}
+                      onRetry={at => {
+                        if (at > 0) resume.set(at);
+                        void playable.refetch();
+                      }}
                       onReconnect={() => playable.refetch()}
                       chapters={barChapters(id(), details()?.chapters ?? [])}
                       chat={chat}
@@ -1072,6 +1087,8 @@ function Playing(props: {
   /** Where to seek once playing, after a quality change; 0 for nowhere. */
   resume: number;
   onResumed: () => void;
+  /** Retry after a failure: resolve the video again and go on from `at`. */
+  onRetry: (at: number) => void;
   /** The player lost the video: resolve it again. */
   onReconnect: () => void;
   onQuality: (height: number, at: number) => void;
@@ -1088,7 +1105,7 @@ function Playing(props: {
   goesOn: boolean;
   /** The uploader's chapters, in order; none when the video has none. */
   chapters: Chapter[];
-  /** The video's chat, which flies as 弹幕 when [hasChat]. */
+  /** The video's chat, which flies as danmaku when [hasChat]. */
   chat: ChatFeed;
   hasChat: boolean;
   /** The video, for the like, favorite and share buttons of a phone's
@@ -1136,7 +1153,7 @@ function Playing(props: {
     secondScale();
     untracked(() => player?.command('restyle'));
   });
-  // And 音量平衡.
+  // And volume balance.
   const balance = () =>
     player?.command('balance', {
       strength: volumeBalance(),
@@ -1189,7 +1206,7 @@ function Playing(props: {
     command: (name, args) => player?.command(name, args),
   });
   const danmakuOpen = signal(false);
-  /** 弹幕 on or off (`PlayerShortcuts.danmaku`), said over the picture. */
+  /** Danmaku on or off (`PlayerShortcuts.danmaku`), said over the picture. */
   function toggleDanmaku() {
     const on = !danmaku().enabled;
     useDanmaku({enabled: on});
@@ -1206,6 +1223,15 @@ function Playing(props: {
   });
 
   const playing = () => state() === 'playing' || state() === 'buffering';
+  /** Plays the video again after a failure. A local file has nothing to
+   * resolve: the player opens it anew. */
+  function retry() {
+    // The message goes at once; the player says what comes of it.
+    state.set('loading');
+    failure.set('');
+    props.onRetry(position());
+    if (!props.id) player?.command('reload', {source: props.playable.source});
+  }
   const toggle = () => player?.command('toggle');
   /** A live stream is further behind its newest moment than this. */
   const liveBehind = () => length() - position() > LIVE_BEHIND;
@@ -1227,6 +1253,9 @@ function Playing(props: {
     // Settings' "Playback controls display time"; 0 never hides them.
     if (controlsHide() === 0) return;
     hideTimer = setTimeout(() => {
+      // A screen reader finds buttons by moving through them: bars that
+      // slip away under it leave nothing to find.
+      if (screenReaderEnabled()) return;
       if (playing() && !overBar() && !volumeOpen()) shown.set(false);
     }, controlsHide() * 1000);
   }
@@ -1795,7 +1824,7 @@ function Playing(props: {
     const scale = Math.round((subtitleLook().scale + by) * 10) / 10;
     if (scale >= 0.5 && scale <= 3) useSubtitleLook({scale});
   };
-  // 学习: studying the video, the drawer beside it and the second subtitle.
+  // Learning: studying the video, the drawer beside it and the second subtitle.
   const study = createStudy({
     id: () => props.id,
     title: () => props.title,
@@ -1998,6 +2027,20 @@ function Playing(props: {
     },
     {when: 'notEditing', overFocused: 'pointer'},
   );
+  // 0 to 9 jump to that tenth of the video; no setting gives these keys
+  // away (`jumpToTenth`).
+  const tenths = Object.fromEntries(
+    Array.from({length: 10}, (_, tenth) => [
+      `${tenth}`,
+      key(() => {
+        if (length() <= 0) return;
+        seek((length() * tenth) / 10);
+        showBars();
+        say(`${tenth * 10}%`);
+      }),
+    ]),
+  );
+  cleanup(keymap.bind(tenths, {when: 'notEditing', overFocused: 'pointer'}));
 
   const pip = () => playerLayout() === 'pip' && !props.mini;
   /** The thin progress line along the bottom while the bars are hidden. */
@@ -2069,7 +2112,7 @@ function Playing(props: {
       : props.mini
         ? miniPlayerSubtitles()
         : true;
-  // 学习模式: with a dictionary, the app draws the first subtitle line
+  // Learning mode: with a dictionary, the app draws the first subtitle line
   // itself (its words can be pressed) and mpv keeps only the second.
   const learningLine = () =>
     learningMode() &&
@@ -2077,7 +2120,7 @@ function Playing(props: {
     !pip() &&
     !systemPip() &&
     !props.mini;
-  // The study hides the subtitles for its blind steps; 模糊翻译 has the app draw the second.
+  // The study hides the subtitles for its blind steps; blurred translation has the app draw the second.
   effect(() => {
     const on = subtitlesShown() && !hiding();
     // Without libass the app draws both lines (`UiSubtitle`).
@@ -2492,9 +2535,14 @@ function Playing(props: {
                 right: 0,
                 bottom: 0,
               }}
-              onPress={() =>
-                bar() ? props.onExpand() : (toggle(), showBars())
-              }
+              onPress={e => {
+                if (bar()) return props.onExpand();
+                // The first click of a double click has toggled already:
+                // the second puts it back, so no click waits for another.
+                toggle();
+                showBars();
+                if (e.clickCount === 2 && !props.mini && !tv()) fullScreen();
+              }}
             />
           </If>
           <If when={touchFirst && !props.mini && !pip() && !locked()}>
@@ -2597,6 +2645,7 @@ function Playing(props: {
                 bottom: 0,
                 alignItems: 'center',
                 justifyContent: 'center',
+                gap: space.sm,
               }}
             >
               <Text
@@ -2608,8 +2657,15 @@ function Playing(props: {
                   maxWidth: 480,
                 }}
               >
-                {playbackText(failure())}
+                {tr('Playback failed: {0}', playbackText(failure()))}
               </Text>
+              <Button
+                label={tr('Retry')}
+                icon="arrowClockwise"
+                variant="secondary"
+                size="sm"
+                onPress={retry}
+              />
             </View>
           </If>
           <If when={lineShown()}>

@@ -5,6 +5,7 @@ import {ChannelRow} from './channel';
 import {PagedList} from './feed';
 import {isPhone} from '../app/form';
 import {DURATIONS} from '../app/durations';
+import {stillListed} from '../app/filters';
 import {language, tr, trn} from '../app/l10n';
 import {tick} from '../app/haptics';
 import {back} from '../app/nav';
@@ -158,6 +159,7 @@ export function SearchResults(props: {
       first={() => ask(null)}
       next={(_, token) => (token ? ask(token) : null)}
       items={page => page.videos}
+      shown={videos => stillListed(videos, 'search', props.query)}
       list={(found, onEnd, top, footer) => (
         <VideoGrid
           videos={[

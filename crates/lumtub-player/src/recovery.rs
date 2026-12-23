@@ -215,4 +215,17 @@ mod tests {
         assert!(ended_early(40.0, 600.0));
         assert!(!ended_early(598.0, 600.0) && !ended_early(10.0, 20.0));
     }
+
+    #[test]
+    fn a_reopened_video_is_fetched_again_only_after_standing_still() {
+        let start = Instant::now();
+        let mut recovery = Recovery::new();
+        assert!(!recovery.stalled(at(start, 100)));
+        assert!(recovery.try_attempt(30.0, start));
+        assert!(!recovery.stalled(at(start, STALL.as_secs() - 1)));
+        assert!(recovery.stalled(at(start, STALL.as_secs())));
+        // Progress puts the time it has to stand still off again.
+        recovery.observe(31.0, true, 1.0, at(start, STALL.as_secs()));
+        assert!(!recovery.stalled(at(start, STALL.as_secs() + 1)));
+    }
 }

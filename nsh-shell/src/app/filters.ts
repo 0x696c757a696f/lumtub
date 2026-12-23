@@ -12,6 +12,7 @@ import {
   type BlockListVersion,
   type FilterPrefs,
   Filters,
+  type VideoSummary,
 } from 'lumtub-native';
 
 export type {BlockedChannel};
@@ -118,6 +119,24 @@ export async function startFilters(): Promise<void> {
   };
   setTimeout(check, LISTS_FIRST_MS);
   setInterval(check, LISTS_EVERY_MS);
+}
+
+/** The kinds of list the rules treat apart: one that recommends, a search's
+ * results and the Subscriptions feed. */
+export type ListKind = 'feed' | 'search' | 'followed';
+
+/** [videos] less those the rules leave out now, so a channel blocked from a
+ * card is gone from the lists on screen at once. */
+export function stillListed(
+  videos: VideoSummary[],
+  list: ListKind,
+  query = '',
+): VideoSummary[] {
+  // Read so that a change of the rules asks again.
+  blockChoices();
+  if (videos.length === 0) return videos;
+  const out = new Set(Filters.dropped(videos, list, query));
+  return out.size > 0 ? videos.filter(v => !out.has(v.id)) : videos;
 }
 
 /** Reads the blocked list, so bindings that ask follow its changes. */

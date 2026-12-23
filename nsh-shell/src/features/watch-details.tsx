@@ -6,6 +6,8 @@ import {
   Image,
   type JSX,
   List,
+  type ScrollRef,
+  type ListRef,
   openUrl,
   resource,
   Scroll,
@@ -39,7 +41,9 @@ import {
   Chips,
   Icon,
   type IconName,
+  LinkedText,
   MenuItem,
+  motionReduced,
   MenuSeparator,
   control,
   createPager,
@@ -222,9 +226,9 @@ interface DetailsProps {
   /** The details are still being read. */
   loading?: boolean;
   video?: VideoSummary;
-  /** What plays, which AI 总结 reads the subtitles of. */
+  /** What plays, which AI summary reads the subtitles of. */
   playable?: Playable;
-  /** Plays from [seconds], as a time in AI 总结 is pressed. */
+  /** Plays from [seconds], as a time in AI summary is pressed. */
   onSeek: (seconds: number) => void;
 }
 
@@ -472,7 +476,7 @@ function DesktopDetails(props: DetailsProps) {
                     numberOfLines: open() ? undefined : FOLDED_LINES,
                   }}
                 >
-                  {text}
+                  <LinkedText text={text} onSeek={props.onSeek} />
                 </Text>
               )}
             />
@@ -596,7 +600,7 @@ function PhoneDetails(props: DetailsProps) {
               class={`${look || 'text-foreground'} select-text`}
               style={{fontSize: type.body}}
             >
-              {text}
+              <LinkedText text={text} onSeek={props.onSeek} />
             </Text>
           )}
         />
@@ -795,6 +799,7 @@ export function UpNext(props: {
   onRetry: () => void;
   header?: JSX.Element;
   beside?: boolean;
+  listRef?: (list: ListRef) => void;
 }) {
   /** The suggestions the queue does not already list. */
   const related = computed(() => {
@@ -1139,6 +1144,7 @@ export function UpNext(props: {
   };
   return (
     <List
+      ref={node => props.listRef?.(node)}
       each={entries()}
       keyExtractor={entry => entry.key}
       header={props.header}
@@ -1181,6 +1187,8 @@ export function WatchPanel(props: {
   chatFirst?: boolean;
   /** The panel stands in a column beside the video. */
   beside?: boolean;
+  /** Plays the video from a time a comment names. */
+  onSeek: (seconds: number) => void;
   /** The video's channel, for the comments it liked. */
   creator?: {name: string; avatar?: string};
   /** At the end of the tab row. */
@@ -1210,7 +1218,12 @@ export function WatchPanel(props: {
       ...(props.intro ? [{id: 'intro', label: tr('Overview')}] : []),
       ...(props.chatFirst ? chat : []),
       ...(!props.intro && showRelated()
-        ? [{id: 'next', label: tr('Up next')}]
+        ? [
+            {
+              id: 'next',
+              label: playingList() ? tr('Playlist') : tr('Up next'),
+            },
+          ]
         : []),
       ...(props.id && showComments()
         ? [{id: 'comments', label: tr('Comments')}]
@@ -1230,6 +1243,13 @@ export function WatchPanel(props: {
     onChange: id => tab.set(id as Id),
     swipes: fingers,
   });
+  /** Each tab's list, taken back to the top by a press of the tab shown
+   * (`_tapped`). */
+  const lists: Partial<Record<Id, ListRef | ScrollRef>> = {};
+  const choose = (id: Id) => {
+    if (id !== shown()) return tab.set(id);
+    lists[id]?.scrollTo({y: 0, animated: !motionReduced()});
+  };
   const bar = (
     <View style={{paddingBottom: space.sm}}>
       <If when={!props.intro}>{props.header}</If>
@@ -1241,7 +1261,7 @@ export function WatchPanel(props: {
             value={shown()}
             height={props.intro ? 48 : 40}
             position={fixed() ? pager.position : undefined}
-            onChange={id => tab.set(id as Id)}
+            onChange={id => choose(id as Id)}
           />
         </View>
         {props.trailing}
@@ -1251,6 +1271,7 @@ export function WatchPanel(props: {
   /** What plays next, with [top] above it in the same list. */
   const next = (top?: JSX.Element) => (
     <UpNext
+      listRef={list => (lists[props.intro ? 'intro' : 'next'] = list)}
       id={props.id}
       related={props.related}
       loading={props.loading}
@@ -1280,7 +1301,14 @@ export function WatchPanel(props: {
       </View>
     );
     return (
-      <If when={showRelated()} else={<Scroll style={{flex: 1}}>{top}</Scroll>}>
+      <If
+        when={showRelated()}
+        else={
+          <Scroll ref={r => (lists.intro = r)} style={{flex: 1}}>
+            {top}
+          </Scroll>
+        }
+      >
         {next(top)}
       </If>
     );
@@ -1310,7 +1338,13 @@ export function WatchPanel(props: {
           <View style={{flex: 1}}>
             <If when={shown() === 'next'}>{next(bar)}</If>
             <If when={shown() === 'comments'}>
-              <Comments id={props.id} header={bar} creator={props.creator} />
+              <Comments
+                id={props.id}
+                header={bar}
+                creator={props.creator}
+                onSeek={props.onSeek}
+                listRef={list => (lists.comments = list)}
+              />
             </If>
             <If when={shown() === 'chat' ? props.chat : undefined}>
               {chat => chat()(bar)}
@@ -1327,7 +1361,12 @@ export function WatchPanel(props: {
             ) : id === 'next' ? (
               next()
             ) : id === 'comments' ? (
-              <Comments id={props.id} creator={props.creator} />
+              <Comments
+                id={props.id}
+                creator={props.creator}
+                onSeek={props.onSeek}
+                listRef={list => (lists.comments = list)}
+              />
             ) : id === 'chat' ? (
               <If when={props.chat}>{chat => chat()(<View />)}</If>
             ) : (

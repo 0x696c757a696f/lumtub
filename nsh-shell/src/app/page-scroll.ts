@@ -77,11 +77,16 @@ export function toTop(): boolean {
   return false;
 }
 
-/** Scrolls the page shown to its top; already there, loads it again. */
-export function topOrRefresh(): void {
-  if (!toTop() && REFRESHABLE.includes(untracked(page).name)) {
+/** Loads the page shown again, if it has videos to load (F5, `_refreshPage`). */
+export function refreshPage(): void {
+  if (REFRESHABLE.includes(untracked(page).name)) {
     refreshers[refreshers.length - 1]?.();
   }
+}
+
+/** Scrolls the page shown to its top; already there, loads it again. */
+export function topOrRefresh(): void {
+  if (!toTop()) refreshPage();
 }
 
 /** A press of [section]'s navigation button: pressed again on its own

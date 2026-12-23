@@ -20,12 +20,12 @@ import {BackHandler} from 'nsh/mobile';
 import {
   AiFilter,
   Bench,
+  FlutterImport,
   Formats,
   Logs,
   Phone,
   Scrobble,
   Subtitles,
-  type VideoSummary,
 } from 'lumtub-native';
 import {forcedDark, startAppearance} from './src/app/appearance';
 import {useTray} from './src/app/tray';
@@ -59,7 +59,7 @@ import {
 import {LineExplanationHost} from './src/features/line-explanation';
 import {NoteHost} from './src/features/video-notes';
 import {ShortcutHelp, shortcutHelpOpen} from './src/features/shortcut-help';
-import {scrollPage} from './src/app/page-scroll';
+import {refreshPage, scrollPage} from './src/app/page-scroll';
 import {GalleryPage} from './src/features/gallery';
 import {heroReasons, HomePage} from './src/features/home';
 import {SearchResults} from './src/features/search';
@@ -291,7 +291,8 @@ function App() {
   if (bench) page.set({name: 'watch', playable: bench});
   // Whether this is a TV comes first: its skins and its defaults differ.
   const tvKnown = startTv();
-  void tvKnown.then(startLanguage).then(startAppearance);
+  const languageKnown = tvKnown.then(startLanguage);
+  void languageKnown.then(startAppearance);
   void tvKnown.then(startPreferences);
   startTvKeys();
   // Something must hold the remote's focus for its arrows to move it
@@ -304,18 +305,23 @@ function App() {
   effect(() => Formats.setDescribed(audioDescription()));
   effect(() => Subtitles.setByService(subtitlesByService()));
   followTitleSettings();
-  void startHistory();
-  void startFollows();
-  void startGroups();
+  // At the first start the Flutter app's library comes over, before the
+  // lists are read.
+  const carriedOver = languageKnown
+    .then(() => FlutterImport.run(language()))
+    .catch(() => {});
+  void carriedOver.then(startHistory);
+  void carriedOver.then(startFollows);
+  void carriedOver.then(startGroups);
   startAccount();
-  void startPlaylists();
+  void carriedOver.then(startPlaylists);
   // Sends the listens that were waiting for ListenBrainz.
   Scrobble.status();
   void startNotInterested();
   startForYou();
-  void startSearches();
+  void carriedOver.then(startSearches);
   void startGlass();
-  void startProgress();
+  void carriedOver.then(startProgress);
   void startChannelPlayback();
   void startChannelSorts();
   void startFilters();
@@ -335,8 +341,8 @@ function App() {
   void startExploreZones();
   void startExploreFilters();
   if (!bench) startSupportReminder();
-  videoMenu.set((video: VideoSummary, open?: () => void) => (
-    <VideoMenuItems video={video} open={open} />
+  videoMenu.set((video, open, actions) => (
+    <VideoMenuItems video={video} open={open} actions={actions} />
   ));
   const open = openVideo;
   if (['android', 'ios'].includes(platform.os)) {
@@ -350,6 +356,8 @@ function App() {
   }
 
   keymap.bind({
+    f5: refreshPage,
+    'mod+r': refreshPage,
     'ctrl+shift+g': () =>
       navigate(page().name === 'gallery' ? {name: 'home'} : {name: 'gallery'}),
   });

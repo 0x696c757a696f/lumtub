@@ -828,7 +828,7 @@ function FirstSteps() {
   );
 }
 
-/** 学习, the rail's page (lib/ui/learning/learning_home.dart): the
+/** Learning, the rail's page (lib/ui/learning/learning_home.dart): the
  * videos and a level invitation first, today's review and the learner's
  * tools at the side. */
 export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {

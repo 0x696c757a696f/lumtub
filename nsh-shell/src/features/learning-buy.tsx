@@ -550,7 +550,7 @@ function NoticeDialog(props: {title: string; text: string; width: number}) {
   );
 }
 
-/** 订单与退款: how a code is recovered, what happens on a refund and
+/** Orders and refunds: how a code is recovered, what happens on a refund and
  * whom to write to (`showLearningOrders`). */
 function OrdersDialog() {
   const text = [

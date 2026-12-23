@@ -134,7 +134,7 @@ pub(crate) struct Settings {
     pub(crate) scale: &'static str,
     pub(crate) deband: bool,
     pub(crate) filter: &'static str,
-    /// 画质增强 (`upscale::TIERS`).
+    /// Picture enhancement (`upscale::TIERS`).
     pub(crate) upscaling: &'static str,
     /// mpv's `--cache` ([CACHE_MODES]).
     pub(crate) cache: &'static str,
@@ -324,6 +324,10 @@ impl Playback {
             .options()
             .into_iter()
             .map(|(n, v)| (n.to_owned(), v))
+            .chain([(
+                "hwdec-codecs".to_owned(),
+                lumtub_player::engine::HWDEC_CODECS.to_owned(),
+            )])
             .chain(tuning.options());
         for (name, value) in all {
             out.retain(|o| o.name != name);
@@ -347,7 +351,7 @@ impl Playback {
         true
     }
 
-    /// Uses 画质增强 [tier] (`off`, `light`, `strong`, `anime`) from the
+    /// Uses picture enhancement [tier] (`off`, `light`, `strong`, `anime`) from the
     /// next video on; false, and nothing changed, when it is not offered.
     pub fn set_upscaling(tier: String) -> bool {
         let Some(tier) = crate::upscale::TIERS.iter().copied().find(|t| *t == tier) else {

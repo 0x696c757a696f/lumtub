@@ -111,6 +111,7 @@ export const BATTERY_STRATEGIES = [
 export const CODECS = [
   {id: 'av1', name: 'AV1'},
   {id: 'vp9', name: 'VP9'},
+  {id: 'h264', name: 'H.264'},
   {id: 'vp8', name: 'VP8'},
 ] as const;
 /** Audio qualities (`AudioQuality`). */
@@ -342,6 +343,8 @@ export const subtitleOriginal = kept<boolean>('subtitleOriginal');
 export const secondLanguage = kept<string>('secondarySubtitleLanguageV2');
 /** The second subtitle's size, times the first one's font. */
 export const secondScale = kept<number>('secondaryScale');
+/** The second subtitle's font, empty for the default. */
+export const secondFont = kept<string>('secondaryFont');
 /** The second subtitle's colour (0xRRGGBB) and opacity. */
 export const secondColor = kept<number>('secondaryColor');
 export const secondOpacity = kept<number>('secondaryOpacity');
@@ -372,7 +375,7 @@ export const cacheSeconds = kept<number>('cacheSeconds');
 export const cacheMemoryMb = kept<number>('cacheMemoryMb');
 export const scale = kept<string>('scale');
 export const deband = kept<boolean>('deband');
-/** 画质增强 (`Upscaling`). */
+/** Picture enhancement (`Upscaling`). */
 export const UPSCALINGS = [
   {id: 'off', name: 'Off', detail: 'Plain scaling'},
   {
@@ -393,7 +396,7 @@ export const UPSCALINGS = [
 ] as const;
 export const upscaling = kept<string>('upscaling');
 export const normalization = kept<string>('normalization');
-/** 限制 CA 信任范围: the level (`off`, `core`, `extended`, `all`,
+/** The CA trust limit: the level (`off`, `core`, `extended`, `all`,
  * `custom`), the person's own list and the countries refused now. */
 export const caRestrict = kept<string>('caRestrict');
 export const caRestrictCustom = kept<string>('caRestrictCustom');
@@ -421,7 +424,7 @@ export const PICTURE_KEYS = [
 /** How far each may go either way (`pictureLimit`). */
 export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
 export const picture = kept<number[]>('picture');
-/** 跳过静音: silent stretches play at 4×; takes effect on the next video. */
+/** Skip silence: silent stretches play at 4×; takes effect on the next video. */
 export const skipSilence = kept<boolean>('skipSilence');
 /** Whether yt-dlp keeps to IPv4 (`ipVersion`). */
 export const IP_VERSIONS = [
@@ -437,7 +440,7 @@ export const CACHE_MODES = [
   {id: 'no', name: 'Disable'},
 ] as const;
 export const cacheMode = kept<string>('cacheMode');
-/** 播放来源 (`PlaybackSource`): YouTube, or Piped / Invidious, the
+/** The playback source (`PlaybackSource`): YouTube, or Piped / Invidious, the
  * fastest server or a named one. */
 export const PLAYBACK_SOURCES = [
   {id: 'pipedAuto', name: 'Piped · Auto-select server'},
@@ -500,7 +503,7 @@ export const progressLine = kept<string>('progressLine');
 /** The "Most replayed" curve above the progress bar. */
 export const showHeatmap = kept<boolean>('showHeatmap');
 
-/** 音量平衡: 0 (off) to 100 %, in tens. */
+/** Volume balance: 0 (off) to 100 %, in tens. */
 export const VOLUME_BALANCES = Array.from({length: 11}, (_, i) => i * 10);
 export const volumeBalance = kept<number>('volumeBalance');
 /** The audio output device, mpv's `audio-device`; `auto` for the system's. */
@@ -751,13 +754,13 @@ export const superChatHighlights = kept<boolean>('superChatHighlights');
 /** The tallest picture cast to a TV (`AppPreferences.castMaxHeight`). */
 export const CAST_HEIGHTS = [720, 1080, 1440, 2160, 4320] as const;
 export const castMaxHeight = kept<number>('castMaxHeight');
-/** 仅音频: cast only the sound, whatever the device; a speaker gets it
+/** Audio only: cast only the sound, whatever the device; a speaker gets it
  * alone anyway (`AppPreferences.castAudioOnly`). */
 export const castAudioOnly = kept<boolean>('castAudioOnly');
 /** The format cast to each device, by its id (`castFormats`); a device
  * left out is cast in Auto. */
 export const castFormats = kept<Record<string, string>>('castFormats');
-/** 翻译: the target language's code, "" for the interface language's. */
+/** Translation: the target language's code, "" for the interface language's. */
 export const translateLanguage = kept<string>('translateLanguage');
 /** The service's settings as the Flutter app keeps them
  * (`TranslationConfig`), defaults filled by the Rust side. */
@@ -798,20 +801,20 @@ export const skipSameLanguage = kept<boolean>('skipSameLanguage');
 export const chineseAsOne = kept<boolean>('chineseAsOne');
 /** A running screen reader says each new subtitle line. */
 export const speakSubtitles = kept<boolean>('speakSubtitles');
-/** 学习模式: subtitle words can be tapped for their meanings. */
+/** Learning mode: subtitle words can be tapped for their meanings. */
 export const learningMode = kept<boolean>('learningMode');
-/** 每句说完暂停: playback pauses as each subtitle line ends. */
+/** Pause after each line: playback pauses as each subtitle line ends. */
 export const pauseEachLine = kept<boolean>('pauseEachLine');
 /** The system's closed captions were seen on once (`systemCaptionsSeen`). */
 kept<boolean>('systemCaptionsSeen');
 /** What the words' colours mean is told under the learning drawer's lists, until closed. */
 export const learningLegend = kept<boolean>('learningLegend');
-/** 模糊翻译: the second subtitle is blurred until pointed at or pressed. */
+/** Blurred translation: the second subtitle is blurred until pointed at or pressed. */
 export const blurSecondary = kept<boolean>('blurSecondary');
 /** The described sound track plays where a video has one. */
 export const audioDescription = kept<boolean>('audioDescription');
 
-/** 弹幕: the chat flying across the picture (`DanmakuSettings`). */
+/** Danmaku: the chat flying across the picture (`DanmakuSettings`). */
 export interface DanmakuLook {
   enabled: boolean;
   /** 0.2 to 1. */
@@ -1014,7 +1017,7 @@ export function useTranslationChoice(change: {
   save();
 }
 
-/** Changes the 弹幕 settings; a playing video takes them at once. */
+/** Changes the danmaku settings; a playing video takes them at once. */
 export function useDanmaku(change: Partial<DanmakuLook>): void {
   const next = JSON.stringify({...danmaku(), ...change, version: 4});
   danmaku.set(JSON.parse(Preferences.danmaku(next)) as DanmakuLook);
@@ -1211,6 +1214,37 @@ export function rememberSubtitle(
   subtitleLanguage.set(next.language);
   secondLanguage.set(next.second);
   save();
+}
+
+/** Draws the second subtitle as [change] says, on a playing video too. */
+export function useSecondLook(change: {
+  font?: string;
+  color?: number;
+  opacity?: number;
+}): void {
+  const next = {
+    font: change.font ?? secondFont(),
+    color: change.color ?? secondColor(),
+    opacity: change.opacity ?? secondOpacity(),
+  };
+  if (!SubtitleStyle.setSecondLook(next.font, next.color, next.opacity)) return;
+  secondFont.set(next.font);
+  secondColor.set(next.color);
+  secondOpacity.set(next.opacity);
+  // The playing video restyles on a change of the first one's look.
+  subtitleLook.set({...subtitleLook()});
+  save();
+}
+
+/** The default style of both subtitles (`withDefaultSubtitleStyle`). */
+export function restoreSubtitleStyle(): void {
+  useSecondScale(DEFAULTS.secondaryScale as number);
+  useSecondLook({
+    font: DEFAULTS.secondaryFont as string,
+    color: DEFAULTS.secondaryColor as number,
+    opacity: DEFAULTS.secondaryOpacity as number,
+  });
+  useSubtitleLook({...DEFAULT_SUBTITLE_LOOK});
 }
 
 /** Draws the second subtitle at [scale], on a playing video too. */

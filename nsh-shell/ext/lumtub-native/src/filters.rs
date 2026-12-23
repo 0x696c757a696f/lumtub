@@ -326,6 +326,16 @@ pub struct TypedBlock {
 #[module]
 pub struct Filters;
 
+/// Whether [video] stays in a list of kind [list]: "search" (for [query]),
+/// "followed" (Subscriptions), else one that recommends.
+fn stays(video: &VideoSummary, list: &str, query: &str) -> bool {
+    match list {
+        "search" => keep_searched(video, query),
+        "followed" => keep_followed(video),
+        _ => keep(video),
+    }
+}
+
 impl Filters {
     /// Uses these rules from the next list on: channels blocked by
     /// [channel_ids] and, for results without an id, [channel_names];
@@ -367,6 +377,16 @@ impl Filters {
 
 #[module]
 impl Filters {
+    /// The ids of [videos] the rules now leave out, for a list already on
+    /// screen when a rule changes. Linear in the list.
+    pub fn dropped(videos: Vec<VideoSummary>, list: String, query: String) -> Vec<String> {
+        videos
+            .into_iter()
+            .filter(|video| !stays(video, &list, &query))
+            .map(|video| video.id)
+            .collect()
+    }
+
     /// The stored rules.
     pub fn parse(raw: String) -> FilterPrefs {
         FilterPrefs::parse(&raw)

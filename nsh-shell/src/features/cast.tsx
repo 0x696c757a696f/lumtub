@@ -317,7 +317,7 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
 }
 
 /** The bar shown under the player while casting: the device, play or
- * pause, a seek slider and 停止投屏; [seek] moves the local player where
+ * pause, a seek slider and Stop casting; [seek] moves the local player where
  * the device stopped. Empty when nothing is cast. */
 export function CastBar(props: {seek: (seconds: number) => void}) {
   const playing = () => castSession().state === 'playing';

@@ -109,7 +109,7 @@ impl Kind {
     }
 }
 
-/// What 播放来源 and the fallback switch say.
+/// What the playback source and the fallback switch say.
 struct Choice {
     /// `youtube`, `pipedAuto`, `pipedCustom`, `invidiousAuto` or
     /// `invidiousCustom`.
@@ -713,7 +713,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
 }
 
 /// The networks to try for a video, the chosen one first: normally only
-/// the one 播放来源 names, and only without subtitles, which these
+/// the one the playback source names, and only without subtitles, which these
 /// servers do not give the player; after YouTube refused it, both.
 pub(crate) fn order(refused: bool, subtitles: bool) -> Vec<Kind> {
     let choice = CHOICE.read().expect("lock poisoned by a panic");
@@ -846,7 +846,7 @@ pub struct Relays;
 
 #[module]
 impl Relays {
-    /// Uses 播放来源 [source] with the named servers and the fallback
+    /// Uses the playback [source] with the named servers and the fallback
     /// switch; the chosen network's servers are measured meanwhile, so the
     /// first video does not wait for it.
     pub fn set(source: String, piped: String, invidious: String, fallback: bool) {

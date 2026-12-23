@@ -630,6 +630,7 @@ mod tests {
             id: id.into(),
             author: "a".into(),
             text: text.into(),
+            emojis: Vec::new(),
             avatar: String::new(),
             channel_id: String::new(),
             heart_avatar: String::new(),

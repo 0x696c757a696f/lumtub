@@ -68,6 +68,7 @@ mod extras;
 mod failures;
 mod faith;
 mod filters;
+mod flutter_import;
 mod fonts;
 mod formats;
 mod glass;
@@ -108,6 +109,7 @@ mod learning_test;
 mod learning_text;
 mod learning_video;
 mod link;
+mod linked_text;
 mod list_order;
 mod local_files;
 mod looks;
@@ -280,6 +282,7 @@ pub use crate::explore_zones::{ExploreSub, ExploreZone, ExploreZones, ZoneLimits
 pub use crate::extras::{Extras, SkipSegment};
 pub use crate::failures::{Failures, PlaybackFailure};
 pub use crate::filters::{BlockedChannel, FilterPrefs, Filters, TypedBlock};
+pub use crate::flutter_import::FlutterImport;
 pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
@@ -308,6 +311,7 @@ pub use crate::learning_test::{LevelTest, TestView};
 pub use crate::learning_video::{
     LearningLog, LogEntry, OftenWord, StudyResume, VideoDetail, VideoWords, VideoWordsView,
 };
+pub use crate::linked_text::{LinkedSpans, TextSpan};
 pub use crate::list_order::{ListOrder, PlaylistLength};
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::looks::Looks;
@@ -317,7 +321,7 @@ pub use crate::packs::{PackInfo, PackList, Packs};
 pub use crate::phone::Phone;
 pub use crate::picture_health::PictureHealth;
 pub use crate::playback::Playback;
-pub use crate::playback_test::PlaybackSample;
+pub use crate::playback_test::{PlaybackSample, PlaybackStart, PlaybackStep};
 pub use crate::playlists::{NewList, Playlist, Playlists};
 pub use crate::power::Power;
 pub use crate::preferences::Preferences;
@@ -454,7 +458,9 @@ fn native(registry: &mut Registry) {
         .module::<Shadow>()
         .module::<Study>()
         .module::<WordCards>()
-        .module::<Bench>();
+        .module::<Bench>()
+        .module::<FlutterImport>()
+        .module::<LinkedSpans>();
 }
 
 /// The player on Windows.

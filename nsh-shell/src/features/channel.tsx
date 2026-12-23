@@ -44,7 +44,7 @@ import {
   openFeed,
   refreshFeed,
 } from '../app/feed';
-import {block, isBlocked, unblock} from '../app/filters';
+import {stillListed, block, isBlocked, unblock} from '../app/filters';
 import {say} from '../app/say';
 import {
   Avatar,
@@ -1101,7 +1101,7 @@ export function SubscriptionsPage(props: {
     const c = picked();
     const g = group();
     const length = feedLength();
-    const chosen = feedVideos().filter(
+    const chosen = stillListed(feedVideos(), 'followed').filter(
       v =>
         (c ? v.channelId === c.id : !g || g.channels.includes(v.channelId)) &&
         (length === 'any' || ListOrder.admits(length, v.seconds)),

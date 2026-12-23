@@ -5,6 +5,7 @@ import {account} from '../app/account';
 import {tr} from '../app/l10n';
 import {queueLast, queueNext} from '../app/queue';
 import {Icon, MenuItem, MenuSeparator, type} from '../ui';
+import type {CardActions} from '../ui/VideoMenu';
 import {openChannel} from './channel';
 import {DownloadItems} from './download-dialog';
 import {BlockItem} from './filters';
@@ -14,7 +15,15 @@ import {openSaveToYouTube} from './youtube-actions';
 
 /** One row of the menu: an icon and its words. */
 function Row(props: {
-  icon: 'playFill' | 'playlist' | 'queue' | 'filmReel' | 'userCircle' | 'link';
+  icon:
+    | 'playFill'
+    | 'playlist'
+    | 'queue'
+    | 'filmReel'
+    | 'userCircle'
+    | 'link'
+    | 'minusCircle'
+    | 'thumbsDown';
   label: string;
   onSelect: () => void;
 }) {
@@ -30,7 +39,22 @@ function Row(props: {
 export function VideoMenuItems(props: {
   video: VideoSummary;
   open?: () => void;
+  actions?: CardActions;
 }) {
+  /** The card's own removal ("Not interested", "Remove from …"), with
+   * Flutter's icon: a minus only where it just leaves a list. */
+  const removal = () => {
+    const onRemove = props.actions?.onRemove;
+    if (!onRemove) return undefined;
+    const plain = tr('Remove from this list');
+    const label = props.actions?.removeLabel ?? plain;
+    return {
+      label,
+      icon:
+        label === plain ? ('minusCircle' as const) : ('thumbsDown' as const),
+      run: () => onRemove(props.video),
+    };
+  };
   return (
     <>
       <If when={props.open}>
@@ -70,6 +94,9 @@ export function VideoMenuItems(props: {
         />
       </If>
       <BlockItem video={props.video} />
+      <If when={removal()}>
+        {r => <Row icon={r().icon} label={r().label} onSelect={r().run} />}
+      </If>
       <MenuSeparator />
       <DownloadItems video={props.video} />
       <Row

@@ -92,7 +92,7 @@ function lineAt(lines: SubtitleLine[], position: number): number {
   return low - 1;
 }
 
-/** 字幕列表 (lib/ui/subtitle_list_panel.dart): every line of the subtitle
+/** The subtitle list (lib/ui/subtitle_list_panel.dart): every line of the subtitle
  * shown with the second subtitle's words under it, the playing line marked
  * and kept in view; a press jumps there. Searching marks the lines that
  * match and steps between them; the lines can be read as whole sentences
@@ -102,7 +102,7 @@ export function SubtitleListPanel(props: {
   position: number;
   onSeek: (seconds: number) => void;
   onClose: () => void;
-  /** Set for a video without subtitles, to offer 语音识别 in place of the
+  /** Set for a video without subtitles, to offer speech recognition in place of the
    * list; [onDone] gets the place of the subtitle made. */
   offer?: {playable: Playable; onDone: (index: number) => void};
   /** In a tab of the watch page: no title or close button, and it fills

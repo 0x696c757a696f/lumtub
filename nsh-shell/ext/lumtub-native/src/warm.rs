@@ -1,4 +1,4 @@
-//! 护眼暖色, the warm light (lib/ui/warm_layer.dart, the Flutter app's
+//! Eye comfort, the warm light (lib/ui/warm_layer.dart, the Flutter app's
 //! `AppearanceSettings.warmthAt`): white turns the colour of paper under a
 //! lamp of a lower colour temperature and black stays black. The video is
 //! multiplied by the lamp's colour in libmpv (a one-line shader after
@@ -239,7 +239,7 @@ pub struct WarmLight;
 
 #[module]
 impl WarmLight {
-    /// How warm the window is with 护眼暖色 [mode] (`off`, `always`,
+    /// How warm the window is with eye comfort [mode] (`off`, `always`,
     /// `sun`, `hours`) at [warmth] (0.1 to 1), on from hour [start] until [end],
     /// at local [hour] (minutes as a fraction); it is also what the video
     /// and the next theme use from now on.

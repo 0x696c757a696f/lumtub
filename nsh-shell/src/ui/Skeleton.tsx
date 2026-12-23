@@ -5,6 +5,7 @@ import {
   Easing,
   effect,
   type JSX,
+  lifecycle,
   signal,
   View,
 } from 'nsh';
@@ -61,10 +62,12 @@ function Entered(props: {children?: JSX.Element}) {
 export function Skeleton(props: {children?: JSX.Element}) {
   const width = signal(0);
   const x = createAnimatedValue(0);
+  // No sweep while nothing shows it: a hidden page's layout has no width,
+  // and the app may be out of sight (Flutter mutes the ticker).
   effect(() => {
     const w = width();
-    if (!w) return;
-    if (motionReduced()) x.set(w / 2);
+    if (!w || lifecycle() === 'background') void x.stop();
+    else if (motionReduced()) x.set(w / 2);
     else
       void x.keyframes([-w / 2, w * 1.5], {
         duration: SWEEP,

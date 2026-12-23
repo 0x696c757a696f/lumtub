@@ -67,7 +67,10 @@ mod tests {
 
     #[test]
     fn three_gigabytes_or_less_is_little() {
-        assert_eq!(meminfo_mb("MemTotal:        2048000 kB\nMemFree: 1 kB"), Some(2000));
+        assert_eq!(
+            meminfo_mb("MemTotal:        2048000 kB\nMemFree: 1 kB"),
+            Some(2000)
+        );
         assert_eq!(meminfo_mb("MemFree: 1 kB"), None);
         assert!(is_low(3072) && is_low(3328) && !is_low(3329) && !is_low(0));
     }

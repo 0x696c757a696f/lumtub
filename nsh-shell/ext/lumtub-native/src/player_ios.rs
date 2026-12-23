@@ -494,14 +494,14 @@ impl Sink {
     /// The warm light changed: while picture in picture shows, the frame
     /// shown carries it, also while paused.
     fn relight(&self) {
-        let mut parts = self.parts.lock().unwrap_or_else(|e| e.into_inner());
+        let mut parts = self.parts.lock().expect("lock poisoned by a panic");
         let Some(parts) = parts.as_mut() else {
             return;
         };
         let pip = parts
             .look
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .expect("lock poisoned by a panic")
             .pip
             .load(Ordering::SeqCst);
         if pip {

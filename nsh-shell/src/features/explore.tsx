@@ -1137,6 +1137,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       }
     >
       <Feed
+        rules="feed"
         key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${exploreQuality()}:${beforeAi()}:${language()}:${tradition()}`}
         first={() => explore(null)}
         next={(page, continuation) =>

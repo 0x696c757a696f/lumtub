@@ -12,10 +12,16 @@ export const REFLOW = {
   duration: 320,
 };
 
+/** Whether items may move to new places at all. */
+const still = () => motionReduced() || lowResource();
+
+/** The move of a card that changes rows; none while nothing may move. */
+export const reflowTransition = () => (still() ? undefined : REFLOW);
+
 /** Animates the change about to be made: call it just before the list is
  * changed. Nothing moves while motion is reduced. */
 export function reflow() {
-  if (motionReduced() || lowResource()) return;
+  if (still()) return;
   LayoutAnimation.configureNext({
     duration: REFLOW.duration,
     update: REFLOW,

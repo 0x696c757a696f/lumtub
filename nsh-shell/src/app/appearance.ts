@@ -42,7 +42,7 @@ export const skin = signal(START_SKIN);
 /** The font chosen in Settings, as the Flutter app stores it. */
 export const font = signal('auto');
 
-/** 护眼暖色 (`EyeCare`): off, always on, or on the hours set. */
+/** Eye comfort (`EyeCare`): off, always on, or on the hours set. */
 export const EYE_CARE = ['off', 'always', 'sun', 'hours'] as const;
 export type EyeCare = (typeof EYE_CARE)[number];
 /** The warm light as the Flutter app keeps it: when, how warm (0.1 to 1)
@@ -71,7 +71,7 @@ export function reloadSkins(): void {
 /** How warm the window is now, 0 when the light is off. */
 export const warmNow = signal(0);
 
-/** 主题模式 (`themeMode` and `darkSchedule`): the system's, light, dark,
+/** Theme mode (`themeMode` and `darkSchedule`): the system's, light, dark,
  * dark from sunset to sunrise, or dark on the hours set. */
 export const THEME_MODES = ['system', 'light', 'dark', 'sun', 'hours'] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];

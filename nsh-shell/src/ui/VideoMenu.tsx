@@ -8,11 +8,23 @@ import {tr} from '../app/l10n';
 import {Icon} from './Icon';
 import type {VideoSummary} from 'lumtub-native';
 
+/** What a card's list lets its menu do. */
+export interface CardActions {
+  /** Takes the video off the list the card is in. */
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
+}
+
 /** The items of a video's context menu, which the app gives (Play, the
  * queue, its playlists); [open] plays the video as a press on its card
  * does. None, and videos have no menu. */
 export const videoMenu = signal<
-  ((video: VideoSummary, open?: () => void) => JSX.Element) | null
+  | ((
+      video: VideoSummary,
+      open?: () => void,
+      actions?: CardActions,
+    ) => JSX.Element)
+  | null
 >(null);
 
 /** A menu's popup surface: nsh-m3's (its surface container, a 16-point
@@ -82,10 +94,9 @@ export const POPOVER_LOOK = {
 
 /** The ⋮ at a card's foot that opens its menu (`CardMenuDots`), wider
  * for a finger. */
-export function VideoMenuButton(props: {
-  video: VideoSummary;
-  onOpen: () => void;
-}) {
+export function VideoMenuButton(
+  props: CardActions & {video: VideoSummary; onOpen: () => void},
+) {
   return (
     <If when={videoMenu()}>
       {menu => (
@@ -119,7 +130,7 @@ export function VideoMenuButton(props: {
             </View>
           }
         >
-          {menu()(props.video, props.onOpen)}
+          {menu()(props.video, props.onOpen, props)}
         </Menu>
       )}
     </If>
@@ -129,17 +140,19 @@ export function VideoMenuButton(props: {
 /** [children] with the video's context menu (a right click, Shift+F10 or
  * the Menu key), as the Flutter app's video cards
  * (lib/ui/video_context_menu.dart). */
-export function WithVideoMenu(props: {
-  video: VideoSummary;
-  width?: number;
-  disabled?: boolean;
-  /** What a press on the video does, for the menu's Play. */
-  onOpen?: () => void;
-  /** Open, as the app asks (a TV card's held OK), with what changes it. */
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children: JSX.Element;
-}) {
+export function WithVideoMenu(
+  props: CardActions & {
+    video: VideoSummary;
+    width?: number;
+    disabled?: boolean;
+    /** What a press on the video does, for the menu's Play. */
+    onOpen?: () => void;
+    /** Open, as the app asks (a TV card's held OK), with what changes it. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    children: JSX.Element;
+  },
+) {
   return (
     <If when={props.disabled ? null : videoMenu()} else={props.children}>
       {menu => (
@@ -155,7 +168,7 @@ export function WithVideoMenu(props: {
             props.onOpenChange?.(e.open);
           }}
         >
-          {menu()(props.video, props.onOpen)}
+          {menu()(props.video, props.onOpen, props)}
         </ContextMenu>
       )}
     </If>

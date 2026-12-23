@@ -70,7 +70,7 @@ function LevelBar(props: {label: string; known: number; reached: boolean}) {
   );
 }
 
-/** 词汇量测试 (lib/ui/learning/level_test_page.dart): the language first,
+/** The vocabulary size test (lib/ui/learning/level_test_page.dart): the language first,
  * then about 30 words each answered Know it or Don't know, and the level
  * they point to, which can be kept as the learner's level. */
 export function LevelTestPage(props: {language?: string}) {

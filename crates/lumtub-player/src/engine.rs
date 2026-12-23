@@ -12,7 +12,7 @@ pub const CURL_REQUEST_SIZE: &str = "1MiB";
 pub const HWDEC_CODECS: &str = "h264,vc1,hevc,vp8,vp9,av1,prores,ffv1";
 
 /// How far ahead libmpv reads and how much of what was played it keeps, for
-/// the chosen [seconds] and [mib]. [light] is 低资源占用优先; [background] a
+/// the chosen [seconds] and [mib]. [light] is low resource use first; [background] a
 /// phone or tablet with the app away. Without `demuxer-donate-buffer=no`
 /// libmpv lends the back cache whatever the forward one leaves unused.
 pub fn cache_options(
@@ -21,7 +21,11 @@ pub fn cache_options(
     light: bool,
     background: bool,
 ) -> [(&'static str, String); 4] {
-    let seconds = if light || background { seconds.min(30) } else { seconds };
+    let seconds = if light || background {
+        seconds.min(30)
+    } else {
+        seconds
+    };
     let ahead = if background {
         mib.min(24)
     } else if light {
@@ -45,10 +49,14 @@ pub fn cache_options(
 }
 
 /// Who adds AV1's film grain: where the renderer cannot, `auto` has the CPU
-/// do it on every frame, so a phone and 低资源占用优先 leave it to the
+/// do it on every frame, so a phone and low resource use first leave it to the
 /// renderer only.
 pub fn film_grain(quality: bool, light: bool, phone: bool) -> &'static str {
-    if quality || !(light || phone) { "auto" } else { "gpu" }
+    if quality || !(light || phone) {
+        "auto"
+    } else {
+        "gpu"
+    }
 }
 
 /// [HWDEC_CODECS] without those in [software], which the graphics card says
@@ -134,10 +142,22 @@ mod tests {
 
     #[test]
     fn the_cache_shrinks_for_low_resource_use_and_the_background() {
-        assert_eq!(values(cache_options(60, 100, false, false)), ["60", "100MiB", "25MiB", "no"]);
-        assert_eq!(values(cache_options(60, 400, false, false)), ["60", "400MiB", "50MiB", "no"]);
-        assert_eq!(values(cache_options(60, 100, true, false)), ["30", "64MiB", "16MiB", "no"]);
-        assert_eq!(values(cache_options(60, 100, false, true)), ["30", "24MiB", "4MiB", "no"]);
+        assert_eq!(
+            values(cache_options(60, 100, false, false)),
+            ["60", "100MiB", "25MiB", "no"]
+        );
+        assert_eq!(
+            values(cache_options(60, 400, false, false)),
+            ["60", "400MiB", "50MiB", "no"]
+        );
+        assert_eq!(
+            values(cache_options(60, 100, true, false)),
+            ["30", "64MiB", "16MiB", "no"]
+        );
+        assert_eq!(
+            values(cache_options(60, 100, false, true)),
+            ["30", "24MiB", "4MiB", "no"]
+        );
     }
 
     #[test]

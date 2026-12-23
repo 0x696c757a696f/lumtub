@@ -21,6 +21,7 @@ import {
   restoreForYou,
   takeStep,
 } from '../app/for-you';
+import {stillListed} from '../app/filters';
 import {touchFirst} from '../app/form';
 import {focusSearch} from '../shell/TopBar';
 import {forget, history} from '../app/history';
@@ -133,6 +134,7 @@ function ForYouFeed(props: {
       first={first}
       next={() => moreForYou().then(() => ({continuation: null}))}
       items={() => forYou().videos}
+      shown={videos => stillListed(videos, 'feed')}
       list={(videos, onEnd, header, footer) => (
         <VideoGrid
           onRefresh={() => behind(readForYou('ahead'))}
@@ -361,6 +363,7 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
         >
           <Feed
             key={`home:${language()}`}
+            rules="feed"
             skeletonRows={2}
             first={() => YouTube.home(seed, 0, language())}
             next={page =>

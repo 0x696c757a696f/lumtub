@@ -287,7 +287,7 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
   );
 }
 
-/** 学习包: its license, the free trial and the dictionaries
+/** The learning pack: its license, the free trial and the dictionaries
  * (lib/ui/learning/learning_home.dart). */
 function PackRows() {
   const open = signal(false);
@@ -554,7 +554,7 @@ function levelItems(code: string): {value: string; title: string}[] {
   ];
 }
 
-/** 设置 › 学习 (lib/ui/pages/settings_sections.dart): learning mode, the
+/** Settings › Learning (lib/ui/pages/settings_sections.dart): learning mode, the
  * pack's own settings and pausing after each line. */
 export function learningEntries(): Entry[] {
   const words = tr('Learning');

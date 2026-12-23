@@ -1,4 +1,4 @@
-// 学习抽屉 (lib/ui/learning_drawer.dart, lib/ui/learning/learning_drawer_parts.dart,
+// The learning drawer (lib/ui/learning_drawer.dart, lib/ui/learning/learning_drawer_parts.dart,
 // lib/ui/learning/line_sound.dart): the learning pack's drawer over the
 // video, three tabs deep: the four steps of studying it with the line now
 // and its sound, the words it holds and the vocabulary book, and the key
@@ -336,7 +336,7 @@ const STEP_DETAILS = () => [
   tr('Once more without subtitles, then rate it'),
 ];
 
-/** 精学四步: the steps with how far each is, the progress through the
+/** The four study steps: the steps with how far each is, the progress through the
  * video and the way to start or go on. */
 function StudySection(props: LearningDrawerProps) {
   const {study} = props;
@@ -356,7 +356,7 @@ function StudySection(props: LearningDrawerProps) {
       Math.max(0, (unit() * 4 + (finished() ? 4 : now)) / (units() * 4)),
     );
   };
-  /** In this part: passes for the two blind listens, lines for 精听 and 跟读. */
+  /** In this part: passes for the two blind listens, lines for close listening and shadowing. */
   const count = (s: number) => {
     const r = run();
     if (!r) return undefined;
@@ -568,7 +568,7 @@ function StudySection(props: LearningDrawerProps) {
   );
 }
 
-/** 本句原声 and 录音跟读: the line under the playhead drawn as the video
+/** The original line and recorded shadowing: the line under the playhead drawn as the video
  * says it, the learner's take below it once recorded, and how close it
  * came; and the line's loop. The line is read from the cache while the
  * video is paused or looping, not on every line that plays by. */
@@ -854,7 +854,7 @@ function StudyPreview(props: Inner) {
   );
 }
 
-/** 本视频的词: how much of the video the learner understands, what to
+/** This video's words: how much of the video the learner understands, what to
  * learn first, the words kept from it, and the dictionary its subtitles need. */
 function WordsTab(props: Inner) {
   const unlocked = () => learningState().unlocked;
@@ -1111,7 +1111,7 @@ function Dictionary(props: {language: string}) {
   );
 }
 
-/** 本视频重点字幕 and how the subtitles behave while watching. */
+/** This video's key subtitles and how the subtitles behave while watching. */
 function LinesTab(props: Inner) {
   const s = () => learningState();
   const keys = () => (props.detail()?.keyLines ?? []).slice(0, KEY_LINES);

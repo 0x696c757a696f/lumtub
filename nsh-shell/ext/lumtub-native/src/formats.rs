@@ -4,7 +4,7 @@
 //! rules (lumtub_player::format_policy) for every video resolved after, with
 //! what the GPU decodes in hardware and the strategy on battery.
 
-use lumtub_player::format_policy::{Codec, Settings, Strategy};
+use lumtub_player::format_policy::{Codec, CodecRefusal, Settings, Strategy, codec_refusal};
 use lumtub_player::hw_decode::Decoders;
 use nsh_core::prelude::*;
 use serde_json::json;
@@ -15,9 +15,8 @@ use std::sync::{OnceLock, RwLock};
 const STRATEGIES: [&str; 3] = ["auto", "quality", "lowResource"];
 /// The strategies on battery (`BatteryStrategy`), `same` following mains.
 const BATTERY: [&str; 4] = ["same", "auto", "quality", "lowResource"];
-/// The codecs that may be turned off. H.264 stays on: nothing verified
-/// here that VP9 or AV1 decode in hardware (`canDisableH264`).
-const CODECS: [&str; 3] = ["av1", "vp9", "vp8"];
+/// The codecs that may be turned off ([Formats::refusal] guards them).
+const CODECS: [&str; 4] = ["av1", "vp9", "h264", "vp8"];
 const AUDIO: [&str; 3] = ["best", "medium", "low"];
 const HDR: [&str; 3] = ["auto", "sdr", "hdr"];
 
@@ -65,6 +64,9 @@ impl Chosen {
             if !codecs.contains(&codec) {
                 codecs.push(codec);
             }
+        }
+        if ["av1", "vp9", "h264"].iter().all(|c| codecs.contains(c)) {
+            return None;
         }
         Some(Self {
             strategy: offered(&STRATEGIES, strategy)?,
@@ -180,7 +182,7 @@ fn dub() -> &'static RwLock<String> {
     DUB.get_or_init(|| RwLock::new(String::new()))
 }
 
-/// Settings' 音频描述: the described sound track where a video has one.
+/// Settings' audio description: the described sound track where a video has one.
 static DESCRIBED: AtomicBool = AtomicBool::new(false);
 
 /// Whether the system asks for audio description (Windows' Narrator
@@ -242,7 +244,7 @@ pub(crate) fn software_codecs() -> Vec<&'static str> {
         .collect()
 }
 
-/// Whether 画质增强 may run: not with Low resource use first, nor on
+/// Whether Picture enhancement may run: not with Low resource use first, nor on
 /// battery with Smart auto.
 pub(crate) fn upscaling_allowed() -> bool {
     let strategy = strategy();
@@ -332,6 +334,25 @@ impl Formats {
         true
     }
 
+    /// Why the codecs turned off may not change from [current] to [next]:
+    /// "last" when no video could play, "h264" when H.264 has to stay, ""
+    /// when they may.
+    pub fn refusal(current: Vec<String>, next: Vec<String>) -> String {
+        let codecs = |names: &[String]| -> Vec<Codec> {
+            Codec::ALL
+                .into_iter()
+                .filter(|c| names.contains(&codec_name(c)))
+                .collect()
+        };
+        let hardware: Vec<Codec> = hardware().into_iter().map(|(c, _)| c).collect();
+        match codec_refusal(&codecs(&current), &codecs(&next), &hardware) {
+            Some(CodecRefusal::NothingLeft) => "last",
+            Some(CodecRefusal::H264Needed) => "h264",
+            None => "",
+        }
+        .to_owned()
+    }
+
     /// Plays the dub in [language] (`zh`, `it`) where a video has one, the
     /// original sound for an empty one; false for a code that is no
     /// language's.
@@ -412,7 +433,9 @@ mod tests {
         assert!(of("quality", "lowResource", &["av1".into()], "low").is_some());
         assert!(of("fastest", "same", &[], "best").is_none());
         assert!(of("auto", "slowest", &[], "best").is_none());
-        assert!(of("auto", "same", &["h264".into()], "best").is_none());
+        assert!(of("auto", "same", &["h264".into()], "best").is_some());
+        let all = ["av1".into(), "vp9".into(), "h264".into()];
+        assert!(of("auto", "same", &all, "best").is_none());
         assert!(of("auto", "same", &[], "loudest").is_none());
     }
 

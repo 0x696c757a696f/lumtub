@@ -45,6 +45,9 @@ const CALLBACK: &str = "android.view.SurfaceHolder$Callback";
 
 /// Registers `lumtub.player` on [components].
 pub(crate) fn register(components: &Components) {
+    // The subtitle fonts' folder is made ahead, so that the first player
+    // does not do that file work on the UI thread.
+    lumtub_net::http::runtime().spawn_blocking(crate::system_fonts::subtitle_folder);
     components.register(
         "lumtub.player",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {
@@ -266,7 +269,7 @@ const TRIM_UI_HIDDEN: i32 = 20;
 /// (`onTrimMemory`); the callbacks are registered once, for good.
 fn watch_memory(context: &ComponentContext, mpv: &Arc<Mpv>) {
     static REGISTERED: OnceLock<bool> = OnceLock::new();
-    *OPEN.lock().unwrap_or_else(|e| e.into_inner()) = Arc::downgrade(mpv);
+    *OPEN.lock().expect("lock poisoned by a panic") = Arc::downgrade(mpv);
     REGISTERED.get_or_init(|| {
         context
             .with_env(|env| {
@@ -281,7 +284,7 @@ fn watch_memory(context: &ComponentContext, mpv: &Arc<Mpv>) {
                             }),
                             _ => false,
                         };
-                        let open = OPEN.lock().unwrap_or_else(|e| e.into_inner()).upgrade();
+                        let open = OPEN.lock().expect("lock poisoned by a panic").upgrade();
                         if short && let Some(mpv) = open {
                             crate::app_info!("player: the system is short of memory");
                             crate::engine_options::background(&mpv, true);

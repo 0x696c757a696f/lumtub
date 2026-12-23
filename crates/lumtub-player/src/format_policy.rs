@@ -133,6 +133,31 @@ pub struct Policy {
     pub display_height: u32,
 }
 
+/// Why the codecs turned off may not change from `current` to `next`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodecRefusal {
+    /// None of H.264, VP9 and AV1 would be left.
+    NothingLeft,
+    /// Neither VP9 nor AV1 decodes in hardware, so H.264 has to stay.
+    H264Needed,
+}
+
+/// Whether the codecs in `next` may be turned off after those in `current`,
+/// with `hardware` the codecs the GPU decodes (`withCodecDisabled`).
+pub fn codec_refusal(
+    current: &[Codec],
+    next: &[Codec],
+    hardware: &[Codec],
+) -> Option<CodecRefusal> {
+    let main = [Codec::H264, Codec::Vp9, Codec::Av1];
+    if main.iter().all(|c| next.contains(c)) {
+        return Some(CodecRefusal::NothingLeft);
+    }
+    let h264_newly = next.contains(&Codec::H264) && !current.contains(&Codec::H264);
+    let other = hardware.contains(&Codec::Vp9) || hardware.contains(&Codec::Av1);
+    (h264_newly && !other).then_some(CodecRefusal::H264Needed)
+}
+
 fn name(codec: Codec) -> &'static str {
     match codec {
         Codec::Av1 => "av1",
@@ -492,6 +517,17 @@ mod tests {
                 .unwrap(),
             "res,fps,hdr:sdr,vcodec:av01"
         );
+    }
+
+    #[test]
+    fn the_last_usable_codec_stays_on() {
+        use CodecRefusal::{H264Needed, NothingLeft};
+        let all = [Codec::H264, Codec::Vp9, Codec::Av1];
+        assert_eq!(codec_refusal(&[], &all, &all), Some(NothingLeft));
+        assert_eq!(codec_refusal(&[], &[Codec::H264], &[]), Some(H264Needed));
+        assert_eq!(codec_refusal(&[], &[Codec::H264], &[Codec::Vp9]), None);
+        assert_eq!(codec_refusal(&[Codec::H264], &[Codec::H264], &[]), None);
+        assert_eq!(codec_refusal(&[], &[Codec::Av1, Codec::Vp9], &[]), None);
     }
 
     #[test]

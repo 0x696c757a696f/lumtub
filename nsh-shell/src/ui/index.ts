@@ -117,3 +117,4 @@ export {VideoSelect, VideoSlider} from './VideoSelect';
 export {ChipMenu, MenuItem, MenuSeparator, Popover} from './Menu';
 export {AlertDialog} from 'nsh/base';
 export {ProgressBar} from './ProgressBar';
+export {LinkedText} from './LinkedText';

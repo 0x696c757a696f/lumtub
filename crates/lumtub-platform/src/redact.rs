@@ -1,6 +1,7 @@
 //! Hides what must not reach the log file: OAuth values, passwords,
 //! authorization headers, cookies and signed stream addresses.
 
+use std::net::IpAddr;
 use std::os::raw::c_char;
 
 use lumtub_ffi::{give, text};
@@ -143,6 +144,113 @@ pub fn redact(message: &str) -> String {
     })
 }
 
+/// [message] made fit to copy and send to someone else: what [redact]
+/// hides, the last part of every IP address (lib/app/diagnostics.dart
+/// `maskedAddress`) and paths on this device. Linear in the text.
+pub fn redact_for_sharing(message: &str) -> String {
+    mask_paths(&mask_addresses(&redact(message)))
+}
+
+fn masked_address(word: &str) -> Option<String> {
+    match word.parse().ok()? {
+        IpAddr::V4(ip) => {
+            let [a, b, c, _] = ip.octets();
+            Some(format!("{a}.{b}.{c}.x"))
+        }
+        IpAddr::V6(ip) => {
+            let [a, b, c, d, ..] = ip.segments();
+            Some(format!("{a:x}:{b:x}:{c:x}:{d:x}:…"))
+        }
+    }
+}
+
+fn is_address(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '.' | ':')
+}
+
+fn mask_addresses(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while !rest.is_empty() {
+        let other = run(rest, |c| !is_address(c));
+        out.push_str(&rest[..other]);
+        rest = &rest[other..];
+        let (word, after) = rest.split_at(run(rest, is_address));
+        rest = after;
+        let trimmed = word.trim_end_matches(['.', ':']);
+        if let Some(masked) = masked_address(word) {
+            out.push_str(&masked);
+        } else if let Some(masked) = masked_address(trimmed) {
+            out.push_str(&masked);
+            out.push_str(&word[trimmed.len()..]);
+        } else {
+            // An IPv4 address with a port or a label before it.
+            for (i, part) in word.split(':').enumerate() {
+                if i > 0 {
+                    out.push(':');
+                }
+                let bare = part.trim_end_matches('.');
+                match masked_address(bare) {
+                    Some(masked) => {
+                        out.push_str(&masked);
+                        out.push_str(&part[bare.len()..]);
+                    }
+                    None => out.push_str(part),
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Whether [s] begins a path on this device: `file://`, `/a/…`, `~/`,
+/// `C:\` or a network share.
+fn starts_path(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    if starts_with_ignore_case(s, "file://") || s.starts_with("~/") || s.starts_with("\\\\") {
+        return true;
+    }
+    if bytes.len() > 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\' {
+        return true;
+    }
+    s.strip_prefix('/').is_some_and(|after| {
+        let first = run(after, |c| c != '/' && !c.is_whitespace());
+        first > 0 && after[first..].starts_with('/')
+    })
+}
+
+/// Replaces each path with `…`. A folder name may hold spaces, so a path
+/// runs to a quote, the end of the line or the next `: ` or ` · `.
+fn mask_paths(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    let mut before = ' ';
+    while at < text.len() {
+        let rest = &text[at..];
+        let boundary = before.is_whitespace() || matches!(before, '"' | '\'' | '(' | '=' | '[');
+        if boundary && starts_path(rest) {
+            let line = &rest[..run(rest, |c| !matches!(c, '\n' | '\r' | '"' | '\''))];
+            let end = [": ", " · "]
+                .iter()
+                .filter_map(|end| line.find(end))
+                .min()
+                .unwrap_or(line.len());
+            out.push('…');
+            at += end;
+            before = '…';
+            continue;
+        }
+        let c = rest
+            .chars()
+            .next()
+            .expect("at is below the length, so rest is not empty");
+        out.push(c);
+        before = c;
+        at += c.len_utf8();
+    }
+    out
+}
+
 /// [redact] for Dart. Free the text with `lumtub_string_free`.
 ///
 /// # Safety
@@ -221,6 +329,36 @@ mod tests {
         assert_eq!(
             redact("authorization: bearer\tXYZ"),
             "authorization: bearer\t***"
+        );
+    }
+
+    #[test]
+    fn shared_text_hides_ipv4_and_ipv6_addresses() {
+        assert_eq!(
+            redact_for_sharing("203.0.113.7 · DE, proxy 10.0.0.2:8080."),
+            "203.0.113.x · DE, proxy 10.0.0.x:8080."
+        );
+        assert_eq!(
+            redact_for_sharing("2001:db8:85a3:8d3:1319:8a2e:370:7348 · [2001:db8::1]:443"),
+            "2001:db8:85a3:8d3:… · [2001:db8:0:0:…]:443"
+        );
+        let kept = "Lumtub 0.2.22 · 1920×1080 · 12:30 · lumtub_net::http";
+        assert_eq!(redact_for_sharing(kept), kept);
+    }
+
+    #[test]
+    fn shared_text_hides_stream_addresses_and_local_paths() {
+        assert_eq!(
+            redact_for_sharing("https://rr1.googlevideo.com/videoplayback?sig=abc&ip=1.2.3.4"),
+            "https://rr1.googlevideo.com/…"
+        );
+        assert_eq!(
+            redact_for_sharing("cannot write /home/ann lee/c: denied\nat C:\\Users\\ann\\x"),
+            "cannot write …: denied\nat …"
+        );
+        assert_eq!(
+            redact_for_sharing("(file:///home/me/a) 'https://i.ytimg.com/vi/x' and/or"),
+            "(…'https://i.ytimg.com/vi/x' and/or"
         );
     }
 }

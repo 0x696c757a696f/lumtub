@@ -959,7 +959,7 @@ impl YouTube {
 
     /// Video `id` resolved for the player, its formats picked for this
     /// screen, or at most `max_height` tall when above 0 (a height the
-    /// quality menu offered). With 播放来源 on Piped or Invidious and no
+    /// quality menu offered). With the playback source on Piped or Invidious and no
     /// `subtitles` it comes from there first; when YouTube refuses, from
     /// those not tried yet, if Settings allow. Rejects with a sentence to
     /// show when the video cannot be started this way. `audio` is the

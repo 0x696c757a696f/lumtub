@@ -1,4 +1,4 @@
-// 订阅分组 (lib/ui/pages/library_pages.dart `_GroupChips`, `_ManageGroups`,
+// Subscription groups (lib/ui/pages/library_pages.dart `_GroupChips`, `_ManageGroups`,
 // `_GroupChannels`, lib/ui/pages/channel_page.dart `showChannelGroups`):
 // the chips over the subscriptions, the dialog that adds, renames, orders
 // and removes groups and picks each one's channels, and a channel's own

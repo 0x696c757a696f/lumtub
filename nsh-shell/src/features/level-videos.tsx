@@ -85,7 +85,7 @@ function Banner(props: {
   );
 }
 
-/** 按水平找视频 (lib/ui/learning/level_videos_page.dart): videos of the
+/** Videos by level (lib/ui/learning/level_videos_page.dart): videos of the
  * learning language of three kinds: graded listening, native videos by how
  * much of them the learner would understand, and lessons in a language they
  * read. */

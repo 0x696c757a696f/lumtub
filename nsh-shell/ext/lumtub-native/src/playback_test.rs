@@ -3,15 +3,18 @@
 //! of its own that shows and plays nothing, while the processor, memory
 //! and dropped frames are measured. The player on the page is not touched.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use lumtub_player::format_policy::Codec;
+use lumtub_player::playback_test::Tests;
 use nsh_core::prelude::*;
 
 use crate::mpv::{self, Mpv};
 use crate::player::{OPTIONS, quoted};
 use crate::stream::{self, Addresses};
-use crate::youtube::{found, message};
+use crate::youtube::{found, message, on_core};
 
 /// "Big Buck Bunny": long enough to play for the test, with every codec.
 const TEST_VIDEO: &str = "aqz-KE-bpKQ";
@@ -40,12 +43,60 @@ pub struct PlaybackSample {
     pub dropped: Option<f64>,
 }
 
-fn codec_of(name: &str) -> Option<Codec> {
-    match name {
-        "h264" => Some(Codec::H264),
-        "vp9" => Some(Codec::Vp9),
-        "av1" => Some(Codec::Av1),
-        _ => None,
+/// The runs of the test; only one at a time.
+static TESTS: Tests = Tests::new();
+
+/// A run that began: its id and the codec measured first.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct PlaybackStart {
+    pub id: f64,
+    pub codec: String,
+}
+
+/// One codec measured, and the one that comes next.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct PlaybackStep {
+    /// Empty when the run was stopped.
+    pub sample: Option<PlaybackSample>,
+    /// Empty after the last codec or when the run was stopped.
+    pub next: Option<String>,
+}
+
+fn label(codec: Codec) -> &'static str {
+    match codec {
+        Codec::H264 => "H.264",
+        Codec::Vp9 => "VP9",
+        _ => "AV1",
+    }
+}
+
+/// Begins a run, or `None` while one is running.
+pub(crate) fn start() -> Option<PlaybackStart> {
+    let id = TESTS.start()?;
+    let (codec, _) = TESTS.current(id)?;
+    Some(PlaybackStart {
+        id: id as f64,
+        codec: label(codec).to_owned(),
+    })
+}
+
+/// Stops the run [id].
+pub(crate) fn cancel(id: f64) {
+    TESTS.cancel(id as u64);
+}
+
+/// Waits [time] in short slices; false when the run was stopped meanwhile.
+fn pause(time: Duration, cancelled: &AtomicBool) -> bool {
+    let end = Instant::now() + time;
+    loop {
+        if cancelled.load(Ordering::Relaxed) {
+            return false;
+        }
+        let left = end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return true;
+        }
+        std::thread::sleep(left.min(Duration::from_millis(100)));
     }
 }
 
@@ -128,7 +179,13 @@ fn drops(player: &Mpv) -> f64 {
 }
 
 /// Plays [addresses] on a player of its own and measures it for [seconds].
-fn measure(codec: Codec, label: &str, addresses: &Addresses, seconds: u64) -> PlaybackSample {
+fn measure(
+    codec: Codec,
+    addresses: &Addresses,
+    seconds: u64,
+    cancelled: &AtomicBool,
+) -> PlaybackSample {
+    let label = label(codec);
     let failed = |error: String| PlaybackSample {
         codec: label.to_owned(),
         error,
@@ -161,7 +218,7 @@ fn measure(codec: Codec, label: &str, addresses: &Addresses, seconds: u64) -> Pl
         && (player.command(&["loadfile", &addresses.video, "replace", "-1", &options])
             || player.command(&["loadfile", &addresses.video, "replace", &options]));
     let sample = if started {
-        play(&player, codec, label, seconds).unwrap_or_else(failed)
+        play(&player, codec, seconds, cancelled).unwrap_or_else(failed)
     } else {
         failed(message("The video could not be opened.", &[]))
     };
@@ -169,9 +226,19 @@ fn measure(codec: Codec, label: &str, addresses: &Addresses, seconds: u64) -> Pl
     sample
 }
 
-fn play(player: &Mpv, codec: Codec, label: &str, seconds: u64) -> Result<PlaybackSample, String> {
+fn play(
+    player: &Mpv,
+    codec: Codec,
+    seconds: u64,
+    cancelled: &AtomicBool,
+) -> Result<PlaybackSample, String> {
+    let label = label(codec);
+    let stopped = || message("Did not start", &[]);
     let began = Instant::now();
     loop {
+        if cancelled.load(Ordering::Relaxed) {
+            return Err(stopped());
+        }
         let event = player.wait(0.25).map(|e| e.event_id);
         if let Some(mpv::EVENT_END_FILE | mpv::EVENT_SHUTDOWN) = event {
             return Err(message("Did not start", &[]));
@@ -195,13 +262,17 @@ fn play(player: &Mpv, codec: Codec, label: &str, seconds: u64) -> Result<Playbac
             &[label],
         ));
     }
-    std::thread::sleep(SETTLE);
+    if !pause(SETTLE, cancelled) {
+        return Err(stopped());
+    }
     let cpu = lumtub_platform::process_cpu::used_ms();
     let watch = Instant::now();
     let before = drops(player);
     let mut memory = resident_mb();
     for _ in 0..seconds * 2 {
-        std::thread::sleep(Duration::from_millis(500));
+        if !pause(Duration::from_millis(500), cancelled) {
+            return Err(stopped());
+        }
         memory = memory.max(resident_mb());
     }
     let used = lumtub_platform::process_cpu::used_ms();
@@ -218,23 +289,10 @@ fn play(player: &Mpv, codec: Codec, label: &str, seconds: u64) -> Result<Playbac
     })
 }
 
-/// Plays the test video as [name] (`h264`, `vp9` or `av1`) for [seconds]
-/// and measures it.
-pub(crate) async fn sample(name: String, seconds: u64) -> PlaybackSample {
-    let Some(codec) = codec_of(&name) else {
-        return PlaybackSample {
-            codec: name,
-            error: message("There is no such codec.", &[]),
-            ..PlaybackSample::default()
-        };
-    };
-    let label = match codec {
-        Codec::H264 => "H.264",
-        Codec::Vp9 => "VP9",
-        _ => "AV1",
-    };
+/// Plays the test video as [codec] for [seconds] and measures it.
+async fn sample(codec: Codec, seconds: u64, cancelled: Arc<AtomicBool>) -> PlaybackSample {
     let failed = |error: String| PlaybackSample {
-        codec: label.to_owned(),
+        codec: label(codec).to_owned(),
         error,
         ..PlaybackSample::default()
     };
@@ -244,16 +302,46 @@ pub(crate) async fn sample(name: String, seconds: u64) -> PlaybackSample {
         .into_iter()
         .filter(|c| *c != codec)
         .collect();
-    let resolved = found(TEST_VIDEO.to_owned(), settings, false).await;
-    let (_, addresses) = match resolved {
-        Ok(found) => found,
+    // Stopping drops the lookup, which ends the process it started.
+    let flag = Arc::clone(&cancelled);
+    let stopped = async move {
+        while !flag.load(Ordering::Relaxed) {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    };
+    let resolved = on_core(async {
+        tokio::select! {
+            found = found(TEST_VIDEO.to_owned(), settings, false) => found.map(Some),
+            () = stopped => Ok(None),
+        }
+    })
+    .await;
+    let addresses = match resolved {
+        Ok(Some((_, addresses))) => addresses,
+        Ok(None) => return failed(message("Did not start", &[])),
         Err(error) => return failed(error),
     };
-    let label_owned = label.to_owned();
+    let flag = Arc::clone(&cancelled);
     lumtub_net::http::runtime()
-        .spawn_blocking(move || measure(codec, &label_owned, &addresses, seconds))
+        .spawn_blocking(move || measure(codec, &addresses, seconds, &flag))
         .await
         .unwrap_or_else(|_| failed(message("Did not start", &[])))
+}
+
+/// Measures the codec the run [id] is at, for [seconds].
+pub(crate) async fn step(id: f64, seconds: u64) -> PlaybackStep {
+    let id = id as u64;
+    let Some((codec, cancelled)) = TESTS.current(id) else {
+        return PlaybackStep::default();
+    };
+    let measured = sample(codec, seconds, Arc::clone(&cancelled)).await;
+    if cancelled.load(Ordering::Relaxed) {
+        return PlaybackStep::default();
+    }
+    PlaybackStep {
+        sample: Some(measured),
+        next: TESTS.advance(id).map(|codec| label(codec).to_owned()),
+    }
 }
 
 #[cfg(test)]
@@ -278,8 +366,8 @@ mod tests {
     }
 
     #[test]
-    fn only_the_three_codecs_are_tested() {
-        assert!(codec_of("vp8").is_none());
-        assert_eq!(codec_of("av1"), Some(Codec::Av1));
+    fn a_cancelled_pause_ends_at_once() {
+        let cancelled = AtomicBool::new(true);
+        assert!(!pause(Duration::from_secs(60), &cancelled));
     }
 }

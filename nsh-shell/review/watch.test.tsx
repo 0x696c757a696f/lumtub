@@ -642,3 +642,37 @@ test('turning a phone sideways plays full screen, upright leaves it, and the min
   await swipe(60);
   await app.waitUntil(() => !app.shows(close));
 });
+
+test('a digit key jumps to that tenth of the video', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  // The length comes with the player's progress.
+  await app.nativeEvent('label:Test video >> nth=0', 'progress', {
+    position: 0,
+    duration: 40,
+    buffered: 0,
+    time: '0:00',
+    length: '0:40',
+  });
+  await app.keyboard.press('5');
+  await app.waitFor('text:50%');
+});
+
+test('a failure in the middle of a video offers Retry', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  await app.nativeEvent('label:Test video >> nth=0', 'state', {
+    state: 'error',
+    message: 'boom',
+  });
+  await app.waitFor('text:/^Playback failed: /');
+  await app.press('label:Retry');
+  await app.waitUntil(() => !app.shows('label:Retry'));
+});
+
+test('a time in a description seeks the video', async () => {
+  const app = await open('./linked-app.tsx', desktop);
+  await app.waitFor('text:at -1');
+  await app.press('text:1:02:03');
+  await app.waitFor('text:at 3723');
+});

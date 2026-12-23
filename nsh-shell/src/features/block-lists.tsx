@@ -2,7 +2,7 @@
 // `_openBlockList` and `_openGroupEntries`): a list's switch and its groups,
 // and a group's entries on a page of its own with Tick all and Untick all in
 // the heading.
-import {computed, openUrl, Text, View} from 'nsh';
+import {computed, List, openUrl, Text, View} from 'nsh';
 import {type BlockEntry, type BlockGroup, BlockLists} from 'lumtub-native';
 import {
   allowedEntries,
@@ -198,80 +198,105 @@ const KINDS = [
   ['id', 'Channel ids'],
 ] as const;
 
-/** One group: its switch, then its entries by how they are matched. */
+/** A row of a group's page. */
+type GroupItem =
+  | {key: string; kind: 'switch'}
+  | {key: string; kind: 'heading'; name: string; count: number}
+  | {key: string; kind: 'entry'; entry: BlockEntry}
+  | {key: string; kind: 'tip'};
+
+/** One group: its switch, then its entries by how they are matched. Only
+ * the rows on screen are built. */
 export function BlockGroupPage(props: {media: boolean; id: string}) {
   const group = computed(() =>
     listOf(props.media).find(g => g.id === props.id),
   );
   const allowed = computed(() => new Set(allowedEntries()));
-  const kinds = computed(() =>
-    KINDS.map(([kind, name]) => ({
-      kind,
-      name,
-      entries: group()?.entries.filter(e => e.kind === kind) ?? [],
-    })).filter(k => k.entries.length > 0),
-  );
+  const items = computed((): GroupItem[] => [
+    {key: 'switch', kind: 'switch'},
+    ...KINDS.flatMap(([kind, name]): GroupItem[] => {
+      const entries = group()?.entries.filter(e => e.kind === kind) ?? [];
+      if (entries.length === 0) return [];
+      return [
+        {key: `kind ${kind}`, kind: 'heading', name, count: entries.length},
+        ...entries.map(
+          (entry): GroupItem => ({key: entry.key, kind: 'entry', entry}),
+        ),
+      ];
+    }),
+    {key: 'tip', kind: 'tip'},
+  ]);
   const on = () => group()?.on ?? false;
-  return (
-    <View style={{paddingBottom: space.md}}>
-      <SettingRow
-        icon="prohibit"
-        leading={<View />}
-        title={tr('Block this group')}
-        subtitle={
-          props.media
-            ? tr('Needs "Block state propaganda media" on')
-            : tr('Needs "Block controversial religious groups" on')
-        }
-      >
-        <OnOff
-          label={tr('Block this group')}
-          checked={on()}
-          onChange={next => useGroup(props.id, next, props.media)}
-        />
-      </SettingRow>
-      <Each of={kinds()} key={k => k.kind}>
-        {k => (
-          <View>
-            <PageHeading text={`${tr(k().name)} · ${k().entries.length}`} />
-            <Each of={k().entries} key={(e: BlockEntry) => e.key}>
-              {entry => (
-                <View style={{paddingHorizontal: space.sm}}>
-                  <Tick
-                    trailing
-                    checked={!allowed().has(entry().key)}
-                    label={entry().forms[0] ?? ''}
-                    disabled={!(on() && masterOf(props.media))}
-                    onChange={next => useEntries([entry().key], next)}
-                  >
-                    <View style={{flex: 1}}>
-                      <Text
-                        class="text-foreground"
-                        style={{fontSize: type.body}}
-                      >
-                        {entry().forms[0] ?? ''}
-                      </Text>
-                      <If when={entry().forms.length > 1}>
-                        <Text
-                          class="text-muted-foreground"
-                          style={{fontSize: type.caption}}
-                        >
-                          {entry().forms.slice(1).join(tr(', '))}
-                        </Text>
-                      </If>
-                    </View>
-                  </Tick>
-                </View>
-              )}
-            </Each>
-          </View>
-        )}
-      </Each>
-      <PageTip
-        text={tr(
-          '"Words in titles and channel names" block wherever they appear in a title or channel name; "Channel names" only count the channel name, which must be the name or start with it; @handles and channel ids must match exactly.',
-        )}
+
+  const switchRow = () => (
+    <SettingRow
+      icon="prohibit"
+      leading={<View />}
+      title={tr('Block this group')}
+      subtitle={
+        props.media
+          ? tr('Needs "Block state propaganda media" on')
+          : tr('Needs "Block controversial religious groups" on')
+      }
+    >
+      <OnOff
+        label={tr('Block this group')}
+        checked={on()}
+        onChange={next => useGroup(props.id, next, props.media)}
       />
+    </SettingRow>
+  );
+  const entryRow = (entry: BlockEntry) => (
+    <View style={{paddingHorizontal: space.sm}}>
+      <Tick
+        trailing
+        checked={!allowed().has(entry.key)}
+        label={entry.forms[0] ?? ''}
+        disabled={!(on() && masterOf(props.media))}
+        onChange={next => useEntries([entry.key], next)}
+      >
+        <View style={{flex: 1}}>
+          <Text class="text-foreground" style={{fontSize: type.body}}>
+            {entry.forms[0] ?? ''}
+          </Text>
+          <If when={entry.forms.length > 1}>
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption}}
+            >
+              {entry.forms.slice(1).join(tr(', '))}
+            </Text>
+          </If>
+        </View>
+      </Tick>
     </View>
+  );
+  const row = (item: GroupItem) => {
+    switch (item.kind) {
+      case 'switch':
+        return switchRow();
+      case 'heading':
+        return <PageHeading text={`${tr(item.name)} · ${item.count}`} />;
+      case 'entry':
+        return entryRow(item.entry);
+      case 'tip':
+        return (
+          <PageTip
+            text={tr(
+              '"Words in titles and channel names" block wherever they appear in a title or channel name; "Channel names" only count the channel name, which must be the name or start with it; @handles and channel ids must match exactly.',
+            )}
+          />
+        );
+    }
+  };
+  return (
+    <List
+      each={items()}
+      keyExtractor={i => i.key}
+      style={{flex: 1}}
+      contentClass="pb-4"
+    >
+      {item => row(item())}
+    </List>
   );
 }

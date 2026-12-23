@@ -1,4 +1,5 @@
 import {
+  resource,
   computed,
   cleanup,
   openUrl,
@@ -113,7 +114,7 @@ import {
 import {felt, tick} from '../app/haptics';
 import {clearNotInterested, notInterested} from '../app/not-interested';
 import {
-  DEFAULT_SUBTITLE_LOOK,
+  restoreSubtitleStyle,
   FEED_INTERVALS,
   feedAutoRefresh,
   feedRefreshMinutes,
@@ -262,6 +263,9 @@ import {
   sponsorNotice,
   sponsorCategories,
   secondLanguage,
+  secondColor,
+  secondFont,
+  secondOpacity,
   secondScale,
   libassSubtitles,
   subtitleLanguage,
@@ -290,6 +294,7 @@ import {
   useLongSeekSeconds,
   useShortcut,
   useShortcutReset,
+  useSecondLook,
   useSecondScale,
   useSubtitleLanguage,
   PLAYBACK_SOURCES,
@@ -361,6 +366,7 @@ import {
   colorLabel,
   SubtitleColorDialog,
   SubtitleFontPrompt,
+  SubtitlePreview,
 } from './subtitle-style';
 import {exportFollows, importFollows} from './follow-import';
 import {updateBell} from '../app/account';
@@ -388,6 +394,7 @@ import {
 } from '../app/form';
 import {tv} from '../app/tv';
 import {say} from '../app/say';
+import {account} from '../app/account';
 import {forgetChannels} from '../app/channel-playback';
 import {forgetBrandings} from '../app/dearrow';
 import {feedLoading, refreshFeed} from '../app/feed';
@@ -442,7 +449,11 @@ import {
 import {learningEntries} from './learning-settings';
 import {PacksSection, UpdateCheckRow} from './update-settings';
 import {SyncRow} from './learning-sync';
-import {translationEntries, translationSummary} from './translation-settings';
+import {
+  translationEntries,
+  translationServiceName,
+  translationSummary,
+} from './translation-settings';
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -606,7 +617,7 @@ export interface Entry {
   row: () => JSX.Element;
 }
 
-/** 窗口透明 (the Skins page's "Window transparency"): the switch, then
+/** Window transparency, on the Skins page: the switch, then
  * while on, how clear, where, and whether to blur. */
 /** Whether the window can show what is behind it: a desktop's, or an
  * Android phone's wallpaper, not a TV's (Flutter's `WindowGlass.possible`). */
@@ -827,7 +838,16 @@ export function SettingsPage(props: {
             title={subTitle(props.sub!, props.group)}
             trailing={subActions(props.sub!, props.group)}
           />
-          {scrolled(subEntries(props.sub!, props.group))}
+          <If
+            when={props.sub === 'group' || props.sub === 'mediaGroup'}
+            else={scrolled(subEntries(props.sub!, props.group))}
+          >
+            {/* Its own list, which builds only the rows on screen. */}
+            <BlockGroupPage
+              media={props.sub === 'mediaGroup'}
+              id={props.group ?? ''}
+            />
+          </If>
         </View>
       </If>
     </View>
@@ -1086,15 +1106,30 @@ function Rows(props: {entries: Entry[]}) {
   );
 }
 
-/** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
- * icon, name and current value or help, and its control at the right;
- * with [onPress], the whole row is a button. */
+/** The codecs as the rows name them. */
 const CODEC_NAMES: Record<string, string> = {
   av1: 'AV1',
   vp9: 'VP9',
   h264: 'H.264',
   vp8: 'VP8',
 };
+
+/** Turns codec [id] off or on again, or says why it has to stay
+ * (`toggleCodec`). */
+function toggleCodec(id: string, off: boolean): void {
+  const now = formatStatus().disabled;
+  const next = off ? [...now, id] : now.filter(c => c !== id);
+  const why = Formats.refusal(now, next);
+  if (why === '') useFormats({disabled: next});
+  else
+    say(
+      why === 'h264'
+        ? tr(
+            'VP9 and AV1 are not decoded in hardware here, so H.264 cannot be disabled, or every video would be decoded on the CPU',
+          )
+        : tr('Keep at least one of H.264, VP9 and AV1, or no video can play'),
+    );
+}
 
 /** The rule the formats follow now (`FormatPolicy.summary`). */
 function formatRule(status: FormatStatus): string {
@@ -1141,7 +1176,7 @@ const GRAPHICS_CARDS = [
   {id: 'high-performance', name: 'High performance (dedicated graphics)'},
 ] as const;
 
-/** 显卡: the card used from the next start, with a restart offered. */
+/** Graphics card: the card used from the next start, with a restart offered. */
 function GraphicsCardRow() {
   const chosen = signal(GraphicsCard.preference());
   const pick = async (id: string) => {
@@ -1173,7 +1208,7 @@ function GraphicsCardRow() {
   );
 }
 
-/** The 画质增强 tiers this device offers (`UpscaleShaders.offered`). */
+/** The picture enhancement tiers this device offers (`UpscaleShaders.offered`). */
 function offeredUpscalings() {
   const offered = Upscale.offered();
   return UPSCALINGS.filter(u => offered.includes(u.id));
@@ -1218,6 +1253,7 @@ const MPV_OPTIONS: Record<string, [string, string]> = {
   scale: ['Video scaling algorithm', 'Immediately'],
   deband: ['Debanding', 'Immediately'],
   interpolation: ['Frame interpolation', 'Next segment'],
+  'hwdec-codecs': ['Hardware-decoded codecs', 'Next segment'],
   'vd-lavc-dr': ['Decode directly to video memory', 'Next segment'],
   'video-sync': ['Video sync', 'Immediately'],
   autosync: ['Auto sync', 'Immediately'],
@@ -1229,7 +1265,7 @@ const MPV_OPTIONS: Record<string, [string, string]> = {
   'audio-device': ['Audio output device', 'Immediately'],
 };
 
-/** 高级 libmpv 选项: the options handed to libmpv, and a way back to the
+/** Advanced libmpv options: the options handed to libmpv, and a way back to the
  * player's defaults (`_AdvancedOptions`). */
 function AdvancedOptions() {
   const open = signal(false);
@@ -1780,9 +1816,9 @@ function RelayServers(props: {kind: 'piped' | 'invidious'; page?: boolean}) {
 
 type RelayServerRow = RelayList['servers'][number];
 
-/** Whether each network's server list is open; 播放来源 opens one. */
+/** Whether each network's server list is open; the playback source opens one. */
 
-/** 播放来源 (`playbackSource`): a named-server choice opens that
+/** The playback source (`playbackSource`): a named-server choice opens that
  * network's list when no server is named yet. */
 function PlaybackSourceRow(props: {
   open: (kind: 'piped' | 'invidious') => void;
@@ -1906,7 +1942,32 @@ function EncryptedDnsRow() {
   );
 }
 
-/** 屏蔽争议宗教团体 / 屏蔽国家宣传媒体: the row that opens the list's page. */
+/** Block disputed religious groups / state media: the row that opens the list's page. */
+function blockedSummary(): string {
+  const blocked = blockedChannels().length;
+  const unrecommended = unrecommendedChannels().length;
+  return blocked + unrecommended === 0
+    ? tr(
+        'Add one here, or choose “Block this channel” on a video card, channel page or the watch page',
+      )
+    : tr('{0} blocked, {1} not recommended', blocked, unrecommended);
+}
+
+/** Where a chosen app icon shows on this system. */
+function appIconNote(): string {
+  if (platform.os === 'android')
+    return tr(
+      'The home screen icon; your launcher may take a moment to show it',
+    );
+  return platform.os === 'macos'
+    ? tr(
+        'Shown in the Dock while Lumtub runs; when it is closed the Dock shows the classic one',
+      )
+    : tr(
+        'The icon on the window, taskbar and tray; the installed program keeps the classic one',
+      );
+}
+
 function BlockListRow(props: {media: boolean}) {
   const master = () => (props.media ? blockStateMedia() : blockGroups());
   const onCount = () => (
@@ -2065,6 +2126,9 @@ function keyHelp(): [string, string][] {
     ]);
 }
 
+/** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
+ * icon, name and current value or help, and its control at the right;
+ * with [onPress], the whole row is a button. */
 export function SettingRow(props: {
   icon: IconName;
   leading?: JSX.Element;
@@ -2240,19 +2304,28 @@ function steps(from: number, to: number, step: number): number[] {
   return out;
 }
 /** The dialogs of the font and colour rows are open. */
-const fontAsked = signal(false);
-const colorAsked = signal(false);
+const fontAsked = [signal(false), signal(false)];
+const colorAsked = [signal(false), signal(false)];
 /** Marks the font typed in among the fonts offered. */
 const OTHER_FONT = '\u0000other';
 
-/** The first subtitle's style (lib/ui/pages/settings_subpages.dart
- * `openSubtitleSettings`): it applies to a playing video at once. */
-export function subtitleStyleEntries(): Entry[] {
-  const look = subtitleLook;
+/** One subtitle's font, size, colour and opacity
+ * (`_subtitleStyleRows`). */
+export function subtitleFaceEntries(second: boolean): Entry[] {
+  const i = second ? 1 : 0;
+  const words = second
+    ? tr('Second subtitle style')
+    : tr('First subtitle style');
+  const font = () => (second ? secondFont() : subtitleLook().font);
+  const scale = () => (second ? secondScale() : subtitleLook().scale);
+  const color = () => (second ? secondColor() : subtitleLook().color);
+  const opacity = () => (second ? secondOpacity() : subtitleLook().opacity);
+  const use = (change: {font?: string; color?: number; opacity?: number}) =>
+    second ? useSecondLook(change) : useSubtitleLook(change);
   loadInstalledFonts();
   const known = () =>
-    SUBTITLE_FONTS.some(f => f.id === look().font) ||
-    installedFonts().includes(look().font);
+    SUBTITLE_FONTS.some(f => f.id === font()) ||
+    installedFonts().includes(font());
   const fontName = (id: string) => {
     const known = SUBTITLE_FONTS.find(f => f.id === id);
     return known?.name ? tr(known.name) : id || tr('Default');
@@ -2260,15 +2333,15 @@ export function subtitleStyleEntries(): Entry[] {
   return [
     {
       title: tr('Font'),
-      words: tr('First subtitle style'),
+      words,
       row: () => (
         <>
           <SettingRow
             icon="textAUnderline"
             title={tr('Font')}
-            subtitle={fontName(look().font)}
+            subtitle={fontName(font())}
             pick={{
-              label: `${tr('First subtitle style')} · ${tr('Font')}`,
+              label: `${words} · ${tr('Font')}`,
               items: [
                 ...SUBTITLE_FONTS.map(f => ({
                   value: f.id || 'default',
@@ -2278,26 +2351,26 @@ export function subtitleStyleEntries(): Entry[] {
                   value: OTHER_FONT,
                   title: known()
                     ? tr('Other font…')
-                    : tr('Other font: {0}', look().font),
+                    : tr('Other font: {0}', font()),
                 },
                 // "Installed system fonts" (desktops).
                 ...installedFonts()
                   .filter(name => !SUBTITLE_FONTS.some(f => f.id === name))
                   .map(name => ({value: name, title: name})),
               ],
-              value: known() ? look().font || 'default' : OTHER_FONT,
+              value: known() ? font() || 'default' : OTHER_FONT,
               onChange: v =>
                 v === OTHER_FONT
-                  ? fontAsked.set(true)
-                  : useSubtitleLook({font: v === 'default' ? '' : v}),
+                  ? fontAsked[i].set(true)
+                  : use({font: v === 'default' ? '' : v}),
             }}
           />
-          <If when={fontAsked()}>
+          <If when={fontAsked[i]()}>
             <SubtitleFontPrompt
-              initial={known() ? '' : look().font}
-              onDone={font => {
-                fontAsked.set(false);
-                if (font !== undefined) useSubtitleLook({font});
+              initial={known() ? '' : font()}
+              onDone={chosen => {
+                fontAsked[i].set(false);
+                if (chosen !== undefined) use({font: chosen});
               }}
             />
           </If>
@@ -2306,49 +2379,48 @@ export function subtitleStyleEntries(): Entry[] {
     },
     {
       title: tr('Size'),
-      words: tr('First subtitle style'),
+      words,
       row: () => (
         <SettingRow
           icon="textAa"
           title={tr('Size')}
-          subtitle={`${new Intl.NumberFormat(locale(), {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(look().scale)}×`}
+          subtitle={`${new Intl.NumberFormat(locale(), {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(scale())}×`}
           pick={{
-            label: tr('Subtitle size'),
+            label: second ? `${words} · ${tr('Size')}` : tr('Subtitle size'),
             items: steps(0.5, 3, 0.1).map(v => ({
               value: v.toFixed(1),
               title: `${v.toFixed(1)}×`,
             })),
-            value: look().scale.toFixed(1),
-            onChange: v => useSubtitleLook({scale: Number(v)}),
+            value: scale().toFixed(1),
+            onChange: v =>
+              second
+                ? useSecondScale(Number(v))
+                : useSubtitleLook({scale: Number(v)}),
           }}
         />
       ),
     },
     {
       title: tr('Color'),
-      words: tr('First subtitle style'),
+      words,
       row: () => (
         <>
           <SettingRow
             icon="palette"
             title={tr('Color')}
-            subtitle={colorLabel(look().color)}
-            onPress={() => colorAsked.set(true)}
+            subtitle={colorLabel(color())}
+            onPress={() => colorAsked[i].set(true)}
           >
-            <Swatch
-              rgb={look().color}
-              label={colorLabel(look().color)}
-              size={20}
-            />
+            <Swatch rgb={color()} label={colorLabel(color())} size={20} />
           </SettingRow>
-          <If when={colorAsked()}>
+          <If when={colorAsked[i]()}>
             <SubtitleColorDialog
-              color={look().color}
-              onDone={color => {
-                colorAsked.set(false);
-                if (color !== undefined && color !== look().color) {
+              color={color()}
+              onDone={chosen => {
+                colorAsked[i].set(false);
+                if (chosen !== undefined && chosen !== color()) {
                   tick();
-                  useSubtitleLook({color});
+                  use({color: chosen});
                 }
               }}
             />
@@ -2358,24 +2430,32 @@ export function subtitleStyleEntries(): Entry[] {
     },
     {
       title: tr('Opacity'),
-      words: tr('First subtitle style'),
+      words,
       row: () => (
         <SettingRow
           icon="drop"
           title={tr('Opacity')}
-          subtitle={`${Math.round(look().opacity * 100)}%`}
+          subtitle={`${Math.round(opacity() * 100)}%`}
           pick={{
-            label: `${tr('First subtitle style')} · ${tr('Opacity')}`,
+            label: `${words} · ${tr('Opacity')}`,
             items: steps(0.1, 1, 0.1).map(v => ({
               value: v.toFixed(1),
               title: `${Math.round(v * 100)}%`,
             })),
-            value: look().opacity.toFixed(1),
-            onChange: v => useSubtitleLook({opacity: Number(v)}),
+            value: opacity().toFixed(1),
+            onChange: v => use({opacity: Number(v)}),
           }}
         />
       ),
     },
+  ];
+}
+
+/** The style both subtitles share, and the way back to the defaults; a
+ * change applies to a playing video at once. */
+export function subtitleStyleEntries(): Entry[] {
+  const look = subtitleLook;
+  return [
     {
       title: tr('Subtitle position'),
       row: () => (
@@ -2450,30 +2530,9 @@ export function subtitleStyleEntries(): Entry[] {
         >
           <Button
             label={tr('Restore default style')}
-            onPress={felt(() => useSubtitleLook({...DEFAULT_SUBTITLE_LOOK}))}
+            onPress={felt(restoreSubtitleStyle)}
           />
         </SettingRow>
-      ),
-    },
-    {
-      title: tr('Size'),
-      words: tr('Second subtitle style'),
-      row: () => (
-        <SettingRow
-          icon="textAa"
-          title={`${tr('Second subtitle style')} · ${tr('Size')}`}
-          subtitle={tr(
-            "While mpv draws subtitles, the second subtitle takes the first one's font and color; its size can be set.",
-          )}
-          pick={{
-            items: steps(0.5, 3, 0.1).map(v => ({
-              value: v.toFixed(1),
-              title: `${v.toFixed(1)}×`,
-            })),
-            value: secondScale().toFixed(1),
-            onChange: v => useSecondScale(Number(v)),
-          }}
-        />
       ),
     },
   ];
@@ -2576,7 +2635,7 @@ function subEntries(sub: SettingsSub, group?: string): Entry[] {
 
 /** "Subtitle settings" (`openSubtitleSettings`). */
 function subtitleEntries(): Entry[] {
-  // The first style's four rows, the general ones, then the second's size.
+  // Each style's four rows, then the general ones.
   const style = subtitleStyleEntries();
   return [
     {
@@ -2610,10 +2669,11 @@ function subtitleEntries(): Entry[] {
             'The first subtitle is shown in the first subtitle language, translated by YouTube when the video has none in it. The second subtitle appears above it; "Video\'s own language" is the subtitle in the language spoken in the video. It is hidden when it matches the first.',
           ),
     ),
+    {title: '', row: () => <SubtitlePreview />},
     headerEntry(tr('First subtitle style')),
-    ...style.slice(0, 4),
+    ...subtitleFaceEntries(false),
     headerEntry(tr('Second subtitle style')),
-    ...style.slice(-1),
+    ...subtitleFaceEntries(true),
     headerEntry(tr('General')),
     {
       title: tr('Subtitles rendered by mpv (libass)'),
@@ -2651,7 +2711,7 @@ function subtitleEntries(): Entry[] {
         />
       ),
     },
-    ...style.slice(4, -1),
+    ...style,
     tipEntry(() =>
       tr(
         'Subtitles are fetched by yt-dlp; auto-generated subtitles are used when no manual ones exist. Language and enable settings take effect from the next video; styles apply immediately.',
@@ -2675,10 +2735,15 @@ function shortcutEntries(): Entry[] {
         </SettingRow>
       ),
     },
-    ...shortcutNames().map(entry => ({
-      title: entry.title,
-      row: () => <ShortcutRow action={entry.action} title={entry.title} />,
-    })),
+    ...[false, true].flatMap(page => [
+      headerEntry(page ? tr('Every page') : tr('Player')),
+      ...shortcutNames()
+        .filter(entry => entry.page === page)
+        .map(entry => ({
+          title: entry.title,
+          row: () => <ShortcutRow action={entry.action} title={entry.title} />,
+        })),
+    ]),
   ];
 }
 
@@ -3769,6 +3834,9 @@ function entries(id: string): Entry[] {
             <SwitchRow
               icon="filmReel"
               title={tr('Focus mode: hide related videos')}
+              subtitle={tr(
+                'The watch page neither shows nor loads related videos; the queue plays as usual. The same switch as “Show related videos” under Other settings',
+              )}
               checked={!showRelated()}
               onChange={on => useSwitch(showRelated, !on)}
             />
@@ -4070,9 +4138,7 @@ function entries(id: string): Entry[] {
             <OpenRow
               icon="prohibit"
               title={tr('Blocked channels')}
-              subtitle={tr(
-                'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
-              )}
+              subtitle={blockedSummary()}
               category="filters"
               sub="blocked"
             />
@@ -4143,7 +4209,7 @@ function entries(id: string): Entry[] {
                 title={tr('Title keyword filter')}
                 subtitle={
                   blockedKeywords().length === 0
-                    ? undefined
+                    ? tr('Tap to add')
                     : tr('{0} keywords', blockedKeywords().length)
                 }
               />
@@ -4690,13 +4756,7 @@ function entries(id: string): Entry[] {
                   : undefined
               }
               checked={formatStatus().disabled.includes(codec.id)}
-              onChange={on =>
-                useFormats({
-                  disabled: on
-                    ? [...formatStatus().disabled, codec.id]
-                    : formatStatus().disabled.filter(c => c !== codec.id),
-                })
-              }
+              onChange={on => toggleCodec(codec.id, on)}
             />
           ),
         })),
@@ -5299,8 +5359,9 @@ function entries(id: string): Entry[] {
                     }
                     title={tr('App icon')}
                     subtitle={tr(
-                      'Current: {0}',
+                      'Current: {0}. {1}',
                       tr(APP_ICONS.find(i => i.id === appIcon())!.name),
+                      appIconNote(),
                     )}
                     pick={{
                       items: APP_ICONS.map(i => ({
@@ -5720,6 +5781,16 @@ function ConnectedServers(props: {page?: boolean}) {
           )}
           {heading(tr('Can be turned off'))}
           <SwitchRow
+            icon="arrowLineDown"
+            title={tr('Update checks')}
+            subtitle={`api.github.com · github.com\n${tr('Checks for and downloads new versions of Lumtub, libmpv, yt-dlp and other components; GitHub sees only your IP')}`}
+            checked={autoCheckUpdates()}
+            onChange={on => {
+              if (!on) autoUpdateApp.set(false);
+              useSwitch(autoCheckUpdates, on);
+            }}
+          />
+          <SwitchRow
             icon="listMagnifyingGlass"
             title={tr('YouTube search suggestions')}
             subtitle={`suggestqueries-clients6.youtube.com\n${tr('While you type in the search box, the text so far is sent to YouTube for suggestions')}`}
@@ -5767,6 +5838,45 @@ function ConnectedServers(props: {page?: boolean}) {
               'Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there',
             ),
             dns() ? tr('In use') : tr('Close'),
+          )}
+          <SettingRow
+            icon="translate"
+            title={tr('Translation')}
+            subtitle={`${translationServiceName()}\n${tr('Text is sent to the chosen service only when you click Translate, turn on subtitle translation or use AI summary')}`}
+            onPress={() =>
+              navigate({
+                name: 'settings',
+                category: 'privacy',
+                sub: 'translation',
+              })
+            }
+          >
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption}}
+            >
+              {tr('When pressed')}
+            </Text>
+          </SettingRow>
+          {fixed(
+            'userCircle',
+            tr('Google account'),
+            'accounts.google.com · oauth2.googleapis.com · www.googleapis.com',
+            tr(
+              'Only after signing in, to sync subscriptions, playlists, likes and comments',
+            ),
+            account().googleState === 'signedIn'
+              ? tr('Signed in')
+              : tr('Signed out'),
+          )}
+          {fixed(
+            'globe',
+            tr('Browser sign-in'),
+            'www.youtube.com/youtubei',
+            tr(
+              'Only after signing in: your YouTube pages, likes, comments, subscriptions and playlists, requested as the YouTube website',
+            ),
+            account().webSignedIn ? tr('Signed in') : tr('Signed out'),
           )}
         </View>
       </If>
@@ -6472,16 +6582,36 @@ function ProxyRow() {
     useProxy(mode as ProxyMode);
   };
   const save = () => refused.set(!useProxy('manual', typed()));
-  const now = () =>
-    proxyMode() === 'manual'
-      ? proxyAddress()
-      : (proxyModes().find(m => m.value === proxyMode())?.title ?? '');
+  const inUse = resource(
+    () => `${proxyMode()} ${proxyAddress()}`,
+    () => Network.proxyInUse(),
+  );
+  const now = () => {
+    const url = inUse();
+    return tr(
+      '{0}. {1}',
+      proxyModes().find(m => m.value === proxyMode())?.title ?? '',
+      url
+        ? tr('Currently using {0}{1}', url, '')
+        : tr('Currently connecting directly'),
+    );
+  };
+  const willUse = () => {
+    const address = Network.proxyAddress(typed());
+    if (!address) return '';
+    const note = address.startsWith('http://')
+      ? ''
+      : tr(
+          ". Video streams only support HTTP proxies, so they'll connect directly",
+        );
+    return tr('Will use {0}{1}', address, note);
+  };
   return (
     <View>
       <SettingRow
         icon="lockKey"
         title={tr('Network proxy')}
-        subtitle={tr('Current: {0}', now())}
+        subtitle={now()}
         pick={{
           items: proxyModes(),
           value: editing() ? 'manual' : proxyMode(),
@@ -6510,6 +6640,18 @@ function ProxyRow() {
           />
           <Button label={tr('Save')} onPress={save} />
         </View>
+        <If when={willUse()}>
+          <Text
+            class="text-muted-foreground"
+            style={{
+              fontSize: type.caption,
+              paddingLeft: 64,
+              paddingBottom: space.sm,
+            }}
+          >
+            {willUse()}
+          </Text>
+        </If>
         <If when={refused()}>
           <Text
             role="alert"
@@ -6799,7 +6941,7 @@ function MpvConfRow() {
   );
 }
 
-/** The levels of 限制 CA 信任范围 with their names (`CaRestrict`). */
+/** The levels of the CA trust limit with their names (`CaRestrict`). */
 const restrictLevels = (): {value: string; title: string}[] => [
   {value: 'off', title: tr('Off (default)')},
   {value: 'core', title: tr('Core: {0} countries and regions', 25)},
@@ -6808,7 +6950,7 @@ const restrictLevels = (): {value: string; title: string}[] => [
   {value: 'custom', title: tr('My own list')},
 ];
 
-/** 限制 CA 信任范围: a level, or the person's own list of countries. */
+/** The CA trust limit: a level, or the person's own list of countries. */
 function RestrictRow() {
   const editing = signal(false);
   const typed = signal('');
@@ -6905,7 +7047,7 @@ function AudioDeviceRow() {
   );
 }
 
-/** 护眼暖色's choices with their names (`EyeCare`). */
+/** Eye comfort's choices with their names (`EyeCare`). */
 const eyeCareNames = (): Record<EyeCare, string> => ({
   off: tr('Close'),
   always: tr('Always on'),
@@ -7019,6 +7161,32 @@ function FontPage() {
           {Math.round(textScale() * 100)}%
         </Text>
       </View>
+      <Text
+        role="header"
+        class="text-primary"
+        style={{fontSize: type.body, fontWeight: '600'}}
+      >
+        {tr('Preview')}
+      </Text>
+      <View style={{gap: space.xs}}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: type.title, fontWeight: '600'}}
+        >
+          {tr('Lumtub makes YouTube better on Windows')}
+        </Text>
+        <Text class="text-foreground" style={{fontSize: type.body}}>
+          {tr('The quick brown fox jumps over the lazy dog. 0123456789')}
+        </Text>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {tr('Channel name · 120K views · 3 days ago')}
+        </Text>
+      </View>
+      <PageTip
+        text={tr(
+          "Noto Sans CJK SC is bundled with Lumtub. System fonts are read from the current Windows user's font collection.",
+        )}
+      />
     </View>
   );
 }

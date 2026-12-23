@@ -192,7 +192,7 @@ function progressText(progress: number[]): string {
     : tr('Putting it together…');
 }
 
-/** AI 总结 of the video playing, as AI 概览, with the times in it seeking
+/** AI summary of the video playing, as an AI overview, with the times in it seeking
  * the video (lib/ui/summary_dialog.dart). */
 export function SummaryDialog(props: {
   video: VideoSummary;

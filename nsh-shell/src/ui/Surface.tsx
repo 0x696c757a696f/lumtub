@@ -19,7 +19,7 @@ import {glassAlpha, glassOn, glassState} from '../app/glass';
  * window being resized stretches the last picture until the next is made. */
 const DRAWN_FIT = touchFirst ? 'none' : 'fill';
 
-/** 低占用模式 (and Reduce Transparency): skins drawn plainly, without
+/** Low resource mode (and Reduce Transparency): skins drawn plainly, without
  * patterns, the window's pictures or ornaments (`SurfaceDecoration.plain`,
  * `SkinBackdrop.plain`). Set by the app's looks. */
 export const plainSkin = signal(false);
@@ -29,7 +29,7 @@ export const plainSkin = signal(false);
  * theirs. */
 export const solidBackdrop = signal(false);
 
-/** 皮肤背景 (`skinBackground`): the skin's pictures, landscape and
+/** Skin background (`skinBackground`): the skin's pictures, landscape and
  * ornaments behind the pages; off leaves the page colour. Set by the
  * app's looks. */
 export const skinBackdrop = signal(true);
@@ -86,7 +86,7 @@ function glassShown(): boolean {
 const fills = new Map<string, string>();
 const MAX_FILLS = 160;
 const edgeCache = new Map<string, SurfaceEdges | null>();
-/** The window's frame, which the desktop shows through with 窗口透明. */
+/** The window's frame, which the desktop shows through with window transparency. */
 const FRAME_PARTS = new Set([
   'window',
   'titleBar',
@@ -151,7 +151,7 @@ const pictureCache = new Map<string, SkinPicture[]>();
 
 /** The pictures the skin lays under [part]'s fill (`Skins.pictures`). */
 function picturesOf(part: string, dark: boolean): SkinPicture[] {
-  // The window's pictures cost memory to decode: 低占用模式 leaves them
+  // The window's pictures cost memory to decode: low resource mode leaves them
   // out, and the glass shows the desktop in their place.
   if (
     !part ||
@@ -320,7 +320,7 @@ export function Surface(props: {
 
 /** The skin's ornaments over the window ([above]: over the content, never
  * catching the mouse; else under it), drawn once per window size
- * (`SkinDecorationPainter`); none in 低占用模式 or under glass. */
+ * (`SkinDecorationPainter`); none in low resource mode or under glass. */
 export function SkinDecorations(props: {above: boolean}) {
   const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;

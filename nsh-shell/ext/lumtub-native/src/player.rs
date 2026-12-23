@@ -23,7 +23,7 @@
 //! first subtitle, `second` false only the second, as the app draws that line itself),
 //! `progressEvery` (`{ms}`, 20 to 250: the least time between `progress` events),
 //! `lineSound` (`{start, end}` seconds: the sound of that line is cut out of the
-//! video's cache for 跟读, as a `lineSound` event `{start, ok}`).
+//! video's cache for line shadowing, as a `lineSound` event `{start, ok}`).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second), `tracks` (`{audio: [{id, title,
@@ -68,7 +68,7 @@ static PROGRESS_EVERY: AtomicU64 = AtomicU64::new(250);
 /// and the window is not drawn again four times a second for nothing.
 static PROGRESS_QUIET: AtomicBool = AtomicBool::new(false);
 
-/// 音量平衡 as last asked for, and the loudness of the video playing.
+/// Volume balance as last asked for, and the loudness of the video playing.
 #[derive(Default)]
 struct Balance {
     strength: u32,
@@ -254,11 +254,11 @@ pub(crate) struct Running {
     silence: Silence,
     /// The statistics are being read.
     stats_reading: Arc<AtomicBool>,
-    /// 弹幕 over the picture.
+    /// Danmaku over the picture.
     bullets: crate::danmaku::Bullets,
 }
 
-/// 跳过静音's state, shared with the event thread.
+/// Skip silence's state, shared with the event thread.
 type Silence = Arc<Mutex<crate::silence::Skipper>>;
 
 /// Parts of the playing video to skip, as the watch page hands them over.
@@ -500,7 +500,7 @@ impl Running {
         }
     }
 
-    /// 音量平衡 at [strength] (0 takes it out); setting `af` replaces the
+    /// Volume balance at [strength] (0 takes it out); setting `af` replaces the
     /// chain, so the filter is put in again.
     fn balance(&self, strength: u32, live: bool) {
         let loudness = {
@@ -626,6 +626,8 @@ impl Running {
                 .filter(|n| n.is_finite())
         };
         match name {
+            // The same video again after a failure.
+            "reload" => self.play(number("source").map(|n| n as u64)),
             "toggle" => {
                 self.mpv.command(&["cycle", "pause"]);
             }
@@ -718,7 +720,7 @@ impl Running {
                     self.mpv.set_property(name, &value);
                 }
                 // The audio session is set as the output opens: opened
-                // again when 混音 changed.
+                // again when the audio mix changed.
                 if cfg!(target_os = "ios") {
                     let wanted = crate::tuning::tuning().options();
                     if let Some((name, value)) =

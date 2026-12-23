@@ -12,6 +12,7 @@ pub mod filter;
 pub mod innertube;
 #[cfg(any(feature = "quickjs", feature = "quickjs-jit"))]
 pub mod js;
+pub mod linked_text;
 pub mod listing;
 pub mod lists;
 pub mod lists_update;

@@ -248,6 +248,19 @@ extension SmokeCheck on AppController {
     return _openLocal(item, serial, LocalVideo(file, const {}, const [], const []));
   }
 
+  /// Seeks into the open film: twenty seconds in, or to the middle of a
+  /// short clip, which is paused there so it does not end under the picture.
+  Future<void> _intoFilm(Player player) async {
+    await _waitFor(() => player.state.duration > Duration.zero, const Duration(seconds: 10));
+    final length = player.state.duration;
+    if (length >= const Duration(seconds: 45)) {
+      await player.seek(const Duration(seconds: 20));
+    } else {
+      await player.seek(length ~/ 2);
+      await player.pause();
+    }
+  }
+
   /// The watch page with an open film playing, in the light and the dark
   /// side of the skin, named with [suffix] for the interface language.
   Future<void> _watchShots(
@@ -262,10 +275,10 @@ extension SmokeCheck on AppController {
           title: 'Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film',
           channel: 'Blender',
           url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ');
-      if (await _openFilm(item, 'bunny.mp4')) {
+      if (await _openFilm(item, 'bunny.mkv')) {
         await _waitFor(
             () => player.state.position >= const Duration(seconds: 2), const Duration(seconds: 60));
-        await player.seek(const Duration(seconds: 20));
+        await _intoFilm(player);
         await shot('watch-light$suffix', settle: const Duration(seconds: 12));
         await saveAppearance(before.copyWith(themeMode: ThemeMode.dark));
         await shot('watch-dark$suffix', settle: const Duration(seconds: 4));
@@ -343,7 +356,7 @@ extension SmokeCheck on AppController {
       if (native is NativePlayer && await _openFilm(film, 'sintel.mkv')) {
         await _waitFor(
             () => player.state.position >= const Duration(seconds: 2), const Duration(seconds: 60));
-        await player.seek(const Duration(seconds: 12));
+        await _intoFilm(player);
         await Future<void>.delayed(const Duration(seconds: 3));
         // The translation above the line: Chinese above English in English,
         // English above Chinese in Chinese.
@@ -351,7 +364,6 @@ extension SmokeCheck on AppController {
         await native.setProperty('secondary-sid', suffix.isEmpty ? '2' : '1');
         await native.setProperty('sub-visibility', 'yes');
         await native.setProperty('secondary-sub-visibility', 'yes');
-        await player.seek(const Duration(seconds: 12, milliseconds: 500));
         await player.pause();
         await Future<void>.delayed(const Duration(seconds: 2));
         final both = (await _mpvText('sub-text')).trim().isNotEmpty &&

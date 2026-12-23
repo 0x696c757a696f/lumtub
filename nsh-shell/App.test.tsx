@@ -2608,6 +2608,9 @@ test('blocking a channel takes its videos off the lists on screen', async () => 
   const app = await open('./App.tsx', {
     ...desktop,
     storage: {
+      // A desktop reads the feed anew as it opens, which would take the
+      // kept videos away under the test.
+      preferences: JSON.stringify({homeAutoRefresh: false}),
       history: JSON.stringify([{video: odd, at: 1}]),
       forYou: JSON.stringify({
         shownAt: Date.now(),

@@ -128,7 +128,7 @@ Combined with two subtitles at once and Explore by spoken language, this turns a
 </tr>
 </table>
 
-<p align="center"><sub>Lumtub as it looks on first start, in the default skin, Mint, taken from the Linux build by the build itself. The three pictures of the player were taken by hand on Windows, in a dark colour scheme.</sub></p>
+<p align="center"><sub>Lumtub as it looks on first start, in the default skin, Mint, taken from the Linux build by the build itself. The film on the watch page is Big Buck Bunny, © Blender Foundation, CC BY 3.0. The pictures of subtitles and live chat were taken by hand on Windows, in a dark colour scheme.</sub></p>
 
 ## Features
 

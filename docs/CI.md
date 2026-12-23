@@ -41,7 +41,8 @@ took to the `readme-shots` branch, one folder per system. With a system
 named too (`[linux] [showcase]`) only that system is built and only its
 folder is pushed. `docs/screenshots/frame.py` then puts the pictures on
 their stage for the README and the website. YouTube's bot check refuses the
-build's computers, so nothing plays there: the pictures of the player are
+build's computers, so the showcase plays two open films from files
+(`linux/packaging/showcase.sh`); the pictures of subtitles and live chat are
 taken by hand, into `docs/screenshots/app`, and the script only frames them.
 
 ## main, manual runs, releases

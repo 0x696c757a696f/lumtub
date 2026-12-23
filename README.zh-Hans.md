@@ -130,7 +130,7 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 </tr>
 </table>
 
-<p align="center"><sub>第一次打开 Lumtub 就是这个样子：默认皮肤 Mint，由构建流程在 Linux 版上自动拍摄。播放器的三张图是在 Windows 上手动截的，用的是深色配色。</sub></p>
+<p align="center"><sub>第一次打开 Lumtub 就是这个样子：默认皮肤 Mint，由构建流程在 Linux 版上自动拍摄。播放页里的影片是 Big Buck Bunny（© Blender Foundation，CC BY 3.0）。双语字幕和弹幕两张图是在 Windows 上手动截的，用的是深色配色。</sub></p>
 
 ## 功能
 

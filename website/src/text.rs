@@ -250,8 +250,8 @@ pub static EN: Text = Text {
         Highlight {
             title: "Native playback that suits your hardware",
             body: "Videos play through mpv, not a web page. Lumtub tests which codecs your graphics card really decodes and prefers those formats, up to 8K, so the fans stay quiet. Lives start at the live edge, above 1080p too.",
-            shot: "app/theater.jpg",
-            alt: "A video playing in theater mode",
+            shot: "app/playing.jpg",
+            alt: "A video playing in Lumtub",
         },
         Highlight {
             title: "Watch in any language",
@@ -667,8 +667,8 @@ pub static ZH: Text = Text {
         Highlight {
             title: "原生播放，按你的硬件来",
             body: "视频用 mpv 播放，不是网页。Lumtub 会实测你的显卡能硬解哪些编码，优先选这些格式，最高 8K，风扇也不用狂转。直播从最新处开始，也支持 1080p 以上。",
-            shot: "app/theater.jpg",
-            alt: "剧场模式下播放视频",
+            shot: "app/playing.jpg",
+            alt: "Lumtub 正在播放视频",
         },
         Highlight {
             title: "什么语言都能看",

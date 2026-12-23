@@ -40,8 +40,8 @@ pub static IT: Text = Text {
         Highlight {
             title: "Riproduzione nativa su misura per il tuo hardware",
             body: "I video passano da mpv, non da una pagina web. Lumtub verifica quali codec la tua scheda grafica decodifica davvero e preferisce quei formati, fino all'8K, così le ventole restano silenziose. Le dirette partono dal punto live, anche oltre i 1080p.",
-            shot: "app/theater.jpg",
-            alt: "Un video in modalità cinema",
+            shot: "app/playing.jpg",
+            alt: "Un video in riproduzione in Lumtub",
         },
         Highlight {
             title: "Guarda in qualsiasi lingua",

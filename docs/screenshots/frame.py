@@ -13,8 +13,8 @@ first sees it.
 
 The framed pictures are written to docs/screenshots/framed, and the bare
 ones that the website shows on its own stage to docs/screenshots/app. The
-pictures of the player in docs/screenshots/app are taken by hand and only
-framed here.
+pictures of subtitles and live chat in docs/screenshots/app are taken by
+hand and only framed here.
 """
 
 import argparse
@@ -50,6 +50,7 @@ SMOOTH = 4
 # first that exists in the language. Every one is made in each of LANGUAGES.
 FRAMED = {
     "home": ("home-light", "home-reasons"),
+    "watch": ("watch-dark", "watch-light"),
     "reasons": ("home-reasons",),
     "explore": ("explore-light",),
     "search": ("search-light",),
@@ -57,11 +58,11 @@ FRAMED = {
     "dark": ("home-dark",),
 }
 
-# Framed picture -> the picture of docs/screenshots/app it is made from. The
-# build's computers are refused by YouTube's bot check, so nothing plays in
-# the showcase: the pictures of the player are taken by hand.
+# Framed picture -> the picture of docs/screenshots/app it is made from.
+# YouTube's bot check refuses the build's computers, so the showcase plays
+# open films from files: a live chat and a film with large subtitles are
+# taken by hand.
 BY_HAND = {
-    "watch": "watch",
     "subtitles": "subtitles",
     "danmaku": "danmaku",
 }
@@ -70,6 +71,8 @@ BY_HAND = {
 WEBSITE = {
     "hero": ("home-light", "home-reasons"),
     "home": ("home-reasons",),
+    "playing": ("watch-light",),
+    "watch": ("watch-dark", "watch-light"),
 }
 
 # Language of the README -> the ending of the showcase's file names.

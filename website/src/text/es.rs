@@ -45,8 +45,8 @@ pub static ES: Text = Text {
         Highlight {
             title: "Reproducción nativa adaptada a tu equipo",
             body: "Los vídeos se reproducen con mpv, no en una página web. Lumtub comprueba qué códecs decodifica de verdad tu tarjeta gráfica y prefiere esos formatos, hasta 8K, para que los ventiladores sigan en silencio. Los directos empiezan en directo, también por encima de 1080p.",
-            shot: "app/theater.jpg",
-            alt: "Un vídeo en modo cine",
+            shot: "app/playing.jpg",
+            alt: "Un vídeo reproduciéndose en Lumtub",
         },
         Highlight {
             title: "Mira en cualquier idioma",

@@ -56,12 +56,13 @@ pub fn icon(name: &'static str, size: u32) -> impl IntoView {
     }
 }
 
-/// The screenshots that exist with a Chinese interface too.
-const ZH_SHOTS: [&str; 2] = ["app/hero.jpg", "app/home.jpg"];
+/// The screenshots the build takes (`docs/screenshots/frame.py`): each
+/// exists with a Chinese interface too and has the size of its window.
+const BUILD_SHOTS: [&str; 3] = ["app/hero.jpg", "app/home.jpg", "app/playing.jpg"];
 
 /// The address of a screenshot, in the page's language where there is one.
 pub fn shot(lang: Lang, name: &str) -> String {
-    if lang == Lang::Zh && ZH_SHOTS.contains(&name) {
+    if lang == Lang::Zh && BUILD_SHOTS.contains(&name) {
         format!("screenshots/zh/{name}")
     } else {
         format!("screenshots/{name}")
@@ -69,10 +70,9 @@ pub fn shot(lang: Lang, name: &str) -> String {
 }
 
 /// A screenshot's size in pixels, so its space is kept before it loads.
-/// The pictures the build takes (`docs/screenshots/frame.py`) have the size
-/// of its window; the ones taken by hand are larger.
+/// The pictures taken by hand are larger than the build's.
 pub fn dims(name: &str) -> (u32, u32) {
-    if ZH_SHOTS.contains(&name) {
+    if BUILD_SHOTS.contains(&name) {
         (1280, 720)
     } else {
         (1600, 1002)

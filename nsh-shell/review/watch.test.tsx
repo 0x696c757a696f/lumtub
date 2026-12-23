@@ -832,3 +832,19 @@ test('a progress tick lays out nothing of the bars while they are hidden', async
   await tick(30);
   await app.waitUntil(() => app.texts().some(t => t.startsWith('0:30')));
 });
+
+test('the player says what it cannot do, and a split live stream reopens at its newest', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  await app.nativeEvent(player, 'notice', {
+    text: 'This live stream cannot go back further at this quality',
+  });
+  await app.waitFor(
+    'text:This live stream cannot go back further at this quality',
+  );
+  await app.nativeEvent(player, 'reconnect', {at: ''});
+  expect(app.texts().some(t => t.startsWith('Connection lost'))).toBe(false);
+  await app.nativeEvent(player, 'reconnect', {at: '0:12'});
+  await app.waitFor('text:Connection lost, reconnecting from 0:12…');
+});

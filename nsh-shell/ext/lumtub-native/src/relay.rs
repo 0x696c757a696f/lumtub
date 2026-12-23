@@ -696,7 +696,9 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             storyboard: None,
             subtitles: Vec::new(),
             audio_languages: Vec::new(),
-            saved: None,
+            sound_only: false,
+            note: String::new(),
+            software: false,
         },
         Addresses {
             id: String::new(),

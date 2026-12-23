@@ -244,6 +244,18 @@ pub(crate) fn software_codecs() -> Vec<&'static str> {
         .collect()
 }
 
+/// Whether automatic quality keeps to 1080p here because neither VP9 nor
+/// AV1 decodes in hardware (`_tellSoftwareQuality`). An iPhone or iPad may
+/// have a VP9 decoder its system keeps from apps, so it does not say.
+pub(crate) fn software_only() -> bool {
+    let measured = decoders().is_some_and(|d| d.vp9.max(d.av1) < 1080);
+    let kept = kept().read().expect("lock poisoned by a panic");
+    measured
+        && !cfg!(target_os = "ios")
+        && kept.strategy == "auto"
+        && crate::playback::settings().hwdec != "no"
+}
+
 /// Whether Picture enhancement may run: not with Low resource use first, nor on
 /// battery with Smart auto.
 pub(crate) fn upscaling_allowed() -> bool {
@@ -286,6 +298,24 @@ pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
     } else {
         dub().read().expect("lock poisoned by a panic").clone()
     };
+}
+
+/// [Formats::quality_warning] under [settings]; [known] once it is known
+/// what decodes in hardware.
+fn warning(settings: &Settings, height: f64, known: bool) -> &'static str {
+    if height <= 1080.0 {
+        return "";
+    }
+    let usable = |c: &Codec| settings.allows(*c);
+    let above = [Codec::Vp9, Codec::Av1];
+    if !above.iter().any(usable) {
+        return "disabled";
+    }
+    let hardware = above
+        .iter()
+        .filter(|c| usable(c))
+        .any(|c| settings.hardware.contains(c));
+    if hardware || !known { "" } else { "software" }
 }
 
 /// What decides the formats now ([Formats::status]).
@@ -351,6 +381,17 @@ impl Formats {
             None => "",
         }
         .to_owned()
+    }
+
+    /// What to warn of when quality [height] is chosen: "disabled" when it
+    /// is above 1080p with VP9 and AV1 both turned off, "software" when
+    /// neither decodes in hardware here; "" for nothing, also until the GPU
+    /// has answered (`setMaxHeight`).
+    pub fn quality_warning(height: f64) -> String {
+        let mut settings = Settings::default();
+        apply(&mut settings, height.clamp(0.0, 8640.0) as u32);
+        let known = decoders().is_some() || crate::playback::settings().hwdec == "no";
+        warning(&settings, height, known).to_owned()
     }
 
     /// Plays the dub in [language] (`zh`, `it`) where a video has one, the
@@ -445,6 +486,24 @@ mod tests {
         assert_eq!(automatic(&[Codec::Vp9], 0), vec![Codec::Av1]);
         assert_eq!(automatic(&[Codec::Vp9, Codec::Av1], 2160), vec![]);
         assert_eq!(automatic(&[], 1440), vec![Codec::Av1]);
+    }
+
+    #[test]
+    fn a_quality_above_1080p_warns_of_what_decodes_it() {
+        let with = |disabled: Vec<Codec>, hardware: Vec<Codec>| Settings {
+            disabled,
+            hardware,
+            ..Settings::default()
+        };
+        let both = with(vec![Codec::Vp9, Codec::Av1], vec![]);
+        assert_eq!(warning(&both, 1440.0, true), "disabled");
+        assert_eq!(warning(&both, 1080.0, true), "");
+        let software = with(vec![], vec![Codec::H264]);
+        assert_eq!(warning(&software, 2160.0, true), "software");
+        assert_eq!(warning(&software, 2160.0, false), "");
+        let off = with(vec![Codec::Vp9], vec![Codec::Vp9]);
+        assert_eq!(warning(&off, 2160.0, true), "software");
+        assert_eq!(warning(&with(vec![], vec![Codec::Av1]), 2160.0, true), "");
     }
 
     #[test]

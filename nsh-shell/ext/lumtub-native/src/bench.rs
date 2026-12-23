@@ -51,7 +51,9 @@ impl Bench {
             storyboard: None,
             subtitles: Vec::new(),
             audio_languages: Vec::new(),
-            saved: None,
+            sound_only: false,
+            note: String::new(),
+            software: false,
         })
     }
 }

@@ -200,6 +200,19 @@ pub fn loopback_refused(message: &str) -> bool {
     })
 }
 
+/// Whether libmpv's cache, as its `demuxer-cache-state` [state] tells,
+/// holds [at] seconds of a split live stream (`_splitHolds`). It has only
+/// the fragments fetched so far: a seek outside them would leave the
+/// decoder without a keyframe.
+pub fn holds(state: &str, at: f64) -> bool {
+    let state: Value = serde_json::from_str(state).unwrap_or_default();
+    let ranges = state.get("seekable-ranges").and_then(Value::as_array);
+    ranges.into_iter().flatten().any(|range| {
+        let side = |key: &str| range.get(key).and_then(Value::as_f64);
+        matches!((side("start"), side("end")), (Some(start), Some(end)) if at >= start && at <= end - 1.0)
+    })
+}
+
 /// What the failures of one video leave out on its next open.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Route {
@@ -226,6 +239,12 @@ impl Route {
 
     pub fn use_split(&self) -> bool {
         !self.split_off
+    }
+
+    /// Whether the file open now is a live stream split into picture and
+    /// sound.
+    pub fn split(&self) -> bool {
+        self.opened.is_some_and(|(_, split, _)| split)
     }
 
     pub fn opened(&mut self, relayed: bool, split: bool, now: Instant) {
@@ -352,6 +371,14 @@ mod tests {
         route.opened(true, true, now);
         route.failed(false, false, now);
         assert!(!route.use_split());
+    }
+
+    #[test]
+    fn the_cache_holds_what_its_ranges_cover() {
+        let state = r#"{"seekable-ranges":[{"start":10.0,"end":60.5}],"eof":false}"#;
+        assert!(holds(state, 10.0) && holds(state, 59.5));
+        assert!(!holds(state, 9.9) && !holds(state, 60.0));
+        assert!(!holds("", 1.0));
     }
 
     #[test]

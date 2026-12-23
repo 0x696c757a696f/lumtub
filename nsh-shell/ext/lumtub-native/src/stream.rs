@@ -13,11 +13,10 @@ use std::time::{Duration, Instant};
 
 use lumtub_extractor::quick;
 use lumtub_player::format_policy::{Hdr, Settings};
-use lumtub_player::resolved;
+use lumtub_player::resolved::{self, Lost};
 use nsh_core::prelude::*;
 use serde_json::Value;
 
-use crate::local_video::SavedFile;
 use crate::storyboard::{self, Storyboard};
 use crate::subtitles;
 
@@ -57,9 +56,14 @@ pub struct Playable {
     /// The languages the sound comes in, the original first; empty when
     /// the video has one.
     pub audio_languages: Vec<AudioLanguage>,
-    /// Its finished download, which plays from the file unless the rules
-    /// disable its codec; none without one.
-    pub saved: Option<SavedFile>,
+    /// It holds no picture: a download of the sound alone.
+    pub sound_only: bool,
+    /// What to say as it opens, a message: its download or its tallest
+    /// picture is in a codec the playback rules disable. Empty for nothing.
+    pub note: String,
+    /// It has heights above 1080p, which only decode in software here
+    /// (`_tellSoftwareQuality`).
+    pub software: bool,
 }
 
 /// One language of a video's sound, for the audio track menu.
@@ -157,18 +161,19 @@ pub struct Quality {
 }
 
 /// The heights [info] offers in a codec [settings] allows, tallest first,
-/// with their frame rates above 30 in the label.
-fn qualities(info: &Value, settings: &Settings) -> Vec<Quality> {
+/// with their frame rates above 30 in the label, and what the disabled
+/// codecs keep from playing.
+fn qualities(info: &Value, settings: &Settings) -> (Vec<Quality>, Option<Lost>) {
     let summary = resolved::summary(
         info,
         &resolved::Ask {
             disabled: settings.disabled.clone(),
-            cap: 0,
+            cap: settings.max_height,
             fetched: 0,
             extras: false,
         },
     );
-    summary
+    let qualities = summary
         .heights
         .iter()
         .map(|&height| {
@@ -182,7 +187,21 @@ fn qualities(info: &Value, settings: &Settings) -> Vec<Quality> {
                 },
             }
         })
-        .collect()
+        .collect();
+    (qualities, summary.lost)
+}
+
+/// That the tallest picture is in codecs the rules disable.
+fn lost_note(lost: &Lost) -> String {
+    let codecs: Vec<&str> = lost.codecs.iter().map(|c| c.label()).collect();
+    crate::youtube::message(
+        "This video's {0}p is only in {1}, which is disabled; playing {2}p",
+        &[
+            &lost.height.to_string(),
+            &codecs.join(" / "),
+            &lost.playing.to_string(),
+        ],
+    )
 }
 
 // Read by the player, which is Windows-only so far.
@@ -377,6 +396,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         .and_then(Value::as_str)
         .unwrap_or_default();
     let (menu, subtitle_urls) = split(subtitles::with_offers(subtitles::from_info(info)));
+    let (qualities, lost) = qualities(info, settings);
     let playable = Playable {
         source: 0.0,
         title: info
@@ -396,13 +416,15 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .unwrap_or_default()
             .to_owned(),
         seconds: info.get("duration").and_then(Value::as_f64),
-        qualities: qualities(info, settings),
+        software: qualities.iter().any(|q| q.height > 1080.0) && crate::formats::software_only(),
+        qualities,
+        note: lost.map_or_else(String::new, |lost| lost_note(&lost)),
+        sound_only: false,
         heatmap: lumtub_player::resolved::heatmap(info)
             .map_or_else(String::new, |values| heat_svg(&values)),
         storyboard: storyboard::of(info),
         subtitles: menu,
         audio_languages: audio_languages(info, &settings.audio_language),
-        saved: None,
     };
     let addresses = Addresses {
         id: info

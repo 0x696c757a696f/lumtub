@@ -1066,7 +1066,7 @@ impl YouTube {
     /// sound language chosen for this video (`Playable.audioLanguages`),
     /// none for the one Settings give. With `saved` a finished download of
     /// it plays from its file, offline too, unless the playback rules
-    /// disable its codec (`Playable.saved`).
+    /// disable its codec (`Playable.note`).
     pub async fn resolve(
         id: String,
         max_height: f64,
@@ -1096,7 +1096,7 @@ impl YouTube {
                     playable.source = stream::keep(addresses) as f64;
                     return Ok(playable);
                 }
-                Some(Found::Refused(file)) => refused = Some(file),
+                Some(Found::Refused(note)) => refused = Some(note),
                 None => {}
             }
         }
@@ -1104,7 +1104,9 @@ impl YouTube {
             .await
             .inspect_err(|e| resolve_failed(&id, e))?;
         playable.source = stream::keep(addresses) as f64;
-        playable.saved = refused;
+        if let Some(note) = refused {
+            playable.note = note;
+        }
         Ok(playable)
     }
 }

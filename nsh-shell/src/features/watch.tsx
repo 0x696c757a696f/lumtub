@@ -59,7 +59,7 @@ import {EASE, TIMES} from '../app/motion';
 import {lowResource} from '../app/looks';
 import {keepAboveOnKde} from '../app/keep-above';
 import {finishWatching, noteWatching} from '../app/account';
-import {language, tr} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {
   back,
   navigate,
@@ -140,7 +140,12 @@ import {ChatPanel} from './chat';
 import {leaveCast} from '../app/cast';
 import {askCast, CastBar} from './cast';
 import {difficultyRevision, resumeStudy} from '../app/learning-study';
-import {askDecodingWith, decoding} from '../app/decoding';
+import {
+  askDecodingWith,
+  decoding,
+  noteSoftwareQuality,
+  warnOfQuality,
+} from '../app/decoding';
 import {droppedCap} from '../app/picture-health';
 import {flush, record, resumeAt, takeMoment} from '../app/progress';
 import {countWatching, flushWatchTime} from '../app/watch-time';
@@ -259,7 +264,10 @@ const Player = nativeComponent<
       length: string;
     };
     skipped: {category: string; to: number};
+    /** `at` where it goes on; empty for a live stream's newest moment. */
     reconnect: {at: string};
+    /** Something to say, a message. */
+    notice: {text: string};
     tracks: {audio: AudioTrack[]};
     subText: {text: string};
     loop: {a: number | null; b: number | null};
@@ -276,6 +284,8 @@ const Player = nativeComponent<
     'state',
     'progress',
     'skipped',
+    'reconnect',
+    'notice',
     'tracks',
     'subText',
     'loop',
@@ -443,8 +453,14 @@ export function WatchPage(props: {
   });
   /** The sound language chosen for one video; others follow Settings. */
   const audioPick = signal<{id: string; code: string} | undefined>(undefined);
-  /** The video whose download was said to be in a disabled codec. */
-  let toldRefused = '';
+  /** The video and what was said as it opened, not said again when it is
+   * resolved anew. */
+  let told = '';
+  const tellOnce = (of: string, note: string) => {
+    if (!note || told === of + note) return;
+    told = of + note;
+    say(trMessage(note));
+  };
   const playable = resource(
     () => [props.target, maxHeight(), audioPick()] as const,
     async ([target, height, pick]): Promise<Playable> => {
@@ -456,16 +472,8 @@ export function WatchPage(props: {
         pick?.id === target.video.id ? pick.code : null,
         !target.video.live,
       );
-      const refused = resolved.saved?.refused;
-      if (refused && toldRefused !== target.video.id) {
-        toldRefused = target.video.id;
-        say(
-          tr(
-            'The downloaded file is {0}, which the playback rules disable; streaming instead',
-            refused,
-          ),
-        );
-      }
+      tellOnce(target.video.id, resolved.note);
+      if (resolved.software && height === 0) void noteSoftwareQuality();
       useSavedSpeech(target.video.id, resolved);
       return resolved;
     },
@@ -1215,8 +1223,7 @@ function Playing(props: {
   const pictureUp = () => pictureFor() === props.playable.source;
   /** Only the sound plays, so the video's still stands for the picture
    * (`noPictureOf`). */
-  const soundOnly = () =>
-    panel().audioOnly || props.playable.saved?.soundOnly === true;
+  const soundOnly = () => panel().audioOnly || props.playable.soundOnly;
   const failure = signal('');
   const position = signal(0);
   const buffered = signal(0);
@@ -2642,9 +2649,11 @@ function Playing(props: {
               skippedTimer = setTimeout(() => skipped.set(''), SKIPPED_SHOWN);
             }}
             onReconnect={e => {
-              say(tr('Connection lost, reconnecting from {0}…', e.at));
+              if (e.at)
+                say(tr('Connection lost, reconnecting from {0}…', e.at));
               props.onReconnect();
             }}
+            onNotice={e => say(trMessage(e.text))}
             onTracks={e => change({audioTracks: e.audio})}
             onSubText={e => {
               // Settings' "Pause after each line": the line ended.
@@ -2923,7 +2932,10 @@ function Playing(props: {
                       })),
                     ],
                     current: props.maxHeight,
-                    onPick: h => props.onQuality(h, position()),
+                    onPick: h => (
+                      warnOfQuality(h),
+                      props.onQuality(h, position())
+                    ),
                   })}
                   subtitles={() => ({
                     title: tr('Subtitles'),
@@ -2998,7 +3010,10 @@ function Playing(props: {
                 onVolume={setVolume}
                 onVolumeOpen={open => (volumeOpen.set(open), showBars())}
                 onSpeed={setSpeed}
-                onQuality={h => props.onQuality(h, position())}
+                onQuality={h => (
+                  warnOfQuality(h),
+                  props.onQuality(h, position())
+                )}
                 onGoLive={goLive}
                 onCaptions={() =>
                   captionPanel() === ''

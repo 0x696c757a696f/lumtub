@@ -80,6 +80,11 @@ pub(crate) fn routed(relayed: bool, split: bool, live: bool) {
     shared.route.opened(relayed, split, Instant::now());
 }
 
+/// Whether the file open now is a split live stream.
+pub(crate) fn split() -> bool {
+    shared().route.split()
+}
+
 /// What the event thread watches of one file.
 #[derive(Default)]
 pub(crate) struct Watch {

@@ -124,6 +124,8 @@ const VID: u64 = 16;
 const MAX_TRACK_LIST: usize = 256 * 1024;
 /// The longest subtitle line told to the page, in bytes.
 const MAX_SUB_TEXT: usize = 4096;
+/// The longest `demuxer-cache-state` read, in bytes.
+const MAX_CACHE_STATE: usize = 64 * 1024;
 /// The most audio tracks told to the page.
 const MAX_AUDIO_TRACKS: usize = 32;
 /// The zoom levels and turns the picture takes (lib/picture_transform.dart).
@@ -539,12 +541,39 @@ impl Running {
         }
     }
 
+    /// Goes to [seconds]. Outside what a split live stream has fetched,
+    /// forward opens it again at its newest moment, and backward stays
+    /// where it is and says so (`PlaybackControls.seek`).
+    fn seek(&self, seconds: f64) {
+        let held = || {
+            self.mpv
+                .string("demuxer-cache-state", MAX_CACHE_STATE)
+                .is_some_and(|state| lumtub_player::playback_relay::holds(&state, seconds))
+        };
+        if crate::reconnect::split() && !held() {
+            if seconds > self.mpv.double("time-pos").unwrap_or(0.0) {
+                (self.emit)("reconnect", json!({"at": ""}));
+            } else {
+                let text = crate::youtube::message(
+                    "This live stream cannot go back further at this quality",
+                    &[],
+                );
+                (self.emit)("notice", json!({"text": text}));
+            }
+            return;
+        }
+        // A new seek replaces a pending one inside mpv.
+        self.mpv
+            .command(&["seek", &format!("{seconds:.3}"), "absolute"]);
+    }
+
     /// The player as the translated subtitles reach it from other threads.
     fn files(&self) -> subtitle_files::Player {
         subtitle_files::Player {
             mpv: Arc::downgrade(&self.mpv),
             stop: Arc::clone(&self.stop),
             generation: Arc::clone(&self.generation),
+            emit: Arc::clone(&self.emit),
         }
     }
 
@@ -639,9 +668,7 @@ impl Running {
             }
             "seek" => {
                 if let Some(seconds) = number("seconds").filter(|s| *s >= 0.0) {
-                    // A new seek replaces a pending one inside mpv.
-                    self.mpv
-                        .command(&["seek", &format!("{seconds:.3}"), "absolute"]);
+                    self.seek(seconds);
                 }
             }
             "volume" => {

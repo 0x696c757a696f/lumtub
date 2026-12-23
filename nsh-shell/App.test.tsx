@@ -1911,6 +1911,9 @@ const SAVED = {
   heatmap: '',
   subtitles: [],
   audioLanguages: [],
+  soundOnly: false,
+  note: '',
+  software: false,
 };
 
 test('a finished download plays when pressed, a waiting one does not', async () => {
@@ -1919,7 +1922,7 @@ test('a finished download plays when pressed, a waiting one does not', async () 
       DOWNLOAD,
       {...DOWNLOAD, id: 'aqz-KE-bpKR', title: 'Waiting one', status: 'paused'},
     ],
-    {...SAVED, saved: {soundOnly: false, refused: ''}},
+    SAVED,
   );
   await app.waitFor('text:Waiting one');
   expect(app.shows('role:button[Waiting one, Paused]')).toBe(false);
@@ -1930,7 +1933,7 @@ test('a finished download plays when pressed, a waiting one does not', async () 
 test('a download in a codec the rules disable streams, and says so', async () => {
   const app = await downloadsPage([DOWNLOAD], {
     ...SAVED,
-    saved: {soundOnly: false, refused: 'AV1'},
+    note: 'The downloaded file is {0}, which the playback rules disable; streaming instead\u001fAV1',
   });
   await app.press('role:button[Big Buck Bunny, Completed · Best quality]');
   await app.waitFor(

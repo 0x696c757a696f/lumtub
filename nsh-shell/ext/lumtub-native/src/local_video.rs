@@ -10,7 +10,6 @@ use std::time::Duration;
 use lumtub_downloads::local::LocalVideo;
 use lumtub_net::http;
 use lumtub_player::format_policy::{Codec, Settings};
-use nsh_core::prelude::*;
 use serde_json::Value;
 
 use crate::details::{Chapter, WatchDetails};
@@ -24,16 +23,6 @@ use crate::{downloads, youtube};
 const SUBTITLE_WAIT: Duration = Duration::from_secs(2);
 /// The largest subtitle file read, in bytes.
 const MAX_SUBTITLE: u64 = 16 * 1024 * 1024;
-
-/// How a downloaded video plays.
-#[derive(Debug, Clone, PartialEq, JsObject)]
-pub struct SavedFile {
-    /// The file holds no picture.
-    pub sound_only: bool,
-    /// The codec the playback rules disable, such as `AV1`: the video is
-    /// streamed instead. Empty when the file plays.
-    pub refused: String,
-}
 
 /// The finished download of video [id]; none without one whose file is
 /// there.
@@ -64,8 +53,8 @@ async fn playing(id: &str) -> Option<LocalVideo> {
 pub(crate) enum Found {
     /// It plays from its file.
     Plays(Box<(Playable, Addresses)>),
-    /// The rules disable its codec, so the video is streamed.
-    Refused(SavedFile),
+    /// The rules disable its codec, so the video is streamed; what to say.
+    Refused(String),
 }
 
 /// The finished download of [id] under [settings]; none without one.
@@ -76,10 +65,10 @@ pub(crate) async fn open(id: &str, settings: &Settings) -> Option<Found> {
             "The download of {id} is {}, a codec the playback rules disable; playing online instead",
             codec.label()
         );
-        return Some(Found::Refused(SavedFile {
-            sound_only: false,
-            refused: codec.label().to_owned(),
-        }));
+        return Some(Found::Refused(youtube::message(
+            "The downloaded file is {0}, which the playback rules disable; streaming instead",
+            &[codec.label()],
+        )));
     }
     let mut tracks = saved_tracks(&video);
     // A download with no subtitles of its own, or only a bilingual file,
@@ -131,10 +120,9 @@ fn ready(id: &str, video: &LocalVideo, tracks: Vec<Track>) -> (Playable, Address
         storyboard: None,
         subtitles: menu,
         audio_languages: Vec::new(),
-        saved: Some(SavedFile {
-            sound_only: video.sound_only(),
-            refused: String::new(),
-        }),
+        sound_only: video.sound_only(),
+        note: String::new(),
+        software: false,
     };
     let addresses = Addresses {
         id: id.to_owned(),
@@ -266,7 +254,7 @@ mod tests {
         let (playable, addresses) = ready("x", &video, vec![track]);
         assert_eq!(playable.seconds, Some(61.0));
         assert_eq!(playable.subtitles[0].language, "en");
-        assert!(!playable.saved.is_some_and(|s| s.sound_only));
+        assert!(!playable.sound_only);
         assert_eq!(addresses.video, "/v/A [x].mp4");
         assert!(addresses.local());
         assert_eq!(addresses.subtitle(0).as_deref(), Some("/v/A [x].en.vtt"));

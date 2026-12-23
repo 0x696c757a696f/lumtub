@@ -34,11 +34,12 @@ use tokio::task::JoinSet;
 use crate::church;
 use crate::local_video;
 use crate::mpv::Mpv;
-use crate::player::place_second;
+use crate::player::{Emit, place_second};
 use crate::search::USER_AGENT;
 use crate::sub_style;
 use crate::translate::{self, Job};
 use crate::translate_services::{Done, Failure};
+use crate::youtube::{message, plain};
 
 /// How far ahead of playback a track is translated, and how far behind it,
 /// in microseconds as the times of `vtt` are.
@@ -89,6 +90,7 @@ pub(crate) struct Player {
     pub(crate) stop: Arc<AtomicBool>,
     /// The generation of the file playing, which changes with each video.
     pub(crate) generation: Arc<AtomicU64>,
+    pub(crate) emit: Emit,
 }
 
 impl Player {
@@ -149,7 +151,8 @@ pub(crate) fn made(url: &str) -> Option<String> {
 /// it: the first with its lines broken for libass, the second in its own
 /// style. A track Lumtub translates is added when its first part is written;
 /// if it cannot be made, YouTube's own translation is taken instead, and if
-/// no copy can be made the track is added as it is.
+/// no copy can be made the track is added as it is. One that cannot be
+/// shown at all says why (`_subtitleFailure`).
 pub(crate) fn add(
     player: &Player,
     url: &str,
@@ -163,16 +166,16 @@ pub(crate) fn add(
     let (player, url) = (player.clone(), url.to_owned());
     http::runtime().spawn(async move {
         let made = if translates_itself(&url) {
-            path_for(&player, generation, &url)
-                .await
-                .inspect_err(|e| crate::app_warn!("subtitles: translating a track failed: {e}"))
-                .ok()
+            path_for(&player, generation, &url).await.inspect_err(|e| {
+                let reason = plain(&e.message);
+                crate::app_warn!("subtitles: translating a track failed: {reason}");
+            })
         } else {
-            None
+            Err(unloaded())
         };
-        let mut path = match made {
-            Some(path) => path,
-            None => fetched(&url).await.unwrap_or_else(|| url.clone()),
+        let (mut path, failure) = match made {
+            Ok(path) => (path, unloaded()),
+            Err(e) => (fetched(&url).await.unwrap_or_else(|| url.clone()), e),
         };
         if !slot.is(ask) {
             return;
@@ -192,13 +195,36 @@ pub(crate) fn add(
         }
         let kept = if second { &SECOND_SOURCE } else { &MAIN_SOURCE };
         *kept.lock().expect("lock poisoned by a panic") = Some(source);
-        if slot.is(ask) && mpv.command(&["sub-add", &path, flag]) {
-            if !second {
-                main_font(&mpv);
-            }
-            added(&mpv);
+        if !slot.is(ask) {
+            return;
         }
+        if !mpv.command(&["sub-add", &path, flag]) {
+            (player.emit)("notice", serde_json::json!({"text": told(failure)}));
+            return;
+        }
+        if !second {
+            main_font(&mpv);
+        }
+        added(&mpv);
     });
+}
+
+/// A track that could not be read or written.
+fn unloaded() -> Failure {
+    Failure::new("Couldn't load these subtitles", &[])
+}
+
+/// What to say of a track [failure] kept from showing: services that
+/// refused, all of them after their pauses, are busy; another failure
+/// gives its own reason.
+fn told(failure: Failure) -> String {
+    if failure.busy {
+        return message(
+            "The translation services are busy right now. Try these subtitles again in a minute.",
+            &[],
+        );
+    }
+    failure.message
 }
 
 /// The language a track at [url] is in, empty when its address names none.
@@ -840,7 +866,7 @@ fn save(file: &Path, text: &str) -> Result<(), String> {
 /// A file holding the translation of [url] (a track with `tlang`), made
 /// once per address and settings: the first part is written before this
 /// returns, the rest follows playback.
-async fn path_for(player: &Player, generation: u64, url: &str) -> Result<String, String> {
+async fn path_for(player: &Player, generation: u64, url: &str) -> Done<String> {
     let key = format!("{url}\0{}", translate::scope());
     let cell = Arc::clone(
         FILES
@@ -872,17 +898,22 @@ async fn youtube_translation(url: &str, original: &str) -> Result<String, u16> {
 }
 
 /// Makes the file of [url] and writes its first part.
-async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Result<String, String> {
-    let source = source_of(url).ok_or("not a translation")?;
+async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Done<String> {
+    // Why a file could not be read or written is for the log only.
+    let internal = |reason: String| {
+        crate::app_warn!("subtitles: {reason}");
+        unloaded()
+    };
+    let source = source_of(url).ok_or_else(unloaded)?;
     let job = Arc::new(Job::new(&source.target, &source.from));
     let original = get(&source.url)
         .await
-        .map_err(|status| format!("the track was refused (HTTP {status})"))?;
-    let file = file_of(key).map_err(|e| e.to_string())?;
+        .map_err(|status| internal(format!("the track was refused (HTTP {status})")))?;
+    let file = file_of(key).map_err(|e| internal(e.to_string()))?;
     let path = file.to_string_lossy().into_owned();
     let mut plan = Plan::new(&original, is_asr(&source.url), job.chunk_length());
     if plan.groups.is_empty() {
-        save(&file, &original)?;
+        save(&file, &original).map_err(internal)?;
         return Ok(path);
     }
     // Enough to start with: the piece playing now and the next few.
@@ -901,16 +932,14 @@ async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Result
             crate::app_warn!(
                 "subtitles: the translation service is busy; using YouTube's translation"
             );
-            let text = youtube_translation(url, &original)
-                .await
-                .map_err(|_| e.message)?;
+            let text = youtube_translation(url, &original).await.map_err(|_| e)?;
             let text = church::apply(&text, &source.target, church::playing(), "");
-            save(&file, &text)?;
+            save(&file, &text).map_err(internal)?;
             return Ok(path);
         }
-        Err(e) => return Err(e.message),
+        Err(e) => return Err(e),
     }
-    save(&file, &plan.file())?;
+    save(&file, &plan.file()).map_err(internal)?;
     if !plan.done() {
         let player = player.clone();
         http::runtime().spawn(follow(

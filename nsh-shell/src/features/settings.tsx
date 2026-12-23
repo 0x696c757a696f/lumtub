@@ -387,7 +387,7 @@ import {
   blockListTitle,
 } from './block-lists';
 import {ScrobbleSettings} from './scrobble-settings';
-import {decoding, inspect} from '../app/decoding';
+import {decoding, inspect, warnOfQuality} from '../app/decoding';
 import {navigate, playing, type SettingsSub} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
 import {
@@ -5424,7 +5424,10 @@ function groupEntries(id: string): Entry[] {
                   title: qualityLabel(h),
                 })),
                 value: String(defaultQuality()),
-                onChange: v => useDefaultQuality(Number(v)),
+                onChange: v => {
+                  warnOfQuality(Number(v), true);
+                  useDefaultQuality(Number(v));
+                },
               }}
             />
           ),

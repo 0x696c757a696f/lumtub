@@ -18,17 +18,18 @@ export const saidAction = signal<SaidAction | null>(null);
 let clear: ReturnType<typeof setTimeout> | undefined;
 
 /** Shows [message] in the status bar, with [action] beside it when given. */
-export function say(message: string, action?: SaidAction): void {
+export function say(
+  message: string,
+  action?: SaidAction,
+  shownFor = action ? SHOWN_FOR_WITH_ACTION : SHOWN_FOR,
+): void {
   said.set(message);
   saidAction.set(action ?? null);
   if (clear) clearTimeout(clear);
-  clear = setTimeout(
-    () => {
-      said.set('');
-      saidAction.set(null);
-    },
-    action ? SHOWN_FOR_WITH_ACTION : SHOWN_FOR,
-  );
+  clear = setTimeout(() => {
+    said.set('');
+    saidAction.set(null);
+  }, shownFor);
 }
 
 /** Takes the message away before its time (a swipe on it). */

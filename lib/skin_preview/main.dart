@@ -14,9 +14,9 @@ import 'browser_files.dart';
 import 'designer.dart';
 import 'mock_window.dart';
 
-/// The skin preview on the website: a skin.jsonc pasted, picked or
-/// dropped, drawn with Lumtub's own skin code on a made-up window, with
-/// the warnings the skin check gives.
+/// The skin designer on the website: a skin.jsonc pasted, picked or
+/// dropped, drawn with Lumtub's own skin code on a made-up window, changed
+/// in a design panel or as text, with the warnings the skin check gives.
 void main() {
   runApp(const SkinPreviewApp());
   WidgetsBinding.instance.addPostFrameCallback((_) => removeLoadingNote());
@@ -27,10 +27,11 @@ class SkinPreviewApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Lumtub skin preview',
+        title: 'Lumtub skin designer',
         debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(const Color(0xff2f7d6d), Brightness.light),
-        darkTheme: buildAppTheme(const Color(0xff2f7d6d), Brightness.dark),
+        // The accent of Mint, the default skin, on each side.
+        theme: buildAppTheme(const Color(0xff0a6e53), Brightness.light),
+        darkTheme: buildAppTheme(const Color(0xff5fe0b6), Brightness.dark),
         home: const PreviewScreen(),
       );
 }
@@ -48,11 +49,15 @@ const _dropped = 'dropped';
 class _PreviewPageState extends State<PreviewScreen> {
   final _source = TextEditingController();
   Timer? _debounce;
-  String _builtIn = 'aero';
+  // Mint, the app's default skin.
+  String _builtIn = 'mint';
   String? _error;
   Object? _json;
   bool _fromBuiltIn = true;
   var _device = PreviewDevice.desktop;
+
+  /// Whether the address or the window's width has chosen the device.
+  var _deviceChosen = false;
   var _page = PreviewPage.home;
   var _dark = false;
   List<String> _warnings = const [];
@@ -65,13 +70,27 @@ class _PreviewPageState extends State<PreviewScreen> {
     super.initState();
     final asked = queryValue('skin');
     if (asked != null && builtInSkinIds.contains(asked)) _builtIn = asked;
-    _device = PreviewDevice.values.where((d) => d.name == queryValue('device')).firstOrNull ??
-        PreviewDevice.desktop;
+    final askedDevice =
+        PreviewDevice.values.where((d) => d.name == queryValue('device')).firstOrNull;
+    if (askedDevice != null) {
+      _device = askedDevice;
+      _deviceChosen = true;
+    }
     if (queryValue('page') == 'watch') _page = PreviewPage.watch;
     _dark = queryValue('dark') == '1';
     unawaited(_loadBuiltIn(_builtIn));
     unawaited(_loadNames());
     listenForDrops((files) => unawaited(_takeFiles(files)));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A phone first shows the skin as a phone draws it.
+    if (!_deviceChosen) {
+      _deviceChosen = true;
+      if (MediaQuery.sizeOf(context).width < 600) _device = PreviewDevice.phone;
+    }
   }
 
   @override
@@ -231,8 +250,8 @@ class _PreviewPageState extends State<PreviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 900;
-    final controls = _Controls(
+    final wide = MediaQuery.sizeOf(context).width >= 960;
+    final panel = _Panel(
       builtIn: _fromBuiltIn ? _builtIn : null,
       names: _names,
       ownName: switch (_json) {
@@ -240,13 +259,6 @@ class _PreviewPageState extends State<PreviewScreen> {
         _ => 'Your skin',
       },
       onBuiltIn: (id) => unawaited(_loadBuiltIn(id)),
-      device: _device,
-      onDevice: (d) => setState(() => _device = d),
-      page: _page,
-      onPage: (p) => setState(() => _page = p),
-      dark: _dark,
-      onDark: (d) => setState(() => _dark = d),
-      onPick: (folder) async => _takeFiles(await pickFiles(folder: folder)),
       source: _source,
       onEdited: _edited,
       error: _error,
@@ -256,7 +268,14 @@ class _PreviewPageState extends State<PreviewScreen> {
           Designer(edit: SkinEdit(json, side: _dark ? 'dark' : 'light'), onChanged: _designed),
         _ => null,
       },
-      onSave: () => saveText('skin.jsonc', _source.text),
+    );
+    final view = _ViewBar(
+      device: _device,
+      onDevice: (d) => setState(() => _device = d),
+      page: _page,
+      onPage: (p) => setState(() => _page = p),
+      dark: _dark,
+      onDark: (d) => setState(() => _dark = d),
     );
     final preview = _Preview(
       key: ValueKey(_device),
@@ -267,47 +286,177 @@ class _PreviewPageState extends State<PreviewScreen> {
     );
     return Scaffold(
       body: SafeArea(
-        child: wide
-            ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(width: 420, child: controls),
-                const VerticalDivider(width: 1),
-                Expanded(child: preview),
-              ])
-            : ListView(children: [
-                SizedBox(height: 480, child: preview),
-                const Divider(height: 1),
-                SizedBox(height: 900, child: controls),
-              ]),
+        child: Column(children: [
+          _TopBar(
+            compact: !wide,
+            onPick: (folder) async => _takeFiles(await pickFiles(folder: folder)),
+            onSave: _error == null ? () => saveText('skin.jsonc', _source.text) : null,
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: wide
+                ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(width: 400, child: panel),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: Column(children: [view, Expanded(child: preview)])),
+                  ])
+                : ListView(children: [
+                    view,
+                    SizedBox(height: 440, child: preview),
+                    const Divider(height: 1),
+                    SizedBox(height: 900, child: panel),
+                  ]),
+          ),
+        ]),
       ),
     );
   }
 }
 
-class _Controls extends StatelessWidget {
-  const _Controls({
-    required this.builtIn,
-    required this.names,
-    required this.ownName,
-    required this.onBuiltIn,
+/// The bar across the top: where this page belongs, and what to do with
+/// a skin: open one, read how skins are written, save the file.
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.compact, required this.onPick, required this.onSave});
+
+  /// On a narrow window the buttons keep their icons and lose their words.
+  final bool compact;
+  final void Function(bool folder) onPick;
+
+  /// Null while the file cannot be read.
+  final VoidCallback? onSave;
+
+  static const _site = 'https://lumtub.app/';
+  static const _guide = 'https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.md';
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    Widget action(String label, IconData icon, VoidCallback? onPressed, {bool main = false}) {
+      if (compact) {
+        return IconButton(tooltip: label, onPressed: onPressed, icon: Icon(icon, size: 20));
+      }
+      final child = Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: Space.s),
+        Text(label),
+      ]);
+      return main
+          ? FilledButton(onPressed: onPressed, child: child)
+          : OutlinedButton(onPressed: onPressed, child: child);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+      child: Row(children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(Radii.m),
+          onTap: () => openLink(_site),
+          child: Padding(
+            padding: const EdgeInsets.all(Space.xs),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Radii.m),
+                child: Image.asset('assets/app_icons/classic.png', width: 28, height: 28),
+              ),
+              const SizedBox(width: Space.s),
+              Text('Lumtub', style: text.titleMedium),
+            ]),
+          ),
+        ),
+        const SizedBox(width: Space.s),
+        Expanded(
+          child: Text('Skin designer',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.titleMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+        ),
+        if (!compact)
+          TextButton(onPressed: () => openLink(_guide), child: const Text('How skins are written')),
+        const SizedBox(width: Space.s),
+        action('Open skin folder', Icons.folder_open, () => onPick(true)),
+        const SizedBox(width: Space.s),
+        action('Open files', Icons.upload_file, () => onPick(false)),
+        const SizedBox(width: Space.s),
+        action('Save skin.jsonc', Icons.download, onSave, main: true),
+      ]),
+    );
+  }
+}
+
+/// What the preview shows: which device, which page, light or dark.
+class _ViewBar extends StatelessWidget {
+  const _ViewBar({
     required this.device,
     required this.onDevice,
     required this.page,
     required this.onPage,
     required this.dark,
     required this.onDark,
-    required this.onPick,
+  });
+  final PreviewDevice device;
+  final ValueChanged<PreviewDevice> onDevice;
+  final PreviewPage page;
+  final ValueChanged<PreviewPage> onPage;
+  final bool dark;
+  final ValueChanged<bool> onDark;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
+        child: Row(children: [
+          SegmentedButton<PreviewDevice>(
+            segments: [
+              for (final d in PreviewDevice.values) ButtonSegment(value: d, label: Text(d.label)),
+            ],
+            selected: {device},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onDevice(s.first),
+          ),
+          const SizedBox(width: Space.m),
+          SegmentedButton<PreviewPage>(
+            segments: const [
+              ButtonSegment(value: PreviewPage.home, label: Text('Home')),
+              ButtonSegment(value: PreviewPage.watch, label: Text('Watch')),
+            ],
+            selected: {page},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onPage(s.first),
+          ),
+          const SizedBox(width: Space.m),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                  value: false, icon: Icon(Icons.light_mode, size: 18), label: Text('Light')),
+              ButtonSegment(
+                  value: true, icon: Icon(Icons.dark_mode, size: 18), label: Text('Dark')),
+            ],
+            selected: {dark},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onDark(s.first),
+          ),
+        ]),
+      );
+}
+
+/// The side panel: which skin, its design or its file, and what the skin
+/// check says about it.
+class _Panel extends StatelessWidget {
+  const _Panel({
+    required this.builtIn,
+    required this.names,
+    required this.ownName,
+    required this.onBuiltIn,
     required this.source,
     required this.onEdited,
     required this.error,
     required this.warnings,
     required this.designer,
-    required this.onSave,
   });
   final String? builtIn;
 
   /// The design panel, or null while the file cannot be read.
   final Widget? designer;
-  final VoidCallback onSave;
 
   /// Built-in skin names by id.
   final Map<String, String> names;
@@ -315,13 +464,6 @@ class _Controls extends StatelessWidget {
   /// The name of a skin the user opened.
   final String ownName;
   final ValueChanged<String> onBuiltIn;
-  final PreviewDevice device;
-  final ValueChanged<PreviewDevice> onDevice;
-  final PreviewPage page;
-  final ValueChanged<PreviewPage> onPage;
-  final bool dark;
-  final ValueChanged<bool> onDark;
-  final void Function(bool folder) onPick;
   final TextEditingController source;
   final ValueChanged<String> onEdited;
   final String? error;
@@ -332,22 +474,14 @@ class _Controls extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.all(Space.l),
+      padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.m),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Lumtub skin preview', style: text.titleLarge),
-        const SizedBox(height: Space.xs),
-        Text(
-            'Pick a built-in skin, or open your skin folder (or drop skin.jsonc with its '
-            'pictures and fonts here). Change colours and parts in Design, or edit the file, '
-            'and save it as skin.jsonc.',
-            style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-        const SizedBox(height: Space.m),
         DropdownButtonFormField<String>(
           // Opening a skin of one's own clears the choice.
           key: ValueKey(builtIn),
           initialValue: builtIn,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Skin', isDense: true),
+          decoration: const InputDecoration(labelText: 'Start from', isDense: true),
           hint: Text(ownName),
           items: [
             for (final id in builtInSkinIds)
@@ -357,62 +491,19 @@ class _Controls extends StatelessWidget {
             if (id != null) onBuiltIn(id);
           },
         ),
+        const SizedBox(height: Space.xs),
+        Text('Or open your own skin above, or drop skin.jsonc with its pictures and fonts here.',
+            style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: Space.s),
-        Row(children: [
-          Expanded(
-              child: FilledButton(
-                  onPressed: () => onPick(true), child: const Text('Open skin folder'))),
-          const SizedBox(width: Space.s),
-          Expanded(
-              child:
-                  OutlinedButton(onPressed: () => onPick(false), child: const Text('Open files'))),
-        ]),
-        const SizedBox(height: Space.m),
-        SegmentedButton<PreviewDevice>(
-          segments: [
-            for (final d in PreviewDevice.values) ButtonSegment(value: d, label: Text(d.label)),
-          ],
-          selected: {device},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => onDevice(s.first),
-        ),
-        const SizedBox(height: Space.s),
-        Row(children: [
-          Expanded(
-            child: SegmentedButton<PreviewPage>(
-              segments: const [
-                ButtonSegment(value: PreviewPage.home, label: Text('Home')),
-                ButtonSegment(value: PreviewPage.watch, label: Text('Watch')),
-              ],
-              selected: {page},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => onPage(s.first),
-            ),
-          ),
-          const SizedBox(width: Space.m),
-          const Text('Dark'),
-          Switch(value: dark, onChanged: onDark),
-        ]),
-        const SizedBox(height: Space.m),
         Expanded(
-          flex: 4,
           child: DefaultTabController(
             length: 2,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                const Expanded(
-                  child: TabBar(
-                    isScrollable: true,
-                    tabAlignment: TabAlignment.start,
-                    tabs: [Tab(text: 'Design'), Tab(text: 'skin.jsonc')],
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: error == null ? onSave : null,
-                  icon: const Icon(Icons.download, size: 18),
-                  label: const Text('Save'),
-                ),
-              ]),
+              const TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [Tab(text: 'Design'), Tab(text: 'skin.jsonc')],
+              ),
               const SizedBox(height: Space.s),
               Expanded(
                 child: TabBarView(children: [
@@ -440,33 +531,70 @@ class _Controls extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.m),
-        Text(
-            error != null
-                ? 'The file cannot be read'
-                : warnings.isEmpty
-                    ? 'No warnings: the skin passes the check'
-                    : '${warnings.length} warning${warnings.length == 1 ? '' : 's'}',
-            style: text.titleSmall?.copyWith(
-                color: error != null || warnings.isNotEmpty ? colors.error : colors.primary)),
-        if (error != null || warnings.isNotEmpty) ...[
-          const SizedBox(height: Space.xs),
-          Expanded(
-            child: SelectionArea(
-              child: ListView(children: [
-                if (error != null) Text(error!, style: text.bodySmall),
-                for (final w in warnings)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: Space.xs),
-                      child: Text('• $w', style: text.bodySmall)),
-              ]),
-            ),
-          ),
-        ],
+        _CheckCard(error: error, warnings: warnings),
       ]),
     );
   }
 }
 
+/// What the skin check says: passed, or the lines to fix, which can be
+/// selected and copied.
+class _CheckCard extends StatelessWidget {
+  const _CheckCard({required this.error, required this.warnings});
+  final String? error;
+  final List<String> warnings;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final passed = error == null && warnings.isEmpty;
+    final tone = passed ? colors.primary : colors.error;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: passed ? colors.outlineVariant : colors.error),
+        borderRadius: BorderRadius.circular(Radii.xl),
+      ),
+      padding: const EdgeInsets.all(Space.m),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          liveRegion: true,
+          child: Row(children: [
+            Icon(passed ? Icons.check_circle_outline : Icons.error_outline, size: 20, color: tone),
+            const SizedBox(width: Space.s),
+            Expanded(
+              child: Text(
+                  error != null
+                      ? 'The file cannot be read'
+                      : passed
+                          ? 'The skin passes the check'
+                          : '${warnings.length} warning${warnings.length == 1 ? '' : 's'} to fix',
+                  style: text.titleSmall),
+            ),
+          ]),
+        ),
+        if (!passed)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 132),
+            child: SelectionArea(
+              child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(top: Space.s),
+                  children: [
+                    if (error != null) Text(error!, style: text.bodySmall),
+                    for (final w in warnings)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: Space.xs),
+                          child: Text('• $w', style: text.bodySmall)),
+                  ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// The skin on a made-up window of the chosen device.
 class _Preview extends StatelessWidget {
   const _Preview(
       {super.key,
@@ -490,24 +618,16 @@ class _Preview extends StatelessWidget {
     final side = skin.forBrightness(brightness);
     final theme = buildAppTheme(side.colors.accent, brightness, skin: side);
     final size = device.size;
+    final note = skin.followsThemeMode
+        ? 'This skin has a light and a dark side.'
+        : dark != (skin.brightness == Brightness.dark)
+            ? 'This skin has one look ("brightness": "${skin.brightness.name}").'
+            : null;
     return ColoredBox(
       color: context.colors.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.fromLTRB(Space.xl, Space.l, Space.xl, Space.m),
         child: Column(children: [
-          if (skin.followsThemeMode)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s),
-              child: Text(
-                  'This skin follows the light or dark mode; switch Dark to see the other side.',
-                  style: Theme.of(context).textTheme.bodySmall),
-            )
-          else if (dark)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s),
-              child: Text('This skin has one look ("brightness": "${skin.brightness.name}").',
-                  style: Theme.of(context).textTheme.bodySmall),
-            ),
           Expanded(
             child: FittedBox(
               child: Container(
@@ -515,9 +635,9 @@ class _Preview extends StatelessWidget {
                 height: size.height,
                 decoration: BoxDecoration(
                   border: Border.all(color: Colors.black26),
-                  borderRadius: BorderRadius.circular(device == PreviewDevice.phone ? 28 : 6),
+                  borderRadius: BorderRadius.circular(device == PreviewDevice.phone ? 28 : 8),
                   boxShadow: const [
-                    BoxShadow(color: Colors.black26, blurRadius: 24, offset: Offset(0, 8))
+                    BoxShadow(color: Colors.black26, blurRadius: 32, offset: Offset(0, 12))
                   ],
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -542,6 +662,17 @@ class _Preview extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Space.m),
+            child: Text(
+                '${device.label} · ${size.width.round()} × ${size.height.round()}'
+                '${note == null ? '' : ' · $note'}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: context.colors.onSurfaceVariant)),
           ),
         ]),
       ),

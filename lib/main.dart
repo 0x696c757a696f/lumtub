@@ -432,6 +432,8 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
             // ThemeCrossFade switches the theme in one frame and fades the
             // old one out over it.
             themeAnimationDuration: Duration.zero,
+            // A TV's margin dims with the page under a sheet or dialog.
+            navigatorObservers: Device.tv ? [TvScrim.instance] : const [],
             // The font size setting scales on top of Windows' text size.
             builder: (context, child) {
               final media = MediaQuery.of(context);
@@ -540,8 +542,10 @@ void _matchTitleBar(ThemeData theme) {
 /// How much larger text is on a TV.
 const _tvText = 1.15;
 
-/// Keeps pages inside the part of a TV picture every set shows: some
-/// still cut the edges off (overscan). A video in full screen fills it all.
+/// The page colour behind a TV's pages, out to the screen's edges: the
+/// pages themselves keep inside the part every set shows (`WindowChrome`
+/// insets them by `TvLayout.safeArea`), and without this the margin round
+/// them would be black, like a window on a desktop.
 class _TvFrame extends StatelessWidget {
   const _TvFrame({required this.child});
   final Widget child;
@@ -552,15 +556,7 @@ class _TvFrame extends StatelessWidget {
         color: Theme.of(context).extension<SkinTheme>()?.skin != null
             ? Colors.transparent
             : Theme.of(context).scaffoldBackgroundColor,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: WindowChrome.fullscreen,
-          builder: (context, fullscreen, child) => Padding(
-              padding: fullscreen
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.symmetric(horizontal: 48, vertical: 27),
-              child: child),
-          child: child,
-        ),
+        child: child,
       );
 }
 

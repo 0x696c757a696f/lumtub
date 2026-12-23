@@ -1302,7 +1302,9 @@ jobs:
     # pages to the readme-shots branch, one folder per system.
     needs: [windows, linux, macos]
     # Never for a release tag: its squashed message carries the pull request's [showcase].
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    # A commit that names systems too ([linux] [showcase]) builds only those,
+    # and the pictures of the others are left out.
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/') && contains(needs.*.result, 'success') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -1316,11 +1318,26 @@ jobs:
         id: wanted
         run: |
           if git log -1 --format=%B | grep -qF '[showcase]'; then echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      # One step per system, each into its own folder: a lone artifact that
+      # matches a pattern is unpacked without a folder of its own.
       - if: steps.wanted.outputs.run == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: readme-shots-*
-          path: ${{ runner.temp }}/shots
+          pattern: readme-shots-windows
+          merge-multiple: true
+          path: ${{ runner.temp }}/shots/readme-shots-windows
+      - if: steps.wanted.outputs.run == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: readme-shots-linux
+          merge-multiple: true
+          path: ${{ runner.temp }}/shots/readme-shots-linux
+      - if: steps.wanted.outputs.run == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: readme-shots-macos
+          merge-multiple: true
+          path: ${{ runner.temp }}/shots/readme-shots-macos
       - name: Cache the narration voice
         if: steps.wanted.outputs.run == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

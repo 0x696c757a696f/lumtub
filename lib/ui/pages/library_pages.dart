@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
 import '../../app/library_controller.dart';
+import '../../device.dart';
 import '../../l10n/l10n.dart';
 import '../../library_store.dart';
 import '../../list_order.dart';
@@ -130,10 +131,11 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
         message: tr(
             'Tap "Follow" on a player or channel page, and the channel\'s new videos will show up here. You can also import your follow list from a NewPipe, FreeTube or Google Takeout file, or sign in to YouTube to import your subscriptions. Your follow list is stored only on this device.'),
         action: Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-          FilledButton.icon(
-              onPressed: () => importSubscriptionsFromFile(context, library),
-              icon: Icon(AppIcons.downloadSimple),
-              label: Text(tr('Import from file'))),
+          if (!Device.tv)
+            FilledButton.icon(
+                onPressed: () => importSubscriptionsFromFile(context, library),
+                icon: Icon(AppIcons.downloadSimple),
+                label: Text(tr('Import from file'))),
           if (!(controller.account?.active ?? false))
             FilledButton.tonalIcon(
                 onPressed: () => controller.navigate(PageMode.settings),
@@ -195,14 +197,18 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                 child: SizedBox(
                     width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
             : Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(
-                    onPressed: () => importSubscriptionsFromFile(context, library),
-                    icon: Icon(AppIcons.downloadSimple),
-                    tooltip: tr('Import from file')),
-                IconButton(
-                    onPressed: () => exportSubscriptionsToFile(context, library),
-                    icon: Icon(AppIcons.fileArrowUp),
-                    tooltip: tr('Export subscriptions')),
+                // A TV has no files to pick from or save to with a remote;
+                // subscriptions come to it by signing in or by sync.
+                if (!Device.tv) ...[
+                  IconButton(
+                      onPressed: () => importSubscriptionsFromFile(context, library),
+                      icon: Icon(AppIcons.downloadSimple),
+                      tooltip: tr('Import from file')),
+                  IconButton(
+                      onPressed: () => exportSubscriptionsToFile(context, library),
+                      icon: Icon(AppIcons.fileArrowUp),
+                      tooltip: tr('Export subscriptions')),
+                ],
                 TextButton.icon(
                     onPressed: () => library.refreshFeed(force: true),
                     icon: Icon(AppIcons.arrowsClockwise),

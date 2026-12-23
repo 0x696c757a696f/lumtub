@@ -3,7 +3,6 @@ use super::*;
 pub static DE: Text = Text {
     title: "Lumtub · YouTube auf deine Art",
     lang_name: "Deutsch",
-    hero_alt: "Lumtub spielt ein Video ab, daneben die Liste „Als Nächstes“",
     skip: "Zum Inhalt springen",
     menu: "Menü",
     nav: [
@@ -46,8 +45,8 @@ pub static DE: Text = Text {
         Highlight {
             title: "Native Wiedergabe, passend zu deiner Hardware",
             body: "Videos laufen über mpv, nicht über eine Webseite. Lumtub prüft, welche Codecs deine Grafikkarte wirklich dekodiert, und bevorzugt diese Formate, bis 8K, damit die Lüfter leise bleiben. Livestreams starten am Live-Rand, auch über 1080p.",
-            shot: "app/theater.jpg",
-            alt: "Ein Video im Kinomodus",
+            shot: "app/playing.jpg",
+            alt: "Ein Video läuft in Lumtub",
         },
         Highlight {
             title: "Schauen in jeder Sprache",
@@ -254,7 +253,6 @@ pub static DE: Text = Text {
     ],
     platforms_title: "Eine App für jeden Bildschirm",
     platforms_body: "Windows, macOS und Linux auf dem Desktop. Eine APK für Android-Handys, Tablets und TVs und eine IPA für iPhone und iPad (beide als Vorschau).",
-    table_head: ["Paket", "Für"],
     packages: [
         package(
             0,

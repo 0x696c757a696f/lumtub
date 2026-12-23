@@ -107,9 +107,6 @@ class Designer extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final auto = edit.json['brightness'] == 'auto';
-    Widget heading(String title) => Padding(
-        padding: const EdgeInsets.only(top: Space.l, bottom: Space.xs),
-        child: Text(title, style: text.titleSmall));
     Widget color(String label, String path, {bool surface = false}) =>
         _ColorRow(label: label, edit: edit, path: path, surface: surface, onSet: _set);
     Widget number(String label, String path, double min, double max, double fallback) => _NumberRow(
@@ -141,103 +138,150 @@ class Designer extends StatelessWidget {
                 ? 'Editing the dark side (overrides.dark). Turn Dark off to edit the light side.'
                 : 'Editing the light side. Turn Dark on to edit the dark side.',
             style: text.bodySmall),
-      heading('Skin'),
-      _TextRow(
-          label: 'Name', value: '${edit.json['name'] ?? ''}', onChanged: (v) => _set('name', v)),
-      _TextRow(
-          label: 'Description',
-          value: '${edit.json['description'] ?? ''}',
-          onChanged: (v) => _set('description', v.isEmpty ? null : v)),
-      Padding(
-        padding: const EdgeInsets.only(top: Space.s),
-        child: SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'light', label: Text('Light')),
-            ButtonSegment(value: 'dark', label: Text('Dark')),
-            ButtonSegment(value: 'auto', label: Text('Both')),
-          ],
-          selected: {'${edit.json['brightness'] ?? 'light'}'},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => onChanged({...edit.json, 'brightness': s.first}),
+      _Section(title: 'Skin', open: true, children: [
+        _TextRow(
+            label: 'Name', value: '${edit.json['name'] ?? ''}', onChanged: (v) => _set('name', v)),
+        _TextRow(
+            label: 'Description',
+            value: '${edit.json['description'] ?? ''}',
+            onChanged: (v) => _set('description', v.isEmpty ? null : v)),
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s),
+          child: SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'light', label: Text('Light')),
+              ButtonSegment(value: 'dark', label: Text('Dark')),
+              ButtonSegment(value: 'auto', label: Text('Both')),
+            ],
+            selected: {'${edit.json['brightness'] ?? 'light'}'},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onChanged({...edit.json, 'brightness': s.first}),
+          ),
         ),
-      ),
-      heading('Colours'),
-      color('Page', 'colors.page'),
-      color('Text', 'colors.text'),
-      color('Secondary text', 'colors.muted'),
-      color('Accent', 'colors.accent'),
-      color('Text on accent', 'colors.onAccent'),
-      color('Borders', 'colors.border'),
-      color('Fields and menus', 'colors.card'),
-      color('Chosen row', 'colors.selected'),
-      color('Bars without a surface', 'colors.chrome'),
-      heading('Shape'),
-      number('Card corners', 'shape.cardRadius', 0, 24, 8),
-      number('Control corners', 'shape.controlRadius', 0, 24, 6),
-      number('Thumbnail corners', 'shape.thumbnailRadius', 0, 24, 8),
-      heading('Window'),
-      color('Window background', 'window.background', surface: true),
-      number('Veil over the background', 'window.veil', 0, 0.9, 0),
-      SwitchListTile(
-        dense: true,
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Glass (users can make parts clearer)'),
-        value: edit.get('window.glass') != null && edit.get('window.glass') != false,
-        onChanged: (v) => _set('window.glass', v ? true : null),
-      ),
-      part('Title bar (computers)', 'window.titleBar'),
-      if (titleBar) ...[
-        number('Title bar height', 'window.titleBar.height', 20, 60, 30),
-        color('Title bar', 'window.titleBar.surface', surface: true),
-        color('Title bar text', 'window.titleBar.text'),
-      ],
-      part('Menu bar (computers)', 'window.menuBar'),
-      if (menuBar) ...[
-        number('Menu bar height', 'window.menuBar.height', 18, 40, 26),
-        color('Menu bar', 'window.menuBar.surface', surface: true),
-        color('Menu bar text', 'window.menuBar.text'),
-        color('Drop-down menus', 'window.menuBar.menu', surface: true),
-      ],
-      color('Search row', 'window.topBar', surface: true),
-      color('Search row text', 'window.topBarText'),
-      color('Side rail', 'window.sideBar', surface: true),
-      part('Status bar (computers)', 'window.statusBar', turnedOn: {
-        'fill': edit.get('colors.chrome') ?? edit.get('colors.page') ?? '#eeeeee',
-      }),
-      if (statusBar) ...[
-        color('Status bar', 'window.statusBar', surface: true),
-        color('Status bar text', 'window.statusBarText'),
-      ],
-      part('Tabs (phones)', 'window.tabs'),
-      if (tabs) ...[
-        color('Tab bar', 'window.tabs.surface', surface: true),
-        color('Chosen tab', 'window.tabs.selected', surface: true),
-        color('Tab text', 'window.tabs.text'),
-        color('Chosen tab text', 'window.tabs.selectedText'),
-      ],
-      heading('Controls'),
-      color('Buttons', 'controls.button', surface: true),
-      color('Button text', 'controls.buttonText'),
-      color('Main button', 'controls.primaryButton', surface: true),
-      color('Main button text', 'controls.primaryButtonText'),
-      color('Chips', 'controls.chip', surface: true),
-      color('Chip text', 'controls.chipText'),
-      color('Chosen chip', 'controls.chipSelected', surface: true),
-      color('Chosen chip text', 'controls.chipSelectedText'),
-      color('Fields', 'controls.field', surface: true),
-      color('Chosen rail item', 'controls.navSelected', surface: true),
-      color('Chosen rail item text', 'controls.navSelectedText'),
-      color('Rail text', 'controls.navText'),
-      heading('Cards'),
-      color('Video cards', 'cards.video', surface: true),
-      color('Video cards, pointed at', 'cards.video.hover', surface: true),
-      color('Video cards, pressed', 'cards.video.pressed', surface: true),
-      number('Space inside cards', 'cards.padding', 0, 24, 8),
-      color('Panels and menus', 'cards.panel', surface: true),
-      color('Length badge', 'cards.durationBadge', surface: true),
-      color('Length text', 'cards.durationText'),
+      ]),
+      _Section(title: 'Colours', open: true, children: [
+        color('Page', 'colors.page'),
+        color('Text', 'colors.text'),
+        color('Secondary text', 'colors.muted'),
+        color('Accent', 'colors.accent'),
+        color('Text on accent', 'colors.onAccent'),
+        color('Borders', 'colors.border'),
+        color('Fields and menus', 'colors.card'),
+        color('Chosen row', 'colors.selected'),
+        color('Bars without a surface', 'colors.chrome'),
+      ]),
+      _Section(title: 'Shape', open: false, children: [
+        number('Card corners', 'shape.cardRadius', 0, 24, 8),
+        number('Control corners', 'shape.controlRadius', 0, 24, 6),
+        number('Thumbnail corners', 'shape.thumbnailRadius', 0, 24, 8),
+      ]),
+      _Section(title: 'Window', open: false, children: [
+        color('Window background', 'window.background', surface: true),
+        number('Veil over the background', 'window.veil', 0, 0.9, 0),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Glass (users can make parts clearer)'),
+          value: edit.get('window.glass') != null && edit.get('window.glass') != false,
+          onChanged: (v) => _set('window.glass', v ? true : null),
+        ),
+        part('Title bar (computers)', 'window.titleBar'),
+        if (titleBar) ...[
+          number('Title bar height', 'window.titleBar.height', 20, 60, 30),
+          color('Title bar', 'window.titleBar.surface', surface: true),
+          color('Title bar text', 'window.titleBar.text'),
+        ],
+        part('Menu bar (computers)', 'window.menuBar'),
+        if (menuBar) ...[
+          number('Menu bar height', 'window.menuBar.height', 18, 40, 26),
+          color('Menu bar', 'window.menuBar.surface', surface: true),
+          color('Menu bar text', 'window.menuBar.text'),
+          color('Drop-down menus', 'window.menuBar.menu', surface: true),
+        ],
+        color('Search row', 'window.topBar', surface: true),
+        color('Search row text', 'window.topBarText'),
+        color('Side rail', 'window.sideBar', surface: true),
+        part('Status bar (computers)', 'window.statusBar', turnedOn: {
+          'fill': edit.get('colors.chrome') ?? edit.get('colors.page') ?? '#eeeeee',
+        }),
+        if (statusBar) ...[
+          color('Status bar', 'window.statusBar', surface: true),
+          color('Status bar text', 'window.statusBarText'),
+        ],
+        part('Tabs (phones)', 'window.tabs'),
+        if (tabs) ...[
+          color('Tab bar', 'window.tabs.surface', surface: true),
+          color('Chosen tab', 'window.tabs.selected', surface: true),
+          color('Tab text', 'window.tabs.text'),
+          color('Chosen tab text', 'window.tabs.selectedText'),
+        ],
+      ]),
+      _Section(title: 'Controls', open: false, children: [
+        color('Buttons', 'controls.button', surface: true),
+        color('Button text', 'controls.buttonText'),
+        color('Main button', 'controls.primaryButton', surface: true),
+        color('Main button text', 'controls.primaryButtonText'),
+        color('Chips', 'controls.chip', surface: true),
+        color('Chip text', 'controls.chipText'),
+        color('Chosen chip', 'controls.chipSelected', surface: true),
+        color('Chosen chip text', 'controls.chipSelectedText'),
+        color('Fields', 'controls.field', surface: true),
+        color('Chosen rail item', 'controls.navSelected', surface: true),
+        color('Chosen rail item text', 'controls.navSelectedText'),
+        color('Rail text', 'controls.navText'),
+      ]),
+      _Section(title: 'Cards', open: false, children: [
+        color('Video cards', 'cards.video', surface: true),
+        color('Video cards, pointed at', 'cards.video.hover', surface: true),
+        color('Video cards, pressed', 'cards.video.pressed', surface: true),
+        number('Space inside cards', 'cards.padding', 0, 24, 8),
+        color('Panels and menus', 'cards.panel', surface: true),
+        color('Length badge', 'cards.durationBadge', surface: true),
+        color('Length text', 'cards.durationText'),
+      ]),
       const SizedBox(height: Space.xl),
     ]);
+  }
+}
+
+/// One group of the design panel, folded until its title is pressed.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.open, required this.children});
+  final String title;
+
+  /// Whether the group starts unfolded.
+  final bool open;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.outlineVariant),
+          borderRadius: BorderRadius.circular(Radii.xl),
+        ),
+        child: Theme(
+          // The tile's own lines would double the card's border.
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            key: PageStorageKey('design-$title'),
+            initiallyExpanded: open,
+            maintainState: true,
+            dense: true,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            tilePadding: const EdgeInsets.symmetric(horizontal: Space.m),
+            childrenPadding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            title: Text(title, style: Theme.of(context).textTheme.titleSmall),
+            children: children,
+          ),
+        ),
+      ),
+    );
   }
 }
 

@@ -73,11 +73,35 @@ class Device {
       if (focus == null || focus == FocusManager.instance.rootScope || focus is FocusScopeNode) {
         // The root scope has no context to find a traversal order in, so
         // take the first control that can hold focus, in tree order.
-        FocusManager.instance.rootScope.traversalDescendants
-            .where((node) => node.context?.mounted ?? false)
-            .firstOrNull
-            ?.requestFocus();
+        tvStart(FocusManager.instance.rootScope.traversalDescendants)?.requestFocus();
       }
     });
   }
+
+  /// Where the remote starts among [nodes], in tree order: the first one
+  /// inside a page's content ([TvContent]), such as a video card, so a
+  /// page opens on what it shows and not on the buttons above it; without
+  /// any, the first one. One pass over the controls now built, which lazy
+  /// lists keep to what is on screen.
+  static FocusNode? tvStart(Iterable<FocusNode> nodes) {
+    FocusNode? first;
+    for (final node in nodes) {
+      final context = node.context;
+      if (context == null || !context.mounted) continue;
+      first ??= node;
+      if (context.findAncestorWidgetOfExactType<TvContent>() != null) return node;
+    }
+    return first;
+  }
+}
+
+/// Marks [child] as what a TV page shows (a video, a channel, a list's
+/// row), as against the buttons round it: the remote starts here when the
+/// page opens ([Device.tvStart]).
+class TvContent extends StatelessWidget {
+  const TvContent({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }

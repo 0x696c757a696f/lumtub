@@ -9,8 +9,9 @@ import '../theme.dart';
 /// grow when it takes the remote's focus.
 abstract final class TvLayout {
   /// The side menu with icons only, and opened, with names.
-  static const navClosed = 64.0;
-  static const navOpen = 232.0;
+  /// Closed, it is as wide as one round 56 px button with its margins.
+  static const navClosed = 72.0;
+  static const navOpen = 240.0;
 
   /// The least height or width of anything the remote can focus: the
   /// 56 px TV focus minimum of REQUIREMENTS.md section 12. Menu rows,
@@ -25,6 +26,18 @@ abstract final class TvLayout {
   /// How much a focused card grows: tvOS and Google TV use 1.05 to 1.1.
   static const focusScale = 1.06;
   static const focusBorder = 3.0;
+
+  /// While OK is held on a control it sinks to this size and dims a
+  /// little, the opposite of growing with the focus; let go, it comes
+  /// back. [pressShown] is the longest it stays down when the release is
+  /// not seen, as when the press opened another page.
+  static const pressScale = 0.95;
+  static const pressOpacity = 0.85;
+  static const pressShown = Duration(seconds: 2);
+
+  /// Buttons and chips with words on a TV: this tall, as pills, with
+  /// this much room at the sides of the words.
+  static const buttonPadding = Space.xl;
 
   /// The details of the focused video above the rows of the home page.
   static const heroHeight = 172.0;

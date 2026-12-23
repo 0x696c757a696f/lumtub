@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="website/public/icon.png" alt="" width="104">
+<img src="website/public/icon.png" alt="" width="96">
 
 # Lumtub
 
@@ -9,22 +9,14 @@ No ads, mpv playback, no account needed. Click a word in the subtitles to look i
 
 **English** · [简体中文](README.zh-Hans.md)
 
-<a href="https://lumtub.app/#download"><img src="https://img.shields.io/badge/Download%20Lumtub-free-0078D4?style=for-the-badge" alt="Download Lumtub, free" height="36"></a>
-<a href="#-learn-languages-from-real-videos"><img src="https://img.shields.io/badge/Learning%20Pack-%E2%82%AC12%20%C2%B7%2030%20lookups%20free-E53935?style=for-the-badge" alt="Learning Pack, €12, 30 lookups free" height="36"></a>
+<a href="https://lumtub.app/#download"><img src="https://img.shields.io/badge/Download-free-2fc497?style=for-the-badge&labelColor=0b1311" alt="Download Lumtub, free" height="38"></a>
+<a href="#learn-languages-from-real-videos"><img src="https://img.shields.io/badge/Learning%20Pack-%E2%82%AC12%20%C2%B7%2030%20lookups%20free-8eefcf?style=for-the-badge&labelColor=0b1311" alt="Learning Pack, €12, 30 lookups free" height="38"></a>
 
 <sub>Windows, macOS and Linux; Android and iPhone in preview. Free and open source, no telemetry. Which file to pick: <a href="#get-it">Get it</a>.</sub>
 
-<img src="docs/screenshots/learning/lookup-en.gif" alt="Clicking a Japanese word in the subtitles of a Kyoto travel video opens its reading, meaning and pronunciation, then saves it" width="80%">
+<a href="https://lumtub.app/"><img src="docs/screenshots/framed/home-en.webp" alt="Lumtub's home page in its default skin, Mint: the For you feed, with the reason under every video" width="100%"></a>
 
-**Learning Pack:** early bird €12 until 3 January 2027 (then €16), paid once by card or PayPal on [Ko-fi](https://ko-fi.com/0x696c757a696f/link/ACTUAL25), or ¥69 on [爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00) in China · your first 30 lookups have everything on, no account · Windows, macOS, Linux · Japanese, Chinese, English and Korean, six more in beta
-
-</div>
-
-- **Learn from real videos.** Two subtitles at once, click any word for its meaning and reading, save it with the line's audio, review it later or send it to Anki.
-- **A real player, not a web page.** mpv checks which formats your graphics card decodes and plays those, with live chat as danmaku if you like.
-- **Your feed, on your computer.** Recommendations are computed from your own history, every card says why it is there, and nothing is collected.
-
-<div align="center">
+[Learn languages](#learn-languages-from-real-videos) · [Screenshots](#screenshots) · [Features](#features) · [Get it](#get-it) · [Data](#where-the-data-comes-from) · [Privacy](#privacy-what-stays-local-and-what-doesnt) · [FAQ](#faq) · [Support](#support-lumtub)
 
 [![Release](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/release-en.svg)](https://github.com/0x696c757a696f/lumtub/releases/latest)
 [![Downloads](https://raw.githubusercontent.com/0x696c757a696f/lumtub/badges/downloads-en.svg)](https://github.com/0x696c757a696f/lumtub/releases)
@@ -34,17 +26,20 @@ No ads, mpv playback, no account needed. Click a word in the subtitles to look i
 [![GitHub stars](https://img.shields.io/github/stars/0x696c757a696f/lumtub?style=flat&logo=github&color=E3B341)](https://github.com/0x696c757a696f/lumtub/stargazers)
 <a href="#support-lumtub"><img src="docs/sponsor/sponsor-en.svg" alt="Sponsor" height="20"></a>
 
-[Learn languages](#-learn-languages-from-real-videos) · [Screenshots](#screenshots) · [Features](#features) · [Get it](#get-it) · [Data](#where-the-data-comes-from) · [Privacy](#privacy-what-stays-local-and-what-doesnt) · [FAQ](#faq) · [Support](#support-lumtub)
-
-⭐ Like Lumtub? Star it on GitHub. It costs nothing and is how new people find it.
-
 </div>
----
+
+- **Learn from real videos.** Two subtitles at once, click any word for its meaning and reading, save it with the line's audio, review it later or send it to Anki.
+- **A real player, not a web page.** mpv checks which formats your graphics card decodes and plays those, with live chat as danmaku if you like.
+- **Your feed, on your computer.** Recommendations are computed from your own history, every card says why it is there, and nothing is collected.
+
+> **Learning Pack:** early bird €12 until 3 January 2027 (then €16), paid once by card or PayPal on [Ko-fi](https://ko-fi.com/0x696c757a696f/link/ACTUAL25), or ¥69 on [爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00) in China · your first 30 lookups have everything on, no account · Windows, macOS, Linux · Japanese, Chinese, English and Korean, six more in beta
+
+<p align="center">⭐ Like Lumtub? Star it on GitHub. It costs nothing and is how new people find it.</p>
 
 ## What makes Lumtub different
 
 - **Recommendations you can read and steer.** The For you feed is computed on your computer from your own history. Every card says why it is there, and "Not interested" removes that reason instead of being ignored.
-- 🆕 **Wander: pure chance, human curation, no profiling.** Explore › Wander picks one video at a time, on your computer, from collections that real people put together: daily life, poems, live windows on the world, world radio, a Sunday film, a time capsule. No trending, no rankings, no infinite scroll, no streaks or red dots, and the pick never looks at your history, views or likes. Choose pure chance or a diverse wander that balances languages and topics, subscribe to anyone's collection, or send a video as a postcard.
+- **Wander: pure chance, human curation, no profiling.** Explore › Wander picks one video at a time, on your computer, from collections that real people put together: daily life, poems, live windows on the world, world radio, a Sunday film, a time capsule. No trending, no rankings, no infinite scroll, no streaks or red dots, and the pick never looks at your history, views or likes. Choose pure chance or a diverse wander that balances languages and topics, subscribe to anyone's collection, or send a video as a postcard.
 - **mpv playback that checks your hardware.** Videos play through mpv and libmpv, not a web page. Lumtub tests which codecs your GPU really decodes and prefers those formats, to avoid software decoding where hardware decoding is available. The Stats overlay shows what is actually in use. Real CPU, memory and battery use depend on your hardware, the video format and the features you turn on.
 - **Watch in any language.** The original audio track plays first. Show two subtitles at once (original and your language), translate with sentence context, and generate subtitles for videos that have none. Titles, descriptions, comments and chat can be translated too. Translation, speech-to-text and summaries are optional and may use a third-party service or your own API key.
 - **Live chat on the video.** Chat and chat replays can fly across the picture as danmaku, Bilibili style, or stay in a side panel that holds still while you read.
@@ -52,7 +47,7 @@ No ads, mpv playback, no account needed. Click a word in the subtitles to look i
 
 Lumtub is free and open source, with no ads, no accounts of its own and no telemetry.
 
-## 🆕 Learn languages from real videos
+## Learn languages from real videos
 
 **Learn languages from the videos you already love.** No more pausing to copy a word into a dictionary: click a word in the subtitles, see what it means, hear it, save it with its sentence and review it later with the line from the video.
 
@@ -116,94 +111,131 @@ Combined with two subtitles at once and Explore by spoken language, this turns a
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/watch-en.jpg" alt="No ads. Just the video: 4K playback through mpv" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/subtitles-en.jpg" alt="Two subtitles at once: a Chinese translation above the English original" width="100%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/watch-en.webp" alt="No ads, just the video: mpv plays it, with what comes next beside it." width="100%"><br><b>No ads, just the video</b><br><sub>mpv plays it, with what comes next beside it.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/subtitles-en.webp" alt="Two subtitles at once: The original line and your language, each with its own style." width="100%"><br><b>Two subtitles at once</b><br><sub>The original line and your language, each with its own style.</sub></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/danmaku-en.jpg" alt="Live chat flying across a live stream as danmaku, with the chat beside it" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/reasons-en.jpg" alt="Every recommendation says why: the reason under each video" width="100%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/danmaku-en.webp" alt="Live chat on the picture: Chat flies across as danmaku, or stays in a panel beside the video." width="100%"><br><b>Live chat on the picture</b><br><sub>Chat flies across as danmaku, or stays in a panel beside the video.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/reasons-en.webp" alt="A feed that says why: For you is computed on your computer, and every card gives its reason." width="100%"><br><b>A feed that says why</b><br><sub>For you is computed on your computer, and every card gives its reason.</sub></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/explore-en.jpg" alt="Explore with filters for region, quality and spoken language" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/search-en.jpg" alt="Search results with a channel and type filters" width="100%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/explore-en.webp" alt="Explore by zone: Sorted six ways, with filters for language, region, quality, length and type." width="100%"><br><b>Explore by zone</b><br><sub>Sorted six ways, with filters for language, region, quality, length and type.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/search-en.webp" alt="Search with filters: Videos, channels and playlists, with suggestions as you type." width="100%"><br><b>Search with filters</b><br><sub>Videos, channels and playlists, with suggestions as you type.</sub></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/cards/skins-en.jpg" alt="Four skins side by side" width="100%"></td>
-<td align="center" width="50%"><img src="docs/screenshots/cards/download-en.jpg" alt="Choosing the codec and quality of a download" width="100%"></td>
-</tr>
-<tr>
-<td align="center" width="50%" colspan="2"><img src="docs/screenshots/cards/cast-en.jpg" alt="Casting to a TV in up to 8K" width="50%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/channel-en.webp" alt="Whole channels: Videos, Shorts, live, playlists, podcasts and posts, in any order." width="100%"><br><b>Whole channels</b><br><sub>Videos, Shorts, live, playlists, podcasts and posts, in any order.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/framed/dark-en.webp" alt="Dark when you want it: Every skin has a light and a dark side." width="100%"><br><b>Dark when you want it</b><br><sub>Every skin has a light and a dark side.</sub></td>
 </tr>
 </table>
 
+<p align="center"><sub>Lumtub as it looks on first start, in the default skin, Mint, taken from the Linux build by the build itself. The film on the watch page is Big Buck Bunny, © Blender Foundation, CC BY 3.0. The pictures of subtitles and live chat were taken by hand on Windows, in a dark colour scheme.</sub></p>
+
 ## Features
 
-### 🧠 Recommendations and discovery
+<details open>
+<summary><b>🧠 Recommendations and discovery</b></summary>
+
 - **"For you" feed computed locally**, mixing long-term interests, recent ones, exploration and what's popular, with the reason shown on each video.
 - **Explore by category**, Bilibili style, sorted by For you, Popular, Latest, Hidden gems, New creators or Long videos. Filter by spoken language (checked from audio and captions), region, quality, length and type, and add your own zones.
-- 🆕 **Wander** picks one video at a time from human-made collections, at random on your device. Three public rules: Pure chance (every video equally likely), Diverse wander (a language first, every language equally likely, then a topic, a channel and a video) and Free wander (balance the dimensions you choose). Anyone can publish a collection as a small JSON file and anyone can subscribe to it; no account, no server. Block rules and the AI filter apply to every pick.
+- **Wander** picks one video at a time from human-made collections, at random on your device. Three public rules: Pure chance (every video equally likely), Diverse wander (a language first, every language equally likely, then a topic, a channel and a video) and Free wander (balance the dimensions you choose). Anyone can publish a collection as a small JSON file and anyone can subscribe to it; no account, no server. Block rules and the AI filter apply to every pick.
 - **Channel pages** with videos, Shorts, live, albums and singles, playlists, podcasts and community posts, each in the orders YouTube offers (newest, popular, oldest, last video added) plus longest and shortest, and search inside the channel.
 - **Subscription groups**, playlists with total and remaining length, watch later and a play queue.
-- 🆕 **YouTube's notifications** under a bell with the unread count, on computers, phones and TVs, when you use the browser sign-in; open one to play the video, post or channel it is about; the number can be turned off in Settings.
-- 🆕 **Bring your subscriptions along** from NewPipe, FreeTube, Google Takeout or OPML without signing in, and export them again, or back up your whole library with your settings.
+- **YouTube's notifications** under a bell with the unread count, on computers, phones and TVs, when you use the browser sign-in; open one to play the video, post or channel it is about; the number can be turned off in Settings.
+- **Bring your subscriptions along** from NewPipe, FreeTube, Google Takeout or OPML without signing in, and export them again, or back up your whole library with your settings.
 - **Focus mode** hides the home feed, comments and related videos. **Watch statistics** stay on your computer.
 
-### 🎬 Player
+</details>
+
+<details>
+<summary><b>🎬 Player</b></summary>
+
 - Hardware decoding matched to your GPU; live streams at their best quality, starting at the live edge.
 - Theater mode, mini player, borderless picture-in-picture, lights off, A-B loop, storyboard previews and the "most replayed" heatmap. Subtitles in picture-in-picture and the mini player can be turned off.
 - Speed and volume remembered per channel; background playback with media keys and a tray icon.
-- 🆕 **Volume balance** (off by default) evens out loudness between videos and within one, using the loudness YouTube measured.
+- **Volume balance** (off by default) evens out loudness between videos and within one, using the loudness YouTube measured.
 - The mouse wheel over the video can change the volume or brightness if you want it to (Settings › Controls & shortcuts); otherwise it just scrolls the page. Ctrl + wheel changes the speed.
 - **Cast** to Chromecast and DLNA TVs, and to AirPlay receivers (preview); the sound alone to AirPlay 2 speakers, several at once in sync (multi-room).
 - **Diagnostics:** a network check of the proxy, exit addresses and each kind of request, and a built-in playback test of H.264, VP9 and AV1 on your computer (processor, memory, dropped frames).
-- 🆕 **Downloads:** pick any format YouTube serves, joined without re-encoding, with subtitles (bilingual too), title and cover inside, sponsor segments cut out if you like, and play it offline in Lumtub. Live streams can be recorded as they air.
+- **Downloads:** pick any format YouTube serves, joined without re-encoding, with subtitles (bilingual too), title and cover inside, sponsor segments cut out if you like, and play it offline in Lumtub. Live streams can be recorded as they air.
 
-### 💬 Subtitles and translation
+</details>
+
+<details>
+<summary><b>💬 Subtitles and translation</b></summary>
+
 - **Bilingual subtitles** with styles you can tune live, and one-click translation of chapter names.
-- **AI translation** through machine translation services (🆕 MyMemory included, free and without a key) or any OpenAI-compatible model you choose.
-- 🆕 **Titles in your language:** video and playlist titles on Home, Explore, Subscriptions, History, search and channel pages are translated into the language you read; hover one for the original. Settings › Translation turns it off or shows both.
+- **AI translation** through machine translation services (MyMemory included, free and without a key) or any OpenAI-compatible model you choose.
+- **Titles in your language:** video and playlist titles on Home, Explore, Subscriptions, History, search and channel pages are translated into the language you read; hover one for the original. Settings › Translation turns it off or shows both.
 - **Speech-to-text subtitles** (Groq, OpenAI or your own endpoint) and **AI summaries** of a video from its subtitles. These need a service or API key that you provide, and some providers charge.
 
-### 🔴 Live
+</details>
+
+<details>
+<summary><b>🔴 Live</b></summary>
+
 - Danmaku for live chat and replays that glides at your screen's refresh rate, or a chat that keeps up: newest at the bottom, translate any message, write in chat after signing in.
-- 🆕 Choose YouTube's Top chat or every message; slow mode, subscribers-only and members-only are shown, and messages removed by moderators disappear.
+- Choose YouTube's Top chat or every message; slow mode, subscribers-only and members-only are shown, and messages removed by moderators disappear.
 - Live markers on your subscriptions.
 - Super Chat and channel memberships open YouTube's payment pages in your browser.
 
-### ♿ Accessibility
-- 🆕 **Screen readers** (Narrator, NVDA, JAWS, VoiceOver, TalkBack, Orca) read each video card as one item: title, live or members only, channel, views, age, length, how much you watched and why it is recommended. Headings, errors, loading and seek, speed and volume changes are announced.
-- 🆕 Player controls stay on screen while a screen reader runs or the keyboard is in them, or always if you choose **Never hide**. **Read subtitles aloud** has the screen reader say each new line.
-- 🆕 **Audio description:** described sound tracks are listed in the audio menu and can play first, by Lumtub's setting or Android's and iOS's own.
-- 🆕 **Text up to 200 %** on top of the system's size, with layouts that rearrange in time on phones, tablets, TVs and desktops. Every control works with the keyboard or a TV remote, the focus ring stays clearly visible in every skin, and animations follow your reduced-motion setting.
+</details>
+
+<details>
+<summary><b>♿ Accessibility</b></summary>
+
+- **Screen readers** (Narrator, NVDA, JAWS, VoiceOver, TalkBack, Orca) read each video card as one item: title, live or members only, channel, views, age, length, how much you watched and why it is recommended. Headings, errors, loading and seek, speed and volume changes are announced.
+- Player controls stay on screen while a screen reader runs or the keyboard is in them, or always if you choose **Never hide**. **Read subtitles aloud** has the screen reader say each new line.
+- **Audio description:** described sound tracks are listed in the audio menu and can play first, by Lumtub's setting or Android's and iOS's own.
+- **Text up to 200 %** on top of the system's size, with layouts that rearrange in time on phones, tablets, TVs and desktops. Every control works with the keyboard or a TV remote, the focus ring stays clearly visible in every skin, and animations follow your reduced-motion setting.
 - Rules for contributors and the manual test matrix: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
-### 🔐 Accounts only if you want them
-- 🆕 **One sign-in**: sign in once in a browser window, and your home feed, history, Watch Later, playlists, likes, comments, subscriptions, community posts, polls and **members-only videos** you have access to all work. Google sign-in with your own client stays optional.
-- Credentials are encrypted on your computer, protected by TPM or Windows Hello on Windows and the keyring on Linux and macOS.
-- 🆕 **Post-quantum encryption:** HTTPS connections Lumtub makes itself (YouTube's pages and data, the stream relay, encrypted DNS, updates) use the hybrid X25519MLKEM768 key exchange where the server supports it, as YouTube's do. Settings › Network shows what each site agreed on, and can require it or turn it off. The video player's and yt-dlp's own connections are not covered.
+</details>
 
-### Also built in
+<details>
+<summary><b>🔐 Accounts only if you want them</b></summary>
+
+- **One sign-in**: sign in once in a browser window, and your home feed, history, Watch Later, playlists, likes, comments, subscriptions, community posts, polls and **members-only videos** you have access to all work. Google sign-in with your own client stays optional.
+- Credentials are encrypted on your computer, protected by TPM or Windows Hello on Windows and the keyring on Linux and macOS.
+- **Post-quantum encryption:** HTTPS connections Lumtub makes itself (YouTube's pages and data, the stream relay, encrypted DNS, updates) use the hybrid X25519MLKEM768 key exchange where the server supports it, as YouTube's do. Settings › Network shows what each site agreed on, and can require it or turn it off. The video player's and yt-dlp's own connections are not covered.
+
+</details>
+
+<details>
+<summary><b>Also built in</b></summary>
+
 These are also found in other YouTube clients, and all are opt-in here:
 - **SponsorBlock**, **DeArrow** titles and thumbnails, **Return YouTube Dislike**, **ListenBrainz** scrobbling of the songs you listen to, hide all Shorts, and an AI filter that hides videos labelled as AI and channels on community AI-slop lists.
-- Proxy support (system, HTTP or SOCKS5), optional encrypted DNS, and Piped or Invidious servers as a fallback. 🆕 When YouTube shows a bot check, Lumtub switches between IPv4 and IPv6 by itself.
-- 🆕 YouTube's JavaScript challenges are solved inside Lumtub with its built-in QuickJS on computers, with Deno as a fallback.
+- Proxy support (system, HTTP or SOCKS5), optional encrypted DNS, and Piped or Invidious servers as a fallback. When YouTube shows a bot check, Lumtub switches between IPv4 and IPv6 by itself.
+- YouTube's JavaScript challenges are solved inside Lumtub with its built-in QuickJS on computers, with Deno as a fallback.
 - **82 interface languages**, right to left included, following your system language. Improve them on [Weblate](https://hosted.weblate.org/engage/lumtub/).
 - **Skins** that change the whole look, 40 built in, from Y2K gloss and Frutiger Aero scenes to one-bit pixels, clay and neo-brutalism, with their own title bar and menu bar if you like. Anyone can make one: a commented `skin.jsonc` file, checked for readable contrast. See [skins/README.md](skins/README.md).
 - Ten colour schemes, light and dark, plus an optional warm light, fonts and card sizes.
-- 🆕 **Three app icons:** Classic, Light of Tabor and Gold ground (Settings › Appearance › App icon).
-- 🆕 **Smooth wheel scrolling** at an even pace, also in low resource mode. When frames run late, effects step back until Lumtub keeps time again.
-- 🆕 **Window transparency**: see the desktop through the window like glass, under any skin, with an optional blur.
+- **Three app icons:** Classic, Light of Tabor and Gold ground (Settings › Appearance › App icon).
+- **Smooth wheel scrolling** at an even pace, also in low resource mode. When frames run late, effects step back until Lumtub keeps time again.
+- **Window transparency**: see the desktop through the window like glass, under any skin, with an optional blur.
 - Block any channel, or just stop it being recommended.
 - **Block lists**, off until you turn them on, that hide the channels on them everywhere in the app. They are public files in [lists/](lists/), updated daily with signatures, and anyone can suggest a channel or report a mistake. See [lists/README.md](lists/README.md).
 - Signed automatic updates for the app, yt-dlp and libmpv, with rollback if a new component breaks.
+
+</details>
 
 ## Get it
 
 <div align="center">
 
-**[⬇ Download the latest release](https://github.com/0x696c757a696f/lumtub/releases/latest)**
+<a href="https://github.com/0x696c757a696f/lumtub/releases/latest"><img src="https://img.shields.io/badge/Latest%20release-all%20files-2fc497?style=for-the-badge&labelColor=0b1311" alt="The latest release, with every file" height="38"></a>
 
 </div>
+
+| System | Needs | Processors | State |
+|---|---|---|---|
+| **Windows** | Windows 10 or 11 | x64 (a faster build for AVX2), ARM64 | Stable |
+| **macOS** | macOS 12 or newer | Apple silicon, Intel | Stable |
+| **Linux** | glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36) | x64 (a faster build for AVX2), ARM64 | Stable, as AppImage or Flatpak |
+| **Android**, Android TV | Android 7.0 or newer | arm64, 32-bit ARM, x86_64 | Preview |
+| **iPhone, iPad** | iOS 15 or newer | | Preview, sideloaded |
+
+The quickest way is [lumtub.app](https://lumtub.app/#download), which offers the file for your system. Every file, by name:
 
 | Package | For | Download |
 |---|---|---|
@@ -222,13 +254,21 @@ These are also found in other YouTube clients, and all are opt-in here:
 | `ios` IPA | iPhone and iPad with iOS 15 or newer (preview, sideloaded) | [⬇ IPA](https://lumtub.app/get/?ios.ipa) |
 | `ios-trollstore` TIPA | The same for [TrollStore](https://github.com/opa334/TrollStore): also asks iOS for VP9 hardware decoding before iOS 26.2 | [⬇ TIPA](https://lumtub.app/get/?ios-trollstore.tipa) |
 
-The links in the table always give the newest version. On the release page, file names follow `Lumtub_<version>_<platform>`, for example `Lumtub_<version>-abc1234_windows-x64-v3-setup.exe`.<br>
-**Windows:** use the installer, or unzip the portable version and run `lumtub.exe`. No administrator rights needed. Package manager (under review, working once accepted): `winget install Lumtub.Lumtub`.<br>
-Windows may show **Windows protected your PC** the first time, because the installer isn't signed with a paid code-signing certificate yet. Click **More info**, then **Run anyway**. Do this only for a file you downloaded from the official places below.<br>
-**Linux:** make the AppImage executable (`chmod +x Lumtub_*.AppImage`) and run it. It updates itself in place, and AppImageUpdate, AppImageLauncher or Gear Lever can update it too (only the changed parts are downloaded). If it says FUSE is missing, install your distribution's `fuse3` package, or start it with `--appimage-extract-and-run`. Prefer Flatpak? `flatpak install --user Lumtub_*_linux-x64.flatpak`.<br>
-The first start downloads yt-dlp and Deno from GitHub; after that Lumtub keeps itself up to date.<br>
-**Android (preview):** open the APK and allow installing from your browser or file manager when asked. New versions install from inside Lumtub; Android asks you to confirm. With [Obtainium](https://obtainium.imranr.dev) you can also get updates straight from GitHub releases: open [this Obtainium link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D) on your phone. Live streams and downloads work too, through the yt-dlp built into the app; members-only videos don't play on Android yet.<br>
-**iPhone and iPad (preview, not yet tested on a real device):** Lumtub isn't in the App Store, so install the IPA with [SideStore](https://sidestore.io), [AltStore](https://altstore.io) or Sideloadly using your own Apple ID, or with TrollStore. In SideStore or AltStore, add the source `https://github.com/0x696c757a696f/lumtub/releases/latest/download/altstore-source.json` to get new versions. yt-dlp runs inside the app with the Python it carries.
+The links in the table always give the newest version. On the release page, file names follow `Lumtub_<version>_<platform>`, for example `Lumtub_<version>-abc1234_windows-x64-v3-setup.exe`.
+
+**First install**, step by step:
+
+<details>
+<summary><b>Windows</b></summary>
+
+**Windows:** use the installer, or unzip the portable version and run `lumtub.exe`. No administrator rights needed. Package manager (under review, working once accepted): `winget install Lumtub.Lumtub`.
+
+Windows may show **Windows protected your PC** the first time, because the installer isn't signed with a paid code-signing certificate yet. Click **More info**, then **Run anyway**. Do this only for a file you downloaded from the official places below.
+
+</details>
+
+<details>
+<summary><b>macOS</b></summary>
 
 **macOS:** open the DMG and drag Lumtub into Applications. Lumtub is not notarized by Apple yet, so macOS stops it the first time it opens. Either run this once in Terminal:
 
@@ -238,6 +278,30 @@ xattr -dr com.apple.quarantine /Applications/Lumtub.app
 
 or open it, click **Done**, and choose **Open Anyway** next to Lumtub in **System Settings › Privacy & Security**. Updates after that open normally.
 
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+**Linux:** make the AppImage executable (`chmod +x Lumtub_*.AppImage`) and run it. It updates itself in place, and AppImageUpdate, AppImageLauncher or Gear Lever can update it too (only the changed parts are downloaded). If it says FUSE is missing, install your distribution's `fuse3` package, or start it with `--appimage-extract-and-run`. Prefer Flatpak? `flatpak install --user Lumtub_*_linux-x64.flatpak`.
+
+The first start downloads yt-dlp and Deno from GitHub; after that Lumtub keeps itself up to date.
+
+</details>
+
+<details>
+<summary><b>Android (preview)</b></summary>
+
+**Android (preview):** open the APK and allow installing from your browser or file manager when asked. New versions install from inside Lumtub; Android asks you to confirm. With [Obtainium](https://obtainium.imranr.dev) you can also get updates straight from GitHub releases: open [this Obtainium link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.lumtub.lumtub%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2F0x696c757a696f%2Flumtub%22%2C%22author%22%3A%220x696c757a696f%22%2C%22name%22%3A%22Lumtub%22%7D) on your phone. Live streams and downloads work too, through the yt-dlp built into the app; members-only videos don't play on Android yet.
+
+</details>
+
+<details>
+<summary><b>iPhone and iPad (preview)</b></summary>
+
+**iPhone and iPad (preview, not yet tested on a real device):** Lumtub isn't in the App Store, so install the IPA with [SideStore](https://sidestore.io), [AltStore](https://altstore.io) or Sideloadly using your own Apple ID, or with TrollStore. In SideStore or AltStore, add the source `https://github.com/0x696c757a696f/lumtub/releases/latest/download/altstore-source.json` to get new versions. yt-dlp runs inside the app with the Python it carries.
+
+</details>
 
 ### Official downloads only
 
@@ -249,7 +313,7 @@ Lumtub is free. It comes only from:
 
 To check a download, compare its SHA-256 with the one GitHub shows next to the file on the [release page](https://github.com/0x696c757a696f/lumtub/releases/latest). On Windows: `Get-FileHash <file>` in PowerShell; on macOS and Linux: `shasum -a 256 <file>`.
 
-The optional [Learning Pack](#-learn-languages-from-real-videos) is sold only through Ko-fi and 爱发电, from the links in this README, the website and the app. If anyone else asks you to pay for Lumtub, or sells a renamed copy without its source code, it doesn't come from this project and may have been tampered with. Lumtub's license (AGPL) lets others share and even sell copies, but only if they give you the complete source code under the same license and keep the copyright notices. A paid closed-source copy breaks the license. Please [report it in an issue](https://github.com/0x696c757a696f/lumtub/issues/new) with a link, so it can be taken down.
+The optional [Learning Pack](#learn-languages-from-real-videos) is sold only through Ko-fi and 爱发电, from the links in this README, the website and the app. If anyone else asks you to pay for Lumtub, or sells a renamed copy without its source code, it doesn't come from this project and may have been tampered with. Lumtub's license (AGPL) lets others share and even sell copies, but only if they give you the complete source code under the same license and keep the copyright notices. A paid closed-source copy breaks the license. Please [report it in an issue](https://github.com/0x696c757a696f/lumtub/issues/new) with a link, so it can be taken down.
 
 ## Where the data comes from
 
@@ -277,7 +341,7 @@ Everything is open source under the AGPL, so none of this has to be taken on tru
 
 ## FAQ
 
-**Is it free?** Yes. Watching, downloads, subscriptions, recommendations and every other player feature are free, with no ads and no data sold, and they stay that way. The only paid part is the optional [Learning Pack](#-learn-languages-from-real-videos) for language learners. Development is funded by [sponsors](#support-lumtub) and Learning Pack sales.
+**Is it free?** Yes. Watching, downloads, subscriptions, recommendations and every other player feature are free, with no ads and no data sold, and they stay that way. The only paid part is the optional [Learning Pack](#learn-languages-from-real-videos) for language learners. Development is funded by [sponsors](#support-lumtub) and Learning Pack sales.
 
 **What is the Learning Pack, and what does it cost?** An optional add-on for learning languages from videos: word lookup in the subtitles, readings above the line, a vocabulary book with the original audio, review and Anki export. Your first 30 lookups have everything switched on; after that, 3 lookups a day stay free. Early bird €12 until 3 January 2027, then €16, paid once by card or PayPal on Ko-fi (or ¥69, then ¥89, on 爱发电), up to 5 devices.
 

@@ -133,3 +133,12 @@ void saveText(String name, String text) {
     ..click();
   Future<void>.delayed(const Duration(seconds: 5), () => _revokeUrl(url));
 }
+
+/// Opens [url] in a new tab, which gets no handle on this page.
+void openLink(String url) {
+  _document.createElement('a')
+    ..href = url
+    ..setAttribute('target', '_blank')
+    ..setAttribute('rel', 'noopener noreferrer')
+    ..click();
+}

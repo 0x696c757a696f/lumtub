@@ -78,6 +78,7 @@ export {StackedAction} from './StackedAction';
 export {PageBar} from './PageBar';
 export {Dark} from './Dark';
 export {Arrange} from './Arrange';
+export {ReorderList} from './ReorderList';
 export {dismiss, Modal} from './Modal';
 export {expanding, Reveal} from './Reveal';
 export {SortMenu} from './SortMenu';

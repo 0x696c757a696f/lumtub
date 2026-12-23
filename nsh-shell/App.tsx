@@ -116,7 +116,7 @@ import {
 } from './src/app/looks';
 import {glassAlpha, glassWhole, pageAt, startGlass} from './src/app/glass';
 import {
-  NewPlaylistHost,
+  AddToPlaylistHost,
   PlaylistsPage,
   PlaylistView,
   YouTubePlaylistView,
@@ -659,7 +659,7 @@ function App() {
       <DownloadDialogHost />
       <SaveToYouTubeDialogs />
       <CastDialogHost />
-      <NewPlaylistHost />
+      <AddToPlaylistHost />
       <LearningDialogHost />
       <NotificationsDialog />
       <ShortcutHelp />

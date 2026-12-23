@@ -46,6 +46,8 @@ import {
   Button,
   Choice,
   FittingSegments,
+  OnOff,
+  ReorderList,
   Chips,
   ChipStrip,
   confirm,
@@ -500,8 +502,11 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
         .map(z => z.key),
     ),
   );
-  const pin = (at: number) =>
-    order.set([order()[at]!, ...order().filter((_, i) => i !== at)]);
+  const move = (from: number, to: number) => {
+    const next = [...order()];
+    next.splice(to, 0, ...next.splice(from, 1));
+    order.set(next);
+  };
   const toggle = (zone: ExploreZone) => {
     const next = new Set(hidden());
     if (!next.delete(zone.key)) next.add(zone.key);
@@ -540,55 +545,55 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
         </>
       }
     >
-      <Scroll style={{height: 360}}>
-        <Each of={order()} key={(z: ExploreZone) => z.key}>
-          {(item, i) => {
-            const zone = item();
-            const name = nameOf(zone);
-            const on = () => !hidden().has(zone.key);
-            return (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.sm,
-                  height: 40,
-                }}
+      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+        {tr(
+          'Drag to reorder, pin to move to the top, turn off the switch to hide.',
+        )}
+      </Text>
+      <ReorderList
+        items={order()}
+        keyOf={z => z.key}
+        labelOf={nameOf}
+        rowHeight={48}
+        height={360}
+        onMove={move}
+        row={(item, index) => {
+          const on = () => !hidden().has(item().key);
+          return (
+            <>
+              <Icon
+                name={item().icon}
+                size={20}
+                fill={item().fill}
+                tone={on() ? 'foreground' : 'muted-foreground'}
+              />
+              <Text
+                class={on() ? 'text-foreground' : 'text-muted-foreground'}
+                style={{flex: 1, fontSize: type.body, numberOfLines: 1}}
               >
-                <Icon
-                  name={zone.icon}
-                  size={20}
-                  fill={zone.fill}
-                  tone={on() ? 'foreground' : 'muted-foreground'}
-                />
-                <Text
-                  class={on() ? 'text-foreground' : 'text-muted-foreground'}
-                  style={{flex: 1, fontSize: type.body, numberOfLines: 1}}
-                >
-                  {name}
-                </Text>
-                <Button
-                  label={`${tr('Pinned')}: ${name}`}
-                  icon="alignTop"
-                  iconOnly
-                  variant="ghost"
-                  size="sm"
-                  disabled={i() === 0}
-                  onPress={() => pin(i())}
-                />
-                <Button
-                  label={`${on() ? tr('Hide') : tr('Show')}: ${name}`}
-                  icon={on() ? 'eye' : 'eyeSlash'}
-                  iconOnly
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => toggle(zone)}
-                />
-              </View>
-            );
-          }}
-        </Each>
-      </Scroll>
+                {nameOf(item())}
+              </Text>
+              <Button
+                label={tr('Pinned')}
+                accessibilityLabel={`${tr('Pinned')}: ${nameOf(item())}`}
+                icon="alignTop"
+                iconOnly
+                variant="ghost"
+                size="sm"
+                disabled={index() === 0}
+                onPress={() => move(index(), 0)}
+              />
+              <OnOff
+                label={nameOf(item())}
+                checked={on()}
+                // One zone always shows.
+                disabled={on() && hidden().size === order().length - 1}
+                onChange={() => toggle(item())}
+              />
+            </>
+          );
+        }}
+      />
     </Modal>
   );
 }
@@ -1061,6 +1066,46 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     read.set((continuation ? read() : 0) + page.read);
     return page;
   };
+  /** The language only its videos are shown of; empty for any. */
+  const spoken = () =>
+    exploreLanguage() > 0 ? tr(LANGUAGES[exploreLanguage()] ?? '') : '';
+  /** What a load that stopped looked over, and what can be done. */
+  const lookedFor = () =>
+    spoken() && read() > 0
+      ? tr('Checked {0} videos. Keep looking, or loosen a filter.', read())
+      : tr('Keep looking, or loosen a filter.');
+  /** Why no video is shown. */
+  const nothing = () => {
+    if (spoken() && read() > 0)
+      return {
+        icon: 'translate' as const,
+        title: tr('Checked {0} videos, none in {1}', read(), spoken()),
+        detail: tr(
+          'Keep looking further, or try another category or a wider duration and region',
+        ),
+      };
+    if (stopped())
+      return {
+        icon: 'compass' as const,
+        title: tr('Nothing found with these filters yet'),
+        detail: lookedFor(),
+      };
+    const none = isLive(section())
+      ? 'No live streams in this category right now'
+      : 'No videos in this category right now';
+    return {
+      icon: 'compass' as const,
+      title: tr(MODE_EMPTY[mode()] ?? none),
+      // Found but all hidden reads differently from nothing found.
+      detail:
+        read() > 0
+          ? tr(
+              '{0} were found, and your filters and settings left all of them out',
+              read(),
+            )
+          : undefined,
+    };
+  };
   /** Keep looking, and a chip for each filter set that takes it off. */
   const loosenOrGoOn = (goOn: boolean) => (
     <Chips
@@ -1115,38 +1160,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
                 class="text-muted-foreground"
                 style={{fontSize: type.caption}}
               >
-                {tr('Keep looking, or loosen a filter.')}
+                {lookedFor()}
               </Text>
               {loosenOrGoOn(true)}
             </View>
           </If>
         )}
-        empty={
-          <Notice
-            icon="compass"
-            detail={
-              stopped()
-                ? tr('Keep looking, or loosen a filter.')
-                : // Found but all hidden reads differently from nothing found.
-                  read() > 0
-                  ? tr(
-                      '{0} were found, and your filters and settings left all of them out',
-                      read(),
-                    )
-                  : undefined
-            }
-            extra={loosenOrGoOn(stopped())}
-            title={
-              stopped()
-                ? tr('Nothing found with these filters yet')
-                : MODE_EMPTY[mode()]
-                  ? tr(MODE_EMPTY[mode()] ?? '')
-                  : isLive(section())
-                    ? tr('No live streams in this category right now')
-                    : tr('No videos in this category right now')
-            }
-          />
-        }
+        empty={<Notice {...nothing()} extra={loosenOrGoOn(stopped())} />}
       />
     </If>
   );

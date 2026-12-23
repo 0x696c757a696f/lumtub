@@ -1103,7 +1103,7 @@ test("a wide explore page lists the zones down the left and keeps the user's own
   ]);
   await app.press('role:button[Videos]');
   await app.press('label:Manage');
-  await app.press('label:Hide: Gaming');
+  await app.press('role:switch[Gaming]');
   await app.press('role:button[Save]');
   expect(app.shows('role:button[Gaming]')).toBe(false);
   expect(JSON.parse(app.storage().exploreZones ?? '{}').hidden.popular).toEqual(
@@ -2429,13 +2429,11 @@ test('the learning settings are kept, the pack offers its trial and a wrong lice
   await app.press('label:Have a license code? Enter it');
   await app.type('label:Enter license code >> label:License', 'LT1.not-a-code');
   await app.press('label:OK');
-  await drawnBack(app);
   await app.waitFor(
     'text:This license code is not valid. Copy the whole code and try again.',
   );
   await app.press('label:Cancel');
-  await drawnBack(app);
-  await app.waitUntil(() => !app.texts().includes('Enter license code'));
+  await app.waitFor('role:dialog[Enter license code]', {state: 'gone'});
   await app.press('label:Close');
   await drawnBack(app);
   await app.waitUntil(() => !app.texts().includes('Dictionaries'));
@@ -2570,7 +2568,7 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
       ),
   );
   await app.press('label:Cancel');
-  await drawnBack(app);
+  await app.waitFor('role:dialog[Unlock your purchase]', {state: 'gone'});
   await app.press('label:Vocabulary book');
   await app.waitFor('text:Word states');
   await app.press('label:CSV');
@@ -2872,17 +2870,26 @@ test("a video's menu says what it did and names a new playlist in a dialog", asy
   const app = await open('./App.tsx', withOdd);
   await app.press('role:tab[History]');
   await app.waitFor('text:Odd one');
-  await app.rightClick('text:Odd one');
-  await app.press('text:Favorites');
+  const pick = async (choice: string) => {
+    await app.rightClick('text:Odd one');
+    await app.press(`text:${choice}`);
+  };
+  await pick('Favorites');
   await app.waitFor('text:Favorited');
-  await app.press('text:Watch later');
+  await pick('Watch later');
   await app.waitFor('text:Added to Watch later');
+  await pick('Remove from favorites');
+  await app.waitFor('text:Removed from favorites');
+  await pick('Add to playlist…');
   await app.press('text:New playlist');
   await app.type('label:Playlist name', 'Cooking');
   await app.press('role:button[Create]');
   await app.waitFor('text:Added to "Cooking"');
   const kept = JSON.parse(app.storage().playlists ?? '[]').at(-1);
   expect([kept.name, kept.items.length]).toEqual(['Cooking', 1]);
+  await pick('Add to playlist…');
+  await app.press('text:Cooking');
+  await app.waitFor('text:This video is already in "Cooking"');
 });
 
 test('a video is lined up from its menu, a playlist plays through, and the queue is cleared', async () => {
@@ -3097,6 +3104,39 @@ test('the playlists are arranged by hand and the choice of order is kept', async
   expect(JSON.parse(app.storage().preferences ?? '{}').playlistOrder).toBe(
     'manual',
   );
+});
+
+test('a playlist is dragged to its place, by pointer and by keyboard', async () => {
+  const list = (id: string, name: string) => ({id, name, items: []});
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      playlists: JSON.stringify([
+        list('favorites', ''),
+        list('watch-later', ''),
+        list('list-a', 'Alpha'),
+        list('list-b', 'Beta'),
+        list('list-c', 'Gamma'),
+      ]),
+    },
+  });
+  await app.press('role:tab[Playlist]');
+  await app.press('label:Playlist order');
+  await app.press('text:Arrange by dragging…');
+  await app.waitFor('text:Arrange playlists');
+  // Two rows of 56 down, then Gamma, second by now, one up.
+  await app.drag('label:Drag to reorder: Alpha', {x: 0, y: 112});
+  const top = (name: string) =>
+    app.layout(`label:Drag to reorder: ${name}`)?.y ?? 0;
+  // Up does nothing on Beta's handle, the first the focus comes to.
+  for (let i = 0; i < 20 && top('Gamma') > top('Beta'); i++) {
+    await app.keyboard.press('tab');
+    await app.keyboard.press('up');
+  }
+  await app.press('role:button[Save]');
+  expect(
+    JSON.parse(app.storage().playlists ?? '[]').map((l: {id: string}) => l.id),
+  ).toEqual(['favorites', 'watch-later', 'list-c', 'list-b', 'list-a']);
 });
 
 test('the support reminder switch is kept', async () => {
@@ -3934,17 +3974,20 @@ for (const [form, size] of [
   test(`Material's ${form} has one mark that travels to the page chosen`, async () => {
     const app = await open('./App.tsx', {...size, storage: {skin: ''}});
     await app.waitFor('id:glide-mark');
+    // The strips of chips on a page have marks of their own.
     const over = (tab: string) => {
-      const mark = app.layout('id:glide-mark')!;
       const place = app.layout(`role:tab[${tab}]`)!;
-      const x = mark.x + mark.width / 2;
-      const y = mark.y + mark.height / 2;
-      return (
-        x > place.x &&
-        x < place.x + place.width &&
-        y > place.y &&
-        y < place.y + place.height
-      );
+      return Array.from({length: app.count('id:glide-mark')}).some((_, i) => {
+        const mark = app.layout(`id:glide-mark >> nth=${i}`)!;
+        const x = mark.x + mark.width / 2;
+        const y = mark.y + mark.height / 2;
+        return (
+          x > place.x &&
+          x < place.x + place.width &&
+          y > place.y &&
+          y < place.y + place.height
+        );
+      });
     };
     await app.waitUntil(() => over('Home'));
     await app.press('role:tab[Explore]');

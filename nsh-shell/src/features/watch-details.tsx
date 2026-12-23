@@ -68,8 +68,8 @@ import {watched} from '../app/progress';
 import {playingList, playQueue, removeFromUpNext, upNext} from '../app/queue';
 import {PlayQueuePanel} from './play-queue';
 import {playOrderNames} from './player-panel';
-import {save, SaveItems} from './playlists';
-import {contains, FAVORITES, playlist, WATCH_LATER} from '../app/playlists';
+import {favorite, openAddToPlaylist} from './playlists';
+import {contains, FAVORITES, saveLater, WATCH_LATER} from '../app/playlists';
 import {PHONE_BELOW, touchFirst, watchesLikePhone} from '../app/form';
 import {say} from '../app/say';
 import {startOf} from '../app/schedule';
@@ -333,20 +333,20 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
       {action(
         tr('Favorites'),
         'heart',
-        () => saveIn(FAVORITES, props.video),
+        () => favorite(props.video),
         () => contains(FAVORITES, props.video.id),
         tr('Remove from favorites'),
       )}
       {action(
         tr('Watch later'),
         'clock',
-        () => saveIn(WATCH_LATER, props.video),
+        () => saveLater(props.video),
         () => contains(WATCH_LATER, props.video.id),
         tr('Remove from Watch later'),
       )}
-      <ChipMenu label={tr('Add to playlist')} icon="listPlus" iconOnly>
-        <SaveItems video={props.video} />
-      </ChipMenu>
+      {action(tr('Add to playlist'), 'listPlus', () =>
+        openAddToPlaylist(props.video),
+      )}
       <If when={account().active}>
         <SaveToYouTube video={props.video} />
       </If>
@@ -637,7 +637,7 @@ function PhoneDetails(props: DetailsProps) {
                 fill
                 label={tr('Favorites')}
                 selected={contains(FAVORITES, video().id)}
-                onPress={() => saveIn(FAVORITES, video())}
+                onPress={() => favorite(video())}
               />
             </Slot>
             <Slot>
@@ -646,7 +646,7 @@ function PhoneDetails(props: DetailsProps) {
                 fill
                 label={tr('Watch later')}
                 selected={contains(WATCH_LATER, video().id)}
-                onPress={() => saveIn(WATCH_LATER, video())}
+                onPress={() => saveLater(video())}
               />
             </Slot>
             <Slot>
@@ -660,21 +660,25 @@ function PhoneDetails(props: DetailsProps) {
             </Slot>
             <Slot>
               <StackedAction icon="dotsThreeVertical" label={tr('More')}>
-                <SaveItems video={video()} />
-                <MenuSeparator />
-                <If when={!video().live}>
-                  <MenuItem onSelect={() => summaryOpen.set(true)}>
-                    <Icon name="sparkle" size={16} />
-                    <Text style={{fontSize: type.body}}>
-                      {tr('AI summary')}
-                    </Text>
-                  </MenuItem>
-                </If>
+                <MenuItem onSelect={() => openAddToPlaylist(video())}>
+                  <Icon name="listPlus" size={16} />
+                  <Text style={{fontSize: type.body}}>
+                    {tr('Add to playlist')}
+                  </Text>
+                </MenuItem>
                 <If when={account().active}>
                   <MenuItem onSelect={() => openSaveToYouTube(video())}>
                     <Icon name="filmReel" size={16} />
                     <Text style={{fontSize: type.body}}>
                       {tr('Save to YouTube playlist')}
+                    </Text>
+                  </MenuItem>
+                </If>
+                <If when={!video().live}>
+                  <MenuItem onSelect={() => summaryOpen.set(true)}>
+                    <Icon name="sparkle" size={16} />
+                    <Text style={{fontSize: type.body}}>
+                      {tr('AI summary')}
                     </Text>
                   </MenuItem>
                 </If>
@@ -745,12 +749,6 @@ export const subtitlesTab = signal<SubtitlesTabSource | null>(null);
 /** Copies [text], saying so. */
 export function copy(text: string): void {
   void Clipboard.writeText(text).then(() => say(tr('Link copied')));
-}
-
-/** Flips [video] in the list [id], saying what happened. */
-function saveIn(id: string, video: VideoSummary): void {
-  const list = playlist(id);
-  if (list) save(list, video);
 }
 
 /** [id]'s page on YouTube. */

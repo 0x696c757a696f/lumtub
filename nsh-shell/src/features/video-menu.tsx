@@ -3,13 +3,14 @@ import {openUrl, Text} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
 import {tr} from '../app/l10n';
+import {contains, FAVORITES, saveLater, WATCH_LATER} from '../app/playlists';
 import {queueLast, queueNext} from '../app/queue';
 import {Icon, MenuItem, MenuSeparator, type} from '../ui';
 import type {CardActions} from '../ui/VideoMenu';
 import {openChannel} from './channel';
 import {DownloadItems} from './download-dialog';
 import {BlockItem} from './filters';
-import {SaveItems} from './playlists';
+import {favorite, openAddToPlaylist} from './playlists';
 import {copy, watchUrl} from './watch-details';
 import {openSaveToYouTube} from './youtube-actions';
 
@@ -17,6 +18,9 @@ import {openSaveToYouTube} from './youtube-actions';
 function Row(props: {
   icon:
     | 'playFill'
+    | 'heart'
+    | 'clock'
+    | 'listPlus'
     | 'playlist'
     | 'queue'
     | 'filmReel'
@@ -25,11 +29,12 @@ function Row(props: {
     | 'minusCircle'
     | 'thumbsDown';
   label: string;
+  fill?: boolean;
   onSelect: () => void;
 }) {
   return (
     <MenuItem onSelect={props.onSelect}>
-      <Icon name={props.icon} size={16} />
+      <Icon name={props.icon} size={16} fill={props.fill} />
       <Text style={{fontSize: type.body}}>{props.label}</Text>
     </MenuItem>
   );
@@ -60,8 +65,31 @@ export function VideoMenuItems(props: {
       <If when={props.open}>
         {open => <Row icon="playFill" label={tr('Play')} onSelect={open()} />}
       </If>
-      <SaveItems video={props.video} />
-      <MenuSeparator />
+      <Row
+        icon="heart"
+        fill={contains(FAVORITES, props.video.id)}
+        label={
+          contains(FAVORITES, props.video.id)
+            ? tr('Remove from favorites')
+            : tr('Favorites')
+        }
+        onSelect={() => favorite(props.video)}
+      />
+      <Row
+        icon="clock"
+        fill={contains(WATCH_LATER, props.video.id)}
+        label={
+          contains(WATCH_LATER, props.video.id)
+            ? tr('Remove from Watch later')
+            : tr('Watch later')
+        }
+        onSelect={() => saveLater(props.video)}
+      />
+      <Row
+        icon="listPlus"
+        label={tr('Add to playlist…')}
+        onSelect={() => openAddToPlaylist(props.video)}
+      />
       <Row
         icon="playlist"
         label={tr('Play next')}
@@ -75,7 +103,7 @@ export function VideoMenuItems(props: {
       <If when={account().active}>
         <Row
           icon="filmReel"
-          label={tr('Save to YouTube playlist')}
+          label={tr('Save to YouTube playlist…')}
           onSelect={() => openSaveToYouTube(props.video)}
         />
       </If>

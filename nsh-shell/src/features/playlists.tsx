@@ -42,7 +42,6 @@ import {
   REMOTE,
   remove,
   rename,
-  saveLater,
   toggle,
   WATCH_LATER,
   type Playlist,
@@ -61,14 +60,14 @@ import {say} from '../app/say';
 import {watched} from '../app/progress';
 import {watchDuration} from './watch-stats';
 import {Feed} from './feed';
+import {SettingRow} from './settings';
 import {
   Arrange,
   Button,
   confirm,
   Icon,
   type IconName,
-  MenuItem,
-  MenuSeparator,
+  Modal,
   minCardWidth,
   Notice,
   Pressable,
@@ -120,65 +119,88 @@ function emptyTitle(list: Playlist): string {
 /** The video a new playlist is being named for (`showAddToPlaylist`). */
 const naming = signal<VideoSummary | null>(null);
 
-/** Flips [video] in [list] and says what happened, as the video menu's
- * Favorite, Watch later and playlist choices do. */
-export function save(list: Playlist, video: VideoSummary): void {
-  if (list.id === WATCH_LATER) return saveLater(video);
-  const added = !contains(list.id, video.id);
-  toggle(list.id, video);
-  if (list.id === FAVORITES)
-    say(added ? tr('Favorited') : tr('Removed from favorites'));
-  else if (added) say(tr('Added to "{0}"', list.name));
+/** The video a playlist is being picked for. */
+const choosing = signal<VideoSummary | null>(null);
+
+/** Opens the user's playlists to put [video] in one ([AddToPlaylistHost]
+ * shows them). */
+export function openAddToPlaylist(video: VideoSummary): void {
+  choosing.set(video);
 }
 
-/** The dialog that names a new playlist for a video and adds it
- * (`_createPlaylist`); the app holds one. */
-export function NewPlaylistHost() {
-  return (
-    <If when={naming()}>
-      {video => (
-        <Prompt
-          title={tr('New playlist')}
-          label={tr('Playlist name')}
-          confirm={tr('Create')}
-          onDone={name => {
-            // Gone once the dialog closes.
-            const picked = video();
-            naming.set(null);
-            const list = name === undefined ? undefined : create(name);
-            if (!list) return;
-            add(list.id, picked);
-            say(tr('Added to "{0}"', list.name));
-          }}
-        />
-      )}
-    </If>
+/** The user's own lists in the order chosen (`orderedPlaylists`). */
+function ownLists(): Playlist[] {
+  return orderPlaylists(playlists().slice(2), playlistOrder());
+}
+
+function addTo(list: Playlist, video: VideoSummary): void {
+  const held = contains(list.id, video.id);
+  if (!held) add(list.id, video);
+  say(
+    held
+      ? tr('This video is already in "{0}"', list.name)
+      : tr('Added to "{0}"', list.name),
   );
 }
 
-/** The items of a video's menu: each list, checked while the video is in it
- * (lib/ui/video_context_menu.dart). */
-export function SaveItems(props: {video: VideoSummary}) {
+/** Flips [video] in Favorites and says so. */
+export function favorite(video: VideoSummary): void {
+  const added = !contains(FAVORITES, video.id);
+  toggle(FAVORITES, video);
+  say(added ? tr('Favorited') : tr('Removed from favorites'));
+}
+
+/** The dialogs of [openAddToPlaylist] (`showAddToPlaylist`): the lists to
+ * pick, and the name of a new one. The app holds them once. */
+export function AddToPlaylistHost() {
+  const close = () => choosing.set(null);
   return (
     <>
-      <Each of={playlists()} key={(l: Playlist) => l.id}>
-        {list => (
-          <MenuItem
-            checked={contains(list().id, props.video.id)}
-            closeOnSelect={false}
-            onSelect={() => save(list(), props.video)}
-            indicator={<Icon name="check" size={16} />}
-            indicatorClass="opacity-0 checked:opacity-100"
-          >
-            <Text style={{fontSize: type.body}}>{listName(list())}</Text>
-          </MenuItem>
+      <Modal
+        open={choosing() !== null}
+        title={tr('Add to playlist')}
+        onClose={close}
+      >
+        <Each of={ownLists()} key={(l: Playlist) => l.id}>
+          {list => (
+            <SettingRow
+              icon="playlist"
+              title={list().name}
+              subtitle={trn(list().items.length, '{0} video', '{0} videos')}
+              onPress={() => {
+                const video = choosing();
+                const picked = list();
+                close();
+                if (video) addTo(picked, video);
+              }}
+            />
+          )}
+        </Each>
+        <SettingRow
+          icon="plus"
+          title={tr('New playlist')}
+          onPress={() => {
+            naming.set(choosing());
+            close();
+          }}
+        />
+      </Modal>
+      <If when={naming()}>
+        {video => (
+          <Prompt
+            title={tr('New playlist')}
+            label={tr('Playlist name')}
+            confirm={tr('Create')}
+            onDone={name => {
+              // Gone once the dialog closes.
+              const picked = video();
+              naming.set(null);
+              const list = name === undefined ? undefined : create(name);
+              if (list) addTo(list, picked);
+            }}
+          />
         )}
-      </Each>
-      <MenuSeparator />
-      <MenuItem onSelect={() => naming.set(props.video)}>
-        <Icon name="listPlus" size={16} />
-        <Text style={{fontSize: type.body}}>{tr('New playlist')}</Text>
-      </MenuItem>
+      </If>
     </>
   );
 }
@@ -195,10 +217,7 @@ export function PlaylistsPage() {
   /** Favorites and Watch later, then the user's own in the order chosen. */
   const ordered = () => {
     const all = playlists();
-    return [
-      ...all.slice(0, 2),
-      ...orderPlaylists(all.slice(2), playlistOrder()),
-    ];
+    return [...all.slice(0, 2), ...ownLists()];
   };
   const columns = () =>
     Math.max(
@@ -305,6 +324,7 @@ export function PlaylistsPage() {
         <Arrange
           title={tr('Arrange playlists')}
           items={ordered().slice(2)}
+          keyOf={list => list.id}
           labelOf={list => list.name}
           detailOf={list => trn(list.items.length, '{0} video', '{0} videos')}
           onDone={order => {
@@ -725,6 +745,7 @@ export function PlaylistView(props: {
             <Arrange
               title={tr('Arrange “{0}”', listName(l()))}
               items={shown(l())}
+              keyOf={video => video.id}
               labelOf={video => video.title}
               detailOf={video => video.channel}
               onDone={order => {

@@ -279,6 +279,7 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
         <Arrange
           title={tr('Subscription groups')}
           items={all()}
+          keyOf={g => String(g.id)}
           labelOf={g => g.name}
           detailOf={g => tr('{0} channels', g.channels.length)}
           onDone={order => {

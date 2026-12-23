@@ -150,7 +150,6 @@ pub struct Text {
     pub features: [Feature; 12],
     pub platforms_title: &'static str,
     pub platforms_body: &'static str,
-    pub table_head: [&'static str; 2],
     pub packages: [Package; 14],
     pub install_notes: [(&'static str, &'static str); 5],
     pub altstore_label: &'static str,
@@ -461,7 +460,6 @@ pub static EN: Text = Text {
     ],
     platforms_title: "One app on every screen",
     platforms_body: "Windows, macOS and Linux on the desktop. One APK for Android phones, tablets and TVs, and an IPA for iPhone and iPad (both preview).",
-    table_head: ["Package", "For"],
     packages: [
         package(
             0,
@@ -845,7 +843,6 @@ pub static ZH: Text = Text {
     ],
     platforms_title: "每块屏幕上都能用",
     platforms_body: "桌面有 Windows、macOS 和 Linux；Android 手机、平板和电视用同一个 APK，iPhone 和 iPad 用 IPA（都是预览版）。",
-    table_head: ["安装包", "适用于"],
     packages: [
         package(
             0,

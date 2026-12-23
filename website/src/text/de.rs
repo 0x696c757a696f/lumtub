@@ -254,7 +254,6 @@ pub static DE: Text = Text {
     ],
     platforms_title: "Eine App für jeden Bildschirm",
     platforms_body: "Windows, macOS und Linux auf dem Desktop. Eine APK für Android-Handys, Tablets und TVs und eine IPA für iPhone und iPad (beide als Vorschau).",
-    table_head: ["Paket", "Für"],
     packages: [
         package(
             0,

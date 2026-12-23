@@ -249,7 +249,6 @@ pub static IT: Text = Text {
     ],
     platforms_title: "Un'unica app su ogni schermo",
     platforms_body: "Windows, macOS e Linux sul desktop. Un solo APK per telefoni, tablet e TV Android, e un IPA per iPhone e iPad (entrambi in anteprima).",
-    table_head: ["Pacchetto", "Per"],
     packages: [
         package(
             0,

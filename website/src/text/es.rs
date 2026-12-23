@@ -254,7 +254,6 @@ pub static ES: Text = Text {
     ],
     platforms_title: "Una app en cada pantalla",
     platforms_body: "Windows, macOS y Linux en el escritorio. Un APK para móviles, tabletas y TV Android, y un IPA para iPhone y iPad (ambos en versión preliminar).",
-    table_head: ["Paquete", "Para"],
     packages: [
         package(
             0,

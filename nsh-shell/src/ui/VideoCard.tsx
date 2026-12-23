@@ -1,4 +1,13 @@
-import {Image, signal, Text, token, View, type ViewRef} from 'nsh';
+import {
+  cleanup,
+  Image,
+  lifecycle,
+  signal,
+  Text,
+  token,
+  View,
+  type ViewRef,
+} from 'nsh';
 import {RippleButton} from './Ripple';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
@@ -9,7 +18,16 @@ import {DifficultyBadge} from './DifficultyBadge';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
 import {Surface, paddingUnderBorder} from './Surface';
-import {compact, duration, fingers, moving, space, type} from './tokens';
+import {
+  compact,
+  duration,
+  fingers,
+  motionReduced,
+  moving,
+  space,
+  type,
+} from './tokens';
+import {lowResource} from '../app/looks';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
@@ -26,6 +44,13 @@ import {translatedTitle} from '../app/titles';
 import {withFacts} from '../app/video-facts';
 import {spokenTitle, TitleText} from './TitleText';
 import {tint} from './colors';
+
+/** How long the pointer rests on a card before its preview starts, and
+ * how long each frame of it stays, in milliseconds (`_startHoverWork`). */
+const PREVIEW_AFTER = 700;
+const PREVIEW_STEP = 1000;
+/** A YouTube video id: only such an id goes into a frame's address. */
+const VIDEO_ID = /^[\w-]{11}$/;
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
 
@@ -109,6 +134,43 @@ export function VideoCard(props: {
   );
   const why = () => readReason(props.reason);
   const playlist = () => isPlaylist(video());
+  /** Which of YouTube's three frames from the video the preview shows
+   * (a quarter, half and three quarters of the way in); 0 for the
+   * thumbnail. */
+  const frame = signal(0);
+  let resting: ReturnType<typeof setTimeout> | undefined;
+  let stepping: ReturnType<typeof setInterval> | undefined;
+  /** A pointer resting on the card previews the video (`_hover`); nothing
+   * is loaded in Low resource mode, for a live or for a playlist, and with
+   * reduced motion the preview holds on its middle frame. */
+  const preview = (over: boolean) => {
+    if (resting) clearTimeout(resting);
+    if (stepping) clearInterval(stepping);
+    resting = stepping = undefined;
+    frame.set(0);
+    const still = video();
+    if (
+      !over ||
+      touchFirst ||
+      lowResource() ||
+      playlist() ||
+      still.live ||
+      still.starts != null ||
+      !VIDEO_ID.test(still.id)
+    )
+      return;
+    resting = setTimeout(() => {
+      resting = undefined;
+      frame.set(motionReduced() ? 2 : 1);
+      if (motionReduced()) return;
+      stepping = setInterval(() => {
+        // Nothing is drawn for a window that is hidden.
+        if (lifecycle() === 'background') return preview(false);
+        frame.set((frame() % 3) + 1);
+      }, PREVIEW_STEP);
+    }, PREVIEW_AFTER);
+  };
+  cleanup(() => preview(false));
   const percentWatched = () => {
     const share = fractionWatched(video().id) ?? 0;
     return share >= 0.02 ? tr('{0}% watched', Math.round(share * 100)) : '';
@@ -156,6 +218,7 @@ export function VideoCard(props: {
       <Surface
         part="card"
         hover
+        onHover={preview}
         corner="radius-lg"
         class={`group ${press.class()}`}
         style={{width: props.width, ...paddingUnderBorder('card', pad())}}
@@ -204,6 +267,47 @@ export function VideoCard(props: {
               class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
               style={{width: '100%', height: '100%', objectFit: 'cover'}}
             />
+            <If when={frame() > 0}>
+              <Image
+                src={`https://i.ytimg.com/vi/${video().id}/mq${frame()}.jpg`}
+                accessible={false}
+                fadeDuration={duration('normal')}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                }}
+              />
+              <View
+                testID="preview-steps"
+                accessible={false}
+                style={{
+                  position: 'absolute',
+                  left: 8,
+                  right: 8,
+                  top: 8,
+                  flexDirection: 'row',
+                }}
+              >
+                {[1, 2, 3].map(step => (
+                  <View
+                    style={{
+                      flex: 1,
+                      height: 3,
+                      marginHorizontal: 2,
+                      borderRadius: 2,
+                      backgroundColor: tint(
+                        'on-video',
+                        step <= frame() ? 1 : 0.38,
+                      ),
+                    }}
+                  />
+                ))}
+              </View>
+            </If>
             <If when={playlist()} else={<WatchedBar id={video().id} />}>
               <View
                 style={{

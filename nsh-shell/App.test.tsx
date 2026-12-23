@@ -3631,6 +3631,36 @@ test('a pointed-at card saves for later and lines up from buttons on its picture
   expect(touch.shows('label:Add to play queue')).toBe(false);
 });
 
+test('a pointer resting on a card previews the video, and leaving ends it', async () => {
+  const history = JSON.stringify([{video: keptVideo, at: Date.now()}]);
+  const app = await open('./App.tsx', {
+    ...desktop,
+    clock: {},
+    storage: {history},
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Kept video');
+  await app.hover('text:Kept video >> nth=0');
+  await app.clock!.runFor(500);
+  expect(app.shows('id:preview-steps')).toBe(false);
+  await app.clock!.runFor(400);
+  expect(app.shows('id:preview-steps')).toBe(true);
+  await app.hover('role:tab[Home]');
+  await app.clock!.runFor(50);
+  expect(app.shows('id:preview-steps')).toBe(false);
+  // Low resource mode loads nothing until a video is opened.
+  const low = await open('./App.tsx', {
+    ...desktop,
+    clock: {},
+    storage: {history, looks: JSON.stringify({lowResource: true})},
+  });
+  await low.press('role:tab[History]');
+  await low.waitFor('text:Kept video');
+  await low.hover('text:Kept video >> nth=0');
+  await low.clock!.runFor(1500);
+  expect(low.shows('id:preview-steps')).toBe(false);
+});
+
 test('the rail keeps the section a watch page was opened from marked', async () => {
   const app = await open('./App.tsx', {
     ...desktop,

@@ -284,9 +284,15 @@ export function Surface(props: {
   corner?: 'radius' | 'radius-lg';
   /** Hears the box's width as it is laid out. */
   onWidth?: (width: number) => void;
+  /** Hears the pointer come over the box and leave it. */
+  onHover?: (over: boolean) => void;
   children?: JSX.Element;
 }) {
   const hovered = signal(false);
+  const over = (now: boolean) => {
+    if (props.hover) hovered.set(now);
+    props.onHover?.(now);
+  };
   const look = skinSurface(() =>
     props.hover && hovered() ? `${props.part}:hover` : props.part,
   );
@@ -304,8 +310,10 @@ export function Surface(props: {
         props.onWidth?.(e.bounds.size.width);
         look.measure(e.bounds.size.width, e.bounds.size.height);
       }}
-      onMouseEnter={props.hover ? () => hovered.set(true) : undefined}
-      onMouseLeave={props.hover ? () => hovered.set(false) : undefined}
+      onMouseEnter={props.hover || props.onHover ? () => over(true) : undefined}
+      onMouseLeave={
+        props.hover || props.onHover ? () => over(false) : undefined
+      }
       style={boxStyle()}
     >
       {look.layer(

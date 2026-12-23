@@ -28,6 +28,7 @@ import {
 import {currentWindow} from 'nsh/desktop';
 import {
   Church,
+  Downloads,
   Extras,
   Logs,
   Phone,
@@ -1207,6 +1208,28 @@ function Playing(props: {
     parts: [],
   });
   let skippedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Settings' SponsorBlock: asks which parts are marked; the player skips
+   * them as it reaches them and the seek bar draws them. */
+  function loadSkips() {
+    const of = props.id;
+    if (!of) return;
+    void Extras.skipSegments(of, sponsorCategories()).then(segments => {
+      if (of !== props.id || !sponsorBlock()) return;
+      marked.set({of, parts: segments});
+      if (segments.length > 0) player?.command('skips', {segments});
+    });
+  }
+  // Turned on or off while the video plays (More settings): it holds at
+  // once, as the Flutter app's does.
+  effect(() => {
+    const on = sponsorBlock();
+    if (!started) return;
+    untracked(() => {
+      if (on) return loadSkips();
+      marked.set({of: '', parts: []});
+      player?.command('skips', {segments: []});
+    });
+  });
   let subtitleShownFor = 0;
   /** The second language the panel's last pick left (`setSecond`). */
   let pickedSecond: string | undefined;
@@ -1608,7 +1631,10 @@ function Playing(props: {
       const image = Screenshots.image(path);
       if (!image) continue;
       await Clipboard.writeImage(image).catch(() => undefined);
-      return say(tr('Screenshot saved: {0}', path));
+      return say(tr('Screenshot saved: {0}', path), {
+        label: tr('Open folder'),
+        run: () => Downloads.reveal(path),
+      });
     }
     say(tr('Screenshot failed'));
   }
@@ -2445,20 +2471,20 @@ function Playing(props: {
                 // first picture.
                 if (!autoPlay()) player?.command('toggle');
                 if (!tv() && autoFullscreen() && !fullscreenNow()) fullScreen();
-                // Settings' SponsorBlock: the marked parts are skipped by the
-                // player as it reaches them.
-                if (sponsorBlock() && props.id) {
-                  const of = props.id;
-                  void Extras.skipSegments(of, sponsorCategories()).then(
-                    segments => {
-                      if (of !== props.id) return;
-                      marked.set({of, parts: segments});
-                      if (segments.length > 0)
-                        player?.command('skips', {segments});
-                    },
-                  );
-                }
+                if (sponsorBlock()) loadSkips();
                 if (speed() !== 1) player?.command('speed', {value: speed()});
+                // Said once, so a speed that came back on its own is not a
+                // surprise (`_applyChannelPlayback`).
+                if (
+                  chosen?.rate !== undefined &&
+                  chosen.rate !== defaultSpeed()
+                )
+                  say(
+                    tr(
+                      'This channel plays at its last speed, {0}x',
+                      `${chosen.rate}`,
+                    ),
+                  );
                 // Settings' Skip silence, never for a livestream.
                 if (skipSilence() && !props.live)
                   player?.command('silence', {on: true});

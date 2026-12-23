@@ -2,6 +2,7 @@ import {cleanup, type JSX, keymap, Scroll, signal, Text, View} from 'nsh';
 import {type AudioLanguage, Languages} from 'lumtub-native';
 import {language, tr} from '../app/l10n';
 import {watchesLikePhone} from '../app/form';
+import {say} from '../app/say';
 import {
   AUDIO_QUALITIES,
   audioQuality,
@@ -232,7 +233,15 @@ export function MorePanel(props: {
               label={tr('SponsorBlock')}
               icon="shield"
               on={sponsorBlock()}
-              onPress={() => useSwitch(sponsorBlock, !sponsorBlock())}
+              onPress={() => {
+                const on = !sponsorBlock();
+                useSwitch(sponsorBlock, on);
+                say(
+                  on
+                    ? tr('SponsorBlock turned on')
+                    : tr('SponsorBlock turned off'),
+                );
+              }}
             />
             <Toggle
               label={tr('Playback info')}

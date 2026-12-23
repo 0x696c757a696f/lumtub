@@ -123,6 +123,12 @@ test('More settings opens beside the picture, sets its choices and closes on Esc
     await app.waitFor(`label:${label}`);
   }
   await app.press('label:Mirror');
+  // SponsorBlock says which way it went, and is kept.
+  await app.press('label:SponsorBlock');
+  await app.waitFor('text:SponsorBlock turned on');
+  expect(JSON.parse(app.storage().preferences ?? '{}').sponsorBlock).toBe(true);
+  await app.press('label:SponsorBlock');
+  await app.waitFor('text:SponsorBlock turned off');
   expect(app.count('id:seek-segment')).toBe(0);
   await app.nativeEvent('label:Test video >> nth=0', 'progress', {
     position: 10,
@@ -688,6 +694,26 @@ test('a mouse button held on the playing picture doubles the speed and is no cli
   await app.waitFor('text:Playing at 2x');
   // Letting go did not pause it, as a click would have.
   expect(app.shows('label:Pause (Space)')).toBe(true);
+});
+
+test('a screenshot says where it went and offers its folder', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'Screenshots.path': '/pictures/Lumtub/Test video 0-00.png',
+        'Screenshots.image': 'data:image/png;base64,iVBORw0KGgo=',
+      },
+    },
+  });
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.waitFor('label:Screenshot (S)');
+  await app.press('label:Screenshot (S)');
+  await app.waitFor(
+    'text:Screenshot saved: /pictures/Lumtub/Test video 0-00.png',
+  );
+  expect(app.shows('role:button[Open folder]')).toBe(true);
 });
 
 test('a failure in the middle of a video offers Retry', async () => {

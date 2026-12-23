@@ -62,7 +62,7 @@ pub static ES: Text = Text {
             alt: "Chat en directo cruzando la imagen de una retransmisión",
         },
         Highlight {
-            title: "36 skins y 10 esquemas de color",
+            title: "40 skins y 11 esquemas de color",
             body: "Los skins cambian todo el aspecto, desde el brillo Y2K y las escenas Frutiger Aero hasta los píxeles de un bit, con su propia barra de título y de menús si quieres. Doce nuevos, de Atlas estelar y Cristal de obsidiana a Arcilla y Neobrutal, tienen cada uno su lado claro y su lado oscuro. Pruébalos aquí mismo: la ventana de abajo se dibuja en vivo con los mismos archivos de skin que lee la app.",
             shot: "skin-aero.png",
             alt: "La página de inicio con el skin Gel burbuja",

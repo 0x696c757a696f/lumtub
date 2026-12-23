@@ -185,15 +185,17 @@ elsewhere it prints the exports):
 
 **What CI keeps between runs.** A repository has 10 GiB of Actions
 caches, and what is used least goes first. One job's `~/.cargo/targets`
-is about 4 GiB, so only two are kept: the Rust tests' (rust-cache) and
-the Windows package job's, which builds the crates three times over (the
-check, the package, the tests), each under one key for a set of
-dependencies. A copy for every job and every commit filled the 10 GiB on
-each push and pushed out the small caches every job needs: the `nsh`
-CLI then took 15 to 40 minutes to build again in every job, the patched
-libmpv for iOS and MPVKit likewise. The other package jobs build their
-crates anew; their caches seldom survived to be restored, and saved
-about ten minutes when they did.
+is about 4 GiB, so only one is kept: the Rust tests' (rust-cache). A copy
+for every job and every commit filled the 10 GiB on each push and pushed
+out the small caches every job needs: the `nsh` CLI then took 15 to 40
+minutes to build again in every job, the patched libmpv for iOS and
+MPVKit likewise. The package jobs build their crates anew; their caches
+seldom survived to be restored, and saved about ten minutes when they
+did. The Windows package job kept its crates for a while, under one key
+for a set of dependencies: the first run that restored them filled the
+runner's disk (the 4 GiB unpack to several times that, beside the CLI and
+the check built just before), and those 4 GiB still pushed the CLI out
+within hours.
 
 A value already set wins. Units no build used for a day go (the fork's
 `max-unused`), so a restored cache sheds what older commits built; the

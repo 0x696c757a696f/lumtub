@@ -434,6 +434,12 @@ jobs:
         shell: bash
         run: nsh-shell/fetch-nsh.sh
 
+      # How much room the build has; its crates are not kept between runs
+      # (nsh-shell/DESIGN.md "What CI keeps between runs").
+      - name: Free disk space
+        shell: pwsh
+        run: Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+
       # The CLI is built from the same checkout, at the same path, as the
       # crates the app builds against, and runs from that checkout's target
       # directory: the CLI requires both. Saved even when a later step
@@ -468,18 +474,6 @@ jobs:
       - name: Type check
         working-directory: nsh-shell
         run: nsh check
-
-      # The crates built before. This job builds them three times over
-      # (the check, the package, the tests), so it alone keeps them, about
-      # 4 GiB, and under one key for each set of dependencies: a copy for
-      # every commit and every job filled the repository's 10 GiB of caches
-      # and pushed out the small ones every job needs (the nsh CLI, which
-      # then took 15 to 40 minutes to build again in each).
-      - name: Cache the Windows build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cargo/targets
-          key: nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}
 
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version

@@ -1,17 +1,19 @@
-//! The player's picture on Android: an `android.view.SurfaceView` that
-//! libmpv draws into with its own video output (`gpu-context=android`),
+//! The player's picture on Android: an `android.view.SurfaceView` (in the
+//! app's `PictureBox`) that libmpv draws into with its own video output (`gpu-context=android`),
 //! as the Flutter app's media_kit does (vendor/media_kit_video,
 //! `AndroidVideoController`): `wid` is a JNI global reference to the
 //! view's `Surface`, given with `android-surface-size` before the video
 //! output starts again, and taken back (`vo=null`, `wid=0`) before the
-//! surface is destroyed. The view sits under the window like any
+//! surface is destroyed. Where nothing needs libmpv's renderer MediaCodec
+//! decodes straight into it instead (`android_output.rs`). The view sits under the window like any
 //! SurfaceView, so the controls TSX draws after it lie over the picture.
 //!
 //! The surface's callbacks (`SurfaceHolder.Callback`) are a proxy of NSH's
 //! (`nsh::proxy`), on the UI thread. The media notification, its session
 //! and picture in picture are `android_media.rs`'s.
 //!
-//! Android's own events: `pip` (`{on}`) when the system's picture in
+//! Android's own events: `direct` (`{on}`) when the picture goes straight
+//! to the screen, where only the page can draw subtitles, `pip` (`{on}`) when the system's picture in
 //! picture starts or ends. Commands: `pip` (`{auto, aspect}`: whether
 //! going home enters picture in picture, and the picture's width over its
 //! height), `enterPip` (`{aspect}`).
@@ -23,22 +25,24 @@
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use nsh_android::jni::JNIEnv;
 use nsh_android::jni::objects::{GlobalRef, JObjectArray, JValue};
+use nsh_android::jni::{self, JNIEnv};
 use nsh_android::proxy::{self, Proxy};
 use nsh_android::receiver::Receiver;
 use nsh_android::{ComponentContext, Components, NativeComponent};
 use nsh_core::JsonValue;
 use serde_json::json;
 
+use crate::android_java::class;
 use crate::android_media::{self, MediaControls};
+use crate::android_output::Output;
 use crate::mpv::Mpv;
 use crate::player::{self, Controls, Emit, Running, Shown};
 
 /// The decoders media_kit lists for MediaCodec on Android.
 const HWDEC_CODECS: &str = "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1";
-/// The video outputs, in the order tried (`androidVideoOutput`).
-const VIDEO_OUTPUT: &str = "gpu-next,gpu";
+/// The app's Java view that holds the picture's surface.
+const PICTURE_BOX: &str = "io.github.lumtub.nsh.PictureBox";
 /// `SurfaceHolder.Callback`.
 const CALLBACK: &str = "android.view.SurfaceHolder$Callback";
 
@@ -47,6 +51,9 @@ pub(crate) fn register(components: &Components) {
     // The subtitle fonts' folder is made ahead, so that the first player
     // does not do that file work on the UI thread.
     lumtub_net::http::runtime().spawn_blocking(crate::system_fonts::subtitle_folder);
+    // So the first video's formats know the screen and the decoders.
+    crate::screen_hdr::prime();
+    crate::formats::adapter();
     components.register(
         "lumtub.player",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {
@@ -76,48 +83,6 @@ fn video_options() -> Vec<(&'static str, String)> {
     options
 }
 
-/// The surface libmpv draws into, while there is one.
-#[derive(Default)]
-struct Output {
-    surface: Option<GlobalRef>,
-    size: (i32, i32),
-}
-
-impl Output {
-    /// Hands libmpv [surface] of [size] pixels, as `widListener` does:
-    /// the output off, then the size, the surface and the output again,
-    /// then a seek to where it is so a paused picture shows.
-    fn attach(&mut self, mpv: &Mpv, surface: GlobalRef, size: (i32, i32)) {
-        let size = (size.0.max(1), size.1.max(1));
-        mpv.set_property("vo", "null");
-        mpv.set_property("android-surface-size", &format!("{}x{}", size.0, size.1));
-        mpv.set_property("wid", &(surface.as_obj().as_raw() as i64).to_string());
-        mpv.set_property("vo", VIDEO_OUTPUT);
-        if let Some(at) = mpv.double("time-pos") {
-            mpv.command(&["seek", &format!("{at:.3}"), "absolute"]);
-        }
-        self.surface = Some(surface);
-        self.size = size;
-    }
-
-    /// Takes the surface back from libmpv, before it is destroyed.
-    fn detach(&mut self, mpv: &Mpv) {
-        if self.surface.take().is_some() {
-            mpv.set_property("vo", "null");
-            mpv.set_property("wid", "0");
-        }
-    }
-
-    /// The surface is [size] pixels now.
-    fn resize(&mut self, mpv: &Mpv, size: (i32, i32)) {
-        let size = (size.0.max(1), size.1.max(1));
-        if self.surface.is_some() && size != self.size {
-            self.size = size;
-            mpv.set_property("android-surface-size", &format!("{}x{}", size.0, size.1));
-        }
-    }
-}
-
 /// The `int` argument [index] of a callback's [args].
 fn int_arg(env: &mut JNIEnv<'_>, args: &JObjectArray<'_>, index: i32) -> Option<i32> {
     let value = env.get_object_array_element(args, index).ok()?;
@@ -141,10 +106,67 @@ fn surface_of(env: &mut JNIEnv<'_>, args: &JObjectArray<'_>) -> Option<GlobalRef
     env.new_global_ref(surface).ok()
 }
 
+/// The view the picture shows in, and the surface's in it.
+fn picture_box(
+    env: &mut JNIEnv<'_>,
+    context: &ComponentContext,
+) -> jni::errors::Result<(GlobalRef, GlobalRef)> {
+    let class = class(env, PICTURE_BOX)?;
+    let view = env.new_object(
+        &class,
+        "(Landroid/content/Context;)V",
+        &[JValue::Object(context.android_context().as_obj())],
+    )?;
+    let surface = env
+        .call_method(&view, "surface", "()Landroid/view/SurfaceView;", &[])?
+        .l()?;
+    Ok((env.new_global_ref(view)?, env.new_global_ref(surface)?))
+}
+
+/// Gives the surface in [view] the picture's shape, from any thread.
+fn shaper(view: GlobalRef) -> Box<dyn Fn(f64, bool) + Send> {
+    Box::new(move |aspect, covers| {
+        let shaped = nsh_android::with_env(|env| {
+            let arguments = [JValue::Double(aspect), JValue::Bool(covers.into())];
+            env.call_method(view.as_obj(), "shape", "(DZ)V", &arguments)
+                .map(|_| ())
+        });
+        if let Err(err) = shaped {
+            crate::app_warn!("player: the picture keeps its box's shape: {err}");
+        }
+    })
+}
+
+/// Calls [method] of [surface]'s holder with [callback].
+fn hear(
+    env: &mut JNIEnv<'_>,
+    surface: &GlobalRef,
+    method: &str,
+    callback: &Proxy,
+) -> jni::errors::Result<()> {
+    let holder = env
+        .call_method(
+            surface.as_obj(),
+            "getHolder",
+            "()Landroid/view/SurfaceHolder;",
+            &[],
+        )?
+        .l()?;
+    env.call_method(
+        &holder,
+        method,
+        "(Landroid/view/SurfaceHolder$Callback;)V",
+        &[JValue::Object(callback.as_obj())],
+    )
+    .map(|_| ())
+}
+
 struct Player {
     emit: Emit,
     running: Option<Running>,
+    /// The app's `PictureBox`, and the surface's view in it.
     view: GlobalRef,
+    surface: Option<GlobalRef>,
     output: Arc<Mutex<Output>>,
     callback: Option<Proxy>,
     shown: Shown,
@@ -158,21 +180,32 @@ impl Player {
             let context = context.clone();
             Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
         };
-        let running = player::start(&video_options(), Arc::clone(&emit), Box::new(|_: &Mpv| {}));
-        let output = Arc::new(Mutex::new(Output::default()));
+        let (view, surface) = match context.with_env(|env| picture_box(env, &context)) {
+            Ok((view, surface)) => (view, Some(surface)),
+            Err(err) => {
+                crate::app_warn!("player: no view for the picture: {err}");
+                (context.android_context().clone(), None)
+            }
+        };
+        let output = Arc::new(Mutex::new(Output::new(
+            shaper(view.clone()),
+            Arc::clone(&emit),
+        )));
+        let told = {
+            let output = Arc::clone(&output);
+            Box::new(move |mpv: &Mpv, moment| {
+                let mut output = output.lock().expect("lock poisoned by a panic");
+                output.told(mpv, moment);
+            })
+        };
+        let running = player::start(&video_options(), Arc::clone(&emit), told);
         let mpv = running.as_ref().map(|running| Arc::clone(&running.mpv));
         if let Some(mpv) = &mpv {
             watch_memory(&context, mpv);
         }
-        let made = context.with_env(|env| {
-            let view = env.new_object(
-                "android/view/SurfaceView",
-                "(Landroid/content/Context;)V",
-                &[JValue::Object(context.android_context().as_obj())],
-            )?;
-            let view = env.new_global_ref(view)?;
-            let Some(mpv) = mpv else {
-                return Ok((view, None));
+        let heard = context.with_env(|env| {
+            let Some((mpv, surface)) = mpv.zip(surface.as_ref()) else {
+                return Ok(None);
             };
             let surfaces = Arc::clone(&output);
             let callback = proxy::implement(env, &[CALLBACK], move |env, method, args| {
@@ -184,7 +217,7 @@ impl Player {
                             int_arg(env, args, 2).unwrap_or(1),
                             int_arg(env, args, 3).unwrap_or(1),
                         );
-                        if output.surface.is_none() {
+                        if !output.has_surface() {
                             if let Some(surface) = surface_of(env, args) {
                                 crate::app_info!("player: video output made");
                                 crate::engine_options::background(&mpv, false);
@@ -204,20 +237,12 @@ impl Player {
                 }
                 Ok(None)
             })?;
-            let holder = env
-                .call_method(&view, "getHolder", "()Landroid/view/SurfaceHolder;", &[])?
-                .l()?;
-            env.call_method(
-                &holder,
-                "addCallback",
-                "(Landroid/view/SurfaceHolder$Callback;)V",
-                &[JValue::Object(callback.as_obj())],
-            )?;
-            Ok((view, Some(callback)))
+            hear(env, surface, "addCallback", &callback)?;
+            Ok(Some(callback))
         });
-        let (view, callback) = made.unwrap_or_else(|err| {
+        let callback = heard.unwrap_or_else(|err| {
             crate::app_warn!("player: no surface for the picture: {err}");
-            (context.android_context().clone(), None)
+            None
         });
         let heard = context.with_env(|env| {
             let controls = running.as_ref().map(|running| {
@@ -247,6 +272,7 @@ impl Player {
             emit,
             running,
             view,
+            surface,
             output,
             callback,
             shown: Shown::default(),
@@ -324,7 +350,13 @@ impl NativeComponent for Player {
             .filter(|n| n.is_finite() && *n >= 1.0 && n.fract() == 0.0)
             .map(|n| n as u64);
         match &self.running {
-            Some(running) => running.play(source),
+            Some(running) => {
+                self.output
+                    .lock()
+                    .expect("lock poisoned by a panic")
+                    .opened(&running.mpv);
+                running.play(source);
+            }
             None => player::missing(&self.emit),
         }
     }
@@ -359,7 +391,14 @@ impl NativeComponent for Player {
             }
             _ => {
                 if let Some(running) = &self.running {
-                    running.command(name, args);
+                    let mut output = self.output.lock().expect("lock poisoned by a panic");
+                    output.note(name, args);
+                    let waits = name == "screenshot" && output.shoot(args);
+                    drop(output);
+                    if !waits {
+                        running.command(name, args);
+                    }
+                    running.mpv.wakeup();
                 }
             }
         }
@@ -369,23 +408,8 @@ impl NativeComponent for Player {
         // Going home with no video plays on without picture in picture.
         android_media::set_pip(env, self.view.as_obj(), false, 0.0);
         android_media::fit_frame_rate(env, self.view.as_obj(), 0.0);
-        if let Some(callback) = &self.callback {
-            let removed = env
-                .call_method(
-                    self.view.as_obj(),
-                    "getHolder",
-                    "()Landroid/view/SurfaceHolder;",
-                    &[],
-                )
-                .and_then(|holder| holder.l())
-                .and_then(|holder| {
-                    env.call_method(
-                        &holder,
-                        "removeCallback",
-                        "(Landroid/view/SurfaceHolder$Callback;)V",
-                        &[JValue::Object(callback.as_obj())],
-                    )
-                });
+        if let Some((callback, surface)) = self.callback.as_ref().zip(self.surface.as_ref()) {
+            let removed = hear(env, surface, "removeCallback", callback);
             if removed.is_err() && env.exception_check().unwrap_or(false) {
                 let _ = env.exception_clear();
             }

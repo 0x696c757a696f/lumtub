@@ -4,6 +4,7 @@
 // arranged. Kept as `[{name, channels}]`.
 import {signal, Storage} from 'nsh';
 import {type Group, Groups, Playlists} from 'lumtub-native';
+import {keep} from './keep';
 
 export type {Group};
 
@@ -12,7 +13,7 @@ const KEY = 'groups';
 export const groups = signal<Group[]>([]);
 
 function write(): void {
-  void Storage.setItem(KEY, Groups.encode(groups()));
+  void keep(KEY, Groups.encode(groups()));
 }
 
 /** Reads the kept groups. */

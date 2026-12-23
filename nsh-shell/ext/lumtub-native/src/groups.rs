@@ -5,11 +5,11 @@
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use lumtub_settings::synced_storage::MAX_GROUPS;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
-/// The most groups kept, and the longest name, in characters.
-const MAX_GROUPS: usize = 200;
+/// The longest name kept, in characters.
 const MAX_NAME: usize = 100;
 
 #[derive(Debug, Clone, PartialEq, JsObject)]

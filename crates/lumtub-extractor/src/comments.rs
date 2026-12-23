@@ -169,7 +169,7 @@ fn last_url(node: &Value) -> Option<String> {
 /// What liking a comment or a post takes: the signed-in state and the
 /// `performCommentActionEndpoint` actions of its buttons. Present only in
 /// pages loaded signed in; signed out the buttons lead to a sign-in.
-#[derive(Serialize, Debug, PartialEq, Default)]
+#[derive(Serialize, Debug, Clone, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Rating {
     /// `like`, `dislike` or empty.
@@ -178,6 +178,46 @@ pub struct Rating {
     pub unlike: Option<String>,
     pub dislike: Option<String>,
     pub undislike: Option<String>,
+}
+
+impl Rating {
+    /// The buttons after [want] (`like` or `dislike`) is pressed, beside
+    /// YouTube's like count [likes] as it is then, and the action to send;
+    /// pressing the one already on takes it back. `None` when the page did
+    /// not bring that button.
+    #[must_use]
+    pub fn pressed(self, want: &str, likes: &str) -> Option<(String, Self, String)> {
+        let on = self.state == want;
+        let action = match (want, on) {
+            ("like", true) => &self.unlike,
+            ("like", false) => &self.like,
+            (_, true) => &self.undislike,
+            (_, false) => &self.dislike,
+        }
+        .clone()?;
+        let state = if on { "" } else { want };
+        let change = i64::from(state == "like") - i64::from(self.state == "like");
+        let rating = Self {
+            state: state.to_owned(),
+            ..self
+        };
+        Some((action, rating, count_likes(likes, change)))
+    }
+}
+
+/// YouTube's like count [likes] with [change] more. A rounded count such as
+/// "1.2万" stays as it is: one like does not change it.
+fn count_likes(likes: &str, change: i64) -> String {
+    let plain = likes.trim().replace(',', "");
+    let count = if plain.is_empty() {
+        Ok(0)
+    } else {
+        plain.parse::<i64>()
+    };
+    match count {
+        Ok(count) if change != 0 => count.saturating_add(change).max(0).to_string(),
+        _ => likes.to_owned(),
+    }
 }
 
 /// The first `performCommentActionEndpoint` action under [node].
@@ -749,6 +789,33 @@ mod tests {
             attached_emojis(Some(&other)).get(":y:").map(String::as_str),
             Some("https://yt3/y")
         );
+    }
+
+    #[test]
+    fn a_pressed_button_sends_its_action_and_counts() {
+        let action = |name: &str| Some(name.to_owned());
+        let rating = |state: &str| Rating {
+            state: state.to_owned(),
+            like: action("L"),
+            unlike: action("UL"),
+            dislike: action("D"),
+            undislike: None,
+        };
+        let press = |state: &str, want: &str, likes: &str| {
+            let (action, after, likes) = rating(state).pressed(want, likes)?;
+            Some((action, after.state, likes))
+        };
+        let gives = |action: &str, state: &str, likes: &str| {
+            Some((action.to_owned(), state.to_owned(), likes.to_owned()))
+        };
+        assert_eq!(press("", "like", "1,204"), gives("L", "like", "1205"));
+        assert_eq!(press("", "like", ""), gives("L", "like", "1"));
+        assert_eq!(press("like", "like", "1"), gives("UL", "", "0"));
+        assert_eq!(press("like", "dislike", "5"), gives("D", "dislike", "4"));
+        assert_eq!(press("", "dislike", "5"), gives("D", "dislike", "5"));
+        assert_eq!(press("", "like", "1.2万"), gives("L", "like", "1.2万"));
+        // The page did not say how to take a dislike back.
+        assert_eq!(press("dislike", "dislike", "5"), None);
     }
 
     #[test]

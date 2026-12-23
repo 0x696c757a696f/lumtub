@@ -25,57 +25,6 @@ const PLAYLISTS = 'playlists';
 const GROUPS = 'groups';
 const MERGED = [FOLLOWS, PLAYLISTS, GROUPS];
 
-interface Listed {
-  id: string;
-  items?: {id: string}[];
-}
-
-/** The followed channels, the videos and the lists as the Flutter app's
- * backup holds its `library`, so either app finds them
- * (`LibraryBackup.toJson`). */
-function libraryOf(storage: Record<string, string>) {
-  const video = (v: Record<string, unknown>) => ({
-    id: v.id,
-    title: v.title,
-    channel: v.channel,
-    duration: v.seconds ?? null,
-    url: `https://www.youtube.com/watch?v=${String(v.id)}`,
-    ...(v.views != null ? {view_count: v.views} : {}),
-    ...(v.channelId ? {channel_id: v.channelId} : {}),
-  });
-  const items = (id: string) =>
-    (list(storage[PLAYLISTS]).find(l => l.id === id)?.items ?? []).map(v =>
-      video(v as Record<string, unknown>),
-    );
-  const channels = list(storage[FOLLOWS]) as unknown as {
-    id: string;
-    name: string;
-    avatar?: string;
-  }[];
-  return {
-    channels: channels.map(c => ({
-      id: c.id,
-      name: c.name,
-      ...(c.avatar ? {avatar: c.avatar} : {}),
-    })),
-    groups: array(storage[GROUPS]),
-    favorites: items('favorites'),
-    watchLater: items('watch-later'),
-    playlists: list(storage[PLAYLISTS])
-      .filter(
-        l =>
-          l.id !== 'favorites' &&
-          l.id !== 'watch-later' &&
-          !l.id.startsWith('yt:'),
-      )
-      .map(l => ({
-        id: l.id,
-        name: (l as unknown as {name?: string}).name ?? '',
-        items: items(l.id),
-      })),
-  };
-}
-
 /** Saves the backup and says where, or why not. */
 export async function exportBackup(): Promise<string> {
   const storage: Record<string, string> = {};
@@ -85,28 +34,12 @@ export async function exportBackup(): Promise<string> {
     version: 2,
     exported: new Date().toISOString(),
     storage,
-    library: libraryOf(storage),
   };
   try {
     return `${tr('Backup saved')}\n${await BackupZip.export(JSON.stringify(document))}`;
   } catch (error) {
     return tr('Export failed: {0}', trFileMessage(error));
   }
-}
-
-function array(text: string | undefined): unknown[] {
-  try {
-    const parsed: unknown = JSON.parse(text ?? '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function list(text: string | undefined): Listed[] {
-  return array(text).filter(
-    (l): l is Listed => typeof (l as Listed)?.id === 'string',
-  );
 }
 
 async function read(

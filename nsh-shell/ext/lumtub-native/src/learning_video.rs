@@ -15,7 +15,7 @@ use crate::learning::{State, state};
 use crate::learning_card::{
     chances, counts, is_learning, known_key, knows, level_of_word, looks_like_name, words_of,
 };
-use crate::learning_store::{now_ms, read_object, write_atomic};
+use crate::learning_store::{now_ms, read_object, write_atomic, write_synced};
 use crate::learning_text::{Token, is_han};
 use crate::wander::core;
 
@@ -578,7 +578,7 @@ impl LearningLog {
                 row
             })
             .collect();
-        if let Err(e) = write_atomic(&file("learning-log.json"), &Value::Array(json).to_string()) {
+        if let Err(e) = write_synced(&file("learning-log.json"), &Value::Array(json).to_string()) {
             crate::app_warn!("Could not save the learning log: {e}");
         }
         state().changed();

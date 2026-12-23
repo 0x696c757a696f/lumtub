@@ -9,7 +9,8 @@ use lumtub_settings::flutter_settings;
 use nsh_core::prelude::*;
 use nsh_core::storage::{QUOTA, Storage};
 
-use crate::search::{clock, format_count};
+use crate::explore::FLUTTER_NAMES;
+use crate::search::labels;
 
 /// Set once the library was brought over.
 const LIBRARY_MARK: &str = "flutterLibrary";
@@ -37,17 +38,7 @@ async fn library(language: String) {
         .sum();
     let room = QUOTA.saturating_sub(used + RESERVE);
     let done = http::runtime()
-        .spawn_blocking(move || {
-            let labels = |seconds: Option<f64>, views: Option<f64>| {
-                (
-                    seconds.map(clock).unwrap_or_default(),
-                    views
-                        .map(|v| format_count(v, &language))
-                        .unwrap_or_default(),
-                )
-            };
-            flutter_library::import(&root, &here, room, &labels)
-        })
+        .spawn_blocking(move || flutter_library::import(&root, &here, room, &labels(&language)))
         .await;
     let Ok(Ok(imported)) = done else {
         crate::app_warn!("the earlier library could not be read, trying again next start");
@@ -86,15 +77,11 @@ async fn settings() {
     };
     let read = http::runtime()
         .spawn_blocking(move || {
-            let explore = flutter_settings::Explore {
-                region: &crate::explore::flutter_region,
-                language: &crate::explore::flutter_language,
-            };
             let config = root.join("config");
             if let Some(cache) = flutter_settings::cache_path(&config) {
                 crate::local_files::adopt(cache);
             }
-            flutter_settings::import(&config, &explore)
+            flutter_settings::import(&config, &FLUTTER_NAMES)
         })
         .await;
     let Ok(writes) = read else {

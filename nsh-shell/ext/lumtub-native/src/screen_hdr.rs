@@ -1,8 +1,8 @@
 //! The screen's HDR headroom: how much brighter than standard white it can
 //! show, and what it shows now (the Flutter app's `Layer.EdrHeadroom` and
 //! `Layer.EdrNow`, and Windows' `DirectOutput::Headroom`). Read where NSH's
-//! video output shows HDR as HDR (iOS, macOS, Windows); elsewhere the
-//! picture is drawn in standard range and the headroom is 1.
+//! video output shows HDR as HDR; where a system cannot say, the picture is
+//! drawn in standard range and the headroom is 1.
 //!
 //! The answer is kept: [screen] never blocks the UI thread, and asks again
 //! in the background once it is [FRESH] old.
@@ -57,7 +57,6 @@ pub(crate) fn screen() -> Screen {
     screen
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos", windows))]
 fn keep(screen: Screen) {
     let mut kept = KEPT.lock().expect("lock poisoned by a panic");
     kept.screen = screen;
@@ -86,8 +85,36 @@ pub(crate) fn refresh() {
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "macos", windows)))]
-pub(crate) fn refresh() {}
+/// Asks the display's service, off the calling thread. Android names the
+/// kinds of HDR the screen shows, not how bright it gets.
+#[cfg(target_os = "android")]
+pub(crate) fn refresh() {
+    lumtub_net::http::runtime().spawn_blocking(|| {
+        keep(if crate::android_output::hdr_kinds().any() {
+            Screen {
+                headroom: 2.0,
+                now: crate::android_output::hdr_ratio(),
+            }
+        } else {
+            STANDARD
+        });
+    });
+}
+
+/// Asks the compositor about the screen the app's window is on.
+#[cfg(target_os = "linux")]
+pub(crate) fn refresh() {
+    nsh_platform_linux::gtk4::glib::idle_add_once(|| {
+        let light = crate::linux_hdr::window_light();
+        keep(light.map_or(STANDARD, |light| {
+            let headroom = light.peak / light.white;
+            Screen {
+                headroom,
+                now: Some(headroom),
+            }
+        }));
+    });
+}
 
 /// Asks once after the player is registered, so the first video's formats
 /// know the screen. Not at once: the app is still starting.
@@ -97,7 +124,7 @@ pub(crate) fn prime() {
 }
 
 /// As above; the primary monitor until the window shows.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "android", target_os = "linux"))]
 pub(crate) fn prime() {
     refresh();
 }

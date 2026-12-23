@@ -4,6 +4,8 @@
 //! assets/l10n/<tag>.json, packed by tools/l10n.py and read by the TSX
 //! side (`src/app/l10n.ts`), which looks strings up where they are shown.
 
+use std::sync::Mutex;
+
 use nsh_core::prelude::*;
 
 /// The longest packed translation unpacked, in bytes; the largest is under
@@ -172,6 +174,13 @@ fn candidates(locale: &str) -> Vec<String> {
     out
 }
 
+static SHOWN: Mutex<String> = Mutex::new(String::new());
+
+/// The tag of the interface language shown; empty before one is.
+pub(crate) fn shown() -> String {
+    SHOWN.lock().expect("lock poisoned by a panic").clone()
+}
+
 /// Lumtub's interface languages.
 #[module]
 pub struct Languages;
@@ -216,6 +225,11 @@ impl Languages {
             .into_iter()
             .map(Option::unwrap_or_default)
             .collect()
+    }
+
+    /// The interface is shown in `language` from now on.
+    pub fn show(language: String) {
+        *SHOWN.lock().expect("lock poisoned by a panic") = language;
     }
 
     /// The language to show for `choice` (a tag, or `"system"`) when the

@@ -6,6 +6,7 @@ use std::collections::HashSet;
 
 use lumtub_discover::taste::Taste;
 use lumtub_extractor::filter::{self, Language};
+use lumtub_settings::flutter_settings;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
@@ -471,32 +472,52 @@ const REGIONS: [(&str, &str); 111] = [
     ("Papua New Guinea", "PG"),
 ];
 
-/// The `gl` of the region the Flutter app saved as [name]: `ExploreRegion`'s
-/// names are the `gl` in small letters, four of them words.
-pub(crate) fn flutter_region(name: &str) -> Option<&'static str> {
-    let gl = match name {
-        "india" => "IN".to_owned(),
-        "turkey" => "TR".to_owned(),
-        "iceland" => "IS".to_owned(),
-        "dominican" => "DO".to_owned(),
-        other => other.to_ascii_uppercase(),
-    };
+/// The regions whose name in the Flutter app's `ExploreRegion` is a word
+/// rather than the `gl` in small letters.
+const REGION_WORDS: [(&str, &str); 4] = [
+    ("india", "IN"),
+    ("turkey", "TR"),
+    ("iceland", "IS"),
+    ("dominican", "DO"),
+];
+/// The same of `ExploreLanguage` and the core's names.
+const LANGUAGE_WORDS: [(&str, &str); 2] = [("turkish", "tr"), ("icelandic", "is")];
+
+/// The `gl` of the region the Flutter app saved as [name].
+fn flutter_region(name: &str) -> Option<&'static str> {
+    let word = REGION_WORDS.iter().find(|(word, _)| *word == name);
+    let gl = word.map_or_else(|| name.to_ascii_uppercase(), |(_, gl)| (*gl).to_owned());
     let mut offered = REGIONS.iter().map(|(_, gl)| *gl);
     offered.find(|known| !known.is_empty() && *known == gl)
 }
 
-/// The place of the language the Flutter app saved as [name]:
-/// `ExploreLanguage`'s names are the core's, two of them words.
-pub(crate) fn flutter_language(name: &str) -> Option<usize> {
-    let name = match name {
-        "turkish" => "tr",
-        "icelandic" => "is",
-        other => other,
-    };
+/// The place of the language the Flutter app saved as [name].
+fn flutter_language(name: &str) -> Option<usize> {
+    let word = LANGUAGE_WORDS.iter().find(|(word, _)| *word == name);
+    let name = word.map_or(name, |(_, known)| known);
     LANGUAGES
         .iter()
         .position(|(language, _)| format!("{language:?}").eq_ignore_ascii_case(name))
 }
+
+/// What the Flutter app calls the regions and languages here, both ways.
+pub(crate) const FLUTTER_NAMES: flutter_settings::Explore = flutter_settings::Explore {
+    region: &flutter_region,
+    language: &flutter_language,
+    region_name: &|gl| {
+        let word = REGION_WORDS.iter().find(|(_, known)| *known == gl);
+        match word {
+            Some((word, _)) => (*word).to_owned(),
+            None if gl.is_empty() => "any".to_owned(),
+            None => gl.to_ascii_lowercase(),
+        }
+    },
+    language_name: &|at| {
+        let name = format!("{:?}", LANGUAGES.get(at)?.0).to_ascii_lowercase();
+        let word = LANGUAGE_WORDS.iter().find(|(_, known)| *known == name);
+        Some(word.map_or(name, |(word, _)| (*word).to_owned()))
+    },
+};
 
 /// The languages of the Explore page, in the core's order
 /// ([filter::language_at]): a language's place here is what the core is asked.

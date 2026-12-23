@@ -14,6 +14,7 @@ import {
   Filters,
   type VideoSummary,
 } from 'lumtub-native';
+import {keep} from './keep';
 
 export type {BlockedChannel};
 
@@ -88,11 +89,11 @@ function current(): FilterPrefs {
 function apply(write = true): void {
   const stored = Filters.apply(current());
   blockChoices.set(blockChoices() + 1);
-  if (write) void Storage.setItem(KEY, stored);
+  if (write) void keep(KEY, stored);
 }
 
 /** Reads the kept rules. */
-export async function startFilters(): Promise<void> {
+export async function readFilters(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
   const kept = Filters.parse(raw ?? '');
   blockedChannels.set(kept.blockedChannels);
@@ -112,6 +113,11 @@ export async function startFilters(): Promise<void> {
   allowedEntries.set(kept.allowedEntries);
   updateBlockLists.set(kept.updateBlockLists);
   apply(false);
+}
+
+/** Reads the kept rules, then keeps the block lists up to date. */
+export async function startFilters(): Promise<void> {
+  await readFilters();
   blockListVersion.set(BlockLists.version());
   const check = () => {
     if (updateBlockLists())

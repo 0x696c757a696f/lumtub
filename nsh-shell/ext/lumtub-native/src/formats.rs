@@ -101,7 +101,11 @@ fn decoders() -> Option<&'static Decoders> {
             return;
         }
         std::thread::spawn(|| {
-            let found = lumtub_player::hw_decode::probe().filter(|d| !d.adapter.is_empty());
+            #[cfg(target_os = "android")]
+            let found = crate::android_output::decoders();
+            #[cfg(not(target_os = "android"))]
+            let found = lumtub_player::hw_decode::probe();
+            let found = found.filter(|d| !d.adapter.is_empty());
             if let Some(d) = &found {
                 crate::app_info!(
                     "Hardware decoding on {}: H.264 {}p, VP9 {}p, AV1 {}p",
@@ -135,6 +139,8 @@ fn decoder_name(adapter: &str) -> &'static str {
         "d3d11va"
     } else if cfg!(target_os = "macos") {
         "videotoolbox"
+    } else if cfg!(target_os = "android") {
+        "mediacodec"
     } else if adapter.contains("NVDEC") {
         "nvdec"
     } else {
@@ -159,6 +165,12 @@ fn hardware() -> Vec<(Codec, u32)> {
     .into_iter()
     .filter(|&(_, h)| h >= 1080)
     .collect()
+}
+
+/// Whether mpv's [codec] is one of them.
+#[cfg(target_os = "android")]
+pub(crate) fn in_hardware(codec: &str) -> bool {
+    Codec::of(codec).is_some_and(|codec| hardware().iter().any(|(c, _)| *c == codec))
 }
 
 /// The codecs Lumtub turns off (`automaticCodecs`): VP9 and AV1 unless

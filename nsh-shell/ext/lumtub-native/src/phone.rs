@@ -135,6 +135,40 @@ impl Phone {
     pub async fn lock_orientation(mode: String) -> bool {
         orientation(&mode).await
     }
+
+    /// Shows a sign-in's page [url] over the app until the sign-in ends or
+    /// the user closes it, where the browser would stop the app (iOS);
+    /// false where the browser is to open it.
+    pub async fn sign_in_sheet(url: String) -> bool {
+        sign_in_sheet(url).await
+    }
+}
+
+#[cfg(target_os = "android")]
+pub(crate) use crate::android_phone::SignInHold;
+#[cfg(target_os = "ios")]
+pub(crate) use crate::ios_sign_in_sheet::SignInHold;
+
+/// A sign-in that waits for the browser to come back: until it is dropped,
+/// Android keeps the app awake and iOS its page open.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub(crate) struct SignInHold;
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+impl SignInHold {
+    pub(crate) fn new() -> SignInHold {
+        SignInHold
+    }
+}
+
+#[cfg(target_os = "ios")]
+async fn sign_in_sheet(url: String) -> bool {
+    crate::ios_sign_in_sheet::open(url).await
+}
+
+#[cfg(not(target_os = "ios"))]
+async fn sign_in_sheet(_url: String) -> bool {
+    false
 }
 
 /// Google's sign-in to YouTube in a page of Lumtub's own, where there is

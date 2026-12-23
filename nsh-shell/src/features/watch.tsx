@@ -39,6 +39,7 @@ import {
   Scrobble,
   SubtitleList,
   Subtitles,
+  VideoWindow,
   VideoWords,
   YouTube,
   type Chapter,
@@ -81,7 +82,7 @@ import {
   openPrevious,
 } from '../app/queue';
 import {Panel, panelCovers} from './panel-parts';
-import {PipControls, usePipWindow} from './pip';
+import {PipControls, usePipWindow, useVideoShape} from './pip';
 import {
   autoFullscreen,
   autoPlay,
@@ -286,6 +287,7 @@ const Player = nativeComponent<
     lineSound: {start: number; ok: boolean};
     button: {button: string};
     pip: {on: boolean};
+    direct: {on: boolean};
   }
 >('lumtub.player', {
   props: ['source', 'title', 'channel', 'thumbnail', 'hasNext', 'hasPrevious'],
@@ -305,6 +307,7 @@ const Player = nativeComponent<
     'lineSound',
     'button',
     'pip',
+    'direct',
   ],
 });
 
@@ -361,6 +364,8 @@ const MINI_PLACE = {
 const MINI_RADIUS = 8;
 /** How far a pointer moves on the card before it drags it. */
 const MINI_DRAG_SLOP = 8;
+/** How far the mouse moves on the picture before it drags the window. */
+const WINDOW_DRAG_SLOP = 4;
 /** The corner the card sits in, until the app closes (`_corner`). */
 const miniCorner = signal('bottomRight');
 /** The shape of the video showing, width over height; 0 when unknown. */
@@ -2277,6 +2282,22 @@ function Playing(props: {
     heldRate = undefined;
   }
   const filling = () => playerLayout() === 'fill' || pip();
+  /** The video fills a window that is not full screen: there is no title bar
+   * to hold, so the picture moves the window (`_movesWindow`). */
+  const fillsWindow = () =>
+    !touchFirst &&
+    !tv() &&
+    !props.mini &&
+    playerLayout() === 'fill' &&
+    !fullscreenNow();
+  const windowMove = PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) =>
+      fillsWindow() &&
+      heldRate === undefined &&
+      Math.hypot(g.dx, g.dy) > WINDOW_DRAG_SLOP,
+    onPanResponderGrant: () => void VideoWindow.drag(),
+  });
+  useVideoShape(win, fillsWindow, aspect);
   usePipWindow(
     win,
     () => pip() && !SYSTEM_PIP,
@@ -2313,12 +2334,16 @@ function Playing(props: {
   /** The app draws both lines itself, not mpv: the two keep clear of each
    * other only when one of them lays both out (`libassDraws`). */
   const ownLines = () => learningLine() || blurring();
+  /** Android decodes the picture straight into the screen's surface, which
+   * mpv draws nothing over (`android_output.rs`). */
+  const straight = signal(false);
   // The study hides the subtitles for its blind steps.
   effect(() => {
     const on = subtitlesShown() && !hiding();
     // Without libass the app draws both lines (`UiSubtitle`).
     // iOS's picture in picture shows only what mpv draws.
-    const byMpv = on && !ownLines() && (libassSubtitles() || systemPip());
+    const byMpv =
+      on && !ownLines() && !straight() && (libassSubtitles() || systemPip());
     untracked(() =>
       player?.command('subtitlesShown', {on, main: byMpv, second: byMpv}),
     );
@@ -2600,6 +2625,7 @@ function Playing(props: {
               shownAspect.set(Number.isFinite(e.aspect) ? e.aspect : 0);
               fps.set(e.fps);
             }}
+            onDirect={e => straight.set(e.on)}
             onPip={e => {
               // Android shrinks the whole page into the window; iOS takes
               // only the picture.
@@ -2801,6 +2827,7 @@ function Playing(props: {
                 bottom: 0,
               }}
               testID="picture-press"
+              {...windowMove.panHandlers}
               onPressDown={() => (heldNow = false)}
               onLongPress={holdStart}
               onPressUp={holdEnd}
@@ -2837,7 +2864,7 @@ function Playing(props: {
           >
             <If
               when={
-                !libassSubtitles() &&
+                (!libassSubtitles() || straight()) &&
                 !bar() &&
                 subtitlesShown() &&
                 !hiding() &&

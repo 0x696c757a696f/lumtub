@@ -45,8 +45,8 @@ pub use lumtub_player::{
     relay_video, resolve_order, resolved, scrobble, stream_pick,
 };
 pub use lumtub_settings::{
-    jsonc, learning_backup, learning_sync, shared_sync, skin_tsx, sync_crypto, sync_folder,
-    sync_remote,
+    backup_merge, jsonc, learning_backup, learning_sync, shared_sync, skin_tsx, sync_crypto,
+    sync_folder, sync_remote,
 };
 pub use lumtub_subtitle::{
     ass, caption_lines, caption_sync, church_words, insights, language_names, sentence_explanation,

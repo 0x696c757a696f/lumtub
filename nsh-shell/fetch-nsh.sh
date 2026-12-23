@@ -28,15 +28,16 @@ git -C "$src" checkout -q -f HEAD -- .
 # NSH writes the Android activity's manifest itself and has no setting for
 # picture in picture, which Android allows only to an activity that says
 # so (ci/nsh-picture-in-picture.patch), nor for a TV's launcher: its
-# banner, LEANBACK_LAUNCHER, and no touch screen needed (ci/nsh-tv.patch,
-# made on top of the first). Applied once, in that order, where Android
+# banner, LEANBACK_LAUNCHER, and no touch screen needed (ci/nsh-tv.patch),
+# nor for an app whose launcher entries are its own, one for each icon
+# (ci/nsh-launcher-entries.patch). Applied once, in that order, where Android
 # and iOS apps are packaged; Windows checkouts turn line ends into CRLF,
 # which the patches do not match.
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
   *)
-    for patch in "$here/ci/nsh-picture-in-picture.patch" "$here/ci/nsh-tv.patch"; do
-      git -C "$src" apply "$patch"
+    for patch in picture-in-picture tv launcher-entries; do
+      git -C "$src" apply "$here/ci/nsh-$patch.patch"
     done
     ;;
 esac

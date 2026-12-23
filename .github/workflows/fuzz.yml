@@ -12,7 +12,7 @@ on:
     - cron: '23 2 * * *'
   workflow_dispatch:
   pull_request:
-    paths: ['native/lumtub_core/fuzz/**', 'nsh-shell/ext/lumtub-native/src/backup_merge.rs', '.github/workflows/fuzz.yml']
+    paths: ['native/lumtub_core/fuzz/**', 'crates/lumtub-settings/src/backup_merge.rs', '.github/workflows/fuzz.yml']
 
 permissions:
   contents: read

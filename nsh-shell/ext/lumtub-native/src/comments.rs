@@ -3,7 +3,7 @@
 //! section's token, the page of its header with the sort orders' tokens,
 //! then pages of comments, read by the core (`lumtub_extractor::comments::page`).
 
-use lumtub_extractor::comments;
+use lumtub_extractor::{comments, posts};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -20,6 +20,38 @@ const MAX_SHORT: usize = 300;
 const MAX_EMOJIS: usize = 100;
 /// The longest continuation token taken from the page.
 pub(crate) const MAX_TOKEN: usize = 4096;
+
+/// The like and dislike buttons of a comment or a post, as its page brings
+/// them signed in: `like`, `dislike` or empty, and the action each sends.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct CommentRating {
+    pub state: String,
+    pub like: Option<String>,
+    pub unlike: Option<String>,
+    pub dislike: Option<String>,
+    pub undislike: Option<String>,
+}
+
+impl From<comments::Rating> for CommentRating {
+    fn from(r: comments::Rating) -> Self {
+        Self {
+            state: r.state,
+            like: token(r.like),
+            unlike: token(r.unlike),
+            dislike: token(r.dislike),
+            undislike: token(r.undislike),
+        }
+    }
+}
+
+/// A comment or a post after one of its buttons was pressed.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct RatedComment {
+    pub likes: String,
+    pub rating: CommentRating,
+    /// What `Account.rateComment` sends.
+    pub action: String,
+}
 
 /// A comment as the list shows it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -52,6 +84,8 @@ pub struct CommentRow {
     pub by_uploader: bool,
     /// What the cookie sign-in replies with; none signed out.
     pub reply_params: Option<String>,
+    /// Its like and dislike buttons; none signed out.
+    pub rating: Option<CommentRating>,
 }
 
 /// One page of comments.
@@ -170,6 +204,7 @@ fn rows(page: comments::Page) -> CommentPage {
             hearted: c.hearted,
             by_uploader: c.by_uploader,
             reply_params: token(c.reply_params),
+            rating: c.rating.map(CommentRating::from),
         })
         .collect();
     CommentPage {
@@ -211,6 +246,79 @@ pub(crate) fn read(answer: &Value, count: &str) -> CommentPage {
         page.count = count.to_owned();
     }
     page
+}
+
+/// A choice of a post's poll; [select] and [deselect] are the actions that
+/// vote for it and take the vote back.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct PollChoice {
+    pub text: String,
+    pub selected: bool,
+    /// Its share of the votes, 0 to 1, once the user voted.
+    pub ratio: Option<f64>,
+    /// The share as YouTube writes it; empty when unsaid.
+    pub percent: String,
+    pub select: Option<String>,
+    pub deselect: Option<String>,
+}
+
+impl From<posts::PollChoice> for PollChoice {
+    fn from(c: posts::PollChoice) -> Self {
+        Self {
+            text: cut(&c.text, MAX_SHORT),
+            selected: c.selected,
+            ratio: c.ratio.map(|r| r.clamp(0.0, 1.0)),
+            percent: cut(&c.percent, MAX_SHORT),
+            select: token(c.select),
+            deselect: token(c.deselect),
+        }
+    }
+}
+
+/// A poll after a vote.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct VotedPoll {
+    pub choices: Vec<PollChoice>,
+    /// What `Account.rateComment` sends.
+    pub action: String,
+}
+
+/// The like and dislike buttons under comments and posts
+/// (lib/ui/rating_buttons.dart), and the votes in a post's poll.
+#[module]
+pub struct CommentRatings;
+
+#[module]
+impl CommentRatings {
+    /// A comment with the buttons [rating] and [likes] likes after [want]
+    /// (`like` or `dislike`) is pressed; none without that button.
+    pub fn press(rating: CommentRating, likes: String, want: String) -> Option<RatedComment> {
+        let rating = comments::Rating {
+            state: rating.state,
+            like: rating.like,
+            unlike: rating.unlike,
+            dislike: rating.dislike,
+            undislike: rating.undislike,
+        };
+        let (action, rating, likes) = rating.pressed(&want, &likes)?;
+        Some(RatedComment {
+            likes,
+            rating: rating.into(),
+            action,
+        })
+    }
+
+    /// The poll [choices] after a vote for the one at [index], which takes
+    /// the vote back when it is there already; none when it cannot be.
+    pub fn vote(mut choices: Vec<PollChoice>, index: f64) -> Option<VotedPoll> {
+        let picked = choices.get(index as usize)?;
+        let on = !picked.selected;
+        let action = if on { &picked.select } else { &picked.deselect }.clone()?;
+        for (at, choice) in choices.iter_mut().enumerate() {
+            choice.selected = on && at == index as usize;
+        }
+        Some(VotedPoll { choices, action })
+    }
 }
 
 /// Searching the comments read so far (lib/ui/comments_view.dart
@@ -300,7 +408,31 @@ mod tests {
             heart_tooltip: String::new(),
             by_uploader: false,
             reply_params: None,
+            rating: None,
         }
+    }
+
+    #[test]
+    fn a_vote_moves_and_is_taken_back() {
+        let choice = |n: usize, selected: bool| PollChoice {
+            text: format!("{n}"),
+            selected,
+            ratio: None,
+            percent: String::new(),
+            select: Some(format!("S{n}")),
+            deselect: (n == 0).then(|| "D0".to_owned()),
+        };
+        let on =
+            |poll: &VotedPoll| -> Vec<bool> { poll.choices.iter().map(|c| c.selected).collect() };
+        let poll = CommentRatings::vote(vec![choice(0, false), choice(1, true)], 0.0).unwrap();
+        assert_eq!((poll.action.as_str(), on(&poll)), ("S0", vec![true, false]));
+        let poll = CommentRatings::vote(poll.choices, 0.0).unwrap();
+        assert_eq!(
+            (poll.action.as_str(), on(&poll)),
+            ("D0", vec![false, false])
+        );
+        assert_eq!(CommentRatings::vote(vec![choice(1, true)], 0.0), None);
+        assert_eq!(CommentRatings::vote(vec![choice(1, true)], 4.0), None);
     }
 
     #[test]

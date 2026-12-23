@@ -28,6 +28,7 @@ import {
   Subtitles,
   Translate,
 } from 'lumtub-native';
+import {keep} from './keep';
 
 const DEFAULTS = JSON.parse(Preferences.defaults()) as Record<string, unknown>;
 /** The signals kept across runs, by the names the Rust side gives them. */
@@ -853,7 +854,7 @@ function current(): string {
 }
 
 function save(): void {
-  void Storage.setItem(KEY, Preferences.stored(current()));
+  void keep(KEY, Preferences.stored(current()));
 }
 
 let read = (): void => {};

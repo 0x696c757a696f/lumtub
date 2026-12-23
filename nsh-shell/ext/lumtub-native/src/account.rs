@@ -13,7 +13,6 @@
 //! sync is going on.
 
 use std::collections::HashSet;
-use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
@@ -22,6 +21,7 @@ use std::time::{Duration, Instant};
 use lumtub_extractor::failure::{FailureKind, classify};
 use lumtub_extractor::live_chat;
 use lumtub_net::http;
+use lumtub_net::oauth::{Client, GOOGLE_TOKENS, Tokens};
 use lumtub_player::format_policy::Settings;
 use nsh_core::file_dialog::{FileFilter, OpenDialog};
 use nsh_core::prelude::*;
@@ -30,14 +30,12 @@ use serde_json::{Map, Value, json};
 use crate::account_web as web;
 use crate::channel::ChannelSummary;
 use crate::google_api::{Api, ApiError, RemotePlaylist};
-use crate::google_auth::{self as auth, Client, Tokens};
+use crate::google_auth as auth;
 use crate::search::VideoSummary;
 use crate::translate_store::{data_file, read_sealed, write_sealed};
 use crate::web_session::{self as session, Bell, Event, Status, Unsent};
 use crate::youtube::{message, on_core, plain, short_tag};
 
-/// How long the browser is waited for.
-const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
 /// At most this many requests an hour go out signed in past a bot check, so
 /// an account is not used for every video of a long session.
 const BLOCKED_PER_HOUR: usize = 20;
@@ -248,10 +246,7 @@ impl State {
     }
 
     fn client(&self) -> Option<Client> {
-        self.google.custom.clone().or_else(|| {
-            let built_in = Client::built_in();
-            built_in.is_valid().then_some(built_in)
-        })
+        self.google.custom.clone().or_else(auth::built_in)
     }
 
     fn can_write(&self) -> bool {
@@ -409,14 +404,14 @@ async fn access_token() -> Result<String, String> {
             Ok(access)
         }
         Err(refused) => {
-            if refused.revoked && state().google.refresh.as_deref() == Some(&refresh) {
+            if refused.revoked() && state().google.refresh.as_deref() == Some(&refresh) {
                 crate::app_warn!("Google sign-in expired or was revoked");
                 forget_google(Some(message(
                     "Google sign-in has expired. Please sign in again",
                     &[],
                 )));
             }
-            Err(refused.message)
+            Err(auth::explain(&refused))
         }
     }
 }
@@ -1015,7 +1010,7 @@ impl Account {
         let custom = client_file()
             .and_then(|file| std::fs::read_to_string(file).ok())
             .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-            .and_then(|raw| Client::from_json(&raw));
+            .and_then(|raw| auth::from_json(&raw));
         let google = account_file()
             .and_then(|file| read_sealed(&file))
             .and_then(|map| read_credentials(&map));
@@ -1226,36 +1221,21 @@ impl Account {
             s.stop = Some(stop.clone());
             (client, stop)
         };
-        let unavailable = || message("Couldn't open the browser", &[]);
-        let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|_| unavailable())?;
-        let redirect = format!(
-            "http://127.0.0.1:{}",
-            listener.local_addr().map_err(|_| unavailable())?.port()
-        );
-        let (Some(pkce), Some(state_token)) = (auth::Pkce::generate(), auth::random_token(32))
-        else {
-            return Err(unavailable());
-        };
-        let url = auth::authorization_url(&client, &redirect, &pkce, &state_token);
+        let sign_in = auth::listen().ok_or_else(|| message("Couldn't open the browser", &[]))?;
+        let url = auth::page(&sign_in, &client);
         {
             let mut s = state();
             s.google.signing_in = true;
             s.error = None;
         }
-        #[cfg(target_os = "android")]
-        let awake = crate::android_phone::SignInHold::new();
+        let hold = crate::phone::SignInHold::new();
         http::runtime().spawn(async move {
-            #[cfg(target_os = "android")]
-            let _awake = awake;
-            let waited = tokio::task::spawn_blocking(move || {
-                auth::wait_for_code(&listener, &state_token, &pages, &stop, SIGN_IN_TIMEOUT)
-            })
-            .await
-            .unwrap_or_else(|_| Err(message("Sign-in canceled", &[])));
-            let signed = match waited {
-                Ok(code) => finish_google(&client, &code, &pkce.verifier, &redirect).await,
-                Err(why) => Err(why),
-            };
+            let signed = async move {
+                let _hold = hold;
+                let got = sign_in.finish(GOOGLE_TOKENS, &client, pages, stop).await;
+                finish_google(got.map_err(|why| auth::explain(&why))?).await
+            }
+            .await;
             let mut s = state();
             s.google.signing_in = false;
             if let Err(why) = signed {
@@ -1291,13 +1271,7 @@ impl Account {
     /// Uses the user's own Google Cloud client; a different client cannot
     /// use the current sign-in, so it signs out first. [secret] may be empty.
     pub async fn save_client(id: String, secret: String) -> Result<(), String> {
-        let client = Client {
-            id: id.trim().to_owned(),
-            secret: secret.trim().to_owned(),
-        };
-        if !client.is_valid() {
-            return Err(message("Client ID", &[]));
-        }
+        let client = auth::valid(&id, &secret).ok_or_else(|| message("Client ID", &[]))?;
         Account::google_sign_out().await;
         let file = client_file()
             .ok_or_else(|| message("Couldn't save sign-in credentials: {0}", &[""]))?;
@@ -1423,6 +1397,15 @@ impl Account {
             .map_err(api_error)
         })
         .await
+    }
+
+    /// Likes, dislikes or takes back either, or votes in a poll, by the
+    /// [action] its button brought: for the browser sign-in.
+    pub async fn rate_comment(action: String) -> Result<(), String> {
+        if action.is_empty() || action.len() > crate::comments::MAX_TOKEN {
+            return Err(message("No answer", &[]));
+        }
+        on_core(async move { web::comment_action(&action).await }).await
     }
 
     /// The account's own playlists, for saving to one.
@@ -1828,16 +1811,8 @@ fn web_start(
     });
 }
 
-/// The tokens for [code], then the account's name, kept; the page syncs it.
-async fn finish_google(
-    client: &Client,
-    code: &str,
-    verifier: &str,
-    redirect: &str,
-) -> Result<(), String> {
-    let tokens = auth::exchange(client, code, verifier, redirect)
-        .await
-        .map_err(|r| r.message)?;
+/// Keeps [tokens] with the account's name; the page syncs it.
+async fn finish_google(tokens: Tokens) -> Result<(), String> {
     let Some(refresh) = tokens.refresh.clone() else {
         return Err(message(
             "Google didn't return long-term credentials. Please try again.",
@@ -2052,7 +2027,7 @@ mod tests {
         let mut s = State::default();
         assert_eq!(
             s.snapshot().client,
-            if Client::built_in().is_valid() {
+            if auth::built_in().is_some() {
                 "built-in"
             } else {
                 ""

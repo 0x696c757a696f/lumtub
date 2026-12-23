@@ -2017,6 +2017,36 @@ test('the comments open a search that can read every page', async () => {
   expect(app.shows('label:Search comment text or authors')).toBe(false);
 });
 
+/** A comment by [id] as `YouTube.comments` answers it. */
+const said = (id: string, more: object = {}) => ({
+  id,
+  author: `@${id}`,
+  text: `Words of ${id}`,
+  published: '2 days ago',
+  likes: '3',
+  replies: 0,
+  repliesToken: null,
+  avatar: '',
+  byUploader: false,
+  channelId: `UC${id}`,
+  pinned: false,
+  hearted: false,
+  heartAvatar: '',
+  heartTooltip: '',
+  replyParams: null,
+  emojis: [],
+  ...more,
+});
+
+/** The buttons a page loaded signed in brings, nothing pressed. */
+const UNRATED = {
+  state: '',
+  like: 'do-like',
+  unlike: 'undo-like',
+  dislike: 'do-dislike',
+  undislike: 'undo-dislike',
+};
+
 test("a comment shows the creator's heart and opens its author's channel", async () => {
   const video = {
     id: 'abcdefghijk',
@@ -2030,24 +2060,6 @@ test("a comment shows the creator's heart and opens its author's channel", async
     count: '',
     thumbnail: '',
   };
-  const said = (id: string, hearted: boolean) => ({
-    id,
-    author: `@${id}`,
-    text: `Words of ${id}`,
-    published: '2 days ago',
-    likes: '3',
-    replies: 0,
-    repliesToken: null,
-    avatar: '',
-    byUploader: false,
-    channelId: `UC${id}`,
-    pinned: false,
-    hearted,
-    heartAvatar: '',
-    heartTooltip: hearted ? '❤ by Channel' : '',
-    replyParams: null,
-    emojis: [],
-  });
   const app = await open('./App.tsx', {
     ...desktop,
     // The comments are below the player in a window this narrow.
@@ -2056,7 +2068,10 @@ test("a comment shows the creator's heart and opens its author's channel", async
     modules: {
       'lumtub-native': {
         'YouTube.comments': () => ({
-          comments: [said('ann', true), said('bob', false)],
+          comments: [
+            said('ann', {hearted: true, heartTooltip: '❤ by Channel'}),
+            said('bob'),
+          ],
           continuation: null,
           count: '2',
           createParams: null,
@@ -2073,6 +2088,119 @@ test("a comment shows the creator's heart and opens its author's channel", async
   expect(app.shows('label:❤ by Channel >> nth=1')).toBe(false);
   await app.press('role:link[@bob]');
   await app.waitFor('role:header[bob]');
+});
+
+test('signed in, a comment is liked at once and unliked when YouTube refuses', async () => {
+  const video = {
+    id: 'abcdefghijk',
+    title: 'Talk',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const sent: string[] = [];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    height: 1500,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.comments': () => ({
+          comments: [said('ann', {rating: UNRATED}), said('bob')],
+          continuation: null,
+          count: '2',
+          createParams: null,
+        }),
+        'Account.rateComment': (action: string) => {
+          sent.push(action);
+          if (action === 'do-dislike') throw new Error('Sign in again');
+        },
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('text:Comments');
+  await app.press('text:Comments');
+  await app.waitFor('text:Words of bob');
+  // Only the comment that came with buttons has them.
+  expect(app.shows('role:button[Dislike] >> nth=1')).toBe(false);
+  await app.press('role:button[Dislike] >> nth=0');
+  await app.waitFor('text:Sign in again');
+  expect(app.shows('role:button[Remove dislike]')).toBe(false);
+  await app.press('role:button[Like] >> nth=0');
+  await app.waitFor('role:button[Remove like]');
+  expect(app.shows('label:Like 4')).toBe(true);
+  await app.press('role:button[Remove like]');
+  await app.waitFor('label:Like 3 >> nth=1');
+  expect(sent).toEqual(['do-dislike', 'do-like', 'undo-like']);
+});
+
+test("a post's poll takes a vote and gives it back", async () => {
+  const id = `UC${'x'.repeat(22)}`;
+  const choice = (text: string, ratio: number) => ({
+    text,
+    selected: false,
+    ratio,
+    percent: `${ratio * 100}%`,
+    select: `vote-${text}`,
+    deselect: `unvote-${text}`,
+  });
+  const sent: string[] = [];
+  const channel = {id, name: 'Channel', avatar: '', subscribers: ''};
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {follows: JSON.stringify([channel])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.channel': (_: string, tab: string) => ({
+          channel,
+          videos: [],
+          posts:
+            tab === 'posts'
+              ? [
+                  {
+                    id: 'post',
+                    text: 'Which one?',
+                    published: '1 day ago',
+                    likes: '7',
+                    comments: '',
+                    images: [],
+                    video: null,
+                    poll: ['Tea', 'Milk'],
+                    choices: [choice('Tea', 0.25), choice('Milk', 0.75)],
+                    votes: '8 votes',
+                    rating: null,
+                  },
+                ]
+              : [],
+          continuation: null,
+          tabs: ['videos', 'posts'],
+          sorts: [],
+          missing: false,
+        }),
+        'Account.rateComment': (action: string) => void sent.push(action),
+      },
+    },
+  });
+  await app.press('role:tab[Subscriptions]');
+  await app.press('label:Channel >> nth=0');
+  await app.press('text:Open channel');
+  await app.press('text:Community');
+  await app.waitFor('text:Which one?');
+  expect(app.shows('text:8 votes')).toBe(true);
+  // The shares show once voted, as YouTube has it.
+  expect(app.shows('text:75%')).toBe(false);
+  await app.press('label:Milk');
+  await app.waitFor('text:75%');
+  await app.press('label:Milk');
+  await app.waitUntil(() => !app.shows('text:75%'));
+  expect(sent).toEqual(['vote-Milk', 'unvote-Milk']);
 });
 
 test('the list styles show history as rows, text only without pictures', async () => {
@@ -2291,6 +2419,7 @@ test('the mouse choices are kept and the shortcuts help lists the keys', async (
   await app.press('label:Mouse and touch on the video');
   await app.waitFor('text:Double-click the video');
   expect(app.shows('text:Enter or leave fullscreen')).toBe(true);
+  expect(app.shows('text:Move the window')).toBe(true);
 });
 
 test('a named Piped server is asked for when none is kept, and the fallback switch is kept', async () => {
@@ -2883,23 +3012,56 @@ test('sync across devices is set up with a WebDAV address and refuses a short pa
     expect(app.texts()).toContain(text);
   await app.press('label:Other WebDAV');
   await app.type(
-    'label:Sync across devices >> label:WebDAV address',
+    'role:dialog[Other WebDAV] >> label:WebDAV address',
     'http://example.com/dav/',
   );
-  await app.type('label:Sync across devices >> label:Sync password', 'short');
-  await app.press('label:Connect');
+  await app.type('role:dialog[Other WebDAV] >> label:Sync password', 'short');
+  await app.press('label:Turn on sync');
   await app.waitFor('text:Use a sync password of at least 8 characters');
   await app.type(
-    'label:Sync across devices >> label:Sync password',
+    'role:dialog[Other WebDAV] >> label:Sync password',
     'long enough password',
   );
-  await app.press('label:Connect');
+  await app.press('label:Turn on sync');
   await app.waitFor(
     'text:Check the WebDAV address: it starts with https://, or http:// on your home network',
   );
   await app.press('label:Cancel');
   await drawnBack(app);
   expect(LearningSync.view().on).toBe(false);
+});
+
+test('sync across devices is set up by signing in to a service', async () => {
+  const asked: unknown[] = [];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'LearningSync.clouds': ['googledrive', 'dropbox'],
+        'LearningSync.signInPage': 'https://www.dropbox.com/',
+        'LearningSync.connectCloud': (password: string) => {
+          asked.push(password);
+          return [];
+        },
+        'Phone.signInSheet': (page: string) => {
+          asked.push(page);
+          return true;
+        },
+      },
+    },
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[Storage & updates]');
+  await app.press('label:Sync across devices');
+  await app.waitFor('text:Dropbox');
+  expect(app.shows('text:Google Drive')).toBe(true);
+  expect(app.shows('text:OneDrive')).toBe(false);
+  await app.press('label:Dropbox');
+  expect(app.shows('label:User name')).toBe(false);
+  await app.type('label:Sync password', 'long enough');
+  await app.press('label:Turn on sync');
+  await app.waitFor('text:Sync is on');
+  expect(asked).toEqual(['https://www.dropbox.com/', 'long enough']);
 });
 
 test('the level test asks word after word, undoes one and keeps the level it finds', async () => {

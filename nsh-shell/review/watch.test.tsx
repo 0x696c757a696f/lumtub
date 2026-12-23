@@ -357,6 +357,24 @@ test('picture in picture makes the window a small picture and Escape puts it bac
   expect(app.window('main').state()!.bounds.size).toEqual(before.size);
 });
 
+test('a window its video fills takes the shape of the video, then its own again', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  await app.nativeEvent('label:Test video >> nth=0', 'aspect', {
+    aspect: 4 / 3,
+    fps: 25,
+  });
+  const size = () => app.window('main').state()!.contentBounds.size;
+  const before = size();
+  await app.press('label:Fill the window (W)');
+  await app.waitUntil(
+    () => Math.abs(size().width / size().height - 4 / 3) < 0.02,
+  );
+  await app.keyboard.press('escape');
+  await app.waitUntil(() => size().width === before.width);
+  expect(size()).toEqual(before);
+});
+
 test('the wheel over the picture changes the volume and a right click fills the window, as Settings say', async () => {
   const app = await open('../App.tsx', {
     ...desktop,

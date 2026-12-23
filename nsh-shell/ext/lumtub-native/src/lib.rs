@@ -23,15 +23,19 @@ mod android_java;
 #[cfg(target_os = "android")]
 mod android_media;
 #[cfg(target_os = "android")]
+mod android_output;
+#[cfg(target_os = "android")]
 mod android_phone;
 #[cfg(target_os = "android")]
 mod android_python;
+mod app_icon;
 mod app_log;
 mod appearance;
 #[cfg(any(target_os = "ios", target_os = "macos"))]
+mod apple_botguard;
+#[cfg(any(target_os = "ios", target_os = "macos"))]
 mod apple_media;
 mod audio_output;
-mod backup_merge;
 mod backup_zip;
 mod bell;
 mod bench;
@@ -83,6 +87,8 @@ mod home_feed;
 #[cfg(target_os = "ios")]
 mod ios_python;
 #[cfg(target_os = "ios")]
+mod ios_sign_in_sheet;
+#[cfg(target_os = "ios")]
 mod ios_web_sign_in;
 mod ip_family;
 mod kwin_keep_above;
@@ -114,6 +120,8 @@ mod learning_video;
 mod libmpv_copies;
 mod link;
 mod linked_text;
+#[cfg(target_os = "linux")]
+mod linux_hdr;
 mod list_order;
 mod local_files;
 mod local_video;
@@ -232,6 +240,7 @@ mod tv;
 mod updater;
 mod upscale;
 mod video_facts;
+mod video_window;
 mod visitor;
 mod volume_balance;
 mod wander;
@@ -239,6 +248,8 @@ mod wander_pages;
 mod warm;
 mod watch_progress;
 mod watch_time;
+#[cfg(target_os = "linux")]
+mod wayland_screen;
 mod web_session;
 mod windows_video;
 mod x11_mode;
@@ -261,6 +272,7 @@ pub use crate::account::{
 };
 pub use crate::ahead::Prefetch;
 pub use crate::ai_filter::AiFilter;
+pub use crate::app_icon::AppIcon;
 pub use crate::app_log::Logs;
 pub use crate::appearance::Appearance;
 pub use crate::audio_output::AudioOutput;
@@ -274,7 +286,10 @@ pub use crate::cast::{
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::chat::{Chat, ChatLine, ChatUpdate, Pinned};
 pub use crate::church::Church;
-pub use crate::comments::{CommentPage, CommentRow, CommentSearch};
+pub use crate::comments::{
+    CommentPage, CommentRating, CommentRatings, CommentRow, CommentSearch, PollChoice,
+    RatedComment, VotedPoll,
+};
 pub use crate::components::{ComponentStatus, Components};
 pub use crate::details::WatchDetails;
 pub use crate::diagnostics::{Diagnostics, NetworkCheck};
@@ -365,6 +380,7 @@ pub use crate::tv::{Tv, TvBox, TvStop};
 pub use crate::updater::{UpdateStatus, Updater};
 pub use crate::upscale::Upscale;
 pub use crate::video_facts::VideoFacts;
+pub use crate::video_window::{ScreenBox, VideoWindow};
 pub use crate::wander::{
     Wander, WanderPick, WanderReference, WanderSource, WanderStart, WanderView,
 };
@@ -406,6 +422,7 @@ fn native(registry: &mut Registry) {
         .module::<Prefetch>()
         .module::<Preferences>()
         .module::<Looks>()
+        .module::<AppIcon>()
         .module::<Appearance>()
         .module::<Components>()
         .module::<Packs>()
@@ -447,6 +464,7 @@ fn native(registry: &mut Registry) {
         .module::<SystemSettings>()
         .module::<Tv>()
         .module::<VideoFacts>()
+        .module::<VideoWindow>()
         .module::<Upscale>()
         .module::<X11Mode>()
         .module::<KeepAbove>()
@@ -456,6 +474,7 @@ fn native(registry: &mut Registry) {
         .module::<KnownImport>()
         .module::<LearningSync>()
         .module::<Reviews>()
+        .module::<CommentRatings>()
         .module::<CommentSearch>()
         .module::<ListOrder>()
         .module::<Queue>()

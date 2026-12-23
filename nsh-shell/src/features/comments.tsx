@@ -41,6 +41,7 @@ import {
   type,
 } from '../ui';
 import {EASE_POINTS, EXPAND} from '../app/motion';
+import {RatingButtons} from './rating-buttons';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
 /** About how tall a comment is before it is measured, in points: a list
@@ -581,21 +582,11 @@ function CommentView(props: {
             paddingTop: space.xs,
           }}
         >
-          <View
-            tooltip={tr(
-              'Likes. Sign in with a browser under Settings › YouTube account to like and dislike',
-            )}
-            style={{flexDirection: 'row', alignItems: 'center'}}
-          >
-            <Icon name="thumbsUp" size={14} tone="muted-foreground" />
-            <Text
-              class="text-muted-foreground"
-              accessibilityLabel={`${tr('Like')} ${props.comment.likes || '0'}`}
-              style={{fontSize: type.caption, marginLeft: space.xs}}
-            >
-              {props.comment.likes || '0'}
-            </Text>
-          </View>
+          <RatingButtons
+            id={props.comment.id}
+            likes={props.comment.likes}
+            rating={props.comment.rating ?? undefined}
+          />
           <If when={props.comment.hearted}>
             <View
               accessible

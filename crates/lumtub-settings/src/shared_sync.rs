@@ -274,7 +274,8 @@ pub fn library(a: &Value, b: &Value) -> Merged {
 }
 
 /// A settings document as the app sends it (`{base, current, now}`,
-/// [current] a flat map of setting to value), stamped.
+/// [current] a flat map of setting to value), stamped. With `joining`, the
+/// device is new here: [prefs] leaves it only what the others lack.
 fn prepared_prefs(value: &Value) -> Value {
     let Some(current) = value.get("current").and_then(Value::as_object) else {
         return value.clone();
@@ -304,6 +305,7 @@ fn prepared_prefs(value: &Value) -> Value {
 }
 
 pub fn prefs(a: &Value, b: &Value) -> Merged {
+    let joining = a["joining"] == true;
     let (a, b) = (prepared_prefs(a), prepared_prefs(b));
     let mut values = Map::new();
     let mut changed = Vec::new();
@@ -319,6 +321,7 @@ pub fn prefs(a: &Value, b: &Value) -> Merged {
             }
             let wins = match values.get(key) {
                 None => true,
+                Some(_) if joining => false,
                 Some(kept) => {
                     let (x, y) = (int(kept.get("at")), int(entry.get("at")));
                     y > x || (y == x && canonical(entry) > canonical(kept))
@@ -476,6 +479,14 @@ mod tests {
             prefs_of(&both.doc, json!({ "a": 2, "b": 3 }), 900),
             both.doc
         );
+        // A device new to the folder takes what is there, whatever the
+        // clocks say, and adds what the folder lacks.
+        let new = json!({ "joining": true, "now": 800, "current": { "a": 9, "c": 9 } });
+        let joined = prefs(&new, &both.doc);
+        assert_eq!(joined.doc["values"]["a"], both.doc["values"]["a"]);
+        assert_eq!(joined.doc["values"]["c"], json!({ "at": 800, "v": 9 }));
+        assert_eq!(joined.changed, ["a", "b"]);
+        assert_eq!(prefs(&new, &Value::Null).doc["values"]["a"]["at"], 800);
         // A setting that went back to its default and left the file.
         let cleared = prefs_of(&both.doc, json!({ "a": 2 }), 900);
         assert_eq!(cleared["values"]["b"], json!({ "at": 900, "v": null }));

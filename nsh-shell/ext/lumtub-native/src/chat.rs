@@ -648,6 +648,7 @@ mod tests {
             hearted: false,
             by_uploader: false,
             reply_params: None,
+            rating: None,
         };
         let lines = timed_comments(
             &[

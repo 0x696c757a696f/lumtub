@@ -3,12 +3,13 @@
 //! `LibraryBackup.parse`, `mergeBackup`). Nothing here is removed.
 //!
 //! The document is this shell's `storage` (the kept keys, as stored) or the
-//! Flutter app's `library`. Only std and serde_json, so the fuzz target
-//! (native/lumtub_core/fuzz) builds this file by itself.
+//! Flutter app's `library`.
 
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
+
+use crate::synced_storage::{Labels, channel_in, video_in};
 
 /// The largest settings document read, in bytes.
 pub const MAX_JSON: usize = 64 << 20;
@@ -45,12 +46,13 @@ pub fn parse(file: &[u8]) -> Option<Map<String, Value>> {
 
 /// Merges [document] into [here], the lists as stored on this device (JSON
 /// text by key). Of the other keys, those in [kept] are taken whole. A new
-/// playlist without a name is called [untitled].
+/// playlist without a name is called [untitled]; [labels] words the videos.
 pub fn merge(
     mut document: Map<String, Value>,
     here: &Map<String, Value>,
     kept: &[String],
     untitled: &str,
+    labels: Labels,
 ) -> Merged {
     let mut merged = Merged::default();
     let (follows, playlists, groups) = match document.remove("storage") {
@@ -66,8 +68,12 @@ pub fn merge(
         Some(Value::Array(_)) => (None, None, None),
         _ => match document.get("library") {
             Some(library @ (Value::Object(_) | Value::Array(_))) => (
-                Some(channels_of(&library["channels"])),
-                Some(playlists_of(library)),
+                Some(
+                    entries(&library["channels"])
+                        .filter_map(channel_in)
+                        .collect(),
+                ),
+                Some(playlists_of(library, labels)),
                 library["groups"].as_array().cloned(),
             ),
             _ => (None, None, None),
@@ -239,23 +245,13 @@ fn text(value: &Value) -> String {
     }
 }
 
-/// The `library`'s channels as this shell stores followed ones.
-fn channels_of(channels: &Value) -> Vec<Value> {
-    entries(channels)
-        .filter_map(|c| {
-            Some(json!({
-                "id": id_of(c)?,
-                "name": text(&c["name"]),
-                "avatar": text(&c["avatar"]),
-                "subscribers": "",
-            }))
-        })
-        .collect()
-}
-
 /// The `library`'s favorites, Watch later and playlists as stored here.
-fn playlists_of(library: &Value) -> Vec<Value> {
-    let videos = |from: &Value| entries(from).filter_map(video).collect::<Vec<_>>();
+fn playlists_of(library: &Value, labels: Labels) -> Vec<Value> {
+    let videos = |from: &Value| {
+        entries(from)
+            .filter_map(|v| video_in(v, labels))
+            .collect::<Vec<_>>()
+    };
     let named =
         |id: &str, name: String, from| json!({"id": id, "name": name, "items": videos(from)});
     let mut lists = vec![
@@ -269,32 +265,16 @@ fn playlists_of(library: &Value) -> Vec<Value> {
     lists
 }
 
-/// A video of the Flutter app's (`VideoItem.toJson`) as stored here.
-fn video(v: &Value) -> Option<Value> {
-    let id = id_of(v)?;
-    let mut video = json!({
-        "id": id,
-        "kind": "video",
-        "title": text(&v["title"]),
-        "channel": text(&v["channel"]),
-        "channelId": text(&v["channel_id"]),
-        "live": false,
-        "members": false,
-        "length": "",
-        "count": "",
-        "thumbnail": format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg"),
-    });
-    for (from, to) in [("duration", "seconds"), ("view_count", "views")] {
-        if v[from].is_number() {
-            video[to] = v[from].clone();
-        }
-    }
-    Some(video)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn label(seconds: Option<f64>, views: Option<f64>) -> (String, String) {
+        (
+            seconds.map(|s| format!("{s} s")).unwrap_or_default(),
+            views.map(|v| v.to_string()).unwrap_or_default(),
+        )
+    }
 
     fn map(value: Value) -> Map<String, Value> {
         value.as_object().cloned().unwrap_or_default()
@@ -330,14 +310,14 @@ mod tests {
             "playlists": [null, {"id": "p", "items": [{}, 3]}],
             "groups": [{"name": " "}, 7],
         }});
-        let merged = merge(map(odd), &Map::new(), &[], "Playlist");
+        let merged = merge(map(odd), &Map::new(), &[], "Playlist", &label);
         assert_eq!(
             (merged.channels, merged.videos, merged.playlists),
             (0, 0, 1)
         );
         let damaged = json!({"app": "Lumtub", "storage": {"follows": "{", "preferences": 1}});
         let here = map(json!({"follows": "[{\"id\":\"a\"}]"}));
-        let merged = merge(map(damaged), &here, &["preferences".into()], "");
+        let merged = merge(map(damaged), &here, &["preferences".into()], "", &label);
         assert_eq!(merged.writes.len(), 1);
         assert_eq!(ids(&written(&merged, "follows")), ["a"]);
     }
@@ -369,7 +349,7 @@ mod tests {
             ],
             "groups": [{"name": "News", "channels": ["b", "gone"]}],
         }});
-        let merged = merge(map(backup), &here, &[], "Playlist");
+        let merged = merge(map(backup), &here, &[], "Playlist", &label);
         assert_eq!(
             (merged.channels, merged.videos, merged.playlists),
             (1, 3, 1)
@@ -398,7 +378,7 @@ mod tests {
         let here = map(json!({
             "playlists": json!([{"id": "p", "name": "Mix", "items": [{"id": "1"}]}]).to_string(),
         }));
-        let merged = merge(map(backup), &here, &["preferences".into()], "");
+        let merged = merge(map(backup), &here, &["preferences".into()], "", &label);
         assert_eq!((merged.videos, merged.playlists), (1, 0));
         assert_eq!(merged.writes[0], ("preferences".into(), "{}".into()));
         assert_eq!(merged.writes.len(), 2);

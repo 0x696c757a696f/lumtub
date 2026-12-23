@@ -5,15 +5,17 @@ import {cleanup, effect, lifecycle, Scroll, signal, Text} from 'nsh';
 import {LearningSync, type SyncView} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
+import {connectCloud, connectSync, syncNow} from '../app/sync';
 import {dismiss, Button, Icon, Modal, space, TextField, type} from '../ui';
 import {SettingRow} from './settings';
 
-/** A service the sync folder can be on: its id, the address it is at when
- * fixed, a hint for the address, whether the address is a server's and a
- * line of help. */
+/** A service the sync folder can be on: its id, whether it is signed in to
+ * on its own page, the address it is at when fixed, a hint for the address,
+ * whether the address is a server's and a line of help. */
 interface Service {
   id: string;
   name: () => string;
+  signIn?: boolean;
   url?: string;
   hint?: string;
   server?: boolean;
@@ -21,6 +23,9 @@ interface Service {
 }
 
 const SERVICES: Service[] = [
+  {id: 'googledrive', name: () => 'Google Drive', signIn: true},
+  {id: 'onedrive', name: () => 'OneDrive', signIn: true},
+  {id: 'dropbox', name: () => 'Dropbox', signIn: true},
   {
     id: 'jianguoyun',
     name: () => tr('Jianguoyun'),
@@ -78,16 +83,9 @@ const SERVICES: Service[] = [
   },
 ];
 
-const STORAGE_NAMES: Record<string, string> = {
-  webdav: 'WebDAV',
-  googledrive: 'Google Drive',
-  onedrive: 'OneDrive',
-  dropbox: 'Dropbox',
-};
-
 /** Where the folder is, as the status says it. */
 function where(v: SyncView): string {
-  const service = SERVICES.find(s => s.id === v.service);
+  const service = SERVICES.find(s => s.id === (v.service || v.storage));
   if (
     v.storage === 'webdav' &&
     (!service || service.id === 'webdav' || service.id === 'nas')
@@ -98,7 +96,7 @@ function where(v: SyncView): string {
       return v.url;
     }
   }
-  return service?.name() ?? STORAGE_NAMES[v.storage] ?? v.storage;
+  return service?.name() ?? v.storage;
 }
 
 /** The status line (`_status`). */
@@ -132,6 +130,31 @@ function address(service: Service, typed: string, user: string): string {
   return `${scheme}://${host}/remote.php/dav/files/${encodeURIComponent(user.trim())}/`;
 }
 
+/** The services to pick from under [title]; nothing when there are none. */
+function Services(props: {
+  title: string;
+  of: Service[];
+  onPick: (service: Service) => void;
+}) {
+  return (
+    <If when={props.of.length > 0}>
+      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+        {props.title}
+      </Text>
+      <Each of={props.of}>
+        {s => (
+          <Button
+            label={s().name()}
+            icon={s().id === 'nas' ? 'hardDrives' : 'cloud'}
+            variant="ghost"
+            onPress={() => props.onPick(s())}
+          />
+        )}
+      </Each>
+    </If>
+  );
+}
+
 /** Sets sync up: picks where the folder is, then its sign-in and the sync password. */
 function SetUp(props: {onClose: () => void}) {
   const service = signal<Service | undefined>(undefined);
@@ -141,6 +164,7 @@ function SetUp(props: {onClose: () => void}) {
   const password = signal('');
   const working = signal(false);
   const error = signal('');
+  const clouds = LearningSync.clouds();
   const pick = (s: Service | undefined) => (
     service.set(s),
     error.set(''),
@@ -154,13 +178,15 @@ function SetUp(props: {onClose: () => void}) {
     working.set(true);
     error.set('');
     try {
-      await LearningSync.connect(
-        s.id,
-        address(s, url(), user()),
-        user(),
-        davPassword(),
-        password(),
-      );
+      if (s.signIn) await connectCloud(s.id, password());
+      else
+        await connectSync(
+          s.id,
+          address(s, url(), user()),
+          user(),
+          davPassword(),
+          password(),
+        );
       props.onClose();
       say(tr('Sync is on'));
     } catch (e) {
@@ -171,7 +197,7 @@ function SetUp(props: {onClose: () => void}) {
   return (
     <Modal
       open
-      title={tr('Sync across devices')}
+      title={service()?.name() ?? tr('Sync across devices')}
       width={460}
       onClose={props.onClose}
       actions={
@@ -187,12 +213,15 @@ function SetUp(props: {onClose: () => void}) {
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            disabled={working()}
-            onPress={() => dismiss(props.onClose)}
+            disabled={working() && !service()?.signIn}
+            onPress={() => (
+              LearningSync.cancelSignIn(),
+              dismiss(props.onClose)
+            )}
           />
           <If when={service()}>
             <Button
-              label={tr('Connect')}
+              label={tr('Turn on sync')}
               variant="primary"
               busy={working()}
               onPress={() => void connect()}
@@ -213,48 +242,58 @@ function SetUp(props: {onClose: () => void}) {
                 'Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.',
               )}
             </Text>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              WebDAV
-            </Text>
-            <Each of={SERVICES}>
-              {s => (
-                <Button
-                  label={s().name()}
-                  icon={s().id === 'nas' ? 'hardDrives' : 'cloud'}
-                  variant="ghost"
-                  onPress={() => pick(s())}
-                />
-              )}
-            </Each>
+            <Services
+              title={tr('Sign in')}
+              of={SERVICES.filter(s => clouds.includes(s.id))}
+              onPick={pick}
+            />
+            <Services
+              title="WebDAV"
+              of={SERVICES.filter(s => !s.signIn)}
+              onPick={pick}
+            />
           </Scroll>
         }
       >
         {s => (
           <Scroll style={{maxHeight: 420}} contentStyle={{gap: space.md}}>
-            <TextField
-              label={s().server ? tr('Server address') : tr('WebDAV address')}
-              placeholder={s().hint}
-              value={url()}
-              disabled={working()}
-              onChange={t => url.set(t)}
-            />
-            <TextField
-              label={tr('User name')}
-              value={user()}
-              disabled={working()}
-              onChange={t => user.set(t)}
-            />
-            <TextField
-              label={tr('Password')}
-              help={s().help?.()}
-              value={davPassword()}
-              secret
-              disabled={working()}
-              onChange={t => davPassword.set(t)}
-            />
+            <If
+              when={s().signIn}
+              else={
+                <>
+                  <TextField
+                    label={
+                      s().server ? tr('Server address') : tr('WebDAV address')
+                    }
+                    placeholder={s().hint}
+                    value={url()}
+                    disabled={working()}
+                    onChange={t => url.set(t)}
+                  />
+                  <TextField
+                    label={tr('User name')}
+                    value={user()}
+                    disabled={working()}
+                    onChange={t => user.set(t)}
+                  />
+                  <TextField
+                    label={tr('Password')}
+                    help={s().help?.()}
+                    value={davPassword()}
+                    secret
+                    disabled={working()}
+                    onChange={t => davPassword.set(t)}
+                  />
+                </>
+              }
+            >
+              <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+                {tr(
+                  'Lumtub opens the {0} sign-in page and asks only for a folder of its own there.',
+                  s().name(),
+                )}
+              </Text>
+            </If>
             <TextField
               label={tr('Sync password')}
               help={tr(
@@ -312,7 +351,7 @@ function Manage(props: {onClose: () => void}) {
               <Button
                 label={tr('Sync now')}
                 variant="primary"
-                onPress={() => (void LearningSync.syncNow(), props.onClose())}
+                onPress={() => (void syncNow(), props.onClose())}
               />
             </>
           }
@@ -365,7 +404,6 @@ function Manage(props: {onClose: () => void}) {
 export function SyncRow() {
   const view = signal(LearningSync.view());
   const dialog = signal<'set' | 'manage' | undefined>(undefined);
-  LearningSync.start();
   // Not while the window is out of sight; it catches up on return.
   effect(() => {
     if (lifecycle() === 'background') return;

@@ -10,14 +10,16 @@
 
 use std::path::PathBuf;
 
-use lumtub_settings::flutter_settings;
 use lumtub_settings::learning_backup::{self, Export};
+use lumtub_settings::{backup_merge, flutter_settings, synced_storage};
 use nsh_core::prelude::*;
 use nsh_core::storage::Storage;
 use serde_json::{Map, Value};
 
-use crate::backup_merge;
+use crate::explore::FLUTTER_NAMES;
+use crate::languages::shown;
 use crate::learning_sync::{absorb, folders, snapshots};
+use crate::search::labels;
 use crate::settings_rules::object;
 use crate::wander::blocking;
 
@@ -52,13 +54,16 @@ pub struct BackupZip;
 impl BackupZip {
     /// Writes [settings], the settings document (JSON text), with everything
     /// learnt into the download folder as `Lumtub_backup_YYYYMMDD.zip`; its
-    /// path.
+    /// path. The library in its `storage` is written as the Flutter app's
+    /// backups hold it too, so either app finds it.
     pub async fn export(settings: String) -> Result<String, String> {
-        let settings = serde_json::from_str::<Value>(&settings)
+        let mut settings = serde_json::from_str::<Value>(&settings)
             .ok()
             .filter(Value::is_object)
             .ok_or("the settings are not a document")?;
         blocking(move || {
+            let kept = serde_json::from_value(settings["storage"].clone()).unwrap_or_default();
+            settings["library"] = synced_storage::library(&kept);
             let folder = PathBuf::from(crate::downloads::directory());
             std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
             let out = folder.join(format!("Lumtub_backup_{}.zip", crate::downloads::today()));
@@ -104,7 +109,7 @@ impl BackupZip {
                 flutter_settings(document, &kept, device)
             });
             let mut merged = document.map_or_else(Default::default, |document| {
-                backup_merge::merge(document, &here, &kept, &untitled)
+                backup_merge::merge(document, &here, &kept, &untitled, &labels(&shown()))
             });
             merged.writes.extend(settings);
             Ok(BackupImported {
@@ -141,15 +146,11 @@ fn flutter_settings(
         return Vec::new();
     }
     let part = |key: &str| document.get(key)?.as_object().cloned();
-    let explore = flutter_settings::Explore {
-        region: &crate::explore::flutter_region,
-        language: &crate::explore::flutter_language,
-    };
     let entries = flutter_settings::entries(
         part("preferences"),
         part("player"),
         part("appearance"),
-        &explore,
+        &FLUTTER_NAMES,
     );
     let mut writes = Vec::new();
     for (key, mut value) in entries {

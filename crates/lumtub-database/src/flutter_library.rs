@@ -24,7 +24,7 @@ pub const KEYS: [&str; 6] = [HISTORY, PROGRESS, FOLLOWS, GROUPS, PLAYLISTS, SEAR
 
 const MAX_HISTORY: usize = 5000;
 const MAX_PROGRESS: usize = 500;
-const MAX_FOLLOWS: usize = 500;
+const MAX_FOLLOWS: usize = 5000;
 const MAX_GROUPS: usize = 200;
 const MAX_LISTS: usize = 200;
 const MAX_ITEMS: usize = 5000;

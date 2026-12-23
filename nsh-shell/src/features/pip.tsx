@@ -1,4 +1,14 @@
-import {type Bounds, cleanup, effect, Text, untracked, View} from 'nsh';
+import {VideoWindow} from 'lumtub-native';
+import {
+  type Bounds,
+  cleanup,
+  computed,
+  effect,
+  type Size,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
 import {displays, type WindowPlacement, type WindowRef} from 'nsh/desktop';
 import {keepAboveOnKde} from '../app/keep-above';
 import {tr} from '../app/l10n';
@@ -11,6 +21,8 @@ const PIP_SIDE = 280;
 const PIP_MARGIN = 16;
 /** The least short side it may be made, in points. */
 const PIP_LEAST = 140;
+/** The least short side of a window in the shape of its video, in points. */
+const SHAPED_LEAST = 360;
 /** The window's least size the rest of the time (nsh.json `window.minSize`). */
 const WINDOW_MIN_SIZE = {width: 640, height: 420};
 /** The bottom-right corner that resizes it (`PipView`'s 18 points). */
@@ -111,6 +123,47 @@ export function usePipWindow(
       if (!on() || !width) return;
       win.set({aspectRatio: a, minSize: sizeFor(a, PIP_LEAST)});
       win.setBounds({size: {width, height: width / a}});
+    });
+  });
+}
+
+/**
+ * Gives [win] the shape of the video that fills it while [on] holds, kept as
+ * it is resized, so no bars are left round the picture; then the size it had
+ * (`VideoShapedWindow`). A maximized or full screen window keeps its size.
+ */
+export function useVideoShape(
+  win: WindowRef,
+  on: () => boolean,
+  aspect: () => number,
+): void {
+  let before: Size | undefined;
+  const normal = computed(() => win.state()?.mode === 'normal');
+  effect(() => {
+    const ratio = on() ? VideoWindow.ratio(aspect()) : 0;
+    const free = normal();
+    untracked(() => {
+      const state = win.state();
+      if (ratio > 0 && free && state) {
+        before ??= state.bounds.size;
+        win.set({aspectRatio: ratio, minSize: sizeFor(ratio, SHAPED_LEAST)});
+        const {width, height} = state.contentBounds.size;
+        const area = state.display?.visibleBounds;
+        if (!area) return;
+        const next = VideoWindow.fitted(
+          {...state.bounds.origin, ...state.bounds.size},
+          width,
+          height,
+          ratio,
+          {...area.origin, ...area.size},
+        );
+        win.setBounds({origin: next, size: next});
+      } else if (before) {
+        win.set({aspectRatio: null, minSize: WINDOW_MIN_SIZE});
+        if (ratio > 0) return;
+        if (free) win.setBounds({size: before});
+        before = undefined;
+      }
     });
   });
 }

@@ -2,10 +2,10 @@
 //! distrusts (lib/po_token.dart). Made only after YouTube refused this
 //! network, never for normal playback, and kept for hours by the core
 //! (`lumtub_extractor::pot`) so a later video needs no WebView. Making one runs
-//! Google's BotGuard script (assets/botguard/botguard.js) in a hidden
-//! WebView on Android (`BotGuardPage.java`); the core makes every request.
-//! Where there is no WebView, or it fails, there is no token and playback
-//! goes on as before.
+//! Google's BotGuard script (assets/botguard/botguard.js) in a hidden web
+//! view on Android (`BotGuardPage.java`), iOS and macOS
+//! (`apple_botguard.rs`); the core makes every request. Where there is no web
+//! view, or it fails, there is no token and playback goes on as before.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -59,13 +59,16 @@ impl Token {
 /// Whether a failed run's [error] is one a token may get through
 /// (`resolve_order`'s rule), on a platform that can make tokens.
 pub(crate) fn wanted(error: &str) -> bool {
-    cfg!(target_os = "android")
-        && next(&Situation {
-            lane: Lane::Others,
-            error: error.to_owned(),
-            tokens: true,
-            ..Situation::default()
-        }) == Some(Way::Token)
+    cfg!(any(
+        target_os = "android",
+        target_os = "ios",
+        target_os = "macos"
+    )) && next(&Situation {
+        lane: Lane::Others,
+        error: error.to_owned(),
+        tokens: true,
+        ..Situation::default()
+    }) == Some(Way::Token)
 }
 
 /// The token to ask with from the start: one kept, while the last runs
@@ -169,24 +172,27 @@ fn make(folder: &Path, proxy: &str) -> Result<Token, String> {
 /// Runs the async function [body] in the BotGuard page, after the script
 /// that defines `lumtubPot`, and answers its string.
 fn run_page(body: &str) -> Result<String, String> {
+    let script = format!("{SCRIPT}\n{body}");
     #[cfg(target_os = "android")]
-    {
-        let answer = crate::android_phone::run_botguard(&format!("{SCRIPT}\n{body}"))?;
-        if answer.is_empty() {
-            return Err("The BotGuard page answered nothing".to_owned());
-        }
-        Ok(answer)
+    let answer = crate::android_phone::run_botguard(&script)?;
+    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    let answer = crate::apple_botguard::run(script)?;
+    #[cfg(any(windows, target_os = "linux"))]
+    let answer = {
+        drop(script);
+        String::new()
+    };
+    if answer.is_empty() {
+        return Err("The BotGuard page answered nothing".to_owned());
     }
-    #[cfg(not(target_os = "android"))]
-    {
-        let _ = (SCRIPT, body);
-        Err("This platform has no BotGuard page".to_owned())
-    }
+    Ok(answer)
 }
 
 fn close_page() {
     #[cfg(target_os = "android")]
     crate::android_phone::close_botguard();
+    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    crate::apple_botguard::close();
 }
 
 #[cfg(test)]

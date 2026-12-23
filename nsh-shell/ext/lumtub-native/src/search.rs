@@ -298,6 +298,17 @@ pub(crate) fn clock(seconds: f64) -> String {
     }
 }
 
+/// What a kept video says of its length and views in [language], from the
+/// seconds and the views.
+pub(crate) fn labels(language: &str) -> impl Fn(Option<f64>, Option<f64>) -> (String, String) {
+    move |seconds, views| {
+        (
+            seconds.map(clock).unwrap_or_default(),
+            views.map(|v| format_count(v, language)).unwrap_or_default(),
+        )
+    }
+}
+
 /// [value] in short as the interface language writes it
 /// (lib/models.dart `formatCount`): "999", "1.2K", "34M", "2B"; in
 /// Chinese, Japanese and Korean by ten thousands: "1.2万", "3億".

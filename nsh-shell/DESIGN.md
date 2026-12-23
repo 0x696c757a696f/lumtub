@@ -264,6 +264,9 @@ and goes when NSH has what it adds.
 
 - `ci/nsh-picture-in-picture.patch`, `ci/nsh-tv.patch`: Android manifest
   settings NSH has no option for.
+- `ci/nsh-launcher-entries.patch`: the Android launcher lists the entries of
+  `nsh.json` (one for each app icon, `HomeIcon.java`) and not the activity
+  beside them.
 - `ci/nsh-cargo-target-dir.patch`: see "Cargo".
 - `ci/nsh-activity-result.patch`: a lifetime no caller could keep.
 - `ci/nsh-heap-release.patch`: hidden, a Windows app gives freed memory
@@ -353,10 +356,9 @@ app keeps; the audit is in the project files
 - **Motion beyond the Flutter app's** (menus growing from their trigger,
   a press scale, rows arriving as a wave, glyph swaps) is not added yet: the
   motion inventory above says what moves.
-- **Locks read through a poisoned lock** (`unwrap_or_else(|e|
-e.into_inner())`) in the ext crate, where RUST-STYLE.md says `expect`:
-  NSH catches a panic in a native call instead of aborting, so an `expect`
-  would turn one panic into a failure of every later call.
+- **Pulling to refresh** shows the platform's own indicator (Android's
+  Material disc, iOS's `UIRefreshControl`), where Flutter draws Material's
+  disc in the skin's accent everywhere.
 - **Quote and tier bars**: a wander pick's note and a Super Chat keep a
   bar at their start edge (`border-s-3`), as the Flutter app and YouTube
   draw them; it marks a quotation, not a selection.

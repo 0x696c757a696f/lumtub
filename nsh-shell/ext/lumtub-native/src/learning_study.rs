@@ -18,7 +18,7 @@ use serde_json::{Map, Value, json};
 
 use crate::learning::state;
 use crate::learning_shadow::has_take;
-use crate::learning_store::{iso_of, now_ms, read_object, write_atomic};
+use crate::learning_store::{iso_of, now_ms, read_object, write_synced};
 
 /// The steps: listen blind, with subtitles, shadow, listen again.
 const BLIND: u8 = 0;
@@ -188,7 +188,7 @@ impl Store {
         rows.truncate(KEPT);
         *self.videos() = rows.into_iter().collect();
         let text = Value::Object(self.doc.clone()).to_string();
-        if let Err(e) = write_atomic(&self.path, &text) {
+        if let Err(e) = write_synced(&self.path, &text) {
             crate::app_warn!("Could not save where the study stopped: {e}");
         }
     }

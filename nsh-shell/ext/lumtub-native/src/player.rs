@@ -173,8 +173,18 @@ fn audio_tracks(mpv: &Mpv) -> Vec<serde_json::Value> {
 /// Sends one of the component's events (any thread).
 pub(crate) type Emit = Arc<dyn Fn(&str, JsonValue) + Send + Sync>;
 
-/// Runs on the event thread when mpv reconfigured its video output.
-pub(crate) type Reconfigured = Box<dyn Fn(&Mpv) + Send>;
+/// What the event thread tells the platform's video output.
+#[derive(Clone, Copy)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) enum Moment {
+    /// mpv reconfigured its video output.
+    Reconfigured,
+    /// Time passed: at least twice a second, and with every event.
+    Passing { playing: bool },
+}
+
+/// The platform's video output, told on the event thread.
+pub(crate) type Told = Box<dyn Fn(&Mpv, Moment) + Send>;
 
 /// The system's media controls, as the event thread updates them.
 pub(crate) trait Controls: Send + Sync {
@@ -292,11 +302,7 @@ type Skips = Arc<Mutex<Vec<(f64, f64, String)>>>;
 
 /// Creates libmpv with [OPTIONS] and the platform's [video] options, and
 /// its event thread; none when libmpv is missing or refuses to start.
-pub(crate) fn start(
-    video: &[(&str, String)],
-    emit: Emit,
-    reconfigured: Reconfigured,
-) -> Option<Running> {
+pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<Running> {
     let mpv = Mpv::new()?;
     let measured = crate::bench::mpv_options();
     let chosen = crate::playback::settings();
@@ -397,7 +403,7 @@ pub(crate) fn start(
                     },
                     &media,
                     &*emit,
-                    &*reconfigured,
+                    &*told,
                     lighten,
                 );
                 let _ = done.send(());
@@ -948,12 +954,7 @@ impl Running {
                 }
             }
             "screenshot" => {
-                // The frame without subtitles or the interface, to a file
-                // the page named (Screenshots.path).
-                if let Some(path) = args.get("path").and_then(JsonValue::as_str)
-                    && path.ends_with(".png")
-                    && std::path::Path::new(path).is_absolute()
-                {
+                if let Some(path) = screenshot_path(args) {
                     self.mpv.command(&["screenshot-to-file", path, "video"]);
                 }
             }
@@ -1001,6 +1002,14 @@ impl Running {
             Err(_) => crate::app_warn!("player: libmpv still in use; left running"),
         }
     }
+}
+
+/// Where a screenshot goes, the frame without subtitles or the interface: a
+/// file the page named (Screenshots.path).
+pub(crate) fn screenshot_path(args: &JsonValue) -> Option<&str> {
+    args.get("path")
+        .and_then(JsonValue::as_str)
+        .filter(|path| path.ends_with(".png") && std::path::Path::new(path).is_absolute())
 }
 
 /// Moves the second subtitle, when one shows, just above the first one's
@@ -1161,7 +1170,7 @@ struct Playing<'a> {
 
 /// The shape of the picture as shown, its sides changing places when the
 /// file or the viewer turns it a quarter; none before the first picture.
-fn shown_aspect(mpv: &Mpv) -> Option<f64> {
+pub(crate) fn shown_aspect(mpv: &Mpv) -> Option<f64> {
     let aspect = mpv.double("video-params/aspect").filter(|a| *a > 0.0)?;
     let turned = mpv.int64("video-params/rotate").unwrap_or(0) % 180 == 90;
     Some(if turned { 1.0 / aspect } else { aspect })
@@ -1204,7 +1213,7 @@ fn events(
     file: Playing<'_>,
     media: &Media,
     emit: &(dyn Fn(&str, JsonValue) + Send + Sync),
-    reconfigured: &(dyn Fn(&Mpv) + Send),
+    told: &(dyn Fn(&Mpv, Moment) + Send),
     lighten: bool,
 ) {
     let Playing {
@@ -1224,7 +1233,9 @@ fn events(
         next: Instant::now() + DRAW_CHECK_AFTER,
     };
     while !stop.load(Ordering::SeqCst) {
-        light.check(mpv, seen.last_state == "playing");
+        let playing = seen.last_state == "playing";
+        light.check(mpv, playing);
+        told(mpv, Moment::Passing { playing });
         let current = seen.generation == generation.load(Ordering::SeqCst);
         screen.set(
             current && lumtub_player::engine::keeps_awake(seen.last_state, audio_only),
@@ -1253,7 +1264,7 @@ fn events(
         match event.event_id {
             mpv::EVENT_SHUTDOWN => break,
             mpv::EVENT_VIDEO_RECONFIG => {
-                reconfigured(mpv);
+                told(mpv, Moment::Reconfigured);
                 // The strategy's fast scaling and the one lightened to.
                 let fast = !light.allowed && lighten || crate::formats::strategy() == "lowResource";
                 let now = padding_crop(mpv, fast);

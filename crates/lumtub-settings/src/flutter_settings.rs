@@ -10,20 +10,20 @@ use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 // The NSH storage keys.
-const PREFERENCES: &str = "preferences";
-const FILTERS: &str = "filters";
-const LOOKS: &str = "looks";
-const SKIN: &str = "skin";
+pub(crate) const PREFERENCES: &str = "preferences";
+pub(crate) const FILTERS: &str = "filters";
+pub(crate) const LOOKS: &str = "looks";
+pub(crate) const SKIN: &str = "skin";
 const FONT: &str = "font";
-const WARM: &str = "warmLight";
-const THEME_MODE: &str = "themeMode";
-const ACCENT: &str = "accent";
+pub(crate) const WARM: &str = "warmLight";
+pub(crate) const THEME_MODE: &str = "themeMode";
+pub(crate) const ACCENT: &str = "accent";
 const GLASS: &str = "glass";
-const LANGUAGE: &str = "language";
+pub(crate) const LANGUAGE: &str = "language";
 const APP_ICON: &str = "appIcon";
-const EXPLORE_ZONES: &str = "exploreZones";
-const EXPLORE_FILTERS: &str = "exploreFilters";
-const CHANNEL_SORTS: &str = "channelSorts";
+pub(crate) const EXPLORE_ZONES: &str = "exploreZones";
+pub(crate) const EXPLORE_FILTERS: &str = "exploreFilters";
+pub(crate) const CHANNEL_SORTS: &str = "channelSorts";
 const BATTERY_ASKED: &str = "batteryAsked";
 /// The storage keys [import] may give.
 pub const KEYS: [&str; 15] = [
@@ -52,7 +52,7 @@ const MAX_SORTS: usize = 500;
 const MAX_NAME: usize = 200;
 
 /// The keys of `preferences.json` that are the `filters` entry.
-const FILTER_KEYS: [&str; 16] = [
+pub(crate) const FILTER_KEYS: [&str; 16] = [
     "blockedChannels",
     "unrecommendedChannels",
     "blockedKeywords",
@@ -126,11 +126,14 @@ const RENAMED: [(&str, &str); 3] = [
     ("homeContinue", "homeShowContinue"),
     ("homeRecent", "homeShowRecent"),
 ];
+/// The subtitle languages NSH keeps under another code.
+pub(crate) const LANGUAGES: [(&str, &str); 3] =
+    [("auto", "interface"), ("zh", "zh-CN"), ("zhHant", "zh-TW")];
 /// The Flutter app's subtitle font on every system; NSH's own default, the
 /// system's font outside Windows, stands for it.
-const FLUTTER_FONT: &str = "Microsoft YaHei";
+pub(crate) const FLUTTER_FONT: &str = "Microsoft YaHei";
 /// `ThumbnailQuality`'s names and the pictures they are.
-const THUMBNAILS: [(&str, &str); 4] = [
+pub(crate) const THUMBNAILS: [(&str, &str); 4] = [
     ("medium", "mqdefault"),
     ("high", "hqdefault"),
     ("standard", "sddefault"),
@@ -138,7 +141,7 @@ const THUMBNAILS: [(&str, &str); 4] = [
 ];
 /// `ChannelSort`'s names and what NSH keeps for them; the latest first is
 /// the default and is not kept.
-const SORTS: [(&str, &str); 5] = [
+pub(crate) const SORTS: [(&str, &str); 5] = [
     ("popular", "Popular"),
     ("oldest", "Oldest"),
     ("longest", "Longest"),
@@ -146,7 +149,7 @@ const SORTS: [(&str, &str); 5] = [
     ("lastVideoAdded", "Last video added"),
 ];
 /// The skin a new install starts with (`defaultSkin`).
-const DEFAULT_SKIN: &str = "mint";
+pub(crate) const DEFAULT_SKIN: &str = "mint";
 
 /// What NSH's Explore page calls the Flutter app's region and language.
 pub struct Explore<'a> {
@@ -154,6 +157,10 @@ pub struct Explore<'a> {
     pub region: &'a dyn Fn(&str) -> Option<&'static str>,
     /// The language's place in the list by `ExploreLanguage`'s name.
     pub language: &'a dyn Fn(&str) -> Option<usize>,
+    /// `ExploreRegion`'s name of a `gl`.
+    pub region_name: &'a dyn Fn(&str) -> String,
+    /// `ExploreLanguage`'s name of the language at a place in the list.
+    pub language_name: &'a dyn Fn(usize) -> Option<String>,
 }
 
 /// The object [name] in [config] holds; none when it is missing, too large
@@ -188,13 +195,8 @@ fn preferences(app: Map<String, Value>, player: Map<String, Value>) -> Map<Strin
     let old_roots = mark("certificateRootsVersion") != Some(2);
     let old_style = mark("subtitleStyleVersion") != Some(2);
     let language = player.get("subtitleLanguageV2").and_then(name).map(|l| {
-        match l {
-            "auto" => "interface",
-            "zh" => "zh-CN",
-            "zhHant" => "zh-TW",
-            code => code,
-        }
-        .to_owned()
+        let ours = LANGUAGES.iter().find(|(theirs, _)| *theirs == l);
+        ours.map_or(l, |(_, ours)| ours).to_owned()
     });
     let mut out = Map::new();
     for (key, value) in app.into_iter().chain(player) {
@@ -393,6 +395,8 @@ mod tests {
     const EXPLORE: Explore = Explore {
         region: &|name| (name == "jp").then_some("JP"),
         language: &|name| (name == "ja").then_some(2),
+        region_name: &|gl| gl.to_lowercase(),
+        language_name: &|at| (at == 2).then(|| "ja".to_owned()),
     };
 
     fn folder(files: &[(&str, Value)]) -> std::path::PathBuf {

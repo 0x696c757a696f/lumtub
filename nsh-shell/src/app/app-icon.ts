@@ -1,6 +1,7 @@
-// 应用图标 (`AppIcon`): the picture the tray shows. The window and the
-// taskbar keep the executable's icon: NSH sets them from it only.
+// The app's icon (`AppIcon`), on the window, the Dock or the home screen
+// (app_icon.rs) and in the tray.
 import {Storage, signal} from 'nsh';
+import {AppIcon as Shown} from 'lumtub-native';
 import classic from './icons/classic.png';
 import gold from './icons/gold.png';
 import tabor from './icons/tabor.png';
@@ -15,16 +16,21 @@ export const appIcon = signal<AppIcon>('classic');
 
 const KEY = 'appIcon';
 
+function show(id: AppIcon): void {
+  appIcon.set(id);
+  void Shown.show(id);
+}
+
 export async function startAppIcon(): Promise<void> {
   const kept = await Storage.getItem(KEY).catch(() => null);
   const icon = APP_ICONS.find(i => i.id === kept);
-  if (icon) appIcon.set(icon.id);
+  if (icon) show(icon.id);
 }
 
 export function useAppIcon(id: string): void {
   const icon = APP_ICONS.find(i => i.id === id);
   if (!icon) return;
-  appIcon.set(icon.id);
+  show(icon.id);
   void Storage.setItem(KEY, icon.id);
 }
 

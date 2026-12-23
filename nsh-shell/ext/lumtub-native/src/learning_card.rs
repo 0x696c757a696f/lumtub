@@ -21,7 +21,7 @@ use crate::learning_entries::{
 };
 use crate::learning_japanese::Entry as JapaneseEntry;
 use crate::learning_license::hex;
-use crate::learning_store::{Known, Word, now_ms, write_atomic};
+use crate::learning_store::{Known, Word, now_ms, write_atomic, write_synced};
 use crate::learning_text::{
     Token, looks_chinese, looks_cyrillic, looks_japanese, looks_korean, looks_latin,
 };
@@ -969,7 +969,7 @@ impl WordCards {
 pub(crate) fn save_learner(s: &State) {
     let (file, text) = (s.learner.file.clone(), s.learner.save_text());
     std::thread::spawn(move || {
-        if let Err(e) = write_atomic(&file, &text) {
+        if let Err(e) = write_synced(&file, &text) {
             crate::app_error!("Could not save the learner model: {e}");
         }
     });

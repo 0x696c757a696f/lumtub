@@ -35,9 +35,17 @@ pub(crate) fn read(mpv: &Arc<Mpv>, emit: &Emit, reading: &Arc<AtomicBool>) {
     }
 }
 
+/// Whether the picture goes out on an HDR surface of its own.
+fn hdr_surface() -> bool {
+    #[cfg(target_os = "linux")]
+    return crate::linux_hdr::shown();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
 /// The way the picture takes to the screen here, with the screen as it is
 /// now: read again every few seconds while the statistics show.
-fn way(target: Option<&str>) -> Way<'_> {
+fn way<'a>(target: Option<&'a str>, output: Option<&str>) -> Way<'a> {
     let screen = crate::screen_hdr::screen();
     if cfg!(target_os = "ios") {
         Way::PhoneLayer {
@@ -53,6 +61,12 @@ fn way(target: Option<&str>) -> Way<'_> {
         Way::Swapchain {
             headroom: screen.headroom,
             target,
+        }
+    } else if output == Some("mediacodec_embed") {
+        Way::Decoder { now: screen.now }
+    } else if hdr_surface() {
+        Way::Subsurface {
+            headroom: screen.headroom,
         }
     } else {
         Way::ToneMapped
@@ -70,7 +84,7 @@ fn figures(mpv: &Mpv) -> JsonValue {
         .find_map(|key| name(key));
     let transfer = name("video-params/gamma");
     let target = name("video-target-params/gamma");
-    let way = way(target.as_deref());
+    let way = way(target.as_deref(), name("current-vo").as_deref());
     let gamma = transfer.as_deref();
     json!({
         "codec": codec,
@@ -80,7 +94,8 @@ fn figures(mpv: &Mpv) -> JsonValue {
         "primaries": name("video-params/primaries"),
         // What is seen of it: "sdr", "hdr", "mapped" or "unknown".
         "range": gamma.map(|t| dynamic_range::output(t, way).name()),
-        // The way it takes: "standard", "layer", "swapchain" or "mapped".
+        // The way it takes: "standard", "layer", "swapchain",
+        // "subsurface", "decoder" or "mapped".
         "path": gamma.map(|t| dynamic_range::path(t, way)),
         // Whether the screen shows HDR, null where the system does not say.
         "screenHdr": dynamic_range::screen_shows_hdr(way),

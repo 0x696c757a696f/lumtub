@@ -5,6 +5,7 @@ import {computed, signal, Storage} from 'nsh';
 import {type Playlist, Playlists, type VideoSummary} from 'lumtub-native';
 import {tr} from './l10n';
 import {say} from './say';
+import {keep} from './keep';
 
 export type {Playlist};
 
@@ -16,7 +17,7 @@ const KEY = 'playlists';
 export const playlists = signal<Playlist[]>(Playlists.parse(''));
 
 function write(): void {
-  void Storage.setItem(KEY, JSON.stringify(playlists()));
+  void keep(KEY, JSON.stringify(playlists()));
 }
 
 /** Reads the kept lists. */

@@ -15,6 +15,7 @@ import {
   type LanguageName,
 } from 'lumtub-native';
 import {keysFile, translationFiles} from './l10n-files';
+import {keep} from './keep';
 
 const STORAGE_KEY = 'language';
 const offered = Object.keys(translationFiles);
@@ -100,8 +101,12 @@ async function read(tag: string): Promise<Record<string, string>> {
   return out;
 }
 
-/** Shows the interface in `choice` (a tag, or `"system"`) and keeps it. */
-export async function useLanguage(choice: string, keep = true): Promise<void> {
+/** Shows the interface in `choice` (a tag, or `"system"`), kept when it was
+ * [chosen]. */
+export async function useLanguage(
+  choice: string,
+  chosen = true,
+): Promise<void> {
   const tag = Languages.resolve(choice, locale(), offered);
   try {
     strings.set(tag === 'en' ? {} : await read(tag));
@@ -112,8 +117,9 @@ export async function useLanguage(choice: string, keep = true): Promise<void> {
   languageChoice.set(choice);
   language.set(tag);
   setLocale(tag);
+  Languages.show(tag);
   Church.locale(tag, locale());
-  if (keep) await Storage.setItem(STORAGE_KEY, choice);
+  if (chosen) await keep(STORAGE_KEY, choice);
 }
 
 /** The language kept from the last run, else the system's. */

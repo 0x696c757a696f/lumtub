@@ -20,7 +20,7 @@ use crate::learning_japanese::JapaneseDictionary;
 use crate::learning_license::{
     License, SUMS_SIGNATURE, SignedSums, device_id, device_label, hex, parse_time, receipt_day,
 };
-use crate::learning_store::{Book, Known, Learner, Schedule, now_ms, read_object, write_atomic};
+use crate::learning_store::{Book, Known, Learner, Schedule, now_ms, read_object, write_synced};
 use crate::learning_text::{ChineseDictionary, LatinGuess, Token, WordLevels, level_scale};
 use crate::wander::core;
 
@@ -222,6 +222,21 @@ impl Default for State {
         }
     }
 }
+
+/// The keys of learning.json every device of the learner shares.
+pub(crate) const SHARED: [&str; 11] = [
+    "pinyin",
+    "romanization",
+    "hoverPause",
+    "wordStates",
+    "hardWordsOnly",
+    "meanings",
+    "voice",
+    "voicePicked",
+    "englishLevel",
+    "levels",
+    "license",
+];
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
 
@@ -463,21 +478,7 @@ impl State {
     pub fn save(&mut self) {
         let before = self.shared();
         let was: Map<String, Value> = self.extra.clone();
-        let changed = [
-            "pinyin",
-            "romanization",
-            "hoverPause",
-            "wordStates",
-            "hardWordsOnly",
-            "meanings",
-            "voice",
-            "voicePicked",
-            "englishLevel",
-            "levels",
-            "license",
-        ]
-        .iter()
-        .any(|k| was.get(*k) != before.get(*k));
+        let changed = SHARED.iter().any(|k| was.get(*k) != before.get(*k));
         if changed {
             self.settings_changed = now_ms();
         }
@@ -511,12 +512,12 @@ impl State {
             doc.insert(key.into(), value);
         }
         self.extra = doc.clone();
-        if let Err(e) = write_atomic(&self.settings_file(), &Value::Object(doc).to_string()) {
+        if let Err(e) = write_synced(&self.settings_file(), &Value::Object(doc).to_string()) {
             crate::app_error!("Could not save the learning settings: {e}");
         }
     }
 
-    fn read_settings(&mut self) {
+    pub(crate) fn read_settings(&mut self) {
         let json = read_object(&self.settings_file());
         self.apply_shared(&json);
         self.settings_changed = json

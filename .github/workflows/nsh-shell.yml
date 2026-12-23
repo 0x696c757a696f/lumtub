@@ -221,6 +221,8 @@ jobs:
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
+          LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: nsh-linux-${{ matrix.package_arch }}
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
@@ -384,6 +386,8 @@ jobs:
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
+          LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: nsh-windows-${{ matrix.package_arch }}
         run: |
           if ($env:PACKAGE_ARCH -eq 'x64-v3') { $env:RUSTFLAGS = '-C target-cpu=x86-64-v3' }
@@ -494,6 +498,8 @@ jobs:
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
+          LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: nsh-windows-x64
         # A restored ~/.cargo/targets can miss an rlib that the fork's
         # collector removed while its fingerprint stayed (E0463): built
@@ -721,6 +727,11 @@ jobs:
       # self-updater (updater.rs) look for its own.
       - name: Package
         working-directory: nsh-shell
+        env:
+          LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
+          LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
+          LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
           for abi in arm64-v8a armeabi-v7a x86_64; do
@@ -873,6 +884,8 @@ jobs:
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
+          LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: nsh-ios
         run: |
           nsh package --target ios --id "$APP_ID" --out dist
@@ -998,6 +1011,8 @@ jobs:
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
+          LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: nsh-macos
         run: |
           nsh package --target macos --arch universal --id "$APP_ID" --out dist

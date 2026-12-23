@@ -4,9 +4,10 @@
 import {signal, Storage} from 'nsh';
 import {YouTube, type ChannelSummary} from 'lumtub-native';
 import {leaveGroups} from './groups';
+import {keep} from './keep';
 
-/** The most channels kept; the Subscriptions feed reads this many. */
-export const MAX_FOLLOWS = 500;
+/** The most channels kept. */
+export const MAX_FOLLOWS = YouTube.mostFollows();
 const KEY = 'follows';
 /** The most channels asked for a picture after one read of the feed. */
 const PICTURES = 60;
@@ -19,7 +20,7 @@ function valid(entry: unknown): entry is ChannelSummary {
 }
 
 function write(): void {
-  void Storage.setItem(KEY, JSON.stringify(follows()));
+  void keep(KEY, JSON.stringify(follows()));
 }
 
 /** Reads the kept channels; entries of the wrong shape are dropped. */

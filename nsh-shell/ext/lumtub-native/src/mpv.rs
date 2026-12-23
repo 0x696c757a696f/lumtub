@@ -661,18 +661,24 @@ impl Render {
     }
 
     /// Draws the current frame into framebuffer [fbo] of [width] by
-    /// [height] pixels, upside down for GL's bottom-up framebuffers when
-    /// [flip_y].
+    /// [height] pixels of GL's [format] (0: 8 bits a colour), upside down
+    /// for GL's bottom-up framebuffers when [flip_y].
     ///
     /// # Safety
     ///
     /// The renderer's GL context must be current, with [fbo] in it.
-    pub(crate) unsafe fn draw(&self, fbo: c_int, width: c_int, height: c_int, flip_y: bool) {
+    pub(crate) unsafe fn draw(
+        &self,
+        fbo: c_int,
+        (width, height): (c_int, c_int),
+        format: c_int,
+        flip_y: bool,
+    ) {
         let mut target = OpenGlFbo {
             fbo,
             w: width,
             h: height,
-            internal_format: 0,
+            internal_format: format,
         };
         let mut flip: c_int = flip_y.into();
         let mut params = [

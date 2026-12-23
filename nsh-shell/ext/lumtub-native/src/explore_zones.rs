@@ -311,6 +311,12 @@ impl Kept {
     }
 }
 
+/// The zones `kept` stores without what is of the wrong kind, as they are
+/// stored.
+pub(crate) fn checked(kept: &str) -> String {
+    Kept::parse(kept).stored()
+}
+
 /// Puts `list` in a random order.
 fn shuffle<T>(list: &mut [T], mut seed: u64) {
     for i in (1..list.len()).rev() {

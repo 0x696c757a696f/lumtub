@@ -1,0 +1,33 @@
+--- a/crates/nsh-cli/src/android.rs
++++ b/crates/nsh-cli/src/android.rs
+@@ -1388,6 +1388,17 @@
+     };
+     let queries = &additions.queries;
+     let components = &additions.application;
++    // An app with launcher entries of its own (`activity-alias`) is listed
++    // by those only.
++    let launcher = if components.contains("android.intent.category.LAUNCHER") {
++        ""
++    } else {
++        r#"<intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
++            </intent-filter>"#
++    };
+     format!(
+         r#"<?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}">{permissions}
+@@ -1420,11 +1431,7 @@
+             android:supportsPictureInPicture="true"
+             android:banner="@drawable/banner"
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+-            <intent-filter>
+-                <action android:name="android.intent.action.MAIN" />
+-                <category android:name="android.intent.category.LAUNCHER" />
+-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+-            </intent-filter>{schemes}{links}{shares}
++            {launcher}{schemes}{links}{shares}
+         </activity>{components}
+     </application>
+ </manifest>

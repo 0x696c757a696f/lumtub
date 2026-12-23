@@ -43,6 +43,12 @@ impl SystemSettings {
     }
 }
 
+/// Android's API level, 0 when unknown.
+#[cfg(target_os = "android")]
+pub(crate) fn android_level() -> i32 {
+    platform::level()
+}
+
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn access() -> SystemAccess {
     SystemAccess::default()
@@ -106,6 +112,11 @@ mod platform {
         env.get_static_field("android/os/Build$VERSION", "SDK_INT", "I")
             .and_then(|v| v.i())
             .unwrap_or(0)
+    }
+
+    /// Android's API level, 0 when unknown.
+    pub(super) fn level() -> i32 {
+        nsh_android::with_env(|env| Ok(sdk(env))).unwrap_or(0)
     }
 
     pub(super) fn access() -> SystemAccess {

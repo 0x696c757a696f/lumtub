@@ -24,6 +24,7 @@ import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
 import {m3Scheme} from './m3';
 import {installedFonts, loadInstalledFonts} from './system-fonts';
 import {pureBlack, useLookSwitch} from './looks';
+import {keep} from './keep';
 
 /** The skin the app starts in; its theme is also the build's (`nsh.json`). */
 export const START_SKIN = 'mint';
@@ -142,7 +143,7 @@ export const forcedDark = signal(false);
 export function useDark(change: Partial<DarkChoice>): void {
   darkChoice.set({...darkChoice(), ...change});
   applyDark();
-  void Storage.setItem(DARK_KEY, JSON.stringify(darkChoice()));
+  void keep(DARK_KEY, JSON.stringify(darkChoice()));
 }
 
 /** Hands the warm light to the Rust side for the time now. */
@@ -166,7 +167,7 @@ function applyWarm(): void {
 export function useWarm(change: Partial<WarmChoice>): void {
   warmChoice.set({...warmChoice(), ...change});
   applyWarm();
-  void Storage.setItem(WARM_KEY, JSON.stringify(warmChoice()));
+  void keep(WARM_KEY, JSON.stringify(warmChoice()));
 }
 
 /** Seed colours offered in Settings (`accentChoices`); names go through
@@ -270,7 +271,7 @@ export function presetApplied(index: number): boolean {
 /** Uses the accent [change] from now on, and keeps it. */
 export function useAccent(change: Partial<AccentChoice>): void {
   accent.set({...accent(), ...change});
-  void Storage.setItem(ACCENT_KEY, JSON.stringify(accent()));
+  void keep(ACCENT_KEY, JSON.stringify(accent()));
 }
 
 /** Uses preset [index] (`ThemePreset.applyTo`). */
@@ -312,8 +313,6 @@ export function fontChoices(): {value: string; title: string}[] {
   ];
 }
 
-/** Reads the kept skin and font, then keeps the theme in step with them
- * and the language. */
 /** Goes up when fonts the system lacks were downloaded. */
 const fontPacks = signal(0);
 
@@ -325,7 +324,8 @@ export async function loadFontPacks(forLanguage: string): Promise<void> {
   }
 }
 
-export async function startAppearance(): Promise<void> {
+/** Reads the kept skin, font, warm light, theme mode and accent. */
+export async function readAppearance(): Promise<void> {
   const [keptSkin, keptFont, keptWarm, keptDark, keptAccent] =
     await Promise.all([
       Storage.getItem(SKIN_KEY).catch(() => null),
@@ -342,6 +342,12 @@ export async function startAppearance(): Promise<void> {
   systemAccent.set(Accent.system());
   applyDark();
   applyWarm();
+}
+
+/** Reads the kept looks, then keeps the theme in step with them and the
+ * language. */
+export async function startAppearance(): Promise<void> {
+  await readAppearance();
   // A schedule moves the light and the theme on its own; checked once a
   // minute while one is set and the app is in front, and on its return.
   effect(() => {
@@ -403,7 +409,7 @@ export function useSkin(id: string): void {
   // The Legacy look is made by the accent: it keeps it.
   if (accent().on && id !== LEGACY_SKIN) useAccent({on: false});
   skin.set(id);
-  void Storage.setItem(SKIN_KEY, id);
+  void keep(SKIN_KEY, id);
 }
 
 export function useFont(value: string): void {

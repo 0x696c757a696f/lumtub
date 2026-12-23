@@ -19,6 +19,7 @@ const INSTALLER: &str = "io.github.lumtub.nsh.ApkInstaller";
 const BOT_GUARD: &str = "io.github.lumtub.nsh.BotGuardPage";
 const DOWNLOADS: &str = "io.github.lumtub.nsh.SharedDownloads";
 const SIGN_IN_WAIT: &str = "io.github.lumtub.nsh.SignInService";
+const HOME_ICON: &str = "io.github.lumtub.nsh.HomeIcon";
 const DEVICE_SEARCH: &str = "io.github.lumtub.nsh.DeviceSearch";
 
 /// `ActivityInfo.SCREEN_ORIENTATION_*`: unspecified (rotate with the
@@ -67,6 +68,26 @@ impl SignInHold {
 impl Drop for SignInHold {
     fn drop(&mut self) {
         sign_in_wait("stop");
+    }
+}
+
+/// Shows the launcher entry `entry` of nsh.json on the home screen and no
+/// other (HomeIcon.java).
+pub(crate) fn home_icon(entry: &str) {
+    let told = nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let icon = class(env, HOME_ICON)?;
+        let entry = env.new_string(entry)?;
+        env.call_static_method(
+            &icon,
+            "show",
+            "(Landroid/content/Context;Ljava/lang/String;)V",
+            &[JValue::Object(&context), JValue::Object(&entry)],
+        )
+        .map(|_| ())
+    });
+    if let Err(err) = told {
+        crate::app_warn!("The home screen icon was not changed: {err}");
     }
 }
 

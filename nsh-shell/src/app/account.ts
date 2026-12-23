@@ -3,7 +3,7 @@
 // likes, comments, saves and subscriptions the user asks for. The sign-ins
 // and everything made with them are on the Rust side (`Account`); this reads
 // its state while a sign-in or a sync is going on.
-import {openUrl, signal} from 'nsh';
+import {signal} from 'nsh';
 import {
   Account,
   type AccountState,
@@ -23,6 +23,7 @@ import {
   syncHistoryToYoutube,
 } from './preferences';
 import {say} from './say';
+import {comeBackPages, openSignIn} from './sign-in';
 
 /** How often the state is read while something is going on, in milliseconds. */
 const POLL_EVERY = 1000;
@@ -105,16 +106,7 @@ export function webSignOut(forget: boolean): void {
 /** Opens Google's page in the browser; it comes back to this computer by itself. */
 export function googleSignIn(): void {
   try {
-    const url = Account.googleStart([
-      tr('Signed in successfully'),
-      tr('You can close this page and return to Lumtub.'),
-      tr("Sign-in wasn't completed"),
-      tr('Go back to Lumtub and try again.'),
-    ]);
-    openUrl(url).catch(() => {
-      Account.googleCancel();
-      say(tr("Couldn't open the browser"));
-    });
+    void openSignIn(Account.googleStart(comeBackPages()), Account.googleCancel);
   } catch (error) {
     say(trMessage(error));
   }

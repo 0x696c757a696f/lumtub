@@ -9,6 +9,7 @@ import {
 import type {IconName} from '../ui';
 import {exploreLanguage, exploreRegion} from './explore-filters';
 import {language} from './l10n';
+import {keep} from './keep';
 
 /** A part of the Explore page (`ExploreSection`). */
 export type ExploreSectionId =
@@ -52,7 +53,7 @@ const arranged = signal(0);
 const lists = new Map<string, ExploreZone[]>();
 
 function changed(stored: string): void {
-  void Storage.setItem(KEY, stored);
+  void keep(KEY, stored);
   lists.clear();
   arranged.set(arranged() + 1);
 }
@@ -140,7 +141,7 @@ export function arrangeZones(
 export function useRailWidth(width: number): void {
   const stored = ExploreZones.setRailWidth(width);
   railWidth.set(ExploreZones.railWidth());
-  void Storage.setItem(KEY, stored);
+  void keep(KEY, stored);
 }
 
 /** Reads the kept zones. */

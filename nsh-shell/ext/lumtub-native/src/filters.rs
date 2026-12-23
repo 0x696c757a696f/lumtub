@@ -290,6 +290,12 @@ impl FilterPrefs {
     }
 }
 
+/// The rules [kept] stores with what is missing or wrong put right, as they
+/// are stored.
+pub(crate) fn checked(kept: &str) -> String {
+    FilterPrefs::parse(kept).stored()
+}
+
 /// Whether [word] is no longer than a keyword may be.
 fn fits(word: &str) -> bool {
     word.chars().count() <= MAX_TEXT

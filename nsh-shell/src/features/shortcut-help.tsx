@@ -151,6 +151,7 @@ export function showMouseHelp(): void {
       [keyNames(tr('Ctrl + wheel')), tr('Slow down or speed up playback')],
       [tr('Right click on the video'), nameOf(RIGHT_CLICKS, rightClick())],
       [tr('Middle click on the video'), nameOf(MIDDLE_CLICKS, middleClick())],
+      [tr('Drag the video while it fills the window'), tr('Move the window')],
     ],
   });
 }

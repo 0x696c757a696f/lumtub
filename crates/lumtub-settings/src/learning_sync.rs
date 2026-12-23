@@ -86,6 +86,29 @@ pub fn merge(kind: &str, a: &Value, b: &Value) -> Option<Merged> {
     })
 }
 
+/// The ISO 8601 UTC time of [millis] since 1970, as Dart writes
+/// `toUtc().toIso8601String()`; [iso_ms] reads it back.
+pub fn iso_of(millis: i64) -> String {
+    let (days, ms) = (millis.div_euclid(86_400_000), millis.rem_euclid(86_400_000));
+    // Civil date from days (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
+        ms / 3_600_000,
+        ms / 60_000 % 60,
+        ms / 1000 % 60,
+        ms % 1000
+    )
+}
+
 /// Milliseconds since 1970 of an ISO 8601 time such as Dart's
 /// `toIso8601String` (`2026-11-28T21:13:57.123456Z`, or with an offset);
 /// a time without a zone is taken as UTC. None when it does not parse.
@@ -574,6 +597,12 @@ fn study(a: &Value, b: &Value) -> Merged {
         .iter()
         .filter(|(id, (video, _))| mine.and_then(|m| m.get(id)) != Some(*video))
         .map(|(id, _)| id.clone())
+        .chain(
+            mine.into_iter()
+                .flatten()
+                .filter(|(id, video)| forgotten.get(*id).is_some_and(|gone| at(video) <= *gone))
+                .map(|(id, _)| id.clone()),
+        )
         .collect();
     let mut doc = a.as_object().cloned().unwrap_or_default();
     doc.insert(
@@ -793,6 +822,7 @@ mod tests {
         assert_eq!(merged["videos"]["x"]["step"], 2);
         assert_eq!(merged["videos"].as_object().unwrap().len(), 2);
         let gone = json!({"videos": {}, "forgotten": {"y": 1_793_600_000_000_i64}});
+        assert_eq!(merge("study", &merged, &gone).unwrap().changed, ["y"]);
         let merged = twice_and_both_ways("study", &merged, &gone);
         assert_eq!(
             merged["videos"].as_object().unwrap().len(),

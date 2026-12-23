@@ -26,6 +26,7 @@ import {
   videoLayout,
 } from '../ui';
 import {navigate, type Section} from './nav';
+import {keep} from './keep';
 
 /** The pages the app may open on (`startPages`). */
 export const START_PAGES: {id: Section; name: string}[] = [
@@ -162,14 +163,20 @@ const slots = () =>
 
 function save(): void {
   const kept = Object.entries(slots()).map(([key, slot]) => [key, slot()]);
-  void Storage.setItem(KEY, JSON.stringify(Object.fromEntries(kept)));
+  void keep(KEY, JSON.stringify(Object.fromEntries(kept)));
+}
+
+/** Reads the kept looks. */
+export async function readLooks(): Promise<void> {
+  const raw = await Storage.getItem(KEY).catch(() => null);
+  const values = JSON.parse(Looks.read(raw ?? '')) as Record<string, unknown>;
+  for (const [key, slot] of Object.entries(slots())) slot.set(values[key]);
+  applyMotion();
 }
 
 /** Reads the kept looks and opens the start page. */
 export async function startLooks(): Promise<void> {
-  const raw = await Storage.getItem(KEY).catch(() => null);
-  const values = JSON.parse(Looks.read(raw ?? '')) as Record<string, unknown>;
-  for (const [key, slot] of Object.entries(slots())) slot.set(values[key]);
+  await readLooks();
   // On a TV the theme's sizes times the TV's text factor, then the
   // system's text scale (docs/TV.md section 3).
   const system = untracked(fontScale);
@@ -182,7 +189,6 @@ export async function startLooks(): Promise<void> {
           : textScale(),
     ),
   );
-  applyMotion();
   const start = untracked(startPage);
   if (start !== 'home') navigate({name: start});
 }

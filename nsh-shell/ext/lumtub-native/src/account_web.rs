@@ -325,6 +325,12 @@ pub(crate) async fn comment(params: &str, text: &str, reply: bool) -> Result<(),
     send(endpoint, body).await.map(drop)
 }
 
+/// Sends the [action] a comment's or a post's button brought.
+pub(crate) async fn comment_action(action: &str) -> Result<(), String> {
+    let body = json!({"actions": [action]});
+    send("comment/perform_comment_action", body).await.map(drop)
+}
+
 /// The endpoint and body that post [text] in the box [params] names.
 fn comment_request(params: &str, text: &str, reply: bool) -> (&'static str, Value) {
     let (endpoint, field) = if reply {

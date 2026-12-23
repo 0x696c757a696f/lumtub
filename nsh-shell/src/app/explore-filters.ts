@@ -3,6 +3,7 @@
 // other filters' choices; the tables are the Rust side's (Explore).
 import {signal, Storage} from 'nsh';
 import {Explore} from 'lumtub-native';
+import {keep} from './keep';
 
 /** Where explore's videos are popular, "All regions" first; each region's
  * name is in English and `gl` is YouTube's for it. */
@@ -26,9 +27,7 @@ let saved: Promise<unknown> = Promise.resolve();
 function save(): void {
   saved = saved
     .catch(() => undefined)
-    .then(() =>
-      Storage.setItem(KEY, Explore.stored(exploreRegion(), exploreLanguage())),
-    );
+    .then(() => keep(KEY, Explore.stored(exploreRegion(), exploreLanguage())));
 }
 
 /** Picks the region ([gl], empty for any) and keeps it. */

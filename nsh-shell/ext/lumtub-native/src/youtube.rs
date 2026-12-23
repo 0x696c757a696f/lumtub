@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use lumtub_extractor::{posts, quick};
 use lumtub_net::http;
+use lumtub_settings::synced_storage::MAX_FOLLOWS;
 use nsh_core::prelude::*;
 use serde_json::Value;
 use tokio::task::AbortHandle;
@@ -43,9 +44,6 @@ impl Drop for Abort {
 /// What resolving says of a stream or premiere that has not started
 /// (`FailureKind.upcoming`'s message); the watch page then waits for it.
 const NOT_STARTED: &str = "This stream hasn't started yet. It will play as soon as it begins";
-
-/// The most followed channels whose feeds are read for Subscriptions.
-const MAX_FOLLOWED: usize = 500;
 
 /// The most videos a playlist read whole takes in (`loadWholeYoutubePlaylist`).
 const WHOLE_PLAYLIST: usize = 5000;
@@ -314,8 +312,9 @@ pub(crate) async fn post_innertube(
     serde_json::from_slice(&bytes).map_err(|_| "No answer".to_owned())
 }
 
-/// [body] posted to [name] for comments: with the cookie sign-in when there
-/// is one, which brings the comment box and the reply boxes, else signed out.
+/// [body] posted to [name] for comments and posts: with the cookie sign-in
+/// when there is one, which brings the comment box, the reply boxes, the like
+/// buttons and polls that can be voted in, else signed out.
 async fn comments_answer(name: &str, body: &Value, language: &str) -> Result<Value, String> {
     if crate::web_session::status().signed_in
         && let Ok(answer) = crate::web_session::post(name, body.clone(), language, false).await
@@ -388,10 +387,15 @@ pub struct YouTube;
 
 #[module]
 impl YouTube {
+    /// The most channels that can be followed on this device.
+    pub fn most_follows() -> u32 {
+        MAX_FOLLOWS as u32
+    }
+
     /// The channels in follow list export [file] (NewPipe, FreeTube,
     /// Google Takeout, OPML), at most as many as can be followed.
     pub fn import_follows(file: Vec<u8>) -> channel::FollowImport {
-        channel::import(&file, MAX_FOLLOWED)
+        channel::import(&file, MAX_FOLLOWS)
     }
 
     /// Saves the followed channels ([ids] with their [names]) as a NewPipe
@@ -400,7 +404,7 @@ impl YouTube {
     pub async fn export_follows(ids: Vec<String>, names: Vec<String>) -> Result<String, String> {
         let work = move || -> Result<String, String> {
             let channels: Vec<(String, String)> =
-                ids.into_iter().zip(names).take(MAX_FOLLOWED).collect();
+                ids.into_iter().zip(names).take(MAX_FOLLOWS).collect();
             let text = channel::newpipe_export(&channels);
             let folder = std::path::PathBuf::from(crate::downloads::directory());
             std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
@@ -680,7 +684,11 @@ impl YouTube {
             let mut body = channel::request(&id, &tab, &query, continuation.as_deref());
             let mut read = None::<ChannelPage>;
             for round in 0..MAX_EMPTY_PAGES {
-                let answer = innertube("browse", &headers, &body).await?;
+                let answer = if tab == "posts" {
+                    comments_answer("browse", &body, "en").await?
+                } else {
+                    innertube("browse", &headers, &body).await?
+                };
                 let mut page = channel::page(&answer, &id, &tab, &language);
                 if round == 0
                     && continuation.is_none()
@@ -896,7 +904,7 @@ impl YouTube {
     }
 
     /// The Subscriptions feed of the channels `ids` (at most
-    /// [MAX_FOLLOWED], the rest left out): their latest videos, newest
+    /// [MAX_FOLLOWS], the rest left out): their latest videos, newest
     /// first, counts written for `language`. Where feeds fail, the pages of
     /// up to [MAX_PAGES] channels are read instead. A channel read neither
     /// way is left out and named in `failed`; rejects only when every one
@@ -909,7 +917,7 @@ impl YouTube {
         let ids: Vec<String> = ids
             .into_iter()
             .filter(|id| channel::is_channel_id(id))
-            .take(MAX_FOLLOWED)
+            .take(MAX_FOLLOWS)
             .collect();
         if ids.is_empty() {
             return Ok(SubscriptionFeed::default());

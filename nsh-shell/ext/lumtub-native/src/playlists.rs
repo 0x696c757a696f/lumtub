@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use lumtub_settings::synced_storage::{MAX_LISTS, MAX_VIDEOS};
 use nsh_core::prelude::*;
 use serde_json::Value;
 
@@ -17,9 +18,6 @@ const FIXED: [&str; 2] = ["favorites", "watch-later"];
 /// What the ids of the copies of the account's playlists start with
 /// (`remotePlaylistPrefix`).
 const REMOTE: &str = "yt:";
-/// The most videos one list keeps, and the most lists of the user's own.
-const MAX_ITEMS: usize = 5000;
-const MAX_LISTS: usize = 200;
 /// The longest name kept, in characters.
 const MAX_NAME: usize = 100;
 
@@ -78,7 +76,7 @@ fn kept(value: &Value) -> Option<Playlist> {
             .as_array()?
             .iter()
             .filter_map(video)
-            .take(MAX_ITEMS)
+            .take(MAX_VIDEOS)
             .collect(),
     })
 }
@@ -168,9 +166,9 @@ impl Playlists {
             .map(|at| at as f64);
         let new = std::iter::once(ids.len() as f64);
         if last {
-            rest.chain(new).take(MAX_ITEMS).collect()
+            rest.chain(new).take(MAX_VIDEOS).collect()
         } else {
-            new.chain(rest).take(MAX_ITEMS).collect()
+            new.chain(rest).take(MAX_VIDEOS).collect()
         }
     }
 
@@ -283,9 +281,9 @@ mod tests {
             Playlists::put(ids("a b c"), "a".into(), true),
             [1.0, 2.0, 3.0]
         );
-        let full: Vec<String> = (0..MAX_ITEMS).map(|n| n.to_string()).collect();
+        let full: Vec<String> = (0..MAX_VIDEOS).map(|n| n.to_string()).collect();
         let put = Playlists::put(full, "new".into(), false);
-        assert_eq!((put.len(), put[0]), (MAX_ITEMS, MAX_ITEMS as f64));
+        assert_eq!((put.len(), put[0]), (MAX_VIDEOS, MAX_VIDEOS as f64));
     }
 
     #[test]

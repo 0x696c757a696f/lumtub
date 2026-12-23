@@ -25,7 +25,7 @@ use nsh_platform_windows::windows::Win32::Graphics::Dxgi::IDXGISwapChain1;
 use nsh_platform_windows::windows::core::{IUnknown, Interface};
 use nsh_platform_windows::{ComponentContext, Components, NativeComponent, Placement};
 
-use crate::player::{self, Controls, Emit, Running, Shown};
+use crate::player::{self, Controls, Emit, Moment, Running, Shown};
 use crate::smtc::MediaControls;
 
 /// The swap chain's size before the view is placed: mpv needs one to
@@ -120,10 +120,13 @@ impl Player {
             Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
         };
         let handoff = Arc::new(Handoff::default());
-        let reconfigured = {
+        let told = {
             let handoff = Arc::clone(&handoff);
             let last = AtomicUsize::new(0);
-            Box::new(move |mpv: &crate::mpv::Mpv| {
+            Box::new(move |mpv: &crate::mpv::Mpv, moment: Moment| {
+                if !matches!(moment, Moment::Reconfigured) {
+                    return;
+                }
                 let address = mpv.int64("display-swapchain").unwrap_or(0) as usize;
                 if address != 0 && last.swap(address, Ordering::Relaxed) != address {
                     handoff.offer(address);
@@ -141,7 +144,7 @@ impl Player {
                 format!("{}x{}", FIRST_SIZE.0, FIRST_SIZE.1),
             ),
         ];
-        let running = player::start(&video, Arc::clone(&emit), reconfigured);
+        let running = player::start(&video, Arc::clone(&emit), told);
         Player {
             emit,
             running,

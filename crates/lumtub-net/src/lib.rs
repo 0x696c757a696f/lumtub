@@ -8,6 +8,7 @@ pub mod hashes;
 pub mod http;
 pub mod loopback;
 pub mod netwatch;
+pub mod oauth;
 pub mod pins;
 pub mod redirect;
 pub mod roots;

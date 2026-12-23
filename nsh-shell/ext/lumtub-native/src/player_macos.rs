@@ -859,7 +859,7 @@ impl Player {
         let running = player::start(
             &video_options(address),
             Arc::clone(&emit),
-            Box::new(|_: &Mpv| {}),
+            Box::new(|_: &Mpv, _| {}),
         );
         let mut controls = None;
         if let Some(running) = &running {

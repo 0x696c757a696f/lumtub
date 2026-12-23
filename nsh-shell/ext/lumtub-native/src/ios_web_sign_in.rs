@@ -13,7 +13,6 @@
 
 use std::cell::RefCell;
 use std::collections::HashSet;
-use std::sync::OnceLock;
 
 use block2::{Block, RcBlock};
 use objc2::rc::{Allocated, Retained};
@@ -260,21 +259,6 @@ fn write(cookies: &[u8]) -> Option<String> {
     Some(file.to_string_lossy().into_owned())
 }
 
-/// Loads WebKit on first use; false when it is missing.
-fn webkit() -> bool {
-    static LOADED: OnceLock<bool> = OnceLock::new();
-    *LOADED.get_or_init(|| {
-        // SAFETY: loads a system framework; the handle is never closed.
-        !unsafe {
-            libc::dlopen(
-                c"/System/Library/Frameworks/WebKit.framework/WebKit".as_ptr(),
-                libc::RTLD_LAZY,
-            )
-        }
-        .is_null()
-    })
-}
-
 fn alloc(class: &AnyClass) -> Allocated<AnyObject> {
     // SAFETY: `+alloc` of a class that is not abstract.
     unsafe { msg_send![class, alloc] }
@@ -373,7 +357,7 @@ fn present(answer: oneshot::Sender<Option<String>>) {
         }
         return;
     }
-    if webkit() {
+    if crate::apple_botguard::webkit() {
         build(mtm, answer);
     }
 }

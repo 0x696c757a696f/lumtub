@@ -21,6 +21,29 @@ pub fn shows_hdr(headroom: f64) -> bool {
     headroom > MIN_HEADROOM
 }
 
+/// The least peak told to mpv, in nits; below it a compositor's answer is
+/// no screen's.
+const MIN_PEAK: f64 = 100.0;
+
+/// The mpv options that draw for a PQ BT.2020 surface on a screen [peak]
+/// nits bright, or with none for a standard range one again: the picture
+/// is mapped to what the screen itself can show.
+pub fn surface_target(peak: Option<f64>) -> [(&'static str, String); 3] {
+    let Some(peak) = peak else {
+        return ["target-trc", "target-prim", "target-peak"].map(|name| (name, "auto".to_owned()));
+    };
+    let bright = if peak >= MIN_PEAK {
+        format!("{:.0}", peak.min(10_000.0))
+    } else {
+        "auto".to_owned()
+    };
+    [
+        ("target-trc", "pq".to_owned()),
+        ("target-prim", "bt.2020".to_owned()),
+        ("target-peak", bright),
+    ]
+}
+
 /// Whether mpv's transfer name (`video-params/gamma`) is an HDR one.
 pub fn is_hdr_transfer(transfer: &str) -> bool {
     matches!(transfer, "pq" | "hlg")
@@ -40,6 +63,13 @@ pub enum Way<'a> {
         headroom: f64,
         target: Option<&'a str>,
     },
+    /// Android's MediaCodec decodes into the screen's surface: how much
+    /// brighter than standard white the screen shows now (none before
+    /// Android 14, which does not say).
+    Decoder { now: Option<f64> },
+    /// mpv draws into a PQ BT.2020 surface the compositor shows under the
+    /// window (Wayland), on a screen with this headroom.
+    Subsurface { headroom: f64 },
     /// mpv draws into a standard range surface (Android, Linux).
     ToneMapped,
 }
@@ -71,14 +101,21 @@ impl Output {
 
 /// The way a picture with [transfer] takes, as the page names it:
 /// "standard" (a standard range picture), "layer" (the system's video
-/// layer), "swapchain" (an HDR10 swap chain) or "mapped" (mpv maps it).
+/// layer), "swapchain" (an HDR10 swap chain), "subsurface" (a 10-bit
+/// Wayland surface), "decoder" (Android's MediaCodec straight to the
+/// screen) or "mapped" (mpv maps it).
 pub fn path(transfer: &str, way: Way) -> &'static str {
+    if matches!(way, Way::Decoder { .. }) {
+        return "decoder";
+    }
     if !is_hdr_transfer(transfer) {
         return "standard";
     }
     match way {
+        Way::Decoder { .. } => "decoder",
         Way::PhoneLayer { .. } | Way::MacLayer { .. } => "layer",
         Way::Swapchain { .. } if output(transfer, way) == Output::Hdr => "swapchain",
+        Way::Subsurface { .. } => "subsurface",
         Way::Swapchain { .. } | Way::ToneMapped => "mapped",
     }
 }
@@ -98,7 +135,19 @@ pub fn output(transfer: &str, way: Way) -> Output {
         return Output::Sdr;
     }
     match way {
+        Way::Decoder { now } => match now {
+            None => Output::Unknown,
+            Some(now) if shows_hdr(now) => Output::Hdr,
+            Some(_) => Output::Sdr,
+        },
         Way::ToneMapped => Output::Mapped,
+        Way::Subsurface { headroom } => {
+            if shows_hdr(headroom) {
+                Output::Hdr
+            } else {
+                Output::Mapped
+            }
+        }
         // iOS maps the picture to standard range itself where the screen
         // cannot show it, or for now (Low Power Mode, heat).
         Way::PhoneLayer { headroom, now } => match now {
@@ -140,6 +189,37 @@ mod tests {
             now: Some(3.0),
         };
         assert_eq!(output("bt.1886", way), Output::Sdr);
+    }
+
+    #[test]
+    fn a_decoder_says_hdr_only_when_android_does() {
+        let way = |now| Way::Decoder { now };
+        assert_eq!(output("pq", way(Some(2.5))), Output::Hdr);
+        assert_eq!(output("pq", way(Some(1.0))), Output::Sdr);
+        assert_eq!(output("pq", way(None)), Output::Unknown);
+        assert_eq!(path("bt.1886", way(None)), "decoder");
+    }
+
+    #[test]
+    fn a_wayland_surface_shows_hdr_on_a_brighter_screen() {
+        let way = |headroom| Way::Subsurface { headroom };
+        assert_eq!(output("pq", way(4.0)), Output::Hdr);
+        assert_eq!(output("pq", way(1.0)), Output::Mapped);
+        assert_eq!(output("bt.1886", way(4.0)), Output::Sdr);
+        assert_eq!(path("hlg", way(4.0)), "subsurface");
+        assert_eq!(path("bt.1886", way(4.0)), "standard");
+    }
+
+    #[test]
+    fn mpv_draws_for_the_surfaces_own_peak() {
+        assert_eq!(surface_target(Some(812.6))[2].1, "813");
+        assert_eq!(surface_target(Some(40.0))[2].1, "auto");
+        assert_eq!(surface_target(Some(812.6))[0].1, "pq");
+        assert!(
+            surface_target(None)
+                .iter()
+                .all(|(_, value)| value == "auto")
+        );
     }
 
     #[test]

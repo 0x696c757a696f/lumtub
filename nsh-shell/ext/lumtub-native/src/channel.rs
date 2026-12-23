@@ -13,6 +13,7 @@ use lumtub_extractor::{feed, listing, posts};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
+use crate::comments::{CommentRating, PollChoice};
 use crate::search::{self, CLIENT_VERSION, VideoSummary, format_count};
 
 /// The tabs a channel page offers, in the Flutter app's order
@@ -126,6 +127,12 @@ pub struct PostSummary {
     pub video: Option<VideoSummary>,
     /// A poll's choices.
     pub poll: Vec<String>,
+    /// The poll's choices to vote for, in pages loaded signed in.
+    pub choices: Vec<PollChoice>,
+    /// How many voted, as YouTube wrote it; empty when unsaid.
+    pub votes: String,
+    /// Its like and dislike buttons; none signed out.
+    pub rating: Option<CommentRating>,
 }
 
 /// A page of one of a channel's tabs.
@@ -286,6 +293,14 @@ pub(crate) fn post(post: posts::Post) -> PostSummary {
             }
         }),
         poll: post.poll.iter().take(10).map(|c| cut(c)).collect(),
+        choices: post
+            .choices
+            .into_iter()
+            .take(10)
+            .map(PollChoice::from)
+            .collect(),
+        votes: cut(&post.votes),
+        rating: post.rating.map(CommentRating::from),
     }
 }
 

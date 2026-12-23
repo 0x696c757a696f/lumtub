@@ -90,6 +90,7 @@ import {appVersion, startUpdates} from './src/app/updates';
 import {watchDownloads} from './src/app/download-toast';
 import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
+import {startSync} from './src/app/sync';
 import {startNotInterested} from './src/app/not-interested';
 import {startForYou} from './src/app/for-you';
 import {startSearches} from './src/app/searches';
@@ -319,6 +320,7 @@ function App() {
       void untracked(lookAtStreams);
   });
   void carriedOver.then(startFollows);
+  if (!bench) void carriedOver.then(startSync);
   void carriedOver.then(startGroups);
   startAccount();
   void carriedOver.then(startPlaylists);

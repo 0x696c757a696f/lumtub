@@ -6,7 +6,8 @@
 //!
 //! The renderer is made when the area gets its GL context and freed before
 //! the context goes or the player is destroyed (render.h asks for that
-//! order). libmpv opens its video output when a file starts, which fails
+//! order). An HDR video on a screen that shows it goes to a surface of its
+//! own instead (`linux_hdr`). libmpv opens its video output when a file starts, which fails
 //! without a renderer, so a video set before then waits for it. There are
 //! no system media controls (MPRIS) yet.
 
@@ -20,9 +21,10 @@ use nsh_core::JsonValue;
 use nsh_platform_linux::gtk4::{self as gtk, glib, prelude::*};
 use nsh_platform_linux::{ComponentContext, Components, NativeComponent};
 
+use crate::linux_hdr::HdrPicture;
 use crate::mpris::MediaControls;
 use crate::mpv::{self, Mpv, Render};
-use crate::player::{self, Controls, Emit, Running, Shown};
+use crate::player::{self, Controls, Emit, Moment, Running, Shown};
 
 /// `GL_DRAW_FRAMEBUFFER_BINDING`: the framebuffer GTK draws the area into.
 const DRAW_FRAMEBUFFER_BINDING: u32 = 0x8ca6;
@@ -36,6 +38,7 @@ type LoaderFn = unsafe extern "C" fn(*const c_char) -> *mut c_void;
 
 /// Registers `lumtub.player` on [components].
 pub(crate) fn register(components: &Components) {
+    crate::screen_hdr::prime();
     components.register(
         "lumtub.player",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {
@@ -82,9 +85,9 @@ unsafe extern "C" fn proc_address(data: *mut c_void, name: *const c_char) -> *mu
     unsafe { (*(data as *const Loader)).0(name) }
 }
 
-/// Redraws the area when libmpv has a frame, from libmpv's threads.
+/// Redraws the picture when libmpv has a frame, from libmpv's threads.
 struct Waker {
-    area: Arc<glib::thread_guard::ThreadGuard<glib::WeakRef<gtk::GLArea>>>,
+    picture: Arc<glib::thread_guard::ThreadGuard<Weak<HdrPicture>>>,
     pending: Arc<AtomicBool>,
 }
 
@@ -97,26 +100,27 @@ unsafe extern "C" fn wake(data: *mut c_void) {
     if waker.pending.swap(true, Ordering::AcqRel) {
         return;
     }
-    let (area, pending) = (Arc::clone(&waker.area), Arc::clone(&waker.pending));
+    let (picture, pending) = (Arc::clone(&waker.picture), Arc::clone(&waker.pending));
     glib::idle_add_once(move || {
         pending.store(false, Ordering::Release);
-        if let Some(area) = area.get_ref().upgrade() {
-            area.queue_render();
+        if let Some(picture) = picture.get_ref().upgrade() {
+            picture.redraw();
         }
     });
 }
 
 /// The renderer and what its callbacks point at.
-struct Gl {
-    render: Render,
+pub(crate) struct Gl {
+    pub(crate) render: Render,
     get_integer: GetIntegerFn,
-    _loader: Box<Loader>,
+    loader: Box<Loader>,
     _waker: Box<Waker>,
 }
 
 impl Gl {
-    /// Makes the renderer for [mpv] in [area]'s current context.
-    fn new(mpv: &Mpv, area: &gtk::GLArea) -> Option<Gl> {
+    /// Makes the renderer for [mpv] in [area]'s current context, whose
+    /// frames [picture] shows.
+    fn new(mpv: &Mpv, area: &gtk::GLArea, picture: &Rc<HdrPicture>) -> Option<Gl> {
         let glx = area
             .context()
             .is_some_and(|context| context.type_().name().contains("GLX"));
@@ -137,7 +141,7 @@ impl Gl {
             )
         }?;
         let waker = Box::new(Waker {
-            area: Arc::new(glib::thread_guard::ThreadGuard::new(area.downgrade())),
+            picture: Arc::new(glib::thread_guard::ThreadGuard::new(Rc::downgrade(picture))),
             pending: Arc::new(AtomicBool::new(false)),
         });
         // SAFETY: the Box keeps the waker at one address until `free`
@@ -146,7 +150,7 @@ impl Gl {
         Some(Gl {
             render,
             get_integer,
-            _loader: loader,
+            loader,
             _waker: waker,
         })
     }
@@ -197,6 +201,8 @@ struct Player {
     emit: Emit,
     running: Option<Rc<Running>>,
     area: gtk::GLArea,
+    /// The area with the HDR picture over it.
+    widget: gtk::Widget,
     gl: Rc<RefCell<Option<Gl>>>,
     /// The video set before the renderer existed, played once it does.
     waiting: Rc<Cell<Option<Option<u64>>>>,
@@ -210,13 +216,19 @@ impl Player {
         if let Some(fonts) = crate::font_packs::subtitle_folder() {
             video.push(("sub-fonts-dir", fonts.to_string_lossy().into_owned()));
         }
-        let running = player::start(&video, Arc::clone(&emit), Box::new(|_: &Mpv| {})).map(Rc::new);
         let area = gtk::GLArea::new();
         area.set_has_depth_buffer(false);
         area.set_has_stencil_buffer(false);
         area.set_hexpand(true);
         area.set_vexpand(true);
         let gl: Rc<RefCell<Option<Gl>>> = Rc::default();
+        let (hdr, widget) = HdrPicture::new(&area, Rc::clone(&gl));
+        let follower = hdr.follower();
+        let told = move |mpv: &Mpv, moment| match moment {
+            Moment::Reconfigured => follower.reconfigured(mpv),
+            Moment::Passing { .. } => follower.follow(mpv),
+        };
+        let running = player::start(&video, Arc::clone(&emit), Box::new(told)).map(Rc::new);
         let waiting: Rc<Cell<Option<Option<u64>>>> = Rc::default();
         if let Some(running) = &running {
             let controls = MediaControls::new(Arc::clone(&running.mpv), Arc::clone(&emit));
@@ -225,17 +237,21 @@ impl Player {
             let (mpv, cell) = (Arc::clone(&running.mpv), Rc::clone(&gl));
             let (weak, queued): (Weak<Running>, _) = (Rc::downgrade(running), Rc::clone(&waiting));
             let drew_before = Cell::new(false);
+            let picture = Rc::clone(&hdr);
             area.connect_realize(move |area| {
                 area.make_current();
                 if let Some(error) = area.error() {
                     crate::app_warn!("player: no GL context: {error}");
                     return;
                 }
-                let made = Gl::new(&mpv, area);
+                let made = Gl::new(&mpv, area, &picture);
                 if made.is_none() {
                     crate::app_warn!("player: libmpv could not draw with this GL context");
                 }
                 let drawn = made.is_some();
+                if let Some(gl) = &made {
+                    picture.realized(|name| gl.loader.find(name));
+                }
                 *cell.borrow_mut() = made;
                 // Moved in the window, GTK made the area again: libmpv let
                 // go of the video when its renderer went, and takes it up
@@ -251,23 +267,34 @@ impl Player {
                     running.play(source);
                 }
             });
-            let cell = Rc::clone(&gl);
+            let (cell, picture) = (Rc::clone(&gl), Rc::clone(&hdr));
             area.connect_unrealize(move |area| {
                 if let Some(gl) = cell.borrow_mut().take() {
                     area.make_current();
+                    picture.unrealized();
                     gl.free();
                 }
             });
         }
+        let picture = Rc::clone(&hdr);
+        area.connect_resize(move |_, _, _| {
+            if picture.is_on() {
+                picture.redraw();
+            }
+        });
         let cell = Rc::clone(&gl);
         area.connect_render(move |area, _| {
-            draw(area, cell.borrow().as_ref());
+            // The HDR picture covers the area and draws itself.
+            if !hdr.is_on() {
+                draw(area, cell.borrow().as_ref());
+            }
             glib::Propagation::Stop
         });
         Player {
             emit,
             running,
             area,
+            widget,
             gl,
             waiting,
             shown: Shown::default(),
@@ -286,7 +313,7 @@ fn draw(area: &gtk::GLArea, gl: Option<&Gl>) {
         unsafe {
             (gl.get_integer)(DRAW_FRAMEBUFFER_BINDING, &mut fbo);
             gl.render.update();
-            gl.render.draw(fbo, width, height, true);
+            gl.render.draw(fbo, (width, height), 0, true);
         }
         return;
     }
@@ -305,7 +332,7 @@ fn draw(area: &gtk::GLArea, gl: Option<&Gl>) {
 
 impl NativeComponent for Player {
     fn widget(&self) -> gtk::Widget {
-        self.area.clone().upcast()
+        self.widget.clone()
     }
 
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {

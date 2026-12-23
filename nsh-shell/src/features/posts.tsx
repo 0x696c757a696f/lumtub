@@ -1,4 +1,14 @@
-import {cleanup, Image, keymap, List, openUrl, Scroll, Text, View} from 'nsh';
+import {
+  cleanup,
+  Image,
+  keymap,
+  List,
+  openUrl,
+  Scroll,
+  Text,
+  token,
+  View,
+} from 'nsh';
 import {
   Church,
   type ChannelSummary,
@@ -8,9 +18,11 @@ import {
 import {scrollKeys} from '../app/page-scroll';
 import {tr} from '../app/l10n';
 import {back} from '../app/nav';
+import {vote, votedNow} from '../app/ratings';
 import {Avatar, Button, Icon, Pressable, space, type, VideoRow} from '../ui';
 import {pull} from '../ui/pull';
 import {Comments} from './comments';
+import {RatingButtons} from './rating-buttons';
 import type {ListOf} from './feed';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
@@ -27,6 +39,78 @@ const AVATAR = 32;
 
 const postUrl = (post: PostSummary) =>
   `https://www.youtube.com/post/${encodeURIComponent(post.id)}`;
+
+/** A poll that can be voted in (`_Poll`): a choice is voted for by pressing
+ * it, and pressed again to take the vote back. The shares show once YouTube
+ * gave them, which it does after a vote. */
+function Poll(props: {post: PostSummary}) {
+  const choices = () => votedNow(props.post.id, props.post.choices);
+  const voted = () => choices().some(c => c.selected);
+  return (
+    <View style={{gap: space.xs}}>
+      <Each of={choices()} key="index">
+        {(choice, index) => (
+          <Pressable
+            look="plain"
+            accessibilityLabel={choice().text}
+            accessibilityState={{selected: choice().selected}}
+            onPress={() => vote(props.post.id, choices(), index())}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+              paddingHorizontal: space.md,
+              paddingVertical: space.sm,
+              overflow: 'hidden',
+              borderRadius: Number(token('radius')),
+              borderWidth: choice().selected ? 1.5 : 1,
+              borderColor: token(choice().selected ? 'primary' : 'border'),
+            }}
+          >
+            <If when={voted() && choice().ratio != null}>
+              <View
+                accessible={false}
+                class="bg-primary/12"
+                style={{
+                  position: 'absolute',
+                  start: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: `${100 * (choice().ratio ?? 0)}%`,
+                }}
+              />
+            </If>
+            <Icon
+              name={choice().selected ? 'checkCircle' : 'circle'}
+              fill={choice().selected}
+              size={18}
+              tone={choice().selected ? 'primary' : 'muted-foreground'}
+            />
+            <Text
+              class="text-foreground"
+              style={{flex: 1, fontSize: type.body}}
+            >
+              {choice().text}
+            </Text>
+            <If when={voted() && choice().percent}>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption}}
+              >
+                {choice().percent}
+              </Text>
+            </If>
+          </Pressable>
+        )}
+      </Each>
+      <If when={props.post.votes}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {props.post.votes}
+        </Text>
+      </If>
+    </View>
+  );
+}
 
 /** A channel's community post (lib/ui/pages/channel_page.dart
  * `PostCard`): who and when, its text, pictures, poll and video, its
@@ -100,7 +184,10 @@ function PostCard(props: {
           </View>
         </Scroll>
       </If>
-      <Each of={props.post.poll}>
+      <If when={props.post.choices.length > 0}>
+        <Poll post={props.post} />
+      </If>
+      <Each of={props.post.choices.length > 0 ? [] : props.post.poll}>
         {choice => (
           <Text
             class="text-foreground border border-border rounded-(--radius)"
@@ -118,14 +205,11 @@ function PostCard(props: {
         {video => <VideoRow video={video()} onOpen={props.onOpen} />}
       </If>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.lg}}>
-        <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
-        >
-          <Icon name="thumbsUp" size={16} tone="muted-foreground" />
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {props.post.likes}
-          </Text>
-        </View>
+        <RatingButtons
+          id={props.post.id}
+          likes={props.post.likes}
+          rating={props.post.rating ?? undefined}
+        />
         <If when={props.onComments}>
           {comments => (
             <Button

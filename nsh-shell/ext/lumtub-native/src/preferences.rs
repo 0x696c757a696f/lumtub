@@ -19,6 +19,7 @@ use crate::settings_rules::{Rule, object, read_all};
 use crate::sub_style::SubtitleStyle;
 use crate::system_access::SystemSettings;
 use crate::translate::Translate;
+use crate::translate_config::Config;
 use crate::tuning::{PICTURE, PlayerTuning};
 
 use Rule::{Among, AtLeast, Choice, Clamp, Flag, Text, Whole};
@@ -617,6 +618,15 @@ fn stored(mut app: Map<String, Value>) -> Map<String, Value> {
     app
 }
 
+/// The settings [kept] stores with what is missing or wrong put right, as
+/// they are stored; nothing else is changed.
+pub(crate) fn checked(kept: &str) -> String {
+    let mut app = read(&object(kept), false);
+    let translation = Config::from_json(&app["translation"]);
+    app.insert("translation".to_owned(), translation.to_json());
+    Value::Object(stored(app)).to_string()
+}
+
 /// Hands [app] to the parts that use the settings, and keeps in it what they
 /// made of them.
 fn hand_over(app: &mut Map<String, Value>) {
@@ -862,17 +872,13 @@ mod tests {
 
     #[test]
     fn the_flutter_apps_untouched_settings_come_over_as_this_apps_defaults() {
-        use lumtub_settings::flutter_settings::{Explore, import};
+        use lumtub_settings::flutter_settings::import;
         let dir = std::env::temp_dir().join(format!("flutter-defaults-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("the test's folder is made");
         for (name, text) in FLUTTER_DEFAULTS {
             std::fs::write(dir.join(name), text).expect("the test's file is written");
         }
-        let explore = Explore {
-            region: &crate::explore::flutter_region,
-            language: &crate::explore::flutter_language,
-        };
-        let writes = import(&dir, &explore);
+        let writes = import(&dir, &crate::explore::FLUTTER_NAMES);
         let _ = std::fs::remove_dir_all(&dir);
         let entry = |key: &str| {
             let (_, text) = writes.iter().find(|(k, _)| *k == key).expect(key);

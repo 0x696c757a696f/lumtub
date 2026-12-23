@@ -1951,9 +1951,13 @@ function rangeLabels(
       ? tr('System video layer')
       : f?.path === 'swapchain'
         ? tr('HDR10 layer under the window')
-        : f?.path === 'mapped'
-          ? tr('mpv maps HDR to standard range')
-          : tr('Standard range picture');
+        : f?.path === 'subsurface'
+          ? tr('10-bit Wayland surface')
+          : f?.path === 'decoder'
+            ? tr('MediaCodec straight to the screen')
+            : f?.path === 'mapped'
+              ? tr('mpv maps HDR to standard range')
+              : tr('Standard range picture');
   const output =
     f?.range === 'hdr'
       ? 'HDR'

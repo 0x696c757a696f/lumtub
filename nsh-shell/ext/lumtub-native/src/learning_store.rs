@@ -10,10 +10,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use lumtub_settings::learning_sync::iso_ms;
+pub(crate) use lumtub_settings::learning_sync::iso_of;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::learning_license::{hex, parse_time};
+use crate::learning_license::hex;
 
 /// Writes `text` to `path` through a temporary file, so the file is
 /// never half written.
@@ -26,6 +28,13 @@ pub(crate) fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     let part = PathBuf::from(name);
     std::fs::write(&part, text)?;
     std::fs::rename(&part, path)
+}
+
+/// [write_atomic] of a file the other devices share: the sync is told.
+pub(crate) fn write_synced(path: &Path, text: &str) -> std::io::Result<()> {
+    write_atomic(path, text)?;
+    crate::learning_sync::touched();
+    Ok(())
 }
 
 /// The JSON object in `path`, or an empty one.
@@ -46,27 +55,6 @@ pub(crate) fn iso_now() -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
     iso_of(now.as_millis() as i64)
-}
-
-pub(crate) fn iso_of(millis: i64) -> String {
-    let (days, ms) = (millis.div_euclid(86_400_000), millis.rem_euclid(86_400_000));
-    // Civil date from days (Howard Hinnant's algorithm).
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
-        ms / 3_600_000,
-        ms / 60_000 % 60,
-        ms / 1000 % 60,
-        ms % 1000
-    )
 }
 
 pub(crate) fn now_ms() -> i64 {
@@ -215,7 +203,7 @@ impl Book {
         if !self.removed.is_empty() {
             doc["removed"] = json!(self.removed);
         }
-        write_atomic(&self.file, &doc.to_string())
+        write_synced(&self.file, &doc.to_string())
     }
 }
 
@@ -358,7 +346,7 @@ impl Known {
         if self.imported_cleared > 0 {
             doc["importedCleared"] = json!(self.imported_cleared);
         }
-        write_atomic(&self.file, &doc.to_string())
+        write_synced(&self.file, &doc.to_string())
     }
 }
 
@@ -421,7 +409,7 @@ impl Review {
     fn parse(json: &Value) -> Option<Review> {
         let number = |name: &str| json.get(name).and_then(Value::as_f64);
         let (s, sf, d) = (number("s")?, number("sf")?, number("d")?);
-        let time = |name: &str| parse_time(json.get(name)?.as_str()?).map(|s| s * 1000);
+        let time = |name: &str| iso_ms(json.get(name)?.as_str()?);
         if !s.is_finite() || s <= 0.0 || !sf.is_finite() || sf <= 0.0 || !d.is_finite() {
             return None;
         }
@@ -552,6 +540,33 @@ impl Schedule {
         schedule
     }
 
+    /// Gives the words whose newest logged review is newer than their state
+    /// (one taken in from another device) the state their whole log leads
+    /// to (`ReviewStore._replay`).
+    pub fn replay(&mut self) {
+        use lumtub_learning::review as fsrs;
+        let mut logged: HashMap<String, Vec<(i64, u8)>> = HashMap::new();
+        for row in &self.revlog {
+            let row: Value = serde_json::from_str(row).unwrap_or_default();
+            if row["type"] == "review"
+                && row["v"] == fsrs::VERSION
+                && let (Some(key), Some(at), Some(grade)) =
+                    (row["k"].as_str(), row["t"].as_i64(), row["g"].as_u64())
+            {
+                let rows = logged.entry(key.to_owned()).or_default();
+                rows.push((at, grade as u8));
+            }
+        }
+        for (key, rows) in logged {
+            let newest = rows.iter().map(|(at, _)| *at).max();
+            if self.states.get(&key).map(|s| s.last) < newest
+                && let Some(state) = fsrs::replay(&rows)
+            {
+                self.states.insert(key, Review::from_fsrs(state));
+            }
+        }
+    }
+
     pub fn of(&self, key: &str) -> Option<Review> {
         self.states.get(key).copied()
     }
@@ -672,7 +687,7 @@ impl Schedule {
             &head[..head.len() - 1],
             self.revlog.join(",")
         );
-        write_atomic(&self.file, &text)
+        write_synced(&self.file, &text)
     }
 }
 
@@ -824,6 +839,7 @@ impl Learner {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::learning_license::parse_time;
 
     fn folder(name: &str) -> PathBuf {
         let folder =

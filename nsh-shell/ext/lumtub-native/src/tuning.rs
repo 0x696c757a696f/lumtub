@@ -281,6 +281,13 @@ impl Tuning {
         out
     }
 
+    /// Whether only libmpv's own renderer shows the picture as chosen
+    /// (`needsRenderer`).
+    #[cfg(target_os = "android")]
+    pub(crate) fn needs_drawing(&self) -> bool {
+        self.picture.iter().any(|value| *value != 0) || !self.custom.is_empty()
+    }
+
     /// The names the custom lines set.
     pub(crate) fn custom_names(&self) -> Vec<String> {
         self.custom.iter().map(|(name, _)| name.clone()).collect()

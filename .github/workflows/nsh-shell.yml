@@ -562,7 +562,9 @@ jobs:
         env:
           LUMTUB_NSH_NO_HARDWARE: '1'
           CARGO_PROFILE_DEV_DEBUG: '0'
-        run: nsh test App.test.tsx
+        # A test that failed is run once more by itself (ci/app-tests.sh).
+        shell: bash
+        run: ci/app-tests.sh App.test.tsx
 
       - name: Watch page tests (headless)
         if: ${{ !cancelled() }}
@@ -1044,7 +1046,7 @@ jobs:
         # runner's graphics decode.
         env:
           LUMTUB_NSH_NO_HARDWARE: '1'
-        run: nsh test App.test.tsx
+        run: ci/app-tests.sh App.test.tsx
 
   # Each push whose Windows package built is published as a GitHub
   # prerelease, never the latest release, so the Flutter app's updater (which

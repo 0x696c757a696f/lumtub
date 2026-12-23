@@ -31,7 +31,7 @@ use crate::mpv::Mpv;
 use crate::player::{Controls, Emit, Shown};
 
 #[cfg(target_os = "ios")]
-pub(crate) use pip::Pip;
+pub(crate) use pip::{Pip, PipWindow};
 
 /// The most of a thumbnail fetched for Now Playing.
 const MAX_ARTWORK: usize = 8 << 20;
@@ -705,7 +705,7 @@ fn invalidate(clock: &Arc<Clock>) {
 /// Picture in picture on the display layer, iOS's only.
 #[cfg(target_os = "ios")]
 mod pip {
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::{Arc, Weak};
 
     use block2::Block;
@@ -820,6 +820,38 @@ mod pip {
         _delegate: Retained<PipDelegate>,
         /// Whether the window shows now.
         pub(crate) active: Arc<AtomicBool>,
+        /// Counts the times the window was asked to open or to close on
+        /// the app's return: a closing asked again goes on only while it
+        /// is the newest.
+        asked: Arc<AtomicU64>,
+    }
+
+    /// The window as what watches the app come back sees it: whether it
+    /// shows, and its closing. Messaged on the main thread only.
+    #[derive(Clone)]
+    pub(crate) struct PipWindow {
+        controller: Arc<MainObject>,
+        pub(crate) active: Arc<AtomicBool>,
+        asked: Arc<AtomicU64>,
+    }
+
+    impl PipWindow {
+        /// A new asking, which ends every closing still asked again; its
+        /// number.
+        pub(crate) fn ask(&self) -> u64 {
+            self.asked.fetch_add(1, Ordering::SeqCst) + 1
+        }
+
+        /// Whether [asking] is still the newest.
+        pub(crate) fn newest(&self, asking: u64) -> bool {
+            self.asked.load(Ordering::SeqCst) == asking
+        }
+
+        /// Closes the window. Main thread.
+        pub(crate) fn stop(&self) {
+            // SAFETY: AVPictureInPictureController's documented API.
+            let _: () = unsafe { msg_send![&self.controller.0, stopPictureInPicture] };
+        }
     }
 
     impl Pip {
@@ -873,6 +905,7 @@ mod pip {
             Some(Pip {
                 controller,
                 _delegate: delegate,
+                asked: Arc::default(),
                 active,
             })
         }
@@ -886,8 +919,19 @@ mod pip {
             };
         }
 
+        /// The window, for what watches the app come back.
+        pub(crate) fn window(&self) -> PipWindow {
+            PipWindow {
+                controller: Arc::new(MainObject(self.controller.clone())),
+                active: Arc::clone(&self.active),
+                asked: Arc::clone(&self.asked),
+            }
+        }
+
         /// Starts picture in picture; false when it cannot start now.
         pub(crate) fn start(&self) -> bool {
+            // Asked for now: a closing still asked again from a return ends.
+            self.asked.fetch_add(1, Ordering::SeqCst);
             // SAFETY: AVPictureInPictureController's documented API.
             let possible: Bool = unsafe { msg_send![&self.controller, isPictureInPicturePossible] };
             if possible.as_bool() {

@@ -47,8 +47,10 @@ use objc2_ui_kit::{UIResponder, UIView};
 
 use crate::apple_media::{
     self, CFRelease, CFRetain, CMTime, CMTimebaseGetTime, Clock, MainObject, MediaControls, Pip,
-    on_main,
+    PipWindow, on_main,
 };
+use lumtub_player::pip_return::{self, PipReturn};
+
 use crate::mpv::Mpv;
 use crate::pip_compose::Composer;
 use crate::player::{self, Controls, Emit, Running, Shown};
@@ -916,7 +918,7 @@ impl Player {
             (Some(running), pip) => observe(
                 Arc::downgrade(&running.mpv),
                 Arc::clone(&away),
-                pip.as_ref().map(|pip| Arc::clone(&pip.active)),
+                pip.as_ref().map(Pip::window),
             ),
             _ => Vec::new(),
         };
@@ -972,27 +974,28 @@ fn screen_short_side() -> i64 {
 
 /// Whether the app is in the background now. Main thread.
 fn in_background() -> bool {
+    app_state() == 2
+}
+
+/// The app's state (`UIApplicationState`): 0 active, 1 inactive, 2 in the
+/// background; active where there is no application to ask. Main thread.
+fn app_state() -> isize {
     let Some(application) = apple_media::class(c"UIApplication") else {
-        return false;
+        return 0;
     };
-    // SAFETY: UIApplication's documented API, on the main thread;
-    // UIApplicationStateBackground is 2.
-    let state: isize = unsafe {
+    // SAFETY: UIApplication's documented API, on the main thread.
+    unsafe {
         let application: Retained<AnyObject> = msg_send![application, sharedApplication];
         msg_send![&application, applicationState]
-    };
-    state == 2
+    }
 }
 
 /// Stops decoding pictures a moment after the app goes to the background,
 /// unless picture in picture shows them, and starts again when it comes
 /// back; the observers, to remove. They hold libmpv weakly: the system
 /// can keep their blocks a while after they are removed.
-fn observe(
-    mpv: Weak<Mpv>,
-    away: Arc<Away>,
-    pip: Option<Arc<AtomicBool>>,
-) -> Vec<Retained<AnyObject>> {
+fn observe(mpv: Weak<Mpv>, away: Arc<Away>, window: Option<PipWindow>) -> Vec<Retained<AnyObject>> {
+    let pip = window.as_ref().map(|window| Arc::clone(&window.active));
     let Some(center) = apple_media::class(c"NSNotificationCenter") else {
         return Vec::new();
     };
@@ -1081,7 +1084,84 @@ fn observe(
         };
         observers.extend(observer);
     }
+    // Back from the background the video belongs in the app again: the
+    // floating window closes (`lumtub_player::pip_return`). The app's own
+    // notices and its scene's, since their order differs between systems.
+    if let Some(window) = window {
+        let returning = Arc::new(Mutex::new(PipReturn::default()));
+        for (name, notice) in [
+            (c"UIApplicationDidEnterBackgroundNotification", Notice::Left),
+            (c"UISceneDidEnterBackgroundNotification", Notice::Left),
+            (
+                c"UIApplicationWillEnterForegroundNotification",
+                Notice::Entering,
+            ),
+            (c"UISceneWillEnterForegroundNotification", Notice::Entering),
+            (c"UIApplicationDidBecomeActiveNotification", Notice::Active),
+            (c"UISceneDidActivateNotification", Notice::Active),
+        ] {
+            let Some(name) = apple_media::constant(name) else {
+                continue;
+            };
+            let (window, returning) = (window.clone(), Arc::clone(&returning));
+            let block = block2::RcBlock::new(move |_: std::ptr::NonNull<AnyObject>| {
+                let close = {
+                    let mut returning = returning.lock().unwrap_or_else(|e| e.into_inner());
+                    match notice {
+                        Notice::Left => {
+                            returning.left_app();
+                            false
+                        }
+                        // In a scene, the app can be active by now.
+                        Notice::Entering => returning.entering_foreground(app_state() == 0),
+                        Notice::Active => returning.became_active(true),
+                    }
+                };
+                if close && window.active.load(Ordering::SeqCst) {
+                    crate::app_info!("player: back in the app, picture in picture closes");
+                    close_again(window.clone(), window.ask(), pip_return::CLOSE_TRIES);
+                }
+            });
+            // SAFETY: NSNotificationCenter's documented API; the observer it
+            // gives back is removed when the player goes.
+            let observer: Option<Retained<AnyObject>> = unsafe {
+                msg_send![
+                    &center,
+                    addObserverForName: &*name,
+                    object: std::ptr::null::<AnyObject>(),
+                    queue: main.as_deref(),
+                    usingBlock: &*block
+                ]
+            };
+            observers.extend(observer);
+        }
+    }
     observers
+}
+
+/// What the system says of the app's way to the background and back.
+#[derive(Clone, Copy)]
+enum Notice {
+    Left,
+    Entering,
+    Active,
+}
+
+/// Closes the floating [window], and asks again [left] more times while it
+/// still shows: the system ignores a closing asked for while the app is on
+/// its way back. Ends when the window was asked for anew ([asking] is no
+/// longer the newest) or the app left again. Main thread.
+fn close_again(window: PipWindow, asking: u64, left: u32) {
+    if !window.newest(asking) || !window.active.load(Ordering::SeqCst) || in_background() {
+        return;
+    }
+    window.stop();
+    if left == 0 {
+        return;
+    }
+    if let Ok(when) = DispatchTime::try_from(pip_return::CLOSE_AGAIN) {
+        let _ = DispatchQueue::main().after(when, move || close_again(window, asking, left - 1));
+    }
 }
 
 impl NativeComponent for Player {

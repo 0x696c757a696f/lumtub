@@ -6,17 +6,7 @@
   "lumtubSkin": 1,
   "id": "afterglow",
   "name": "Afterglow",
-  "names": {
-    "zh-Hans": "晚霞",
-    "zh-Hant": "晚霞",
-    "ja": "夕映え",
-    "ko": "저녁노을"
-  },
   "description": "A warm sky from lilac to peach by day; after dark a sun setting behind a glowing grid",
-  "descriptions": {
-    "zh-Hans": "白天是淡紫到蜜桃色的暖色天空，入夜后落日沉入发光的网格地平线",
-    "zh-Hant": "白天是淡紫到蜜桃色的暖色天空，入夜後落日沉入發光的網格地平線"
-  },
   "author": "Lumtub",
   "version": "1.0",
   "license": "CC0-1.0",

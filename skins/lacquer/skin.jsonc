@@ -6,17 +6,7 @@
   "lumtubSkin": 1,
   "id": "lacquer",
   "name": "Lacquer & Gold",
-  "names": {
-    "zh-Hans": "漆金",
-    "zh-Hant": "漆金",
-    "ja": "漆と金",
-    "ko": "옻칠과 금"
-  },
   "description": "Vermilion and black lacquer with gold lines on ivory paper, a seal for a logo and a gold-lit display under the player",
-  "descriptions": {
-    "zh-Hans": "朱漆、黑漆描金，象牙色纸面，印章式标志，播放器下方一块金字显示屏",
-    "zh-Hant": "朱漆、黑漆描金，象牙色紙面，印章式標誌，播放器下方一塊金字顯示屏"
-  },
   "author": "Lumtub",
   "version": "1.0",
   "license": "CC0-1.0",

@@ -6,17 +6,7 @@
   "lumtubSkin": 1,
   "id": "prism",
   "name": "Prism",
-  "names": {
-    "zh-Hans": "棱镜",
-    "zh-Hant": "稜鏡",
-    "ja": "プリズム",
-    "ko": "프리즘"
-  },
   "description": "Frosted glass over soft pools of colour, large round corners, today's translucent interfaces",
-  "descriptions": {
-    "zh-Hans": "柔和色团上的磨砂玻璃，大圆角，当下的通透界面",
-    "zh-Hant": "柔和色團上的磨砂玻璃，大圓角，當下的通透介面"
-  },
   "author": "Lumtub",
   "version": "1.0",
   "license": "CC0-1.0",

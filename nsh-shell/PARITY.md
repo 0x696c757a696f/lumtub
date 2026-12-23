@@ -98,7 +98,7 @@ Open items only; what is not named is done by the last audits
 | Watch, player | partial | Pin the explanation beside the video (no docked panel). Reconnect after a drop, stall, early end or long pause is built (`reconnect.rs`), not yet tried against a real outage; a lost curl transfer and repeated decoder errors trigger it too. YouTube streams and live HLS play through the loopback relay (tested against a stand-in upstream only; live playback never seen). Related chips "For you"/"Recently uploaded" need a published date in `VideoSummary`. Lock while loading. Status bar not hidden in full screen. iOS cannot be turned to landscape by the app. A latent read-before-declare of `seek` in `watch.tsx`. |
 | Player gestures (touch) | partial | Tap, double tap, hold for 2x, seek swipe, brightness, volume, pinch, mini-player swipes are in `features/player-touch.tsx`; none seen on a device. |
 | Picture in picture | partial | iOS subtitles and warm light composed into frames (`pip_compose.rs`): type-checked for iOS only, unverified on a device. Turned, mirrored and zoomed frames too (`subtitle_canvas.rs` `picture_transform`, tested; unverified on a device). |
-| Subtitles | partial | Both subtitles are loaded as copies with lines broken for libass (Thai, Lao, Khmer and Burmese between letters, not words) and in a font for the track's language; on phones one family a track, so lines mixing scripts and downloaded script fonts are not drawn in their own (unverified on a device). A wide video in a tall player keeps its lines inside the picture (Flutter: bottom of the player): mpv draws nothing outside its canvas, and a taller canvas sized text several times too large after picture in picture. Subtitles picked in the panel are not remembered for later videos. Uploaded-only tracks: first one taken as original (Flutter: unknown). The black box behind lines seen on iPhone was not reproduced; fix is a guess. "Explain / save the selection" sits in the system's selection menu, not yet seen on a device. |
+| Subtitles | partial | Both subtitles are loaded as copies with lines broken for libass (Thai, Lao, Khmer and Burmese between letters, not words) and in a font for the track's language; stretches of another script in a line name the font that draws them, downloaded ones included (unverified on a device). While learning the app draws both lines itself. A wide video in a tall player keeps its lines inside the picture (Flutter: bottom of the player): mpv draws nothing outside its canvas, and a taller canvas sized text several times too large after picture in picture. Subtitles picked in the panel are not remembered for later videos. Uploaded-only tracks: first one taken as original (Flutter: unknown). The black box behind lines seen on iPhone was not reproduced; fix is a guess. "Explain / save the selection" sits in the system's selection menu, not yet seen on a device. |
 | Comments | partial | Verified on Linux at phone width only. |
 | Live chat | done | — |
 | Learning | partial | "Words without a video", "Recently saved", trial lines on the word card, "Words known" tile (all unsure). Review swipe gestures. Learning pages never compared with Flutter on the same data. |
@@ -109,7 +109,7 @@ Open items only; what is not named is done by the last audits
 | Skins, appearance | partial | All 48 skins compared on home, watch and settings, desktop and phone; tablet, TV and other pages not. CJK weight 600 is not bold on the Linux host. Ripple press. Wordmark stroke. Menu bar clock follows the host's locale. Textures missing on the user's iPhone (cause inferred). |
 | TV | partial | New menus (`TextMenu`, `Choice`, `ChipMenu`) do not use `tvStop`; remote reach of the subscriptions sort menu unverified. Filter chips drawn 56 high (kept deviation). |
 | Casting | done (unverified on a real TV) | — |
-| Updates, packages | partial | NSH zips are not portable mode (decision open). AppImages lack LICENSE/NOTICE. Windows single instance is per app, not per data folder. Inno Setup and LLVM from choco unpinned; Flatpak runtime unpinned. |
+| Updates, packages | partial | The zips are portable (`userdata`, `ci/nsh-portable.patch`); not yet seen running on Windows. AppImages lack LICENSE/NOTICE. Windows single instance is per app, not per data folder. Inno Setup and LLVM from choco unpinned; Flatpak runtime unpinned. |
 | Logging, diagnostics | done | 'Position' has no l10n entry (screen readers read English). |
 | CI | partial | macOS App tests fail on a list-header race (fixed locally in 92c380ba, not yet run on macOS). iOS "Start on a simulator" builds a second release and hits the job time limit. Wander "met every video" test flakes. No crate has been compiled for Windows, macOS, Android or iOS since the split. |
 
@@ -152,8 +152,7 @@ pending.
    document.
 4. The "unsure" strings of the 12-21 audit: confirm each against Flutter,
    port or strike.
-5. Portable zips (needs the owner's decision), per-data-folder single
-   instance, LICENSE/NOTICE in AppImages, pinned choco and Flatpak.
+5. Per-data-folder single instance, LICENSE/NOTICE in AppImages, pinned choco and Flatpak.
 
 ### P3: clean-up
 

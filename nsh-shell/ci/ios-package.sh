@@ -45,7 +45,10 @@ echo "Python's $fworks compiled modules are all in Frameworks"
 cp "$root/LICENSE" "$root/NOTICE" "$app/"
 rm -rf "$app/SubtitleFonts"
 mkdir "$app/SubtitleFonts"
-cp "$root/ios/packaging/subtitle-fonts"/*.[ot]tf "$app/SubtitleFonts/"
+# libmpv is given these fonts alone, so the Chinese face is among them
+# (10.6 MB): asking Core Text for one stalled playback for seconds.
+cp "$root/ios/packaging/subtitle-fonts"/*.[ot]tf "$root/assets/fonts/NotoSansSC-Regular.ttf" \
+  "$app/SubtitleFonts/"
 
 # Python's modules are frameworks too (python.sh): each is signed before
 # the app, whose signature seals them.

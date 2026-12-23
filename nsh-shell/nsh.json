@@ -21,7 +21,7 @@
   "singleInstance": true,
   "window": {
     "title": "Lumtub",
-    "defaultSize": { "width": 1100, "height": 720 },
+    "defaultSize": { "width": 1280, "height": 800 },
     "minSize": { "width": 640, "height": 420 },
     "restoreBounds": true,
     "titleBar": { "style": "hidden", "height": 32 }

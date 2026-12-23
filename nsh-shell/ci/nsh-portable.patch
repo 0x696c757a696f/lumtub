@@ -1,0 +1,54 @@
+diff --git a/crates/nsh-windows-app/src/lib.rs b/crates/nsh-windows-app/src/lib.rs
+index 680536215..b3d2a2fbd 100644
+--- a/crates/nsh-windows-app/src/lib.rs
++++ b/crates/nsh-windows-app/src/lib.rs
+@@ -104,6 +104,10 @@ fn setup() -> (std::path::PathBuf, nsh_platform_windows::AppOptions) {
+     options.data_dir = field("dataDir")
+         .as_deref()
+         .and_then(nsh_engine::resolve_data_dir);
++    // A portable copy keeps its data beside the program.
++    if !developing && let Some(data) = dir.parent().and_then(portable_data) {
++        options.data_dir = Some(data);
++    }
+     // `nsh.json` `"logDir"`: where the log files go, apart from `dataDir`.
+     let log_dir = field("logDir")
+         .as_deref()
+@@ -147,6 +151,38 @@ fn setup() -> (std::path::PathBuf, nsh_platform_windows::AppOptions) {
+     (dir, options)
+ }
+ 
++/// The data directory of a portable copy, `userdata\nsh` in the program's
++/// `folder`: one with a `portable.txt` in a folder that can be written.
++///
++/// An update unpacked over a copy that was not portable brings the marker
++/// too; that copy goes on using the data it has, so the marker is removed.
++/// It is told by the `nsh` folder, which the update left in place and which
++/// is then much older than the marker; unpacked for the first time, both
++/// are made together.
++#[cfg(windows)]
++fn portable_data(folder: &std::path::Path) -> Option<std::path::PathBuf> {
++    const UNPACKING: std::time::Duration = std::time::Duration::from_secs(30 * 60);
++    let marker = folder.join("portable.txt");
++    let made = |path: &std::path::Path| std::fs::metadata(path).and_then(|m| m.created()).ok();
++    let marked = made(&marker)?;
++    let userdata = folder.join("userdata");
++    if !userdata.exists()
++        && made(&folder.join("nsh"))
++            .and_then(|program| marked.duration_since(program).ok())
++            .is_some_and(|between| between > UNPACKING)
++    {
++        // Left in place it would be judged the same at the next start.
++        let _ = std::fs::remove_file(&marker);
++        return None;
++    }
++    let data = userdata.join("nsh");
++    std::fs::create_dir_all(&data).ok()?;
++    let probe = data.join(format!(".write-test-{}", std::process::id()));
++    std::fs::write(&probe, b"").ok()?;
++    let _ = std::fs::remove_file(probe);
++    Some(data)
++}
++
+ /// Installs the runners' logger (`nsh_engine::logging`): `RUST_LOG`'s
+ /// levels or the default ones, and the rolling file in the app's data
+ /// directory. A GUI program has no console: the lines also go to the

@@ -4,14 +4,15 @@
 # Lumtub_<version>_<package>.zip and the installer
 # Lumtub_<version>_<package>-setup.exe in Out.
 #
-# Usage: nsh-shell/ci/windows-package.ps1 -Package nsh-windows-x64 -Folder <package folder> -Out <folder> [-Libmpv <unpacked archive>]
+# Usage: nsh-shell/ci/windows-package.ps1 -Package nsh-windows-x64 -Folder <package folder> -Out <folder> [-Libmpv <unpacked archive> -LibmpvTag <its release>]
 # Run from the repository's root with LUMTUB_VERSION set. Without -Libmpv
 # the archive .github/pins.env names for the processor is downloaded.
 param(
   [Parameter(Mandatory)][ValidateSet('nsh-windows-x64', 'nsh-windows-x64-v3', 'nsh-windows-arm64')][string]$Package,
   [Parameter(Mandatory)][string]$Folder,
   [Parameter(Mandatory)][string]$Out,
-  [string]$Libmpv
+  [string]$Libmpv,
+  [string]$LibmpvTag
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -20,18 +21,20 @@ $packageArch = $Package -replace '^nsh-windows-', ''
 $installArch = if ($packageArch -eq 'arm64') { 'arm64' } else { 'x64' }
 $Folder = (Resolve-Path -LiteralPath $Folder).Path
 
+$flavor = @{ 'x64' = 'x86_64'; 'x64-v3' = 'x86_64-v3'; 'arm64' = 'aarch64' }[$packageArch]
 if (-not $Libmpv) {
   $pins = @{}
   foreach ($line in Get-Content -LiteralPath '.github/pins.env') {
     if ($line -match '^([A-Z0-9_]+)=(.*)$') { $pins[$Matches[1]] = $Matches[2] }
   }
-  $flavor = @{ 'x64' = 'x86_64'; 'x64-v3' = 'x86_64-v3'; 'arm64' = 'aarch64' }[$packageArch]
-  $tag = $pins['WINDOWS_MPV_RELEASE']
-  if ($tag -notmatch '^libmpv-[0-9]{8}-[0-9a-f]{7,40}$') { throw "Unexpected pinned libmpv tag: $tag" }
+  $LibmpvTag = $pins['WINDOWS_MPV_RELEASE']
+}
+if ($LibmpvTag -notmatch '^libmpv-[0-9]{8}-[0-9a-f]{7,40}$') { throw "Unexpected libmpv release: $LibmpvTag" }
+if (-not $Libmpv) {
   $expected = $pins['WINDOWS_MPV_SHA256_' + ($flavor.ToUpperInvariant() -replace '-', '_')]
   if ($expected -notmatch '^[0-9a-f]{64}$') { throw "pins.env has no SHA-256 for $flavor." }
   $archive = Join-Path $env:RUNNER_TEMP 'libmpv.7z'
-  Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri "https://github.com/0x696c757a696f/lumtub-media-builds/releases/download/$tag/libmpv-windows-$flavor-$tag.7z" -OutFile $archive
+  Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri "https://github.com/0x696c757a696f/lumtub-media-builds/releases/download/$LibmpvTag/libmpv-windows-$flavor-$LibmpvTag.7z" -OutFile $archive
   $sum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($sum -ne $expected) { throw "The libmpv archive has SHA-256 $sum, not $expected." }
   $Libmpv = Join-Path $env:RUNNER_TEMP 'libmpv'
@@ -41,6 +44,9 @@ if (-not $Libmpv) {
 $mpv = Get-ChildItem -LiteralPath $Libmpv -Recurse -File -Filter 'libmpv-2.dll' | Select-Object -First 1
 if (-not $mpv) { throw 'The libmpv archive has no libmpv-2.dll.' }
 Copy-Item -LiteralPath $mpv.FullName -Destination $Folder -Force
+# Which build it is: the app looks for a newer one, and drops a downloaded
+# one an update of the app has overtaken.
+"$LibmpvTag`n$flavor`n" | Out-File -FilePath (Join-Path $Folder 'libmpv-version.txt') -Encoding ascii -NoNewline
 # The licences of everything linked into the DLL, its sources and build
 # manifest, as NOTICE says.
 $licenses = Join-Path $Folder 'licenses/libmpv'
@@ -77,7 +83,14 @@ if ($missing) { throw ('Not bundled: ' + (($missing | Sort-Object -Unique) -join
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Out = (Resolve-Path -LiteralPath $Out).Path
-Compress-Archive -Path (Join-Path $Folder '*') -DestinationPath (Join-Path $Out "Lumtub_$($env:LUMTUB_VERSION)_$Package.zip")
+$zip = Join-Path $Out "Lumtub_$($env:LUMTUB_VERSION)_$Package.zip"
+Compress-Archive -Path (Join-Path $Folder '*') -DestinationPath $zip
+# The zip is portable (ci/nsh-portable.patch); the installer is made of the
+# same folder and is not, so the marker goes into the zip alone.
+$marker = Join-Path $env:RUNNER_TEMP 'portable.txt'
+"Lumtub keeps its settings, cache and logs in the userdata folder next to this file.`r`nDelete this file to keep them in %LOCALAPPDATA%\Lumtub instead." |
+  Out-File -FilePath $marker -Encoding ascii
+Compress-Archive -Path $marker -DestinationPath $zip -Update
 
 # The installer is the Flutter app's (windows/installer/lumtub.iss) under an
 # identity of its own, "Lumtub NSH": with the Flutter app's AppId it would

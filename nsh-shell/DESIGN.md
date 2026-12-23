@@ -257,6 +257,24 @@ own `gts` Prettier settings (`.prettierrc.json`): single quotes, no spaces
 inside braces, trailing commas, 80 columns. `gts`'s ESLint rules pass, with
 `== null` allowed as the guide allows it.
 
+## Patches to NSH
+
+`fetch-nsh.sh` applies them to the checkout; each is as small as it can be
+and goes when NSH has what it adds.
+
+- `ci/nsh-picture-in-picture.patch`, `ci/nsh-tv.patch`: Android manifest
+  settings NSH has no option for.
+- `ci/nsh-cargo-target-dir.patch`: see "Cargo".
+- `ci/nsh-activity-result.patch`: a lifetime no caller could keep.
+- `ci/nsh-heap-release.patch`: hidden, a Windows app gives freed memory
+  back by compacting its own heap and leaving the others to Windows. NSH
+  walked every heap of the process and died when a graphics driver
+  destroyed one of its own meanwhile.
+- `ci/nsh-portable.patch`: a Windows copy with a `portable.txt` beside it
+  keeps the interface's data in `userdata\nsh`. The zips carry the marker,
+  the installers do not. An update unpacked over a copy that had none
+  leaves that copy's data where it is.
+
 ## NSH rules
 
 The rules of NSH's Coding Guides and Design Guides

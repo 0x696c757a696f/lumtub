@@ -50,6 +50,14 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-cargo-target-dir.patch"
 # lifetimes, so no caller could keep it past the JNI call
 # (ci/nsh-activity-result.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-activity-result.patch"
+# On Windows NSH hands freed memory back when its window hides by walking
+# every heap of the process, and dies when a graphics driver destroys one
+# of its own meanwhile; only the process's heap is compacted and the rest
+# is left to Windows (ci/nsh-heap-release.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-heap-release.patch"
+# A Windows copy with a portable.txt beside it keeps the interface's own data
+# there too (`userdata\nsh`), not in %APPDATA% (ci/nsh-portable.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-portable.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

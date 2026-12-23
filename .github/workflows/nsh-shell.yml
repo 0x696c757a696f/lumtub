@@ -579,7 +579,8 @@ jobs:
         shell: pwsh
         run: |
           ./nsh-shell/ci/windows-package.ps1 -Package nsh-windows-x64 -Folder $env:LUMTUB_NSH_PACKAGE `
-            -Out (Join-Path $env:RUNNER_TEMP 'release') -Libmpv (Join-Path $env:RUNNER_TEMP 'libmpv')
+            -Out (Join-Path $env:RUNNER_TEMP 'release') -Libmpv (Join-Path $env:RUNNER_TEMP 'libmpv') `
+            -LibmpvTag ([Uri]$env:LIBMPV_URL).Segments[-2].Trim('/')
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

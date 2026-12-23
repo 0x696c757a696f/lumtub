@@ -95,29 +95,16 @@ extension SmokeCheck on AppController {
           setLanguage(AppLanguage(language));
           _update(() {});
         }
+        final suffix = language.isEmpty ? '' : '-$language';
         try {
-          await _featureShots(shot, language.isEmpty ? '' : '-$language');
+          await _watchShots(shot, suffix);
+          await _featureShots(shot, suffix);
         } catch (e) {
           logError('Feature pictures failed', e);
         }
       }
       setLanguage(start.language);
       _update(() {});
-      final player = this.player;
-      if (player != null) {
-        unawaited(play(const VideoItem(
-            id: 'aqz-KE-bpKQ',
-            title: 'Big Buck Bunny',
-            channel: 'Blender',
-            url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ')));
-        final clock = Stopwatch()..start();
-        while (clock.elapsed < const Duration(seconds: 120) &&
-            player.state.position < const Duration(seconds: 5)) {
-          await Future<void>.delayed(const Duration(milliseconds: 500));
-        }
-        await player.seek(const Duration(minutes: 1, seconds: 40));
-        await shot('watch-dark', settle: const Duration(seconds: 12));
-      }
     } catch (e) {
       logError('Showcase failed', e);
     }
@@ -243,6 +230,32 @@ extension SmokeCheck on AppController {
     }
   }
 
+  /// The watch page with an open film playing, in the light and the dark
+  /// side of the skin, named with [suffix] for the interface language.
+  Future<void> _watchShots(
+      Future<void> Function(String name, {Duration settle}) shot, String suffix) async {
+    final player = this.player;
+    if (player == null) return;
+    final before = appearance;
+    try {
+      await saveAppearance(before.copyWith(themeMode: ThemeMode.light));
+      unawaited(play(const VideoItem(
+          id: 'aqz-KE-bpKQ',
+          title: 'Big Buck Bunny',
+          channel: 'Blender',
+          url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ')));
+      await _waitFor(
+          () => player.state.position >= const Duration(seconds: 5), const Duration(seconds: 120));
+      await player.seek(const Duration(minutes: 1, seconds: 40));
+      await shot('watch-light$suffix', settle: const Duration(seconds: 12));
+      await saveAppearance(before.copyWith(themeMode: ThemeMode.dark));
+      await shot('watch-dark$suffix', settle: const Duration(seconds: 4));
+      await player.stop();
+    } finally {
+      await saveAppearance(before);
+    }
+  }
+
   /// Pictures of what sets Lumtub apart, named with [suffix] for the
   /// interface language: 为你推荐 with its reasons, a video with two
   /// subtitles, a live stream with 弹幕, and 探索 by spoken language.
@@ -258,7 +271,8 @@ extension SmokeCheck on AppController {
       }
     }
 
-    await saveAppearance(appearance.copyWith(themeMode: ThemeMode.dark));
+    // The default skin's light side, as a new user first sees the app.
+    await saveAppearance(appearance.copyWith(themeMode: ThemeMode.light));
     // The pointer out of the way, where it raises no tooltip (Linux only).
     await File('$_showcase/xdo-park').writeAsString('mousemove --window %W 1270 700');
     await part('home-reasons', () async {

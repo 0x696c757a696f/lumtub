@@ -1301,7 +1301,9 @@ jobs:
     # pages to the readme-shots branch, one folder per system.
     needs: [windows, linux, macos]
     # Never for a release tag: its squashed message carries the pull request's [showcase].
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    # A commit that names systems too ([linux] [showcase]) builds only those,
+    # and the pictures of the others are left out.
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/') && contains(needs.*.result, 'success') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

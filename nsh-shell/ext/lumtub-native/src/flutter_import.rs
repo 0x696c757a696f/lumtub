@@ -1,10 +1,11 @@
-//! Brings the Flutter app's data into this app's storage at the first start.
-//! Each step has a mark of its own, so it runs once.
+//! Brings the Flutter app's data and settings into this app's storage at the
+//! first start. Each step has a mark of its own, so it runs once.
 
 use std::collections::HashMap;
 
 use lumtub_database::flutter_library;
 use lumtub_net::http;
+use lumtub_settings::flutter_settings;
 use nsh_core::prelude::*;
 use nsh_core::storage::{QUOTA, Storage};
 
@@ -12,6 +13,8 @@ use crate::search::{clock, format_count};
 
 /// Set once the library was brought over.
 const LIBRARY_MARK: &str = "flutterLibrary";
+/// Set once the settings were brought over.
+const SETTINGS_MARK: &str = "flutterSettings";
 /// Left free in storage for what the app keeps afterwards.
 const RESERVE: usize = 1 << 20;
 
@@ -72,6 +75,44 @@ async fn library(language: String) {
     }
 }
 
+/// The settings, when they were not brought over yet: each entry this app
+/// does not hold is written, so what was chosen here stays.
+async fn settings() {
+    if Storage::get_item(SETTINGS_MARK).is_some() {
+        return;
+    }
+    let Some(root) = crate::ytdlp::app_root() else {
+        return;
+    };
+    let read = http::runtime()
+        .spawn_blocking(move || {
+            let explore = flutter_settings::Explore {
+                region: &crate::explore::flutter_region,
+                language: &crate::explore::flutter_language,
+            };
+            flutter_settings::import(&root.join("config"), &explore)
+        })
+        .await;
+    let Ok(writes) = read else {
+        return;
+    };
+    let mut brought = 0;
+    for (key, value) in writes {
+        if Storage::get_item(key).is_some() {
+            continue;
+        }
+        if Storage::set_item(key, value).is_ok() {
+            brought += 1;
+        } else {
+            crate::app_warn!("an entry of the earlier settings did not fit in storage");
+        }
+    }
+    let _ = Storage::set_item(SETTINGS_MARK, "1");
+    if brought > 0 {
+        crate::app_info!("brought over {brought} entries of the earlier settings");
+    }
+}
+
 /// What the Flutter app left on this device.
 #[module]
 pub struct FlutterImport;
@@ -82,5 +123,11 @@ impl FlutterImport {
     /// interface's, for view counts. Ends before the lists are read.
     pub async fn run(language: String) {
         library(language).await;
+    }
+
+    /// Brings over the settings that were not brought over yet. Ends before
+    /// any setting is read.
+    pub async fn settings() {
+        settings().await;
     }
 }

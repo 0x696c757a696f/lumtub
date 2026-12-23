@@ -471,6 +471,33 @@ const REGIONS: [(&str, &str); 111] = [
     ("Papua New Guinea", "PG"),
 ];
 
+/// The `gl` of the region the Flutter app saved as [name]: `ExploreRegion`'s
+/// names are the `gl` in small letters, four of them words.
+pub(crate) fn flutter_region(name: &str) -> Option<&'static str> {
+    let gl = match name {
+        "india" => "IN".to_owned(),
+        "turkey" => "TR".to_owned(),
+        "iceland" => "IS".to_owned(),
+        "dominican" => "DO".to_owned(),
+        other => other.to_ascii_uppercase(),
+    };
+    let mut offered = REGIONS.iter().map(|(_, gl)| *gl);
+    offered.find(|known| !known.is_empty() && *known == gl)
+}
+
+/// The place of the language the Flutter app saved as [name]:
+/// `ExploreLanguage`'s names are the core's, two of them words.
+pub(crate) fn flutter_language(name: &str) -> Option<usize> {
+    let name = match name {
+        "turkish" => "tr",
+        "icelandic" => "is",
+        other => other,
+    };
+    LANGUAGES
+        .iter()
+        .position(|(language, _)| format!("{language:?}").eq_ignore_ascii_case(name))
+}
+
 /// The languages of the Explore page, in the core's order
 /// ([filter::language_at]): a language's place here is what the core is asked.
 const LANGUAGES: [(Language, &str); 71] = [
@@ -795,6 +822,20 @@ impl Explore {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_flutter_names_of_regions_and_languages_are_found() {
+        assert_eq!(flutter_region("jp"), Some("JP"));
+        assert_eq!(flutter_region("india"), Some("IN"));
+        assert_eq!(flutter_region("dominican"), Some("DO"));
+        assert_eq!(flutter_region("any"), None);
+        assert_eq!(flutter_region(""), None);
+        assert_eq!(flutter_language("any"), Some(0));
+        assert_eq!(flutter_language("zh"), Some(1));
+        assert_eq!(flutter_language("turkish"), Some(16));
+        assert_eq!(flutter_language("icelandic"), Some(47));
+        assert_eq!(flutter_language("klingon"), None);
+    }
 
     fn video(views: f64, seconds: f64) -> VideoSummary {
         VideoSummary {

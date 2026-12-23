@@ -294,8 +294,11 @@ function App() {
   if (win) useTray(win);
   const bench = Bench.video();
   if (bench) page.set({name: 'watch', playable: bench});
-  // Whether this is a TV comes first: its skins and its defaults differ.
-  const tvKnown = startTv(touchFirst);
+  // At the first start the Flutter app's settings come over, before any
+  // setting is read.
+  const carried = FlutterImport.settings().catch(() => {});
+  // Whether this is a TV comes next: its skins and its defaults differ.
+  const tvKnown = carried.then(() => startTv(touchFirst));
   const languageKnown = tvKnown.then(startLanguage);
   void languageKnown.then(startAppearance);
   void tvKnown.then(startPreferences);
@@ -325,26 +328,26 @@ function App() {
   void startNotInterested();
   startForYou();
   void carriedOver.then(startSearches);
-  void startGlass();
+  void startGlass(carried);
   void carriedOver.then(startProgress);
   void startChannelPlayback();
-  void startChannelSorts();
-  void startFilters();
+  void carried.then(startChannelSorts);
+  void carried.then(startFilters);
   effect(() =>
     AiFilter.set(
       aiFilter(),
       follows().map(c => c.id),
     ),
   );
-  if (!bench) void startLooks();
+  if (!bench) void carried.then(startLooks);
   if (!bench) startComponents();
-  if (!bench) startBatteryNote();
+  if (!bench) void carried.then(startBatteryNote);
   if (!bench) startUpdates();
   // Downloads left running from the last start toast when they end.
   if (!bench) setTimeout(watchDownloads, 5000);
-  if (!bench) void startAppIcon();
-  void startExploreZones();
-  void startExploreFilters();
+  if (!bench) void carried.then(startAppIcon);
+  void carried.then(startExploreZones);
+  void carried.then(startExploreFilters);
   if (!bench) startSupportReminder();
   videoMenu.set((video, open, actions) => (
     <VideoMenuItems video={video} open={open} actions={actions} />

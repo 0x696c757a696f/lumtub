@@ -2071,8 +2071,14 @@ test("the religious groups' lists tick on and off, entries one by one, and membe
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Filters & blocking]');
+  // Off for a new install, as the Flutter app has it.
   await app.press('label:Block controversial religious groups');
   await app.waitFor('text:Groups to block');
+  await app.waitUntil(() => !app.shows('id:page-behind'));
+  await app.press('role:switch[Block controversial religious groups]');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().filters ?? '{}').blockGroups === true,
+  );
   await app.press('role:button[Back]');
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('On, ') && t.includes('groups blocked')),

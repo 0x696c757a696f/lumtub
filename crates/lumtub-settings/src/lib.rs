@@ -1,5 +1,6 @@
 //! Settings that travel: backup, sync and skins.
 
+pub mod flutter_settings;
 pub mod jsonc;
 pub mod learning_backup;
 pub mod learning_sync;

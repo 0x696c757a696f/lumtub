@@ -62,9 +62,11 @@ export function useGlass(change: Kept): void {
   save();
 }
 
-/** Reads the kept settings, then keeps the window in step with them. */
-export async function startGlass(): Promise<void> {
+/** Reads the kept settings once [carried] is done, then keeps the window
+ * in step with them. Called while the app renders, for its window. */
+export async function startGlass(carried: Promise<unknown>): Promise<void> {
   const win = currentWindow();
+  await carried;
   const raw = await Storage.getItem(KEY).catch(() => null);
   try {
     const kept = raw ? (JSON.parse(raw) as Kept) : {};

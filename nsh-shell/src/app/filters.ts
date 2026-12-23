@@ -42,7 +42,7 @@ export const hideMembers = signal(false);
 /** The block lists (lib/blocked_groups.dart): religious groups, state
  * media and the other lists switched on; lists ticked or unticked against
  * their default; entries unticked one by one (`list/slug`). */
-export const blockGroups = signal(true);
+export const blockGroups = signal(false);
 export const blockStateMedia = signal(false);
 export const blockOtherLists = signal(true);
 export const enabledGroups = signal<string[]>([]);

@@ -33,9 +33,11 @@ export const SETTINGS_KEYS = [
   'font',
   'warmLight',
   'themeMode',
+  'accent',
   'appIcon',
   'glass',
   'language',
+  'exploreFilters',
 ];
 
 /** "1.2 MB" (lib/models.dart `formatBytes`). */

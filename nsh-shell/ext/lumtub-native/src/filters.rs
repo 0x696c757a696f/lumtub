@@ -172,7 +172,8 @@ pub struct FilterPrefs {
     pub filter_followed: bool,
     /// Members-only videos are left out.
     pub hide_members: bool,
-    /// The block lists of religious groups are on.
+    /// The block lists of religious groups are on: off for a new install,
+    /// on where rules kept before the switch do not say (`blockGroups`).
     pub block_groups: bool,
     /// The block lists of state media are on.
     pub block_state_media: bool,
@@ -201,7 +202,7 @@ impl Default for FilterPrefs {
             hide_watched: false,
             filter_followed: true,
             hide_members: false,
-            block_groups: true,
+            block_groups: false,
             block_state_media: false,
             block_other_lists: true,
             enabled_groups: Vec::new(),
@@ -250,7 +251,7 @@ impl FilterPrefs {
             hide_watched: flag("hideWatched", default.hide_watched),
             filter_followed: flag("filterSubscriptions", default.filter_followed),
             hide_members: flag("hideMembersOnly", default.hide_members),
-            block_groups: flag("blockGroups", default.block_groups),
+            block_groups: flag("blockGroups", value.is_object()),
             block_state_media: flag("blockStateMedia", default.block_state_media),
             block_other_lists: flag("blockOtherLists", default.block_other_lists),
             enabled_groups: words("enabledGroups"),
@@ -710,8 +711,13 @@ mod tests {
         let bad = FilterPrefs::parse(
             r#"{"blockedChannels":[{"id":1},3],"minDurationMinutes":7,"hideShorts":"yes"}"#,
         );
-        assert_eq!(bad, FilterPrefs::default());
+        let before_the_switch = FilterPrefs {
+            block_groups: true,
+            ..FilterPrefs::default()
+        };
+        assert_eq!(bad, before_the_switch);
         assert_eq!(FilterPrefs::parse("{"), FilterPrefs::default());
+        assert!(!FilterPrefs::parse("").block_groups);
     }
 
     #[test]

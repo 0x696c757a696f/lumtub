@@ -843,6 +843,82 @@ mod tests {
         read(&object(&kept.to_string()), false)
     }
 
+    /// The three settings files as the Flutter app writes them untouched
+    /// (`toJson` of its defaults, 0.2.95).
+    const FLUTTER_DEFAULTS: [(&str, &str); 3] = [
+        (
+            "preferences.json",
+            include_str!("../testdata/flutter-defaults/preferences.json"),
+        ),
+        (
+            "player_settings.json",
+            include_str!("../testdata/flutter-defaults/player_settings.json"),
+        ),
+        (
+            "appearance.json",
+            include_str!("../testdata/flutter-defaults/appearance.json"),
+        ),
+    ];
+
+    #[test]
+    fn the_flutter_apps_untouched_settings_come_over_as_this_apps_defaults() {
+        use lumtub_settings::flutter_settings::{Explore, import};
+        let dir = std::env::temp_dir().join(format!("flutter-defaults-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("the test's folder is made");
+        for (name, text) in FLUTTER_DEFAULTS {
+            std::fs::write(dir.join(name), text).expect("the test's file is written");
+        }
+        let explore = Explore {
+            region: &crate::explore::flutter_region,
+            language: &crate::explore::flutter_language,
+        };
+        let writes = import(&dir, &explore);
+        let _ = std::fs::remove_dir_all(&dir);
+        let entry = |key: &str| {
+            let (_, text) = writes.iter().find(|(k, _)| *k == key).expect(key);
+            text.clone()
+        };
+        let theirs = read(&object(&entry("preferences")), false);
+        for (key, ours) in read(&Map::new(), false) {
+            // Their file spells out the translation service and an empty
+            // set of keys; both read as this app's own.
+            if key != "translation" && key != "shortcuts" {
+                assert_eq!(theirs[&key], ours, "{key}");
+            }
+        }
+        assert_eq!(theirs["translation"]["service"], "google");
+        let same = |theirs: String, ours: String| assert_eq!(object(&theirs), object(&ours));
+        same(
+            crate::looks::Looks::read(entry("looks")),
+            crate::looks::Looks::read(String::new()),
+        );
+        assert_eq!(
+            Filters::parse(entry("filters")),
+            Filters::parse(String::new())
+        );
+        use crate::appearance::Appearance;
+        same(
+            Appearance::warm(entry("warmLight")),
+            Appearance::warm(String::new()),
+        );
+        same(
+            Appearance::dark(entry("themeMode")),
+            Appearance::dark(String::new()),
+        );
+        same(
+            Appearance::accent(entry("accent")),
+            Appearance::accent(String::new()),
+        );
+        assert_eq!(entry("skin"), "mint");
+        assert_eq!(entry("font"), "auto");
+        assert_eq!(entry("language"), "system");
+        assert_eq!(entry("appIcon"), "classic");
+        assert_eq!(
+            crate::explore::Explore::kept(entry("exploreFilters")),
+            crate::explore::Explore::kept(String::new())
+        );
+    }
+
     #[test]
     fn what_is_missing_or_wrong_takes_its_default() {
         let app = of(json!({"hdr": "no", "autoPlay": 1, "defaultQuality": 999}));

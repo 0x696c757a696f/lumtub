@@ -31,6 +31,7 @@ import {
   Downloads,
   Extras,
   Logs,
+  MiniPlayer,
   Phone,
   PictureHealth,
   Screenshots,
@@ -47,6 +48,7 @@ import {
 } from 'lumtub-native';
 import {
   grow,
+  pageArea,
   places,
   type Rect,
   rectOf,
@@ -325,8 +327,8 @@ const RECORD_EVERY = 5000;
 const READ_AFTER = 4000;
 /** The room at the sides of a framed picture (`AppStyle.pagePadding`). */
 const PICTURE_MARGIN = space.xl;
-/** Where the mini player sits over the page: 320 wide, 16:9, in the
- * bottom right corner (`MiniPlayer.width`, `margin`). */
+/** Where the mini player sits before the page's room is known: 320 wide,
+ * 16:9, in the bottom right corner (`MiniPlayer.width`, `margin`). */
 const MINI_PLACE = {
   position: 'absolute',
   right: 12,
@@ -334,6 +336,12 @@ const MINI_PLACE = {
   width: 320,
   height: 180,
 } as const;
+/** How far a pointer moves on the card before it drags it. */
+const MINI_DRAG_SLOP = 8;
+/** The corner the card sits in, until the app closes (`_corner`). */
+const miniCorner = signal('bottomRight');
+/** The shape of the video showing, width over height; 0 when unknown. */
+const shownAspect = signal(0);
 /** A phone's mini player: a bar across the bottom (`MiniPlayer.barHeight`). */
 export const MINI_BAR = 64;
 const MINI_BAR_PLACE = {
@@ -641,18 +649,69 @@ export function WatchPage(props: {
   /** The subtitle list is a tab of the page rather than a panel over the
    * picture where the page has the tabs under or beside it. */
   const listInTab = () => watchesLikePhone() || wide() || theaterSide();
-  // A phone's mini player swiped up opens the watch page, down closes it.
+  /** Where a drag holds the card's corner, none while it rests in its own. */
+  const dragAt = signal<{x: number; y: number} | null>(null);
+  let dragFrom = {x: 0, y: 0};
+  /** The card on the page: in its corner, or where a drag holds it
+   * (`miniSize`, `miniPosition`). */
+  const miniPlace = computed(() => {
+    const area = pageArea();
+    const at = dragAt();
+    return at
+      ? MiniPlayer.dragged(at.x, at.y, shownAspect(), area.width, area.height)
+      : MiniPlayer.place(miniCorner(), shownAspect(), area.width, area.height);
+  });
+  /** A card let go glides into the nearest corner (`nearestMiniCorner`). */
+  const settle = () => {
+    if (!untracked(dragAt)) return;
+    const area = untracked(pageArea);
+    const held = untracked(miniPlace);
+    const corner = MiniPlayer.corner(
+      held.x,
+      held.y,
+      untracked(shownAspect),
+      area.width,
+      area.height,
+    );
+    dragAt.set(null);
+    miniCorner.set(corner);
+    const rest = untracked(miniPlace);
+    const landed = () => requestAnimationFrame(stage.laid);
+    if (motionReduced() || lowResource()) return landed();
+    void flight
+      .play({
+        duration: motion.normal,
+        easing: EASE,
+        keyframes: {
+          translateX: [held.x - rest.x, 0],
+          translateY: [held.y - rest.y, 0],
+        },
+      })
+      .then(landed);
+  };
+  // A phone's mini player swiped up opens the watch page, down closes it;
+  // a computer's or tablet's card is dragged between the corners.
   const miniSwipe = PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, g) =>
       Boolean(props.mini) &&
-      isPhone() &&
-      Math.abs(g.dy) > 18 &&
-      Math.abs(g.dy) > Math.abs(g.dx),
+      (isPhone()
+        ? Math.abs(g.dy) > 18 && Math.abs(g.dy) > Math.abs(g.dx)
+        : Math.hypot(g.dx, g.dy) > MINI_DRAG_SLOP),
+    onPanResponderGrant: () => {
+      if (isPhone()) return;
+      const {x, y} = untracked(miniPlace);
+      dragFrom = {x, y};
+    },
+    onPanResponderMove: (_, g) => {
+      if (!isPhone()) dragAt.set({x: dragFrom.x + g.dx, y: dragFrom.y + g.dy});
+    },
     onPanResponderRelease: (_, g) => {
+      if (!isPhone()) return settle();
       const next = Phone.miniSwipe(g.vy);
       if (next === 'expand') props.onExpand?.();
       else if (next === 'close') props.onClose?.();
     },
+    onPanResponderTerminate: () => dragAt.set(null),
   });
 
   return (
@@ -665,12 +724,21 @@ export function WatchPage(props: {
           : undefined
       }
       ref={(view: ViewRef) => (miniBox = view)}
+      testID={props.mini ? 'mini-player' : undefined}
       style={{
         ...(props.mini
           ? isPhone()
             ? {...MINI_BAR_PLACE, overflow: 'hidden' as const}
             : {
-                ...MINI_PLACE,
+                ...(pageArea().width > 0
+                  ? {
+                      position: 'absolute' as const,
+                      left: miniPlace().x,
+                      top: miniPlace().y,
+                      width: miniPlace().width,
+                      height: miniPlace().height,
+                    }
+                  : MINI_PLACE),
                 overflow: 'hidden' as const,
                 backgroundColor: tint('video'),
               }
@@ -2416,6 +2484,7 @@ function Playing(props: {
             }}
             onAspect={e => {
               aspect.set(e.aspect);
+              shownAspect.set(Number.isFinite(e.aspect) ? e.aspect : 0);
               fps.set(e.fps);
             }}
             onPip={e => {

@@ -115,6 +115,7 @@ mod local_files;
 mod looks;
 #[cfg(windows)]
 mod memory_trim;
+mod mini_player;
 #[cfg(target_os = "linux")]
 mod mpris;
 #[cfg(any(
@@ -316,6 +317,7 @@ pub use crate::linked_text::{LinkedSpans, TextSpan};
 pub use crate::list_order::{ListOrder, PlaylistLength};
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::looks::Looks;
+pub use crate::mini_player::{MiniBox, MiniPlayer};
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
 pub use crate::packs::{PackInfo, PackList, Packs};
@@ -430,6 +432,7 @@ fn native(registry: &mut Registry) {
         .module::<Summary>()
         .module::<Notes>()
         .module::<Shortcuts>()
+        .module::<MiniPlayer>()
         .module::<Phone>()
         .module::<PictureHealth>()
         .module::<SystemSettings>()

@@ -27,6 +27,7 @@ import {
   Scrobble,
   Subtitles,
 } from 'lumtub-native';
+import {layPageArea} from './src/app/stage';
 import {forcedDark, startAppearance} from './src/app/appearance';
 import {useTray} from './src/app/tray';
 import {startAppIcon} from './src/app/app-icon';
@@ -578,6 +579,9 @@ function App() {
               </View>
             </If>
             <View
+              onLayout={e =>
+                layPageArea(e.bounds.size.width, e.bounds.size.height)
+              }
               style={{
                 flex: 1,
                 backgroundColor: veiled(),

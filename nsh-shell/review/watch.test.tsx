@@ -96,6 +96,38 @@ test('leaving the watch page keeps the video in the mini player', async () => {
   expect(app.shows('label:Back to the watch page')).toBe(false);
 });
 
+test('the mini player is dragged to another corner, and a short pull leaves it in its own', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fill the window (W)');
+  await app.press('role:tab[Home]');
+  await app.waitFor('id:mini-player');
+  const home = app.layout('id:mini-player')!;
+  const picture = home.width / home.height;
+  // In the page's bottom right corner, a margin from the window's edge and
+  // from the status bar (26 high).
+  expect(Math.round(home.x + home.width)).toBe(desktop.width - 12);
+  expect(Math.round(home.y + home.height)).toBe(desktop.height - 26 - 12);
+  await app.drag('id:mini-player', {x: -500, y: -350});
+  await app.waitUntil(() => {
+    const now = app.layout('id:mini-player');
+    return !!now && now.x < home.x - 300 && now.y < home.y - 200;
+  });
+  const moved = app.layout('id:mini-player')!;
+  expect(Math.abs(moved.width / moved.height - picture)).toBeLessThan(0.01);
+  // Too short to reach another corner: it goes back.
+  await app.drag('id:mini-player', {x: 60, y: 40});
+  await app.waitUntil(() => {
+    const now = app.layout('id:mini-player');
+    return !!now && now.x === moved.x && now.y === moved.y;
+  });
+  // A press is still a press, and the corner is kept for the next video.
+  await app.press('label:Back to the watch page');
+  await app.waitFor('label:Fill the window (W)');
+  await app.press('role:tab[Home]');
+  await app.waitFor('id:mini-player');
+  expect(app.layout('id:mini-player')!.x).toBe(moved.x);
+});
+
 test('with the mini player off, leaving the watch page stops the video', async () => {
   const storage = {preferences: JSON.stringify({miniPlayer: false})};
   const app = await open('../App.tsx', {...desktop, storage});

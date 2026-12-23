@@ -3,7 +3,7 @@
 // `VideoStage`): a card's picture into the watch page's player, the player
 // into the mini player in the corner, and the mini player back.
 
-import type {MotionSpec, ViewRef} from 'nsh';
+import {type MotionSpec, signal, type ViewRef} from 'nsh';
 import {motionReduced} from '../ui/tokens';
 import {touchFirst} from './form';
 import {lowResource} from './looks';
@@ -16,6 +16,17 @@ const FRESH = 600;
 
 /** The watch page's player and the mini player, as last laid out. */
 export const places: {watch?: Rect; mini?: Rect} = {};
+
+/** The room the pages have in the window, which the mini player's card
+ * keeps to; none before it is laid out. */
+export const pageArea = signal({width: 0, height: 0});
+
+/** Notes the pages' room, once for each size. */
+export function layPageArea(width: number, height: number): void {
+  const now = pageArea();
+  if (now.width !== width || now.height !== height)
+    pageArea.set({width, height});
+}
 
 let launch: {at: number; rect: Rect} | undefined;
 

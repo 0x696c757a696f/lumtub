@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn a_failed_server_is_passed_over_by_every_address_naming_it() {
-        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _lock = TEST_LOCK.lock().expect("lock poisoned by a panic");
         forget();
         let other = "https://rr2---sn-8vq54voxpu-925e.googlevideo.com/videoplayback?itag=140&sq=5";
         assert_eq!(steer(other), other);

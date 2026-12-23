@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lumtub_playback_channel">Wiedergabe</string>
+    <string name="lumtub_sign_in_waiting">Warte auf die Google-Anmeldung</string>
 </resources>

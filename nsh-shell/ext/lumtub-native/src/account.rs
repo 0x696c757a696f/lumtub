@@ -1242,7 +1242,11 @@ impl Account {
             s.google.signing_in = true;
             s.error = None;
         }
+        #[cfg(target_os = "android")]
+        let awake = crate::android_phone::SignInHold::new();
         http::runtime().spawn(async move {
+            #[cfg(target_os = "android")]
+            let _awake = awake;
             let waited = tokio::task::spawn_blocking(move || {
                 auth::wait_for_code(&listener, &state_token, &pages, &stop, SIGN_IN_TIMEOUT)
             })

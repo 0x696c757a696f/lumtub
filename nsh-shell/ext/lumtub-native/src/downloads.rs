@@ -16,7 +16,6 @@ use std::time::Duration;
 
 use lumtub_net::http;
 use lumtub_platform::process_tree;
-use nsh_core::file_dialog::OpenDialog;
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
@@ -448,7 +447,8 @@ async fn pick_directory() -> Result<Option<String>, String> {
     if cfg!(target_os = "ios") {
         return Ok(None);
     }
-    let picked = nsh_core::element::pick_paths(OpenDialog::folders()).await?;
+    let picked =
+        nsh_core::element::pick_paths(nsh_core::file_dialog::OpenDialog::folders()).await?;
     let Some(folder) = picked.and_then(|paths| paths.into_iter().next()) else {
         return Ok(None);
     };

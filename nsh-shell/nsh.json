@@ -44,6 +44,7 @@
     ],
     "application": [
       "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",
+      "<service android:name=\"io.github.lumtub.nsh.SignInService\" android:exported=\"false\" android:foregroundServiceType=\"shortService\" />",
       "<activity android:name=\"io.github.lumtub.nsh.WebSignInActivity\" android:exported=\"false\" android:configChanges=\"orientation|screenSize|keyboardHidden\" />",
       "<receiver android:name=\"io.github.lumtub.nsh.ApkInstaller$InstallResult\" android:exported=\"false\" />"
     ]

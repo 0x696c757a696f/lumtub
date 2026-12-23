@@ -47,7 +47,7 @@ fn take_signed(json: &str, now: u64) -> Outcome {
 }
 
 fn turn() -> std::sync::MutexGuard<'static, ()> {
-    let guard = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = TURN.lock().expect("lock poisoned by a panic");
     forget();
     guard
 }

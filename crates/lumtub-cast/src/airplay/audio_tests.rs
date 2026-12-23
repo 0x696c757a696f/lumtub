@@ -17,7 +17,7 @@ use std::sync::mpsc::sync_channel;
 /// Group tests share the one group a time the core keeps.
 fn serial() -> std::sync::MutexGuard<'static, ()> {
     static LOCK: Mutex<()> = Mutex::new(());
-    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    LOCK.lock().expect("lock poisoned by a panic")
 }
 
 /// Method, URI, headers and body.

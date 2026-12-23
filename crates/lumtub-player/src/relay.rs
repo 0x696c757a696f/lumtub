@@ -1245,7 +1245,7 @@ mod tests {
     fn a_backup_that_stops_serving_is_left_for_its_server() {
         let _lock = crate::backup::TEST_LOCK
             .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .expect("lock poisoned by a panic");
         crate::backup::forget();
         let url = "https://rr1---sn-8vq54voxpu-925e.googlevideo.com/videoplayback?itag=308&mn=sn-8vq54voxpu-925e%2Csn-2ohpa5-5a&live=1";
         let asked = Mutex::new(Vec::<String>::new());

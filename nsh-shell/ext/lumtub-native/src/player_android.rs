@@ -31,6 +31,7 @@ use nsh_android::proxy::{self, Proxy};
 use nsh_android::receiver::Receiver;
 use nsh_android::{ComponentContext, Components, NativeComponent};
 use nsh_core::JsonValue;
+use serde_json::json;
 
 use crate::android_media::{self, MediaControls};
 use crate::mpv::Mpv;
@@ -177,7 +178,7 @@ impl Player {
             };
             let surfaces = Arc::clone(&output);
             let callback = proxy::implement(env, &[CALLBACK], move |env, method, args| {
-                let mut output = surfaces.lock().unwrap_or_else(|e| e.into_inner());
+                let mut output = surfaces.lock().expect("lock poisoned by a panic");
                 match method {
                     // The first change follows creation with the size.
                     "surfaceChanged" => {
@@ -231,7 +232,7 @@ impl Player {
                     Ok(view) => controls.set_view(view),
                     Err(err) => crate::app_warn!("player: the screen may turn off: {err}"),
                 }
-                *running.media.lock().unwrap_or_else(|e| e.into_inner()) =
+                *running.media.lock().expect("lock poisoned by a panic") =
                     Some(Arc::clone(&controls) as Arc<dyn Controls>);
                 controls
             });
@@ -358,6 +359,10 @@ impl NativeComponent for Player {
                     android_media::aspect_of(args),
                 ) {
                     crate::app_info!("player: picture in picture was refused");
+                    (self.emit)(
+                        "notice",
+                        json!({"text": "Could not open picture in picture"}),
+                    );
                 }
             }
             _ => {
@@ -407,7 +412,7 @@ impl Player {
         };
         self.output
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .expect("lock poisoned by a panic")
             .detach(&running.mpv);
         self.controls = None;
         self.callback = None;

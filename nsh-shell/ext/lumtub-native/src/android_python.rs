@@ -42,7 +42,7 @@ static READY: Mutex<Option<Arc<Python>>> = Mutex::new(None);
 
 /// Python, unpacked the first time (a few seconds); kept once it is ready.
 pub(crate) async fn python() -> Result<Arc<Python>, String> {
-    if let Some(ready) = READY.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+    if let Some(ready) = READY.lock().expect("lock poisoned by a panic").clone() {
         return Ok(ready);
     }
     let failed = || message("yt-dlp could not be started.", &[]);
@@ -52,7 +52,7 @@ pub(crate) async fn python() -> Result<Arc<Python>, String> {
         .inspect_err(|err| crate::app_warn!("Python for yt-dlp could not be prepared: {err}"))
         .map_err(|_| failed())?;
     let python = Arc::new(python);
-    *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&python));
+    *READY.lock().expect("lock poisoned by a panic") = Some(Arc::clone(&python));
     Ok(python)
 }
 

@@ -287,7 +287,7 @@ impl Clock {
     /// the layer's clock follows, and picture in picture shows it.
     fn set(&self, position: Option<f64>, duration: Option<f64>, playing: Option<bool>) {
         let (position, playing) = {
-            let mut now = self.now.lock().unwrap_or_else(|e| e.into_inner());
+            let mut now = self.now.lock().expect("lock poisoned by a panic");
             if let Some(position) = position {
                 now.0 = position;
             }
@@ -314,7 +314,7 @@ impl Clock {
     /// Where playback is, for picture in picture.
     #[cfg(target_os = "ios")]
     fn now(&self) -> (f64, f64, bool) {
-        *self.now.lock().unwrap_or_else(|e| e.into_inner())
+        *self.now.lock().expect("lock poisoned by a panic")
     }
 }
 
@@ -423,7 +423,7 @@ impl MediaControls {
                 targets.push((MainObject(command), MainObject(target)));
             }
         }
-        *controls.targets.lock().unwrap_or_else(|e| e.into_inner()) = targets;
+        *controls.targets.lock().expect("lock poisoned by a panic") = targets;
         controls
     }
 
@@ -446,7 +446,7 @@ impl MediaControls {
 
     fn change(&self, f: impl FnOnce(&mut Now)) {
         let now = {
-            let mut now = self.now.lock().unwrap_or_else(|e| e.into_inner());
+            let mut now = self.now.lock().expect("lock poisoned by a panic");
             let before = now.clone();
             f(&mut now);
             if *now == before {
@@ -525,7 +525,7 @@ fn publish(now: &Now, artwork: &Mutex<Option<MainObject>>) {
     if let Some(video) = number(2.0) {
         put(c"MPNowPlayingInfoPropertyMediaType", &video);
     }
-    if let Some(picture) = artwork.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+    if let Some(picture) = artwork.lock().expect("lock poisoned by a panic").as_ref() {
         put(c"MPMediaItemPropertyArtwork", &picture.0);
     }
     // SAFETY: as above.
@@ -550,14 +550,14 @@ fn fetch_artwork(address: String, now: Arc<Mutex<Now>>, artwork: Arc<Mutex<Optio
             return;
         }
         on_main(move || {
-            let current = now.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            let current = now.lock().expect("lock poisoned by a panic").clone();
             if current.shown.thumbnail != address {
                 return;
             }
             let Some(picture) = make_artwork(&bytes) else {
                 return;
             };
-            *artwork.lock().unwrap_or_else(|e| e.into_inner()) = Some(MainObject(picture));
+            *artwork.lock().expect("lock poisoned by a panic") = Some(MainObject(picture));
             publish(&current, &artwork);
         });
     });
@@ -598,11 +598,11 @@ fn make_artwork(bytes: &[u8]) -> Option<Retained<AnyObject>> {
 impl Controls for MediaControls {
     fn show(&self, shown: &Shown) {
         let picture = {
-            let now = self.now.lock().unwrap_or_else(|e| e.into_inner());
+            let now = self.now.lock().expect("lock poisoned by a panic");
             now.shown.thumbnail != shown.thumbnail
         };
         if picture {
-            *self.artwork.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            *self.artwork.lock().expect("lock poisoned by a panic") = None;
         }
         self.change(|now| now.shown = shown.clone());
         if picture && shown.thumbnail.starts_with("https://") {
@@ -662,7 +662,7 @@ impl Controls for MediaControls {
 
 impl Drop for MediaControls {
     fn drop(&mut self) {
-        let targets = std::mem::take(&mut *self.targets.lock().unwrap_or_else(|e| e.into_inner()));
+        let targets = std::mem::take(&mut *self.targets.lock().expect("lock poisoned by a panic"));
         let artwork = Arc::clone(&self.artwork);
         on_main(move || {
             for (command, target) in &targets {
@@ -687,14 +687,14 @@ fn invalidate(clock: &Arc<Clock>) {
     if clock
         .pip
         .lock()
-        .unwrap_or_else(|e| e.into_inner())
+        .expect("lock poisoned by a panic")
         .is_none()
     {
         return;
     }
     let clock = Arc::clone(clock);
     on_main(move || {
-        if let Some(pip) = clock.pip.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        if let Some(pip) = clock.pip.lock().expect("lock poisoned by a panic").as_ref() {
             // SAFETY: AVPictureInPictureController's documented API, on
             // the main thread.
             let _: () = unsafe { msg_send![&pip.0, invalidatePlaybackState] };
@@ -900,7 +900,7 @@ mod pip {
                 let _: () = msg_send![&controller, setDelegate: &*delegate];
                 let _: () = msg_send![&controller, setRequiresLinearPlayback: Bool::NO];
             }
-            *clock.pip.lock().unwrap_or_else(|e| e.into_inner()) =
+            *clock.pip.lock().expect("lock poisoned by a panic") =
                 Some(MainObject(controller.clone()));
             Some(Pip {
                 controller,

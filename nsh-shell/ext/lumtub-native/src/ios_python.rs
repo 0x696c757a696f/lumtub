@@ -76,7 +76,7 @@ static READY: Mutex<Option<Arc<Python>>> = Mutex::new(None);
 
 /// Python, set up the first time; kept once it is ready.
 pub(crate) async fn python() -> Result<Arc<Python>, String> {
-    if let Some(ready) = READY.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+    if let Some(ready) = READY.lock().expect("lock poisoned by a panic").clone() {
         return Ok(ready);
     }
     let failed = || message("yt-dlp could not be started.", &[]);
@@ -86,7 +86,7 @@ pub(crate) async fn python() -> Result<Arc<Python>, String> {
         .inspect_err(|err| crate::app_warn!("Python for yt-dlp could not be prepared: {err}"))
         .map_err(|_| failed())?;
     let python = Arc::new(python);
-    *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&python));
+    *READY.lock().expect("lock poisoned by a panic") = Some(Arc::clone(&python));
     Ok(python)
 }
 
@@ -315,7 +315,7 @@ impl Command {
         let (out, out_rx) = mpsc::unbounded_channel();
         let (err, err_rx) = mpsc::unbounded_channel();
         let (exit, exit_rx) = oneshot::channel();
-        routes().lock().unwrap_or_else(|e| e.into_inner()).insert(
+        routes().lock().expect("lock poisoned by a panic").insert(
             port,
             Route {
                 out,
@@ -327,7 +327,7 @@ impl Command {
         if !lumtub_extractor::python::start(port, request.to_string()) {
             routes()
                 .lock()
-                .unwrap_or_else(|e| e.into_inner())
+                .expect("lock poisoned by a panic")
                 .remove(&port);
             return Err(std::io::Error::other("the run could not be started"));
         }
@@ -384,7 +384,7 @@ impl Drop for Child {
         let running = self.code.is_none()
             && routes()
                 .lock()
-                .unwrap_or_else(|e| e.into_inner())
+                .expect("lock poisoned by a panic")
                 .contains_key(&self.port);
         if running {
             lumtub_extractor::python::kill(self.port);
@@ -522,7 +522,7 @@ unsafe extern "C" fn post(port: i64, message: *mut lumtub_net::http::CObject) ->
     }
     // SAFETY: an int64 message's value is its number.
     let what = unsafe { first.value.int };
-    let mut routes = routes().lock().unwrap_or_else(|e| e.into_inner());
+    let mut routes = routes().lock().expect("lock poisoned by a panic");
     let Some(route) = routes.get_mut(&port) else {
         return false;
     };

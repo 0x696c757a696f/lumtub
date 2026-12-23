@@ -18,6 +18,7 @@ const SIGN_IN: &str = "io.github.lumtub.nsh.WebSignInActivity";
 const INSTALLER: &str = "io.github.lumtub.nsh.ApkInstaller";
 const BOT_GUARD: &str = "io.github.lumtub.nsh.BotGuardPage";
 const DOWNLOADS: &str = "io.github.lumtub.nsh.SharedDownloads";
+const SIGN_IN_WAIT: &str = "io.github.lumtub.nsh.SignInService";
 const DEVICE_SEARCH: &str = "io.github.lumtub.nsh.DeviceSearch";
 
 /// `ActivityInfo.SCREEN_ORIENTATION_*`: unspecified (rotate with the
@@ -50,6 +51,40 @@ pub(crate) async fn web_sign_in() -> Option<String> {
     nsh_android::with_env(|env| string_extra(env, data.as_obj(), "path"))
         .ok()
         .flatten()
+}
+
+/// Keeps the app awake while Google's sign-in goes on in the browser, which
+/// returns to a server in the app (`holdForSignIn`), until it is dropped.
+pub(crate) struct SignInHold;
+
+impl SignInHold {
+    pub(crate) fn new() -> SignInHold {
+        sign_in_wait("start");
+        SignInHold
+    }
+}
+
+impl Drop for SignInHold {
+    fn drop(&mut self) {
+        sign_in_wait("stop");
+    }
+}
+
+fn sign_in_wait(method: &str) {
+    let told = nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let service = class(env, SIGN_IN_WAIT)?;
+        env.call_static_method(
+            &service,
+            method,
+            "(Landroid/content/Context;)V",
+            &[JValue::Object(&context)],
+        )
+        .map(|_| ())
+    });
+    if let Err(err) = told {
+        crate::app_warn!("The sign-in service did not {method}: {err}");
+    }
 }
 
 /// Whether the app may record from the microphone, asking the user the first

@@ -280,11 +280,11 @@ public final class PlaybackService extends Service {
     }
 
     /** A resource of the app's own (nsh-shell/android/res), by name. */
-    private static int resource(Context context, String type, String name) {
+    static int resource(Context context, String type, String name) {
         return context.getResources().getIdentifier(name, type, context.getPackageName());
     }
 
-    private static void createChannel(Context context) {
+    static void createChannel(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
@@ -303,7 +303,7 @@ public final class PlaybackService extends Service {
     }
 
     @SuppressWarnings("deprecation")
-    private static Notification.Builder builder(Context context) {
+    static Notification.Builder builder(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) return new Notification.Builder(context, CHANNEL);
         return new Notification.Builder(context);
     }

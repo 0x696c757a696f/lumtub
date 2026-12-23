@@ -102,7 +102,7 @@ impl MediaControls {
 
     /// Whether the page has a video to play next.
     pub(crate) fn set_view(&self, view: GlobalRef) {
-        *self.view.lock().unwrap_or_else(|e| e.into_inner()) = Some(view);
+        *self.view.lock().expect("lock poisoned by a panic") = Some(view);
     }
 
     pub(crate) fn buttons(&self, next: bool) {
@@ -111,7 +111,7 @@ impl MediaControls {
 
     fn change(&self, f: impl FnOnce(&mut Now)) {
         let now = {
-            let mut now = self.now.lock().unwrap_or_else(|e| e.into_inner());
+            let mut now = self.now.lock().expect("lock poisoned by a panic");
             let before = now.clone();
             f(&mut now);
             if *now == before {
@@ -195,7 +195,7 @@ fn fetch_artwork(address: String, now: Arc<Mutex<Now>>) {
         };
         let wanted = now
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .expect("lock poisoned by a panic")
             .shown
             .thumbnail
             == address;
@@ -229,7 +229,7 @@ pub(crate) fn string_extra(
 impl Controls for MediaControls {
     fn show(&self, shown: &Shown) {
         let picture = {
-            let now = self.now.lock().unwrap_or_else(|e| e.into_inner());
+            let now = self.now.lock().expect("lock poisoned by a panic");
             now.shown.thumbnail != shown.thumbnail
         };
         self.change(|now| now.shown = shown.clone());
@@ -260,7 +260,7 @@ impl Controls for MediaControls {
     }
 
     fn awake(&self, on: bool) {
-        let view = self.view.lock().unwrap_or_else(|e| e.into_inner());
+        let view = self.view.lock().expect("lock poisoned by a panic");
         let Some(view) = view.as_ref() else { return };
         let done = nsh_android::with_env(|env| {
             let pip = class(env, "io.github.lumtub.nsh.Pip")?;
@@ -288,7 +288,7 @@ impl Controls for MediaControls {
 
 impl Drop for MediaControls {
     fn drop(&mut self) {
-        let mut now = self.now.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let mut now = self.now.lock().expect("lock poisoned by a panic").clone();
         now.status = "stopped";
         update(&now);
     }

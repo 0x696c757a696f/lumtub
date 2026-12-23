@@ -109,7 +109,7 @@ fn table(ui: &str) -> Option<Arc<Table>> {
         .iter()
         .find(|(tag, _)| tag.eq_ignore_ascii_case(ui))?;
     {
-        let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+        let mut open = OPEN.lock().expect("lock poisoned by a panic");
         if let Some(at) = open.iter().position(|(t, _)| t == tag) {
             let entry = open.remove(at);
             let table = Arc::clone(&entry.1);
@@ -124,7 +124,7 @@ fn table(ui: &str) -> Option<Arc<Table>> {
         .read_to_string(&mut text)
         .ok()?;
     let table = Arc::new(Table::parse(&text));
-    let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+    let mut open = OPEN.lock().expect("lock poisoned by a panic");
     open.retain(|(t, _)| t != tag);
     open.insert(0, (tag, Arc::clone(&table)));
     open.truncate(OPEN_TABLES);

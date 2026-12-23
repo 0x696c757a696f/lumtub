@@ -36,7 +36,7 @@ static KEPT: Mutex<Kept> = Mutex::new(Kept {
 static NEWEST: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0).0);
 
 fn kept() -> std::sync::MutexGuard<'static, Kept> {
-    KEPT.lock().unwrap_or_else(|e| e.into_inner())
+    KEPT.lock().expect("lock poisoned by a panic")
 }
 
 impl Kept {

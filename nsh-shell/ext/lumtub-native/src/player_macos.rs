@@ -407,7 +407,7 @@ impl SinkParts {
 
 impl Sink {
     fn frame(&self, picture: *mut c_void, rotate: i64, zoom: f64) -> bool {
-        let mut parts = self.parts.lock().unwrap_or_else(|e| e.into_inner());
+        let mut parts = self.parts.lock().expect("lock poisoned by a panic");
         let Some(parts) = parts.as_mut() else {
             return false;
         };
@@ -421,7 +421,7 @@ impl Sink {
         };
         let rotate = rotate.rem_euclid(360) / 90 * 90;
         let turned = {
-            let mut look = parts.look.lock().unwrap_or_else(|e| e.into_inner());
+            let mut look = parts.look.lock().expect("lock poisoned by a panic");
             let turned = look.rotate != rotate || (look.zoom - zoom).abs() > 1e-3;
             look.rotate = rotate;
             look.zoom = zoom;
@@ -437,11 +437,11 @@ impl Sink {
     }
 
     fn overlay(&self, image: *mut c_void, place: [f64; 4], canvas: (f64, f64)) {
-        let parts = self.parts.lock().unwrap_or_else(|e| e.into_inner());
+        let parts = self.parts.lock().expect("lock poisoned by a panic");
         let Some(parts) = parts.as_ref() else {
             return;
         };
-        parts.look.lock().unwrap_or_else(|e| e.into_inner()).overlay =
+        parts.look.lock().expect("lock poisoned by a panic").overlay =
             Retainer::retain(image).map(|image| Overlay {
                 image,
                 place,
@@ -451,7 +451,7 @@ impl Sink {
     }
 
     fn clear(&self, remove: bool) {
-        let mut parts = self.parts.lock().unwrap_or_else(|e| e.into_inner());
+        let mut parts = self.parts.lock().expect("lock poisoned by a panic");
         let Some(parts) = parts.as_mut() else {
             return;
         };
@@ -466,7 +466,7 @@ impl Sink {
                 let _: () = msg_send![&parts.layer.0, flush];
             }
         }
-        parts.look.lock().unwrap_or_else(|e| e.into_inner()).overlay = None;
+        parts.look.lock().expect("lock poisoned by a panic").overlay = None;
         parts.relayout();
     }
 }
@@ -591,7 +591,7 @@ impl PlayerView {
                 .canvas_aspect
                 .store((width / height).to_bits(), Ordering::Relaxed);
         }
-        let look = parts.look.lock().unwrap_or_else(|e| e.into_inner());
+        let look = parts.look.lock().expect("lock poisoned by a panic");
         let Some(transaction) = apple_media::class(c"CATransaction") else {
             return;
         };
@@ -689,7 +689,7 @@ struct MacControls {
 impl MacControls {
     /// Holds the display awake ([on]) or lets it sleep again.
     fn keep_awake(&self, on: bool) {
-        let mut awake = self.awake.lock().unwrap_or_else(|e| e.into_inner());
+        let mut awake = self.awake.lock().expect("lock poisoned by a panic");
         if on && *awake == 0 {
             let kind = NSString::from_str("NoDisplaySleepAssertion");
             let name = NSString::from_str("Lumtub is playing a video");
@@ -848,7 +848,7 @@ impl Player {
                 let _: () = msg_send![&layer, addSublayer: &*warm];
             }
         }
-        *sink.parts.lock().unwrap_or_else(|e| e.into_inner()) = Some(SinkParts {
+        *sink.parts.lock().expect("lock poisoned by a panic") = Some(SinkParts {
             layer: DisplayLayer(display),
             clock: Arc::clone(&clock),
             view: MainObject(view.clone().into()),
@@ -871,7 +871,7 @@ impl Player {
                 ),
                 awake: Mutex::new(0),
             });
-            *running.media.lock().unwrap_or_else(|e| e.into_inner()) =
+            *running.media.lock().expect("lock poisoned by a panic") =
                 Some(Arc::clone(&made) as Arc<dyn Controls>);
             controls = Some(made);
         }
@@ -967,7 +967,7 @@ impl NativeComponent for Player {
                 // The mirror is the layer's; turns and zoom come with each
                 // picture from mpv.
                 let mirror = args.get("mirror").and_then(JsonValue::as_bool) == Some(true);
-                self.look.lock().unwrap_or_else(|e| e.into_inner()).mirror = mirror;
+                self.look.lock().expect("lock poisoned by a panic").mirror = mirror;
                 self.relayout();
                 let mut args = args.clone();
                 if let Some(args) = args.as_object_mut() {
@@ -983,7 +983,7 @@ impl NativeComponent for Player {
                     Some("cover") => "cover",
                     _ => "contain",
                 };
-                self.look.lock().unwrap_or_else(|e| e.into_inner()).fit = fit;
+                self.look.lock().expect("lock poisoned by a panic").fit = fit;
                 self.relayout();
                 if let Some(running) = &self.running {
                     running.command(name, args);
@@ -992,7 +992,7 @@ impl NativeComponent for Player {
             _ => {
                 if name == "tune" {
                     // The warm light may have changed with the settings.
-                    self.look.lock().unwrap_or_else(|e| e.into_inner()).warm =
+                    self.look.lock().expect("lock poisoned by a panic").warm =
                         apple_media::warm_now();
                     self.relayout();
                 }
@@ -1014,7 +1014,7 @@ impl Player {
         // The output closes before its layers go.
         running.mpv.set_property("vo", "null");
         running.stop();
-        *self.sink.parts.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *self.sink.parts.lock().expect("lock poisoned by a panic") = None;
     }
 }
 

@@ -1977,7 +1977,13 @@ test('the network check starts when opened', async () => {
   await app.waitFor(
     'text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.',
   );
-  await app.waitFor('label:Checking…');
+  // With no network every request fails at once, and the check is over
+  // before it is looked at: its last result then stands for it.
+  await app.waitUntil(() =>
+    app
+      .texts()
+      .some(text => text === 'Checking…' || text.startsWith('Thumbnails')),
+  );
   await app.press('role:button[Close]');
   await app.waitFor('text:Diagnostics', {state: 'gone'});
 });

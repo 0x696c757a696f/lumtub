@@ -9,7 +9,7 @@ import {
   type ViewRef,
 } from 'nsh';
 import {RippleButton} from './Ripple';
-import type {VideoSummary} from 'lumtub-native';
+import {Prefetch, type VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {Choice} from './Choice';
 import {Icon} from './Icon';
@@ -32,6 +32,7 @@ import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {openFrom} from '../app/stage';
+import {playing} from '../app/nav';
 import {savedLater, saveLater} from '../app/playlists';
 import {queueLast} from '../app/queue';
 import {watched as fractionWatched} from '../app/progress';
@@ -162,6 +163,8 @@ export function VideoCard(props: {
     resting = setTimeout(() => {
       resting = undefined;
       frame.set(motionReduced() ? 2 : 1);
+      // Asked for now, it opens at once when pressed.
+      if (!playing() && !still.members) void Prefetch.rest(still.id);
       if (motionReduced()) return;
       stepping = setInterval(() => {
         // Nothing is drawn for a window that is hidden.

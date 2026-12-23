@@ -1100,9 +1100,17 @@ impl YouTube {
                 None => {}
             }
         }
-        let (mut playable, addresses) = found(id.clone(), settings, subtitles)
-            .await
-            .inspect_err(|e| resolve_failed(&id, e))?;
+        let ready = if relay::order(false, subtitles).is_empty() {
+            crate::ahead::taken(&id, &settings).await
+        } else {
+            None
+        };
+        let (mut playable, addresses) = match ready {
+            Some(ready) => ready,
+            None => found(id.clone(), settings, subtitles)
+                .await
+                .inspect_err(|e| resolve_failed(&id, e))?,
+        };
         playable.source = stream::keep(addresses) as f64;
         if let Some(note) = refused {
             playable.note = note;
@@ -1204,12 +1212,11 @@ pub(crate) async fn player(id: &str) -> Result<Value, String> {
     innertube("player", &headers, &body).await
 }
 
-/// [id] from YouTube: the core's quick start, else yt-dlp.
-pub(crate) async fn from_youtube(
+/// [id] as the core's quick start plays it; none when it is left to yt-dlp.
+pub(crate) async fn quick_start(
     id: &str,
     settings: &lumtub_player::format_policy::Settings,
-    proxy: Option<&str>,
-) -> Result<(Playable, stream::Addresses), String> {
+) -> Option<(Playable, stream::Addresses)> {
     let started = Instant::now();
     match player(id).await {
         Ok(player) => {
@@ -1221,12 +1228,33 @@ pub(crate) async fn from_youtube(
                     "quick start of {id} in {} ms",
                     started.elapsed().as_millis()
                 );
-                return Ok(found);
+                return Some(found);
+            }
+            if crate::visitor::bot_check(&player) {
+                crate::ahead::pause();
             }
             let why = lumtub_extractor::video_facts::player_why(&player.to_string());
             crate::app_info!("quick start of {id} left to yt-dlp ({why})");
         }
-        Err(e) => crate::app_info!("quick start of {id} left to yt-dlp ({})", plain(&e)),
+        Err(e) => {
+            use lumtub_extractor::failure::{FailureKind, classify};
+            if classify(&[e.as_str()]).kind == FailureKind::RateLimited {
+                crate::ahead::pause();
+            }
+            crate::app_info!("quick start of {id} left to yt-dlp ({})", plain(&e));
+        }
+    }
+    None
+}
+
+/// [id] from YouTube: the core's quick start, else yt-dlp.
+pub(crate) async fn from_youtube(
+    id: &str,
+    settings: &lumtub_player::format_policy::Settings,
+    proxy: Option<&str>,
+) -> Result<(Playable, stream::Addresses), String> {
+    if let Some(found) = quick_start(id, settings).await {
+        return Ok(found);
     }
     let info = crate::account::info(id, settings, proxy).await?;
     stream::log_range(id, &info, settings);

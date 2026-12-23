@@ -16,6 +16,7 @@
 mod accent;
 mod account;
 mod account_web;
+mod ahead;
 mod ai_filter;
 #[cfg(target_os = "android")]
 mod android_java;
@@ -255,6 +256,7 @@ pub use crate::accent::Accent;
 pub use crate::account::{
     Account, AccountState, ChatBox, RemoteList, SyncResult, Watching, WebChannel,
 };
+pub use crate::ahead::Prefetch;
 pub use crate::ai_filter::AiFilter;
 pub use crate::app_log::Logs;
 pub use crate::appearance::Appearance;
@@ -397,6 +399,7 @@ fn native(registry: &mut Registry) {
         .module::<AiFilter>()
         .module::<LocalFiles>()
         .module::<Power>()
+        .module::<Prefetch>()
         .module::<Preferences>()
         .module::<Looks>()
         .module::<Appearance>()

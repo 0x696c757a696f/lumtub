@@ -718,7 +718,7 @@ async fn check_now(download: bool, automatic: bool) {
     }
     // An automatic check does not download over mobile data.
     if download && state().available.is_some() {
-        if automatic && metered() {
+        if automatic && crate::ahead::metered() {
             crate::app_info!("The connection is metered; the update is not downloaded yet");
             return;
         }
@@ -1173,19 +1173,6 @@ fn launch(_package: &Path, _relaunch: bool) -> Result<(), String> {
 /// Android's installer asks the user, who may say no, and the APK is
 /// installed from the folder on a later launch then.
 const KEEPS_PACKAGE: bool = cfg!(target_os = "android");
-
-/// Whether the connection is metered (mobile data), over which an
-/// automatic download waits (`AppUpdater._metered`).
-fn metered() -> bool {
-    #[cfg(target_os = "android")]
-    {
-        crate::android_phone::metered()
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        false
-    }
-}
 
 /// Installs the package once more checked, as [Updater::install] does.
 async fn install_now(relaunch: bool) -> bool {

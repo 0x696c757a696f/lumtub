@@ -98,7 +98,7 @@ pub enum Hdr {
     Hdr,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Clone, PartialEq, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub strategy: Strategy,

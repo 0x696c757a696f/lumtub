@@ -1,6 +1,7 @@
 //! Reading YouTube and running yt-dlp: InnerTube answers, listings, accounts,
 //! the quick start, PO tokens and QuickJS.
 
+pub mod ahead;
 pub mod browser_sign_in;
 pub mod channel_lengths;
 pub mod comment_action;

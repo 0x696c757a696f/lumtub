@@ -374,6 +374,26 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         .find(|&c| contrast(c, page) >= 3.2)
         .unwrap_or(text);
     put("ring", ring);
+    // The remote's focus on a TV's buttons and chips (docs/TV.md section 2,
+    // `tvFocusColors` and `tvControls`): the text colour filled, black or
+    // white on it, whichever reads; held, the fill dims towards its words.
+    // A chip that is on takes the accent's tint, never the fill.
+    let lit = Color { a: 1.0, ..text };
+    let on_lit = if contrast(Color::WHITE, lit) >= contrast(Color::BLACK, lit) {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    };
+    put("tv-focus", lit);
+    put("tv-focus-foreground", on_lit);
+    put("tv-focus-pressed", on_lit.over(0.28, lit));
+    // As strong a tint as the words still read on.
+    let chosen = [0.22, 0.16, 0.1]
+        .into_iter()
+        .map(|strength| accent.over(strength, page))
+        .find(|&tint| contrast(text, tint) >= TEXT_CONTRAST)
+        .unwrap_or(page);
+    put("tv-chosen", chosen);
     put(
         "progress",
         crate::skin_player::progress(side).unwrap_or(accent),
@@ -1370,6 +1390,9 @@ mod tests {
                     ("nav-foreground", "background", TEXT_CONTRAST),
                     ("nav-focus", "background", BORDER_CONTRAST),
                     ("nav-focus-foreground", "nav-focus", TEXT_CONTRAST),
+                    ("tv-focus", "background", BORDER_CONTRAST),
+                    ("tv-focus-foreground", "tv-focus", TEXT_CONTRAST),
+                    ("foreground", "tv-chosen", TEXT_CONTRAST),
                     ("nav-selected-foreground", "nav-selected", TEXT_CONTRAST),
                 ] {
                     let ratio = contrast(get(front), get(back));
@@ -1483,6 +1506,10 @@ mod tests {
             "ink-hover",
             "ink-pressed",
             "ink-focus",
+            "tv-focus",
+            "tv-focus-foreground",
+            "tv-focus-pressed",
+            "tv-chosen",
             "group-fill",
             "group-radius",
             "icon-shadow",

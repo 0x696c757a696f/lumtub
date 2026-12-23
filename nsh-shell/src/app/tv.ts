@@ -23,11 +23,23 @@ import {Skins, Tv, type TvBox, type TvStop} from 'lumtub-native';
 /** The TV's sizes, in points of its 960 × 540 page (`TvLayout`). */
 export const TV = {
   /** The side menu with icons only, and opened, with names. */
-  navClosed: 64,
-  navOpen: 232,
+  navClosed: 72,
+  navOpen: 240,
   /** The least side of anything the remote can focus (REQUIREMENTS.md
    * section 12). */
   focusMin: 56,
+  /** A worded button: the room at each side of its words (a chip's is
+   * less) and its type (`tvControls`). */
+  buttonPadding: 24,
+  chipPadding: 16,
+  buttonType: 16,
+  /** How far a control of the TV's own sinks and dims while OK is held
+   * (`TvPress`). */
+  pressScale: 0.95,
+  pressOpacity: 0.85,
+  /** How long the pressed look stays when the key's release is not
+   * heard. */
+  pressShown: 2000,
   /** The narrowest card: Android TV's four-card width less the menu. */
   cardWidth: 180,
   gap: 16,
@@ -70,6 +82,8 @@ interface Stop {
   group?: string;
   /** The page shown, in the menu. */
   home?: () => boolean;
+  /** What the page shows, not a control above it. */
+  content?: boolean;
   /** Over the pages (the search page) or the pages themselves. */
   layer: string;
   /** What it stands for (a row's video), the same when it is made again. */
@@ -99,6 +113,9 @@ export const TvLayer = context('page');
  * hears it take the focus. */
 export function tvStop(options: {
   group?: string;
+  /** What the page shows (a video): a page opens with the remote on its
+   * first one, not on the buttons above it. */
+  content?: boolean;
   home?: () => boolean;
   layer?: string;
   key?: string;
@@ -106,12 +123,28 @@ export function tvStop(options: {
 }) {
   const stop: Stop = {
     group: options.group,
+    content: options.content,
     home: options.home,
     layer: options.layer ?? TvLayer(),
     key: options.key,
   };
-  if (stop.layer === 'none')
-    return {focused: () => false, focus: () => undefined, props: {}};
+  // In a dialog the arrows are the platform's: the control only says
+  // whether the focus is on it, for its look.
+  if (stop.layer === 'none') {
+    const here = signal(false);
+    return {
+      focused: here,
+      focus: () => stop.ref?.focus(),
+      props: {
+        ref: (node: ViewRef) => (stop.ref = node),
+        onFocus: () => {
+          here.set(true);
+          options.onFocused?.();
+        },
+        onBlur: () => here.set(false),
+      },
+    };
+  }
   stops.add(stop);
   if (stop.key && stop.key === untracked(lost)) {
     lost.set('');
@@ -142,6 +175,41 @@ export function tvStop(options: {
         if (untracked(at) === stop) at.set(null);
       },
     },
+  };
+}
+
+/** The pressed look of one of the TV's own controls (`TvPress`): while OK
+ * is held on it, it sinks to [to] of its size and dims; let go, it comes
+ * back. Spread [props] on the view and [style] into its style. */
+export function tvPress(to: number = TV.pressScale) {
+  const held = signal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const letGo = () => {
+    clearTimeout(timer);
+    held.set(false);
+  };
+  const hold = () => {
+    clearTimeout(timer);
+    held.set(true);
+    timer = setTimeout(letGo, TV.pressShown);
+  };
+  cleanup(letGo);
+  return {
+    held,
+    props: {
+      onKeyDown: (e: {key: string; repeat?: boolean}) => {
+        if (e.key === 'Enter' && !e.repeat) hold();
+      },
+      onKeyUp: (e: {key: string}) => {
+        if (e.key === 'Enter') letGo();
+      },
+      onPressDown: hold,
+      onPressUp: letGo,
+    },
+    style: () =>
+      held()
+        ? {transform: [{scale: to}], opacity: TV.pressOpacity}
+        : {transform: [{scale: 1}], opacity: 1},
   };
 }
 
@@ -176,6 +244,7 @@ async function shown(): Promise<{pool: Stop[]; seen: TvStop[]}> {
     group: s.group ?? '',
     home: s.group === 'nav' && !!s.home?.(),
     left: !!s.key && lastIn.get(s.group ?? '') === s.key,
+    content: !!s.content,
   }));
   return {pool, seen};
 }
@@ -190,7 +259,11 @@ async function move(direction: 'up' | 'down' | 'left' | 'right') {
   const {pool, seen} = await shown();
   const index = pool.indexOf(from);
   if (index < 0) return;
-  const next = Tv.step(index, seen, direction, TV.navClosed);
+  // The menu's panel runs from the screen's edge: its closed width ends
+  // past the safe area.
+  const next = Tv.step(index, seen, direction, TV.safeX + TV.navClosed);
+  // The menu's ends keep the focus where it is.
+  if (next === index) return;
   // Nothing of the TV's that way: the next arrow is the platform's, which
   // finds the page's other controls.
   if (next < 0) released.set(true);

@@ -50,6 +50,7 @@ export function TvVideoCard(props: {
   );
   const stop = tvStop({
     group: props.group,
+    content: true,
     key: `${props.group}|${props.video.id}`,
     onFocused: () => tvFocusedVideo.set(props.video),
   });
@@ -64,6 +65,9 @@ export function TvVideoCard(props: {
     setTimeout(stop.focus, 0);
   }
   let hold: ReturnType<typeof setTimeout> | undefined;
+  /** OK is down on it; it counts only while the remote is still there. */
+  const held = signal(false);
+  const sunk = () => held() && stop.focused();
   /** The skin's card surface, lit in its focused look. */
   const look = skinSurface(() => (stop.focused() ? 'card:focused' : 'card'));
   const pad = () => token('card-padding');
@@ -98,14 +102,18 @@ export function TvVideoCard(props: {
         onKeyDown={e => {
           if (e.key === 'ContextMenu') menu.set(true);
           if (e.key !== 'Enter' || e.repeat) return;
+          held.set(true);
           clearTimeout(hold);
           hold = setTimeout(() => {
             hold = undefined;
+            held.set(false);
             menu.set(true);
           }, TV.holdForMenu);
         }}
         onKeyUp={e => {
-          if (e.key !== 'Enter' || hold === undefined) return;
+          if (e.key !== 'Enter') return;
+          held.set(false);
+          if (hold === undefined) return;
           clearTimeout(hold);
           hold = undefined;
           if (!e.cancelled) open();
@@ -117,7 +125,10 @@ export function TvVideoCard(props: {
           padding: pad(),
           gap: space.sm,
           borderRadius: token('radius-lg'),
-          transform: [{scale: stop.focused() ? TV.focusScale : 1}],
+          // Held, the card sinks back to its own size and dims (docs/TV.md
+          // section 2, pressed).
+          transform: [{scale: stop.focused() && !sunk() ? TV.focusScale : 1}],
+          opacity: sunk() ? TV.pressOpacity : 1,
           ...look.style(),
         }}
       >

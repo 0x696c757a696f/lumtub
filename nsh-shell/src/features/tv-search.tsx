@@ -8,8 +8,8 @@ import {tr} from '../app/l10n';
 import {openLink} from '../app/links';
 import {navigate} from '../app/nav';
 import {rememberSearch, useSearchOptions} from '../app/searches';
-import {focusPage, tvLayer, tvStop, TV} from '../app/tv';
-import {Icon, type IconName, space, TextInput, type} from '../ui';
+import {focusPage, tvLayer, tvPress, tvStop, TV} from '../app/tv';
+import {Icon, type IconName, moving, space, TextInput, type} from '../ui';
 
 const KEYS = 'abcdefghijklmnopqrstuvwxyz1234567890';
 const COLUMNS = 9;
@@ -44,6 +44,7 @@ function Key(props: {
   onPress: () => void;
 }) {
   const stop = tvStop({layer: 'search'});
+  const press = tvPress();
   if (props.first) setTimeout(stop.focus, 0);
 
   const lit = () => stop.focused() || props.strong;
@@ -51,11 +52,13 @@ function Key(props: {
   return (
     <View
       {...stop.props}
+      {...press.props}
       role="button"
       accessibilityLabel={props.label}
       onPress={props.onPress}
-      class="rounded-(--radius-lg)"
+      class={`rounded-(--radius-lg) ${moving('transition-transform duration-100')}`}
       style={{
+        ...press.style(),
         flex: props.flex ?? 1,
         height: TV.focusMin,
         flexDirection: 'row',
@@ -100,16 +103,19 @@ function Key(props: {
 /** A search made before or YouTube's suggestion, searched with one OK. */
 function Recent(props: {text: string; recent: boolean; onPress: () => void}) {
   const stop = tvStop({layer: 'search'});
+  const press = tvPress();
   const ink = () =>
     stop.focused() ? token('background') : token('foreground');
   return (
     <View
       {...stop.props}
+      {...press.props}
       role="button"
       accessibilityLabel={props.text}
       onPress={props.onPress}
-      class="rounded-(--radius-lg)"
+      class={`rounded-(--radius-lg) ${moving('transition-transform duration-100')}`}
       style={{
+        ...press.style(),
         height: TV.focusMin,
         marginBottom: space.xs,
         flexDirection: 'row',

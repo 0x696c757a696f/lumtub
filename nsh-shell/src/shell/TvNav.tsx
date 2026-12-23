@@ -7,7 +7,7 @@ import {Scroll, signal, Text, token, View} from 'nsh';
 import {navigate, page, sectionOf} from '../app/nav';
 import {selectSection} from '../app/page-scroll';
 import {tr} from '../app/l10n';
-import {focusPage, tvGroup, tvStop, TV} from '../app/tv';
+import {focusPage, tvGroup, tvPress, tvStop, TV} from '../app/tv';
 import {bellAvailable, unseen} from '../app/account';
 import {updateStatus} from '../app/updates';
 import {bellLabel, openNotifications} from '../features/notifications';
@@ -43,6 +43,7 @@ const ROW_INSET = (TV.navClosed - TV.focusMin) / 2;
 function Row(props: {entry: Entry; open: boolean}) {
   const selected = () => props.entry.selected?.() ?? false;
   const stop = tvStop({group: 'nav', home: selected});
+  const press = tvPress();
   // The skin's plate for the page shown (`controls.navSelected`).
   const plate = skinSurface(() =>
     selected() && !stop.focused() ? 'navSelected' : '',
@@ -56,6 +57,7 @@ function Row(props: {entry: Entry; open: boolean}) {
   return (
     <View
       {...stop.props}
+      {...press.props}
       role={props.entry.role}
       accessibilityLabel={props.entry.label}
       accessibilityState={
@@ -63,9 +65,11 @@ function Row(props: {entry: Entry; open: boolean}) {
       }
       onPress={props.entry.onSelect}
       onLayout={e => plate.measure(e.bounds.size.width, e.bounds.size.height)}
-      class={moving('transition-colors')}
+      class={moving('transition-all duration-100')}
       style={{
+        ...press.style(),
         height: TV.focusMin,
+        minWidth: TV.focusMin,
         marginHorizontal: ROW_INSET,
         marginVertical: ROW_GAP,
         borderRadius: TV.focusMin / 2,
@@ -185,7 +189,7 @@ export function TvNav(props: {onSearch: () => void}) {
   const fits = () =>
     (top().length + pages().length + bottom().length) *
       (TV.focusMin + 2 * ROW_GAP) <=
-    height();
+    height() - 2 * TV.safeY;
   const page_ = () => token('background').slice(0, 7);
   // The skin's side bar, as its rail looks elsewhere.
   const bar = skinSurface(() => 'sideBar');
@@ -223,7 +227,11 @@ export function TvNav(props: {onSearch: () => void}) {
           left: 0,
           top: 0,
           bottom: 0,
-          width: isOpen() ? TV.navOpen : TV.navClosed,
+          // The panel runs to the screen's edges; its rows keep inside
+          // the safe area (docs/TV.md, screen).
+          width: TV.safeX + (isOpen() ? TV.navOpen : TV.navClosed),
+          paddingLeft: TV.safeX,
+          paddingVertical: TV.safeY,
           backgroundColor: isOpen() ? page_() : 'transparent',
           ...bar.style(),
         }}

@@ -3107,7 +3107,8 @@ test('nothing sticks out of a 360-point phone', async () => {
 });
 
 /** A TV: Android at 1080p, laid out for the remote (the `tv` override). */
-const tvSet = {platform: 'android', width: 1920, height: 1080} as const;
+/** A TV's page: a 1080p picture at a pixel ratio of 2 (docs/TV.md, canvas). */
+const tvSet = {platform: 'android', width: 960, height: 540} as const;
 const onTv = {tv: 'on'};
 
 /** Two watched videos: one half seen, so both rows of a TV's home show. */
@@ -3157,9 +3158,10 @@ function grown(app: App, title: string, nth = 0): boolean {
   );
 }
 
-/** Whether the side menu is open: the remote is on it. */
+/** Whether the side menu is open: the remote is on it. Closed, its panel
+ * is the safe area's 48 and its own 72 wide. */
 function menuOpen(app: App): boolean {
-  return (app.layout('role:tablist')?.width ?? 0) > 100;
+  return (app.layout('role:tablist')?.width ?? 0) > 200;
 }
 
 test("a TV has the side menu in the Flutter app's order, inside the safe area, and no bars", async () => {
@@ -3187,9 +3189,16 @@ test("a TV has the side menu in the Flutter app's order, inside the safe area, a
     // page shown has a round plate.
     expect(Math.abs(at!.width - at!.height)).toBeLessThanOrEqual(1);
     expect(at!.x).toBeGreaterThanOrEqual(48);
-    expect(at!.y + at!.height).toBeLessThanOrEqual(1080 - 27);
+    expect(at!.y).toBeGreaterThanOrEqual(27);
+    expect(at!.y + at!.height).toBeLessThanOrEqual(540 - 27);
     last = at!.y;
   }
+  // The menu's panel is no frame: it runs to the screen's edges, and only
+  // its rows keep inside the safe area (docs/TV.md, full bleed).
+  const panel = app.layout('role:tablist');
+  expect([panel?.x, panel?.y, panel?.height, panel?.width]).toEqual([
+    0, 0, 540, 120,
+  ]);
   // Learning is off on a TV until turned on, and none of it shows;
   // Notifications only while signed in.
   expect(app.shows('role:tab[Learning]')).toBe(false);
@@ -3208,6 +3217,38 @@ test("a TV's settings list the groups' names alone, with no search box", async (
     const height = app.layout(`role:tab[${group}]`)?.height ?? 0;
     expect(height >= 56).toBe(true);
   }
+  // A switch is its whole row, one stop of the remote, and a choice too.
+  const autoplay = app.layout('role:switch[Autoplay]');
+  expect(autoplay!.height).toBeGreaterThanOrEqual(56);
+  expect(autoplay!.width).toBeGreaterThan(300);
+  expect(app.count('role:switch[Autoplay]')).toBe(1);
+  expect(app.accessibility('role:switch[Autoplay]')?.checked).toBe('true');
+  await app.press('role:switch[Autoplay]');
+  expect(app.accessibility('role:switch[Autoplay]')?.checked).toBe('false');
+  expect(
+    app.layout('role:combobox[Playback order]')?.height ?? 0,
+  ).toBeGreaterThanOrEqual(56);
+});
+
+test("a TV's explore has its orders in one line, a joined control as tall as a stop, and its filters in a sheet", async () => {
+  const app = await open('./App.tsx', {...tvSet, storage: onTv});
+  await app.press('role:tab[Explore]');
+  await app.waitFor('role:button[Popular]');
+  for (const name of ['Videos', 'Live', 'Wander', 'For you', 'Popular'])
+    expect(
+      app.layout(`role:button[${name}]`)?.height ?? 0,
+    ).toBeGreaterThanOrEqual(56);
+  // One line: the orders stand side by side.
+  expect(app.layout('role:button[For you]')?.y).toBe(
+    app.layout('role:button[Popular]')?.y,
+  );
+  // No drop-down made for a pointer stands among them.
+  expect(app.shows('role:combobox[Type]')).toBe(false);
+  await app.press('role:button[Filters]');
+  await app.waitFor('role:combobox[Type]');
+  expect(app.layout('role:combobox[Type]')?.height ?? 0).toBeGreaterThanOrEqual(
+    56,
+  );
 });
 
 test("a TV's remote moves from the rows to the menu and back, rows keep the card left, and Back goes to the menu", async () => {
@@ -3241,6 +3282,14 @@ test("a TV's remote moves from the rows to the menu and back, rows keep the card
   await app.keyboard.press('down');
   await app.keyboard.press('up');
   expect(menuOpen(app)).toBe(true);
+  // Up and down keep to the menu's own rows and stop at its ends: they
+  // never jump to a card of the page under it.
+  for (let i = 0; i < 10; i++) await app.keyboard.press('up');
+  expect(menuOpen(app)).toBe(true);
+  for (let i = 0; i < 12; i++) await app.keyboard.press('down');
+  expect(menuOpen(app)).toBe(true);
+  for (let i = 0; i < 12; i++) await app.keyboard.press('up');
+  for (let i = 0; i < 2; i++) await app.keyboard.press('down');
   // Right goes back into the page, and the menu closes.
   await app.keyboard.press('right');
   await app.waitUntil(() => !menuOpen(app));

@@ -2,6 +2,7 @@ import {split} from 'nsh';
 import {type ButtonProps} from 'nsh/base';
 import {RippleButton} from './Ripple';
 import {fingerSize, moving, STATE_LAYER} from './tokens';
+import {tv, tvStop} from '../app/tv';
 
 /** How a block of content that can be pressed looks; each has the
  * keyboard's focus ring. `row` a row of a list or menu-like panel (a wash
@@ -33,6 +34,7 @@ export type PressableLook =
   | 'plain';
 
 const RING = 'focus-visible:ring-2 focus-visible:ring-ring';
+const TV_FOCUS = 'focus:bg-foreground/20';
 
 const LOOK: Record<PressableLook, string> = {
   row: `rounded-(--radius) ${STATE_LAYER} selected:bg-selected`,
@@ -58,13 +60,22 @@ const LOOK: Record<PressableLook, string> = {
  * places it and lays out its children; its colours, radius and states
  * come from [look]. */
 export function Pressable(
-  props: Omit<ButtonProps, 'class' | 'classList'> & {look?: PressableLook},
+  props: Omit<ButtonProps, 'class' | 'classList'> & {
+    look?: PressableLook;
+    /** Gives the caller whether a TV's remote is on it. */
+    remote?: (on: () => boolean) => void;
+  },
 ) {
-  const [own, rest] = split(props, ['look']);
+  const [own, rest] = split(props, ['look', 'remote']);
+  // On a TV a stop of the remote, with the rows' focus wash (docs/TV.md,
+  // focus: 20 % of the text colour).
+  const stop = tv() ? tvStop({}) : null;
+  if (stop) own.remote?.(stop.focused);
   return (
     <RippleButton
       {...rest}
-      class={`${LOOK[own.look ?? 'row']} ${RING} ${own.look === 'inline' ? '' : fingerSize()} ${moving('transition-colors')}`}
+      {...stop?.props}
+      class={`${LOOK[own.look ?? 'row']} ${RING} ${stop ? TV_FOCUS : ''} ${own.look === 'inline' ? '' : fingerSize()} ${moving('transition-colors')}`}
     />
   );
 }

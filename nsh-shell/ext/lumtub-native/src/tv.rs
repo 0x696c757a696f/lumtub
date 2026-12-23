@@ -38,6 +38,8 @@ pub struct TvStop {
     pub home: bool,
     /// The stop left last in its group.
     pub left: bool,
+    /// What the page shows (a video), not a control above it.
+    pub content: bool,
 }
 
 /// The TV layout.
@@ -56,15 +58,16 @@ impl Tv {
     /// `"right"`) moves the focus to from [stops]' one at [from], by its
     /// index; -1 when none lies that way, and the focus stays. A menu
     /// [menu] wide when closed counts no wider from inside it, as it opens
-    /// over the page; coming into a row or the menu from outside lands on
-    /// the stop left last in it, or on the menu's page shown.
+    /// over the page, and up and down keep inside it ([from] itself at its
+    /// ends); coming into a row or the menu from outside lands on the stop
+    /// left last in it, or on the menu's page shown.
     pub fn step(from: f64, stops: Vec<TvStop>, direction: String, menu: f64) -> i32 {
         step(from as usize, &stops, &direction, menu).map_or(-1, |i| i as i32)
     }
 
-    /// The stop the focus starts on in [stops], by its index: the page's top
-    /// left one, or the menu's page shown when the page has none
-    /// (`focusFirstOnTv`); -1 for neither.
+    /// The stop the focus starts on in [stops], by its index: the page's
+    /// first video, else its top left control, or the menu's page shown
+    /// when the page has none (`Device.tvStart`); -1 for none.
     pub fn first(stops: Vec<TvStop>) -> i32 {
         first(&stops).map_or(-1, |i| i as i32)
     }
@@ -76,6 +79,22 @@ fn step(from: usize, stops: &[TvStop], direction: &str, menu: f64) -> Option<usi
     let mut start = here.at;
     if here.group == MENU {
         start.width = start.width.min(menu - start.x);
+    }
+    // Up and down in the menu step through its own rows and stop at its
+    // ends: the open menu lies over the page, whose cards are not its
+    // neighbours.
+    if here.group == MENU && matches!(direction, "up" | "down") {
+        let rows: Vec<TvBox> = stops
+            .iter()
+            .map(|s| {
+                if s.group == MENU {
+                    s.at
+                } else {
+                    TvBox::default()
+                }
+            })
+            .collect();
+        return Some(next_index(&here.at, &rows, direction).unwrap_or(from));
     }
     let next = next_index(&start, &boxes, direction)?;
     let group = &stops[next].group;
@@ -89,17 +108,23 @@ fn step(from: usize, stops: &[TvStop], direction: &str, menu: f64) -> Option<usi
 }
 
 fn first(stops: &[TvStop]) -> Option<usize> {
-    let mut best: Option<(usize, TvBox)> = None;
-    for (i, stop) in stops.iter().enumerate() {
-        let b = stop.at;
-        if stop.group == MENU || b.width == 0.0 {
-            continue;
+    // What the page shows comes first: its top left video, then the top
+    // left of its controls, then the menu's page shown.
+    let top_left = |content: bool| {
+        let mut best: Option<(usize, TvBox)> = None;
+        for (i, stop) in stops.iter().enumerate() {
+            let b = stop.at;
+            if stop.group == MENU || b.width == 0.0 || stop.content != content {
+                continue;
+            }
+            if best.is_none_or(|(_, a)| b.y < a.y - 1.0 || (b.y <= a.y + 1.0 && b.x < a.x)) {
+                best = Some((i, b));
+            }
         }
-        if best.is_none_or(|(_, a)| b.y < a.y - 1.0 || (b.y <= a.y + 1.0 && b.x < a.x)) {
-            best = Some((i, b));
-        }
-    }
-    best.map(|(i, _)| i)
+        best.map(|(i, _)| i)
+    };
+    top_left(true)
+        .or_else(|| top_left(false))
         .or_else(|| stops.iter().position(|s| s.home))
 }
 
@@ -220,6 +245,7 @@ mod tests {
             group: group.into(),
             home,
             left,
+            content: group == "row" || group == "grid",
         }
     }
 
@@ -271,6 +297,39 @@ mod tests {
         let from = at(0.0, 0.0, 100.0, 56.0);
         let boxes = vec![at(120.0, 70.0, 50.0, 56.0), at(400.0, 10.0, 50.0, 56.0)];
         assert_eq!(next(from, &boxes, "right"), 1);
+    }
+
+    #[test]
+    fn the_menu_keeps_up_and_down_to_its_own_rows() {
+        // An open menu over the page: a card lies under its rows' right
+        // part, nearer than the next row.
+        let stops = [
+            stop(at(56.0, 100.0, 224.0, 56.0), "nav", false, false),
+            stop(at(56.0, 164.0, 224.0, 56.0), "nav", true, false),
+            stop(at(140.0, 130.0, 180.0, 100.0), "row", false, false),
+            stop(at(140.0, 240.0, 180.0, 100.0), "row", false, false),
+        ];
+        assert_eq!(step(0, &stops, "down", 120.0), Some(1));
+        assert_eq!(step(1, &stops, "up", 120.0), Some(0));
+        // Its ends keep the focus.
+        assert_eq!(step(1, &stops, "down", 120.0), Some(1));
+        assert_eq!(step(0, &stops, "up", 120.0), Some(0));
+        // Right still leaves it for the page.
+        assert_eq!(step(1, &stops, "right", 120.0), Some(2));
+    }
+
+    #[test]
+    fn a_page_starts_on_its_first_video_not_on_the_buttons_above() {
+        let stops = [
+            stop(at(56.0, 100.0, 56.0, 56.0), "nav", true, false),
+            stop(at(700.0, 40.0, 120.0, 56.0), "", false, false),
+            stop(at(340.0, 130.0, 180.0, 100.0), "grid", false, false),
+            stop(at(140.0, 130.0, 180.0, 100.0), "grid", false, false),
+        ];
+        assert_eq!(first(&stops), Some(3));
+        // Without videos, the controls; without those, the menu.
+        assert_eq!(first(&stops[..2]), Some(1));
+        assert_eq!(first(&stops[..1]), Some(0));
     }
 
     #[test]

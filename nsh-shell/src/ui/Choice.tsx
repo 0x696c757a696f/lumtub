@@ -1,7 +1,7 @@
 import {tick} from '../app/haptics';
 import {Text, View} from 'nsh';
 import {Select} from 'nsh/base';
-import {Icon} from './Icon';
+import {Icon, type IconTone} from './Icon';
 import type {IconName} from './icons';
 import {
   control,
@@ -14,9 +14,17 @@ import {
   tvCorner,
   type,
 } from './tokens';
-import {POPOVER_LOOK, TV_SHEET_LOOK} from './VideoMenu';
+import {pickLook} from './VideoMenu';
 import {tv, tvStop, TV} from '../app/tv';
 import {createRipple} from './Ripple';
+
+/** The words of a pick in the colour of its icons. */
+const INK_TEXT: Partial<Record<IconTone, string>> = {
+  'tv-focus-foreground': 'text-tv-focus-foreground',
+  foreground: 'text-foreground',
+  'chip-selected-foreground': 'text-chip-selected-foreground',
+  'chip-foreground': 'text-chip-foreground',
+};
 
 /** A small menu of a few choices, its trigger showing the one chosen (the
  * Flutter app's search and explore filter menus), or only [icon] for a
@@ -47,9 +55,24 @@ export function Choice(props: {
   const changed = () =>
     props.changed ??
     (props.lead !== undefined && props.value !== props.items[0]?.value);
+  // A TV's states (docs/TV.md section 2): under the remote the fill, one
+  // that is set the accent's tint and line.
+  const lit = () => !!stop?.focused() && !props.icon;
   const look = () =>
+    lit()
+      ? 'bg-tv-focus active:bg-tv-focus-pressed'
+      : stop && changed() && !props.bare
+        ? 'bg-tv-chosen border-2 border-primary'
+        : rest();
+  const ink = (): IconTone => {
+    if (lit()) return 'tv-focus-foreground';
+    if (stop) return 'foreground';
+    return changed() ? 'chip-selected-foreground' : 'chip-foreground';
+  };
+  const rest = () =>
     props.bare
-      ? `rounded-(--radius) ${BUTTON_LAYER}`
+      ? // Words alone still have to look like a button from the sofa.
+        `rounded-(--radius) ${stop && !props.icon ? 'bg-foreground/10' : BUTTON_LAYER}`
       : changed()
         ? 'bg-chip-selected border border-chip-selected-border rounded-(--radius) hover:bg-chip-selected/92 active:bg-chip-selected/70'
         : 'bg-chip border border-chip-border rounded-(--radius) hover:bg-chip/92 active:bg-chip/70';
@@ -64,13 +87,13 @@ export function Choice(props: {
         props.onChange(e.value);
       }}
       offset={4}
-      {...(stop ? TV_SHEET_LOOK : POPOVER_LOOK)}
+      {...pickLook()}
       trigger={
         <View
           {...stop?.props}
           hitSlop={{top: slopFor(tall), bottom: slopFor(tall)}}
           class={ripple.classes(
-            `${look()} ${stop ? 'focus:bg-foreground/20 focus-visible:ring-2 focus-visible:ring-ring' : ''}`,
+            `${look()} ${stop && props.icon ? 'focus:bg-foreground/20' : ''}`,
           )}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
@@ -81,7 +104,7 @@ export function Choice(props: {
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.xs,
-            paddingLeft: stop ? space.lg : space.sm,
+            paddingLeft: stop ? TV.chipPadding : space.sm,
             paddingRight: stop ? space.md : space.xs,
             ...(stop ? {borderRadius: tvCorner()} : undefined),
             ...(props.icon
@@ -98,27 +121,15 @@ export function Choice(props: {
         >
           {ripple.layer(look)}
           <If when={props.lead}>
-            {lead => (
-              <Icon
-                name={lead()}
-                size={16}
-                tone={
-                  changed() ? 'chip-selected-foreground' : 'chip-foreground'
-                }
-              />
-            )}
+            {lead => <Icon name={lead()} size={16} tone={ink()} />}
           </If>
           <If
             when={props.icon}
             else={
               <Text
-                class={
-                  changed()
-                    ? 'text-chip-selected-foreground'
-                    : 'text-chip-foreground'
-                }
+                class={INK_TEXT[ink()]}
                 style={{
-                  fontSize: stop ? type.title : type.body,
+                  fontSize: stop ? TV.buttonType : type.body,
                   fontWeight: stop ? '500' : undefined,
                   numberOfLines: 1,
                 }}
@@ -130,11 +141,7 @@ export function Choice(props: {
             {icon => <Icon name={icon()} size={16} />}
           </If>
           <If when={!props.icon}>
-            <Icon
-              name="caretDown"
-              size={14}
-              tone={changed() ? 'chip-selected-foreground' : 'chip-foreground'}
-            />
+            <Icon name="caretDown" size={14} tone={ink()} />
           </If>
         </View>
       }

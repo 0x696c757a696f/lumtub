@@ -1073,10 +1073,24 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             </View>
           }
         >
-          <Strip>
-            <Modes />
-            <Filters />
-          </Strip>
+          {/* A TV's orders are one line the remote walks along; its
+              filters open as the phone's sheet (docs/TV.md, explore). */}
+          <View
+            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+          >
+            <View style={{flex: 1, minWidth: 0}}>
+              <Strip>
+                <Modes />
+              </Strip>
+            </View>
+            <Button
+              label={tr('Filters')}
+              icon="funnel"
+              iconOnly
+              variant={loosen().length > 0 ? 'primary' : 'ghost'}
+              onPress={() => dialog.set('filters')}
+            />
+          </View>
         </If>
       </If>
     </View>

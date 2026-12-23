@@ -140,6 +140,26 @@ const INVERSE_INK: {text: string; icon: IconTone} = {
   icon: 'background',
 };
 
+/** A TV's worded button under the remote: the text colour filled, dimmed
+ * while OK is held, its words black or white on it (docs/TV.md section 2,
+ * `tvControls`). */
+const TV_LIT = 'bg-tv-focus active:bg-tv-focus-pressed';
+const TV_LIT_INK: {text: string; icon: IconTone} = {
+  text: 'text-tv-focus-foreground',
+  icon: 'tv-focus-foreground',
+};
+/** A TV's grounds while the remote is elsewhere. A full fill means the
+ * focus there, so the filled button rests as a tint, a chip that is on
+ * takes the accent's tint and line, and words alone get a faint ground. */
+const TV_REST = {
+  filled: 'bg-foreground/14',
+  chosen: 'bg-tv-chosen border-2 border-primary',
+  ghost: 'bg-foreground/10',
+} as const;
+/** An icon alone under the remote: a wash and a ring, as many icons have
+ * a colour of their own that a fill would hide. */
+const TV_ICON_LIT = 'focus:bg-foreground/20 focus:active:bg-foreground/34';
+
 /** An nsh-m3 button's variant and the colour its icon is drawn in. */
 interface M3Kind {
   variant: M3Variant;
@@ -251,11 +271,30 @@ function SkinButton(props: ButtonProps) {
     !part() || !skinHasState(part(), state);
   const off = () => !!props.disabled && !props.waiting;
   const inverse = () => variant() === 'primary' && !look.has();
-  const words = () =>
-    inverse() ? INVERSE_INK : (SKIN_INK[part()] ?? ink[variant()]);
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
   if (stop) props.focus?.(stop.focus);
+  /** A TV's worded button, which has the four states of its own. */
+  const tvWorded = () => !!stop && !props.iconOnly;
+  const lit = () => tvWorded() && !!stop?.focused();
+  const chip = () => variant() === 'chip' || variant() === 'chosen';
+  const words = () => {
+    if (lit()) return TV_LIT_INK;
+    if (tvWorded() && (inverse() || chip())) return ink.ghost;
+    return inverse() ? INVERSE_INK : (SKIN_INK[part()] ?? ink[variant()]);
+  };
+  const ground = () => {
+    if (lit()) return TV_LIT;
+    if (tvWorded()) {
+      if (variant() === 'chosen') return TV_REST.chosen;
+      if (inverse()) return TV_REST.filled;
+      if (variant() === 'ghost') return TV_REST.ghost;
+    }
+    return inverse() ? INVERSE : surface[variant()];
+  };
+  /** The skin's own surface steps aside for the focus fill, so the focus
+   * looks the same under every skin. */
+  const skinned = () => look.has() && !lit();
   const corner = () =>
     stop ? tvCorner() : parseFloat(String(token('radius')));
   // An icon alone is a finger's square on a phone; words keep their drawn
@@ -292,6 +331,7 @@ function SkinButton(props: ButtonProps) {
   };
   const padding = () => {
     if (props.iconOnly) return 0;
+    if (stop) return chip() ? TV.chipPadding : TV.buttonPadding;
     if (inline()) return space.xs;
     return props.size === 'sm' || variant() === 'ghost' ? space.md : space.lg;
   };
@@ -312,10 +352,13 @@ function SkinButton(props: ButtonProps) {
       onMouseLeave={() => hovered.set(false)}
       onPressDown={() => pressed.set(true)}
       onPressUp={() => pressed.set(false)}
-      class={`group ${inverse() ? INVERSE : surface[variant()]} rounded-(--radius) ${pressMotion()} ${off() && !inverse() && !look.has() ? 'opacity-38' : ''} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
+      class={`group ${ground()} rounded-(--radius) ${pressMotion()} ${off() && !inverse() && !look.has() ? 'opacity-38' : ''} ${stop ? (props.iconOnly ? TV_ICON_LIT : '') : 'focus-visible:ring-2 focus-visible:ring-ring'}`}
       style={{
         height: height(),
         ...(stop ? {borderRadius: corner()} : undefined),
+        ...(stop && props.iconOnly && stop.focused()
+          ? {borderWidth: TV.focusBorder, borderColor: token('tv-focus')}
+          : undefined),
         minWidth: width(),
         marginVertical: inline() || props.height ? 0 : fingerMargin(height()),
         paddingHorizontal: padding(),
@@ -323,10 +366,10 @@ function SkinButton(props: ButtonProps) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.sm,
-        ...look.style(),
+        ...(skinned() ? look.style() : undefined),
       }}
     >
-      <If when={look.has()}>
+      <If when={skinned()}>
         <View
           accessible={false}
           style={{
@@ -379,7 +422,11 @@ function SkinButton(props: ButtonProps) {
           class={off() && inverse() ? 'text-foreground/38' : words().text}
           style={{
             opacity: off() && look.has() ? 0.6 : 1,
-            fontSize: inline() ? type.caption : type.body,
+            fontSize: stop
+              ? TV.buttonType
+              : inline()
+                ? type.caption
+                : type.body,
             fontWeight: variant() === 'chip' ? '400' : '600',
             numberOfLines: 1,
           }}

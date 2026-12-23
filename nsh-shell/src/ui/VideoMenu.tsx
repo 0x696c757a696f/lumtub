@@ -5,6 +5,7 @@ import {fingers, moving, slopFor, STATE_LAYER} from './tokens';
 import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
 import {tr} from '../app/l10n';
+import {tv} from '../app/tv';
 import {Icon} from './Icon';
 import type {VideoSummary} from 'lumtub-native';
 
@@ -105,6 +106,9 @@ export const POPOVER_LOOK = {
   },
   searchClass: SELECT_LOOK.searchClass,
 };
+
+/** How a pick's list comes up: a TV's sheet, or the popup at its trigger. */
+export const pickLook = () => (tv() ? TV_SHEET_LOOK : POPOVER_LOOK);
 
 /** The ⋮ at a card's foot that opens its menu (`CardMenuDots`), wider
  * for a finger. */

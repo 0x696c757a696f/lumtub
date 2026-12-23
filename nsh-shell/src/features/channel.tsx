@@ -30,6 +30,7 @@ import {orderChannels} from '../app/list-order';
 import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
 import {back, navigate} from '../app/nav';
+import {tv} from '../app/tv';
 import {
   channelOrder,
   feedLength,
@@ -1193,20 +1194,23 @@ export function SubscriptionsPage(props: {
           )}
         />
         <If when={!feedLoading()} else={<Spinner label={tr('Loading…')} />}>
-          <Button
-            label={tr('Import from file')}
-            icon="downloadSimple"
-            iconOnly
-            variant="ghost"
-            onPress={() => void importFollows().then(s => s && say(s))}
-          />
-          <Button
-            label={tr('Export subscriptions')}
-            icon="fileArrowUp"
-            iconOnly
-            variant="ghost"
-            onPress={() => void exportFollows().then(say)}
-          />
+          {/* A TV has no file picker (docs/TV.md, pages). */}
+          <If when={!tv()}>
+            <Button
+              label={tr('Import from file')}
+              icon="downloadSimple"
+              iconOnly
+              variant="ghost"
+              onPress={() => void importFollows().then(s => s && say(s))}
+            />
+            <Button
+              label={tr('Export subscriptions')}
+              icon="fileArrowUp"
+              iconOnly
+              variant="ghost"
+              onPress={() => void exportFollows().then(say)}
+            />
+          </If>
           <Button
             label={tr('Refresh')}
             icon="arrowsClockwise"

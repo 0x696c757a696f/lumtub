@@ -25,7 +25,8 @@ export type IconTone =
   | 'selected-foreground'
   | 'menu-foreground'
   | 'on-video'
-  | 'learn-foreground';
+  | 'learn-foreground'
+  | 'tv-focus-foreground';
 
 export interface IconProps {
   name: IconName;

@@ -527,14 +527,13 @@ function App() {
             // Below the status bar and the camera's cutout; the sides and
             // the bottom too beside the rail (the bottom bar keeps clear of
             // the gesture bar itself).
-            // A TV keeps its pages inside the part every set shows (`_TvFrame`).
-            ...(filling()
+            // A TV's background runs to the screen's edges; its pages keep
+            // inside the part every set shows (`_TvFrame`) by themselves.
+            ...(filling() || tv()
               ? {}
-              : tv()
-                ? {paddingHorizontal: TV.safeX, paddingVertical: TV.safeY}
-                : railed()
-                  ? {padding: 'env(safe-area-inset-top)'}
-                  : {paddingTop: 'env(safe-area-inset-top)'}),
+              : railed()
+                ? {padding: 'env(safe-area-inset-top)'}
+                : {paddingTop: 'env(safe-area-inset-top)'}),
           }}
         >
           <SkinDecorations above={false} />
@@ -580,8 +579,16 @@ function App() {
                 flex: 1,
                 backgroundColor: veiled(),
                 paddingBottom: miniBar() ? MINI_BAR : 0,
-                // A TV's side menu lies over the page's start.
-                paddingLeft: tv() && !is('watch') ? TV.navClosed : 0,
+                // A TV's words and controls keep inside the safe area, and
+                // its side menu lies over the page's start.
+                ...(tv() && !filling()
+                  ? {
+                      paddingLeft: TV.safeX + (is('watch') ? 0 : TV.navClosed),
+                      paddingRight: TV.safeX,
+                      paddingTop: TV.safeY,
+                      paddingBottom: TV.safeY + (miniBar() ? MINI_BAR : 0),
+                    }
+                  : undefined),
               }}
             >
               <PageStack

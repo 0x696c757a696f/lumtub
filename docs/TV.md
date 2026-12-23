@@ -23,9 +23,15 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
   1080p picture at a pixel ratio of 2, a 4K one at 4). Sizes on this page
   are in those pixels.
 - **MUST — safe area.** Nothing to read or press lies in the outer 5 % of
-  the screen (48 × 27 px), which some TVs crop. `_TvFrame` keeps the pages
-  inside it; the full-screen player keeps its bars inside
+  the screen (48 × 27 px), which some TVs crop. `WindowChrome` keeps the
+  pages inside it; the full-screen player keeps its bars inside
   `TvLayout.safeArea` while the picture fills the screen.
+- **MUST — full bleed.** The margin is not a frame. The page's background
+  (the skin's picture and its veil, or the page colour), the side menu's
+  panel and the dimming under a sheet or dialog (`TvScrim`) all run to the
+  screen's edges; only words and controls keep inside the safe area. A
+  page that ends in a rectangle 5 % in from the edges reads as a window on
+  a desktop.
 - **MUST — no window.** No title bar, menu bar, window buttons, fill-window,
   theatre or fullscreen buttons; skins' `titleBar` and `menuBar` are not
   drawn.
@@ -41,6 +47,32 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
   sheets) take the theme's focus wash, at 20 % of the text colour on a TV.
   The fill and the ring are the text colour, so they keep the text's
   contrast against the page in every palette and skin.
+- **MUST — four states.** Every control the remote can reach has four
+  looks, the same on every page, so the eye learns them once:
+
+  | State | When | Look |
+  | --- | --- | --- |
+  | Resting | the remote is elsewhere | quiet: a tint, a hairline or bare words on a tint; never a full fill |
+  | Focused (待按下) | the remote is on it, OK not pressed | filled with the text colour, words black or white on it; a card grows by 1.06 with a 3 px ring |
+  | Pressed (按下中) | while OK is held | it sinks: scale `TvLayout.pressScale` (0.95; a card back to 1.0) and dims to `pressOpacity` (0.85); a themed button's fill dims; let go, it comes back |
+  | Chosen | it is the page shown or the option that is on | the skin's chosen look or the accent's tint with a 2 px accent line; never the full fill, which means focus |
+
+  `tvControls` (`lib/ui/tv/tv_theme.dart`) gives the theme's buttons,
+  chips, segments and menu rows these states, so a page written for a
+  computer gets them without code of its own; `TvPress` gives the pressed
+  look to Lumtub's own TV controls (menu rows, keyboard keys), and cards
+  and player buttons carry it themselves. Because a full fill means focus,
+  the one filled button a computer shows (`FilledButton`) rests as a tint
+  on a TV.
+- **MUST — worded buttons are pills.** A button or chip with words is
+  56 px tall with 24 px at each side of its words, in 16 px type, with
+  fully rounded ends; an icon alone is a 56 px circle with a ring when
+  focused. A skin whose control radius is under 4 keeps square corners.
+  The closed side menu's rows are 56 px circles; open, 56 px pills.
+- **MUST — where the remote starts.** A page opens with the focus on what
+  it shows (the first video; `TvContent`, `Device.tvStart`), not on the
+  buttons above it. In the side menu, up and down step through its own
+  rows and stop at its ends; they never jump to the page under it.
 - **MUST — targets.** Everything the remote can focus is at least
   `TvLayout.focusMin` (56 px) in its smaller side: menu rows, keyboard keys,
   player buttons, sheet rows. A list with more rows than fit scrolls; rows
@@ -82,8 +114,8 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
 
 ## 4. Pages (页面)
 
-- **DEFAULT — side menu** (`TvNav`): icons only (64 px) along the left;
-  when it takes the focus it opens to 232 px with names over a dimmed page,
+- **DEFAULT — side menu** (`TvNav`): icons only (72 px) along the left;
+  when it takes the focus it opens to 240 px with names over a dimmed page,
   on an opaque panel, and lands on the page shown. From the top: Search,
   Notifications (only when signed in, with the unread count as a badge),
   then the pages (3–7), and Settings at the bottom (with the update dot).
@@ -96,7 +128,14 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
   brings up the TV's own keyboard and voice input. Suggestions follow the
   history and suggestion settings.
 - **DEFAULT — settings**: groups on the left without a search box or
-  descriptions; the group in focus shows its rows on the right.
+  descriptions; the group in focus shows its rows on the right. A row's
+  description keeps to one line; the row in focus shows all of it, so a
+  page of rows is not a page of paragraphs.
+- **DEFAULT — explore**: the orders (For you, Popular, Latest…) are one
+  line of chips the remote walks along, and the filters open as a sheet
+  of rows, as on a phone, not as drop-downs made for a pointer.
+- **SHOULD — nothing a remote cannot finish.** Actions that need a file
+  picker (importing or exporting subscriptions) are left out on a TV.
 - **DEFAULT — player**: title and channel large at the top, nothing to press
   there; under the progress bar one row of round buttons (play, next,
   subtitles, bullet chat, speed, quality, more). Volume, Back and power are
@@ -129,7 +168,8 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
 
 - **MUST — tests** for TV behaviour: `test/tv_layout_test.dart` (OK on
   release, OK held opens the menu, row widths, the menu opening at the page
-  shown), the TV cases of `player_controls_test.dart`,
+  shown, the pressed look, up and down inside the menu, where the remote
+  starts), `test/tv_theme_test.dart` (button sizes and the four states), the TV cases of `player_controls_test.dart`,
   `narrow_layout_sweep_test.dart` (TV at text × 2) and
   `settings_stores_test.dart` (learning off by default).
 - **SHOULD — screenshots** of a TV change at 1920 × 1080 in more than one

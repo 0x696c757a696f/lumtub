@@ -12,7 +12,8 @@ import {
   fingerMargin,
   slopFor,
 } from './tokens';
-import {POPOVER_LOOK} from './VideoMenu';
+import {pickLook} from './VideoMenu';
+import {tv, tvStop, TV} from '../app/tv';
 
 export interface PickerItem {
   value: string;
@@ -41,7 +42,7 @@ export function PickMenu(props: {
       searchPlaceholder={props.searchLabel}
       onChange={e => e.value && props.onChange(e.value)}
       align="start"
-      {...POPOVER_LOOK}
+      {...pickLook()}
       trigger={props.children}
     />
   );
@@ -61,6 +62,8 @@ export function Picker(props: {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.value;
   const ripple = createRipple();
+  const stop = tv() ? tvStop({}) : null;
+  const tall = stop ? TV.focusMin : control.sm;
   return (
     <Select
       accessibilityLabel={props.label}
@@ -71,19 +74,20 @@ export function Picker(props: {
       searchPlaceholder={props.searchLabel}
       onChange={e => e.value && props.onChange(e.value)}
       offset={4}
-      {...POPOVER_LOOK}
+      {...pickLook()}
       trigger={
         <View
-          hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
+          {...stop?.props}
+          hitSlop={{top: slopFor(tall), bottom: slopFor(tall)}}
           class={ripple.classes(
-            `bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`,
+            `bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38 ${stop ? 'focus:bg-foreground/20' : ''}`,
           )}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
           onLayout={ripple.measure}
           style={{
-            height: control.sm,
-            marginVertical: fingerMargin(control.sm),
+            height: tall,
+            marginVertical: fingerMargin(tall),
             // A phone's row keeps room for the setting's name.
             ...(windowSize().width < PHONE_BELOW
               ? {width: 150}

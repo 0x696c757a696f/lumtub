@@ -396,7 +396,7 @@ import {
   touchFirst,
   windowFrame,
 } from '../app/form';
-import {tv} from '../app/tv';
+import {tv, tvStop} from '../app/tv';
 import {say} from '../app/say';
 import {account} from '../app/account';
 import {forgetChannels} from '../app/channel-playback';
@@ -2513,6 +2513,8 @@ export function SettingRow(props: {
   subtitle?: string;
   disabled?: boolean;
   onPress?: () => void;
+  /** The row is a switch, on or off: said so to a screen reader. */
+  switched?: boolean;
   /** It opens a page: the mark of one stands at its end. */
   opens?: boolean;
   /** A choice among [items]: the row opens their list and shows the one
@@ -2533,6 +2535,14 @@ export function SettingRow(props: {
     '';
   const beside = () => !!props.pick && rowWidth() >= VALUE_BESIDE;
   const subtitle = () => props.subtitle ?? (beside() ? '' : chosen());
+  // A TV's row keeps its description to one line until the remote is on
+  // it, so a page of rows is not a page of paragraphs (docs/TV.md,
+  // settings).
+  let remoteOn: () => boolean = () => false;
+  // A TV's remote stops on the row of a choice as on every other row.
+  const stop = props.pick && tv() ? tvStop({}) : null;
+  const brief = () =>
+    tv() && !!(props.onPress || props.pick) && !remoteOn() && !stop?.focused();
   const style = () =>
     ({
       flexDirection: 'row',
@@ -2559,7 +2569,11 @@ export function SettingRow(props: {
         <If when={subtitle().length > 0}>
           <Text
             class="text-muted-foreground"
-            style={{fontSize: type.caption, lineHeight: 17}}
+            style={{
+              fontSize: type.caption,
+              lineHeight: 17,
+              numberOfLines: brief() ? 1 : undefined,
+            }}
           >
             {subtitle()}
           </Text>
@@ -2596,7 +2610,7 @@ export function SettingRow(props: {
     </>
   );
   const ripple = createRipple();
-  const look = `${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`;
+  const look = `${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`;
   return (
     <If
       when={props.pick}
@@ -2605,8 +2619,15 @@ export function SettingRow(props: {
           {onPress => (
             <Pressable
               look="band"
+              role={props.switched === undefined ? undefined : 'switch'}
               accessibilityLabel={props.title}
+              accessibilityState={
+                props.switched === undefined
+                  ? undefined
+                  : {checked: props.switched}
+              }
               disabled={props.disabled}
+              remote={on => (remoteOn = on)}
               onPress={onPress()}
               style={style()}
             >
@@ -2626,6 +2647,7 @@ export function SettingRow(props: {
           onChange={pick().onChange}
         >
           <View
+            {...stop?.props}
             class={ripple.classes(look)}
             onPressDown={ripple.down}
             onPressUp={ripple.up}
@@ -2649,14 +2671,26 @@ export function SwitchRow(props: {
   disabled?: boolean;
   onChange: (on: boolean) => void;
 }) {
+  // The whole row turns it, one stop for a screen reader and a remote
+  // (`SwitchItem`); the switch in it is drawn and takes its own presses.
   return (
-    <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle}>
-      <OnOff
-        label={props.title}
-        checked={props.checked}
-        disabled={props.disabled}
-        onChange={props.onChange}
-      />
+    <SettingRow
+      icon={props.icon}
+      title={props.title}
+      subtitle={props.subtitle}
+      disabled={props.disabled}
+      switched={props.checked}
+      onPress={() => props.onChange(!props.checked)}
+    >
+      <View importantForAccessibility="no-hide-descendants">
+        <OnOff
+          inRow
+          label={props.title}
+          checked={props.checked}
+          disabled={props.disabled}
+          onChange={props.onChange}
+        />
+      </View>
     </SettingRow>
   );
 }
@@ -5101,53 +5135,59 @@ function groupEntries(id: string): Entry[] {
             </SettingRow>
           ),
         },
-        {
-          title: tr('Import from file'),
-          row: () => (
-            <SettingRow
-              icon="downloadSimple"
-              title={tr('Import from file')}
-              subtitle={
-                imported() ||
-                tr(
-                  'Import subscriptions from a NewPipe, FreeTube or Google Takeout file; nothing is uploaded',
-                )
-              }
-            >
-              <Button
-                label={tr('Import')}
-                onPress={() =>
-                  void importFollows().then(said => {
-                    if (said) imported.set(said);
-                  })
-                }
-              />
-            </SettingRow>
-          ),
-        },
-        {
-          title: tr('Export subscriptions'),
-          words: tr('Backup'),
-          row: () => (
-            <SettingRow
-              icon="fileArrowUp"
-              title={tr('Export subscriptions')}
-              subtitle={
-                exported() ||
-                tr(
-                  'Saves your followed channels as a NewPipe file, which NewPipe, FreeTube and Lumtub can import. Exporting settings also includes them',
-                )
-              }
-            >
-              <Button
-                label={tr('Export')}
-                onPress={() =>
-                  void exportFollows().then(said => exported.set(said))
-                }
-              />
-            </SettingRow>
-          ),
-        },
+        // Nothing a remote cannot finish: a TV has no file picker to
+        // import from or export to (docs/TV.md, pages).
+        ...(tv()
+          ? []
+          : [
+              {
+                title: tr('Import from file'),
+                row: () => (
+                  <SettingRow
+                    icon="downloadSimple"
+                    title={tr('Import from file')}
+                    subtitle={
+                      imported() ||
+                      tr(
+                        'Import subscriptions from a NewPipe, FreeTube or Google Takeout file; nothing is uploaded',
+                      )
+                    }
+                  >
+                    <Button
+                      label={tr('Import')}
+                      onPress={() =>
+                        void importFollows().then(said => {
+                          if (said) imported.set(said);
+                        })
+                      }
+                    />
+                  </SettingRow>
+                ),
+              },
+              {
+                title: tr('Export subscriptions'),
+                words: tr('Backup'),
+                row: () => (
+                  <SettingRow
+                    icon="fileArrowUp"
+                    title={tr('Export subscriptions')}
+                    subtitle={
+                      exported() ||
+                      tr(
+                        'Saves your followed channels as a NewPipe file, which NewPipe, FreeTube and Lumtub can import. Exporting settings also includes them',
+                      )
+                    }
+                  >
+                    <Button
+                      label={tr('Export')}
+                      onPress={() =>
+                        void exportFollows().then(said => exported.set(said))
+                      }
+                    />
+                  </SettingRow>
+                ),
+              },
+            ]),
       ];
     case 'storage':
       return [

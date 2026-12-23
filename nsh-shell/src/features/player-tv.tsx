@@ -6,7 +6,7 @@
 
 import {Scroll, signal, Text, token, View} from 'nsh';
 import {tr} from '../app/l10n';
-import {tvStop, TV} from '../app/tv';
+import {tvPress, tvStop, TV} from '../app/tv';
 import {
   display,
   Icon,
@@ -35,11 +35,13 @@ function TvButton(props: {
   focus?: (focus: () => void) => void;
 }) {
   const stop = tvStop({onFocused: props.onFocused});
+  const press = tvPress();
   props.focus?.(stop.focus);
   return (
     <View style={{width: TV.focusMin + space.lg, alignItems: 'center'}}>
       <View
         {...stop.props}
+        {...press.props}
         role="button"
         accessibilityLabel={props.label}
         onPress={props.onPress}
@@ -53,7 +55,16 @@ function TvButton(props: {
           backgroundColor: stop.focused()
             ? tint('on-video')
             : tint('on-video', 0.2),
-          transform: [{scale: stop.focused() ? TV.focusScale : 1}],
+          transform: [
+            {
+              scale: press.held()
+                ? TV.pressScale
+                : stop.focused()
+                  ? TV.focusScale
+                  : 1,
+            },
+          ],
+          opacity: press.held() ? TV.pressOpacity : 1,
         }}
       >
         <Icon

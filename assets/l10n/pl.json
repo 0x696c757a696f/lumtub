@@ -4844,5 +4844,6 @@
   "{0} reply": "Odpowiedzi: {0}",
   "Heard in {0} video": "Słyszane w {0} filmach",
   "The play queue is full": "Kolejka odtwarzania jest pełna",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR jest wyłączony, gdy telefon oszczędza energię"
 }

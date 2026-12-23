@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} απαντήσεις",
   "Heard in {0} video": "Ακούστηκε σε {0} βίντεο",
   "The play queue is full": "Η ουρά αναπαραγωγής είναι γεμάτη",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "Το HDR είναι ανενεργό όσο το τηλέφωνο εξοικονομεί ενέργεια"
 }

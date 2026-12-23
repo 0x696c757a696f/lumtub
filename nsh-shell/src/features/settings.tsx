@@ -388,6 +388,7 @@ import {
   blockListTitle,
 } from './block-lists';
 import {ScrobbleSettings} from './scrobble-settings';
+import {disableCodecs} from '../app/codecs';
 import {decoding, inspect, warnOfQuality} from '../app/decoding';
 import {navigate, playing, type SettingsSub} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
@@ -1504,17 +1505,7 @@ const CODEC_NAMES: Record<string, string> = {
  * (`toggleCodec`). */
 function toggleCodec(id: string, off: boolean): void {
   const now = formatStatus().disabled;
-  const next = off ? [...now, id] : now.filter(c => c !== id);
-  const why = Formats.refusal(now, next);
-  if (why === '') useFormats({disabled: next});
-  else
-    say(
-      why === 'h264'
-        ? tr(
-            'VP9 and AV1 are not decoded in hardware here, so H.264 cannot be disabled, or every video would be decoded on the CPU',
-          )
-        : tr('Keep at least one of H.264, VP9 and AV1, or no video can play'),
-    );
+  disableCodecs(off ? [...now, id] : now.filter(c => c !== id));
 }
 
 /** The rule the formats follow now (`FormatPolicy.summary`). */
@@ -1863,6 +1854,12 @@ function DecodingStatus() {
             ),
             'text-muted-foreground',
           )}
+          <If when={now()?.range === 'mapped' && now()?.savingPower}>
+            {caption(
+              tr('HDR is off while the phone saves power'),
+              'text-muted-foreground',
+            )}
+          </If>
           <Each
             of={
               [
@@ -2967,16 +2964,21 @@ const proxyModes = (): {value: ProxyMode; title: string}[] => [
 ];
 
 /** The rows of group [id] this build has. */
-/** What the rows that open the subtitle and translation pages say now. */
-function subtitleSummary(): string {
+/** When subtitles show and in which language, as the rows that open them
+ * say it. */
+export function subtitleChoice(): string {
   const tag = subtitleLanguage();
   const name = subtitleOriginal()
     ? tr("Video's own language")
     : tag === 'interface'
       ? tr('Interface language ({0})', languageName(language()))
       : languageName(tag);
-  return `${modeTitle(subtitleMode())} · ${name} · ${subtitleLook().scale.toFixed(1)}×`;
+  return `${modeTitle(subtitleMode())} · ${name}`;
 }
+
+/** What the row that opens the subtitle page says now. */
+const subtitleSummary = () =>
+  `${subtitleChoice()} · ${subtitleLook().scale.toFixed(1)}×`;
 
 const languageName = (tag: string) =>
   Languages.names(language(), [tag])[0] || tag;
@@ -5994,7 +5996,7 @@ function groupEntries(id: string): Entry[] {
                 'Current: {0}',
                 skin() === LEGACY_SKIN
                   ? tr('Legacy')
-                  : Skins.name(skin(), language()),
+                  : tr(Skins.name(skin(), language())),
               )}
               opens
               onPress={() => navigate({name: 'skins'})}

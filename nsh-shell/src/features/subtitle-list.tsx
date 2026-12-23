@@ -3,7 +3,6 @@ import {
   cleanup,
   Clipboard,
   effect,
-  keymap,
   List,
   type ListRef,
   resource,
@@ -22,7 +21,7 @@ import {learningState} from '../app/learning';
 import {navigate, playing} from '../app/nav';
 import {say} from '../app/say';
 import {tr, trMessage, trFileMessage} from '../app/l10n';
-import {watchesLikePhone} from '../app/form';
+import {tv} from '../app/tv';
 import {
   learningMode,
   SUBTITLE_LIST_MODES,
@@ -44,6 +43,7 @@ import {
   WORD_COLORS,
 } from '../ui';
 import {explainLine} from './line-explanation';
+import {PlayerPanel} from './panel-parts';
 import {SpeechOffer} from './speech-offer';
 import {noteDraft} from './video-notes';
 import {felt} from '../app/haptics';
@@ -96,8 +96,8 @@ function lineAt(lines: SubtitleLine[], position: number): number {
  * shown with the second subtitle's words under it, the playing line marked
  * and kept in view; a press jumps there. Searching marks the lines that
  * match and steps between them; the lines can be read as whole sentences
- * and saved as CSV. */
-export function SubtitleListPanel(props: {
+ * and saved as CSV. It fills the room it is given. */
+export function SubtitleLines(props: {
   of: SubtitleListSource;
   position: number;
   onSeek: (seconds: number) => void;
@@ -105,11 +105,7 @@ export function SubtitleListPanel(props: {
   /** Set for a video without subtitles, to offer speech recognition in place of the
    * list; [onDone] gets the place of the subtitle made. */
   offer?: {playable: Playable; onDone: (index: number) => void};
-  /** In a tab of the watch page: no title or close button, and it fills
-   * the room it is given in place of laying over the picture. */
-  inline?: boolean;
 }) {
-  if (!props.inline) cleanup(keymap.bind({escape: props.onClose}));
   const lines = resource(
     () =>
       [
@@ -330,54 +326,7 @@ export function SubtitleListPanel(props: {
   );
 
   return (
-    <View
-      class={
-        props.inline
-          ? ''
-          : watchesLikePhone()
-            ? 'bg-popover border-t border-border'
-            : 'bg-popover border-l border-border'
-      }
-      style={
-        props.inline
-          ? {flex: 1}
-          : {
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              bottom: 0,
-              width: watchesLikePhone() ? '100%' : WIDTH,
-              maxWidth: '100%',
-            }
-      }
-      onPress={props.inline ? undefined : () => undefined}
-    >
-      <If when={!props.inline}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingLeft: space.lg,
-            paddingRight: space.xs,
-            paddingVertical: space.xs,
-          }}
-        >
-          <Text
-            role="header"
-            class="text-popover-foreground"
-            style={{fontSize: type.title, fontWeight: '600', flex: 1}}
-          >
-            {tr('Subtitle list')}
-          </Text>
-          <Button
-            label={tr('Close (Esc)')}
-            icon="x"
-            iconOnly
-            variant="ghost"
-            onPress={props.onClose}
-          />
-        </View>
-      </If>
+    <View style={{flex: 1}}>
       {header}
       <View class="border-t border-border" style={{flex: 1}}>
         <If
@@ -469,6 +418,21 @@ export function SubtitleListPanel(props: {
         </If>
       </View>
     </View>
+  );
+}
+
+/** The subtitle list over the player (`showSubtitleList`). */
+export function SubtitleListPanel(
+  props: Parameters<typeof SubtitleLines>[0] & {onClose: () => void},
+) {
+  return (
+    <PlayerPanel
+      title={tr('Subtitle list')}
+      width={tv() ? 500 : WIDTH}
+      onClose={props.onClose}
+    >
+      <SubtitleLines {...props} />
+    </PlayerPanel>
   );
 }
 

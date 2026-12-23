@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} përgjigje",
   "Heard in {0} video": "Dëgjuar në {0} video",
   "The play queue is full": "Radha e luajtjes është plot",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR është joaktiv ndërsa telefoni kursen energji"
 }

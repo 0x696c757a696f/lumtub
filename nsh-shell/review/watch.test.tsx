@@ -179,7 +179,7 @@ test('More settings opens beside the picture, sets its choices and closes on Esc
   expect(loop?.x).toBe(thumb?.x);
   expect(Math.round((loop?.width ?? 0) / 5)).toBe(4);
   await app.keyboard.press('escape');
-  expect(app.shows('label:Keep window on top')).toBe(false);
+  await app.waitFor('label:Keep window on top', {state: 'gone'});
   expect(app.shows('label:Play (Space)')).toBe(true);
 });
 
@@ -191,19 +191,53 @@ test('the subtitle list opens from More settings and asks for a subtitle when no
   await app.waitFor('text:Turn on a subtitle first');
   expect(app.shows('label:Search subtitles')).toBe(true);
   await app.keyboard.press('escape');
-  expect(app.shows('label:Search subtitles')).toBe(false);
+  await app.waitFor('label:Search subtitles', {state: 'gone'});
 });
 
-test('Subtitle settings in More settings opens the subtitle style beside the picture', async () => {
+test('the video moves beside an open panel and back as it closes', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:More settings');
+  const video = () => app.layout('label:Test video >> nth=0')!;
+  const before = video();
+  await app.press('label:More settings');
+  await app.waitUntil(() => video().width < before.width);
+  // A panel is 400 points wide.
+  await app.waitUntil(() => video().x + video().width === 700);
+  expect(video().x).toBe(before.x);
+  // The wider subtitle panel in its place, while it slides away.
+  await app.press('label:Subtitles');
+  await app.waitUntil(() => video().x + video().width === 520);
+  await app.waitFor('label:Keep window on top', {state: 'gone'});
+  await app.keyboard.press('escape');
+  await app.waitUntil(() => video().width === before.width);
+});
+
+test('the quality and the codecs never picked are chosen in More settings', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.waitFor('label:Quality');
+  const never = () =>
+    app.texts()[app.texts().indexOf('Disabled video codecs') + 1];
+  const before = never();
+  await app.press('label:Disabled video codecs');
+  await app.waitFor('role:dialog[Disabled video codecs]');
+  await app.press('label:AV1');
+  await app.press('role:button[OK]');
+  await app.waitFor('role:dialog[Disabled video codecs]', {state: 'gone'});
+  expect(never()).not.toBe(before);
+});
+
+test('Subtitles in More settings opens the subtitle panel, and from there the style', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:More settings');
   await app.press('label:More settings');
   await app.press('label:Subtitles');
-  await app.waitFor('text:Subtitle style');
+  await app.waitFor('label:Keep window on top', {state: 'gone'});
+  await app.press('label:Subtitle settings');
   await app.waitFor('text:Restore default style');
-  expect(app.shows('label:Keep window on top')).toBe(false);
   await app.keyboard.press('escape');
-  expect(app.shows('text:Subtitle style')).toBe(false);
+  await app.waitFor('text:Restore default style', {state: 'gone'});
 });
 
 test("playback info shows the player's figures and hides again", async () => {
@@ -350,7 +384,7 @@ test('bullet chat turns on and is set beside the picture, kept with the preferen
     version: 4,
   });
   await app.keyboard.press('escape');
-  expect(app.shows('label:Show bullet chat')).toBe(false);
+  await app.waitFor('label:Show bullet chat', {state: 'gone'});
   await app.keyboard.press('shift+d');
   await app.waitFor('label:Turn on bullet chat');
 });

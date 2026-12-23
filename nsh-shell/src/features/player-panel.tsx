@@ -1,8 +1,8 @@
-import {cleanup, type JSX, keymap, Scroll, signal, Text, View} from 'nsh';
-import {type AudioLanguage, Languages} from 'lumtub-native';
+import {effect, Scroll, signal, Text, untracked, View} from 'nsh';
+import {type AudioLanguage, Languages, type Quality} from 'lumtub-native';
+import {disableCodecs} from '../app/codecs';
+import {isPhone, windowFrame} from '../app/form';
 import {language, tr} from '../app/l10n';
-import {watchesLikePhone} from '../app/form';
-import {say} from '../app/say';
 import {
   AUDIO_QUALITIES,
   audioQuality,
@@ -10,30 +10,33 @@ import {
   DANMAKU_AREAS,
   danmaku,
   type DanmakuLook,
+  DUBBED_AUDIO,
+  dubbedAudio,
   formatStatus,
   PLAY_ORDERS,
   type PlayOrder,
   playOrder,
+  speeds,
   sponsorBlock,
   STRATEGIES,
   strategy,
   useDanmaku,
+  useDubbedAudio,
   useFormats,
   usePlayOrder,
   useSwitch,
 } from '../app/preferences';
+import {say} from '../app/say';
+import {Button, Chips, dismiss, Modal, space, type, ValueSlider} from '../ui';
 import {
-  Button,
-  Chips,
-  Choice,
-  Icon,
-  type IconName,
-  OnOff,
-  Pressable,
-  space,
-  type,
-  ValueSlider,
-} from '../ui';
+  Check,
+  Choices,
+  Heading,
+  Link,
+  PlayerPanel,
+  Toggle,
+} from './panel-parts';
+import {subtitleChoice} from './settings';
 
 /** How the picture fills its box (lib/ui/player_controls.dart `VideoFit`),
  * by the names the player's `fit` command reads. */
@@ -54,8 +57,8 @@ export const ZOOMS = [1, 1.25, 1.5, 2];
 export const SLEEP_OFF = -1;
 export const SLEEP_AFTER = 0;
 const SLEEP_MINUTES = [15, 30, 45, 60, 90];
-/** The panel's width, in points. */
-const PANEL_WIDTH = 360;
+/** The timer runs: the minutes left are none of the choices. */
+const SLEEP_RUNNING = -2;
 /** The bullet chat panel's. */
 const DANMAKU_WIDTH = 380;
 
@@ -106,7 +109,9 @@ export interface PanelActions {
   /** A sound language of `Playable.audioLanguages`, '' for the original. */
   setAudioLanguage: (code: string) => void;
   setSleep: (choice: number) => void;
-  openSubtitleSettings: () => void;
+  setSpeed: (speed: number) => void;
+  setQuality: (height: number) => void;
+  openSubtitles: () => void;
   screenshot: () => void;
   openSubtitleList: () => void;
   copySubtitle: () => void;
@@ -157,7 +162,11 @@ export function MorePanel(props: {
   actions: PanelActions;
   /** The languages the video's sound comes in. */
   languages: AudioLanguage[];
-  onReloadWith: () => void;
+  /** The speed played at, and the heights the video has with the one
+   * chosen, 0 for automatic. */
+  speed: number;
+  qualities: Quality[];
+  maxHeight: number;
 }) {
   const s = () => props.state;
   const a = props.actions;
@@ -194,394 +203,309 @@ export function MorePanel(props: {
     formatStatus()
       .disabled.map(id => CODECS.find(c => c.id === id)?.name ?? id)
       .join(', ');
-  const sleepLabel = () =>
-    s().sleep > 0
-      ? tr('Sleep timer (pauses in {0} min)', s().sleep)
-      : tr('Sleep timer');
-  const sleepValue = () => (s().sleep > 0 ? 'minutes' : String(s().sleep));
+  const codecsOpen = signal(false);
   return (
     <PlayerPanel title={tr('More settings')} onClose={a.close}>
-      <Scroll style={{flex: 1}}>
+      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.lg}}>
         <View
           style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: space.sm,
             paddingHorizontal: space.md,
-            paddingBottom: space.lg,
-            gap: space.xs,
+            paddingTop: space.xs,
           }}
         >
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              gap: space.sm,
-              paddingVertical: space.xs,
-            }}
-          >
+          <If when={windowFrame}>
             <Toggle
               label={tr('Keep window on top')}
               icon="pushPin"
               on={s().pinned}
               onPress={a.togglePinned}
             />
-            <Toggle
-              label={tr('Listen only')}
-              icon="headphones"
-              on={s().audioOnly}
-              onPress={a.toggleAudioOnly}
-            />
-            <Toggle
-              label={tr('SponsorBlock')}
-              icon="shield"
-              on={sponsorBlock()}
-              onPress={() => {
-                const on = !sponsorBlock();
-                useSwitch(sponsorBlock, on);
-                say(
-                  on
-                    ? tr('SponsorBlock turned on')
-                    : tr('SponsorBlock turned off'),
-                );
-              }}
-            />
-            <Toggle
-              label={tr('Playback info')}
-              icon="info"
-              on={s().stats}
-              onPress={a.toggleStats}
-            />
-            <Toggle
-              label={tr('Mirror')}
-              icon="flipHorizontal"
-              on={s().mirrored}
-              onPress={a.toggleMirror}
-            />
-            <Toggle
-              label={loopLabel()}
-              icon="repeatOnce"
-              on={s().loopA !== null}
-              onPress={a.markLoop}
-            />
-            <Toggle
-              label={tr('In-app mini player')}
-              icon="pictureInpicture"
-              on={false}
-              onPress={a.enterMini}
-            />
-          </View>
-          <Heading text={tr('Video')} />
-          <Row icon="arrowsOut" label={tr('Aspect ratio')}>
-            <Choice
-              label={tr('Aspect ratio')}
-              items={FITS.map(f => ({value: f.value, title: tr(f.label)}))}
-              value={s().fit}
-              onChange={a.setFit}
-            />
-          </Row>
-          <Row icon="arrowClockwise" label={tr('Rotate')}>
-            <Choice
-              label={tr('Rotate')}
-              items={ROTATIONS.map(r => ({value: String(r), title: `${r}°`}))}
-              value={String(s().rotation)}
-              onChange={v => a.setRotation(Number(v))}
-            />
-          </Row>
-          <Row icon="magnifyingGlassPlus" label={tr('Zoom')}>
-            <Choice
-              label={tr('Zoom')}
-              items={ZOOMS.map(z => ({
-                value: String(z),
-                title: z === 1 ? tr('Original size') : `${z}x`,
-              }))}
-              value={String(s().zoom)}
-              onChange={v => a.setZoom(Number(v))}
-            />
-          </Row>
-          <Link
-            icon="slidersHorizontal"
-            label={tr('Video and A/V sync adjustments')}
-            onPress={a.openPictureSettings}
-          />
-          <Heading text={tr('Sound')} />
-          <Row icon="musicNote" label={tr('Audio quality')}>
-            <Choice
-              label={tr('Audio quality')}
-              items={AUDIO_QUALITIES.map(q => ({
-                value: q.id,
-                title: tr(q.name),
-              }))}
-              value={audioQuality()}
-              onChange={v => (useFormats({audio: v}), props.onReloadWith())}
-            />
-          </Row>
-          <If when={props.languages.length > 1}>
-            <Row icon="musicNotes" label={tr('Audio track')}>
-              <Choice
-                label={tr('Audio track')}
-                items={languageItems()}
-                value={props.languages.find(l => l.selected)?.code ?? ''}
-                onChange={code => {
-                  const chosen = props.languages.find(l => l.code === code);
-                  if (chosen)
-                    a.setAudioLanguage(
-                      chosen.kind === 'original' ? '' : chosen.code,
-                    );
-                }}
-              />
-            </Row>
           </If>
-          <If when={props.languages.length <= 1 && s().audioTracks.length > 1}>
-            <Row icon="musicNotes" label={tr('Audio track')}>
-              <Choice
-                label={tr('Audio track')}
-                items={s().audioTracks.map(t => ({
-                  value: String(t.id),
-                  title: trackName(t),
-                }))}
-                value={String(s().audioTracks.find(t => t.selected)?.id ?? '')}
-                onChange={v => a.setAudioTrack(Number(v))}
-              />
-            </Row>
-          </If>
-          <Heading text={tr('Play')} />
-          <Row icon="repeat" label={tr('Playback order')}>
-            <Choice
-              label={tr('Playback order')}
-              items={PLAY_ORDERS.map(o => ({
-                value: o,
-                title: playOrderNames()[o],
-              }))}
-              value={playOrder()}
-              onChange={v => usePlayOrder(v as PlayOrder)}
-            />
-          </Row>
-          <Row icon="moonStars" label={sleepLabel()}>
-            <Choice
-              label={tr('Sleep timer')}
-              items={[
-                {value: String(SLEEP_OFF), title: tr('Off')},
-                {
-                  value: String(SLEEP_AFTER),
-                  title: tr('After the current video'),
-                },
-                ...SLEEP_MINUTES.map(m => ({
-                  value: String(m),
-                  title: tr('{0} min', m),
-                })),
-                ...(s().sleep > 0
-                  ? [{value: 'minutes', title: tr('{0} min', s().sleep)}]
-                  : []),
-              ]}
-              value={sleepValue()}
-              onChange={v => v !== 'minutes' && a.setSleep(Number(v))}
-            />
-          </Row>
-          <Row icon="filmStrip" label={tr('Playback strategy')}>
-            <Choice
-              label={tr('Playback strategy')}
-              items={STRATEGIES.map(st => ({value: st.id, title: tr(st.name)}))}
-              value={strategy()}
-              onChange={v => (useFormats({strategy: v}), props.onReloadWith())}
-            />
-          </Row>
-          <Link
-            icon="prohibit"
-            label={tr('Disabled video codecs')}
-            detail={codecs() || tr('None')}
-            onPress={a.openPictureSettings}
+          <Toggle
+            label={tr('Listen only')}
+            icon="headphones"
+            on={s().audioOnly}
+            onPress={a.toggleAudioOnly}
           />
-          <Link
-            icon="subtitles"
-            label={tr('Subtitles')}
-            onPress={a.openSubtitleSettings}
+          <Toggle
+            label={tr('SponsorBlock')}
+            icon="shield"
+            on={sponsorBlock()}
+            onPress={() => {
+              const on = !sponsorBlock();
+              useSwitch(sponsorBlock, on);
+              say(
+                on
+                  ? tr('SponsorBlock turned on')
+                  : tr('SponsorBlock turned off'),
+              );
+            }}
           />
-          <Heading text={tr('Tools')} />
-          <Link
-            icon="camera"
-            label={tr('Screenshot (S)')}
-            detail={tr('Saved to Pictures\\Lumtub and copied to the clipboard')}
-            onPress={a.screenshot}
+          <Toggle
+            label={tr('Playback info')}
+            icon="info"
+            on={s().stats}
+            onPress={a.toggleStats}
           />
-          <Link
-            icon="textAlignLeft"
-            label={tr('Subtitle list')}
-            detail={tr(
-              'Click a line to jump there; A / D previous or next line, R replays',
-            )}
-            onPress={a.openSubtitleList}
+          <Toggle
+            label={tr('Mirror')}
+            icon="flipHorizontal"
+            on={s().mirrored}
+            onPress={a.toggleMirror}
           />
-          <If when={s().subtitleText}>
-            <Link
-              icon="copy"
-              label={tr('Copy current subtitle (Ctrl+C)')}
-              onPress={a.copySubtitle}
-            />
-          </If>
-          <Link
-            icon="arrowsClockwise"
-            label={tr('Reload video')}
-            detail={tr('Reload from current position')}
-            onPress={a.reload}
+          <Toggle
+            label={loopLabel()}
+            icon="repeatOnce"
+            on={s().loopA !== null}
+            onPress={a.markLoop}
           />
-          <Link
-            icon="keyboard"
-            label={tr('Keyboard shortcuts')}
-            onPress={a.openShortcuts}
+          <Toggle
+            label={tr('In-app mini player')}
+            icon="pictureInpicture"
+            on={false}
+            onPress={a.enterMini}
           />
         </View>
+        <Heading text={tr('Video')} />
+        <If when={isPhone()}>
+          <Choices
+            icon="gauge"
+            label={tr('Speed')}
+            items={speeds().map(v => ({value: v, title: `${v}X`}))}
+            value={props.speed}
+            onPick={a.setSpeed}
+          />
+        </If>
+        <Choices
+          icon="sealCheck"
+          label={tr('Quality')}
+          items={[
+            {value: 0, title: tr('Auto')},
+            ...props.qualities.map(q => ({value: q.height, title: q.label})),
+          ]}
+          value={props.maxHeight}
+          onPick={a.setQuality}
+        />
+        <Choices
+          icon="arrowsOut"
+          label={tr('Aspect ratio')}
+          items={FITS.map(f => ({value: f.value, title: tr(f.label)}))}
+          value={s().fit}
+          onPick={a.setFit}
+        />
+        <Choices
+          icon="arrowClockwise"
+          label={tr('Rotate')}
+          items={ROTATIONS.map(r => ({value: r, title: `${r}°`}))}
+          value={s().rotation}
+          onPick={a.setRotation}
+        />
+        <Choices
+          icon="magnifyingGlassPlus"
+          label={tr('Zoom')}
+          items={ZOOMS.map(z => ({
+            value: z,
+            title: z === 1 ? tr('Original size') : `${z}x`,
+          }))}
+          value={s().zoom}
+          onPick={a.setZoom}
+        />
+        <Link
+          icon="slidersHorizontal"
+          label={tr('Video and A/V sync adjustments')}
+          onPress={a.openPictureSettings}
+        />
+        <Heading text={tr('Sound')} />
+        <Choices
+          icon="musicNote"
+          label={tr('Audio quality')}
+          items={AUDIO_QUALITIES.map(q => ({value: q.id, title: tr(q.name)}))}
+          value={audioQuality()}
+          onPick={id => (useFormats({audio: id}), a.reload())}
+        />
+        <Choices
+          icon="musicNotes"
+          label={tr('Dubbed audio')}
+          collapsed
+          items={DUBBED_AUDIO.map(d => ({value: d.id, title: tr(d.name)}))}
+          value={dubbedAudio()}
+          onPick={id => (useDubbedAudio(id), a.reload())}
+        />
+        <If when={props.languages.length > 1}>
+          <Choices
+            icon="musicNotes"
+            label={tr('Audio track')}
+            collapsed
+            items={languageItems()}
+            value={props.languages.find(l => l.selected)?.code ?? ''}
+            onPick={code =>
+              a.setAudioLanguage(
+                props.languages.find(l => l.code === code)?.kind === 'original'
+                  ? ''
+                  : code,
+              )
+            }
+          />
+        </If>
+        <If when={props.languages.length <= 1 && s().audioTracks.length > 1}>
+          <Choices
+            icon="musicNotes"
+            label={tr('Audio track')}
+            collapsed
+            items={s().audioTracks.map(t => ({
+              value: t.id,
+              title: trackName(t),
+            }))}
+            value={s().audioTracks.find(t => t.selected)?.id ?? -1}
+            onPick={a.setAudioTrack}
+          />
+        </If>
+        <Heading text={tr('Play')} />
+        <Choices
+          icon="repeat"
+          label={tr('Playback order')}
+          items={PLAY_ORDERS.map(o => ({value: o, title: playOrderNames()[o]}))}
+          value={playOrder()}
+          onPick={usePlayOrder}
+        />
+        <Choices
+          icon="moonStars"
+          label={
+            s().sleep > 0
+              ? tr('Sleep timer (pauses in {0} min)', s().sleep)
+              : tr('Sleep timer')
+          }
+          items={[
+            {value: SLEEP_OFF, title: tr('Off')},
+            {value: SLEEP_AFTER, title: tr('After the current video')},
+            ...SLEEP_MINUTES.map(m => ({value: m, title: tr('{0} min', m)})),
+          ]}
+          value={s().sleep > 0 ? SLEEP_RUNNING : s().sleep}
+          onPick={a.setSleep}
+        />
+        <Choices
+          icon="filmStrip"
+          label={tr('Playback strategy')}
+          items={STRATEGIES.map(st => ({value: st.id, title: tr(st.name)}))}
+          value={strategy()}
+          onPick={id => (useFormats({strategy: id}), a.reload())}
+        />
+        <Link
+          icon="prohibit"
+          label={tr('Disabled video codecs')}
+          detail={codecs() || tr('None')}
+          onPress={() => codecsOpen.set(true)}
+        />
+        <Link
+          icon="subtitles"
+          label={tr('Subtitles')}
+          detail={subtitleChoice()}
+          onPress={a.openSubtitles}
+        />
+        <Heading text={tr('Tools')} />
+        <Link
+          icon="camera"
+          label={tr('Screenshot (S)')}
+          detail={tr('Saved to Pictures\\Lumtub and copied to the clipboard')}
+          opens={false}
+          onPress={a.screenshot}
+        />
+        <Link
+          icon="textAlignLeft"
+          label={tr('Subtitle list')}
+          detail={tr(
+            'Click a line to jump there; A / D previous or next line, R replays',
+          )}
+          onPress={a.openSubtitleList}
+        />
+        <Link
+          icon="copy"
+          label={tr('Copy current subtitle (Ctrl+C)')}
+          opens={false}
+          onPress={a.copySubtitle}
+        />
+        <Link
+          icon="arrowsClockwise"
+          label={tr('Reload video')}
+          detail={tr('Reload from current position')}
+          opens={false}
+          onPress={a.reload}
+        />
+        <Link
+          icon="keyboard"
+          label={tr('Keyboard shortcuts')}
+          onPress={a.openShortcuts}
+        />
       </Scroll>
+      <CodecsDialog
+        open={codecsOpen()}
+        onClose={() => codecsOpen.set(false)}
+        onChanged={a.reload}
+      />
     </PlayerPanel>
   );
 }
 
-/** A panel over the player's right side (lib/ui/player_panel.dart
- * `showPlayerPanel`): its title and close button over [children]; Esc
- * closes it too. */
-export function PlayerPanel(props: {
-  title: string;
-  width?: number;
+/** The codecs never picked (`pickDisabledCodecs`): what is ticked counts
+ * once confirmed. */
+function CodecsDialog(props: {
+  open: boolean;
   onClose: () => void;
-  children: JSX.Element;
+  onChanged: () => void;
 }) {
-  cleanup(keymap.bind({escape: props.onClose}));
+  const off = signal<string[]>([]);
+  effect(() => {
+    if (props.open) off.set(untracked(formatStatus).disabled);
+  });
+  const done = () => {
+    const before = formatStatus().disabled;
+    const same =
+      before.length === off().length && before.every(c => off().includes(c));
+    if (!same && disableCodecs(off())) props.onChanged();
+    props.onClose();
+  };
   return (
-    <View
-      class={
-        watchesLikePhone()
-          ? 'bg-popover border-t border-border'
-          : 'bg-popover border-l border-border'
+    <Modal
+      open={props.open}
+      title={tr('Disabled video codecs')}
+      onClose={props.onClose}
+      actions={
+        <>
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            onPress={() => dismiss(props.onClose)}
+          />
+          <Button
+            label={tr('OK')}
+            variant="primary"
+            onPress={() => dismiss(done)}
+          />
+        </>
       }
-      style={{
-        position: 'absolute',
-        top: 0,
-        right: 0,
-        bottom: 0,
-        width: watchesLikePhone() ? '100%' : (props.width ?? PANEL_WIDTH),
-        maxWidth: '100%',
-      }}
-      onPress={() => undefined}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingLeft: space.lg,
-          paddingRight: space.xs,
-          paddingVertical: space.xs,
-        }}
-      >
-        <Text
-          role="header"
-          class="text-popover-foreground"
-          style={{fontSize: type.title, fontWeight: '600', flex: 1}}
-        >
-          {props.title}
-        </Text>
-        <Button
-          label={tr('Close (Esc)')}
-          icon="x"
-          iconOnly
-          variant="ghost"
-          onPress={props.onClose}
-        />
-      </View>
-      {props.children}
-    </View>
-  );
-}
-
-/** A quick switch at the panel's top (`PanelToggle`). */
-function Toggle(props: {
-  label: string;
-  icon: IconName;
-  on: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Button
-      label={props.label}
-      icon={props.icon}
-      size="sm"
-      variant={props.on ? 'primary' : 'secondary'}
-      active={props.on}
-      onPress={props.onPress}
-    />
-  );
-}
-
-export function Heading(props: {text: string}) {
-  return (
-    <Text
-      role="header"
-      class="text-muted-foreground"
-      style={{
-        fontSize: type.caption,
-        fontWeight: '600',
-        paddingTop: space.md,
-        paddingHorizontal: space.xs,
-      }}
-    >
-      {props.text}
-    </Text>
-  );
-}
-
-/** A choice of the panel (`PanelChoices`): icon and name, the menu at its
- * end. */
-function Row(props: {icon: IconName; label: string; children: JSX.Element}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        minHeight: 40,
-        paddingHorizontal: space.xs,
-      }}
-    >
-      <Icon name={props.icon} size={18} tone="muted-foreground" />
-      <Text
-        class="text-popover-foreground"
-        style={{fontSize: type.body, flex: 1}}
-      >
-        {props.label}
+      <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+        {tr('Once disabled, no playback strategy picks that codec.')}
       </Text>
-      {props.children}
-    </View>
-  );
-}
-
-/** An action of the panel (`PanelLink`), with what it does under it. */
-export function Link(props: {
-  icon: IconName;
-  label: string;
-  detail?: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      look="row"
-      accessibilityLabel={props.label}
-      onPress={props.onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        paddingHorizontal: space.xs,
-        paddingVertical: space.sm,
-      }}
-    >
-      <Icon name={props.icon} size={18} tone="muted-foreground" />
-      <View style={{flex: 1, gap: 2}}>
-        <Text class="text-popover-foreground" style={{fontSize: type.body}}>
-          {props.label}
-        </Text>
-        <If when={props.detail}>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {props.detail}
-          </Text>
-        </If>
-      </View>
-    </Pressable>
+      <Each of={[...CODECS]}>
+        {codec => (
+          <Check
+            label={codec().name}
+            on={off().includes(codec().id)}
+            onChange={on =>
+              off.set(
+                on
+                  ? [...off(), codec().id]
+                  : off().filter(c => c !== codec().id),
+              )
+            }
+          />
+        )}
+      </Each>
+    </Modal>
   );
 }
 
@@ -603,7 +527,7 @@ export function DanmakuPanel(props: {onClose: () => void}) {
     max: number,
     step: number,
   ) => (
-    <View style={{paddingHorizontal: space.xs, paddingTop: space.sm}}>
+    <View style={{paddingHorizontal: space.lg, paddingTop: space.md}}>
       <View style={{flexDirection: 'row'}}>
         <Text
           class="text-popover-foreground"
@@ -637,47 +561,52 @@ export function DanmakuPanel(props: {onClose: () => void}) {
       width={DANMAKU_WIDTH}
       onClose={props.onClose}
     >
-      <Scroll style={{flex: 1}}>
+      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.lg}}>
+        <Check
+          label={tr('Show bullet chat')}
+          detail={tr(
+            'Live chat, chat replays and comments that name a moment fly across the picture',
+          )}
+          on={s().enabled}
+          onChange={on => save({enabled: on})}
+        />
+        {slider(
+          tr('Opacity'),
+          `${Math.round(s().opacity * 100)}%`,
+          'opacity',
+          0.2,
+          1,
+          0.05,
+        )}
+        {slider(
+          tr('Font size'),
+          String(Math.round(s().size)),
+          'size',
+          24,
+          96,
+          2,
+        )}
+        {slider(
+          tr('Time to cross'),
+          tr('{0} s', Math.round(s().seconds)),
+          'seconds',
+          4,
+          20,
+          1,
+        )}
         <View
           style={{
-            paddingHorizontal: space.md,
-            paddingBottom: space.lg,
-            gap: space.xs,
+            gap: space.sm,
+            paddingHorizontal: space.lg,
+            paddingVertical: space.md,
           }}
         >
-          <Check
-            label={tr('Show bullet chat')}
-            detail={tr(
-              'Live chat, chat replays and comments that name a moment fly across the picture',
-            )}
-            on={s().enabled}
-            onChange={on => save({enabled: on})}
-          />
-          {slider(
-            tr('Opacity'),
-            `${Math.round(s().opacity * 100)}%`,
-            'opacity',
-            0.2,
-            1,
-            0.05,
-          )}
-          {slider(
-            tr('Font size'),
-            String(Math.round(s().size)),
-            'size',
-            24,
-            96,
-            2,
-          )}
-          {slider(
-            tr('Time to cross'),
-            tr('{0} s', Math.round(s().seconds)),
-            'seconds',
-            4,
-            20,
-            1,
-          )}
-          <Heading text={tr('Area')} />
+          <Text
+            class="text-popover-foreground"
+            style={{fontSize: type.body, fontWeight: '500'}}
+          >
+            {tr('Area')}
+          </Text>
           <Chips
             items={[...DANMAKU_AREAS]}
             label={a => tr(a.name)}
@@ -685,62 +614,23 @@ export function DanmakuPanel(props: {onClose: () => void}) {
             disabled={() => !s().enabled}
             onPick={a => save({area: a.value})}
           />
-          <Check
-            label={tr('Show Super Chats and memberships')}
-            on={s().paid}
-            disabled={!s().enabled}
-            onChange={on => save({paid: on})}
-          />
-          <Check
-            label={tr('Comments that name a moment')}
-            detail={tr(
-              'On videos without a chat, a comment such as "1:23 the best part" flies at 1:23',
-            )}
-            on={s().comments}
-            disabled={!s().enabled}
-            onChange={on => save({comments: on})}
-          />
         </View>
+        <Check
+          label={tr('Show Super Chats and memberships')}
+          on={s().paid}
+          disabled={!s().enabled}
+          onChange={on => save({paid: on})}
+        />
+        <Check
+          label={tr('Comments that name a moment')}
+          detail={tr(
+            'On videos without a chat, a comment such as "1:23 the best part" flies at 1:23',
+          )}
+          on={s().comments}
+          disabled={!s().enabled}
+          onChange={on => save({comments: on})}
+        />
       </Scroll>
     </PlayerPanel>
-  );
-}
-
-/** A switch of the panel, with what it does under it. */
-function Check(props: {
-  label: string;
-  detail?: string;
-  on: boolean;
-  disabled?: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        paddingHorizontal: space.xs,
-        paddingVertical: space.sm,
-        opacity: props.disabled ? 0.38 : 1,
-      }}
-    >
-      <View style={{flex: 1, gap: 2}}>
-        <Text class="text-popover-foreground" style={{fontSize: type.body}}>
-          {props.label}
-        </Text>
-        <If when={props.detail}>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {props.detail}
-          </Text>
-        </If>
-      </View>
-      <OnOff
-        label={props.label}
-        checked={props.on}
-        disabled={props.disabled}
-        onChange={props.onChange}
-      />
-    </View>
   );
 }

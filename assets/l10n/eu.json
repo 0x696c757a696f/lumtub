@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} erantzun",
   "Heard in {0} video": "{0} bideotan entzuna",
   "The play queue is full": "Erreprodukzio-ilara beteta dago",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR desaktibatuta dago telefonoak energia aurrezten duen bitartean"
 }

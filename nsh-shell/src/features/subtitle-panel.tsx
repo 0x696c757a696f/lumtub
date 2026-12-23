@@ -1,4 +1,4 @@
-import {computed, resource, Scroll, signal, Text, View} from 'nsh';
+import {computed, resource, Scroll, signal, Text, View, windowSize} from 'nsh';
 import {
   Languages,
   type Playable,
@@ -22,11 +22,12 @@ import {
   space,
   type,
 } from '../ui';
-import {Heading, Link, PlayerPanel} from './player-panel';
+import {PlayerPanel} from './panel-parts';
 import {SpeechOffer} from './speech-offer';
 import {subtitleFaceEntries, subtitleStyleEntries} from './settings';
 import {SubtitlePreview} from './subtitle-style';
-import {tv} from '../app/tv';
+import {isPhone} from '../app/form';
+import {tv, TV} from '../app/tv';
 import {felt} from '../app/haptics';
 
 /** The names of [subtitles] in the interface language (the core's CLDR
@@ -57,6 +58,14 @@ export function subtitleNames(subtitles: () => Subtitle[]) {
 /** More subtitles than this get a search box (`offered.length > 6`). */
 const SEARCH_FROM = 6;
 
+type Side = 'first' | 'second';
+const SIDES: Side[] = ['first', 'second'];
+/** The window's width from which both subtitles are chosen side by side. */
+const TWO_LISTS = 620;
+
+const sideName = (which: Side) =>
+  which === 'first' ? tr('First subtitle') : tr('Second subtitle (above)');
+
 /** The subtitle panel over the player (lib/ui/subtitle_panel.dart
  * `showSubtitlePanel`): the first subtitle and the one shown above it
  * (双语字幕), chosen from the video's own, YouTube's captions and its
@@ -76,24 +85,29 @@ export function SubtitlePanel(props: {
 }) {
   const label = subtitleNames(() => props.subtitles);
   const query = signal('');
-  const side = signal<'first' | 'second'>('first');
+  const side = signal<Side>('first');
   const allLanguages = signal(false);
   const searching = () => query().trim() !== '';
   const matches = (text: string) =>
     !searching() || text.toLowerCase().includes(query().trim().toLowerCase());
   const languages = () => props.subtitles.map(s => s.language);
   const kinds = () => props.subtitles.map(s => s.kind);
-  const mine = () => (side() === 'first' ? props.first : props.second);
-  const other = () => (side() === 'first' ? props.second : props.first);
-  const set = (which: 'first' | 'second', index: number) =>
+  const chosen = (which: Side) =>
+    which === 'first' ? props.first : props.second;
+  const across = (which: Side): Side =>
+    which === 'first' ? 'second' : 'first';
+  const set = (which: Side, index: number) =>
     which === 'first' ? props.onFirst(index) : props.onSecond(index);
-  const choose = (index: number) => {
-    if (index === mine()) return;
+  const choose = (which: Side, index: number) => {
+    const mine = chosen(which);
+    if (index === mine) return;
     // The same track on both sides is only ever shown on one.
-    if (index >= 0 && index === other())
-      set(side() === 'first' ? 'second' : 'first', mine());
-    set(side(), index);
+    if (index >= 0 && index === chosen(across(which))) set(across(which), mine);
+    set(which, index);
   };
+  /** Both lists side by side where they have the room, else one with tabs
+   * (`singleColumn`). */
+  const twoLists = () => !isPhone() && windowSize().width >= TWO_LISTS;
 
   const original = computed(() =>
     Subtitles.second(languages(), kinds(), -1, 'original'),
@@ -158,20 +172,26 @@ export function SubtitlePanel(props: {
   const nothing = () =>
     searching() && groups().length === 0 && translated().length === 0;
 
-  const row = (index: number, text: string, icon?: IconName) => {
-    const selected = () => index === mine();
-    const swap = () => index >= 0 && index === other();
+  const row = (which: Side, index: number, text: string, icon?: IconName) => {
+    const selected = () => index === chosen(which);
+    const swap = () => index >= 0 && index === chosen(across(which));
     return (
       <Pressable
         look="row"
         selected={selected()}
-        accessibilityLabel={text}
-        onPress={felt(() => choose(index))}
+        accessibilityLabel={
+          swap()
+            ? `${text} (${sideName(which)} ↔ ${sideName(across(which))})`
+            : text
+        }
+        onPress={felt(() => choose(which, index))}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           gap: space.sm,
-          minHeight: 38,
+          minHeight: tv() ? TV.focusMin : 38,
+          marginHorizontal: space.sm,
+          marginVertical: 2,
           paddingHorizontal: space.md,
           paddingVertical: space.sm,
         }}
@@ -180,16 +200,20 @@ export function SubtitlePanel(props: {
           {name => (
             <Icon
               name={name()}
-              size={16}
+              size={tv() ? 20 : 16}
               tone={selected() ? 'primary' : 'muted-foreground'}
             />
           )}
         </If>
         <Text
-          class="text-popover-foreground"
+          class={
+            swap() && !selected()
+              ? 'text-muted-foreground'
+              : 'text-popover-foreground'
+          }
           style={{
             flex: 1,
-            fontSize: type.body,
+            fontSize: tv() ? type.title : type.body,
             fontWeight: selected() ? '600' : '400',
             numberOfLines: 2,
           }}
@@ -205,10 +229,163 @@ export function SubtitlePanel(props: {
       </Pressable>
     );
   };
+  const heading = (text: string) => (
+    <Text
+      role="header"
+      class="text-muted-foreground"
+      style={{
+        fontSize: type.caption,
+        fontWeight: '500',
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        paddingBottom: space.xs,
+      }}
+    >
+      {text}
+    </Text>
+  );
+  /** The list of one subtitle, under its name where both show. */
+  const column = (which: Side, named: boolean) => (
+    <View style={{flex: 1}}>
+      <If when={named}>
+        <Text
+          role="header"
+          class="text-popover-foreground"
+          style={{
+            fontSize: type.body,
+            fontWeight: '700',
+            paddingHorizontal: space.lg,
+            paddingTop: space.xs,
+            paddingBottom: space.sm,
+          }}
+        >
+          {sideName(which)}
+        </Text>
+      </If>
+      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.md}}>
+        {row(which, -1, tr('Close'), 'prohibit')}
+        <If when={!searching()}>
+          <Each of={near()}>
+            {r => row(which, r().index, r().text, r().icon)}
+          </Each>
+        </If>
+        <Each of={groups()}>
+          {g => (
+            <>
+              {heading(g().title)}
+              <Each of={g().rows}>
+                {r => row(which, r().index, label(r().s, r().index, true))}
+              </Each>
+            </>
+          )}
+        </Each>
+        <If when={translated().length > 0}>
+          <If
+            when={searching() || allLanguages()}
+            else={
+              <View
+                style={{
+                  alignItems: 'flex-start',
+                  paddingHorizontal: space.lg,
+                  paddingVertical: space.xs,
+                }}
+              >
+                <Button
+                  label={tr('More languages ({0})', translated().length)}
+                  icon="caretDown"
+                  variant="secondary"
+                  onPress={felt(() => allLanguages.set(true))}
+                />
+              </View>
+            }
+          >
+            {heading(tr('YouTube auto-translate'))}
+            <Each of={translated()}>
+              {r => row(which, r().index, label(r().s, r().index, true))}
+            </Each>
+          </If>
+        </If>
+        <If when={nothing()}>
+          <Text
+            class="text-muted-foreground"
+            style={{
+              fontSize: type.body,
+              textAlign: 'center',
+              padding: space.xl,
+            }}
+          >
+            {tr('No matching languages')}
+          </Text>
+        </If>
+      </Scroll>
+    </View>
+  );
 
   return (
-    <PlayerPanel title={tr('Subtitles')} width={420} onClose={props.onClose}>
-      <If when={props.offer}>
+    <PlayerPanel
+      title={tr('Subtitles')}
+      width={tv() ? 680 : 580}
+      actions={[
+        {
+          icon: 'textAlignLeft',
+          label: tr('Subtitle list'),
+          onPress: props.onList,
+        },
+        {
+          icon: 'slidersHorizontal',
+          label: tr('Subtitle settings'),
+          onPress: props.onStyle,
+        },
+      ]}
+      onClose={props.onClose}
+    >
+      <If
+        when={props.offer}
+        else={
+          <>
+            <If when={props.subtitles.length > SEARCH_FROM}>
+              <View
+                style={{paddingHorizontal: space.md, paddingBottom: space.sm}}
+              >
+                <SearchField
+                  value={query()}
+                  placeholder={tr('Search language, e.g. Chinese, ja')}
+                  onChange={query.set}
+                />
+              </View>
+            </If>
+            <If
+              when={twoLists()}
+              else={
+                <>
+                  <View
+                    style={{
+                      paddingHorizontal: space.md,
+                      paddingBottom: space.sm,
+                    }}
+                  >
+                    <Chips
+                      items={SIDES}
+                      label={sideName}
+                      selected={which => which === side()}
+                      onPick={side.set}
+                    />
+                  </View>
+                  <Each of={[side()]} key={which => which}>
+                    {which => column(which(), false)}
+                  </Each>
+                </>
+              }
+            >
+              <View style={{flex: 1, flexDirection: 'row'}}>
+                {column('first', true)}
+                <View class="bg-border" style={{width: 1}} />
+                {column('second', true)}
+              </View>
+            </If>
+          </>
+        }
+      >
         {offer => (
           <SpeechOffer
             id={offer().id}
@@ -221,102 +398,6 @@ export function SubtitlePanel(props: {
           />
         )}
       </If>
-      <View
-        style={{
-          paddingHorizontal: space.md,
-          gap: space.sm,
-          paddingBottom: space.sm,
-        }}
-      >
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
-          <Button
-            label={tr('Subtitle list')}
-            icon="textAlignLeft"
-            size="sm"
-            variant="secondary"
-            onPress={props.onList}
-          />
-          <Button
-            label={tr('Subtitle settings')}
-            icon="slidersHorizontal"
-            size="sm"
-            variant="secondary"
-            onPress={props.onStyle}
-          />
-        </View>
-        <If when={props.subtitles.length > SEARCH_FROM}>
-          <SearchField
-            value={query()}
-            placeholder={tr('Search language, e.g. Chinese, ja')}
-            onChange={query.set}
-          />
-        </If>
-        <Chips
-          items={['first', 'second'] as const}
-          label={which =>
-            which === 'first'
-              ? tr('First subtitle')
-              : tr('Second subtitle (above)')
-          }
-          selected={which => which === side()}
-          onPick={side.set}
-        />
-      </View>
-      <Scroll style={{flex: 1}}>
-        <View style={{paddingHorizontal: space.xs, paddingBottom: space.lg}}>
-          <If when={!searching()}>
-            {row(-1, tr('Subtitles off'), 'prohibit')}
-            <Each of={near()}>{r => row(r().index, r().text, r().icon)}</Each>
-          </If>
-          <Each of={groups()}>
-            {g => (
-              <>
-                <Heading text={g().title} />
-                <Each of={g().rows}>
-                  {r => row(r().index, label(r().s, r().index, true))}
-                </Each>
-              </>
-            )}
-          </Each>
-          <If when={translated().length > 0}>
-            <If
-              when={searching() || allLanguages()}
-              else={
-                <View
-                  style={{
-                    paddingHorizontal: space.md,
-                    paddingVertical: space.xs,
-                  }}
-                >
-                  <Button
-                    label={tr('More languages ({0})', translated().length)}
-                    icon="caretDown"
-                    variant="secondary"
-                    onPress={felt(() => allLanguages.set(true))}
-                  />
-                </View>
-              }
-            >
-              <Heading text={tr('YouTube auto-translate')} />
-              <Each of={translated()}>
-                {r => row(r().index, label(r().s, r().index, true))}
-              </Each>
-            </If>
-          </If>
-          <If when={nothing()}>
-            <Text
-              class="text-muted-foreground"
-              style={{
-                fontSize: type.body,
-                textAlign: 'center',
-                padding: space.xl,
-              }}
-            >
-              {tr('No matching languages')}
-            </Text>
-          </If>
-        </View>
-      </Scroll>
     </PlayerPanel>
   );
 }
@@ -328,11 +409,18 @@ export function SubtitleStylePanel(props: {
   onAll: () => void;
   onClose: () => void;
 }) {
-  const side = signal<'first' | 'second'>('first');
+  const side = signal<Side>('first');
   return (
     <PlayerPanel
       title={tr('Subtitle style')}
-      width={420}
+      width={tv() ? 480 : 420}
+      actions={[
+        {
+          icon: 'slidersHorizontal',
+          label: tr('All subtitle settings'),
+          onPress: props.onAll,
+        },
+      ]}
       onClose={props.onClose}
     >
       <Scroll style={{flex: 1}}>
@@ -343,16 +431,11 @@ export function SubtitleStylePanel(props: {
             gap: space.xs,
           }}
         >
-          <Link
-            icon="slidersHorizontal"
-            label={tr('All subtitle settings')}
-            onPress={props.onAll}
-          />
           <If when={!tv()}>
             <SubtitlePreview />
           </If>
           <Chips
-            items={['first', 'second'] as const}
+            items={SIDES}
             label={which =>
               which === 'first' ? tr('First subtitle') : tr('Second subtitle')
             }

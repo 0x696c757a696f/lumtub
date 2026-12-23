@@ -4844,5 +4844,6 @@
   "{0} reply": "Atbildes: {0}",
   "Heard in {0} video": "Dzirdēts {0} videoklipos",
   "The play queue is full": "Atskaņošanas rinda ir pilna",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR ir izslēgts, kamēr tālrunis taupa enerģiju"
 }

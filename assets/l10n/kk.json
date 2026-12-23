@@ -4844,5 +4844,6 @@
   "{0} reply": "Жауаптар: {0}",
   "Heard in {0} video": "{0} бейнеде естілді",
   "The play queue is full": "Ойнату кезегі толы",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "Телефон қуат үнемдеп тұрғанда HDR өшірулі болады"
 }

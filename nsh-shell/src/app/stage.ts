@@ -6,6 +6,7 @@
 import {type MotionSpec, signal, type ViewRef} from 'nsh';
 import {motionReduced} from '../ui/tokens';
 import {touchFirst} from './form';
+import {rtl} from './l10n';
 import {lowResource} from './looks';
 import {EASE} from './motion';
 
@@ -16,6 +17,21 @@ const FRESH = 600;
 
 /** The watch page's player and the mini player, as last laid out. */
 export const places: {watch?: Rect; mini?: Rect} = {};
+
+/** Less room than this share of the picture is too small to watch in. */
+const LEAST_BESIDE = 0.3;
+
+/** What the picture at [rect] gives up of the side a panel [covers] points
+ * wide lies over, so that it shows beside the panel in a window [width]
+ * wide; 0 where too little would be left
+ * (`VideoObstructionAvoider.insetsFor`). */
+export function roomBeside(rect: Rect, covers: number, width: number): number {
+  const outside = rtl() ? rect.x : width - rect.x - rect.width;
+  const under = covers - outside;
+  return under > 0 && rect.width - under >= rect.width * LEAST_BESIDE
+    ? under
+    : 0;
+}
 
 /** The room the pages have in the window, which the mini player's card
  * keeps to; none before it is laid out. */

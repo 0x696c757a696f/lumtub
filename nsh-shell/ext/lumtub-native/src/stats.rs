@@ -11,6 +11,7 @@ use serde_json::{Value as JsonValue, json};
 
 use crate::mpv::Mpv;
 use crate::player::Emit;
+use crate::system_access::power_saving;
 
 /// The longest name read (a codec, a decoder, a colour space).
 const MAX_NAME: usize = 256;
@@ -83,6 +84,8 @@ fn figures(mpv: &Mpv) -> JsonValue {
         "path": gamma.map(|t| dynamic_range::path(t, way)),
         // Whether the screen shows HDR, null where the system does not say.
         "screenHdr": dynamic_range::screen_shows_hdr(way),
+        // Whether the phone saves power, which turns its screen's HDR off.
+        "savingPower": power_saving(),
         "hwdec": name("hwdec-current"),
         "pixelFormat": name("video-out-params/pixelformat"),
         "fps": number("estimated-vf-fps"),

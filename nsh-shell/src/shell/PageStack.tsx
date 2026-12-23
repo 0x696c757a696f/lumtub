@@ -4,6 +4,9 @@
 // The page under a pushed one is kept, hidden, as Flutter keeps the route
 // below.
 //
+// A page over the whole window (`bare`) is drawn over the shell, whose bars
+// move with the page they belong to and are there again as it comes back.
+//
 // A section left for another (Home for History, say) rests the same way: it
 // is not drawn or laid out, and coming back to it builds nothing and finds
 // its list where it was (Flutter's PageStorage keeps the offset). At most
@@ -25,7 +28,7 @@ import {
 import {rtl} from '../app/l10n';
 import {lowResource} from '../app/looks';
 import {isPop, page, type Page, previousPage, sectionOf} from '../app/nav';
-import {keyOf, pushed, transitionBetween} from '../app/page-motion';
+import {bare, keyOf, pushed, transitionBetween} from '../app/page-motion';
 import {
   newPageLists,
   OwnPage,
@@ -58,13 +61,17 @@ type Layer = {
   move: Signal<{spec: MotionSpec; done: () => void} | undefined>;
 };
 
+/** The pages: [shell] takes the app's bars with the page area, whose pages
+ * [pages] draws, and lies under the pages over the whole window. */
 export function PageStack(props: {
   hidden: boolean;
   /** Whether the app shows its bottom bar. */
   bottomTabs: () => boolean;
-  /** The page colour. */
+  /** The page colour, and what a page over the whole window has at rest. */
   fill: string;
+  veil: string;
   render: (page: () => Page) => JSX.Element;
+  shell: (pages: JSX.Element) => JSX.Element;
 }) {
   let ids = 0;
   const layer = (to: Page): Layer => ({
@@ -85,6 +92,12 @@ export function PageStack(props: {
   let resting: Layer[] = [];
   let change = 0;
   const layers = signal<Layer[]>([current]);
+  /** Whether the shell shows: not under a page over the whole window that
+   * has come to rest, where it keeps its layout. */
+  const shellShown = signal(!untracked(() => bare(current.page())));
+  /** The shell's own move, as such a page comes or goes. */
+  const shellMove: Layer['move'] =
+    signal<Layer['move'] extends Signal<infer T> ? T : never>(undefined);
   /** Only the page the app is on, and under a pushed one the page it came
    * from, out of sight. */
   const settle = () => {
@@ -94,12 +107,16 @@ export function PageStack(props: {
     current.hidden.set(false);
     current.rested.set(false);
     current.move.set(undefined);
+    const over = bare(current.page());
+    shellShown.set(!over);
+    shellMove.set(undefined);
     resting = resting.filter(l => l !== current && l !== under);
     under?.rested.set(false);
     for (const l of resting) l.rested.set(true);
     for (const l of [...resting, ...(under ? [under] : [])]) {
       l.behind.set(true);
-      l.hidden.set(true);
+      // Out of sight with the shell, it keeps its layout.
+      l.hidden.set(!(l === under && over && !bare(l.page())));
       l.move.set(undefined);
     }
     layers.set([...resting, ...(under ? [under] : []), current]);
@@ -139,6 +156,7 @@ export function PageStack(props: {
     under!.behind.set(true);
     under!.hidden.set(false);
     current.opaque.set(true);
+    if (!bare(under!.page())) shellShown.set(true);
     layers.set([...resting, under!, current]);
   };
   let lent = false;
@@ -175,7 +193,12 @@ export function PageStack(props: {
         return settle();
       }
       // Within one feature the view stays, with what it has open.
-      if (to.name === from.name && !kept && !(route && !back)) {
+      if (
+        to.name === from.name &&
+        !kept &&
+        !(route && !back) &&
+        bare(to) === bare(from)
+      ) {
         current.page.set(to);
         under = undefined;
         settle();
@@ -208,8 +231,13 @@ export function PageStack(props: {
       };
       const play = (target: Layer, spec: MotionSpec | undefined) => {
         if (spec) playing++;
-        target.move.set(spec && {spec, done});
+        const move = spec && {spec, done};
+        // The bars belong to the shell's page: they move as one.
+        const whole = bare(from) !== bare(to) && !bare(target.page());
+        target.move.set(whole ? undefined : move);
+        if (whole) shellMove.set(move);
       };
+      shellShown.set(!bare(from) || !bare(to));
       const incomingOver = moves.over === 'incoming';
       current.opaque.set(moves.opaque && incomingOver);
       leaving.opaque.set(moves.opaque && !incomingOver);
@@ -224,28 +252,43 @@ export function PageStack(props: {
     });
   });
 
-  function LayerView(own: {layer: Layer}) {
+  /** Plays each move [moves] is given. */
+  const moving = (moves: Layer['move']) => {
     const m = createMotion();
     effect(() => {
-      const move = own.layer.move();
+      const move = moves();
       m.reset();
       // Reduced motion keeps its short fade, which NSH would skip.
       if (move)
         void m.play(move.spec, {ignoreReduceMotion: true}).then(move.done);
     });
-    /** Where a swipe has this page: the finger's way for the one on top, a
-     * third of the width behind for the one under it. */
-    const swiped = () => {
-      const x = pageSwipe();
-      if (!x || layers().length < 2) return undefined;
-      if (!own.layer.behind()) return x;
-      const width = windowSize().width;
-      return x.interpolate(
-        rtl()
-          ? {inputRange: [-width, 0], outputRange: [0, width / 3]}
-          : {inputRange: [0, width], outputRange: [-width / 3, 0]},
-      );
-    };
+    return m.style;
+  };
+  /** Whether a swipe back takes a page off the shell: it moves as one. */
+  const shellUnder = () =>
+    layers().some(l => l.behind() && !l.hidden() && !bare(l.page())) &&
+    bare(page());
+  /** Where a swipe has the page on top, the finger's way, and the one
+   * [behind] it, a third of the width back. */
+  const swiped = (behind: boolean) => {
+    const x = pageSwipe();
+    if (!x || layers().length < 2) return undefined;
+    if (!behind) return x;
+    const width = windowSize().width;
+    return x.interpolate(
+      rtl()
+        ? {inputRange: [-width, 0], outputRange: [0, width / 3]}
+        : {inputRange: [0, width], outputRange: [-width / 3, 0]},
+    );
+  };
+
+  function LayerView(own: {layer: Layer}) {
+    const m = moving(own.layer.move);
+    const over = () => bare(own.layer.page());
+    const x = () =>
+      own.layer.behind() && !over() && shellUnder()
+        ? undefined
+        : swiped(own.layer.behind());
     return (
       <View
         testID={
@@ -269,9 +312,13 @@ export function PageStack(props: {
           display: own.layer.hidden() && !own.layer.rested() ? 'none' : 'flex',
           visibility: own.layer.rested() ? 'hidden' : 'visible',
           pointerEvents: own.layer.behind() ? 'none' : 'auto',
-          backgroundColor: own.layer.opaque() ? props.fill : undefined,
-          opacity: m.style.opacity,
-          transform: swiped() ? [{translateX: swiped()!}] : m.style.transform,
+          backgroundColor: own.layer.opaque()
+            ? props.fill
+            : over()
+              ? props.veil
+              : undefined,
+          opacity: m.opacity,
+          transform: x() ? [{translateX: x()!}] : m.transform,
         }}
       >
         <OwnPage.Provider value={own.layer.lists}>
@@ -281,11 +328,36 @@ export function PageStack(props: {
     );
   }
 
+  const drawn = (over: boolean) => (
+    <Each of={layers().filter(l => bare(l.page()) === over)} key={l => l.id}>
+      {l => <LayerView layer={l()} />}
+    </Each>
+  );
+  const m = moving(shellMove);
+  const x = () => (shellUnder() ? swiped(true) : undefined);
   return (
-    <View style={{flex: 1, display: props.hidden ? 'none' : 'flex'}}>
-      <Each of={layers()} key={l => l.id}>
-        {l => <LayerView layer={l()} />}
-      </Each>
+    <View style={{flex: 1}}>
+      <View
+        testID="shell"
+        accessibilityElementsHidden={bare(page())}
+        importantForAccessibility={
+          bare(page()) ? 'no-hide-descendants' : 'auto'
+        }
+        style={{
+          flex: 1,
+          visibility: shellShown() ? 'visible' : 'hidden',
+          pointerEvents: bare(page()) ? 'none' : 'auto',
+          opacity: m.opacity,
+          transform: x() ? [{translateX: x()!}] : m.transform,
+        }}
+      >
+        {props.shell(
+          <View style={{flex: 1, display: props.hidden ? 'none' : 'flex'}}>
+            {drawn(false)}
+          </View>,
+        )}
+      </View>
+      {drawn(true)}
     </View>
   );
 }

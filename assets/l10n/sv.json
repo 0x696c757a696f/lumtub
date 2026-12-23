@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} svar",
   "Heard in {0} video": "Hört i {0} videor",
   "The play queue is full": "Spelkön är full",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR är av medan telefonen sparar ström"
 }

@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} பதில்கள்",
   "Heard in {0} video": "{0} வீடியோக்களில் கேட்டது",
   "The play queue is full": "இயக்க வரிசை நிரம்பியுள்ளது",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "ஃபோன் ஆற்றலைச் சேமிக்கும்போது HDR முடக்கப்பட்டிருக்கும்"
 }

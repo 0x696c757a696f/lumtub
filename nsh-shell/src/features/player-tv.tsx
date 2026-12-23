@@ -90,7 +90,7 @@ function TvButton(props: {
   );
 }
 
-/** A choice of the bar (speed, quality, subtitles) as a sheet of rows as
+/** A choice of the bar (speed, quality) as a sheet of rows as
  * tall as the TV's focus, not a small menu (docs/TV.md section 4). */
 export interface TvChoice {
   title: string;
@@ -116,7 +116,7 @@ export function TvBars(props: {
   danmaku: boolean;
   speed: () => TvChoice;
   quality: () => TvChoice;
-  subtitles: () => TvChoice;
+  onSubtitles: () => void;
   onToggle: () => void;
   onNext: () => void;
   onGoLive: () => void;
@@ -240,7 +240,7 @@ export function TvBars(props: {
           <TvButton
             icon="closedCaptioning"
             label={tr('Subtitles')}
-            onPress={pick(props.subtitles)}
+            onPress={props.onSubtitles}
             onFocused={props.onShow}
           />
           <TvButton

@@ -43,7 +43,6 @@ import {
   type Chapter,
   type Playable,
   type SkipSegment,
-  type Subtitle,
   type VideoSummary,
 } from 'lumtub-native';
 import {
@@ -52,14 +51,15 @@ import {
   places,
   type Rect,
   rectOf,
+  roomBeside,
   stageDuration,
   takeLaunch,
 } from '../app/stage';
-import {EASE, TIMES} from '../app/motion';
+import {EASE_OUT_CUBIC_POINTS, EASE, TIMES} from '../app/motion';
 import {lowResource} from '../app/looks';
 import {keepAboveOnKde} from '../app/keep-above';
 import {finishWatching, noteWatching} from '../app/account';
-import {language, tr, trMessage} from '../app/l10n';
+import {rtl, language, tr, trMessage} from '../app/l10n';
 import {
   back,
   navigate,
@@ -79,6 +79,7 @@ import {
   nextVideo,
   openPrevious,
 } from '../app/queue';
+import {Panel, panelCovers} from './panel-parts';
 import {PipControls, usePipWindow} from './pip';
 import {
   autoFullscreen,
@@ -188,17 +189,14 @@ import {noteDraft} from './video-notes';
 import {clock} from '../app/clock';
 import {barChapters} from '../app/summary';
 import {chapterStep} from './chapters';
-import {
-  SubtitlePanel,
-  SubtitleStylePanel,
-  subtitleNames,
-} from './subtitle-panel';
+import {SubtitlePanel, SubtitleStylePanel} from './subtitle-panel';
 import {SkinUnderPicture, skinFrameInset} from './player-skin';
 import {SubtitleListPanel} from './subtitle-list';
 import {useSavedSpeech, withSpeech} from '../app/speech';
 import {type PlayerFigures, PlayerStats} from './player-stats';
 import {contains, remove, WATCH_LATER} from '../app/playlists';
 import {
+  expanding,
   Button,
   Dark,
   moving,
@@ -413,6 +411,7 @@ export function WatchPage(props: {
       });
     },
     style: () => moved(false),
+    place: () => rectOf(pictureBox),
   };
   const arrive = (start: Rect, mini: boolean) => {
     const time = stageDuration();
@@ -1074,11 +1073,16 @@ function BackRow() {
  * controls over it and the page's [children] under it, where they stay when
  * the player is there (`_Player._box`): the page does not move when it
  * arrives. A TV's fills the screen, as its player does. */
+/** How long the video takes to move beside a panel, in milliseconds. */
+const MAKE_ROOM = 220;
+
 /** What the picture's box takes part in the way it came with. */
 interface Stage {
   picture: (view: ViewRef) => void;
   laid: () => void;
   style: () => ViewStyle;
+  /** Where the picture is in the window. */
+  place: () => Promise<Rect | undefined>;
 }
 
 function PlayerFrame(props: {
@@ -1417,10 +1421,6 @@ function Playing(props: {
   // remote waits on Play.
   let focusPlay = () => undefined as void;
   let focusLock = () => undefined as void;
-  const subtitleName =
-    tv() && !props.mini
-      ? subtitleNames(() => props.playable.subtitles)
-      : (sub: Subtitle) => sub.name || sub.language;
   effect(() => {
     if (!tv() || props.mini) return;
     untracked(() => {
@@ -1788,7 +1788,12 @@ function Playing(props: {
       props.onAudio(code, position());
     },
     setSleep,
-    openSubtitleSettings: () => showCaptionPanel('style'),
+    setSpeed,
+    setQuality: (height: number) => (
+      warnOfQuality(height),
+      props.onQuality(height, position())
+    ),
+    openSubtitles: () => showCaptionPanel('subtitles'),
     screenshot: () => (panelOpen.set(false), void screenshot()),
     openSubtitleList: () => (panelOpen.set(false), showList()),
     copySubtitle: () => (panelOpen.set(false), copySubtitle()),
@@ -1796,7 +1801,7 @@ function Playing(props: {
       panelOpen.set(false),
       props.onQuality(props.maxHeight, position())
     ),
-    openShortcuts: () => (panelOpen.set(false), shortcutHelpOpen.set(true)),
+    openShortcuts: () => shortcutHelpOpen.set(true),
     close: () => panelOpen.set(false),
   };
   function fill() {
@@ -2213,9 +2218,6 @@ function Playing(props: {
   });
   /** A phone's mini player: a bar across the bottom of the window. */
   const bar = () => props.mini && isPhone();
-  /** A phone's panels rise from the bottom up to the player, which stays
-   * in view (`showPanel`). */
-  const sheet = () => watchesLikePhone() && !filling() && !props.mini;
   const touchPlayer: TouchPlayer = {
     position,
     length,
@@ -2367,10 +2369,38 @@ function Playing(props: {
               overflow: 'hidden' as const,
             }
           : {height: pictureHeight()};
+  /** What the video gives up of its box to a panel over the player, beside
+   * which it goes on showing (`VideoObstructionAvoider`). */
+  const givenUp = signal(0);
+  const giveUp = (points: number) => {
+    if (untracked(givenUp) === points) return;
+    expanding(MAKE_ROOM, EASE_OUT_CUBIC_POINTS);
+    givenUp.set(points);
+  };
+  effect(() => {
+    const covers = panelCovers();
+    const window = windowSize().width;
+    // Measured again as the picture's own size changes.
+    if (!covers || props.mini || pip() || !pictureWidth() || !box().width)
+      return giveUp(0);
+    let wanted = true;
+    cleanup(() => (wanted = false));
+    void props.stage.place().then(rect => {
+      if (wanted && rect) giveUp(roomBeside(rect, covers, window));
+    });
+  });
+  /** The part of the picture's box beside such a panel. */
+  const besidePanel = (): ViewStyle => ({
+    position: 'absolute',
+    left: rtl() ? givenUp() : 0,
+    top: 0,
+    right: rtl() ? 0 : givenUp(),
+    bottom: 0,
+  });
   // The subtitles' size follows the picture's box, once it has settled.
   effect(() => {
     const view = {
-      width: bar() ? ((MINI_BAR - 2) * 16) / 9 : pictureWidth(),
+      width: bar() ? ((MINI_BAR - 2) * 16) / 9 : pictureWidth() - givenUp(),
       height: bar() ? MINI_BAR - 2 : pictureHeight(),
       aspect: Number.isFinite(aspect()) ? aspect() : 0,
       small: pip() || props.mini,
@@ -2415,60 +2445,70 @@ function Playing(props: {
           },
         }
       : undefined;
-  /** The side panels: over the player's right side, or on a phone
-   * from the bottom up to the player. */
-  const panels = () => (
+  /** Whether a panel can lie over the player: not over the mini player or
+   * picture in picture. */
+  const roomy = () => !props.mini && !pip();
+  const panels = (
     <>
-      <If when={listOpen() && !props.mini && !pip()}>
-        <SubtitleListPanel
-          of={{
-            id: props.id,
-            source: props.playable.source,
-            first: subtitle(),
-            second: secondShown(),
-          }}
-          position={position()}
-          onSeek={s => seek(s)}
-          onClose={() => listOpen.set(false)}
-          offer={offer()}
-        />
-      </If>
-      <If when={captionPanel() === 'subtitles' && !props.mini && !pip()}>
-        <SubtitlePanel
-          subtitles={props.playable.subtitles}
-          first={subtitle()}
-          second={secondShown()}
-          onFirst={setFirst}
-          onSecond={setSecond}
-          onList={() => (captionPanel.set(''), showList())}
-          onStyle={() => captionPanel.set('style')}
-          onClose={() => captionPanel.set('')}
-          offer={offer()}
-        />
-      </If>
-      <If when={captionPanel() === 'style' && !props.mini && !pip()}>
-        <SubtitleStylePanel
-          onAll={() => (
-            captionPanel.set(''),
-            navigate({name: 'settings', category: 'subtitles'})
-          )}
-          onClose={() => captionPanel.set('')}
-        />
-      </If>
-      <If when={danmakuOpen() && !props.mini && !pip()}>
-        <DanmakuPanel onClose={() => danmakuOpen.set(false)} />
-      </If>
-      <If when={panelOpen() && !props.mini && !pip()}>
-        <MorePanel
-          state={panel()}
-          languages={props.playable.audioLanguages}
-          actions={panelActions}
-          onReloadWith={panelActions.reload}
-        />
-      </If>
+      <Panel when={listOpen() && roomy()}>
+        {() => (
+          <SubtitleListPanel
+            of={{
+              id: props.id,
+              source: props.playable.source,
+              first: subtitle(),
+              second: secondShown(),
+            }}
+            position={position()}
+            onSeek={s => seek(s)}
+            onClose={() => listOpen.set(false)}
+            offer={offer()}
+          />
+        )}
+      </Panel>
+      <Panel when={captionPanel() === 'subtitles' && roomy()}>
+        {() => (
+          <SubtitlePanel
+            subtitles={props.playable.subtitles}
+            first={subtitle()}
+            second={secondShown()}
+            onFirst={setFirst}
+            onSecond={setSecond}
+            onList={() => (captionPanel.set(''), showList())}
+            onStyle={() => captionPanel.set('style')}
+            onClose={() => captionPanel.set('')}
+            offer={offer()}
+          />
+        )}
+      </Panel>
+      <Panel when={captionPanel() === 'style' && roomy()}>
+        {() => (
+          <SubtitleStylePanel
+            onAll={() => (
+              captionPanel.set(''),
+              navigate({name: 'settings', category: 'subtitles'})
+            )}
+            onClose={() => captionPanel.set('')}
+          />
+        )}
+      </Panel>
+      <Panel when={danmakuOpen() && roomy()}>
+        {() => <DanmakuPanel onClose={() => danmakuOpen.set(false)} />}
+      </Panel>
+      <Panel when={panelOpen() && roomy()}>
+        {() => (
+          <MorePanel
+            state={panel()}
+            actions={panelActions}
+            languages={props.playable.audioLanguages}
+            speed={speed()}
+            qualities={props.playable.qualities}
+            maxHeight={props.maxHeight}
+          />
+        )}
+      </Panel>
     </>
   );
-
   return (
     <View
       style={
@@ -2720,7 +2760,7 @@ function Playing(props: {
               total.set(e.length);
               study.tick(e.position);
             }}
-            style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
+            style={besidePanel()}
           />
           <If when={(!pictureUp() || soundOnly()) && state() !== 'error'}>
             <OpeningStill thumbnail={props.thumbnail} still={pictureUp()} />
@@ -2766,46 +2806,51 @@ function Playing(props: {
               onPress={showBars}
             />
           </If>
-          <If
-            when={
-              !libassSubtitles() &&
-              !bar() &&
-              subtitlesShown() &&
-              !hiding() &&
-              !(learningLine() && blurring())
-            }
+          <View
+            accessible={false}
+            style={{...besidePanel(), pointerEvents: 'box-none'}}
           >
-            <UiSubtitle
-              text={learningLine() ? '' : panel().subtitleText}
-              second={blurring() ? '' : secondText()}
-              height={pictureHeight()}
-              bars={shown()}
-            />
-          </If>
-          <If when={learningLine() || blurring()}>
-            <LearningLine
-              text={hiding() ? '' : panel().subtitleText}
-              second={hiding() ? '' : secondText()}
-              blur={blurring()}
-              words={learningLine() && !hiding()}
-              revealed={revealed()}
-              onRevealed={on => revealed.set(on)}
-              ask={asked()}
-              around={around}
-              id={props.id}
-              title={props.title}
-              width={pictureWidth()}
-              height={pictureHeight()}
-              automatic={['automatic', 'speech'].includes(
-                props.playable.subtitles[subtitle()]?.kind ?? '',
-              )}
-              bars={shown()}
-              playing={playing()}
-              position={position()}
-              volume={volume()}
-              onToggle={toggle}
-            />
-          </If>
+            <If
+              when={
+                !libassSubtitles() &&
+                !bar() &&
+                subtitlesShown() &&
+                !hiding() &&
+                !(learningLine() && blurring())
+              }
+            >
+              <UiSubtitle
+                text={learningLine() ? '' : panel().subtitleText}
+                second={blurring() ? '' : secondText()}
+                height={pictureHeight()}
+                bars={shown()}
+              />
+            </If>
+            <If when={learningLine() || blurring()}>
+              <LearningLine
+                text={hiding() ? '' : panel().subtitleText}
+                second={hiding() ? '' : secondText()}
+                blur={blurring()}
+                words={learningLine() && !hiding()}
+                revealed={revealed()}
+                onRevealed={on => revealed.set(on)}
+                ask={asked()}
+                around={around}
+                id={props.id}
+                title={props.title}
+                width={pictureWidth() - givenUp()}
+                height={pictureHeight()}
+                automatic={['automatic', 'speech'].includes(
+                  props.playable.subtitles[subtitle()]?.kind ?? '',
+                )}
+                bars={shown()}
+                playing={playing()}
+                position={position()}
+                volume={volume()}
+                onToggle={toggle}
+              />
+            </If>
+          </View>
           <If when={pictureUp() && state() === 'buffering'}>
             <View
               style={{
@@ -2968,18 +3013,7 @@ function Playing(props: {
                       props.onQuality(h, position())
                     ),
                   })}
-                  subtitles={() => ({
-                    title: tr('Subtitles'),
-                    rows: [
-                      {label: tr('Subtitles off'), value: -1},
-                      ...props.playable.subtitles.map((sub, i) => ({
-                        label: subtitleName(sub, i),
-                        value: i,
-                      })),
-                    ],
-                    current: subtitle(),
-                    onPick: setSubtitle,
-                  })}
+                  onSubtitles={() => showCaptionPanel('subtitles')}
                   onToggle={toggle}
                   onNext={props.onNext}
                   onSeek={s => (seek(s), showBars())}
@@ -3154,7 +3188,7 @@ function Playing(props: {
           <If when={panel().stats && !props.mini && !pip()}>
             <PlayerStats figures={figures()} top={filling() ? 64 : 52} />
           </If>
-          <If when={!sheet()}>{panels()}</If>
+          {panels}
         </View>
       </SkinUnderPicture>
       <If when={bar()}>
@@ -3167,25 +3201,6 @@ function Playing(props: {
           onExpand={props.onExpand}
           onClose={props.onClose}
         />
-      </If>
-      <If
-        when={
-          sheet() &&
-          (listOpen() || danmakuOpen() || panelOpen() || captionPanel() !== '')
-        }
-      >
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: pictureHeight(),
-            bottom: 0,
-            zIndex: 1,
-          }}
-        >
-          {panels()}
-        </View>
       </If>
       <If when={!filling() && !props.mini}>
         <View style={{flex: 1}}>

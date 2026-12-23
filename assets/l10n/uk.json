@@ -4844,5 +4844,6 @@
   "{0} reply": "Відповідей: {0}",
   "Heard in {0} video": "Чули в {0} відео",
   "The play queue is full": "Черга відтворення заповнена",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR вимкнено, поки телефон заощаджує заряд"
 }

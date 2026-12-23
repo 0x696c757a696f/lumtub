@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} отговора",
   "Heard in {0} video": "Чута в {0} видеоклипа",
   "The play queue is full": "Опашката за възпроизвеждане е пълна",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR е изключен, докато телефонът пести енергия"
 }

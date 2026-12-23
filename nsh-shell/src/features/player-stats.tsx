@@ -16,6 +16,8 @@ export interface PlayerFigures {
   /** The way it takes (`dynamic_range::path`). */
   path: string | null;
   screenHdr: boolean | null;
+  /** Whether the phone saves power, which turns its screen's HDR off. */
+  savingPower: boolean;
   hwdec: string | null;
   /** The pixel format of the frames shown, such as `nv12`. */
   pixelFormat: string | null;
@@ -44,6 +46,7 @@ const UNKNOWN: PlayerFigures = {
   range: null,
   path: null,
   screenHdr: null,
+  savingPower: false,
   hwdec: null,
   pixelFormat: null,
   fps: null,

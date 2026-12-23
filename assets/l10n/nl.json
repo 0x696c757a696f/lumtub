@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} reactie",
   "Heard in {0} video": "Gehoord in {0} video's",
   "The play queue is full": "De wachtrij is vol",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR is uit zolang de telefoon energie bespaart"
 }

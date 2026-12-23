@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} টা উত্তৰ",
   "Heard in {0} video": "{0}টা ভিডিঅ'ত শুনা গৈছে",
   "The play queue is full": "প্লে কিউ পূৰ্ণ হৈছে",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "ফোনে শক্তি সঞ্চয় কৰি থাকোঁতে HDR বন্ধ থাকে"
 }

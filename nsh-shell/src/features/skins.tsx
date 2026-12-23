@@ -337,7 +337,10 @@ export function SkinsPage() {
   cleanup(() => skinsPageOpen.set(false));
   const skins = () => {
     skinRevision();
-    return Skins.list(language());
+    // The built-in skins' names are the interface's own words.
+    return Skins.list(language()).map(s =>
+      s.own ? s : {...s, name: tr(s.name), description: tr(s.description)},
+    );
   };
   const problems = () => {
     skinRevision();

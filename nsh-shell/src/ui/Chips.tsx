@@ -29,6 +29,9 @@ export function Chips<T>(props: {
   disabled?: (item: T) => boolean;
   trailing?: JSX.Element;
   segmented?: boolean;
+  /** The lines as close as a finger can still tell apart
+   * (`VisualDensity.compact`). */
+  compact?: boolean;
 }) {
   // Felt when the pick changes, as the Flutter app's chips and segments.
   const pick = (item: T) => {
@@ -40,7 +43,8 @@ export function Chips<T>(props: {
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: space.sm,
+        columnGap: space.sm,
+        rowGap: props.compact && fingerMargin(control.sm) > 0 ? 0 : space.sm,
         alignItems: 'center',
         maxWidth: '100%',
       }}

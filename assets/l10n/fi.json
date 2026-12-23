@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} vastausta",
   "Heard in {0} video": "Kuultu {0} videossa",
   "The play queue is full": "Toistojono on täynnä",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR on pois päältä, kun puhelin säästää virtaa"
 }

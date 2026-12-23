@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} válasz",
   "Heard in {0} video": "{0} videóban hallott",
   "The play queue is full": "A lejátszási sor megtelt",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "A HDR ki van kapcsolva, amíg a telefon energiát takarít meg"
 }

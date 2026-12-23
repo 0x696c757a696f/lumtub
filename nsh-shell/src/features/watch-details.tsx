@@ -82,7 +82,7 @@ import {askDownload} from './download-dialog';
 import {recordLive} from './downloads';
 import {ChannelMenu, FollowButton, openChannel} from './channel';
 import {Comments} from './comments';
-import {type SubtitleListSource, SubtitleListPanel} from './subtitle-list';
+import {type SubtitleListSource, SubtitleLines} from './subtitle-list';
 import {titleFor} from '../app/dearrow';
 import {shortcutHelpOpen} from './shortcut-help';
 import {SummaryDialog} from './summary-dialog';
@@ -1322,8 +1322,7 @@ export function WatchPanel(props: {
   const subtitles = () => (
     <If when={subtitlesTab()}>
       {source => (
-        <SubtitleListPanel
-          inline
+        <SubtitleLines
           of={source().of()}
           position={source().position()}
           onSeek={source().onSeek}

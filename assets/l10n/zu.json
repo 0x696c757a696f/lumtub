@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} izimpendulo",
   "Heard in {0} video": "Kuzwakale kumavidiyo angu-{0}",
   "The play queue is full": "Umugqa wokudlala uzele",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "I-HDR ivaliwe ngenkathi ifoni yonga amandla"
 }

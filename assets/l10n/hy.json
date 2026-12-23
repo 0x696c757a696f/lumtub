@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} պատասխան",
   "Heard in {0} video": "Լսվել է {0} տեսանյութում",
   "The play queue is full": "Նվագարկման հերթը լի է",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR-ն անջատված է, քանի դեռ հեռախոսը խնայում է լիցքը"
 }

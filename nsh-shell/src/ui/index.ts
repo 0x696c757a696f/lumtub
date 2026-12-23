@@ -80,7 +80,7 @@ export {Dark} from './Dark';
 export {Arrange} from './Arrange';
 export {PlayMark} from './PlayMark';
 export {ReorderList} from './ReorderList';
-export {dismiss, Modal} from './Modal';
+export {dismiss, escapeCloses, Modal} from './Modal';
 export {expanding, Reveal} from './Reveal';
 export {SortMenu} from './SortMenu';
 export {TextMenu} from './TextMenu';

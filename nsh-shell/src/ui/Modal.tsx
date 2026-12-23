@@ -3,6 +3,7 @@ import {
   effect,
   type JSX,
   cleanup,
+  keymap,
   Scroll,
   signal,
   Text,
@@ -32,6 +33,14 @@ export function dismiss(done: () => void) {
   const leave = leavers[leavers.length - 1];
   if (leave) leave(done);
   else done();
+}
+
+/** Gives Escape to what is [open] over the page, the last opened first:
+ * else the app's own Escape, which leaves the page, would take it. */
+export function escapeCloses(open: () => boolean, close: () => void) {
+  effect(() => {
+    if (open()) cleanup(keymap.bind({escape: close}));
+  });
 }
 
 /** A dialog over the page (`showAppDialog`'s AlertDialog): a title in
@@ -93,6 +102,10 @@ export function Modal(props: {
       }
     }, TIMES.dialogClose);
   };
+  escapeCloses(
+    () => props.open,
+    () => leave(props.onClose),
+  );
   let gone = false;
   /** In [leavers] while open: the one opened last is on top. */
   const listed = (open: boolean) => {

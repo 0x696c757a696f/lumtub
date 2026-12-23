@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} პასუხი",
   "Heard in {0} video": "მოსმენილია {0} ვიდეოში",
   "The play queue is full": "დასაკრავი რიგი სავსეა",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR გამორთულია, სანამ ტელეფონი ენერგიას ზოგავს"
 }

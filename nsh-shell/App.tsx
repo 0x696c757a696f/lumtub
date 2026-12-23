@@ -13,7 +13,6 @@ import {
   token,
   untracked,
   View,
-  windowSize,
 } from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {BackHandler} from 'nsh/mobile';
@@ -42,12 +41,7 @@ import {
   subtitlesByService,
 } from './src/app/preferences';
 import {lightsOff} from './src/app/lights';
-import {
-  isPhone,
-  PHONE_BELOW,
-  touchFirst,
-  watchesLikePhone,
-} from './src/app/form';
+import {isPhone, touchFirst, watchesLikePhone} from './src/app/form';
 import {language, startLanguage, tr} from './src/app/l10n';
 import {
   back,
@@ -503,17 +497,6 @@ function App() {
     glassAlpha() < 1
       ? pageAt(glassWhole() ? glassAlpha() : 1)
       : pageAt(token('veil') * glassThinning());
-  /** A settings page pushed over the shell, as Flutter's: no bars. */
-  const settingsOwn = () => {
-    const current = page();
-    if (current.name === 'settings') return !!(current.own || current.sub);
-    // Flutter pushes these over the whole screen.
-    return (
-      windowSize().width < PHONE_BELOW &&
-      ['skins', 'watchStats', 'logs'].includes(current.name)
-    );
-  };
-
   return (
     <View
       class={platform.os === 'ios' ? 'bg-background' : ''}
@@ -541,102 +524,111 @@ function App() {
           }}
         >
           <SkinDecorations above={false} />
-          <If
-            when={!filling() && !watchingOnPhone() && !tv() && !settingsOwn()}
-          >
+          <If when={!touchFirst && !filling()}>
             <View>
-              <If when={!touchFirst}>
-                <WindowBars />
-              </If>
-              <TopBar />
-              <If when={tabsOnTop()}>
-                <BottomBar />
-              </If>
+              <WindowBars />
               <If when={is('watch')}>
                 <Dark />
               </If>
             </View>
           </If>
-          <View style={{flex: 1, flexDirection: 'row'}}>
-            <If
-              when={
-                railed() &&
-                !tv() &&
-                !filling() &&
-                !watchingOnPhone() &&
-                !settingsOwn() &&
-                !(
-                  is('watch') &&
-                  (playerLayout() === 'theater' || watchHidesRail())
-                )
-              }
-            >
-              <View>
-                <Rail />
-                <If when={is('watch')}>
-                  <Dark />
+          <PageStack
+            hidden={is('watch')}
+            bottomTabs={() => !railed() && !tv()}
+            fill={pageAt(1)}
+            veil={veiled()}
+            render={shown => <PageBody page={shown} railed={railed} />}
+            shell={pages => (
+              <>
+                <If when={!filling() && !watchingOnPhone() && !tv()}>
+                  <View>
+                    <TopBar />
+                    <If when={tabsOnTop()}>
+                      <BottomBar />
+                    </If>
+                    <If when={is('watch')}>
+                      <Dark />
+                    </If>
+                  </View>
                 </If>
-              </View>
-            </If>
-            <View
-              onLayout={e =>
-                layPageArea(e.bounds.size.width, e.bounds.size.height)
-              }
-              style={{
-                flex: 1,
-                backgroundColor: veiled(),
-                paddingBottom: miniBar() ? MINI_BAR : 0,
-                // A TV's words and controls keep inside the safe area, and
-                // its side menu lies over the page's start.
-                ...(tv() && !filling()
-                  ? {
-                      paddingLeft: TV.safeX + (is('watch') ? 0 : TV.navClosed),
-                      paddingRight: TV.safeX,
-                      paddingTop: TV.safeY,
-                      paddingBottom: TV.safeY + (miniBar() ? MINI_BAR : 0),
+                <View style={{flex: 1, flexDirection: 'row'}}>
+                  <If
+                    when={
+                      railed() &&
+                      !tv() &&
+                      !filling() &&
+                      !watchingOnPhone() &&
+                      !(
+                        is('watch') &&
+                        (playerLayout() === 'theater' || watchHidesRail())
+                      )
                     }
-                  : undefined),
-              }}
-            >
-              <PageStack
-                hidden={is('watch')}
-                bottomTabs={() => !railed() && !tv()}
-                fill={pageAt(1)}
-                render={shown => <PageBody page={shown} railed={railed} />}
-              />
-              <If when={playing()}>
-                {target => (
-                  <WatchPage
-                    target={target()}
-                    mini={!is('watch')}
-                    onOpen={open}
-                    onExpand={() => expand(target())}
-                    onClose={() => playing.set(undefined)}
-                  />
-                )}
-              </If>
-            </View>
-            <If when={tv() && !is('watch')}>
-              <TvNav onSearch={openTvSearch} />
-            </If>
-          </View>
-          <If
-            when={
-              !railed() &&
-              !tv() &&
-              !filling() &&
-              !watchingOnPhone() &&
-              !settingsOwn() &&
-              !tabsOnTop()
-            }
-          >
-            <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
-              <BottomBar />
-              <If when={is('watch')}>
-                <Dark />
-              </If>
-            </View>
-          </If>
+                  >
+                    <View>
+                      <Rail />
+                      <If when={is('watch')}>
+                        <Dark />
+                      </If>
+                    </View>
+                  </If>
+                  <View
+                    onLayout={e =>
+                      layPageArea(e.bounds.size.width, e.bounds.size.height)
+                    }
+                    style={{
+                      flex: 1,
+                      backgroundColor: veiled(),
+                      paddingBottom: miniBar() ? MINI_BAR : 0,
+                      // A TV's words and controls keep inside the safe area, and
+                      // its side menu lies over the page's start.
+                      ...(tv() && !filling()
+                        ? {
+                            paddingLeft:
+                              TV.safeX + (is('watch') ? 0 : TV.navClosed),
+                            paddingRight: TV.safeX,
+                            paddingTop: TV.safeY,
+                            paddingBottom:
+                              TV.safeY + (miniBar() ? MINI_BAR : 0),
+                          }
+                        : undefined),
+                    }}
+                  >
+                    {pages}
+                    <If when={playing()}>
+                      {target => (
+                        <WatchPage
+                          target={target()}
+                          mini={!is('watch')}
+                          onOpen={open}
+                          onExpand={() => expand(target())}
+                          onClose={() => playing.set(undefined)}
+                        />
+                      )}
+                    </If>
+                  </View>
+                  <If when={tv() && !is('watch')}>
+                    <TvNav onSearch={openTvSearch} />
+                  </If>
+                </View>
+                <If
+                  when={
+                    !railed() &&
+                    !tv() &&
+                    !filling() &&
+                    !watchingOnPhone() &&
+                    !tabsOnTop()
+                  }
+                >
+                  <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
+                    <BottomBar />
+                    <If when={is('watch')}>
+                      <Dark />
+                    </If>
+                  </View>
+                </If>
+              </>
+            )}
+          />
           <If when={!filling() && showStatusBar() && !touchFirst}>
             <View>
               <StatusBar

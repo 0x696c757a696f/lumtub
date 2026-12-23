@@ -142,7 +142,7 @@ export function WaitingBars(props: {
           danmaku={false}
           speed={NO_CHOICE}
           quality={NO_CHOICE}
-          subtitles={NO_CHOICE}
+          onSubtitles={IDLE}
           onToggle={IDLE}
           onNext={props.onNext}
           onSeek={IDLE}

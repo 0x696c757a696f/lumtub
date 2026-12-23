@@ -1426,8 +1426,22 @@ test('a custom accent colour is chosen from the palette and recolours the window
   await app.press('label:Custom color');
   await app.waitFor('text:Palette style');
   expect(app.shows('text:Follow Windows accent color')).toBe(true);
+  // Escape closes the dialog and leaves its page.
   await app.keyboard.press('escape');
+  await drawnBack(app);
+  expect(app.shows('text:Built-in skins')).toBe(true);
   expect(before).toBeDefined();
+});
+
+test("the colour schemes' names are in the interface's language", async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {language: 'zh-Hans'},
+  });
+  await app.press('label:设置');
+  await app.press('role:tab[外观设置]');
+  await app.press('label:皮肤');
+  await app.waitFor('text:宣纸');
 });
 
 /** Skin [id]'s theme as the app has it now: the colours it applies, and
@@ -3857,6 +3871,32 @@ test('a swipe over a pushed page draws the page under it, then drops it', async 
   await app.wait(300);
   await app.drop();
   await app.waitUntil(() => !app.shows('id:page-behind'));
+});
+
+test('a settings page slides over the bars, which keep the list where it was', async () => {
+  const app = await open('./App.tsx', {...phone, platform: 'ios', clock: {}});
+  await app.press('label:Settings');
+  await app.clock!.runFor(1000);
+  app.clock!.pause();
+  const row = app.layout('text:Playback settings')!.y;
+  const bar = app.layout('text:Library')!.y;
+  const still = () => {
+    expect(app.layout('text:Playback settings >> nth=0')!.y).toBe(row);
+    expect(app.layout('text:Library')!.y).toBe(bar);
+  };
+  await app.press('text:Playback settings');
+  await app.clock!.runFor(100);
+  expect(app.shows('text:Library')).toBe(true);
+  still();
+  await app.clock!.runFor(1000);
+  expect(app.shows('text:Library')).toBe(false);
+  await app.press('label:Back');
+  await app.clock!.runFor(100);
+  expect(app.shows('text:Library')).toBe(true);
+  still();
+  await app.clock!.runFor(1000);
+  expect(app.shows('id:page-behind')).toBe(false);
+  still();
 });
 
 test('with reduced motion a pushed page just takes its place', async () => {

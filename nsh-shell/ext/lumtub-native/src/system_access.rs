@@ -51,9 +51,13 @@ fn access() -> SystemAccess {
 /// Whether the system is saving power: Low Power Mode or Battery saver, or a
 /// phone hot enough that it is about to slow down; false where it cannot be
 /// asked.
-#[cfg(any(target_os = "android", target_os = "ios"))]
 pub(crate) fn power_saving() -> bool {
     saving()
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn saving() -> bool {
+    false
 }
 
 #[cfg(target_os = "android")]

@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} 條回覆",
   "Heard in {0} video": "喺 {0} 條片入面聽過",
   "The play queue is full": "播放隊列已滿",
-  "This part: {0}–{1}": "呢一段：{0}–{1}"
+  "This part: {0}–{1}": "呢一段：{0}–{1}",
+  "HDR is off while the phone saves power": "手機省電時 HDR 會關閉"
 }

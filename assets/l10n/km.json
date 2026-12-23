@@ -4844,5 +4844,6 @@
   "{0} reply": "ការឆ្លើយតប {0}",
   "Heard in {0} video": "បានឮក្នុងវីដេអូ {0}",
   "The play queue is full": "ជួរចាក់ពេញហើយ",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR ត្រូវបានបិទ ពេលទូរសព្ទកំពុងសន្សំថាមពល"
 }

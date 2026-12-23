@@ -4844,5 +4844,6 @@
   "{0} reply": "{0} одговори",
   "Heard in {0} video": "Слушнато во {0} видеа",
   "The play queue is full": "Редицата за репродукција е полна",
-  "This part: {0}–{1}": "This part: {0}–{1}"
+  "This part: {0}–{1}": "This part: {0}–{1}",
+  "HDR is off while the phone saves power": "HDR е исклучен додека телефонот штеди енергија"
 }

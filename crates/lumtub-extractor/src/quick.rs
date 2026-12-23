@@ -759,11 +759,18 @@ mod tests {
 
     #[test]
     fn a_visitor_in_the_token_experiment_is_told_by_the_addresses() {
-        let player = |url: &str| json!({"streamingData": {"adaptiveFormats": [{"itag": 18}, {"url": url}]}});
+        let player =
+            |url: &str| json!({"streamingData": {"adaptiveFormats": [{"itag": 18}, {"url": url}]}});
         let at = "https://rr1.googlevideo.com/videoplayback?expire=1&fexp=";
-        assert!(cut_short(&player(&format!("{at}51552689%2C52227522%2C51565116&c=X"))));
+        assert!(cut_short(&player(&format!(
+            "{at}51552689%2C52227522%2C51565116&c=X"
+        ))));
         assert!(!cut_short(&player(&format!("{at}51552689%2C522275220"))));
-        assert!(!cut_short(&player("https://rr1.googlevideo.com/videoplayback?c=X")));
-        assert!(!cut_short(&json!({"playabilityStatus": {"status": "ERROR"}})));
+        assert!(!cut_short(&player(
+            "https://rr1.googlevideo.com/videoplayback?c=X"
+        )));
+        assert!(!cut_short(
+            &json!({"playabilityStatus": {"status": "ERROR"}})
+        ));
     }
 }

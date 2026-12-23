@@ -673,7 +673,9 @@ mod tests {
         assert!(
             script.contains(r"Expand-Archive -LiteralPath 'C:\it''s\Lumtub_0.2.2_windows-x64.zip'")
         );
-        let marker = script.find("portable.txt").expect("the marker stays behind");
+        let marker = script
+            .find("portable.txt")
+            .expect("the marker stays behind");
         let copy = script.find(r"-Destination 'C:\Lumtub'").expect("the copy");
         assert!(marker < copy);
         assert!(!script.contains("/VERYSILENT"));

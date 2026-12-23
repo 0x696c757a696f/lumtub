@@ -3183,6 +3183,9 @@ test("a TV has the side menu in the Flutter app's order, inside the safe area, a
     expect({selector, shown: at !== null}).toEqual({selector, shown: true});
     expect(at!.y).toBeGreaterThan(last);
     expect(at!.height).toBeGreaterThanOrEqual(56);
+    // Closed, a row is as wide as tall, the menu's hairline aside: the
+    // page shown has a round plate.
+    expect(Math.abs(at!.width - at!.height)).toBeLessThanOrEqual(1);
     expect(at!.x).toBeGreaterThanOrEqual(48);
     expect(at!.y + at!.height).toBeLessThanOrEqual(1080 - 27);
     last = at!.y;
@@ -3200,6 +3203,11 @@ test("a TV's settings list the groups' names alone, with no search box", async (
   await app.waitFor('text:Playback settings');
   expect(app.shows('label:Search settings')).toBe(false);
   expect(app.shows('text:SponsorBlock, dislikes, DeArrow')).toBe(false);
+  // A remote's row is never under 56 (docs/TV.md, targets).
+  for (const group of ['Playback settings', 'Network', 'About']) {
+    const height = app.layout(`role:tab[${group}]`)?.height ?? 0;
+    expect(height >= 56).toBe(true);
+  }
 });
 
 test("a TV's remote moves from the rows to the menu and back, rows keep the card left, and Back goes to the menu", async () => {

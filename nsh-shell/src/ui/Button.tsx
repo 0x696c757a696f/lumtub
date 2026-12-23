@@ -52,6 +52,9 @@ export type ButtonSize = 'sm' | 'md' | 'inline';
 
 /** The least width of a button with words (Material's `minimumSize`). */
 const MIN_WIDTH = 64;
+/** A skin whose corners are under this is square, and its buttons stay so
+ * on a TV too. */
+const SQUARE_UNDER = 4;
 
 /** The drawn height of an `inline` button. */
 const INLINE_HEIGHT = 28;
@@ -255,6 +258,12 @@ function SkinButton(props: ButtonProps) {
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
   if (stop) props.focus?.(stop.focus);
+  // As tall as a remote's stop, the skin's small corner would make a box of
+  // it: a TV's button is round at its ends, unless the skin is square.
+  const corner = () => {
+    const skins = parseFloat(String(token('radius')));
+    return stop && skins >= SQUARE_UNDER ? TV.focusMin / 2 : skins;
+  };
   // An icon alone is a finger's square on a phone; words keep their drawn
   // height and get the room round it, and so does a filled icon (Material's
   // `IconButton.filled` and `.filledTonal`, 40 in a place of 48).
@@ -312,6 +321,7 @@ function SkinButton(props: ButtonProps) {
       class={`group ${inverse() ? INVERSE : surface[variant()]} rounded-(--radius) ${pressMotion()} ${off() && !inverse() && !look.has() ? 'opacity-38' : ''} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         height: height(),
+        ...(stop ? {borderRadius: corner()} : undefined),
         minWidth: width(),
         marginVertical: inline() || props.height ? 0 : fingerMargin(height()),
         paddingHorizontal: padding(),
@@ -335,7 +345,7 @@ function SkinButton(props: ButtonProps) {
             pointerEvents: 'none',
           }}
         >
-          {look.layer(parseFloat(String(token('radius'))))}
+          {look.layer(corner())}
         </View>
         {/* A skin with no look of its own for a state still answers, with
             a lighter or darker wash. */}
@@ -343,6 +353,7 @@ function SkinButton(props: ButtonProps) {
           accessible={false}
           class={`rounded-(--radius) ${lacks('hover') ? 'group-hover:bg-white/14' : ''} ${lacks('pressed') ? 'group-active:bg-black/16' : ''} ${pressMotion()}`}
           style={{
+            ...(stop ? {borderRadius: corner()} : undefined),
             position: 'absolute',
             left: 0,
             top: 0,

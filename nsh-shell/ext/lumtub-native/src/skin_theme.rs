@@ -398,13 +398,16 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             0.5
         }),
     );
+    // A settings card is a large shape: the skin's own corner where that is
+    // all but square, else no less than 12 and no more than 24 (the Flutter
+    // app's `settingsCardRadius`).
     let card_radius = radius("cardRadius", 8.0);
     out.insert(
         "group-radius".into(),
-        json!(if card_radius > 0.0 {
-            card_radius.max(12.0)
+        json!(if card_radius < 4.0 {
+            card_radius
         } else {
-            0.0
+            card_radius.clamp(12.0, 24.0)
         }),
     );
     window_bars(side, &mut out, card, text, selected, on_selected);
@@ -1244,6 +1247,35 @@ mod tests {
 
     /// `LUMTUB_WRITE_THEMES=1 cargo test` writes the theme again after a
     /// change to the skin or to this conversion.
+    #[test]
+    fn a_settings_card_keeps_a_square_skin_square_and_rounds_the_rest_well() {
+        for (skin, radius) in [
+            ("brutal", 0.0),
+            ("softclub", 2.0),
+            ("mint", 12.0),
+            ("obsidian", 12.0),
+            ("candy", 22.0),
+        ] {
+            let source =
+                std::fs::read_to_string(repository().join(format!("skins/{skin}/skin.jsonc")))
+                    .expect("the skin");
+            let made = theme(
+                &source,
+                fonts::AUTO,
+                "en",
+                &fonts::Downloaded::default(),
+                0.0,
+                false,
+            )
+            .expect("the skin converts");
+            assert_eq!(
+                made["cssVars"]["light"]["group-radius"],
+                json!(radius),
+                "{skin}"
+            );
+        }
+    }
+
     #[test]
     fn pure_black_makes_only_the_dark_page_black() {
         let source =

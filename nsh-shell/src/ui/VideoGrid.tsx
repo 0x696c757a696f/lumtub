@@ -368,10 +368,10 @@ function TvShelf(props: {
   return (
     <View
       style={{
-        // A heading alone (For you's) leaves the rows below it as close as
-        // the Flutter app's `PageHeader` does, its button's height beyond it.
+        // A heading alone (For you's) leaves the rows below it close, as
+        // the Flutter app's `PageHeader` does, and its button clear of them.
         paddingTop: props.videos.length > 0 ? space.md : space.xs,
-        marginBottom: props.videos.length > 0 ? 0 : -(space.lg + space.xs),
+        marginBottom: props.videos.length > 0 ? 0 : -space.sm,
       }}
     >
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>

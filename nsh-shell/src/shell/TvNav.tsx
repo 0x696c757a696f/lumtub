@@ -36,6 +36,10 @@ function open(go: () => void) {
   }, 250);
 }
 
+/** A row's room at each side of the closed menu: its plate is then as wide
+ * as it is tall, a round button, not a block taller than wide. */
+const ROW_INSET = (TV.navClosed - TV.focusMin) / 2;
+
 function Row(props: {entry: Entry; open: boolean}) {
   const selected = () => props.entry.selected?.() ?? false;
   const stop = tvStop({group: 'nav', home: selected});
@@ -62,7 +66,7 @@ function Row(props: {entry: Entry; open: boolean}) {
       class={moving('transition-colors')}
       style={{
         height: TV.focusMin,
-        marginHorizontal: space.sm,
+        marginHorizontal: ROW_INSET,
         marginVertical: ROW_GAP,
         borderRadius: TV.focusMin / 2,
         overflow: 'hidden',
@@ -79,7 +83,7 @@ function Row(props: {entry: Entry; open: boolean}) {
       {plate.layer(TV.focusMin / 2)}
       <View
         style={{
-          marginLeft: (TV.navClosed - 2 * space.sm - 24) / 2,
+          marginLeft: (TV.focusMin - 24) / 2,
           width: 24,
           height: 24,
         }}

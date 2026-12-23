@@ -831,22 +831,29 @@ export function SettingsPage(props: {
                 <>
                   <Each of={card().groups}>
                     {(c, at) => (
-                      <If when={wide() || c().id !== 'account'}>
-                        <CategoryTile
+                      <If
+                        when={wide()}
+                        else={
+                          <If when={c().id !== 'account'}>
+                            <CategoryTile
+                              title={tr(c().title)}
+                              subtitle={
+                                c().id === 'about' ? '' : tr(c().subtitle)
+                              }
+                              icon={c().icon}
+                              lined={
+                                at() >
+                                (card().groups[0].id === 'account' ? 1 : 0)
+                              }
+                              onPress={() => choose(c().id)}
+                            />
+                          </If>
+                        }
+                      >
+                        <SideRow
                           title={tr(c().title)}
-                          subtitle={
-                            wide() || c().id === 'account' || c().id === 'about'
-                              ? ''
-                              : tr(c().subtitle)
-                          }
                           icon={c().icon}
-                          selected={
-                            wide() && !searching() && chosen() === c().id
-                          }
-                          wide={wide()}
-                          lined={
-                            at() > (card().groups[0].id === 'account' ? 1 : 0)
-                          }
+                          selected={!searching() && chosen() === c().id}
                           onPress={() => choose(c().id)}
                         />
                       </If>
@@ -1208,40 +1215,33 @@ function AccountTile(props: {onPress: () => void}) {
 /** The side of the account's picture over the list. */
 const ACCOUNT_PICTURE = 48;
 
-/** A group in the list. On a narrow window a row of a card: its icon on a
- * patch washed with the skin's accent, its name, what it holds and the mark
- * of a page that opens. On a [wide] one a short row of the side list: icon and
- * name, the chosen one on the skin's selected ground. */
+/** A group in a narrow window's list, a row of a card: its icon on a patch
+ * washed with the skin's accent, its name, what it holds and the mark of a
+ * page that opens. */
 function CategoryTile(props: {
   title: string;
   subtitle: string;
   icon: IconName;
-  selected: boolean;
-  wide: boolean;
   /** Whether a hairline parts it from the row over it in its card. */
-  lined?: boolean;
+  lined: boolean;
   onPress: () => void;
 }) {
-  const patch = () => (props.wide ? 20 : ICON_PATCH);
   return (
     <Pressable
-      look={props.wide ? 'row' : 'band'}
+      look="band"
       role="tab"
-      selected={props.selected}
       accessibilityLabel={props.title}
       onPress={props.onPress}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.md,
-        paddingHorizontal: props.wide ? space.md : space.lg,
-        paddingVertical: props.wide ? 0 : space.sm,
-        minHeight: props.wide
-          ? Math.max(SIDE_ROW, pressTarget)
-          : rowHeight(props.subtitle.length > 0),
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
+        minHeight: rowHeight(props.subtitle.length > 0),
       }}
     >
-      <If when={props.lined && !props.wide}>
+      <If when={props.lined}>
         <View
           class="bg-border"
           style={{
@@ -1254,38 +1254,21 @@ function CategoryTile(props: {
         />
       </If>
       <View
-        class={props.wide ? undefined : 'bg-primary-wash'}
+        class="bg-primary-wash"
         style={{
-          width: patch(),
-          height: patch(),
+          width: ICON_PATCH,
+          height: ICON_PATCH,
           borderRadius: ICON_PATCH / 3,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon
-          name={props.icon}
-          size={20}
-          tone={
-            props.selected
-              ? 'selected-foreground'
-              : props.wide
-                ? 'foreground'
-                : 'primary-wash-foreground'
-          }
-        />
+        <Icon name={props.icon} size={20} tone="primary-wash-foreground" />
       </View>
       <View style={{flex: 1, gap: 2}}>
         <Text
-          class={
-            props.selected ? 'text-selected-foreground' : 'text-foreground'
-          }
-          style={{
-            fontSize: props.wide ? type.body : type.title,
-            lineHeight: 22,
-            fontWeight: props.selected ? '600' : '500',
-            numberOfLines: props.wide ? 1 : undefined,
-          }}
+          class="text-foreground"
+          style={{fontSize: type.title, lineHeight: 22, fontWeight: '500'}}
         >
           {props.title}
         </Text>
@@ -1298,24 +1281,72 @@ function CategoryTile(props: {
           </Text>
         </If>
       </View>
-      <If when={!props.wide}>
-        <Icon
-          name={rtl() ? 'caretLeft' : 'caretRight'}
-          size={16}
-          tone="muted-foreground"
-        />
-      </If>
+      <Icon
+        name={rtl() ? 'caretLeft' : 'caretRight'}
+        size={16}
+        tone="muted-foreground"
+      />
     </Pressable>
   );
 }
+
+/** A group in the side list: icon and name, the chosen one on the skin's
+ * selected ground. A window's is a short row for a pointer; a TV's is its
+ * own, for a remote and a sofa (docs/TV.md: no row under 56, menu names in
+ * the larger size). */
+function SideRow(props: {
+  title: string;
+  icon: IconName;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const sizes = tv() ? TV_SIDE : SIDE;
+  return (
+    <Pressable
+      look="row"
+      role="tab"
+      selected={props.selected}
+      accessibilityLabel={props.title}
+      onPress={props.onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        paddingHorizontal: space.md,
+        minHeight: Math.max(sizes.row, pressTarget),
+      }}
+    >
+      <Icon
+        name={props.icon}
+        size={sizes.icon}
+        tone={props.selected ? 'selected-foreground' : 'foreground'}
+      />
+      <Text
+        class={props.selected ? 'text-selected-foreground' : 'text-foreground'}
+        style={{
+          flex: 1,
+          fontSize: sizes.name,
+          lineHeight: 22,
+          fontWeight: props.selected ? '600' : '500',
+          numberOfLines: 1,
+        }}
+      >
+        {props.title}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The side list's row, icon and name: a window's, and a TV's. */
+const SIDE = {row: 40, icon: 20, name: type.body} as const;
+const TV_SIDE = {row: 56, icon: 24, name: type.title} as const;
 
 /** The side of the patch a group's icon stands on in a card. */
 const ICON_PATCH = 36;
 /** Where a group's name starts from its card's edge: the row's padding,
  * the patch and the gap after it. */
 const TILE_NAME_START = space.lg + ICON_PATCH + space.md;
-/** A group's row in the side list, and the list's width. */
-const SIDE_ROW = 40;
+/** The side list's width in a window. */
 const SIDE_WIDTH = 272;
 
 /** The widest a page of settings is drawn: its cards start at the page's
@@ -6484,10 +6515,14 @@ function ConnectedServers(props: {page?: boolean}) {
         />
       </If>
       <If when={props.page}>
-        <View style={{paddingBottom: space.md}}>
+        <View style={{paddingVertical: space.md}}>
           <Text
             class="text-muted-foreground"
-            style={{fontSize: type.caption, paddingHorizontal: space.lg}}
+            style={{
+              fontSize: type.caption,
+              lineHeight: 17,
+              paddingHorizontal: space.lg,
+            }}
           >
             {tr(
               'Lumtub has no analytics, telemetry or crash reporting, and never uploads watch history, cookies or account data. These are all the servers it connects to; with a proxy on, all go through it.',
@@ -7180,7 +7215,13 @@ function SpeedPage() {
   const removable = () => speeds().length > 1 && chosen() !== defaultSpeed();
   return (
     <>
-      <View style={{gap: space.md, paddingHorizontal: space.lg}}>
+      <View
+        style={{
+          gap: space.md,
+          paddingHorizontal: space.lg,
+          paddingVertical: space.md,
+        }}
+      >
         {tip(
           tr(
             'Tap the buttons below to set the default (preferred) speed or delete it',

@@ -18,6 +18,9 @@ import {
 } from 'lumtub-native';
 
 const desktop = {platform: 'windows', width: 1100, height: 720} as const;
+/** Waits until a dialog closed just now has drawn back and is gone. */
+const drawnBack = (app: App) => app.waitUntil(() => !app.shows('role:dialog'));
+
 /** No level kept for any language, so the Learning page asks for one. */
 function forgetLevels() {
   Learning.start(false);
@@ -239,7 +242,7 @@ test('importing a cookies.txt offers to wipe the file afterwards', async () => {
     'role:checkbox[Wipe and delete the file after importing (recommended)]',
   );
   await app.press('label:Cancel');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.waitUntil(() => !app.shows('text:Import cookies.txt?'));
 });
 
@@ -427,7 +430,7 @@ test('subtitles turn on by a four-way mode, with the languages understood, and t
   );
   await app.press('role:checkbox[English]');
   await app.press('role:button[Done]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   kept = JSON.parse(app.storage().preferences ?? '{}');
   expect([kept.subtitleMode, kept.knownLanguages]).toEqual(['foreign', ['en']]);
   await app.press('role:switch[Subtitles rendered by mpv (libass)]');
@@ -645,7 +648,7 @@ test('the warm light is chosen with its hours and colour temperature, and kept',
   await app.waitFor('role:option[21:00]');
   await app.press('role:option[21:00]');
   await app.press('role:button[OK]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.press('role:combobox[Color temperature]');
   await app.waitFor('role:option[3740 K]');
   await app.press('role:option[3740 K]');
@@ -995,7 +998,7 @@ test('a new playlist is made, opened and deleted', async () => {
   await app.press('role:button[New]');
   await app.type('label:Playlist name', 'Cooking');
   await app.press('role:button[Create]');
-  await app.waitFor('text:Cooking');
+  await app.waitFor('role:button[Cooking, 0 videos]');
   await app.press('role:button[Cooking, 0 videos]');
   await app.waitFor('text:This playlist is empty');
   app.onDialog(() => 'Delete');
@@ -1219,10 +1222,11 @@ test('a wander picture keeps 16:9 inside a narrow window', async () => {
   await app.press('role:button[Take me somewhere]');
   await app.waitFor('id:wander-picture');
   await app.setViewport(430, 930);
-  await app.wait(500);
-  const picture = app.layout('id:wander-picture')!;
-  expect(picture.x + picture.width <= 430).toBe(true);
-  expect(Math.abs(picture.width / picture.height - 16 / 9) < 0.05).toBe(true);
+  const picture = () => app.layout('id:wander-picture')!;
+  await app.waitUntil(() => picture().x + picture().width <= 430);
+  expect(Math.abs(picture().width / picture().height - 16 / 9) < 0.05).toBe(
+    true,
+  );
 });
 
 test('a postcard is written with its moment and words and its link copied', async () => {
@@ -1270,7 +1274,7 @@ test('wander collections are turned off, imported, previewed, added and removed'
   await app.press('role:button[Import a file]');
   await app.waitFor('text:This collection cannot be added');
   await app.press('role:button[OK]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   app.onPick(() => [
     {name: 'birds.json', data: new TextEncoder().encode(file)},
   ]);
@@ -1278,7 +1282,7 @@ test('wander collections are turned off, imported, previewed, added and removed'
   await app.waitFor('text:By Me (as they call themselves)');
   expect(app.shows('text:1 video')).toBe(true);
   await app.press('role:button[Cancel]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   expect(app.shows('text:None yet.')).toBe(true);
   await app.press('role:button[Import a file]');
   await app.press('role:button[Add] >> nth=0');
@@ -1291,7 +1295,7 @@ test('wander collections are turned off, imported, previewed, added and removed'
   await app.press('role:button[Look]');
   await app.waitFor('text:This collection cannot be added');
   await app.press('role:button[OK]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.press('role:button[Share my favorites as a collection]');
   await app.waitFor('text:Add some favorites first');
   await app.press('label:Back');
@@ -1321,7 +1325,7 @@ test('a postcard link is read, shown as plain words and played from its moment',
   expect(app.shows('text:— Me')).toBe(true);
   expect(app.shows('text:A song, from 1:23')).toBe(true);
   await app.press('role:button[Close]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.waitFor('text:A postcard', {state: 'gone'});
   await app.press('role:button[Open a postcard]');
   await app.type('label:Postcard link', 'eyJ2IjoxLCJpZCI6ImRRdzR3OVdnWGNRIn0');
@@ -1378,7 +1382,7 @@ test('scrobbling asks for a ListenBrainz token and sends nothing without one', a
   await app.press('role:button[Connect]');
   expect(app.shows('text:Checking…')).toBe(false);
   await app.press('role:button[Cancel]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.waitFor('text:Connect ListenBrainz', {state: 'gone'});
 });
 
@@ -1459,7 +1463,7 @@ test('the Legacy look is neutral greys under the accent as chosen', async () => 
   expect(app.shows('text:Follow Windows accent color')).toBe(true);
   expect(app.shows('role:switch[Preview]')).toBe(true);
   await app.press('label:OK');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   expect(app.shows('text:Palette style')).toBe(false);
   // An accent over a skin: nsh-m3's whole scheme replaces the skin's colours.
   await app.press('label:Mint');
@@ -1705,7 +1709,7 @@ test('the AI summary button opens a dialog that says to set up the AI interface 
       ),
   ).toBe(true);
   await app.press('label:Close');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   expect(app.shows('text:Set up AI service')).toBe(false);
 });
 
@@ -1734,7 +1738,7 @@ test('the download dialog offers the simple choices when the formats cannot be r
   for (const label of ['Best quality', '1080p', '720p', 'Audio only (m4a)'])
     expect(app.shows(`label:${label}`)).toBe(true);
   await app.press('label:Cancel');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   expect(app.shows('text:Download video')).toBe(false);
   await app.rightClick('text:Odd one');
   await app.press('text:Downloads >> nth=1');
@@ -2425,15 +2429,15 @@ test('the learning settings are kept, the pack offers its trial and a wrong lice
   await app.press('label:Have a license code? Enter it');
   await app.type('label:Enter license code >> label:License', 'LT1.not-a-code');
   await app.press('label:OK');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.waitFor(
     'text:This license code is not valid. Copy the whole code and try again.',
   );
   await app.press('label:Cancel');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.waitUntil(() => !app.texts().includes('Enter license code'));
   await app.press('label:Close');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.waitUntil(() => !app.texts().includes('Dictionaries'));
   await app.press('role:switch[Learning mode]');
   expect(app.texts()).not.toContain(
@@ -2566,7 +2570,7 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
       ),
   );
   await app.press('label:Cancel');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   await app.press('label:Vocabulary book');
   await app.waitFor('text:Word states');
   await app.press('label:CSV');
@@ -2607,7 +2611,7 @@ test('sync across devices is set up with a WebDAV address and refuses a short pa
     'text:Check the WebDAV address: it starts with https://, or http:// on your home network',
   );
   await app.press('label:Cancel');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   expect(LearningSync.view().on).toBe(false);
 });
 
@@ -3055,7 +3059,7 @@ test('a subscription group is made with its channels, renamed, narrows the page 
   await app.type('label:Group name', 'Songs');
   await app.press('role:button[Confirm]');
   await app.press('role:button[Done]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   expect(JSON.parse(app.storage().groups ?? '[]')).toEqual([
     {name: 'Songs', channels: ['UCbbbbbbbbbbbbbbbbbbbbbb']},
   ]);
@@ -3064,7 +3068,7 @@ test('a subscription group is made with its channels, renamed, narrows the page 
   await app.press('role:button[Manage groups]');
   await app.press('role:button[Delete group]');
   await app.press('role:button[Done]');
-  await app.wait(200); // the dialog draws back
+  await drawnBack(app);
   expect(JSON.parse(app.storage().groups ?? '[]')).toEqual([]);
 });
 
@@ -3202,7 +3206,7 @@ test("on a phone back closes the settings' group first", async () => {
   await app.press('role:tab[Controls & shortcuts]');
   await app.waitFor('text:Touch gestures on the video');
   // Past the page's way in, which draws the page left under it.
-  await app.wait(500);
+  await app.waitUntil(() => !app.shows('id:page-behind'));
   // A page of its own: the shell's tabs and top bar are gone.
   expect(app.shows('role:tab[Home]')).toBe(false);
   expect(app.shows('role:button[Back]')).toBe(true);
@@ -3735,18 +3739,25 @@ test('a pointed-at card saves for later and lines up from buttons on its picture
 
 test('a pointer resting on a card previews the video, and leaving ends it', async () => {
   const history = JSON.stringify([{video: keptVideo, at: Date.now()}]);
+  const asked: string[] = [];
+  const modules = {
+    'lumtub-native': {'Prefetch.rest': (id: string) => void asked.push(id)},
+  };
   const app = await open('./App.tsx', {
     ...desktop,
     clock: {},
     storage: {history},
+    modules,
   });
   await app.press('role:tab[History]');
   await app.waitFor('text:Kept video');
   await app.hover('text:Kept video >> nth=0');
   await app.clock!.runFor(500);
   expect(app.shows('id:preview-steps')).toBe(false);
+  expect(asked).toEqual([]);
   await app.clock!.runFor(400);
   expect(app.shows('id:preview-steps')).toBe(true);
+  expect(asked).toEqual([keptVideo.id]);
   await app.hover('role:tab[Home]');
   await app.clock!.runFor(50);
   expect(app.shows('id:preview-steps')).toBe(false);
@@ -3755,6 +3766,7 @@ test('a pointer resting on a card previews the video, and leaving ends it', asyn
     ...desktop,
     clock: {},
     storage: {history, looks: JSON.stringify({lowResource: true})},
+    modules,
   });
   await low.press('role:tab[History]');
   await low.waitFor('text:Kept video');
@@ -3939,6 +3951,36 @@ for (const [form, size] of [
     await app.waitUntil(() => over('Explore'));
   });
 }
+
+test('a strip of chips keeps the one chosen in sight under its mark', async () => {
+  const app = await open('./App.tsx', phone);
+  await app.press('role:tab[Explore]');
+  const chip = 'role:button[Long videos]';
+  const rests = (selector: string) => () => {
+    const place = app.layout(selector);
+    const mark = app.layout('id:glide-mark >> nth=0');
+    return (
+      !!place &&
+      !!mark &&
+      Math.abs(mark.x - place.x) < 1 &&
+      Math.abs(mark.y - place.y) < 1
+    );
+  };
+  await app.waitUntil(rests('role:button[Popular]'));
+  await app.press('role:combobox[Show all]');
+  await app.press('role:option[Long videos]');
+  await app.waitUntil(rests(chip));
+  const place = app.layout(chip)!;
+  expect(place.x >= 0 && place.x + place.width <= phone.width).toBe(true);
+});
+
+test('a category the learning page keeps opens its videos there', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Education]');
+  await app.press('role:button[Language learning]');
+  await app.waitFor('text:Videos at your level');
+});
 
 test("the second subtitle's colour and opacity are kept, and restored", async () => {
   const app = await open('./App.tsx', desktop);

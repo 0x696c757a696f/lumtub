@@ -22,7 +22,7 @@ const NARROW_GLYPH = 8;
 
 /** A label's width as the boldest face draws it, near enough to choose how
  * the tabs sit. */
-function labelWidth(label: string): number {
+export function labelWidth(label: string): number {
   let width = 0;
   for (const char of label)
     width += char.charCodeAt(0) >= 0x2e80 ? WIDE_GLYPH : NARROW_GLYPH;

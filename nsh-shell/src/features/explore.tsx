@@ -1,12 +1,4 @@
-import {
-  type JSX,
-  type ScrollRef,
-  computed,
-  Scroll,
-  signal,
-  Text,
-  View,
-} from 'nsh';
+import {type ScrollRef, computed, Scroll, signal, Text, View} from 'nsh';
 import {Explore, YouTube, type VideoSummary} from 'lumtub-native';
 import {
   addZone,
@@ -47,12 +39,15 @@ import {
 import {forYouAsk} from '../app/for-you';
 import {language, tr} from '../app/l10n';
 import {knock} from '../app/haptics';
+import {navigate} from '../app/nav';
 import {tv} from '../app/tv';
 import {
   dismiss,
   Button,
   Choice,
+  FittingSegments,
   Chips,
+  ChipStrip,
   confirm,
   Icon,
   Modal,
@@ -141,18 +136,6 @@ function nameOf(zone: ExploreSub | ExploreZone): string {
 /** What a zone's row or tile draws. */
 type Shown = Pick<ExploreZone, 'label' | 'icon'> &
   Partial<Pick<ExploreZone, 'fill' | 'custom'>>;
-
-/** A row of choices that scrolls sideways rather than wrapping
- * (`ChipStrip`). */
-function Strip(props: {children?: JSX.Element}) {
-  return (
-    <Scroll horizontal fadingEdgeLength={32} style={{flexShrink: 1}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        {props.children}
-      </View>
-    </Scroll>
-  );
-}
 
 /** One zone in the left column: a bar marks the one shown (`_RailTile`). */
 function RailItem(props: {
@@ -845,17 +828,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     onExtra: extra,
     onRemove: remove,
   });
-  const Modes = () => (
-    <Chips
-      items={modes()}
-      label={m => tr(m.label)}
-      selected={m => m.value === mode()}
-      onPick={m => mode.set(m.value)}
-      // One joined control where the orders share a line with the filters
-      // (`SegmentedButton`); a TV's remote and a phone's strip take chips.
-      segmented={!tv() && !narrow()}
-    />
-  );
+  /** What a row of the orders shows and does. */
+  const orders = {
+    label: (m: {label: string}) => tr(m.label),
+    selected: (m: {value: string}) => m.value === mode(),
+    onPick: (m: {value: string}) => mode.set(m.value),
+  };
   /** The period and the other filters, each a menu (`_filters`). */
   const Filters = () => (
     <>
@@ -949,44 +927,44 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         {tabs => (
           <>
             <If when={tabs().length > 1}>
-              <Strip>
-                <Chips
-                  items={tabs()}
-                  label={s => tr(sectionLabel(s))}
-                  selected={s => s === section()}
-                  onPick={showSection}
-                />
-              </Strip>
-            </If>
-            <Strip>
-              <Chips
-                items={zones()}
-                label={nameOf}
-                icon={z => z.icon}
-                selected={z => z === zone()}
-                onPick={z => pickZone(section(), zones().indexOf(z))}
-                trailing={
-                  <>
-                    <Button
-                      label={tr('Add')}
-                      icon="plus"
-                      iconOnly
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => extra('add')}
-                    />
-                    <Button
-                      label={tr('Manage')}
-                      icon="slidersHorizontal"
-                      iconOnly
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => extra('manage')}
-                    />
-                  </>
-                }
+              <FittingSegments
+                label={tr('Explore')}
+                items={tabs()}
+                name={s => tr(sectionLabel(s))}
+                value={section()}
+                onPick={showSection}
               />
-            </Strip>
+            </If>
+            <ChipStrip
+              items={zones()}
+              label={nameOf}
+              icon={z => z.icon}
+              selected={z => z === zone()}
+              onPick={z => pickZone(section(), zones().indexOf(z))}
+              onHold={z =>
+                z.custom ? () => (knock(), void remove(z)) : undefined
+              }
+              trailing={
+                <>
+                  <Button
+                    label={tr('Add')}
+                    icon="plus"
+                    iconOnly
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => extra('add')}
+                  />
+                  <Button
+                    label={tr('Manage')}
+                    icon="slidersHorizontal"
+                    iconOnly
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => extra('manage')}
+                  />
+                </>
+              }
+            />
           </>
         )}
       </If>
@@ -1000,98 +978,59 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         />
       </If>
       <If when={zone().subs.length > 0}>
-        <Strip>
-          <Chips<ExploreSub | null>
-            items={[null, ...zone().subs]}
-            label={s => (s ? tr(s.label) : tr('All'))}
-            selected={s => s === sub()}
-            onPick={s => {
-              sub.set(s);
-              inner.set(null);
-            }}
-          />
-        </Strip>
+        <ChipStrip<ExploreSub | null>
+          items={[null, ...zone().subs]}
+          label={s => (s ? tr(s.label) : tr('All'))}
+          icon={s => (s?.opensLearning ? 'graduationCap' : undefined)}
+          selected={s => s === sub()}
+          onPick={s => {
+            // Videos by language and level, which no search by its words
+            // would find.
+            if (s?.opensLearning) return navigate({name: 'levelVideos'});
+            sub.set(s);
+            inner.set(null);
+          }}
+        />
       </If>
       <If when={(sub()?.subs ?? []).length > 0}>
-        <Strip>
-          <Chips<ExploreSub | null>
-            items={[null, ...(sub()?.subs ?? [])]}
-            label={s =>
-              s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? ''))
-            }
-            selected={s => s === inner()}
-            onPick={s => inner.set(s)}
-          />
-        </Strip>
+        <ChipStrip<ExploreSub | null>
+          items={[null, ...(sub()?.subs ?? [])]}
+          label={s => (s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? '')))}
+          selected={s => s === inner()}
+          onPick={s => inner.set(s)}
+        />
       </If>
       <If
-        when={!narrow()}
+        when={!narrow() && !tv()}
         else={
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.xs,
-            }}
-          >
-            <View style={{flex: 1, minWidth: 0}}>
-              <Strip>
-                <Modes />
-              </Strip>
-            </View>
-            <Choice
-              icon="caretDown"
-              bare
-              label={tr('Show all')}
-              items={modes().map(m => ({value: m.value, title: tr(m.label)}))}
-              value={mode()}
-              onChange={v => mode.set(v)}
-            />
-            <Button
-              label={tr('Filters')}
-              icon="funnel"
-              iconOnly
-              variant={loosen().length > 0 ? 'primary' : 'ghost'}
-              onPress={() => dialog.set('filters')}
-            />
-          </View>
+          // One line, its filters in a sheet: a phone's, and a TV's, which
+          // the remote walks along (docs/TV.md, explore).
+          <ChipStrip
+            {...orders}
+            items={modes()}
+            trailing={
+              <Button
+                label={tr('Filters')}
+                icon="funnel"
+                iconOnly
+                variant={loosen().length > 0 ? 'primary' : 'ghost'}
+                onPress={() => dialog.set('filters')}
+              />
+            }
+          />
         }
       >
-        <If
-          when={tv()}
-          else={
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: space.sm,
-                alignItems: 'center',
-              }}
-            >
-              <Modes />
-              <Filters />
-            </View>
-          }
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: space.sm,
+            alignItems: 'center',
+          }}
         >
-          {/* A TV's orders are one line the remote walks along; its
-              filters open as the phone's sheet (docs/TV.md, explore). */}
-          <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-          >
-            <View style={{flex: 1, minWidth: 0}}>
-              <Strip>
-                <Modes />
-              </Strip>
-            </View>
-            <Button
-              label={tr('Filters')}
-              icon="funnel"
-              iconOnly
-              variant={loosen().length > 0 ? 'primary' : 'ghost'}
-              onPress={() => dialog.set('filters')}
-            />
-          </View>
-        </If>
+          <Chips {...orders} items={modes()} segmented />
+          <Filters />
+        </View>
       </If>
     </View>
   );

@@ -1,4 +1,4 @@
-import {type JSX, signal, Text, token, View} from 'nsh';
+import {type JSX, signal, Text, token, View, type ViewRef} from 'nsh';
 import {
   Button as M3Button,
   IconButton as M3IconButton,
@@ -86,6 +86,15 @@ export interface ButtonProps {
   /** Gives the caller its focus on a TV. */
   focus?: (focus: () => void) => void;
   iconSize?: number;
+  /** The mark that travels between the chips of a strip (`createGlide`):
+   * once it is drawn the chosen chip leaves its ground to it. */
+  mark?: {
+    place: (view: ViewRef) => void;
+    laid: () => void;
+    drawn: () => boolean;
+  };
+  /** What a long press or a right click does. */
+  onHold?: () => void;
   onPress?: () => void;
 }
 
@@ -120,6 +129,9 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   soft: {text: 'text-on-video', icon: 'on-video'},
   stop: {text: 'text-on-video', icon: 'on-video'},
 };
+
+/** The chosen chip's ground where a travelling mark is drawn under it. */
+const MARKED = `bg-transparent border border-transparent ${BUTTON_LAYER}`;
 
 /** The words' colour on each skin surface a button is drawn as. */
 const SKIN_INK: Record<string, {text: string; icon: IconTone}> = {
@@ -290,6 +302,7 @@ function SkinButton(props: ButtonProps) {
       if (inverse()) return TV_REST.filled;
       if (variant() === 'ghost') return TV_REST.ghost;
     }
+    if (variant() === 'chosen' && props.mark?.drawn()) return MARKED;
     return inverse() ? INVERSE : surface[variant()];
   };
   /** The skin's own surface steps aside for the focus fill, so the focus
@@ -346,8 +359,13 @@ function SkinButton(props: ButtonProps) {
       disabled={props.disabled || props.waiting}
       busy={props.busy}
       hitSlop={slopFor(height())}
+      ref={props.mark?.place}
       onPress={props.onPress}
-      onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
+      onContextMenu={props.onHold}
+      onLayout={e => {
+        look.measure(e.bounds.size.width, e.bounds.size.height);
+        props.mark?.laid();
+      }}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
       onPressDown={() => pressed.set(true)}

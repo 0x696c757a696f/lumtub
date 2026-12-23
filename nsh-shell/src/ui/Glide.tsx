@@ -66,6 +66,8 @@ export function createGlide(selected: () => string | undefined) {
   });
   return {
     ready: () => target() !== undefined,
+    /** Where the mark rests in the container, once measured. */
+    place: () => target(),
     container: (view: ViewRef) => {
       container = view;
     },

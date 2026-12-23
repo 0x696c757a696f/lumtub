@@ -4,6 +4,7 @@ import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {Pressable} from './Pressable';
 import {createRipple} from './Ripple';
+import {tip} from './Tip';
 import {space, type} from './tokens';
 
 /** The sheet at the bottom of the screen the menu is in. */
@@ -70,6 +71,7 @@ export function StackedAction(props: {
     <Pressable
       look="tile"
       accessibilityLabel={props.tooltip ?? props.label}
+      tooltip={tip(props.tooltip)}
       disabled={props.disabled}
       onPress={props.onPress}
     >

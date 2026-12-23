@@ -222,7 +222,7 @@ impl Player {
         area.set_hexpand(true);
         area.set_vexpand(true);
         let gl: Rc<RefCell<Option<Gl>>> = Rc::default();
-        let (hdr, widget) = HdrPicture::new(&area, Rc::clone(&gl));
+        let (hdr, widget) = HdrPicture::new(&area, Rc::clone(&gl), Arc::clone(&emit));
         let follower = hdr.follower();
         let told = move |mpv: &Mpv, moment| match moment {
             Moment::Reconfigured => follower.reconfigured(mpv),

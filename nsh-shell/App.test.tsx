@@ -1123,6 +1123,58 @@ test('a line explanation pins beside the video, takes the next line and closes w
   await app.waitUntil(() => !app.shows('label:Unpin'));
 });
 
+test('a button of an icon alone is named where the pointer rests', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.waitFor('label:Settings');
+  expect(app.shows('text:Settings')).toBe(false);
+  await app.hover('label:Settings');
+  await app.waitFor('text:Settings');
+  await app.hover('role:tab[Home]');
+  await app.waitUntil(() => !app.shows('text:Settings'));
+});
+
+test('an explained line shows its parts and lights the words to learn', async () => {
+  const none = {
+    translation: '',
+    meaning: '',
+    parts: [],
+    grammar: [],
+    why: '',
+    alternatives: [],
+    mistakes: [],
+    words: [],
+    text: '',
+  };
+  let reply = JSON.stringify({
+    ...none,
+    translation: 'La première ligne.',
+    parts: [{text: 'The first line', role: 'noun', meaning: 'one', note: ''}],
+    why: 'It names a line.',
+    mistakes: [{wrong: 'The one line', right: 'The first line', note: ''}],
+    words: [{word: 'first', reading: '', meaning: 'premier', pos: 'adj.'}],
+  });
+  const app = await open('./review/explanation-app.tsx', {
+    ...desktop,
+    modules: {'lumtub-native': {'WordCards.explain': async () => reply}},
+  });
+  await app.press('label:First');
+  await app.waitFor('text:La première ligne.');
+  expect(app.shows('text:first')).toBe(true);
+  for (const part of ['Its parts', 'Why it is said this way', 'Words to learn'])
+    expect(app.shows(`role:header[${part}]`)).toBe(true);
+  // Parts the answer lacks have no heading, and the rail leads to the others.
+  expect(app.shows('text:How it is built')).toBe(false);
+  await app.press('role:button[Common mistakes]');
+  expect(app.shows('label:Wrong: The one line')).toBe(true);
+  // An answer without parts is shown as it stands.
+  reply = 'Only words.';
+  await app.press('label:Ask again');
+  await app.waitFor('text:Only words.');
+  expect(app.shows('text:Its parts')).toBe(false);
+  await app.keyboard.press('escape');
+  await app.waitUntil(() => !app.shows('text:AI explanation'));
+});
+
 test('the page keys move a settings group', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
@@ -2846,6 +2898,8 @@ test('the Learning page puts as many videos in a row as its first column holds',
   });
   const app = await open('./App.tsx', {
     ...desktop,
+    // Online, the translator would put other words in the titles' place.
+    storage: {preferences: JSON.stringify({titleTranslation: 'off'})},
     modules: {
       'lumtub-native': {
         'LevelVideos.find': async () => ({

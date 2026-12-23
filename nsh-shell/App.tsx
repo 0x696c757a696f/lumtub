@@ -326,12 +326,12 @@ function App() {
   void carriedOver.then(startPlaylists);
   // Sends the listens that were waiting for ListenBrainz.
   Scrobble.status();
-  void startNotInterested();
+  void carriedOver.then(startNotInterested);
   startForYou();
   void carriedOver.then(startSearches);
   void startGlass(carried);
   void carriedOver.then(startProgress);
-  void startChannelPlayback();
+  void carriedOver.then(startChannelPlayback);
   void carried.then(startChannelSorts);
   void carried.then(startFilters);
   effect(() =>

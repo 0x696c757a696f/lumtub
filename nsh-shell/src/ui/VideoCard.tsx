@@ -27,6 +27,7 @@ import {
   space,
   type,
 } from './tokens';
+import {tip} from './Tip';
 import {lowResource} from '../app/looks';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
@@ -555,7 +556,7 @@ function QuickButton(props: {
   return (
     <RippleButton
       accessibilityLabel={props.label}
-      tooltip={props.label}
+      tooltip={tip(props.label)}
       focusable={false}
       onPress={props.onPress}
       class="rounded-full hover:opacity-80 active:opacity-60"

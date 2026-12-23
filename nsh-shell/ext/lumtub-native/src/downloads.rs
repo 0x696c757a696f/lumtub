@@ -8,6 +8,7 @@
 //! downloads. Subtitles picked in the dialog are the Flutter app's for
 //! now: such tasks are listed but not started here.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -185,12 +186,68 @@ fn state() -> &'static Mutex<State> {
     STATE.get_or_init(Mutex::default)
 }
 
+/// The Flutter app's list.
 fn list_file() -> Option<PathBuf> {
+    ytdlp::app_root().map(|root| root.join("data").join("downloads.json"))
+}
+
+/// Where this app kept a list of its own before 0.3.0.
+fn early_list_file() -> Option<PathBuf> {
     ytdlp::app_root().map(|root| root.join("downloads.json"))
 }
 
-/// Videos/Lumtub in the user's folders (lib/user_folders.dart), else the
-/// data folder's downloads.
+fn read_list(file: &Path) -> Option<Map<String, Value>> {
+    let mut text = String::new();
+    let opened = std::fs::File::open(file).ok()?;
+    std::io::Read::read_to_string(&mut std::io::Read::take(opened, MAX_FILE), &mut text).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+/// The tasks saved in [list], then those of [early] whose video it lacks.
+fn saved_tasks(
+    list: &mut Map<String, Value>,
+    early: Option<Map<String, Value>>,
+) -> Vec<Map<String, Value>> {
+    let tasks = |list: &mut Map<String, Value>| match list.remove("tasks") {
+        Some(Value::Array(tasks)) => tasks,
+        _ => Vec::new(),
+    };
+    let id = |task: &Value| task["item"]["id"].as_str().unwrap_or_default().to_owned();
+    let mut all = tasks(list);
+    if let Some(mut early) = early {
+        let known: HashSet<String> = all.iter().map(id).collect();
+        all.extend(
+            tasks(&mut early)
+                .into_iter()
+                .filter(|task| !known.contains(&id(task))),
+        );
+    }
+    all.into_iter()
+        .filter(|task| is_video_id(&id(task)))
+        .filter_map(|task| match task {
+            Value::Object(saved) => Some(saved),
+            _ => None,
+        })
+        .take(MAX_TASKS)
+        .collect()
+}
+
+/// Moves a saved task to [directory], its finished file with it.
+fn move_to(saved: &mut Map<String, Value>, directory: &str) {
+    let text = |key: &str| saved.get(key).and_then(Value::as_str);
+    let file = text("directory")
+        .zip(text("file"))
+        .and_then(|(was, file)| file.strip_prefix(was))
+        .filter(|rest| rest.starts_with('/'))
+        .map(|rest| format!("{directory}{rest}"));
+    if let Some(file) = file {
+        saved.insert("file".into(), json!(file));
+    }
+    saved.insert("directory".into(), json!(directory));
+}
+
+/// Videos/Lumtub in the user's folders (lib/user_folders.dart), else
+/// downloads in the data folder.
 fn default_directory() -> String {
     match user_folder("VIDEOS", "Videos") {
         Some(videos) => Path::new(&videos)
@@ -198,7 +255,8 @@ fn default_directory() -> String {
             .to_string_lossy()
             .into_owned(),
         None => ytdlp::app_root()
-            .map(|root| root.join("downloads").to_string_lossy().into_owned())
+            .map(|root| root.join("data").join("downloads"))
+            .map(|folder| folder.to_string_lossy().into_owned())
             .unwrap_or_default(),
     }
 }
@@ -299,30 +357,31 @@ fn load(state: &mut State) {
     http::runtime().spawn(async {
         adopt_shared_folder(false).await;
     });
-    let Some(file) = list_file() else { return };
-    let Some(Value::Object(mut data)) = std::fs::File::open(&file).ok().and_then(|f| {
-        let mut text = String::new();
-        std::io::Read::read_to_string(&mut std::io::Read::take(f, MAX_FILE), &mut text).ok()?;
-        serde_json::from_str(&text).ok()
-    }) else {
-        return;
+    let early_file = early_list_file();
+    let early = early_file.as_deref().and_then(read_list);
+    let merges = early.is_some();
+    let (mut data, early) = match (list_file().as_deref().and_then(read_list), early) {
+        (Some(data), early) => (data, early),
+        (None, Some(data)) => (data, None),
+        (None, None) => return,
     };
+    // On iOS the folder is the app's own, in a container whose path changes
+    // when the app is updated.
+    let moves = cfg!(target_os = "ios");
     if let Some(directory) = data
         .get("directory")
         .and_then(Value::as_str)
-        .filter(|d| !d.is_empty())
+        .filter(|d| !d.is_empty() && !moves)
     {
         state.directory = directory.to_owned();
     }
     if let Some(concurrent) = data.get("concurrent").and_then(Value::as_u64) {
         state.concurrent = (concurrent as usize).clamp(1, MAX_CONCURRENT);
     }
-    let tasks = match data.remove("tasks") {
-        Some(Value::Array(tasks)) => tasks,
-        _ => Vec::new(),
-    };
-    for raw in tasks.into_iter().take(MAX_TASKS) {
-        let Value::Object(saved) = raw else { continue };
+    for mut saved in saved_tasks(&mut data, early) {
+        if moves {
+            move_to(&mut saved, &state.directory);
+        }
         let mut task = Task {
             saved,
             downloaded: 0.0,
@@ -331,9 +390,6 @@ fn load(state: &mut State) {
             eta: None,
             stop: None,
         };
-        if !is_video_id(&task.id()) {
-            continue;
-        }
         if task.status() == "downloading" {
             task.set("status", Some("queued"));
         }
@@ -342,11 +398,20 @@ fn load(state: &mut State) {
     data.remove("directory");
     data.remove("concurrent");
     state.rest = data;
+    if merges
+        && save(state)
+        && let Some(early) = early_file
+    {
+        let _ = std::fs::remove_file(early);
+    }
 }
 
-/// Writes the list beside and renames it over the old one.
-fn save(state: &State) {
-    let Some(file) = list_file() else { return };
+/// Writes the list beside and renames it over the old one; whether it is
+/// saved.
+fn save(state: &State) -> bool {
+    let Some(file) = list_file() else {
+        return false;
+    };
     let mut data = state.rest.clone();
     data.insert("directory".into(), json!(state.directory));
     data.insert("concurrent".into(), json!(state.concurrent));
@@ -361,11 +426,13 @@ fn save(state: &State) {
         ),
     );
     let part = file.with_extension("json.part");
-    let written = std::fs::write(&part, Value::Object(data).to_string())
+    let written = std::fs::create_dir_all(file.parent().unwrap_or(Path::new("")))
+        .and_then(|()| std::fs::write(&part, Value::Object(data).to_string()))
         .and_then(|()| std::fs::rename(&part, &file));
-    if let Err(e) = written {
+    if let Err(e) = &written {
         crate::app_warn!("downloads: the list could not be saved: {e}");
     }
+    written.is_ok()
 }
 
 /// Starts queued tasks while fewer than the limit run.
@@ -1266,6 +1333,44 @@ mod tests {
     fn a_joined_part_names_its_stem() {
         assert_eq!(stem("/v/A b [x].f137.mp4"), Some("/v/A b [x]"));
         assert_eq!(stem("/v/plain.mp4"), None);
+    }
+
+    #[test]
+    fn an_early_list_joins_the_flutter_apps() {
+        let task = |id: &str, at: &str| json!({"item": {"id": id}, "status": at});
+        let list = |tasks: Value| match json!({"directory": "/v", "tasks": tasks}) {
+            Value::Object(list) => list,
+            _ => unreachable!(),
+        };
+        let mut theirs = list(json!([
+            task("aaaaaaaaaaa", "done"),
+            task("no id", "done"),
+            1
+        ]));
+        let early = list(json!([
+            task("aaaaaaaaaaa", "queued"),
+            task("bbbbbbbbbbb", "done")
+        ]));
+        let tasks = saved_tasks(&mut theirs, Some(early));
+        assert_eq!(
+            tasks.into_iter().map(Value::Object).collect::<Vec<_>>(),
+            [task("aaaaaaaaaaa", "done"), task("bbbbbbbbbbb", "done")]
+        );
+        assert_eq!(theirs["directory"], "/v");
+    }
+
+    #[test]
+    fn a_saved_task_follows_its_folder() {
+        let moved = |file: &str| {
+            let mut saved = Map::new();
+            saved.insert("directory".into(), json!("/old/Lumtub"));
+            saved.insert("file".into(), json!(file));
+            move_to(&mut saved, "/new/Lumtub");
+            assert_eq!(saved["directory"], "/new/Lumtub");
+            saved["file"].clone()
+        };
+        assert_eq!(moved("/old/Lumtub/a.mp4"), "/new/Lumtub/a.mp4");
+        assert_eq!(moved("/old/Lumtub 2/a.mp4"), "/old/Lumtub 2/a.mp4");
     }
 
     #[test]

@@ -4,7 +4,7 @@ import {tr} from '../app/l10n';
 import {back, navigate} from '../app/nav';
 import {recordHistory} from '../app/preferences';
 import {flushWatchTime} from '../app/watch-time';
-import {AlertDialog, Button, Pressable, space, type} from '../ui';
+import {AlertDialog, Button, Pressable, space, tip, type} from '../ui';
 
 /** The days the statistics look back over. */
 const SPAN = 30;
@@ -141,7 +141,9 @@ export function WatchStatsPage() {
           <Each of={stats().days}>
             {day => (
               <View
-                tooltip={`${day().day.slice(5)} · ${watchDuration(day().seconds)}`}
+                tooltip={tip(
+                  `${day().day.slice(5)} · ${watchDuration(day().seconds)}`,
+                )}
                 accessibilityLabel={`${day().day.slice(5)} · ${watchDuration(day().seconds)}`}
                 style={{
                   flex: 1,

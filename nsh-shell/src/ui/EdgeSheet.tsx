@@ -32,6 +32,9 @@ export function EdgeSheet(props: {
   bottom: boolean;
   width: number;
   whole?: boolean;
+  /** The most of the window's height it takes from the bottom, where it is
+   * not kept under a video. */
+  most?: `${number}%`;
   onClose: () => void;
   onGone: () => void;
   children: JSX.Element;
@@ -74,7 +77,7 @@ export function EdgeSheet(props: {
         props.bottom
           ? {
               ...(props.whole ? {height: underVideo()} : {}),
-              maxHeight: props.whole ? '90%' : underVideo(),
+              maxHeight: props.most ?? (props.whole ? '90%' : underVideo()),
               paddingBottom: 'env(safe-area-inset-bottom)',
             }
           : {

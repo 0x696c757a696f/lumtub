@@ -193,6 +193,7 @@ import {barChapters} from '../app/summary';
 import {chapterStep} from './chapters';
 import {SubtitlePanel, SubtitleStylePanel} from './subtitle-panel';
 import {SkinUnderPicture, skinFrameInset} from './player-skin';
+import {explaining} from './line-explanation';
 import {SubtitleListPanel} from './subtitle-list';
 import {useSavedSpeech, withSpeech} from '../app/speech';
 import {type PlayerFigures, PlayerStats} from './player-stats';
@@ -288,6 +289,7 @@ const Player = nativeComponent<
     button: {button: string};
     pip: {on: boolean};
     direct: {on: boolean};
+    square: {on: boolean};
   }
 >('lumtub.player', {
   props: ['source', 'title', 'channel', 'thumbnail', 'hasNext', 'hasPrevious'],
@@ -308,6 +310,7 @@ const Player = nativeComponent<
     'button',
     'pip',
     'direct',
+    'square',
   ],
 });
 
@@ -779,7 +782,7 @@ export function WatchPage(props: {
                       height: miniPlace().height,
                     }
                   : MINI_PLACE),
-                borderRadius: MINI_RADIUS,
+                borderRadius: miniRadius(),
                 overflow: 'hidden' as const,
                 backgroundColor: tint('video'),
               }
@@ -1037,6 +1040,14 @@ function OpeningStill(props: {thumbnail: string; still?: boolean}) {
 const framedNow = () =>
   !watchesLikePhone() && !tv() && playerLayout() === 'normal';
 
+/** The system shows the picture as a surface of its own, which cannot have
+ * round corners (HDR on Linux, `linux_hdr.rs`). */
+const square = signal(false);
+/** The corners of a framed picture and of the mini player. */
+const framedCorners = (framed: boolean) =>
+  framed && !square() ? 'rounded-(--radius-lg)' : '';
+const miniRadius = () => (square() ? 0 : MINI_RADIUS);
+
 /** The page's width, the side panel beside it included. */
 const pageWidth = signal(0);
 /** A window wide enough to keep the side panel beside the video. */
@@ -1150,7 +1161,7 @@ function PlayerFrame(props: {
           testID="picture"
           ref={(view: ViewRef) => props.stage.picture(view)}
           onLayout={props.stage.laid}
-          class={framed() ? 'rounded-(--radius-lg)' : ''}
+          class={framedCorners(framed())}
           style={{
             ...props.stage.style(),
             ...(props.mini || filled()
@@ -2131,6 +2142,11 @@ function Playing(props: {
       onDone: () => was && player?.command('pause', {on: false}),
     });
   }
+  // The video waits under an explanation of one of its lines.
+  effect(() => {
+    if (explaining())
+      untracked(() => playing() && player?.command('pause', {on: true}));
+  });
   /** Pausing after each line on or off. */
   function toggleLinePause() {
     pauseEachLine.set(!pauseEachLine());
@@ -2433,11 +2449,13 @@ function Playing(props: {
    * over the page by the system, which rounds only its own corners, not
    * those of the boxes round it. */
   const besidePanel = (): ViewStyle => ({
-    borderRadius: framed()
-      ? token('radius-lg')
-      : props.mini && !bar()
-        ? MINI_RADIUS
-        : 0,
+    borderRadius: square()
+      ? 0
+      : framed()
+        ? token('radius-lg')
+        : props.mini && !bar()
+          ? MINI_RADIUS
+          : 0,
     position: 'absolute',
     left: rtl() ? givenUp() : 0,
     top: 0,
@@ -2589,7 +2607,7 @@ function Playing(props: {
           testID="picture"
           ref={(view: ViewRef) => props.stage.picture(view)}
           onLayout={props.stage.laid}
-          class={framed() ? 'rounded-(--radius-lg)' : ''}
+          class={framedCorners(framed())}
           style={{
             ...props.stage.style(),
             ...pictureStyle(),
@@ -2626,6 +2644,7 @@ function Playing(props: {
               fps.set(e.fps);
             }}
             onDirect={e => straight.set(e.on)}
+            onSquare={e => square.set(e.on)}
             onPip={e => {
               // Android shrinks the whole page into the window; iOS takes
               // only the picture.

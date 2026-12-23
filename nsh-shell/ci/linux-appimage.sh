@@ -2,7 +2,8 @@
 # Makes the Linux update package, the AppImage the self-updater installs
 # (nsh-shell/ext/lumtub-native/src/updater.rs): `nsh package --target linux
 # --format appimage` with the Flutter app's libmpv (ci/linux-libmpv.sh)
-# inside it, found through AppRun's LD_LIBRARY_PATH. NSH runs appimagetool
+# and the licences inside it, the first found through AppRun's
+# LD_LIBRARY_PATH. NSH runs appimagetool
 # itself once the AppDir is made, so a wrapper put in NSH_APPIMAGETOOL adds
 # the libraries to that AppDir first and then runs the pinned tool, with the
 # update information AppImageUpdate reads and the .zsync it points at.
@@ -59,6 +60,8 @@ appdir=${*: -2:1}
 image=${*: -1}
 mkdir -p "$appdir/usr/lib/libmpv"
 cp -a "$LUMTUB_LIBMPV"/. "$appdir/usr/lib/libmpv/"
+mkdir -p "$appdir/usr/share/doc/lumtub"
+cp "$LUMTUB_ROOT/LICENSE" "$LUMTUB_ROOT/NOTICE" "$appdir/usr/share/doc/lumtub/"
 sed -i '/^HERE=/a export LD_LIBRARY_PATH="$HERE/usr/lib/libmpv${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' "$appdir/AppRun"
 grep -q libmpv "$appdir/AppRun"
 if [ "$LUMTUB_PACKAGE" = nsh-linux-x64-v3 ]; then
@@ -71,7 +74,8 @@ cp "$LUMTUB_IMAGE" "$image"
 printf '%s' "$image" > "$LUMTUB_NSH_IMAGE"
 WRAP
 chmod +x "$work/appimagetool"
-LUMTUB_LIBMPV="$libmpv" LUMTUB_APPIMAGETOOL_REAL="$tool" LUMTUB_IMAGE="$out/$name" \
+LUMTUB_ROOT="$here/../.." LUMTUB_LIBMPV="$libmpv" \
+  LUMTUB_APPIMAGETOOL_REAL="$tool" LUMTUB_IMAGE="$out/$name" \
   LUMTUB_UPDATE_INFO="$update_info" LUMTUB_AVX2_CHECK="$work/avx2" LUMTUB_NSH_IMAGE="$work/nsh-image" \
   NSH_APPIMAGETOOL="$work/appimagetool" \
   nsh package --target linux --format appimage --out "$out"

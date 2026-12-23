@@ -18,6 +18,7 @@ import {
   space,
   Surface,
   type,
+  tip,
 } from '../ui';
 import {pressScale} from '../ui/press-scale';
 import {tr} from '../app/l10n';
@@ -140,7 +141,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
       look="card"
       role="tab"
       accessibilityLabel={tr(props.entry.label)}
-      tooltip={named() ? undefined : tr(props.entry.label)}
+      tooltip={tip(named() ? undefined : tr(props.entry.label))}
       selected={selected()}
       onPress={go}
       onPressDown={press.down}

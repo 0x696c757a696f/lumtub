@@ -821,6 +821,25 @@ impl WordCards {
         lumtub_learning::explanation::plain(&reply, &headings)
     }
 
+    /// The line `text` cut round its `words` to learn: every second piece is
+    /// one of them.
+    pub fn lit(text: String, words: Vec<String>) -> Vec<String> {
+        lumtub_learning::explanation::lit(&text, &words)
+    }
+
+    /// The CEFR level the English dictionary gives `word`, empty without
+    /// one.
+    pub fn cefr(word: String) -> String {
+        if word.contains(' ') || !state().lexicon("en") {
+            return String::new();
+        }
+        english_lookup(&finder("en"), &word.to_lowercase())
+            .into_iter()
+            .map(|entry| entry.cefr)
+            .find(|level| !level.is_empty())
+            .unwrap_or_default()
+    }
+
     /// The key of the whole line `text` when it is kept in the vocabulary
     /// book as a card of its own; empty when it is not.
     pub fn line_kept(language: String, text: String) -> String {

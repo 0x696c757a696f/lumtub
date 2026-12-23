@@ -22,6 +22,7 @@ import {
   type,
   tvCorner,
 } from './tokens';
+import {tip} from './Tip';
 import {RippleButton} from './Ripple';
 import {tv, tvStop, TV} from '../app/tv';
 
@@ -360,7 +361,7 @@ function SkinButton(props: ButtonProps) {
     <RippleButton
       {...stop?.props}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      tooltip={props.iconOnly ? props.label : undefined}
+      tooltip={tip(props.iconOnly ? props.label : undefined)}
       accessibilityState={
         props.active === undefined ? undefined : {selected: props.active}
       }

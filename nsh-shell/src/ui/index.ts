@@ -21,6 +21,7 @@ export {OnOff} from './OnOff';
 export {PageHeading} from './PageHeading';
 export {Swatch} from './Swatch';
 export {Tick} from './Tick';
+export {tip} from './Tip';
 export {spokenTitle, TitleText} from './TitleText';
 export {translationText, TranslationView} from './TranslationView';
 export {
@@ -97,10 +98,15 @@ export {
   WORD_COLORS,
 } from './GlassCard';
 export {
+  DoneMark,
   type Explanation,
+  explanationHeadings,
   explanationOf,
+  type ExplanationPart,
+  ExplanationRail,
   LineExplanation,
 } from './LineExplanation';
+export {CARD_CLASS, SideCard} from './SideCard';
 export {RubyLine, type RubyLineProps} from './RubyLine';
 export {WordCard, type WordCardProps} from './WordCard';
 export {TextField} from './TextField';

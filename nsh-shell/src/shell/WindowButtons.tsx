@@ -1,7 +1,7 @@
 import {Image, signal, token, View} from 'nsh';
 import {currentWindow, type WindowControl} from 'nsh/desktop';
 import {tr} from '../app/l10n';
-import {skinSurface, tint} from '../ui';
+import {skinSurface, tint, tip} from '../ui';
 
 /** The signs the window buttons carry (lib/ui/skin_chrome.dart `_Glyph`). */
 type Glyph = 'minimize' | 'maximize' | 'restore' | 'close';
@@ -124,7 +124,7 @@ function WindowButton(props: {
       desktop={{windowControl: props.control}}
       role="button"
       accessibilityLabel={props.label()}
-      tooltip={props.label()}
+      tooltip={tip(props.label())}
       onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => {

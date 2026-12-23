@@ -1,33 +1,52 @@
 //! Brings the Flutter app's data and settings into this app's storage at the
-//! first start. Each step has a mark of its own, so it runs once.
+//! first start: the settings once, the library again whenever the Flutter app
+//! added to it, for someone who still uses both. Each has a mark of its own.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
-use lumtub_database::flutter_library;
+use lumtub_database::flutter_library::{self, Seen};
 use lumtub_net::http;
 use lumtub_settings::flutter_settings;
+use lumtub_settings::learning_backup::write_atomic;
 use nsh_core::prelude::*;
 use nsh_core::storage::{QUOTA, Storage};
 
 use crate::explore::FLUTTER_NAMES;
 use crate::search::labels;
 
-/// Set once the library was brought over.
+/// The state of the Flutter app's files as the library was brought over
+/// ([flutter_library::stamp]).
 const LIBRARY_MARK: &str = "flutterLibrary";
 /// Set once the settings were brought over.
 const SETTINGS_MARK: &str = "flutterSettings";
 /// Left free in storage for what the app keeps afterwards.
 const RESERVE: usize = 1 << 20;
 
-/// The library, when it was not brought over yet. A database that cannot be
-/// read now is tried again at the next start.
+/// Where what was brought over is noted ([Seen]), beside the storage's own
+/// files so that both go together.
+fn seen_file(root: &Path) -> PathBuf {
+    root.join("data").join("nsh-library-seen.bin")
+}
+
+/// The library, when it was not brought over yet or the Flutter app wrote to
+/// it since. A database that cannot be read now is tried again at the next
+/// start.
 async fn library(language: String) {
-    if Storage::get_item(LIBRARY_MARK).is_some() {
-        return;
-    }
     let Some(root) = crate::ytdlp::app_root() else {
         return;
     };
+    let mark = Storage::get_item(LIBRARY_MARK);
+    let files = root.clone();
+    let looked = http::runtime()
+        .spawn_blocking(move || flutter_library::stamp(&files))
+        .await;
+    let Ok(stamp) = looked else {
+        return;
+    };
+    if mark.as_deref() == Some(&stamp) {
+        return;
+    }
     let here: HashMap<&'static str, String> = flutter_library::KEYS
         .into_iter()
         .filter_map(|key| Some((key, Storage::get_item(key)?)))
@@ -37,8 +56,14 @@ async fn library(language: String) {
         .map(|key| key.len() + Storage::get_item(key).map_or(0, |v| v.len()))
         .sum();
     let room = QUOTA.saturating_sub(used + RESERVE);
+    let file = seen_file(&root);
+    let known = mark.map(|_| file.clone());
     let done = http::runtime()
-        .spawn_blocking(move || flutter_library::import(&root, &here, room, &labels(&language)))
+        .spawn_blocking(move || {
+            let before = known.and_then(|file| std::fs::read(file).ok());
+            let before = Seen::read(&before.unwrap_or_default());
+            flutter_library::import(&root, &here, room, &labels(&language), &before)
+        })
         .await;
     let Ok(Ok(imported)) = done else {
         crate::app_warn!("the earlier library could not be read, trying again next start");
@@ -50,18 +75,31 @@ async fn library(language: String) {
             return;
         }
     }
-    let _ = Storage::set_item(LIBRARY_MARK, "1");
+    let seen = imported.seen.bytes();
+    let kept = http::runtime()
+        .spawn_blocking(move || {
+            if seen.is_empty() {
+                return Ok(());
+            }
+            write_atomic(&file, &seen, None)
+        })
+        .await;
+    if matches!(kept, Ok(Ok(()))) {
+        let _ = Storage::set_item(LIBRARY_MARK, &stamp);
+    }
     let n = imported.counts;
     if n != flutter_library::Counts::default() {
         crate::app_info!(
-            "brought over {} history, {} positions, {} channels, {} groups, {} playlists, {} videos in lists, {} searches",
+            "brought over {} history, {} positions, {} channels, {} groups, {} playlists, {} videos in lists, {} searches, {} marks, {} channel speeds",
             n.history,
             n.progress,
             n.channels,
             n.groups,
             n.playlists,
             n.videos,
-            n.searches
+            n.searches,
+            n.marks,
+            n.playback
         );
     }
 }

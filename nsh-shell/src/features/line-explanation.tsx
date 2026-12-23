@@ -1,15 +1,16 @@
-// A subtitle line explained by the AI, in a dialog of its own or pinned
+// A subtitle line explained by the AI, in a panel of its own or pinned
 // beside the video (lib/ui/learning/line_explanation.dart
 // `showLineExplanation`, `ExplanationDock`).
 import {
   Clipboard,
   effect,
   Scroll,
+  type ScrollRef,
   signal,
   Text,
+  token,
   untracked,
   View,
-  windowSize,
 } from 'nsh';
 import {LearningExport, Reviews, WordCards} from 'lumtub-native';
 import {felt} from '../app/haptics';
@@ -23,14 +24,28 @@ import {tv} from '../app/tv';
 import {noteDraft} from './video-notes';
 import {
   Button,
+  CARD_CLASS,
+  DoneMark,
+  EdgeSheet,
+  ErrorBanner,
+  escapeCloses,
+  type Explanation,
+  explanationHeadings,
   explanationOf,
-  Explanation,
+  type ExplanationPart,
+  ExplanationRail,
+  Icon,
+  inkOf,
   LineExplanation,
-  Modal,
+  motionReduced,
   OnOff,
-  Panel,
-  Spinner,
+  Pressable,
+  Reveal,
+  SideCard,
+  Skeleton,
+  SkeletonBox,
   space,
+  tint,
   type,
 } from '../ui';
 
@@ -42,16 +57,44 @@ interface Line {
   around: string[];
   video: string;
   at: number;
+  /** Plays the line's own sound; without it the voice reads it. */
+  onHear?: () => void;
 }
 
-/** The line asked about; none while the dialog is closed. */
+/** The line asked about; none while the panel is closed. */
 export const explained = signal<Line | undefined>(undefined);
 
 const answer = signal<Explanation | 'busy' | undefined>(undefined);
 const problem = signal('');
 /** The panel stands beside the video, which plays on; asking about another
  * line explains it here. */
+const docked = signal(false);
+/** The docked panel stays; else a press beside it closes it. */
 const pinned = signal(false);
+/** The video it was docked beside. */
+let dockedFor: ReturnType<typeof videoOf>;
+/** A phone's sheet slides away. */
+const leaving = signal(false);
+/** The most of a phone's height the sheet takes. */
+const SHEET = '88%';
+
+/** The panel lies over the page, and a video waits under it. */
+export const explaining = () => explained() !== undefined && !docked();
+
+function shut(): void {
+  explained.set(undefined);
+  docked.set(false);
+  pinned.set(false);
+  leaving.set(false);
+}
+
+function pin(): void {
+  if (docked()) return pinned.set(!pinned());
+  dockedFor = videoOf(playing());
+  docked.set(true);
+  pinned.set(true);
+}
+
 /** The model's reply behind [answer], for the text of it. */
 let reply = '';
 /** The language of the line, "" when no dictionary reads it: its words are
@@ -73,13 +116,13 @@ function readKept(text: string): void {
   );
 }
 
-function saveLine(line: Line, found: Explanation): void {
+function saveLine(line: Line, found: Explanation | undefined): void {
   if (!learningState().unlocked) return showLocked();
   WordCards.addLine(
     tongue() || 'en',
     line.text,
-    found.translation,
-    found.meaning,
+    found?.translation ?? '',
+    found?.meaning ?? '',
     line.video,
     line.title,
     Math.round(line.at * 1000),
@@ -129,17 +172,9 @@ async function toAnki(): Promise<void> {
 }
 
 /** The answer as text, to copy or keep in a note. */
-const plain = () =>
-  WordCards.plainExplanation(reply, [
-    tr('Its parts'),
-    tr('How it is built'),
-    tr('Why it is said this way'),
-    tr('Other ways to say it'),
-    tr('Common mistakes'),
-    tr('Words to learn'),
-  ]);
+const plain = () => WordCards.plainExplanation(reply, explanationHeadings());
 
-function saveNote(line: Line): void {
+function saveNote(line: Line, close: () => void): void {
   noteDraft.set({
     video: line.video,
     title: line.title,
@@ -147,7 +182,7 @@ function saveNote(line: Line): void {
     quote: line.text,
     body: plain(),
     onDone: saved => {
-      if (saved && explained() === line) explained.set(undefined);
+      if (saved && explained() === line) close();
     },
   });
 }
@@ -179,25 +214,60 @@ async function ask(fresh: boolean): Promise<void> {
   }
 }
 
-/** Explains [line], read with the lines [around] it, in the dialog. */
+/** Explains [line], read with the lines [around] it, in the panel. */
 export function explainLine(line: Line): void {
   tongue.set(WordCards.line(line.text)?.find(w => w.isWord)?.language ?? '');
   added.set([]);
   sending.set(false);
   readKept(line.text);
+  leaving.set(false);
   explained.set(line);
   void ask(false);
 }
 
+/** Widths of the room beside the edges, by the screen (`horizontalPad`). */
+const beside = () => (tv() ? space.xxl : isPhone() ? space.lg : space.xl);
+/** The rail of the parts' icons shows in a panel this wide. */
+const RAIL_FROM = 560;
+/** The most a panel pinned beside the video takes. */
+const DOCKED = 480;
+/** The bars that stand in for the answer, in parts of the width. */
+const WAITING = ['90%', '75%', '82%', '50%'] as const;
+
+/** The round mark before the title (`_Badge`). */
+function Badge() {
+  return (
+    <View
+      accessible={false}
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: tint('primary', 0.14),
+      }}
+    >
+      <Icon name="sparkle" size={18} tone="primary" />
+    </View>
+  );
+}
+
 /** The line kept as a card, or the button that keeps it (`_SaveLine`). */
-function SaveLine(props: {line: Line; found: Explanation}) {
+function SaveLine(props: {line: Line}) {
+  const found = () => {
+    const a = answer();
+    return a && a !== 'busy' ? a : undefined;
+  };
   return (
     <View
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: space.md,
+        columnGap: space.md,
+        rowGap: space.xs,
+        paddingTop: space.sm,
       }}
     >
       <If
@@ -207,211 +277,384 @@ function SaveLine(props: {line: Line; found: Explanation}) {
             label={tr('Save this line')}
             icon="plus"
             size="sm"
-            onPress={felt(() => saveLine(props.line, props.found))}
+            variant="tonal"
+            onPress={felt(() => saveLine(props.line, found()))}
           />
         }
       >
-        <Text class="text-foreground" style={{fontSize: type.body}}>
-          {tr('Line saved')}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr("Save only, don't review")}
-        </Text>
-        <OnOff
-          label={tr("Save only, don't review")}
-          checked={reviewOff()}
-          onChange={off => {
-            Reviews.setReviewOff(kept(), off);
-            reviewOff.set(off);
+        <DoneMark label={tr('Line saved')} />
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
+        >
+          <Text class="text-foreground" style={{fontSize: type.caption}}>
+            {tr("Save only, don't review")}
+          </Text>
+          <OnOff
+            label={tr("Save only, don't review")}
+            checked={reviewOff()}
+            onChange={off => {
+              Reviews.setReviewOff(kept(), off);
+              reviewOff.set(off);
+            }}
+          />
+        </View>
+      </If>
+    </View>
+  );
+}
+
+/** The line in its card, its words to learn in green, with the translation
+ * under it. */
+function LineCard(props: {line: Line; found?: Explanation}) {
+  const pieces = () =>
+    WordCards.lit(
+      props.line.text,
+      (props.found?.words ?? []).map(w => w.word),
+    );
+  return (
+    <View>
+      <View
+        class="bg-card border border-border rounded-(--radius-lg)"
+        style={{padding: space.md}}
+      >
+        <Text
+          class="text-foreground select-text"
+          style={{
+            fontSize: tv() ? type.heading + 4 : 22,
+            lineHeight: (tv() ? type.heading + 4 : 22) * 1.4,
+            fontWeight: '700',
           }}
+        >
+          <Each of={pieces()} key="index">
+            {(piece, i) => (
+              <Text
+                style={{
+                  color: i() % 2 ? inkOf('learning') : token('foreground'),
+                }}
+              >
+                {piece()}
+              </Text>
+            )}
+          </Each>
+        </Text>
+      </View>
+      <If when={props.found?.translation}>
+        {text => (
+          <Reveal>
+            <Text
+              class="text-muted-foreground select-text"
+              style={{
+                fontSize: tv() ? type.titleLarge : type.title,
+                lineHeight: (tv() ? type.titleLarge : type.title) * 1.5,
+                paddingTop: space.sm,
+              }}
+            >
+              {text()}
+            </Text>
+          </Reveal>
+        )}
+      </If>
+      <SaveLine line={props.line} />
+    </View>
+  );
+}
+
+/** While the AI answers (`_Waiting`). */
+function Waiting() {
+  return (
+    <View style={{gap: space.md}}>
+      <Text
+        class="text-muted-foreground"
+        accessibilityLiveRegion="polite"
+        style={{fontSize: type.body}}
+      >
+        {tr('Asking AI…')}
+      </Text>
+      <Skeleton>
+        <View style={{gap: space.sm}}>
+          <Each of={WAITING}>{width => <SkeletonBox width={width()} />}</Each>
+        </View>
+      </Skeleton>
+    </View>
+  );
+}
+
+/** What can be done with the answer (the panel's foot). */
+function Foot(props: {line: Line; close: () => void}) {
+  const size = () => (tv() ? undefined : 'sm');
+  return (
+    <View
+      class="border-t border-border"
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        gap: space.sm,
+        paddingHorizontal: isPhone() ? space.md : space.lg,
+        paddingTop: space.sm,
+        paddingBottom: space.md,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.xs,
+          flexShrink: 1,
+        }}
+      >
+        <Icon name="info" size={14} tone="muted-foreground" />
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.caption, flexShrink: 1}}
+        >
+          {tr('Explained from this line and the lines around it')}
+        </Text>
+      </View>
+      <Button
+        label={tr('Copy')}
+        icon="copy"
+        size={size()}
+        variant="secondary"
+        onPress={() =>
+          void Clipboard.writeText(plain()).then(() => say(tr('Copied')))
+        }
+      />
+      <Button
+        label={tr('Save as note')}
+        icon="notePencil"
+        size={size()}
+        variant="secondary"
+        onPress={() => saveNote(props.line, props.close)}
+      />
+      <If when={!touchFirst && added().some(a => a.key)}>
+        <Button
+          label={tr('Send {0} words to Anki', added().length)}
+          icon="cards"
+          size={size()}
+          variant="primary"
+          busy={sending()}
+          onPress={() => void toAnki()}
         />
       </If>
     </View>
   );
 }
 
-function Answer(props: {line: Line}) {
+/** The panel's inside, the same in a sheet, a dialog and beside the video
+ * (`LineExplanationPanel`). */
+function Explained(props: {line: Line; close: () => void}) {
+  const found = () => {
+    const a = answer();
+    return a && a !== 'busy' ? a : undefined;
+  };
+  const width = signal(0);
+  let scroll: ScrollRef | undefined;
+  /** Where the answer starts in the scrolled content, and its parts in it. */
+  let top = 0;
+  const places: Partial<Record<ExplanationPart, number>> = {};
+  const goTo = (part: ExplanationPart) =>
+    scroll?.scrollTo({
+      y: top + (places[part] ?? 0),
+      animated: !motionReduced(),
+    });
+  const hear = () =>
+    props.line.onHear ??
+    (tongue()
+      ? () => void WordCards.say(props.line.text, tongue(), 100)
+      : undefined);
   return (
     <>
-      <Text
-        class="text-foreground select-text"
-        style={{fontSize: type.body, fontWeight: '600'}}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingStart: beside(),
+          paddingEnd: space.sm,
+          paddingTop: isPhone() ? 0 : space.md,
+          paddingBottom: space.xs,
+        }}
       >
-        {props.line.text}
-      </Text>
-      <If when={answer() === 'busy'}>
-        <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-        >
-          <Spinner size={16} />
-          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-            {tr('Asking AI…')}
-          </Text>
-        </View>
-      </If>
-      <If when={problem()}>
+        <Badge />
         <Text
-          role="alert"
-          class="text-destructive select-text"
-          style={{fontSize: type.caption}}
+          role="header"
+          class="text-popover-foreground"
+          style={{
+            flex: 1,
+            marginStart: space.md,
+            fontSize: tv() ? type.logo : type.title,
+            fontWeight: '700',
+          }}
         >
-          {problem()}
+          {tr('AI explanation')}
         </Text>
-      </If>
-      <If when={answer() !== 'busy' && answer()}>
-        {found => (
-          <>
-            <SaveLine line={props.line} found={found() as Explanation} />
-            <LineExplanation
-              explanation={found() as Explanation}
-              added={added().map(a => a.word)}
-              onAdd={tongue() ? word => addWord(props.line, word) : undefined}
+        <If when={hear()}>
+          {play => (
+            <Button
+              label={tr('Hear the line')}
+              icon="speakerHigh"
+              iconOnly
+              variant="ghost"
+              onPress={() => play()()}
             />
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              {tr('Explained from this line and the lines around it')}
-            </Text>
-            <View
-              style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}
-            >
-              <Button
-                label={tr('Copy')}
-                icon="copy"
-                size="sm"
-                onPress={() =>
-                  void Clipboard.writeText(plain()).then(() =>
-                    say(tr('Copied')),
-                  )
-                }
-              />
-              <Button
-                label={tr('Save as note')}
-                icon="notePencil"
-                size="sm"
-                onPress={() => saveNote(props.line)}
-              />
-              <If when={!touchFirst && added().some(a => a.key)}>
-                <Button
-                  label={tr('Send {0} words to Anki', added().length)}
-                  icon="cards"
-                  size="sm"
-                  variant="primary"
-                  busy={sending()}
-                  onPress={() => void toAnki()}
-                />
-              </If>
-            </View>
-          </>
-        )}
+          )}
+        </If>
+        <Button
+          label={tr('Ask again')}
+          icon="arrowClockwise"
+          iconOnly
+          variant="ghost"
+          disabled={answer() === 'busy'}
+          onPress={() => void ask(true)}
+        />
+        <If when={!isPhone() && !tv()}>
+          <Button
+            label={pinned() ? tr('Unpin') : tr('Pin beside the video')}
+            icon="pushPin"
+            iconOnly
+            fill={pinned()}
+            variant="ghost"
+            active={pinned()}
+            onPress={pin}
+          />
+        </If>
+        <If when={!isPhone()}>
+          <Button
+            label={tr('Close')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            onPress={props.close}
+          />
+        </If>
+      </View>
+      <View
+        style={{flexDirection: 'row', flexShrink: 1}}
+        onLayout={e => width.set(e.bounds.size.width)}
+      >
+        <If when={!tv() && width() >= RAIL_FROM ? found() : undefined}>
+          {e => <ExplanationRail explanation={e()} onPick={goTo} />}
+        </If>
+        <Scroll
+          ref={(view: ScrollRef) => (scroll = view)}
+          style={{flex: 1}}
+          contentStyle={{
+            paddingHorizontal: beside(),
+            paddingTop: space.sm,
+            paddingBottom: space.lg,
+            gap: space.md,
+          }}
+        >
+          <LineCard line={props.line} found={found()} />
+          <If when={answer() === 'busy'}>
+            <Waiting />
+          </If>
+          <If when={problem()}>
+            <ErrorBanner text={problem()} onRetry={() => void ask(false)} />
+          </If>
+          <If when={found()}>
+            {e => (
+              <View onLayout={l => (top = l.bounds.origin.y)}>
+                <Reveal>
+                  <LineExplanation
+                    explanation={e()}
+                    added={added().map(a => a.word)}
+                    onAdd={
+                      tongue()
+                        ? felt(word => addWord(props.line, word))
+                        : undefined
+                    }
+                    levelOf={tongue() === 'en' ? WordCards.cefr : undefined}
+                    onPlace={(part, y) => (places[part] = y)}
+                  />
+                </Reveal>
+              </View>
+            )}
+          </If>
+        </Scroll>
+      </View>
+      <If when={found()}>
+        <Foot line={props.line} close={props.close} />
       </If>
     </>
   );
 }
 
+/** On a phone a sheet from the bottom, else a card at the window's edge or
+ * in the middle of a TV; pinned, a card beside the video, which plays on
+ * (`showExplanationPanel`, `_Dock`). */
 export function LineExplanationHost() {
-  const close = () => (pinned.set(false), explained.set(undefined));
-  let pinnedFor: ReturnType<typeof videoOf>;
-  // The pinned panel closes by itself when another video plays.
+  // The docked panel closes by itself when another video plays.
   effect(() => {
     const video = videoOf(playing());
     untracked(() => {
-      if (pinned() && video !== pinnedFor) close();
+      if (docked() && video !== dockedFor) shut();
     });
   });
-  const pin = () => {
-    pinnedFor = videoOf(untracked(playing));
-    pinned.set(!pinned());
-  };
-  const actions = () => (
-    <>
-      <If when={!isPhone() && !tv()}>
-        <Button
-          label={pinned() ? tr('Unpin') : tr('Pin beside the video')}
-          icon="pushPin"
-          iconOnly
-          fill={pinned()}
-          variant="ghost"
-          active={pinned()}
-          onPress={pin}
-        />
-      </If>
-      <If when={tongue()}>
-        <Button
-          label={tr('Hear the line')}
-          icon="speakerHigh"
-          iconOnly
-          variant="ghost"
-          onPress={() => {
-            const line = explained();
-            if (line) void WordCards.say(line.text, tongue(), 100);
-          }}
-        />
-      </If>
-      <Button
-        label={tr('Ask again')}
-        icon="arrowsClockwise"
-        variant="ghost"
-        onPress={() => void ask(true)}
-      />
-      <Button label={tr('Close')} variant="ghost" onPress={close} />
-    </>
-  );
+  escapeCloses(() => docked() && !!explained(), shut);
   return (
     <If when={explained()}>
       {line => (
         <If
-          when={pinned()}
+          when={docked()}
           else={
-            <Modal
-              open
-              title={tr('Explain with AI')}
-              width={520}
-              onClose={close}
-              actions={actions()}
+            <If
+              when={isPhone()}
+              else={
+                <SideCard label={tr('AI explanation')} onClose={shut}>
+                  {close => <Explained line={line()} close={close} />}
+                </SideCard>
+              }
             >
-              <Answer line={line()} />
-            </Modal>
+              <EdgeSheet
+                open={!leaving()}
+                label={tr('AI explanation')}
+                bottom
+                width={0}
+                most={SHEET}
+                onClose={() => leaving.set(true)}
+                onGone={shut}
+              >
+                <Explained line={line()} close={() => leaving.set(true)} />
+              </EdgeSheet>
+            </If>
           }
         >
+          <If when={!pinned()}>
+            <Pressable
+              look="plain"
+              accessibilityLabel={tr('Close')}
+              onPress={shut}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 0,
+              }}
+            />
+          </If>
           <View
             style={{
               position: 'absolute',
-              right: space.md,
-              top: space.md,
-              bottom: space.md,
-              width: 420,
-              maxWidth: '92%',
+              end: 0,
+              top: 0,
+              bottom: 0,
+              padding: space.md,
+              width: DOCKED + 2 * space.md,
+              maxWidth: '100%',
               justifyContent: 'center',
               pointerEvents: 'box-none',
             }}
           >
-            <Panel>
-              <View
-                accessibilityLabel={tr('Explain with AI')}
-                style={{gap: space.md}}
-              >
-                <Scroll
-                  style={{
-                    maxHeight: Math.max(160, windowSize().height - 240),
-                  }}
-                >
-                  <View style={{gap: space.md}}>
-                    <Answer line={line()} />
-                  </View>
-                </Scroll>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'flex-end',
-                    gap: space.sm,
-                  }}
-                >
-                  {actions()}
-                </View>
-              </View>
-            </Panel>
+            <View
+              class={CARD_CLASS}
+              accessibilityLabel={tr('AI explanation')}
+              style={{maxHeight: '100%', overflow: 'hidden'}}
+            >
+              <Explained line={line()} close={shut} />
+            </View>
           </View>
         </If>
       )}

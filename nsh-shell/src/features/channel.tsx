@@ -68,6 +68,7 @@ import {
   PageHeading,
   fingers,
   SkeletonGrid,
+  tip,
 } from '../ui';
 import {menuPopup, POPUP_MOTION} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
@@ -867,7 +868,7 @@ function StripItem(props: {
       look="tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
-      tooltip={props.label}
+      tooltip={tip(props.label)}
       onPress={props.onPress}
       style={{
         width: props.width,

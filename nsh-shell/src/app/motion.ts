@@ -101,13 +101,16 @@ export const fastEaseInToSlowEaseOut = (from: number, to: number) =>
 export const EASE_OUT_CUBIC_POINTS: [number, number, number, number] = [
   0.215, 0.61, 0.355, 1,
 ];
+export const EASE_OUT_CUBIC = Easing.bezier(...EASE_OUT_CUBIC_POINTS);
+/** `Curves.easeInCubic`. */
+export const EASE_IN_CUBIC = Easing.bezier(0.55, 0.055, 0.675, 0.19);
 export const EASE_POINTS: [number, number, number, number] = [0.22, 1, 0.36, 1];
 /** `Curves.easeIn`, an `ExpansionTile`'s. */
 export const EASE_IN_POINTS: [number, number, number, number] = [0.42, 0, 1, 1];
 /** `Reveal`: how content comes in. */
 export const REVEAL = {
   duration: 200,
-  easing: Easing.bezier(...EASE_OUT_CUBIC_POINTS),
+  easing: EASE_OUT_CUBIC,
   scale: 0.98,
 };
 /** How long a size change takes: the description's and the learning

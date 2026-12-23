@@ -1,6 +1,5 @@
 import {
   cleanup,
-  effect,
   Image,
   type JSX,
   keymap,
@@ -19,7 +18,7 @@ import {
   WordCards,
 } from 'lumtub-native';
 import {touchFirst} from '../app/form';
-import {language, tr, trMessage} from '../app/l10n';
+import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
 import {tv} from '../app/tv';
 import {buyLearningPack} from '../app/learning-buy';
@@ -35,24 +34,20 @@ import {
   expanding,
   Button,
   display,
-  type Explanation,
-  explanationOf,
-  GlassCard,
   Icon,
   inkOf,
-  LineExplanation,
   Meter,
   OnOff,
   PageBar,
   Panel,
   Pressable,
   space,
-  Spinner,
   StateChip,
   type,
 } from '../ui';
 import {EASE_OUT_CUBIC_POINTS, EXPAND} from '../app/motion';
 import type {Ink} from '../ui';
+import {explainLine} from './line-explanation';
 import {Price} from './learning-buy';
 
 /** The grades, in the order of their keys: what they are called, the
@@ -156,35 +151,15 @@ export function WordFace(props: {
       onPress={props.onHear}
     />
   );
-  const explanation = signal<Explanation | 'busy' | undefined>(undefined);
-  const problem = signal('');
-  // The next card starts without the last one's explanation.
-  effect(() => {
-    void card().key;
-    explanation.set(undefined);
-    problem.set('');
-  });
-  const explain = async (fresh: boolean) => {
-    explanation.set('busy');
-    problem.set('');
-    try {
-      explanation.set(
-        explanationOf(
-          await WordCards.explain(
-            card().sentence,
-            language(),
-            card().title,
-            [],
-            [],
-            fresh,
-          ),
-        ),
-      );
-    } catch (error) {
-      explanation.set(undefined);
-      problem.set(trMessage(String(error)));
-    }
-  };
+  const explain = () =>
+    explainLine({
+      text: card().sentence,
+      title: card().title,
+      around: [],
+      video: card().video,
+      at: card().atMs / 1000,
+      onHear: props.onHear,
+    });
   const toAnki = async () => {
     try {
       const added = await LearningExport.ankiSend([card().key]);
@@ -346,8 +321,7 @@ export function WordFace(props: {
                 label={tr('Explain this line with AI')}
                 icon="sparkle"
                 variant="secondary"
-                busy={explanation() === 'busy'}
-                onPress={() => void explain(false)}
+                onPress={explain}
               />
             </If>
             <If when={!touchFirst && !tv()}>
@@ -359,36 +333,6 @@ export function WordFace(props: {
               />
             </If>
           </View>
-          <If when={problem()}>
-            <Text
-              role="alert"
-              class="text-destructive"
-              style={{fontSize: type.caption}}
-            >
-              {problem()}
-            </Text>
-          </If>
-          <If when={explanation() === 'busy'}>
-            <Spinner label={tr('Asking AI…')} />
-          </If>
-          <If when={explanation() !== 'busy' && explanation()}>
-            {e => (
-              <GlassCard>
-                <View style={{padding: space.md, gap: space.sm}}>
-                  <LineExplanation explanation={e() as Explanation} />
-                  <View style={{flexDirection: 'row'}}>
-                    <Button
-                      label={tr('Ask again')}
-                      icon="arrowsClockwise"
-                      size="sm"
-                      variant="video"
-                      onPress={() => void explain(true)}
-                    />
-                  </View>
-                </View>
-              </GlassCard>
-            )}
-          </If>
         </If>
       </Scroll>
     </Panel>

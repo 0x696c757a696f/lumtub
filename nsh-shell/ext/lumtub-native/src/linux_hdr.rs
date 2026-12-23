@@ -20,8 +20,10 @@ use std::time::Duration;
 use glow::HasContext;
 use lumtub_player::dynamic_range;
 use nsh_platform_linux::gtk4::{self as gtk, gdk, glib, prelude::*};
+use serde_json::json;
 
 use crate::mpv::Mpv;
+use crate::player::Emit;
 use crate::player_linux::Gl;
 use crate::wayland_screen::{self, Light};
 
@@ -221,6 +223,7 @@ struct Wanted {
 pub(crate) struct HdrPicture {
     area: gtk::GLArea,
     renderer: Rc<RefCell<Option<Gl>>>,
+    emit: Emit,
     offload: gtk::GraphicsOffload,
     view: gtk::Picture,
     pictures: RefCell<Vec<Picture>>,
@@ -241,6 +244,7 @@ impl HdrPicture {
     pub(crate) fn new(
         area: &gtk::GLArea,
         renderer: Rc<RefCell<Option<Gl>>>,
+        emit: Emit,
     ) -> (Rc<HdrPicture>, gtk::Widget) {
         let view = gtk::Picture::new();
         view.set_content_fit(gtk::ContentFit::Fill);
@@ -254,6 +258,7 @@ impl HdrPicture {
         let picture = HdrPicture {
             area: area.clone(),
             renderer,
+            emit,
             offload,
             view,
             pictures: RefCell::default(),
@@ -360,6 +365,9 @@ impl HdrPicture {
             "player: the picture goes to {}",
             if on { "an HDR surface" } else { "the window" }
         );
+        // GTK hands no surface with rounded corners over: the page squares
+        // them.
+        (self.emit)("square", json!({"on": on}));
         self.offload.set_visible(on);
         if !on {
             self.view.set_paintable(gdk::Paintable::NONE);

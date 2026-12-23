@@ -51,6 +51,7 @@ import {
   Swatch,
   tint,
   type,
+  tip,
 } from '../ui';
 import {ColorSelect, shown} from './accent';
 import {GlassRows, hoursLabel, SettingRow, SwitchRow} from './settings';
@@ -211,7 +212,7 @@ function SkinCard(props: {skin: SkinName}) {
       role="button"
       selected={selected()}
       accessibilityLabel={props.skin.name}
-      tooltip={props.skin.description || undefined}
+      tooltip={tip(props.skin.description)}
       onPress={() => useSkin(props.skin.id)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}

@@ -3,6 +3,9 @@
 
 use serde_json::Value;
 
+/// Words of a line lit at most.
+const MOST_LIT: usize = 64;
+
 fn text<'a>(value: &'a Value, name: &str) -> &'a str {
     value[name].as_str().unwrap_or_default()
 }
@@ -108,9 +111,71 @@ pub fn plain(reply: &str, headings: &[String]) -> String {
     out.join("\n\n")
 }
 
+/// `line` cut where it says one of `words`, whatever the case: every second
+/// piece, from the second on, is such a word. A word counts once, where it
+/// stands first, unless another took its place.
+pub fn lit(line: &str, words: &[String]) -> Vec<String> {
+    let folded = |text: &str| -> Vec<char> {
+        // One for each character, so places in it are places in the line.
+        text.chars()
+            .map(|c| c.to_lowercase().next().unwrap_or(c))
+            .collect()
+    };
+    let (chars, lower) = (line.chars().collect::<Vec<_>>(), folded(line));
+    let mut marks: Vec<(usize, usize)> = Vec::new();
+    for word in words.iter().take(MOST_LIT) {
+        let word = folded(word.trim());
+        if word.is_empty() {
+            continue;
+        }
+        let Some(from) = lower.windows(word.len()).position(|w| w == word) else {
+            continue;
+        };
+        let to = from + word.len();
+        if marks.iter().all(|&(a, b)| to <= a || from >= b) {
+            marks.push((from, to));
+        }
+    }
+    marks.sort_unstable();
+    let piece = |from: usize, to: usize| chars[from..to].iter().collect::<String>();
+    let mut pieces = Vec::with_capacity(2 * marks.len() + 1);
+    let mut at = 0;
+    for (from, to) in marks {
+        pieces.push(piece(at, from));
+        pieces.push(piece(from, to));
+        at = to;
+    }
+    pieces.push(piece(at, chars.len()));
+    pieces
+}
+
 #[cfg(test)]
 mod tests {
-    use super::plain;
+    use super::{lit, plain};
+
+    #[test]
+    fn the_words_to_learn_are_every_second_piece_of_the_line() {
+        let cut = |line: &str, words: &[&str]| {
+            lit(
+                line,
+                &words.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(
+            cut(
+                "Break a leg, my friend",
+                &["friend", "break a leg", "leg", ""]
+            ),
+            ["", "Break a leg", ", my ", "friend", ""]
+        );
+        assert_eq!(cut("元気ですか", &["です"]), ["元気", "です", "か"]);
+        assert_eq!(
+            cut("İstanbul güzel", &["GÜZEL"]),
+            ["İstanbul ", "güzel", ""]
+        );
+        assert_eq!(cut("plain", &["other"]), ["plain"]);
+        assert_eq!(cut("", &["x"]), [""]);
+    }
 
     #[test]
     fn the_parts_given_are_listed_under_their_headings() {

@@ -38,6 +38,9 @@ struct Answers {
     pq: bool,
     bt2020: bool,
     perceptual: bool,
+    /// The sRGB curve. GTK tags no picture at all where a standard one
+    /// cannot be described, and would then clip a PQ one at white.
+    srgb: bool,
     described: Option<bool>,
     done: bool,
     most: u32,
@@ -47,7 +50,7 @@ struct Answers {
 
 impl Answers {
     fn takes_pq(&self) -> bool {
-        self.parametric && self.pq && self.bt2020 && self.perceptual
+        self.parametric && self.pq && self.bt2020 && self.perceptual && self.srgb
     }
 
     fn light(&self) -> Option<Light> {
@@ -140,6 +143,9 @@ impl Dispatch<WpColorManagerV1, ()> for Answers {
             Event::SupportedTfNamed {
                 tf: WEnum::Value(TransferFunction::St2084Pq),
             } => answers.pq = true,
+            Event::SupportedTfNamed {
+                tf: WEnum::Value(TransferFunction::Srgb),
+            } => answers.srgb = true,
             Event::SupportedPrimariesNamed {
                 primaries: WEnum::Value(Primaries::Bt2020),
             } => answers.bt2020 = true,
@@ -223,10 +229,11 @@ mod tests {
             parametric: true,
             pq: true,
             bt2020: true,
+            perceptual: true,
             ..Answers::default()
         };
         assert!(!answers.takes_pq());
-        answers.perceptual = true;
+        answers.srgb = true;
         assert!(answers.takes_pq());
     }
 }

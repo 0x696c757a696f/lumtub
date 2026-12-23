@@ -149,7 +149,8 @@ jobs:
       - name: GTK 4 and a virtual screen
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-4-dev xvfb
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev xvfb \
+            libgtk-3-0t64 dbus-daemon
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -194,6 +195,20 @@ jobs:
           fi
           echo "Drawn with gpu-next (libplacebo through the render API)"
 
+      # What someone has in the released Flutter app is there after the
+      # update: its AppImage runs first, then this app on the same data.
+      - name: Update from the released app
+        if: matrix.package_arch == 'x64'
+        working-directory: nsh-shell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export PATH="$PWD/.nsh-src/target/release:$PATH"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_linux-x64.AppImage' \
+            --output "$RUNNER_TEMP/released.AppImage"
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            ci/upgrade.sh "$RUNNER_TEMP/released.AppImage" "$RUNNER_TEMP/libmpv"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() && matrix.package_arch == 'x64' }}
         with:
@@ -206,7 +221,7 @@ jobs:
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
           [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
@@ -372,7 +387,7 @@ jobs:
       - name: Package version
         shell: bash
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
           [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
@@ -483,7 +498,7 @@ jobs:
       - name: Package version
         shell: bash
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
           [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
@@ -602,9 +617,10 @@ jobs:
           retention-days: 14
 
   # The APK for phones (arm64-v8a) and x86-64 emulators, with the Flutter
-  # app's Android libmpv (nsh-shell/ci/android-libmpv.sh), signed with the
-  # debug key under the Flutter app's application id; then installed on an
-  # emulator and checked to start (nsh-shell/ci/android-start.sh).
+  # app's Android libmpv (nsh-shell/ci/android-libmpv.sh), under the Flutter
+  # app's application id; then installed on an emulator and checked to start
+  # (nsh-shell/ci/android-start.sh). It carries the debug key here: the
+  # prerelease job, which may hold the release key, signs it anew.
   android:
     name: Android APK and start
     if: ${{ inputs.packages_run == '' }}
@@ -714,7 +730,7 @@ jobs:
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
           [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
@@ -724,7 +740,10 @@ jobs:
       # phones take Lumtub_<version>_nsh-android.apk (arm64-v8a), older ones
       # -armeabi-v7a.apk, the emulator and x86_64 Chromebooks -x86_64.apk,
       # named by the prerelease job; the build's package name makes the
-      # self-updater (updater.rs) look for its own.
+      # self-updater (updater.rs) look for its own. The version code is
+      # nsh.json's build over the thousands the Flutter app's Gradle plugin
+      # gives each processor: above every Flutter release's, so Android takes
+      # the package for an update of that app.
       - name: Package
         working-directory: nsh-shell
         env:
@@ -734,7 +753,11 @@ jobs:
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
+          build=$(jq .build nsh.json)
+          declare -A thousands=([armeabi-v7a]=1 [arm64-v8a]=2 [x86_64]=4)
           for abi in arm64-v8a armeabi-v7a x86_64; do
+            jq --argjson build "$((${thousands[$abi]} * 1000 + build))" '.build = $build' nsh.json > nsh.json.new
+            mv nsh.json.new nsh.json
             package=nsh-android
             [[ "$abi" == arm64-v8a ]] || package="nsh-android-$abi"
             LUMTUB_PACKAGE="$package" nsh package --target android --abi "$abi" --id "$APP_ID" --out "dist/$abi"
@@ -872,7 +895,7 @@ jobs:
       # package's name says which packs suit it (packs.rs).
       - name: Package version
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
           [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
@@ -997,7 +1020,7 @@ jobs:
       # The version and the commit's time, as build.yml makes them.
       - name: Package version
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
           [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
@@ -1077,14 +1100,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: pubspec.yaml
+          sparse-checkout: nsh-shell/nsh.json
           sparse-checkout-cone-mode: false
 
       - name: Tag and start the prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           tag="v$base-$(git rev-parse --short=7 "HEAD^{tree}")-nsh"
           [[ "$tag" =~ ^v[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
           if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
@@ -1101,6 +1124,9 @@ jobs:
     permissions:
       actions: read
       contents: write
+      # Build provenance, signed through Sigstore with this run's identity.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1109,6 +1135,7 @@ jobs:
             native/lumtub_core
             crates
             nsh-shell/ci
+            android/packaging
 
       # Signs only what this repository's own push run of this workflow
       # built (SECURE-CODING rule 5).
@@ -1151,6 +1178,66 @@ jobs:
           done
           ls -l dist
 
+      # As build.yml signs the Flutter app's: the release key for every
+      # Android, and the hybrid pair (ML-DSA) from Android 17 on. The key's
+      # files go before anything else runs.
+      - name: Sign the APKs with the release key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE: ${{ secrets.LUMTUB_ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.LUMTUB_ANDROID_KEYSTORE_PASSWORD }}
+          HYBRID_CLASSICAL_KEY: ${{ secrets.LUMTUB_ANDROID_HYBRID_CLASSICAL_KEY }}
+          HYBRID_CLASSICAL_CERT: ${{ secrets.LUMTUB_ANDROID_HYBRID_CLASSICAL_CERT }}
+          HYBRID_PQC_KEY: ${{ secrets.LUMTUB_ANDROID_HYBRID_PQC_KEY }}
+          HYBRID_PQC_CERT: ${{ secrets.LUMTUB_ANDROID_HYBRID_PQC_CERT }}
+        run: |
+          compgen -G 'dist/*.apk' > /dev/null || exit 0
+          for key in KEYSTORE KEYSTORE_PASSWORD HYBRID_CLASSICAL_KEY HYBRID_CLASSICAL_CERT HYBRID_PQC_KEY HYBRID_PQC_CERT; do
+            [[ -n "${!key}" ]] || { echo "::error::No $key: the APKs would not install over the released app"; exit 1; }
+          done
+          keys="$RUNNER_TEMP/apk-keys"
+          trap 'rm -rf "$keys"' EXIT
+          mkdir -m 700 "$keys"
+          base64 -d <<< "$KEYSTORE" > "$keys/release.jks"
+          base64 -d <<< "$HYBRID_CLASSICAL_KEY" > "$keys/hybrid-classical.pk8"
+          base64 -d <<< "$HYBRID_CLASSICAL_CERT" > "$keys/hybrid-classical.x509.der"
+          base64 -d <<< "$HYBRID_PQC_KEY" > "$keys/hybrid-pqc.pk8"
+          base64 -d <<< "$HYBRID_PQC_CERT" > "$keys/hybrid-pqc.x509.der"
+          # The v3.2 scheme needs apksigner 37 on a JDK that knows ML-DSA.
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --channel=3 "build-tools;37.0.0-rc2" > /dev/null
+          tools="$ANDROID_HOME/build-tools/37.0.0-rc2"
+          export JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH"
+          for apk in dist/*.apk; do
+            echo "== $(basename "$apk")"
+            bash android/packaging/sign-hybrid.sh "$tools/apksigner" "$apk" "$RUNNER_TEMP/signed.apk" "$keys/release.jks" "$keys"
+            mv "$RUNNER_TEMP/signed.apk" "$apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+          done
+          # Android installs an update only over the same package with the
+          # same key and an earlier version code: compared with the release's.
+          package_of() {
+            "$tools/aapt2" dump badging "$1" |
+              sed -n "s/^package: name='\([^']*\)' versionCode='\([0-9]*\)'.*/\1 \2/p"
+          }
+          keys_of() {
+            "$tools/apksigner" verify --print-certs --min-sdk-version 28 "$1" |
+              sed -n 's/.*certificate SHA-256 digest: //p' | sort -u
+          }
+          released="$RUNNER_TEMP/released.apk"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*android-arm64*.apk' --output "$released"
+          read -r was_name was_code < <(package_of "$released")
+          read -r name code < <(package_of dist/*_nsh-android.apk)
+          echo "Released: $was_name $was_code, this one: $name $code"
+          keys_of "$released" > "$RUNNER_TEMP/released.keys"
+          [[ -s "$RUNNER_TEMP/released.keys" ]]
+          lost=$(comm -23 "$RUNNER_TEMP/released.keys" <(keys_of dist/*_nsh-android.apk))
+          if [[ "$name" != "$was_name" || "$code" -le "$was_code" || -n "$lost" ]]; then
+            echo "::error::The APK would not install over the released app"
+            exit 1
+          fi
+
       - name: Sign all packages
         env:
           LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
@@ -1164,6 +1251,13 @@ jobs:
           fi
           rustup update stable
           cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*
+
+      # Anyone can check a download came from this workflow:
+      # gh attestation verify <file> --repo 0x696c757a696f/lumtub
+      - name: Build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
 
       - name: Publish the prerelease
         env:
@@ -1215,7 +1309,7 @@ jobs:
         if: steps.packages.outputs.ready == 'true'
         with:
           persist-credentials: false
-          sparse-checkout: pubspec.yaml
+          sparse-checkout: nsh-shell/nsh.json
           sparse-checkout-cone-mode: false
 
       - name: Start adding the packages
@@ -1224,7 +1318,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ matrix.platform }}
         run: |
-          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           tag="v$base-$(git rev-parse --short=7 "HEAD^{tree}")-nsh"
           [[ "$tag" =~ ^v[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
           gh workflow run nsh-shell.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f packages_run="$GITHUB_RUN_ID" -f late_assets="$PLATFORM"
@@ -1237,6 +1331,9 @@ jobs:
     permissions:
       actions: read
       contents: write
+      # Build provenance, signed through Sigstore with this run's identity.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1275,6 +1372,13 @@ jobs:
         run: |
           rustup update stable
           cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*
+
+      # Anyone can check a download came from this workflow:
+      # gh attestation verify <file> --repo 0x696c757a696f/lumtub
+      - name: Build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
 
       - name: Add them once the prerelease is out
         env:

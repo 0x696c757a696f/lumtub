@@ -1,12 +1,15 @@
 //! Carries the Flutter app's library over into the NSH app's storage: watch
 //! history, playback positions, followed channels, groups, favorites, watch
-//! later, playlists and searches. The Flutter files (`data/lumtub.db`, and
+//! later, playlists, searches, the marks "Not interested" and the speed and
+//! volume of each channel. The Flutter files (`data/lumtub.db`, and
 //! the JSON files of versions without it) are only read. What NSH holds is
-//! kept; only what it lacks is added. Linear in the entries, each list
-//! capped as NSH caps it.
+//! kept; only what it lacks is added. Someone who goes on using both apps
+//! gets what the Flutter app added since the last time ([Seen]), and not
+//! again what was deleted here. Linear in the entries, each list capped as
+//! NSH caps it.
 
 use rusqlite::{Connection, ErrorCode, OpenFlags, params};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::io::Read as _;
 use std::path::Path;
@@ -19,8 +22,29 @@ const FOLLOWS: &str = "follows";
 const GROUPS: &str = "groups";
 const PLAYLISTS: &str = "playlists";
 const SEARCHES: &str = "searches";
+const NOT_INTERESTED: &str = "notInterested";
+const CHANNEL_PLAYBACK: &str = "channelPlayback";
 /// The storage keys [import] reads and may write.
-pub const KEYS: [&str; 6] = [HISTORY, PROGRESS, FOLLOWS, GROUPS, PLAYLISTS, SEARCHES];
+pub const KEYS: [&str; 8] = [
+    HISTORY,
+    PROGRESS,
+    FOLLOWS,
+    GROUPS,
+    PLAYLISTS,
+    SEARCHES,
+    NOT_INTERESTED,
+    CHANNEL_PLAYBACK,
+];
+/// The Flutter app's files under `data`.
+const FILES: [&str; 7] = [
+    "lumtub.db",
+    "lumtub.db-wal",
+    "watch_history.json",
+    "library.json",
+    "search_history.json",
+    "not_interested.json",
+    "channel_playback.json",
+];
 
 const MAX_HISTORY: usize = 5000;
 const MAX_PROGRESS: usize = 500;
@@ -29,6 +53,8 @@ const MAX_GROUPS: usize = 200;
 const MAX_LISTS: usize = 200;
 const MAX_ITEMS: usize = 5000;
 const MAX_SEARCHES: usize = 50;
+const MAX_MARKS: usize = 2000;
+const MAX_PLAYBACK: usize = 1000;
 /// The largest row and the largest JSON file read, in bytes.
 const MAX_BODY: usize = 64 << 10;
 const MAX_FILE: u64 = 64 << 20;
@@ -47,6 +73,8 @@ pub struct Counts {
     pub playlists: usize,
     pub videos: usize,
     pub searches: usize,
+    pub marks: usize,
+    pub playback: usize,
 }
 
 /// The storage entries to write and what they add.
@@ -54,6 +82,40 @@ pub struct Counts {
 pub struct Imported {
     pub writes: Vec<(&'static str, String)>,
     pub counts: Counts,
+    /// What the Flutter app holds now, for the next time.
+    pub seen: Seen,
+}
+
+/// What the Flutter app held when its library was brought over: a
+/// fingerprint of each entry, eight bytes in the file it is kept in.
+#[derive(Debug, Default, PartialEq)]
+pub struct Seen(HashSet<u64>);
+
+impl Seen {
+    pub fn read(bytes: &[u8]) -> Seen {
+        let (prints, _) = bytes.as_chunks::<8>();
+        Seen(prints.iter().map(|b| u64::from_le_bytes(*b)).collect())
+    }
+
+    pub fn bytes(&self) -> Vec<u8> {
+        self.0
+            .iter()
+            .flat_map(|print| print.to_le_bytes())
+            .collect()
+    }
+
+    /// Notes the entry [parts] name; whether [before] lacks it.
+    fn is_new(&mut self, before: &Seen, parts: &[&str]) -> bool {
+        // FNV-1a: the same in every version of the app.
+        let print = parts
+            .iter()
+            .flat_map(|part| part.bytes().chain([0]))
+            .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+                (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+            });
+        self.0.insert(print);
+        !before.0.contains(&print)
+    }
 }
 
 /// The database is there but cannot be read now; try again later.
@@ -176,6 +238,12 @@ struct Theirs {
     favorites: Vec<Value>,
     watch_later: Vec<Value>,
     playlists: Vec<(String, String, Vec<Value>)>,
+    searches: Vec<Value>,
+    /// The videos marked "Not interested", and how often each channel was.
+    marked: Vec<Value>,
+    marked_channels: Vec<(String, usize)>,
+    /// The speed and volume last chosen on a channel, by its key.
+    playback: Map<String, Value>,
 }
 
 fn bodies(entries: Vec<(String, Value)>) -> Vec<Value> {
@@ -184,6 +252,7 @@ fn bodies(entries: Vec<(String, Value)>) -> Vec<Value> {
 
 impl Theirs {
     fn read(data: &Path, db: &Database) -> Self {
+        let marks = json_file(&data.join("not_interested.json"));
         let mut theirs = Self {
             history: bodies(db.list(HISTORY, MAX_HISTORY, false)),
             progress: db.list(PROGRESS, MAX_PROGRESS, true),
@@ -200,6 +269,27 @@ impl Theirs {
                     (id, name, bodies(items))
                 })
                 .collect(),
+            searches: array(&json_file(&data.join("search_history.json")))
+                .take(MAX_SEARCHES)
+                .cloned()
+                .collect(),
+            marked: array(&marks["videos"])
+                .filter(|id| id.is_string())
+                .take(MAX_MARKS)
+                .cloned()
+                .collect(),
+            marked_channels: marks["channels"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .take(MAX_MARKS)
+                .filter_map(|(key, times)| Some((key.clone(), times.as_u64()? as usize)))
+                .map(|(key, times)| (key, times.min(MAX_MARKS)))
+                .collect(),
+            playback: match json_file(&data.join("channel_playback.json")) {
+                Value::Object(playback) => playback,
+                _ => Map::new(),
+            },
         };
         theirs.progress.reverse();
         if theirs.history.is_empty() && !db.holds("history") {
@@ -210,6 +300,42 @@ impl Theirs {
             theirs.read_library(&json_file(&data.join("library.json")));
         }
         theirs
+    }
+
+    /// Leaves what [before] lacks, and notes all there is. A video watched
+    /// again and a position that moved count as new.
+    fn since(&mut self, before: &Seen) -> Seen {
+        let mut seen = Seen::default();
+        let mut new = |parts: &[&str]| seen.is_new(before, parts);
+        self.history
+            .retain(|v| new(&[HISTORY, id_of(v), text_of(&v["watched_at"])]));
+        self.progress
+            .retain(|(id, at)| new(&[PROGRESS, id, &at.to_string()]));
+        self.channels.retain(|c| new(&["channels", id_of(c)]));
+        self.favorites.retain(|v| new(&["favorites", id_of(v)]));
+        self.watch_later.retain(|v| new(&["watchLater", id_of(v)]));
+        self.searches.retain(|q| new(&[SEARCHES, text_of(q)]));
+        self.groups.retain_mut(|(name, channels)| {
+            let mut any = new(&[GROUPS, name]);
+            if let Some(channels) = channels.as_array_mut() {
+                channels.retain(|c| new(&[GROUPS, name, text_of(c)]));
+                any |= !channels.is_empty();
+            }
+            any
+        });
+        self.playlists.retain_mut(|(id, _, items)| {
+            let named = new(&[PLAYLISTS, id]);
+            items.retain(|v| new(&[PLAYLISTS, id, id_of(v)]));
+            named || !items.is_empty()
+        });
+        self.marked.retain(|id| new(&[NOT_INTERESTED, text_of(id)]));
+        for (key, times) in &mut self.marked_channels {
+            *times = (1..=*times)
+                .filter(|nth| new(&[NOT_INTERESTED, key, &nth.to_string()]))
+                .count();
+        }
+        self.playback.retain(|key, _| new(&[CHANNEL_PLAYBACK, key]));
+        seen
     }
 
     fn no_library(&self) -> bool {
@@ -304,6 +430,12 @@ fn video(item: &Value, labels: Labels) -> Option<Value> {
 }
 
 fn mine(here: &HashMap<&str, String>, key: &str) -> Vec<Value> {
+    here.get(key)
+        .and_then(|text| serde_json::from_str(text).ok())
+        .unwrap_or_default()
+}
+
+fn object(here: &HashMap<&str, String>, key: &str) -> Map<String, Value> {
     here.get(key)
         .and_then(|text| serde_json::from_str(text).ok())
         .unwrap_or_default()
@@ -470,14 +602,54 @@ impl Imported {
         self.write(PLAYLISTS, all, changed);
     }
 
-    fn searches(&mut self, here: &HashMap<&str, String>, theirs: &Value, room: &mut Room) {
+    fn searches(&mut self, here: &HashMap<&str, String>, theirs: Vec<Value>, room: &mut Room) {
         let mut all = mine(here, SEARCHES);
-        let new = array(theirs)
-            .filter(|q| !text_of(q).trim().is_empty())
-            .take(MAX_SEARCHES)
-            .cloned();
+        let new = theirs.into_iter().filter(|q| !text_of(q).trim().is_empty());
         self.counts.searches = add(&mut all, new, text_of, MAX_SEARCHES, room);
         self.write(SEARCHES, all, self.counts.searches);
+    }
+
+    /// A channel is listed once a mark.
+    fn marks(&mut self, here: &HashMap<&str, String>, theirs: &mut Theirs, room: &mut Room) {
+        let mine = object(here, NOT_INTERESTED);
+        let list = |key: &str| mine.get(key).map(|v| array(v).cloned().collect::<Vec<_>>());
+        let mut videos = list("videos").unwrap_or_default();
+        let mut channels = list("channels").unwrap_or_default();
+        let marked = std::mem::take(&mut theirs.marked);
+        self.counts.marks = add(&mut videos, marked, text_of, MAX_MARKS, room);
+        let again = std::mem::take(&mut theirs.marked_channels)
+            .into_iter()
+            .flat_map(|(key, times)| std::iter::repeat_n(json!(key), times))
+            .take(MAX_MARKS.saturating_sub(channels.len()))
+            .take_while(|key| room.take(key));
+        let before = channels.len();
+        channels.extend(again);
+        if self.counts.marks + channels.len() > before {
+            let marks = json!({"videos": videos, "channels": channels});
+            self.writes.push((NOT_INTERESTED, marks.to_string()));
+        }
+    }
+
+    fn playback(
+        &mut self,
+        here: &HashMap<&str, String>,
+        theirs: Map<String, Value>,
+        room: &mut Room,
+    ) {
+        let mut all = object(here, CHANNEL_PLAYBACK);
+        for (key, choice) in theirs {
+            if all.len() < MAX_PLAYBACK
+                && !all.contains_key(&key)
+                && room.take(&json!([key, choice]))
+            {
+                all.insert(key, choice);
+                self.counts.playback += 1;
+            }
+        }
+        if self.counts.playback > 0 {
+            let all = Value::Object(all).to_string();
+            self.writes.push((CHANNEL_PLAYBACK, all));
+        }
     }
 
     /// A position has no time of its own: NSH's is kept unless the Flutter
@@ -573,19 +745,39 @@ impl Imported {
     }
 }
 
+/// The state of the Flutter app's files under [root], another once it wrote
+/// to them; empty without any.
+pub fn stamp(root: &Path) -> String {
+    let data = root.join("data");
+    let (newest, size) = FILES
+        .iter()
+        .filter_map(|name| {
+            let meta = std::fs::metadata(data.join(name)).ok()?;
+            let at = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+            Some((at.as_millis(), meta.len()))
+        })
+        .fold((0, 0), |(at, size), (a, s)| (at.max(a), size + s));
+    if newest == 0 {
+        String::new()
+    } else {
+        format!("{newest}-{size}")
+    }
+}
+
 /// What the Flutter app's data under [root] adds to the storage entries
-/// [here] (by key, of [KEYS]), in at most [room] more bytes. A missing or
-/// damaged file adds what can be read of it.
+/// [here] (by key, of [KEYS]), in at most [room] more bytes, without what
+/// it held [before]. A missing or damaged file adds what can be read of it.
 pub fn import(
     root: &Path,
     here: &HashMap<&str, String>,
     room: usize,
     labels: Labels,
+    before: &Seen,
 ) -> Result<Imported, Busy> {
     let data = root.join("data");
     let path = data.join("lumtub.db");
     let db = Database::open(&path)?;
-    let theirs = Theirs::read(&data, &db);
+    let mut theirs = Theirs::read(&data, &db);
     drop(db);
     let written = std::fs::metadata(&path)
         .or_else(|_| std::fs::metadata(data.join("watch_history.json")))
@@ -594,17 +786,18 @@ pub fn import(
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map_or(0.0, |d| d.as_millis() as f64);
 
-    let mut imported = Imported::default();
+    let mut imported = Imported {
+        seen: theirs.since(before),
+        ..Imported::default()
+    };
     let mut room = Room(room);
     // The history comes last, as the one list that can be cut short.
     imported.follows(here, theirs.channels.clone(), &mut room);
     imported.groups(here, theirs.groups.clone(), &mut room);
     imported.playlists(here, &theirs, labels, &mut room);
-    imported.searches(
-        here,
-        &json_file(&data.join("search_history.json")),
-        &mut room,
-    );
+    imported.searches(here, std::mem::take(&mut theirs.searches), &mut room);
+    imported.marks(here, &mut theirs, &mut room);
+    imported.playback(here, std::mem::take(&mut theirs.playback), &mut room);
     let newer = imported.history(here, &theirs.history, written, labels, &mut room);
     imported.progress(here, theirs.progress, &newer, &mut room);
     Ok(imported)
@@ -667,7 +860,7 @@ mod tests {
     }
 
     fn run(root: &Path, here: &HashMap<&str, String>) -> Imported {
-        import(root, here, 1 << 20, &labels).unwrap()
+        import(root, here, 1 << 20, &labels, &Seen::default()).unwrap()
     }
 
     fn written(imported: &Imported, key: &str) -> Value {
@@ -717,6 +910,7 @@ mod tests {
                 playlists: 1,
                 videos: 3,
                 searches: 2,
+                ..Counts::default()
             }
         );
         let history = written(&got, HISTORY);
@@ -788,6 +982,94 @@ mod tests {
     }
 
     #[test]
+    fn marks_and_the_speed_of_a_channel_come_too() {
+        let root = root("marks");
+        let marks = json!({"videos": [A, B], "channels": {UC: 2, "name:C": 1}});
+        std::fs::write(root.join("data/not_interested.json"), marks.to_string()).unwrap();
+        let playback = json!({UC: {"rate": 1.5, "volume": null}, UD: {"rate": null, "volume": 80}});
+        std::fs::write(
+            root.join("data/channel_playback.json"),
+            playback.to_string(),
+        )
+        .unwrap();
+        let here = HashMap::from([
+            (
+                NOT_INTERESTED,
+                json!({"videos": [A], "channels": [UC]}).to_string(),
+            ),
+            (CHANNEL_PLAYBACK, json!({UD: {"volume": 50}}).to_string()),
+        ]);
+        let got = run(&root, &here);
+        assert_eq!((got.counts.marks, got.counts.playback), (1, 1));
+        let marks = written(&got, NOT_INTERESTED);
+        assert_eq!(marks["videos"], json!([A, B]));
+        assert_eq!(marks["channels"].as_array().unwrap().len(), 4);
+        let playback = written(&got, CHANNEL_PLAYBACK);
+        assert_eq!(playback[UC]["rate"], 1.5);
+        assert_eq!(playback[UD], json!({"volume": 50}));
+
+        // One more mark of the same channel is one more here.
+        let more = json!({"videos": [A, B], "channels": {UC: 3, "name:C": 1}});
+        std::fs::write(root.join("data/not_interested.json"), more.to_string()).unwrap();
+        let later = import(&root, &HashMap::new(), 1 << 20, &labels, &got.seen).unwrap();
+        assert_eq!(later.writes.len(), 1);
+        let marks = written(&later, NOT_INTERESTED);
+        assert_eq!(marks, json!({"videos": [], "channels": [UC]}));
+    }
+
+    #[test]
+    fn what_the_flutter_app_adds_later_comes_too_and_what_was_deleted_here_does_not() {
+        let root = root("later");
+        assert_eq!(stamp(&root), "");
+        full(&root);
+        let first = run(&root, &HashMap::new());
+        let stamped = stamp(&root);
+        assert!(!stamped.is_empty());
+        let before = Seen::read(&first.seen.bytes());
+        assert_eq!(before, first.seen);
+        // Nothing new: nothing comes back into the emptied lists.
+        let again = import(&root, &HashMap::new(), 1 << 20, &labels, &before).unwrap();
+        assert!(again.writes.is_empty());
+        assert_eq!(again.seen, before);
+
+        let db = Connection::open(root.join("data/lumtub.db")).unwrap();
+        for (list, key, body) in [
+            ("history", C, watched(C, "1970-01-01T00:00:40.000Z")),
+            // Watched again, further on.
+            ("history", B, watched(B, "1970-01-01T00:00:50.000Z")),
+            ("progress", B, json!([90, 100])),
+            ("groups", "News", json!([UC, UD])),
+            ("playlist:list-1", A, item(A)),
+        ] {
+            db.execute(
+                "INSERT OR REPLACE INTO entry(list, key, pos, body) VALUES (?1, ?2, 99, ?3)",
+                params![list, key, body.to_string()],
+            )
+            .unwrap();
+        }
+        drop(db);
+        assert_ne!(stamp(&root), stamped);
+        let later = import(&root, &HashMap::new(), 1 << 20, &labels, &before).unwrap();
+        assert_eq!(
+            later.counts,
+            Counts {
+                history: 2,
+                progress: 1,
+                groups: 1,
+                playlists: 1,
+                videos: 1,
+                ..Counts::default()
+            }
+        );
+        assert_eq!(written(&later, PROGRESS), json!([[B, [90.0, 100.0]]]));
+        assert_eq!(
+            written(&later, GROUPS),
+            json!([{"name": "News", "channels": [UD]}])
+        );
+        assert_eq!(written(&later, PLAYLISTS)[0]["items"][0]["id"], A);
+    }
+
+    #[test]
     fn a_missing_old_or_damaged_file_does_not_fail() {
         let missing = root("missing");
         assert!(run(&missing, &HashMap::new()).writes.is_empty());
@@ -837,7 +1119,7 @@ mod tests {
         let other = Connection::open(root.join("data/lumtub.db")).unwrap();
         other.execute_batch("BEGIN EXCLUSIVE").unwrap();
         assert_eq!(
-            import(&root, &HashMap::new(), 1 << 20, &labels).unwrap_err(),
+            import(&root, &HashMap::new(), 1 << 20, &labels, &Seen::default()).unwrap_err(),
             Busy
         );
     }
@@ -846,7 +1128,7 @@ mod tests {
     fn only_what_fits_is_added() {
         let root = root("room");
         full(&root);
-        let got = import(&root, &HashMap::new(), 0, &labels).unwrap();
+        let got = import(&root, &HashMap::new(), 0, &labels, &Seen::default()).unwrap();
         assert!(got.writes.is_empty());
     }
 }

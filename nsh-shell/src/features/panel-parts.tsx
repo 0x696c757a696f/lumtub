@@ -32,6 +32,7 @@ import {
   space,
   STATE_LAYER,
   type,
+  tip,
 } from '../ui';
 
 /** A panel's width unless it asks for its own, in points. */
@@ -212,7 +213,7 @@ export function Toggle(props: {
     <RippleButton
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.on}}
-      tooltip={props.label}
+      tooltip={tip(props.label)}
       onPress={props.onPress}
       class={`${props.on ? 'bg-primary-wash border-primary' : 'border-border'} border ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring ${moving('transition-colors')}`}
       style={{

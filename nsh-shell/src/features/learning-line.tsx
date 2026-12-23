@@ -6,13 +6,12 @@
 import {cleanup, effect, signal, untracked, View} from 'nsh';
 import {
   Learning,
-  Reviews,
   SubtitleStyle,
   type WordCard as Card,
   WordCards,
   type WordView,
 } from 'lumtub-native';
-import {language, tr, trMessage} from '../app/l10n';
+import {tr, trMessage} from '../app/l10n';
 import {
   learningDialog,
   presaleDeadline,
@@ -21,14 +20,9 @@ import {
 } from '../app/learning-buy';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
+import {explainLine} from './line-explanation';
 import {subtitleLook} from '../app/preferences';
-import {
-  type Explanation,
-  explanationOf,
-  Pressable,
-  RubyLine,
-  WordCard,
-} from '../ui';
+import {Pressable, RubyLine, WordCard} from '../ui';
 import {
   LINE_WIDTH,
   subtitleColor,
@@ -106,7 +100,6 @@ export function LearningLine(props: LearningLineProps) {
   /** The line the translation was pressed to show on. */
   let pressedOn = '';
   const card = signal<Card | undefined>(undefined);
-  const explanation = signal<Explanation | 'busy' | undefined>(undefined);
   const problem = signal('');
   let waiting: ReturnType<typeof setTimeout> | undefined;
   /** Playback was stopped by the pointer or a card, and goes on after. */
@@ -153,7 +146,6 @@ export function LearningLine(props: LearningLineProps) {
   const close = () => {
     chosen.set(undefined);
     card.set(undefined);
-    explanation.set(undefined);
     problem.set('');
     if (!Learning.closeTrialCard()) return release();
     // Told once, as it happens, rather than at the next lookup; the video
@@ -209,7 +201,6 @@ export function LearningLine(props: LearningLineProps) {
     hold();
     sentence.set(text);
     chosen.set({first, last});
-    explanation.set(undefined);
     problem.set('');
     card.set(opened);
   };
@@ -251,58 +242,18 @@ export function LearningLine(props: LearningLineProps) {
     card.set({...c, kept: true});
     sync();
   };
-  /** The key of the line kept as a card, "" while it is not. */
-  const lineKey = signal('');
-  const reviewOff = signal(false);
-  const readLine = () => {
-    const key = WordCards.lineKept(card()?.language ?? '', sentence());
-    lineKey.set(key);
-    reviewOff.set(
-      key !== '' && Reviews.book().find(c => c.key === key)?.reviewOff === true,
-    );
-  };
-  const saveLine = () => {
-    const c = card();
-    const e = explanation();
-    if (!c || !e || e === 'busy') return;
-    const key = WordCards.addLine(
-      c.language,
-      sentence(),
-      e.translation,
-      e.meaning,
-      props.id,
-      props.title,
-      Math.round(props.position * 1000),
-    );
-    if (key) sync();
-    readLine();
-  };
   const speak = async (text: string, tongue: string) => {
     const failed = await WordCards.say(text, tongue, props.volume);
     problem.set(failed ? trMessage(failed) : '');
   };
-  const explain = async (fresh: boolean) => {
-    explanation.set('busy');
-    problem.set('');
-    try {
-      explanation.set(
-        explanationOf(
-          await WordCards.explain(
-            sentence(),
-            language(),
-            props.title,
-            [],
-            props.around(),
-            fresh,
-          ),
-        ),
-      );
-      readLine();
-    } catch (error) {
-      explanation.set(undefined);
-      problem.set(trMessage(String(error)));
-    }
-  };
+  const explain = () =>
+    explainLine({
+      text: sentence(),
+      title: props.title,
+      around: props.around(),
+      video: props.id,
+      at: props.position,
+    });
 
   const cardWidth = () => Math.min(CARD_WIDTH, props.width - 24);
   const cardHeight = () =>
@@ -329,21 +280,13 @@ export function LearningLine(props: LearningLineProps) {
             note={trialNote()}
             ending={trialEnding()}
             automatic={props.automatic}
-            canExplain
-            explanation={explanation()}
             problem={problem()}
             onClose={close}
             onKnown={known}
             onAdd={add}
             onSay={() => void speak(c().speak, c().language)}
             onHearLine={() => void speak(sentence(), c().language)}
-            onExplain={fresh => void explain(fresh)}
-            line={{kept: lineKey() !== '', reviewOff: reviewOff()}}
-            onSaveLine={saveLine}
-            onReviewOff={on => {
-              Reviews.setReviewOff(lineKey(), on);
-              reviewOff.set(on);
-            }}
+            onExplain={explain}
           />
         )}
       </If>

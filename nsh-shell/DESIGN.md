@@ -257,6 +257,31 @@ own `gts` Prettier settings (`.prettierrc.json`): single quotes, no spaces
 inside braces, trailing commas, 80 columns. `gts`'s ESLint rules pass, with
 `== null` allowed as the guide allows it.
 
+## Version and updating from the Flutter app
+
+The version is this app's own, in `nsh.json`: 0.3.0 follows the Flutter
+app's last 0.2.x. The packages, the updater and the tags take it from
+there. Android tells the newer package by its version code: `build` in
+`nsh.json` plus the processor's thousands, above every code of a Flutter
+release, so `build` never goes down.
+
+Someone who updates finds everything they had:
+
+- Both apps have one data folder (`app_root` in `ytdlp.rs`). Downloads,
+  learning, accounts and keys, notes and summaries are the same files.
+- The library (history, positions, channels, groups, playlists, searches,
+  "Not interested", each channel's speed and volume) comes into this app's
+  storage at the first start, and again whenever the Flutter app added to it
+  (`flutter_library.rs`); its files are only read. What was deleted here
+  does not come back.
+- The settings come once (`flutter_settings.rs`); what was chosen here stays.
+
+`ci/upgrade.sh` proves it in every run: it starts the released AppImage,
+fills it with `review/upgrade-data.json`, then starts this app on the same
+folder and compares. The prerelease compares its APK with the released one:
+the same package and key, a higher version code. A new file of the Flutter
+app's joins `upgrade-data.json`.
+
 ## Patches to NSH
 
 `fetch-nsh.sh` applies them to the checkout; each is as small as it can be
@@ -311,6 +336,11 @@ app keeps; the audit is in the project files
 - **Focus ring on everything pressable** (`focus-visible:ring-2`), hover
   only as a wash, no leading-edge bar to mark a selection (the selected
   fill does), the default cursor on controls.
+- **A tooltip is an element**: `tooltip={tip(text)}` (`src/ui/Tip.tsx`).
+  Plain text there type-checks and shows nothing.
+- **An HDR picture on Wayland has square corners** (`square` in
+  `src/features/watch.tsx`): GTK hands a picture to the compositor only
+  where no rounded clip cuts it, and draws it in standard range otherwise.
 - **Components run once**: props and signals are read in bindings;
   timers and listeners a component starts stop in `cleanup`; lists of
   growing data are `List`, rows keyed by id.

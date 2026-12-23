@@ -4,8 +4,9 @@
 #
 #   prerelease-notes.sh <tag>      with GH_TOKEN and GITHUB_REPOSITORY set
 #
-# The changes are the first lines of this branch's own commits
-# ("nsh-shell: ..."), the newest first, at most 40. With no earlier
+# The changes are the "- " lines of this branch's own commits
+# ("nsh-shell: ..."), or the first line of one without them, the newest
+# commit first, at most 40. With no earlier
 # prerelease, or when GitHub cannot be asked, the section is left out: the
 # notes never stop a prerelease.
 set -uo pipefail
@@ -25,10 +26,13 @@ count=0
 if [[ $previous =~ ^v[0-9][0-9A-Za-z.+_-]*-nsh$ ]]; then
   subjects=$(gh api "repos/$repo/compare/$previous...$tag" 2>/dev/null |
     jq -r '
-      [.commits[].commit.message | split("\n")[0]
+      [.commits[].commit.message
        | select(test("^nsh-shell[^:]*: "))
-       | sub("^nsh-shell[^:]*: *"; "")]
-      | reverse | .[]' 2>/dev/null) || subjects=""
+       | sub("^nsh-shell[^:]*: *"; "")
+       | split("\n- ")
+       | if length > 1 then .[1:] else [.[0] | split("\n")[0]] end
+       | map(gsub("\\s+"; " "))]
+      | reverse | add // [] | .[]' 2>/dev/null) || subjects=""
   if [[ -n $subjects ]]; then
     count=$(wc -l <<<"$subjects")
     # Each on a line of its own, its first letter a capital; what a subject
@@ -80,7 +84,7 @@ The Mac and iPhone files are built last and join this page up to two hours after
 ## Good to know
 
 - On Windows and Linux it installs beside the released Lumtub, and its first start brings over the watch history, follows, playlists and searches of the released app.
-- The Android package carries the released app's name but a test key, so Android refuses to install it over the released Lumtub: remove that one first, or use another device.
+- The Android package is signed as the released Lumtub is: it takes that app's place and keeps what it stored. An NSH test build from before 24 December 2026 carries another key, so export a backup in Settings and remove it once.
 - On iPhone and iPad it takes the place of a sideloaded Lumtub and keeps what that one stored.
 - Each file has a `.sig` next to it, which Lumtub checks before it installs an update.
 EOF

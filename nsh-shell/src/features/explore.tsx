@@ -60,6 +60,7 @@ import {
   TextInput,
   type,
   PageHeading,
+  tip,
 } from '../ui';
 import {Feed} from './feed';
 import {WanderView} from './wander';
@@ -153,11 +154,11 @@ function RailItem(props: {
       look="row"
       accessibilityLabel={props.label}
       selected={props.selected}
-      tooltip={
+      tooltip={tip(
         props.zone.custom
           ? tr('{0} (right-click or long-press to delete)', props.zone.label)
-          : props.label
-      }
+          : props.label,
+      )}
       onPress={props.onPress}
       onContextMenu={
         props.onRemove &&
@@ -220,11 +221,11 @@ function TileItem(props: {
       look="tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
-      tooltip={
+      tooltip={tip(
         props.zone.custom
           ? tr('{0} (right-click or long-press to delete)', props.zone.label)
-          : props.label
-      }
+          : props.label,
+      )}
       onPress={props.onPress}
       onContextMenu={
         props.onRemove &&

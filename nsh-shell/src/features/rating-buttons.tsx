@@ -2,7 +2,7 @@ import {Text, View} from 'nsh';
 import type {CommentRating} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {rate, ratedNow} from '../app/ratings';
-import {Button, Icon, space, type} from '../ui';
+import {Button, Icon, space, tip, type} from '../ui';
 
 /** The thumbs' size, in points: alone beside the count, and as buttons. */
 const THUMB = 14;
@@ -53,8 +53,10 @@ export function RatingButtons(props: {
       when={now().rating}
       else={
         <View
-          tooltip={tr(
-            'Likes. Sign in with a browser under Settings › YouTube account to like and dislike',
+          tooltip={tip(
+            tr(
+              'Likes. Sign in with a browser under Settings › YouTube account to like and dislike',
+            ),
           )}
           style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
         >

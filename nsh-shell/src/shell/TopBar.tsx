@@ -30,6 +30,7 @@ import {
   Surface,
   TextInput,
   type,
+  tip,
 } from '../ui';
 import {account, syncAccount, syncing} from '../app/account';
 import {checkComponents, componentStatus} from '../app/components';
@@ -77,7 +78,7 @@ function AccountButton(props: {onPress: () => void}) {
     <Pressable
       look="round"
       accessibilityLabel={label()}
-      tooltip={label()}
+      tooltip={tip(label())}
       onPress={props.onPress}
       style={{
         width: 40,

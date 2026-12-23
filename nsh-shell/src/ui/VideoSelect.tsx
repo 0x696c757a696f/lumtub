@@ -1,5 +1,6 @@
 import {type JSX, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
+import {tip} from './Tip';
 import {fingers, pressTarget, space} from './tokens';
 import {createRipple} from './Ripple';
 import {pickLook} from './VideoMenu';
@@ -25,7 +26,7 @@ export function VideoSelect(props: {
     <Select
       disabled={props.disabled}
       accessibilityLabel={props.label}
-      tooltip={props.label}
+      tooltip={tip(props.label)}
       items={props.items}
       value={props.value}
       onChange={e =>

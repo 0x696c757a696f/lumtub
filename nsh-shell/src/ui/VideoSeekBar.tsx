@@ -9,6 +9,20 @@ const INSET = 7;
 /** The bar's height under a finger (`VideoProgressBar.touchHeight`). */
 const TOUCH_HEIGHT = 40;
 
+/** A stretch of the video drawn in its own colour on the rail
+ * (`ProgressSegment`): what SponsorBlock marks, the A–B loop. */
+export interface SeekSegment {
+  start: number;
+  end: number;
+  color: string;
+}
+
+/** The dark line at either end of a stretch. */
+const EDGE = {position: 'absolute', top: 0, bottom: 0, width: 1.5} as const;
+
+/** The most stretches drawn; a video rarely has a dozen. */
+const SEGMENTS_AT_MOST = 64;
+
 /** The picture shown over the pointer: [width] by [height] points, made by
  * [at] once, given the time under the pointer as it moves. */
 export interface SeekPreview {
@@ -27,6 +41,8 @@ export function VideoSeekBar(props: {
   length: number;
   /** Seconds where chapters start, drawn as gaps in the rail. */
   marks?: number[];
+  /** Stretches in their own colours, darker where already played. */
+  segments?: SeekSegment[];
   /** "Most replayed" as an SVG picture laid above the bar; empty for none. */
   heat?: string;
   /** What is said of a time under the pointer; its clock by default. */
@@ -37,6 +53,15 @@ export function VideoSeekBar(props: {
 }) {
   const share = (value: number) =>
     props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0;
+  const segments = () =>
+    props.length > 0
+      ? (props.segments ?? [])
+          .filter(s => s.end > s.start && s.start < props.length)
+          .slice(0, SEGMENTS_AT_MOST)
+      : [];
+  /** How much of [s] is played, 0 to 1. */
+  const played = (s: SeekSegment) =>
+    Math.min(1, Math.max(0, (props.position - s.start) / (s.end - s.start)));
   /** The bar's height: what is drawn sits round its middle. */
   const tall = () => (fingers() ? TOUCH_HEIGHT : 20);
   /** The pointer's place along the rail, 0 to 1; none while it is away. */
@@ -172,6 +197,64 @@ export function VideoSeekBar(props: {
         rangeClass="rounded-full bg-progress"
         thumbClass={`w-3.5 h-3.5 rounded-full bg-progress scale-80 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-on-video ${moving('transition-transform')}`}
       />
+      <If when={segments().length > 0}>
+        <View
+          accessible={false}
+          class={`h-[3.5px] group-hover:h-[5px] rounded-full ${moving('transition-all')}`}
+          style={{
+            position: 'absolute',
+            left: INSET,
+            right: INSET,
+            overflow: 'hidden',
+            pointerEvents: 'none',
+          }}
+        >
+          {segments().map(s => (
+            <View
+              testID="seek-segment"
+              style={{
+                position: 'absolute',
+                left: `${share(s.start) * 100}%`,
+                width: `${(share(s.end) - share(s.start)) * 100}%`,
+                height: '100%',
+                backgroundColor: s.color,
+              }}
+            >
+              <View
+                class="bg-video/35"
+                style={{width: `${played(s) * 100}%`, height: '100%'}}
+              />
+              <View
+                class="bg-video/80"
+                style={{...EDGE, left: -EDGE.width / 2}}
+              />
+              <View
+                class="bg-video/80"
+                style={{...EDGE, right: -EDGE.width / 2}}
+              />
+            </View>
+          ))}
+        </View>
+        <View
+          accessible={false}
+          style={{
+            position: 'absolute',
+            left: INSET,
+            right: INSET,
+            height: 14,
+            pointerEvents: 'none',
+          }}
+        >
+          <View
+            class={`w-3.5 h-3.5 rounded-full bg-progress scale-80 group-hover:scale-100 ${moving('transition-transform')}`}
+            style={{
+              position: 'absolute',
+              left: `${share(props.position) * 100}%`,
+              marginLeft: -7,
+            }}
+          />
+        </View>
+      </If>
       <View
         accessible={false}
         style={{

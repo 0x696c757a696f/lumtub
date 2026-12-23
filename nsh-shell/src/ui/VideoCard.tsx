@@ -4,6 +4,7 @@ import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {Choice} from './Choice';
 import {Icon} from './Icon';
+import type {IconName} from './icons';
 import {DifficultyBadge} from './DifficultyBadge';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
@@ -13,6 +14,8 @@ import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {openFrom} from '../app/stage';
+import {savedLater, saveLater} from '../app/playlists';
+import {queueLast} from '../app/queue';
 import {watched as fractionWatched} from '../app/progress';
 import {tr, trMessage, trn} from '../app/l10n';
 import {formatAgo} from '../app/ago';
@@ -357,6 +360,36 @@ export function VideoCard(props: {
             />
           </View>
         </If>
+        <If when={!touchFirst && !playlist()}>
+          <View
+            class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+            style={{
+              position: 'absolute',
+              top: pad() + 8,
+              right: pad() + 8 + (props.onRemove || props.onFelt ? 36 : 0),
+              flexDirection: 'row',
+              gap: 4,
+            }}
+          >
+            <QuickButton
+              icon="clock"
+              fill={savedLater(video().id)}
+              label={
+                savedLater(video().id)
+                  ? tr('Remove from Watch later')
+                  : tr('Watch later')
+              }
+              onPress={() => saveLater(video())}
+            />
+            <If when={video().starts == null}>
+              <QuickButton
+                icon="queue"
+                label={tr('Add to play queue')}
+                onPress={() => queueLast(video())}
+              />
+            </If>
+          </View>
+        </If>
         <If when={props.onRemove}>
           {remove => (
             <View
@@ -401,6 +434,34 @@ export function VideoCard(props: {
         </If>
       </Surface>
     </WithVideoMenu>
+  );
+}
+
+/** One of the buttons over a pointed-at card's picture (`_QuickActions`):
+ * a white icon on a dark disc, named by its tooltip. */
+function QuickButton(props: {
+  icon: IconName;
+  fill?: boolean;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <RippleButton
+      accessibilityLabel={props.label}
+      tooltip={props.label}
+      focusable={false}
+      onPress={props.onPress}
+      class="rounded-full hover:opacity-80 active:opacity-60"
+      style={{
+        width: 26,
+        height: 26,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: tint('video', 0.72),
+      }}
+    >
+      <Icon name={props.icon} fill={props.fill} size={18} tone="on-video" />
+    </RippleButton>
   );
 }
 

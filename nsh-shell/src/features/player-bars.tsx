@@ -36,6 +36,7 @@ import {
   space,
   tint,
   type,
+  type SeekSegment,
   VideoSeekBar,
   VideoSelect,
   VideoSlider,
@@ -47,6 +48,35 @@ import {likeFromPlayer} from './youtube-actions';
 
 /** The bars' way in and out: `Ease.out`, as the Flutter app's slide them. */
 const BAR_EASE = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
+
+/** SponsorBlock's colour for each kind of part (`_sponsorColors`). */
+const SPONSOR_COLORS: Record<string, string> = {
+  sponsor: '#00d400',
+  selfpromo: '#ffff00',
+  interaction: '#cc00ff',
+  intro: '#00ffff',
+  outro: '#0202ed',
+  preview: '#008fd6',
+  music_offtopic: '#ff9900',
+  filler: '#7300ff',
+};
+
+/** What the seek bar draws in its own colours: the parts SponsorBlock
+ * marked, then the A–B loop, one second long until B is set. */
+export function seekSegments(
+  marked: {start: number; end: number; category: string}[],
+  loopA: number | null,
+  loopB: number | null,
+): SeekSegment[] {
+  const parts = marked.map(part => ({
+    start: part.start,
+    end: part.end,
+    color: SPONSOR_COLORS[part.category] ?? SPONSOR_COLORS.sponsor,
+  }));
+  if (loopA !== null)
+    parts.push({start: loopA, end: loopB ?? loopA + 1, color: '#ffffffcc'});
+  return parts;
+}
 
 /** The controls' gradient, transparent to 75 % black. */
 export const SHADE = () => tint('video', 0.75);
@@ -76,6 +106,8 @@ export function PlayerBars(props: {
   time: string;
   total: string;
   chapters: Chapter[];
+  /** What the seek bar draws in its own colours. */
+  segments?: SeekSegment[];
   hasNext: boolean;
   muted: boolean;
   volume: number;
@@ -136,6 +168,7 @@ export function PlayerBars(props: {
       buffered={props.buffered}
       length={props.length}
       marks={props.chapters.map(c => c.start)}
+      segments={props.segments}
       heat={showHeatmap() ? (props.playable?.heatmap ?? '') : ''}
       preview={props.playable ? storyboardPreview(props.playable) : undefined}
       labelOf={

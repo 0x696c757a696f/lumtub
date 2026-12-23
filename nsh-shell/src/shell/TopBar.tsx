@@ -19,6 +19,7 @@ import {navigate, page} from '../app/nav';
 import {
   Avatar,
   Button,
+  fingers,
   Icon,
   Popover,
   Pressable,
@@ -37,6 +38,7 @@ import {incognito, toggleIncognito} from '../app/preferences';
 import {touchFirst, SETTINGS_WIDE} from '../app/form';
 import {forgetSearch, rememberSearch, useSearchOptions} from '../app/searches';
 import {bindShortcuts} from '../app/shortcuts';
+import {updateStatus} from '../app/updates';
 import {BellButton} from '../features/notifications';
 
 /** The bar's height: the Flutter app's top bar. */
@@ -533,14 +535,31 @@ export function TopBar() {
           </If>
         </If>
         <BellButton />
-        <Button
-          label={tr('Settings')}
-          icon="gear"
-          iconOnly
-          fill={page().name === 'settings'}
-          variant="bar"
-          onPress={() => navigate({name: 'settings'})}
-        />
+        <View>
+          <Button
+            label={tr('Settings')}
+            icon="gear"
+            iconOnly
+            fill={page().name === 'settings'}
+            variant="bar"
+            onPress={() => navigate({name: 'settings'})}
+          />
+          <If when={updateStatus().news}>
+            <View
+              class="bg-primary rounded-full"
+              testID="update-dot"
+              style={{
+                position: 'absolute',
+                // On the corner of the icon, as Material's small badge.
+                top: fingers() ? 12 : 8,
+                right: fingers() ? 12 : 8,
+                width: 8,
+                height: 8,
+                pointerEvents: 'none',
+              }}
+            />
+          </If>
+        </View>
         <View ref={node => (accountButton = node)}>
           <AccountButton
             onPress={() =>

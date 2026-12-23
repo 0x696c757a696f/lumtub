@@ -180,7 +180,7 @@ export function TvNav(props: {onSearch: () => void}) {
       label: tr('Settings'),
       selected: settings,
       onSelect: () => open(() => navigate({name: 'settings'})),
-      badge: () => (updateStatus().available ? ' ' : ''),
+      badge: () => (updateStatus().news ? ' ' : ''),
       role: 'tab',
     },
   ];

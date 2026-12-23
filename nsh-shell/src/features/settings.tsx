@@ -390,6 +390,11 @@ import {decoding, inspect} from '../app/decoding';
 import {navigate, playing, type SettingsSub} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
 import {
+  shortcutHelpOpen,
+  showGestureHelp,
+  showMouseHelp,
+} from './shortcut-help';
+import {
   isTablet,
   PHONE_BELOW,
   SETTINGS_WIDE,
@@ -2422,19 +2427,6 @@ function ChoiceRow(props: {
   );
 }
 
-/** A list of what does what, one line each (`_showHelpSheet`). */
-async function showHelp(
-  title: string,
-  rows: [string, string][],
-): Promise<void> {
-  await AlertDialog.show({
-    title,
-    description: rows.map(([what, does]) => `${what}: ${does}`).join('\n'),
-    actions: [{id: 'ok', label: tr('OK'), role: 'cancel'}],
-    closeOnEscape: true,
-  });
-}
-
 /** What each site agreed on (`_showTlsSeen`). */
 async function showKeyExchanges(): Promise<void> {
   const seen = Network.keyExchanges();
@@ -2452,55 +2444,6 @@ async function showKeyExchanges(): Promise<void> {
     actions: [{id: 'close', label: tr('Close'), role: 'cancel'}],
     closeOnEscape: true,
   });
-}
-
-/** What the mouse does over the video (`playerMouseHelp`). */
-function mouseHelp(): [string, string][] {
-  const name = (list: readonly {id: string; name: string}[], id: string) =>
-    tr(list.find(item => item.id === id)?.name ?? '');
-  return [
-    [tr('Click the video'), tr('Play or pause')],
-    [tr('Scroll wheel over the video'), name(WHEEL_GESTURES, wheelGesture())],
-    [tr('Ctrl + wheel'), tr('Slow down or speed up playback')],
-    [tr('Right click on the video'), name(RIGHT_CLICKS, rightClick())],
-    [tr('Middle click on the video'), name(MIDDLE_CLICKS, middleClick())],
-  ];
-}
-
-/** What a finger does on the video on a phone or tablet
- * (`playerGestureHelp`). */
-function gestureHelp(): [string, string][] {
-  const swipe = SMALL_PLAYER_SWIPES.find(s => s.id === smallPlayerSwipe());
-  return [
-    [tr('Tap the video'), tr('Show or hide the controls')],
-    [tr('Double tap the video'), tr('Play or pause')],
-    [tr('Hold on the video'), tr('Hold for 2x speed')],
-    [
-      tr('Swipe left or right'),
-      tr('Seek; across the whole picture is up to 3 minutes'),
-    ],
-    [
-      tr('Swipe up or down in fullscreen'),
-      tr('Left half brightness, right half volume'),
-    ],
-    [tr('Swipe up or down outside fullscreen'), tr(swipe?.name ?? '')],
-    [
-      tr('Pinch with two fingers'),
-      tr('Spread: fill the screen; pinch: show the whole picture'),
-    ],
-  ];
-}
-
-/** Every player key and what it does (`playerShortcutHelp`). */
-function keyHelp(): [string, string][] {
-  return shortcutNames()
-    .filter(entry => keysOf(entry.action).length > 0)
-    .map(entry => [
-      keysOf(entry.action)
-        .map(key => keymap.label(key))
-        .join(', '),
-      entry.title,
-    ]);
 }
 
 /** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
@@ -4828,12 +4771,7 @@ function groupEntries(id: string): Entry[] {
                       subtitle={tr(
                         'What each tap, swipe and pinch does, in and outside fullscreen',
                       )}
-                      onPress={() =>
-                        void showHelp(
-                          tr('Touch gestures on the video'),
-                          gestureHelp(),
-                        )
-                      }
+                      onPress={showGestureHelp}
                     />
                   ),
                 },
@@ -4868,12 +4806,7 @@ function groupEntries(id: string): Entry[] {
                       subtitle={tr(
                         'What clicks, the scroll wheel and a touch screen do on the video',
                       )}
-                      onPress={() =>
-                        void showHelp(
-                          tr('Mouse and touch on the video'),
-                          mouseHelp(),
-                        )
-                      }
+                      onPress={showMouseHelp}
                     />
                   ),
                 },
@@ -4926,7 +4859,7 @@ function groupEntries(id: string): Entry[] {
               icon="question"
               title={tr('Keyboard shortcuts help')}
               subtitle={tr('View all player shortcuts')}
-              onPress={() => void showHelp(tr('Keyboard shortcuts'), keyHelp())}
+              onPress={() => shortcutHelpOpen.set(true)}
             />
           ),
         },

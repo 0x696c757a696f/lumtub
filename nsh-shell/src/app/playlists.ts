@@ -1,8 +1,10 @@
 // Playlists on this device, as the Flutter app keeps them
 // (lib/library_store.dart): Favorites, Watch later and the user's own
 // lists, each video once per list, newest first.
-import {signal, Storage} from 'nsh';
+import {computed, signal, Storage} from 'nsh';
 import {type Playlist, Playlists, type VideoSummary} from 'lumtub-native';
+import {tr} from './l10n';
+import {say} from './say';
 
 export type {Playlist};
 
@@ -72,6 +74,22 @@ export function remove(id: string, video: string): void {
 export function toggle(id: string, video: VideoSummary): void {
   if (contains(id, video.id)) remove(id, video.id);
   else add(id, video);
+}
+
+const laterIds = computed(
+  () => new Set(playlist(WATCH_LATER)?.items.map(v => v.id)),
+);
+
+/** Whether [video] is in Watch later: one look-up, for every card asks. */
+export function savedLater(video: string): boolean {
+  return laterIds().has(video);
+}
+
+/** Flips [video] in Watch later and says what happened. */
+export function saveLater(video: VideoSummary): void {
+  const added = !contains(WATCH_LATER, video.id);
+  toggle(WATCH_LATER, video);
+  say(added ? tr('Added to Watch later') : tr('Removed from Watch later'));
 }
 
 /** Makes a list of the user's own; none when the name is empty or there

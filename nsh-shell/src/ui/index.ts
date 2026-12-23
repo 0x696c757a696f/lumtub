@@ -65,7 +65,7 @@ export {
   type VideoLayout,
 } from './VideoGrid';
 export {VideoRow} from './VideoRow';
-export {type SeekPreview, VideoSeekBar} from './VideoSeekBar';
+export {type SeekPreview, type SeekSegment, VideoSeekBar} from './VideoSeekBar';
 export {menuItem, menuPopup, videoMenu, WithVideoMenu} from './VideoMenu';
 export {Choice} from './Choice';
 export {Chips} from './Chips';

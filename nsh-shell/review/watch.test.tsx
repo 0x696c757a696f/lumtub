@@ -123,8 +123,23 @@ test('More settings opens beside the picture, sets its choices and closes on Esc
     await app.waitFor(`label:${label}`);
   }
   await app.press('label:Mirror');
+  expect(app.count('id:seek-segment')).toBe(0);
+  await app.nativeEvent('label:Test video >> nth=0', 'progress', {
+    position: 10,
+    duration: 40,
+    buffered: 0,
+    time: '0:10',
+    length: '0:40',
+  });
   await app.press('label:A-B loop');
   await app.waitFor('label:Set point B');
+  // The loop is drawn on the seek bar, a second long until B is set.
+  await app.waitUntil(() => app.count('id:seek-segment') === 1);
+  // It starts where the video is, a fortieth of the bar long.
+  const thumb = app.layout('label:Playback progress');
+  const loop = app.layout('id:seek-segment');
+  expect(loop?.x).toBe(thumb?.x);
+  expect(Math.round((loop?.width ?? 0) / 5)).toBe(4);
   await app.keyboard.press('escape');
   expect(app.shows('label:Keep window on top')).toBe(false);
   expect(app.shows('label:Play (Space)')).toBe(true);
@@ -656,6 +671,23 @@ test('a digit key jumps to that tenth of the video', async () => {
   });
   await app.keyboard.press('5');
   await app.waitFor('text:50%');
+});
+
+test('a mouse button held on the playing picture doubles the speed and is no click', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  // Not playing: a hold changes nothing.
+  await app.longPress('id:picture-press');
+  expect(app.shows('text:Playing at 2x')).toBe(false);
+  expect(app.shows('label:Play (Space)')).toBe(true);
+  await app.nativeEvent('label:Test video >> nth=0', 'state', {
+    state: 'playing',
+  });
+  await app.waitFor('label:Pause (Space)');
+  await app.longPress('id:picture-press');
+  await app.waitFor('text:Playing at 2x');
+  // Letting go did not pause it, as a click would have.
+  expect(app.shows('label:Pause (Space)')).toBe(true);
 });
 
 test('a failure in the middle of a video offers Retry', async () => {

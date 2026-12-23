@@ -1265,6 +1265,9 @@ pub struct UpdateStatus {
     /// What the home page's notice is about, empty when it has none or the
     /// user closed it.
     pub notice: String,
+    /// Whether there is an update to tell about, closed notice or not: the
+    /// dot on the Settings button.
+    pub news: bool,
 }
 
 /// Lumtub's own updates.
@@ -1307,6 +1310,7 @@ impl Updater {
                 .available
                 .as_ref()
                 .is_some_and(|a| s.rejected.as_deref() == Some(a.version.as_str())),
+            news: !key.is_empty(),
             notice: if s.dismissed.as_deref() == Some(key.as_str()) {
                 String::new()
             } else {

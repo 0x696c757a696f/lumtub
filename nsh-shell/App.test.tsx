@@ -1948,12 +1948,26 @@ test('the mouse choices are kept and the shortcuts help lists the keys', async (
   expect(kept.middleClick).toBe('mute');
   expect(kept.progressLine).toBe('never');
   expect(kept.showHeatmap).toBe(false);
-  let shown = '';
-  app.onDialog(dialog => ((shown = dialog.message ?? ''), 'OK'));
+  // The sheet pairs the keys that go together, names the steps and has the
+  // mouse's part as Settings has it now.
   await app.press('label:Keyboard shortcuts help');
-  await app.waitUntil(
-    () => shown.includes(': Play or pause') && shown.includes('M: Mute'),
-  );
+  await app.waitFor('text:Show these shortcuts');
+  for (const row of [
+    'Play or pause',
+    'Seek back or forward 5 seconds',
+    'Hold for 2x speed',
+    'Jump to 0% - 90% of the video',
+    'Mute or unmute',
+    'Go back',
+  ])
+    expect(app.shows(`text:${row}`)).toBe(true);
+  expect(app.shows('text:0 - 9')).toBe(true);
+  expect(app.texts().some(text => text.includes(' / '))).toBe(true);
+  await app.press('role:button[Close]');
+  await app.waitUntil(() => !app.shows('text:Show these shortcuts'));
+  await app.press('label:Mouse and touch on the video');
+  await app.waitFor('text:Double-click the video');
+  expect(app.shows('text:Enter or leave fullscreen')).toBe(true);
 });
 
 test('a named Piped server is asked for when none is kept, and the fallback switch is kept', async () => {
@@ -2193,6 +2207,40 @@ test('Lumtub updates itself on request and lists its data packs', async () => {
           text.startsWith('Could not check for app updates'),
       ),
   );
+});
+
+test('the Settings button carries a dot while an update waits, closed notice or not', async () => {
+  const status = {
+    current: '0.2.95-aaaaaaa',
+    canInstall: false,
+    checking: false,
+    available: '9.9.9',
+    page: '',
+    hasPackage: false,
+    progress: -1,
+    downloading: '',
+    readyVersion: '',
+    error: '',
+    installError: '',
+    rejected: false,
+    notice: '',
+    news: true,
+  };
+  const waiting = await open('./App.tsx', {
+    ...desktop,
+    modules: {'lumtub-native': {'Updater.status': status}},
+  });
+  await waiting.waitFor('label:Settings');
+  const dot = waiting.layout('id:update-dot');
+  const gear = waiting.layout('label:Settings');
+  expect(dot?.width).toBe(8);
+  expect(dot && gear && dot.x > gear.x && dot.y >= gear.y).toBe(true);
+  const none = await open('./App.tsx', {
+    ...desktop,
+    modules: {'lumtub-native': {'Updater.status': {...status, news: false}}},
+  });
+  await none.waitFor('label:Settings');
+  expect(none.layout('id:update-dot')).toBeNull();
 });
 
 test('a settings backup is merged in: followed channels added, settings taken', async () => {
@@ -3551,6 +3599,36 @@ test('a card shows the length and views its listing left out once they are found
   expect(asked).toContain('bbbbbbbbbbb');
   expect(app.shows('text:Unknown video')).toBe(true);
   expect(app.count('text:4:05')).toBe(1);
+});
+
+test('a pointed-at card saves for later and lines up from buttons on its picture', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Kept video');
+  const picture = app.layout('label:Watch later');
+  expect([picture?.width, picture?.height]).toEqual([26, 26]);
+  await app.press('label:Watch later');
+  await app.waitFor('text:Added to Watch later');
+  await app.waitFor('label:Remove from Watch later');
+  const later = JSON.parse(app.storage().playlists ?? '[]').find(
+    (list: {id: string}) => list.id === 'watch-later',
+  );
+  expect(later.items.map((v: {id: string}) => v.id)).toEqual([keptVideo.id]);
+  await app.press('label:Remove from Watch later');
+  await app.waitFor('text:Removed from Watch later');
+  await app.press('label:Add to play queue');
+  await app.waitFor('text:/play queue/');
+  // A finger has no pointer to rest on a card: its menu has both.
+  const touch = await open('./App.tsx', {
+    ...phone,
+    storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+  });
+  await touch.press('role:tab[Library]');
+  await touch.waitFor('text:Kept video');
+  expect(touch.shows('label:Add to play queue')).toBe(false);
 });
 
 test('the rail keeps the section a watch page was opened from marked', async () => {

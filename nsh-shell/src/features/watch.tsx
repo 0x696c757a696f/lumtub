@@ -40,6 +40,7 @@ import {
   YouTube,
   type Chapter,
   type Playable,
+  type SkipSegment,
   type Subtitle,
   type VideoSummary,
 } from 'lumtub-native';
@@ -156,7 +157,13 @@ import {lightsOff} from '../app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from '../app/form';
 import {tv, tvArrows} from '../app/tv';
 import {TvBars} from './player-tv';
-import {LearningEdge, LockColumn, PlayerBars, SHADE} from './player-bars';
+import {
+  LearningEdge,
+  LockColumn,
+  PlayerBars,
+  seekSegments,
+  SHADE,
+} from './player-bars';
 import {WaitingBars} from './waiting-bars';
 import {type TouchPlayer, TouchSurface} from './player-touch';
 import {bindShortcuts} from '../app/shortcuts';
@@ -1194,6 +1201,11 @@ function Playing(props: {
   const secondShown = signal(-1);
   /** What SponsorBlock just skipped, shown for a moment. */
   const skipped = signal('');
+  /** The parts SponsorBlock marked in the video [of], for the seek bar. */
+  const marked = signal<{of: string; parts: SkipSegment[]}>({
+    of: '',
+    parts: [],
+  });
   let skippedTimer: ReturnType<typeof setTimeout> | undefined;
   let subtitleShownFor = 0;
   /** The second language the panel's last pick left (`setSecond`). */
@@ -2100,6 +2112,26 @@ function Playing(props: {
     fullScreen,
     leave: () => back(),
   };
+  /** The speed before the mouse was held on the picture; none while it is
+   * not held. */
+  let heldRate: number | undefined;
+  /** This press became a hold: letting go is no click. */
+  let heldNow = false;
+  /** A mouse button held on the playing picture doubles the speed until
+   * let go (`_holdStart`), as a held finger does. */
+  function holdStart() {
+    heldNow = true;
+    if (heldRate !== undefined || !playing() || props.mini) return;
+    heldRate = speed();
+    const rate = Phone.heldRate(heldRate);
+    player?.command('speed', {value: rate});
+    say(tr('Playing at {0}x', `${rate}`));
+  }
+  function holdEnd() {
+    if (heldRate === undefined) return;
+    player?.command('speed', {value: heldRate});
+    heldRate = undefined;
+  }
   const filling = () => playerLayout() === 'fill' || pip();
   usePipWindow(
     win,
@@ -2416,8 +2448,11 @@ function Playing(props: {
                 // Settings' SponsorBlock: the marked parts are skipped by the
                 // player as it reaches them.
                 if (sponsorBlock() && props.id) {
-                  void Extras.skipSegments(props.id, sponsorCategories()).then(
+                  const of = props.id;
+                  void Extras.skipSegments(of, sponsorCategories()).then(
                     segments => {
+                      if (of !== props.id) return;
+                      marked.set({of, parts: segments});
                       if (segments.length > 0)
                         player?.command('skips', {segments});
                     },
@@ -2549,7 +2584,12 @@ function Playing(props: {
                 right: 0,
                 bottom: 0,
               }}
+              testID="picture-press"
+              onPressDown={() => (heldNow = false)}
+              onLongPress={holdStart}
+              onPressUp={holdEnd}
               onPress={e => {
+                if (heldNow) return;
                 if (bar()) return props.onExpand();
                 // The first click of a double click has toggled already:
                 // the second puts it back, so no click waits for another.
@@ -2814,6 +2854,11 @@ function Playing(props: {
                 time={drawn().time}
                 total={drawn().total}
                 chapters={props.chapters}
+                segments={seekSegments(
+                  marked().of === props.id ? marked().parts : [],
+                  panel().loopA,
+                  panel().loopB,
+                )}
                 hasNext={props.hasNext}
                 muted={muted()}
                 volume={volume()}

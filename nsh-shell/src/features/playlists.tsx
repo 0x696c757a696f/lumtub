@@ -42,6 +42,7 @@ import {
   REMOTE,
   remove,
   rename,
+  saveLater,
   toggle,
   WATCH_LATER,
   type Playlist,
@@ -122,12 +123,11 @@ const naming = signal<VideoSummary | null>(null);
 /** Flips [video] in [list] and says what happened, as the video menu's
  * Favorite, Watch later and playlist choices do. */
 export function save(list: Playlist, video: VideoSummary): void {
+  if (list.id === WATCH_LATER) return saveLater(video);
   const added = !contains(list.id, video.id);
   toggle(list.id, video);
   if (list.id === FAVORITES)
     say(added ? tr('Favorited') : tr('Removed from favorites'));
-  else if (list.id === WATCH_LATER)
-    say(added ? tr('Added to Watch later') : tr('Removed from Watch later'));
   else if (added) say(tr('Added to "{0}"', list.name));
 }
 

@@ -231,9 +231,6 @@ export const SYNCS = [
 ] as const;
 /** The loudest volume offered, in percent (`_volumeMaxes`). */
 export const VOLUME_MAXES = [100, 130, 150, 200];
-/** How far ahead the player reads: MiB of memory, and seconds. */
-export const CACHE_SIZES = [32, 64, 100, 150, 200, 300, 500];
-export const CACHE_TIMES = [10, 30, 60, 120, 300, 600];
 
 /** Subtitle fonts offered on this system (lib/ui/subtitle_style.dart
  * `subtitleFonts`), "" for mpv's default; a name with no label shows as
@@ -504,7 +501,6 @@ export const progressLine = kept<string>('progressLine');
 export const showHeatmap = kept<boolean>('showHeatmap');
 
 /** Volume balance: 0 (off) to 100 %, in tens. */
-export const VOLUME_BALANCES = Array.from({length: 11}, (_, i) => i * 10);
 export const volumeBalance = kept<number>('volumeBalance');
 /** The audio output device, mpv's `audio-device`; `auto` for the system's. */
 export const audioDevice = kept<string>('audioDevice');
@@ -672,8 +668,6 @@ export const speeds = kept<number[]>('speeds');
 export const autoLightsOff = kept<boolean>('autoLightsOff');
 /** How dark lights off makes the rest of the window, in percent. */
 export const lightsOffDim = kept<number>('lightsOffDim');
-/** Darkness steps offered, in percent (50 to 98, as the Flutter app). */
-export const LIGHTS_OFF_DIMS = [50, 60, 70, 75, 80, 85, 90, 95, 98];
 /** Pauses on minimize and plays again when the window comes back. */
 export const pauseOnMinimize = kept<boolean>('pauseOnMinimize');
 /** Decodes no picture while the window is minimized. */
@@ -1354,7 +1348,7 @@ export function useSignInWhenBlocked(on: boolean): void {
 }
 
 export function useVolumeBalance(strength: number): void {
-  if (!VOLUME_BALANCES.includes(strength)) return;
+  if (!Preferences.accepts('volumeBalance', strength)) return;
   volumeBalance.set(strength);
   save();
 }
@@ -1464,9 +1458,9 @@ export function useFeedRefreshMinutes(minutes: number): void {
   save();
 }
 
-/** Lights-off darkness [percent], one of [LIGHTS_OFF_DIMS]. */
+/** Lights-off darkness [percent], 50 to 98. */
 export function useLightsOffDim(percent: number): void {
-  if (!LIGHTS_OFF_DIMS.includes(percent)) return;
+  if (!Preferences.accepts('lightsOffDim', percent)) return;
   lightsOffDim.set(percent);
   save();
 }

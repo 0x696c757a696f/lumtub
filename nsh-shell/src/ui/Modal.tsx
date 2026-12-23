@@ -3,6 +3,7 @@ import {
   effect,
   type JSX,
   cleanup,
+  keyboardFrame,
   keymap,
   Scroll,
   signal,
@@ -76,6 +77,9 @@ const SIDE_FROM = 720;
 /** The width of a sheet at the side, of the window's and at least and at
  * most (`sideSheetWidth`). */
 const SIDE_WIDTH = {share: 0.4, least: 360, most: 560};
+/** What a dialog leaves free of the window at least (Flutter's
+ * `insetPadding`). */
+const AROUND = {sides: 40, ends: 24};
 /** A sheet's title (`titleLarge`). */
 const SHEET_TITLE = 22;
 
@@ -345,16 +349,17 @@ function DialogModal(props: ModalProps) {
     gone = true;
     clearTimeout(closing);
   });
-  /** The content's height is known: grow about the press from here on. The
-   * dialog's middle is the window's, a tenth of its width down. */
-  const placed = (e: {bounds: {size: {height: number}}}) => {
+  /** The height the on-screen keyboard leaves: the dialog's middle is its
+   * middle. */
+  const room = () => windowSize().height - keyboardFrame().height;
+  /** The dialog is in place: grow about the press from here on. */
+  const placed = () => {
     if (!press || shift.x || shift.y || motionReduced()) return;
     const window = windowSize();
     const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), max);
-    const middle = window.width / 10 + space.xl + e.bounds.size.height / 2;
     shift = {
       x: (1 - from) * (clamp(press.x, window.width) - window.width / 2),
-      y: (1 - from) * (clamp(press.y, window.height) - middle),
+      y: (1 - from) * (clamp(press.y, window.height) - room() / 2),
     };
     move(true);
   };
@@ -369,11 +374,11 @@ function DialogModal(props: ModalProps) {
       backdropClass="bg-scrim/40"
       class="bg-popover border border-border rounded-(--radius-lg)"
       style={{
-        marginHorizontal: 'auto',
-        marginTop: '10%',
+        margin: 'auto',
+        top: -keyboardFrame().height / 2,
         width: props.width ?? 420,
-        maxWidth: '92%',
-        maxHeight: '80%',
+        maxWidth: windowSize().width - 2 * AROUND.sides,
+        maxHeight: room() - 2 * AROUND.ends,
         padding: space.xl,
         opacity: grow.opacity,
         transform: grow.transform,

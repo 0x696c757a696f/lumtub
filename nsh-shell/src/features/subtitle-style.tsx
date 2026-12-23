@@ -90,7 +90,14 @@ export function SubtitleColorDialog(props: {
         </>
       }
     >
-      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.md}}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: space.md,
+          marginBottom: space.md,
+        }}
+      >
         <Each of={SUBTITLE_COLORS}>
           {rgb => (
             <Swatch

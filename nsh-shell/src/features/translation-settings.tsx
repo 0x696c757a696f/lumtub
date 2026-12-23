@@ -582,13 +582,13 @@ function AiTranslationRows() {
             '{0} (lower is steadier, higher is freer)',
             temperature().toFixed(1),
           )}
-          pick={{
-            items: Array.from({length: 16}, (_, i) => ({
-              value: (i / 10).toFixed(1),
-              title: (i / 10).toFixed(1),
-            })),
-            value: temperature().toFixed(1),
-            onChange: v => useTranslationConfig({aiTemperature: Number(v)}),
+          slide={{
+            value: temperature(),
+            min: 0,
+            max: 1.5,
+            step: 0.1,
+            digits: 1,
+            onChange: v => useTranslationConfig({aiTemperature: v}),
           }}
         />
         <SettingRow
@@ -602,13 +602,13 @@ function AiTranslationRows() {
                   context(),
                 )
           }
-          pick={{
-            items: Array.from({length: 11}, (_, i) => ({
-              value: String(i),
-              title: i === 0 ? tr('Close') : `${i}${tr(' lines')}`,
-            })),
-            value: String(context()),
-            onChange: v => useTranslationConfig({aiContext: Number(v)}),
+          slide={{
+            value: context(),
+            min: 0,
+            max: 10,
+            step: 1,
+            suffix: tr(' lines'),
+            onChange: v => useTranslationConfig({aiContext: v}),
           }}
         />
         <Note

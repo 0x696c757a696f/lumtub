@@ -809,7 +809,7 @@ test("Diagnostics shows the playing video's figures, and says when nothing plays
   ])
     expect(app.shows(`text:${row}`)).toBe(true);
   expect(app.shows('text:Nothing is playing.')).toBe(false);
-  await app.press('role:button[Close]');
+  await app.press('role:button[Close] >> nth=1');
   await app.press('label:Close the mini player and stop playback');
   await app.press('label:Playback test');
   await app.waitFor('text:Nothing is playing.');

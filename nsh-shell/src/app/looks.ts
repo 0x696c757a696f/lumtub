@@ -35,8 +35,6 @@ export const START_PAGES: {id: Section; name: string}[] = [
   {id: 'history', name: 'History'},
   {id: 'playlists', name: 'Playlist'},
 ];
-/** The narrowest card offered, in points (`cardWidth`, 180 to 420). */
-export const CARD_WIDTHS = Array.from({length: 13}, (_, i) => 180 + i * 20);
 
 /** The rail shows icons only; pointing at one shows its name. */
 export const railIconsOnly = signal(false);
@@ -232,8 +230,8 @@ export function useWatchHidesRail(on: boolean): void {
   save();
 }
 
+/** The narrowest card [width] in points, 180 to 420 (`cardWidth`). */
 export function useCardWidth(width: number): void {
-  if (!CARD_WIDTHS.includes(width)) return;
   minCardWidth.set(width);
   save();
 }

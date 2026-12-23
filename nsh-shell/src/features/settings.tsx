@@ -131,8 +131,6 @@ import {
   autoPlay,
   exitFullscreenOnEnd,
   expandDescription,
-  CACHE_SIZES,
-  CACHE_TIMES,
   cacheMemoryMb,
   cacheSeconds,
   interpolation,
@@ -178,7 +176,6 @@ import {
   UPSCALINGS,
   upscaling,
   useUpscaling,
-  VOLUME_BALANCES,
   volumeBalance,
   useVolumeBalance,
   useDubbedAudio,
@@ -214,7 +211,6 @@ import {
   DIRECT_RENDERING,
   type DirectRendering,
   directRendering,
-  PICTURE_KEYS,
   PICTURE_LIMITS,
   picture,
   audioDelayMs,
@@ -246,7 +242,6 @@ import {
   resetSpeeds,
   autoLightsOff,
   lightsOffDim,
-  LIGHTS_OFF_DIMS,
   useLightsOffDim,
   pauseOnMinimize,
   audioOnlyInBackground,
@@ -413,7 +408,6 @@ import {feedLoading, refreshFeed} from '../app/feed';
 import {follows} from '../app/follows';
 import {keysOf, recordingKey, shortcutKeys} from '../app/shortcuts';
 import {
-  CARD_WIDTHS,
   hideMenuBar,
   hideTitleBar,
   railIconsOnly,
@@ -466,6 +460,7 @@ import {
   translationServiceName,
   translationSummary,
 } from './translation-settings';
+import {type Slide, SlideDialog, slideItems} from './slide-setting';
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -979,6 +974,14 @@ function subActions(sub: SettingsSub, group?: string): JSX.Element {
       return <AddBlocked />;
     case 'speed':
       return <SpeedReset />;
+    case 'picture':
+      return (
+        <Button
+          label={tr('Reset all')}
+          variant="ghost"
+          onPress={resetAdjustments}
+        />
+      );
     case 'group':
       return <BlockGroupActions media={false} id={group ?? ''} />;
     case 'mediaGroup':
@@ -2472,23 +2475,36 @@ export function SettingRow(props: {
     onChange: (value: string) => void;
     label?: string;
   };
+  /** A number on a scale: the row opens a slider, on a TV a list. */
+  slide?: Slide;
   children?: JSX.Element;
 }) {
+  const sliding = signal(false);
+  const pick = () =>
+    props.slide && tv()
+      ? {
+          items: slideItems(props.slide),
+          value: String(props.slide.value),
+          onChange: (v: string) => props.slide?.onChange(Number(v)),
+          label: props.slide.label,
+        }
+      : props.pick;
+  const press = () =>
+    props.slide && !tv() ? () => sliding.set(true) : props.onPress;
   // A phone's row puts what does not fit beside the name under it.
   const narrow = () => windowSize().width < PHONE_BELOW;
   const chosen = () =>
-    props.pick?.items.find(item => item.value === props.pick?.value)?.title ??
-    '';
-  const beside = () => !!props.pick && rowWidth() >= VALUE_BESIDE;
+    pick()?.items.find(item => item.value === pick()?.value)?.title ?? '';
+  const beside = () => !!pick() && rowWidth() >= VALUE_BESIDE;
   const subtitle = () => props.subtitle ?? (beside() ? '' : chosen());
   // A TV's row keeps its description to one line until the remote is on
   // it, so a page of rows is not a page of paragraphs (docs/TV.md,
   // settings).
   let remoteOn: () => boolean = () => false;
   // A TV's remote stops on the row of a choice as on every other row.
-  const stop = props.pick && tv() ? tvStop({}) : null;
+  const stop = pick() && tv() ? tvStop({}) : null;
   const brief = () =>
-    tv() && !!(props.onPress || props.pick) && !remoteOn() && !stop?.focused();
+    tv() && !!(press() || pick()) && !remoteOn() && !stop?.focused();
   const style = () =>
     ({
       flexDirection: 'row',
@@ -2526,7 +2542,7 @@ export function SettingRow(props: {
         </If>
       </View>
       {props.children}
-      <If when={props.pick}>
+      <If when={pick()}>
         <View
           style={{
             flexDirection: 'row',
@@ -2558,54 +2574,65 @@ export function SettingRow(props: {
   const ripple = createRipple();
   const look = `${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`;
   return (
-    <If
-      when={props.pick}
-      else={
-        <If when={props.onPress} else={<View style={style()}>{body()}</View>}>
-          {onPress => (
-            <Pressable
-              look="band"
-              role={props.switched === undefined ? undefined : 'switch'}
-              accessibilityLabel={props.title}
-              accessibilityState={
-                props.switched === undefined
-                  ? undefined
-                  : {checked: props.switched}
-              }
-              disabled={props.disabled}
-              remote={on => (remoteOn = on)}
-              onPress={onPress()}
+    <>
+      <If
+        when={pick()}
+        else={
+          <If when={press()} else={<View style={style()}>{body()}</View>}>
+            {onPress => (
+              <Pressable
+                look="band"
+                role={props.switched === undefined ? undefined : 'switch'}
+                accessibilityLabel={props.slide?.label ?? props.title}
+                accessibilityState={
+                  props.switched === undefined
+                    ? undefined
+                    : {checked: props.switched}
+                }
+                disabled={props.disabled}
+                remote={on => (remoteOn = on)}
+                onPress={onPress()}
+                style={style()}
+              >
+                {body()}
+              </Pressable>
+            )}
+          </If>
+        }
+      >
+        {picked => (
+          <PickMenu
+            label={picked().label ?? props.title}
+            searchLabel={tr('Search')}
+            items={picked().items}
+            value={picked().value}
+            disabled={props.disabled}
+            onChange={picked().onChange}
+          >
+            <View
+              {...stop?.props}
+              class={ripple.classes(look)}
+              onPressDown={ripple.down}
+              onPressUp={ripple.up}
+              onLayout={ripple.measure}
               style={style()}
             >
+              {ripple.layer(() => look)}
               {body()}
-            </Pressable>
-          )}
-        </If>
-      }
-    >
-      {pick => (
-        <PickMenu
-          label={pick().label ?? props.title}
-          searchLabel={tr('Search')}
-          items={pick().items}
-          value={pick().value}
-          disabled={props.disabled}
-          onChange={pick().onChange}
-        >
-          <View
-            {...stop?.props}
-            class={ripple.classes(look)}
-            onPressDown={ripple.down}
-            onPressUp={ripple.up}
-            onLayout={ripple.measure}
-            style={style()}
-          >
-            {ripple.layer(() => look)}
-            {body()}
-          </View>
-        </PickMenu>
-      )}
-    </If>
+            </View>
+          </PickMenu>
+        )}
+      </If>
+      <If when={sliding() ? props.slide : undefined}>
+        {slide => (
+          <SlideDialog
+            title={props.title}
+            slide={slide()}
+            onDone={() => sliding.set(false)}
+          />
+        )}
+      </If>
+    </>
   );
 }
 
@@ -2682,20 +2709,6 @@ const hideTimeName = (seconds: number) =>
     10: tr('10 seconds'),
     30: tr('30 seconds (for screen readers)'),
   })[seconds] ?? String(seconds);
-/** The seek durations offered, 1 to 30 seconds. */
-const SEEKS = Array.from({length: 30}, (_, i) => i + 1);
-const LONG_SEEKS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
-/** The volume steps offered, 1 to 20 %. */
-const VOLUME_STEPS = Array.from({length: 20}, (_, i) => i + 1);
-/** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
-const VOLUMES = Array.from({length: 21}, (_, i) => i * 5);
-/** Steps a style picker offers: from [from] to [to] by [step]. */
-function steps(from: number, to: number, step: number): number[] {
-  const out: number[] = [];
-  for (let i = 0; from + i * step <= to + 1e-9; i++)
-    out.push(Math.round((from + i * step) * 100) / 100);
-  return out;
-}
 /** The dialogs of the font and colour rows are open. */
 const fontAsked = [signal(false), signal(false)];
 const colorAsked = [signal(false), signal(false)];
@@ -2778,17 +2791,16 @@ export function subtitleFaceEntries(second: boolean): Entry[] {
           icon="textAa"
           title={tr('Size')}
           subtitle={`${new Intl.NumberFormat(locale(), {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(scale())}×`}
-          pick={{
+          slide={{
             label: second ? `${words} · ${tr('Size')}` : tr('Subtitle size'),
-            items: steps(0.5, 3, 0.1).map(v => ({
-              value: v.toFixed(1),
-              title: `${v.toFixed(1)}×`,
-            })),
-            value: scale().toFixed(1),
+            value: scale(),
+            min: 0.5,
+            max: 3,
+            step: 0.1,
+            digits: 1,
+            suffix: '×',
             onChange: v =>
-              second
-                ? useSecondScale(Number(v))
-                : useSubtitleLook({scale: Number(v)}),
+              second ? useSecondScale(v) : useSubtitleLook({scale: v}),
           }}
         />
       ),
@@ -2829,14 +2841,14 @@ export function subtitleFaceEntries(second: boolean): Entry[] {
           icon="drop"
           title={tr('Opacity')}
           subtitle={`${Math.round(opacity() * 100)}%`}
-          pick={{
+          slide={{
             label: `${words} · ${tr('Opacity')}`,
-            items: steps(0.1, 1, 0.1).map(v => ({
-              value: v.toFixed(1),
-              title: `${Math.round(v * 100)}%`,
-            })),
-            value: opacity().toFixed(1),
-            onChange: v => use({opacity: Number(v)}),
+            value: Math.round(opacity() * 100),
+            min: 10,
+            max: 100,
+            step: 5,
+            suffix: '%',
+            onChange: v => use({opacity: v / 100}),
           }}
         />
       ),
@@ -2859,13 +2871,13 @@ export function subtitleStyleEntries(): Entry[] {
             'Current: {0}% (100 is the bottom of the frame)',
             look().position,
           )}
-          pick={{
-            items: steps(0, 100, 5).map(v => ({
-              value: String(v),
-              title: `${v}%`,
-            })),
-            value: String(look().position),
-            onChange: v => useSubtitleLook({position: Number(v)}),
+          slide={{
+            value: look().position,
+            min: 0,
+            max: 100,
+            step: 1,
+            suffix: '%',
+            onChange: v => useSubtitleLook({position: v}),
           }}
         />
       ),
@@ -2877,13 +2889,13 @@ export function subtitleStyleEntries(): Entry[] {
           icon="rectangleDashed"
           title={tr('Outline thickness')}
           subtitle={tr('Current: {0}', look().border.toFixed(1))}
-          pick={{
-            items: steps(0, 8, 0.5).map(v => ({
-              value: v.toFixed(1),
-              title: v.toFixed(1),
-            })),
-            value: look().border.toFixed(1),
-            onChange: v => useSubtitleLook({border: Number(v)}),
+          slide={{
+            value: look().border,
+            min: 0,
+            max: 8,
+            step: 0.5,
+            digits: 1,
+            onChange: v => useSubtitleLook({border: v}),
           }}
         />
       ),
@@ -2999,7 +3011,7 @@ function subEntries(sub: SettingsSub, group?: string): Entry[] {
     case 'font':
       return [{title: '', row: () => <FontPage />}];
     case 'picture':
-      return [{title: '', row: () => <AdjustmentRows />}];
+      return adjustmentEntries();
     case 'blocked':
       return [{title: '', row: () => <BlockedPage />}];
     case 'groups':
@@ -3795,13 +3807,13 @@ function groupEntries(id: string): Entry[] {
                 'Everything but the video goes {0}% dark',
                 lightsOffDim(),
               )}
-              pick={{
-                items: LIGHTS_OFF_DIMS.map(d => ({
-                  value: String(d),
-                  title: `${d}%`,
-                })),
-                value: String(lightsOffDim()),
-                onChange: v => useLightsOffDim(Number(v)),
+              slide={{
+                value: lightsOffDim(),
+                min: 50,
+                max: 98,
+                step: 1,
+                suffix: '%',
+                onChange: useLightsOffDim,
               }}
             />
           ),
@@ -3968,10 +3980,13 @@ function groupEntries(id: string): Entry[] {
               icon="speakerHigh"
               title={tr('Player volume')}
               subtitle={tr('Startup volume: {0}%', defaultVolume())}
-              pick={{
-                items: VOLUMES.map(v => ({value: String(v), title: `${v}%`})),
-                value: String(defaultVolume()),
-                onChange: v => useDefaultVolume(Number(v)),
+              slide={{
+                value: defaultVolume(),
+                min: 0,
+                max: 100,
+                step: 5,
+                suffix: '%',
+                onChange: useDefaultVolume,
               }}
             />
           ),
@@ -4013,13 +4028,13 @@ function groupEntries(id: string): Entry[] {
               icon="waveform"
               title={tr('Volume balance')}
               subtitle={`${volumeBalance() === 0 ? tr('Off') : `${volumeBalance()}%`} · ${tr('Evens out loudness between videos and within one; 0% turns it off')}`}
-              pick={{
-                items: VOLUME_BALANCES.map(v => ({
-                  value: String(v),
-                  title: v === 0 ? tr('Off') : `${v}%`,
-                })),
-                value: String(volumeBalance()),
-                onChange: v => useVolumeBalance(Number(v)),
+              slide={{
+                value: volumeBalance(),
+                min: 0,
+                max: 100,
+                step: 10,
+                suffix: '%',
+                onChange: useVolumeBalance,
               }}
             />
           ),
@@ -4172,13 +4187,12 @@ function groupEntries(id: string): Entry[] {
                 "Current: {0} (this is mpv's --autosync; 0 is off)",
                 autosync() === 0 ? tr('Close') : autosync(),
               )}
-              pick={{
-                items: steps(0, 30, 1).map(v => ({
-                  value: String(v),
-                  title: v === 0 ? tr('Close') : String(v),
-                })),
-                value: String(autosync()),
-                onChange: v => useTuning({autosync: Number(v)}),
+              slide={{
+                value: autosync(),
+                min: 0,
+                max: 30,
+                step: 1,
+                onChange: v => useTuning({autosync: v}),
               }}
             />
           ),
@@ -4710,13 +4724,13 @@ function groupEntries(id: string): Entry[] {
                 keysShown('seekBack', 'seekForward'),
                 seekSeconds(),
               )}
-              pick={{
-                items: SEEKS.map(n => ({
-                  value: String(n),
-                  title: tr('{0} s', n),
-                })),
-                value: String(seekSeconds()),
-                onChange: v => useSeekSeconds(Number(v)),
+              slide={{
+                value: seekSeconds(),
+                min: 1,
+                max: 30,
+                step: 1,
+                suffix: tr(' s'),
+                onChange: useSeekSeconds,
               }}
             />
           ),
@@ -4732,13 +4746,13 @@ function groupEntries(id: string): Entry[] {
                 keysShown('longSeekBack', 'longSeekForward'),
                 longSeekSeconds(),
               )}
-              pick={{
-                items: LONG_SEEKS.map(n => ({
-                  value: String(n),
-                  title: tr('{0} s', n),
-                })),
-                value: String(longSeekSeconds()),
-                onChange: v => useLongSeekSeconds(Number(v)),
+              slide={{
+                value: longSeekSeconds(),
+                min: 5,
+                max: 120,
+                step: 5,
+                suffix: tr(' s'),
+                onChange: useLongSeekSeconds,
               }}
             />
           ),
@@ -4754,13 +4768,13 @@ function groupEntries(id: string): Entry[] {
                 keysShown('volumeUp', 'volumeDown'),
                 volumeStep(),
               )}
-              pick={{
-                items: VOLUME_STEPS.map(n => ({
-                  value: String(n),
-                  title: `${n}%`,
-                })),
-                value: String(volumeStep()),
-                onChange: v => useVolumeStep(Number(v)),
+              slide={{
+                value: volumeStep(),
+                min: 1,
+                max: 20,
+                step: 1,
+                suffix: '%',
+                onChange: useVolumeStep,
               }}
             />
           ),
@@ -5927,13 +5941,13 @@ function groupEntries(id: string): Entry[] {
                 'Current: {0} MB, memory limit for read-ahead',
                 cacheMemoryMb(),
               )}
-              pick={{
-                items: CACHE_SIZES.map(m => ({
-                  value: String(m),
-                  title: `${m} MB`,
-                })),
-                value: String(cacheMemoryMb()),
-                onChange: v => usePlaybackMore({cacheMemoryMb: Number(v)}),
+              slide={{
+                value: cacheMemoryMb(),
+                min: 16,
+                max: 512,
+                step: 16,
+                suffix: ' MB',
+                onChange: v => usePlaybackMore({cacheMemoryMb: v}),
               }}
             />
           ),
@@ -5949,13 +5963,13 @@ function groupEntries(id: string): Entry[] {
                 'Current: {0} seconds, the maximum video to read ahead',
                 cacheSeconds(),
               )}
-              pick={{
-                items: CACHE_TIMES.map(t => ({
-                  value: String(t),
-                  title: `${t}${tr(' s')}`,
-                })),
-                value: String(cacheSeconds()),
-                onChange: v => usePlaybackMore({cacheSeconds: Number(v)}),
+              slide={{
+                value: cacheSeconds(),
+                min: 1,
+                max: 300,
+                step: 1,
+                suffix: tr(' s'),
+                onChange: v => usePlaybackMore({cacheSeconds: v}),
               }}
             />
           ),
@@ -6331,13 +6345,13 @@ function groupEntries(id: string): Entry[] {
                 'Current: {0} px. Smaller fits more videos per row',
                 minCardWidth(),
               )}
-              pick={{
-                items: CARD_WIDTHS.map(w => ({
-                  value: String(w),
-                  title: `${w}${tr(' px')}`,
-                })),
-                value: String(minCardWidth()),
-                onChange: v => useCardWidth(Number(v)),
+              slide={{
+                value: minCardWidth(),
+                min: 180,
+                max: 420,
+                step: 10,
+                suffix: tr(' px'),
+                onChange: useCardWidth,
               }}
             />
           ),
@@ -7603,75 +7617,105 @@ const pictureNames = (): string[] => [
   tr('Gamma'),
   tr('Hue'),
 ];
-/** The audio delays offered, in milliseconds. */
-const AUDIO_DELAYS = steps(-1000, 1000, 50);
-
-/** Brightness, contrast, saturation, gamma, hue and the audio delay; a
- * playing video takes each at once. */
-function AdjustmentRows() {
-  const adjusted = () => picture().some(v => v !== 0) || audioDelayMs() !== 0;
+/** One adjustment of [slide]: its name, a slider that shows it on a playing
+ * video while it moves, the value and the way back to none. A TV lists the
+ * values instead. */
+function AdjustmentRow(props: {title: string; slide: Slide}) {
+  const text = () => `${props.slide.value}${props.slide.suffix ?? ''}`;
   return (
-    <View>
-      <SettingRow
-        icon="slidersHorizontal"
-        title={tr('Video and A/V sync adjustments')}
-        subtitle={
-          adjusted()
-            ? tr('Adjusted')
-            : tr('Brightness, contrast, saturation, gamma, hue, audio delay')
-        }
+    <If
+      when={!tv()}
+      else={
+        <SettingRow
+          icon="slidersHorizontal"
+          title={props.title}
+          slide={props.slide}
+        />
+      }
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingStart: space.lg,
+          paddingEnd: space.sm,
+          paddingVertical: space.xs,
+        }}
       >
+        <Text class="text-foreground" style={{width: 72, fontSize: type.body}}>
+          {props.title}
+        </Text>
+        <ValueSlider
+          label={props.title}
+          value={props.slide.value}
+          min={props.slide.min}
+          max={props.slide.max}
+          step={props.slide.step}
+          onChange={v => props.slide.onChange(Math.round(v))}
+          onChangeEnd={v => props.slide.onChange(Math.round(v))}
+        />
+        <Text
+          class="text-foreground"
+          style={{width: 64, fontSize: type.body, textAlign: 'end'}}
+        >
+          {text()}
+        </Text>
         <Button
           label={tr('Reset')}
-          disabled={!adjusted()}
-          onPress={resetAdjustments}
-        />
-      </SettingRow>
-      <Each of={[...PICTURE_KEYS]} key={(k: string) => k}>
-        {(key, index) => (
-          <View style={{paddingLeft: 40}}>
-            <SettingRow
-              icon="sun"
-              title={pictureNames()[index()]}
-              subtitle={String(picture()[index()])}
-              pick={{
-                items: steps(
-                  -PICTURE_LIMITS[index()],
-                  PICTURE_LIMITS[index()],
-                  5,
-                ).map(v => ({
-                  value: String(v),
-                  title: v > 0 ? `+${v}` : String(v),
-                })),
-                value: String(picture()[index()]),
-                onChange: v =>
-                  useAdjustment({index: index(), value: Number(v)}),
-              }}
-            />
-          </View>
-        )}
-      </Each>
-      <View style={{paddingLeft: 40}}>
-        <SettingRow
-          icon="waveform"
-          title={tr('Audio delay')}
-          subtitle={`${audioDelayMs()} ms`}
-          pick={{
-            items: (AUDIO_DELAYS.includes(audioDelayMs())
-              ? AUDIO_DELAYS
-              : [...AUDIO_DELAYS, audioDelayMs()].sort((a, b) => a - b)
-            ).map(v => ({
-              value: String(v),
-              title: `${v > 0 ? '+' : ''}${v} ms`,
-            })),
-            value: String(audioDelayMs()),
-            onChange: v => useAdjustment({audioDelayMs: Number(v)}),
-          }}
+          accessibilityLabel={`${tr('Reset')} · ${props.title}`}
+          iconOnly
+          variant="ghost"
+          icon="arrowCounterClockwise"
+          disabled={props.slide.value === 0}
+          onPress={() => props.slide.onChange(0)}
         />
       </View>
-    </View>
+    </If>
   );
 }
+
+/** Brightness, contrast, saturation, gamma, hue and the audio delay
+ * (`_PicturePage`); a playing video takes each at once. */
+const adjustmentEntries = (): Entry[] => [
+  headerEntry(tr('Video')),
+  ...pictureNames().map((title, index) => ({
+    title,
+    row: () => (
+      <AdjustmentRow
+        title={title}
+        slide={{
+          value: picture()[index],
+          min: -PICTURE_LIMITS[index],
+          max: PICTURE_LIMITS[index],
+          step: 1,
+          onChange: value => useAdjustment({index, value}),
+        }}
+      />
+    ),
+  })),
+  headerEntry(tr('A/V sync')),
+  {
+    title: tr('Audio delay'),
+    row: () => (
+      <AdjustmentRow
+        title={tr('Audio delay')}
+        slide={{
+          value: audioDelayMs(),
+          min: -2000,
+          max: 2000,
+          step: 10,
+          suffix: ' ms',
+          onChange: v => useAdjustment({audioDelayMs: v}),
+        }}
+      />
+    ),
+  },
+  tipEntry(() =>
+    tr(
+      'Previews live on the playing video while dragging. Positive audio delay plays sound later; negative plays it earlier. These values apply to all subsequent videos.',
+    ),
+  ),
+];
 
 /** Why a custom line was left out, as the Flutter app says it. */
 const problemText = (problem: string): string =>
@@ -7875,8 +7919,6 @@ const eyeCareNames = (): Record<EyeCare, string> => ({
 /** Hours as the Flutter app shows a span of them (`_hoursLabel`). */
 export const hoursLabel = (start: number, end: number) =>
   tr('{0}:00 to {1}:00', start, end);
-/** The warmths offered, as colour temperatures. */
-const WARMTHS = steps(0.1, 1, 0.1).map(w => Math.round(w * 10) / 10);
 
 /** Whether the warm light's hours are open. Kept outside the row: picking
  * an hour can switch the warm light on or off, which builds the page
@@ -7888,7 +7930,7 @@ const warmHoursOpen = signal(false);
 function WarmHoursRow() {
   const open = warmHoursOpen;
   const now = () => warmChoice();
-  const hours = steps(0, 23, 1).map(h => ({
+  const hours = Array.from({length: 24}, (_, h) => ({
     value: String(h),
     title: `${h}:00`,
   }));
@@ -8048,7 +8090,10 @@ function WarmRows() {
         pick={{
           items: EYE_CARE.map(e => ({value: e, title: eyeCareNames()[e]})),
           value: now().eyeCare,
-          onChange: v => useWarm({eyeCare: v as EyeCare}),
+          onChange: v => {
+            useWarm({eyeCare: v as EyeCare});
+            if (v === 'hours') warmHoursOpen.set(true);
+          },
         }}
       />
       <If when={now().eyeCare === 'hours'}>
@@ -8062,13 +8107,13 @@ function WarmRows() {
             '{0} K, lower is warmer; on a schedule it changes over an hour',
             WarmLight.kelvin(now().warmth),
           )}
-          pick={{
-            items: WARMTHS.map(w => ({
-              value: w.toFixed(1),
-              title: `${WarmLight.kelvin(w)} K`,
-            })),
-            value: (Math.round(now().warmth * 10) / 10).toFixed(1),
-            onChange: v => useWarm({warmth: Number(v)}),
+          slide={{
+            value: Math.round(WarmLight.kelvin(now().warmth) / 100) * 100,
+            min: 1900,
+            max: 6000,
+            step: 100,
+            suffix: ' K',
+            onChange: v => useWarm({warmth: WarmLight.warmth(v)}),
           }}
         />
       </If>

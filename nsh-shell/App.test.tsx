@@ -21,6 +21,18 @@ const desktop = {platform: 'windows', width: 1100, height: 720} as const;
 /** Waits until a dialog closed just now has drawn back and is gone. */
 const drawnBack = (app: App) => app.waitUntil(() => !app.shows('role:dialog'));
 
+/** Drags the slider [label] to its end, then back to step [step] of its
+ * [steps]. */
+async function slideTo(app: App, label: string, step: number, steps: number) {
+  const thumb = `role:adjustable[${label}]`;
+  const at = () => app.layout(thumb)?.x ?? 0;
+  await app.drag(thumb, {x: -1000, y: 0});
+  const from = at();
+  await app.drag(thumb, {x: 1000, y: 0});
+  const back = ((at() - from) * (steps - step)) / steps;
+  await app.drag(thumb, {x: -Math.round(back), y: 0});
+}
+
 /** No level kept for any language, so the Learning page asks for one. */
 function forgetLevels() {
   Learning.start(false);
@@ -331,15 +343,22 @@ test('frame interpolation, video sync, volume boost and buffering are kept', asy
   await app.waitFor('role:option[150%]');
   await app.press('role:option[150%]');
   await app.press('role:tab[Network]');
-  await app.press('role:combobox[Buffer size]');
-  await app.waitFor('role:option[200 MB]');
-  await app.press('role:option[200 MB]');
-  await app.waitFor('text:Current: 200 MB, memory limit for read-ahead');
+  await app.press('role:button[Buffer size]');
+  await slideTo(app, 'Buffer size', 12, 31);
+  await app.waitFor('text:208 MB');
+  // Cancel leaves it as it was.
+  await app.press('role:button[Cancel]');
+  await drawnBack(app);
+  await app.waitFor('text:Current: 100 MB, memory limit for read-ahead');
+  await app.press('role:button[Buffer size]');
+  await slideTo(app, 'Buffer size', 12, 31);
+  await app.press('role:button[OK]');
+  await app.waitFor('text:Current: 208 MB, memory limit for read-ahead');
   const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect(kept.interpolation).toBe(true);
   expect(kept.videoSync).toBe('display-tempo');
   expect(kept.volumeMax).toBe(150);
-  expect(kept.cacheMemoryMb).toBe(200);
+  expect(kept.cacheMemoryMb).toBe(208);
 });
 
 test('the rail, the card width and the start page are set and kept', async () => {
@@ -351,9 +370,9 @@ test('the rail, the card width and the start page are set and kept', async () =>
   await app.press('role:combobox[Default start page]');
   await app.waitFor('role:option[Explore]');
   await app.press('role:option[Explore]');
-  await app.press('role:combobox[Minimum video card width]');
-  await app.waitFor('role:option[300 px]');
-  await app.press('role:option[300 px]');
+  await app.press('role:button[Minimum video card width]');
+  await slideTo(app, 'Minimum video card width', 12, 24);
+  await app.press('role:button[OK]');
   await app.waitFor('text:Current: 300 px. Smaller fits more videos per row');
   const looks = app.storage().looks ?? '{}';
   expect(JSON.parse(looks)).toMatchObject({
@@ -390,9 +409,10 @@ test('the subtitle style is chosen, kept and restored', async () => {
   await app.press('label:Settings');
   await app.press('role:tab[Subtitles & translation]');
   await app.press('role:button[Subtitle settings]');
-  await app.press('role:combobox[Subtitle size]');
-  await app.waitFor('role:option[1.5×]');
-  await app.press('role:option[1.5×]');
+  await app.press('role:button[Subtitle size]');
+  await slideTo(app, 'Subtitle size', 10, 25);
+  await app.press('role:button[OK]');
+  await drawnBack(app);
   await app.press('role:switch[Background box]');
   await app.press('role:switch[Bold]');
   let kept = JSON.parse(app.storage().preferences ?? '{}');
@@ -456,9 +476,10 @@ test("the second subtitle's language and size are chosen and kept", async () => 
   await app.press(
     "role:option[Video's own language (uploaded or auto-generated)]",
   );
-  await app.press('role:combobox[Second subtitle style · Size]');
-  await app.waitFor('role:option[1.0×]');
-  await app.press('role:option[1.0×]');
+  await app.press('role:button[Second subtitle style · Size]');
+  await slideTo(app, 'Second subtitle style · Size', 5, 25);
+  await app.press('role:button[OK]');
+  await drawnBack(app);
   let kept = JSON.parse(app.storage().preferences ?? '{}');
   expect([kept.secondarySubtitleLanguageV2, kept.secondaryScale]).toEqual([
     'original',
@@ -520,9 +541,9 @@ test('speeds are added, made the default and deleted, and playback switches kept
   await app.press('role:switch[Lights off while playing]');
   await app.press('role:switch[Remember speed and volume per channel]');
   await app.press('role:switch[Pause when minimized / play when restored]');
-  await app.press('role:combobox[Lights-off darkness]');
-  await app.waitFor('role:option[95%]');
-  await app.press('role:option[95%]');
+  await app.press('role:button[Lights-off darkness]');
+  await slideTo(app, 'Lights-off darkness', 45, 48);
+  await app.press('role:button[OK]');
   await app.waitFor('text:Everything but the video goes 95% dark');
   const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect(kept.speeds).toEqual([0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2]);
@@ -594,10 +615,10 @@ test('custom mpv options, audio filter and picture adjustments are checked and k
     app.shows("text:script=evil.lua: Lumtub doesn't allow setting this option"),
   ).toBe(true);
   await app.press('role:button[Video and A/V sync adjustments]');
-  await app.press('role:combobox[Brightness]');
-  await app.waitFor('role:option[+10]');
-  await app.press('role:option[+10]');
-  await app.waitFor('text:Adjusted');
+  await slideTo(app, 'Brightness', 60, 100);
+  await app.waitFor('text:10');
+  await slideTo(app, 'Contrast', 3, 200);
+  await app.press('label:Reset · Contrast');
   await app.press('role:button[Back]');
   await app.press('role:tab[Sound]');
   await app.press('role:combobox[Volume normalization]');
@@ -642,23 +663,23 @@ test('the warm light is chosen with its hours and colour temperature, and kept',
   await app.press('role:combobox[Warm light]');
   await app.waitFor('role:option[Set hours]');
   await app.press('role:option[Set hours]');
-  await app.waitFor('text:20:00 to 7:00');
-  await app.press('label:Warm light hours');
+  // Its hours are asked for at once.
+  await app.waitFor('role:dialog[Warm light hours]');
   await app.press('role:combobox[Warm light hours · From]');
   await app.waitFor('role:option[21:00]');
   await app.press('role:option[21:00]');
   await app.press('role:button[OK]');
   await drawnBack(app);
-  await app.press('role:combobox[Color temperature]');
-  await app.waitFor('role:option[3740 K]');
-  await app.press('role:option[3740 K]');
+  await app.press('role:button[Color temperature]');
+  await slideTo(app, 'Color temperature', 18, 41);
+  await app.press('role:button[OK]');
   await app.waitFor(
-    'text:3740 K, lower is warmer; on a schedule it changes over an hour',
+    'text:3700 K, lower is warmer; on a schedule it changes over an hour',
   );
   const kept = JSON.parse(app.storage().warmLight ?? '{}');
   expect(kept).toEqual({
     eyeCare: 'hours',
-    warmth: 0.6,
+    warmth: (6500 - 3700) / 4600,
     eyeCareStart: 21,
     eyeCareEnd: 7,
   });
@@ -731,11 +752,12 @@ test('the controls group sets how long the controls stay and how far keys seek',
   await app.press('role:combobox[Playback controls display time]');
   await app.waitFor('role:option[Never hide]');
   await app.press('role:option[Never hide]');
-  await app.waitFor('role:combobox[Seek duration]');
+  await app.waitFor('role:button[Seek duration]');
   expect(app.shows('role:switch[Enable keyboard controls]')).toBe(true);
-  await app.press('role:combobox[Seek duration]');
-  await app.waitFor('role:option[10 s]');
-  await app.press('role:option[10 s]');
+  await app.press('role:button[Seek duration]');
+  await slideTo(app, 'Seek duration', 9, 29);
+  await app.press('role:button[OK]');
+  await drawnBack(app);
   await app.waitFor('text:← / →: 10 s');
 });
 
@@ -2130,8 +2152,10 @@ test('volume balance and dubbed audio are kept', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Sound]');
-  await app.press('role:combobox[Volume balance]');
-  await app.press('role:option[50%]');
+  await app.press('role:button[Volume balance]');
+  await slideTo(app, 'Volume balance', 5, 10);
+  await app.press('role:button[OK]');
+  await drawnBack(app);
   await app.waitFor(
     'text:50% · Evens out loudness between videos and within one; 0% turns it off',
   );
@@ -4088,6 +4112,28 @@ test('with reduced motion a pushed page just takes its place', async () => {
   expect(app.shows('id:page-behind')).toBe(false);
 });
 
+test('a dialog stands in the middle of what the keyboard leaves', async () => {
+  for (const keyboardHeight of [0, 300]) {
+    const app = await open('./App.tsx', {
+      platform: 'ios',
+      width: 402,
+      height: 874,
+      keyboardHeight,
+    });
+    await app.press('label:Settings');
+    await app.press('role:tab[Subtitles & translation]');
+    await app.press('role:button[Subtitle settings]');
+    await app.press('text:Color >> nth=0');
+    await app.type('label:Custom color', '0');
+    await app.wait(500);
+    const title = app.layout('role:dialog >> text:Color')!;
+    const ok = app.layout('role:button[OK]')!;
+    const middle = (title.y + ok.y + ok.height) / 2;
+    expect(Math.abs(middle - (874 - keyboardHeight) / 2) < 12).toBe(true);
+    expect(ok.y + ok.height < 874 - keyboardHeight).toBe(true);
+  }
+});
+
 test('a dialog stays while it draws back, then closes', async () => {
   const app = await open('./App.tsx', {...desktop, clock: {}});
   await app.keyboard.press('shift+/');
@@ -4257,9 +4303,10 @@ test("the second subtitle's colour and opacity are kept, and restored", async ()
   await app.press('role:tab[Subtitles & translation]');
   await app.press('role:button[Subtitle settings]');
   await app.waitFor('text:The second subtitle shows here');
-  await app.press('role:combobox[Second subtitle style · Opacity]');
-  await app.waitFor('role:option[50%]');
-  await app.press('role:option[50%]');
+  await app.press('role:button[Second subtitle style · Opacity]');
+  await slideTo(app, 'Second subtitle style · Opacity', 8, 18);
+  await app.press('role:button[OK]');
+  await drawnBack(app);
   await app.waitUntil(
     () =>
       JSON.parse(app.storage().preferences ?? '{}').secondaryOpacity === 0.5,

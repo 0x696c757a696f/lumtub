@@ -10,6 +10,7 @@ import '../../appearance_settings.dart';
 import '../../l10n/l10n.dart';
 import '../../skins/skin.dart';
 import '../../skins/skin_library.dart';
+import '../../widgets/settings_section.dart';
 import '../../widgets/settings_tiles.dart';
 import '../../window_glass.dart';
 import '../app_icons.dart';
@@ -82,10 +83,13 @@ class _SkinsPage extends StatelessWidget {
         builder: (context, _) {
           final appearance = controller.appearance;
           final language = currentLanguage.tag;
+          final gutter = SettingsLayout.gutter(MediaQuery.sizeOf(context).width);
           void choose(String id) =>
               controller.saveAppearance(controller.appearance.copyWith(skin: id));
-          Widget grid(List<Skin> skins, {bool standard = false}) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+          Widget grid(List<Skin> skins, {bool standard = false}) => SettingsLoose(
+              wide: true,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.l),
                 child: Wrap(spacing: 12, runSpacing: 12, children: [
                   if (standard)
                     SkinCard(
@@ -102,140 +106,145 @@ class _SkinsPage extends StatelessWidget {
                         selected: appearance.skin == skin.id,
                         onTap: () => choose(skin.id)),
                 ]),
-              );
+              ));
           final problems = [
             for (final skin in library.user)
               if (skin.warnings.isNotEmpty) (skin.nameIn(language), skin.warnings.join('\n')),
             for (final MapEntry(key: path, value: error) in library.errors.entries) (path, error),
           ];
           final schemes = SkinLibrary.colorSchemeIds.toSet();
-          return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
-            // Skins with both sides take light or dark from here.
-            ...themeModeTiles(context, controller),
-            if (context.skin?.glass ?? false)
-              ListTile(
-                leading: Icon(AppIcons.drop),
-                title: Text(tr('Glass')),
-                subtitle: Slider(
-                  value: appearance.glassOpacity.clamp(SkinGlass.min, 1),
-                  min: SkinGlass.min,
-                  label: tr('{0}% solid', [(appearance.glassOpacity * 100).round()]),
-                  onChanged: (v) =>
-                      controller.saveAppearance(controller.appearance.copyWith(glassOpacity: v)),
+          return ListView(
+              padding: const EdgeInsets.only(top: Space.m, bottom: Space.xxxl),
+              children: sectioned(centered: false, [
+                // Skins with both sides take light or dark from here.
+                ...themeModeTiles(context, controller),
+                if (context.skin?.glass ?? false)
+                  ListTile(
+                    leading: Icon(AppIcons.drop),
+                    title: Text(tr('Glass')),
+                    subtitle: Slider(
+                      value: appearance.glassOpacity.clamp(SkinGlass.min, 1),
+                      min: SkinGlass.min,
+                      label: tr('{0}% solid', [(appearance.glassOpacity * 100).round()]),
+                      onChanged: (v) => controller
+                          .saveAppearance(controller.appearance.copyWith(glassOpacity: v)),
+                    ),
+                  ),
+                // Only a skin with pictures or a landscape has a background to
+                // turn off; a color scheme is colors alone.
+                if (context.skin case final skin?
+                    when skin.decorations.isNotEmpty || skin.background.isNotEmpty)
+                  // Seeing the desktop, the window is glass in the skin's
+                  // colours and its pictures are not drawn.
+                  SwitchItem(
+                    title: tr('Skin background'),
+                    subtitle: appearance.windowGlass && WindowGlass.possible
+                        ? tr('Not shown while the window shows the desktop')
+                        : tr(
+                            "The skin's pictures and landscape behind the pages; off leaves a plain color"),
+                    leading: Icon(AppIcons.image),
+                    value: appearance.skinBackground,
+                    enabled: !(appearance.windowGlass && WindowGlass.possible),
+                    onChanged: (v) => controller
+                        .saveAppearance(controller.appearance.copyWith(skinBackground: v)),
+                  ),
+                if (WindowGlass.possible) ...windowGlassTiles(context, controller),
+                _header(context, tr('Color schemes')),
+                grid([
+                  for (final s in library.builtIn)
+                    if (schemes.contains(s.id)) s
+                ], standard: true),
+                // The standard look in one accent color each, beside the schemes.
+                SettingsLoose(
+                    wide: true,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.l),
+                      child: Wrap(spacing: 12, runSpacing: 12, children: [
+                        for (final preset in themePresets)
+                          ThemePresetCard(
+                              preset: preset,
+                              selected: preset.isApplied(appearance),
+                              onTap: () =>
+                                  controller.saveAppearance(preset.applyTo(controller.appearance))),
+                      ]),
+                    )),
+                // Any other color, the system's accent, and the accent of skins
+                // that leave colors to the app.
+                NormalItem(
+                  title: tr('Custom color'),
+                  subtitle: switch (paletteForSkin(appearance.skin)) {
+                    final palette? => tr('Set by the {0} color scheme', [palette.name]),
+                    null => tr('Current: {0} · {1}',
+                        [appearance.accentLabel, schemeVariantNames[appearance.schemeVariant]]),
+                  },
+                  leading: Icon(AppIcons.eyedropper),
+                  trailing: CircleAvatar(radius: 12, backgroundColor: controller.accentColor),
+                  onTap: () => openColorSelect(context, controller),
                 ),
-              ),
-            // Only a skin with pictures or a landscape has a background to
-            // turn off; a color scheme is colors alone.
-            if (context.skin case final skin?
-                when skin.decorations.isNotEmpty || skin.background.isNotEmpty)
-              // Seeing the desktop, the window is glass in the skin's
-              // colours and its pictures are not drawn.
-              SwitchItem(
-                title: tr('Skin background'),
-                subtitle: appearance.windowGlass && WindowGlass.possible
-                    ? tr('Not shown while the window shows the desktop')
-                    : tr(
-                        "The skin's pictures and landscape behind the pages; off leaves a plain color"),
-                leading: Icon(AppIcons.image),
-                value: appearance.skinBackground,
-                enabled: !(appearance.windowGlass && WindowGlass.possible),
-                onChanged: (v) =>
-                    controller.saveAppearance(controller.appearance.copyWith(skinBackground: v)),
-              ),
-            if (WindowGlass.possible) ...windowGlassTiles(context, controller),
-            _header(context, tr('Color schemes')),
-            grid([
-              for (final s in library.builtIn)
-                if (schemes.contains(s.id)) s
-            ], standard: true),
-            // The standard look in one accent color each, beside the schemes.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Wrap(spacing: 12, runSpacing: 12, children: [
-                for (final preset in themePresets)
-                  ThemePresetCard(
-                      preset: preset,
-                      selected: preset.isApplied(appearance),
-                      onTap: () =>
-                          controller.saveAppearance(preset.applyTo(controller.appearance))),
-              ]),
-            ),
-            // Any other color, the system's accent, and the accent of skins
-            // that leave colors to the app.
-            NormalItem(
-              title: tr('Custom color'),
-              subtitle: switch (paletteForSkin(appearance.skin)) {
-                final palette? => tr('Set by the {0} color scheme', [palette.name]),
-                null => tr('Current: {0} · {1}',
-                    [appearance.accentLabel, schemeVariantNames[appearance.schemeVariant]]),
-              },
-              leading: Icon(AppIcons.eyedropper),
-              trailing: CircleAvatar(radius: 12, backgroundColor: controller.accentColor),
-              onTap: () => openColorSelect(context, controller),
-            ),
-            _tip(context,
-                tr('These follow light and dark mode and keep Lumtub\'s own shapes; the colors change, and the title bar and menu bar take the same colors.')),
-            _header(context, tr('Built-in skins')),
-            grid([
-              for (final s in library.builtIn)
-                if (!schemes.contains(s.id)) s
-            ]),
-            _tip(context,
-                tr('A skin changes the colors, shapes, window frame and decorations. Warm light and Low resource mode still work: warm light tints skins too, and Low resource mode leaves out their decorations.')),
-            if (library.user.isNotEmpty) ...[
-              _header(context, tr('Your skins')),
-              grid(library.user),
-            ],
-            _header(context, tr('Make your own')),
-            // Phones, tablets and TVs have no folder to open or editor to
-            // write a skin in.
-            if (_desktop)
-              NormalItem(
-                title: tr('New skin'),
-                subtitle: tr('Copies the commented template into your skins folder and opens it'),
-                leading: Icon(AppIcons.plus),
-                onTap: () => unawaited(_newSkin(context)),
-              ),
-            if (_desktop)
-              NormalItem(
-                title: tr('Open skins folder'),
-                subtitle: library.folder?.path ?? '',
-                leading: Icon(AppIcons.folderOpen),
-                onTap: library.folder == null
-                    ? null
-                    : () => unawaited(openInExplorer(library.folder!.path)),
-              ),
-            if (!_desktop)
-              NormalItem(
-                title: tr('Add a skin from a file'),
-                subtitle: tr('A skin.jsonc, or a zip of a skin\'s folder'),
-                leading: Icon(AppIcons.plus),
-                onTap: () => unawaited(_importSkin(context)),
-              ),
-            NormalItem(
-              title: tr('Reload skins'),
-              subtitle: tr(
-                  'Saved changes show by themselves; this is for folders that cannot be watched'),
-              leading: Icon(AppIcons.arrowClockwise),
-              onTap: () => unawaited(library.reload()),
-            ),
-            NormalItem(
-              title: tr('How to make a skin'),
-              subtitle: tr('The guide, the format and the pitfalls to avoid'),
-              leading: Icon(AppIcons.question),
-              onTap: () => unawaited(openExternal(_guide)),
-            ),
-            if (problems.isNotEmpty) ...[
-              _header(context, tr('Problems found')),
-              for (final (name, text) in problems)
-                ListTile(
-                  leading: Icon(AppIcons.warning, color: context.colors.error),
-                  title: Text(name),
-                  subtitle: SelectableText(text,
-                      style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                _tip(context,
+                    tr('These follow light and dark mode and keep Lumtub\'s own shapes; the colors change, and the title bar and menu bar take the same colors.')),
+                _header(context, tr('Built-in skins')),
+                grid([
+                  for (final s in library.builtIn)
+                    if (!schemes.contains(s.id)) s
+                ]),
+                _tip(context,
+                    tr('A skin changes the colors, shapes, window frame and decorations. Warm light and Low resource mode still work: warm light tints skins too, and Low resource mode leaves out their decorations.')),
+                if (library.user.isNotEmpty) ...[
+                  _header(context, tr('Your skins')),
+                  grid(library.user),
+                ],
+                _header(context, tr('Make your own')),
+                // Phones, tablets and TVs have no folder to open or editor to
+                // write a skin in.
+                if (_desktop)
+                  NormalItem(
+                    title: tr('New skin'),
+                    subtitle:
+                        tr('Copies the commented template into your skins folder and opens it'),
+                    leading: Icon(AppIcons.plus),
+                    onTap: () => unawaited(_newSkin(context)),
+                  ),
+                if (_desktop)
+                  NormalItem(
+                    title: tr('Open skins folder'),
+                    subtitle: library.folder?.path ?? '',
+                    leading: Icon(AppIcons.folderOpen),
+                    onTap: library.folder == null
+                        ? null
+                        : () => unawaited(openInExplorer(library.folder!.path)),
+                  ),
+                if (!_desktop)
+                  NormalItem(
+                    title: tr('Add a skin from a file'),
+                    subtitle: tr('A skin.jsonc, or a zip of a skin\'s folder'),
+                    leading: Icon(AppIcons.plus),
+                    onTap: () => unawaited(_importSkin(context)),
+                  ),
+                NormalItem(
+                  title: tr('Reload skins'),
+                  subtitle: tr(
+                      'Saved changes show by themselves; this is for folders that cannot be watched'),
+                  leading: Icon(AppIcons.arrowClockwise),
+                  onTap: () => unawaited(library.reload()),
                 ),
-            ],
-          ]);
+                NormalItem(
+                  title: tr('How to make a skin'),
+                  subtitle: tr('The guide, the format and the pitfalls to avoid'),
+                  leading: Icon(AppIcons.question),
+                  onTap: () => unawaited(openExternal(_guide)),
+                ),
+                if (problems.isNotEmpty) ...[
+                  _header(context, tr('Problems found')),
+                  for (final (name, text) in problems)
+                    ListTile(
+                      leading: Icon(AppIcons.warning, color: context.colors.error),
+                      title: Text(name),
+                      subtitle: SelectableText(text,
+                          style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                    ),
+                ],
+              ]));
         },
       ),
     );
@@ -262,25 +271,9 @@ Future<void> _importSkin(BuildContext context) async {
 void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-Widget _header(BuildContext context, String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Semantics(
-          header: true,
-          child: Text(text,
-              style:
-                  Theme.of(context).textTheme.titleSmall!.copyWith(color: context.colors.primary))),
-    );
+Widget _header(BuildContext context, String text) => SettingsHeading(text);
 
-Widget _tip(BuildContext context, String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(AppIcons.info, size: 16, color: context.colors.outline),
-        const SizedBox(width: 8),
-        Expanded(
-            child: Text(text,
-                style: TextStyle(color: context.colors.outline, fontSize: 12, height: 1.5))),
-      ]),
-    );
+Widget _tip(BuildContext context, String text) => SettingsNote(text, icon: AppIcons.info);
 
 /// A skin drawn as a tiny window: its background, title bar, a card and a
 /// button, with its name under it. [skin] null is Lumtub's own look.

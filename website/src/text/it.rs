@@ -56,7 +56,7 @@ pub static IT: Text = Text {
             alt: "La chat live che scorre su una diretta",
         },
         Highlight {
-            title: "36 temi e 10 schemi di colore",
+            title: "40 temi e 11 schemi di colore",
             body: "I temi cambiano l'intero aspetto, dal lucido Y2K e dalle scene Frutiger Aero ai pixel a un bit, con barra del titolo e barra dei menu propri se vuoi. Dodici nuovi, da Atlante stellare e Vetro d'ossidiana ad Argilla e Neobrutale, hanno ciascuno un lato chiaro e uno scuro. Provali qui: la finestra qui sotto è disegnata in tempo reale dagli stessi file dei temi che legge l'app.",
             shot: "skin-aero.png",
             alt: "La home con il tema Gel a bolle",

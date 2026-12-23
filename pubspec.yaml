@@ -114,6 +114,9 @@ flutter:
     - skins/clay/
     - skins/brutal/
     - skins/dunes/
+    - skins/prism/
+    - skins/lacquer/
+    - skins/afterglow/
     - skins/template/
   fonts:
     # Inter (SIL OFL 1.1, assets/fonts/OFL-Inter.txt) draws Latin, Cyrillic

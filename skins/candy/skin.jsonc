@@ -1,6 +1,3 @@
-// Candy Shell: a built-in Lumtub skin. skins/template/skin.jsonc explains every
-// field, and skins/README.md how to make your own.
-// 糖果壳：Lumtub 内置皮肤。每个字段的说明见 skins/template/skin.jsonc，自己做皮肤见 skins/README.md。
 {
   "$schema": "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/skins/skin.schema.json",
   "lumtubSkin": 1,
@@ -167,15 +164,15 @@
           "linear": {
             "angle": 90,
             "colors": [
-              "#ff9a3c",
-              "#e86a00"
+              "#00606e",
+              "#0f7f91"
             ]
           }
         },
         {
           "pattern": {
             "type": "lines",
-            "color": "#ffffff38",
+            "color": "#ffffff2e",
             "spacing": 6,
             "size": 2
           }
@@ -190,9 +187,10 @@
       "gloss": 0.2,
       "shadow": [
         {
-          "color": "#7a3a0066",
-          "x": 4,
-          "blur": 16
+          "color": "#00506066",
+          "y": 0,
+          "blur": 16,
+          "x": 4
         }
       ]
     },
@@ -404,35 +402,44 @@
     },
     "chipSelectedText": "#ffffff",
     "navSelected": {
-      "fill": "#ffffffe6",
-      "border": {
-        "color": "#ff9a3c4d",
-        "width": 3,
-        "sides": [
-          "bottom"
-        ]
+      "fill": {
+        "linear": {
+          "angle": 180,
+          "colors": [
+            "#ffd9a8",
+            "#ffae4a",
+            "#ff8a14",
+            "#ffa238"
+          ],
+          "stops": [
+            0,
+            0.5,
+            0.52,
+            1
+          ]
+        }
       },
-      "gloss": 0.6,
-      "bevel": {
-        "light": "#ffffff",
-        "dark": "#ff9a3c66",
-        "width": 2
-      },
+      "border": "#ffffffcc",
+      "gloss": 0.7,
+      "radius": 14,
       "shadow": [
         {
-          "color": "#8a3c0059",
+          "color": "#00303a80",
           "y": 4,
           "blur": 10
         },
         {
-          "color": "#8a3c0040",
+          "color": "#00303a59",
           "y": 1,
           "blur": 2
         }
-      ]
+      ],
+      "hover": {
+        "glow": "#ffc27acc"
+      }
     },
-    "navSelectedText": "#a84600",
-    "navText": "#3a1800"
+    "navSelectedText": "#4a1e00",
+    "navText": "#f2fdff"
   },
   "icons": {
     "style": "fill",

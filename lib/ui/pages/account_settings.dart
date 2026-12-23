@@ -6,6 +6,7 @@ import '../../app/account_controller.dart';
 import '../../app_log.dart';
 import '../../google_auth.dart';
 import '../../l10n/l10n.dart';
+import '../../widgets/settings_section.dart';
 import '../../youtube_account.dart';
 import '../../youtube_web_sign_in.dart';
 import '../app_icons.dart';
@@ -219,7 +220,7 @@ class _Intro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        padding: const EdgeInsets.fromLTRB(Space.xs, 0, Space.xs, Space.m),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Signing in is optional'),
               style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
@@ -276,9 +277,8 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8), border: Border.all(color: colors.outlineVariant)),
+      margin: const EdgeInsets.only(bottom: Space.m),
+      decoration: settingsCardDecoration(context),
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         key: PageStorageKey('account:$number'),

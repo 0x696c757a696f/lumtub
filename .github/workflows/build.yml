@@ -1658,6 +1658,15 @@ jobs:
             ios/packaging/frame-check/main.swift -o "$RUNNER_TEMP/frame-check"
           "$RUNNER_TEMP/frame-check"
 
+      - name: iOS - check when picture in picture closes on return
+        # Back from the background, the floating window closes, whichever
+        # order the app's and its scene's notifications come in; a window
+        # opened with the app on screen stays.
+        run: |
+          swiftc vendor/media_kit_video/ios/Classes/plugin/PipReturn.swift \
+            ios/packaging/pip-return-check/main.swift -o "$RUNNER_TEMP/pip-return-check"
+          "$RUNNER_TEMP/pip-return-check"
+
       - name: iOS - read the Flutter version
         shell: bash
         run: |

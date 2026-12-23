@@ -52,18 +52,27 @@ final class PlayerLayer: NSObject {
     super.init()
     surface.displayLayer = displayLayer
     surface.subtitleLayer = sink.subtitles
-    NotificationCenter.default.addObserver(
-      self,
-      selector: #selector(didBecomeActive),
-      name: UIApplication.didBecomeActiveNotification,
-      object: nil
-    )
-    NotificationCenter.default.addObserver(
-      self,
-      selector: #selector(willEnterForeground),
-      name: UIApplication.willEnterForegroundNotification,
-      object: nil
-    )
+    let center = NotificationCenter.default
+    center.addObserver(
+      self, selector: #selector(didBecomeActive),
+      name: UIApplication.didBecomeActiveNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(willEnterForeground),
+      name: UIApplication.willEnterForegroundNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(didEnterBackground),
+      name: UIApplication.didEnterBackgroundNotification, object: nil)
+    // The app runs in a scene: its own changes come too, in case the app's
+    // come late or in another order.
+    center.addObserver(
+      self, selector: #selector(sceneActivated),
+      name: UIScene.didActivateNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(willEnterForeground),
+      name: UIScene.willEnterForegroundNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(didEnterBackground),
+      name: UIScene.didEnterBackgroundNotification, object: nil)
   }
 
   /// The address mpv takes as --wid: the sink's host, not a layer.
@@ -254,33 +263,53 @@ final class PlayerLayer: NSObject {
   @objc private func didBecomeActive() {
     // iOS interrupts the layer while the app is in the background.
     sink.resume()
-    if returning {
-      returning = false
+    backInApp()
+  }
+
+  @objc private func sceneActivated() {
+    backInApp()
+  }
+
+  /// Whether a floating window open now belongs back in the app.
+  private var returning = PipReturn()
+
+  /// Counts the closings asked for, so that only the newest one retries.
+  private var closing = 0
+
+  @objc private func didEnterBackground() {
+    returning.leftApp()
+  }
+
+  @objc private func willEnterForeground() {
+    stopPip()
+    // In a scene, the app can already be active by now.
+    if returning.enteringForeground(active: UIApplication.shared.applicationState == .active) {
       closePipOnReturn()
     }
   }
 
-  /// Set between a return from the background and the app becoming active.
-  private var returning = false
-
-  /// Back from the background, the video belongs in the app again: the
-  /// floating window closes. Only a return from the background counts, so a
-  /// window opened with the app on screen stays.
-  @objc private func willEnterForeground() {
-    returning = true
-    stopPip()
+  /// The app is back from the background and active (whichever of its
+  /// notifications comes last): the floating window closes.
+  private func backInApp() {
+    if returning.becameActive() { closePipOnReturn() }
   }
 
   /// iOS ignores a stop asked for while the app is still on its way back
-  /// (the window then stays over the app): asked again once the app is
-  /// active, and once more a moment later if the window is still open.
+  /// (the window then stays over the app): asked again every 0.25 s, at
+  /// most 12 times, until the window is gone.
   private func closePipOnReturn() {
     guard pipActive else { return }
     events("returned", nil)
+    closing += 1
+    retryClose(closing, left: 12)
+  }
+
+  private func retryClose(_ mine: Int, left: Int) {
+    guard mine == closing, pipActive, UIApplication.shared.applicationState != .background else { return }
     stopPip()
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-      guard let self, self.pipActive, UIApplication.shared.applicationState == .active else { return }
-      self.stopPip()
+    guard left > 0 else { return }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+      self?.retryClose(mine, left: left - 1)
     }
   }
 
@@ -315,6 +344,8 @@ final class PlayerLayer: NSObject {
   func startPip() -> Bool {
     guard #available(iOS 15.0, *) else { return false }
     guard let pip else { return false }
+    // Asked for now: a closing still retrying from a return stops.
+    closing += 1
     if pip.isPictureInPictureActive { return true }
     if pip.isPictureInPicturePossible {
       pip.startPictureInPicture()

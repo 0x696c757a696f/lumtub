@@ -84,7 +84,6 @@
       "align": "left",
       "icon": true,
       "buttons": {
-        "onMac": "own",
         "size": [
           38,
           22

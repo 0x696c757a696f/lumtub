@@ -146,7 +146,6 @@
         ],
         "icon": "#fff3dc",
         "placement": "right",
-        "onMac": "own",
         "surface": {
           "fill": "transparent",
           "radius": 3,

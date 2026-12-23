@@ -181,7 +181,7 @@ pub(crate) async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, Strin
     {
         return Ok(Arc::clone(kept));
     }
-    let body = match crate::speech::read(&url) {
+    let body = match crate::speech::read(&url).or_else(|| crate::local_video::subtitle(&url)) {
         Some(local) => local,
         None => {
             let asked = url.clone();

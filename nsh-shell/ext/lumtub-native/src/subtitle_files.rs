@@ -32,6 +32,7 @@ use tokio::sync::OnceCell;
 use tokio::task::JoinSet;
 
 use crate::church;
+use crate::local_video;
 use crate::mpv::Mpv;
 use crate::player::place_second;
 use crate::search::USER_AGENT;
@@ -204,7 +205,7 @@ pub(crate) fn add(
 fn language_of(url: &str) -> &str {
     param(url, "tlang")
         .or_else(|| param(url, "lang"))
-        .unwrap_or_default()
+        .unwrap_or_else(|| local_video::language_of(url))
 }
 
 /// Asks mpv for the font of the track the first subtitle shows now.
@@ -384,7 +385,9 @@ fn restyle_now(player: &Player, generation: u64) {
 
 /// The query value of [name] in [url].
 fn param<'a>(url: &'a str, name: &str) -> Option<&'a str> {
-    url.split_once('?')?
+    // A subtitle saved with a download is a path, which may hold a `?`.
+    url.strip_prefix("https://")?
+        .split_once('?')?
         .1
         .split('&')
         .find_map(|part| part.strip_prefix(name)?.strip_prefix('='))

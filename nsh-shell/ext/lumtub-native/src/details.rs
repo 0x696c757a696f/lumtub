@@ -6,7 +6,7 @@
 
 use lumtub_extractor::innertube::{self, Video};
 use nsh_core::prelude::*;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::channel::{self, ChannelSummary};
 use crate::search::{self, VideoSummary, clock, format_count, is_video_id};
@@ -18,7 +18,7 @@ const MAX_RELATED: usize = 40;
 /// The longest title or channel name kept, in characters.
 const MAX_TEXT: usize = 300;
 /// The most chapters kept.
-const MAX_CHAPTERS: usize = 500;
+pub(crate) const MAX_CHAPTERS: usize = 500;
 
 /// A titled part of the video, from the uploader's chapter list
 /// (lib/models.dart `Chapter`).
@@ -185,6 +185,47 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
     }
 }
 
+/// The details saved with a download (yt-dlp's [info]), for when YouTube
+/// cannot be reached: nothing to watch next.
+pub(crate) fn saved(info: &Map<String, Value>, language: &str) -> WatchDetails {
+    let text = |key: &str| info.get(key).and_then(Value::as_str).unwrap_or_default();
+    let count = |key: &str| {
+        info.get(key)
+            .and_then(Value::as_f64)
+            .filter(|n| *n >= 0.0)
+            .map(|n| format_count(n, language))
+            .unwrap_or_default()
+    };
+    let channel_id = text("channel_id");
+    WatchDetails {
+        title: cut(text("title"), MAX_TEXT),
+        description: cut(text("description"), MAX_DESCRIPTION),
+        likes: count("like_count"),
+        views: count("view_count"),
+        published: day(text("upload_date")),
+        related: Vec::new(),
+        channel: channel::is_channel_id(channel_id).then(|| ChannelSummary {
+            id: channel_id.to_owned(),
+            name: cut(text("channel"), MAX_TEXT),
+            avatar: String::new(),
+            subscribers: String::new(),
+        }),
+        chapters: Vec::new(),
+        chat: false,
+    }
+}
+
+/// yt-dlp's `YYYYMMDD` as seconds since 1970.
+fn day(date: &str) -> Option<f64> {
+    if date.len() != 8 || !date.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let (month, day) = (date[4..6].parse().ok()?, date[6..].parse().ok()?);
+    let fine = (1..=12).contains(&month) && (1..=31).contains(&day);
+    let year = date[..4].parse().ok()?;
+    fine.then(|| (innertube::days_from_civil(year, month, day) * 86_400) as f64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +238,29 @@ mod tests {
             "lengthText": {"simpleText": "4:05"},
             "viewCountText": {"simpleText": "1,234 views"}
         }})
+    }
+
+    #[test]
+    fn saved_details_are_read_from_the_offline_info() {
+        let info = json!({
+            "title": "Saved",
+            "description": "About it",
+            "view_count": 1234,
+            "upload_date": "20250103",
+            "channel": "A channel",
+            "channel_id": "UCabcdefghijklmnopqrstuv"
+        });
+        let details = saved(info.as_object().unwrap(), "en");
+        assert_eq!(details.title, "Saved");
+        assert_eq!(details.views, "1.2K");
+        assert_eq!(details.likes, "");
+        assert_eq!(details.published, Some(1_735_862_400.0));
+        assert_eq!(
+            details.channel.map(|c| c.name).as_deref(),
+            Some("A channel")
+        );
+        assert_eq!(day("2025"), None);
+        assert_eq!(day("20251301"), None);
     }
 
     #[test]

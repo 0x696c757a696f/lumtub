@@ -25,6 +25,22 @@ export const queue = signal<VideoSummary[]>([]);
 /** The playlist the playing video was opened from, when it was one. */
 export const playingList = signal<PlayingList | undefined>(undefined);
 
+/** Video [id] by the little a saved list keeps of it, for [openVideo]. */
+export function videoOf(id: string, title: string, channel = ''): VideoSummary {
+  return {
+    id,
+    kind: 'video',
+    title: title || id,
+    channel,
+    channelId: '',
+    live: false,
+    members: false,
+    length: '',
+    count: '',
+    thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+  };
+}
+
 /** The id of the video playing now. */
 function currentId(): string | undefined {
   const now = playing();

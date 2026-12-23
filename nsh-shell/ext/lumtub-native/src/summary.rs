@@ -515,7 +515,7 @@ async fn summarize_description(
 /// The text of the subtitle at [url]; a sentence to show when it cannot be
 /// read.
 async fn read_subtitle(url: &str) -> Done<String> {
-    if let Some(text) = crate::speech::read(url) {
+    if let Some(text) = crate::speech::read(url).or_else(|| crate::local_video::subtitle(url)) {
         return Ok(String::from_utf8_lossy(&text).into_owned());
     }
     #[cfg(any(

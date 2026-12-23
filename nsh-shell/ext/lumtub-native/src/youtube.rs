@@ -22,6 +22,7 @@ use crate::details::{self, WatchDetails};
 use crate::explore;
 use crate::faith;
 use crate::home;
+use crate::local_video::{self, Found};
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
 use crate::{portrait, proxy, relay};
@@ -920,18 +921,19 @@ impl YouTube {
 
     /// Video `id`'s details in the interface language `language` and the
     /// videos YouTube suggests next. Rejects with a sentence to show when
-    /// YouTube cannot be reached.
+    /// YouTube cannot be reached and no download has them.
     pub async fn details(id: String, language: String) -> Result<WatchDetails, String> {
         if !search::is_video_id(&id) {
             return Err(message("That is not a YouTube video.", &[]));
         }
         let language = short_tag(language);
-        on_core(async move {
-            let answer =
-                innertube("next", &web_headers(), &details::request(&id, &language)).await?;
-            Ok(details::read(&answer, &id, &language, now()))
+        let (asked, tag) = (id.clone(), language.clone());
+        let answer = on_core(async move {
+            let answer = innertube("next", &web_headers(), &details::request(&asked, &tag)).await?;
+            Ok(details::read(&answer, &asked, &tag, now()))
         })
-        .await
+        .await;
+        local_video::details(&id, answer, &language).await
     }
 
     /// The first page of comments under video `id`, top comments first or
@@ -1062,12 +1064,15 @@ impl YouTube {
     /// those not tried yet, if Settings allow. Rejects with a sentence to
     /// show when the video cannot be started this way. `audio` is the
     /// sound language chosen for this video (`Playable.audioLanguages`),
-    /// none for the one Settings give.
+    /// none for the one Settings give. With `saved` a finished download of
+    /// it plays from its file, offline too, unless the playback rules
+    /// disable its codec (`Playable.saved`).
     pub async fn resolve(
         id: String,
         max_height: f64,
         subtitles: bool,
         audio: Option<String>,
+        saved: bool,
     ) -> Result<Playable, String> {
         if !search::is_video_id(&id) {
             return Err(message("That is not a YouTube video.", &[]));
@@ -1083,10 +1088,23 @@ impl YouTube {
             settings.audio_language = code;
         }
         crate::app_info!("Opening {id}");
+        let mut refused = None;
+        if saved {
+            match local_video::open(&id, &settings).await {
+                Some(Found::Plays(ready)) => {
+                    let (mut playable, addresses) = *ready;
+                    playable.source = stream::keep(addresses) as f64;
+                    return Ok(playable);
+                }
+                Some(Found::Refused(file)) => refused = Some(file),
+                None => {}
+            }
+        }
         let (mut playable, addresses) = found(id.clone(), settings, subtitles)
             .await
             .inspect_err(|e| resolve_failed(&id, e))?;
         playable.source = stream::keep(addresses) as f64;
+        playable.saved = refused;
         Ok(playable)
     }
 }

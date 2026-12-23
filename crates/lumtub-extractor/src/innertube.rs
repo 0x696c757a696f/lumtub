@@ -576,7 +576,7 @@ pub struct Facts {
 }
 
 /// Days from 1970-01-01 to [year]-[month]-[day] (proleptic Gregorian).
-fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
+pub fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     let y = if month <= 2 { year - 1 } else { year };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;

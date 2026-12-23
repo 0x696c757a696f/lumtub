@@ -29,6 +29,16 @@ impl Codec {
             .find(|c| c.prefixes().iter().any(|p| name.starts_with(p)))
     }
 
+    /// Its name as shown.
+    pub fn label(self) -> &'static str {
+        match self {
+            Codec::Av1 => "AV1",
+            Codec::Vp9 => "VP9",
+            Codec::H264 => "H.264",
+            Codec::Vp8 => "VP8",
+        }
+    }
+
     /// Lower-case name prefixes that mean this codec.
     fn prefixes(self) -> &'static [&'static str] {
         match self {
@@ -168,7 +178,8 @@ fn name(codec: Codec) -> &'static str {
 }
 
 impl Settings {
-    fn allows(&self, codec: Codec) -> bool {
+    /// Whether the playback rules let [codec] play.
+    pub fn allows(&self, codec: Codec) -> bool {
         !self.disabled.contains(&codec)
     }
 

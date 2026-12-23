@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use lumtub_net::http;
@@ -235,12 +235,43 @@ fn xdg_dir(file: &str, kind: &str, home: &str) -> Option<String> {
 
 /// Where new downloads go now.
 pub(crate) fn directory() -> String {
+    ready().directory.clone()
+}
+
+/// The list, read and its queued tasks started the first time.
+fn ready() -> MutexGuard<'static, State> {
     let mut state = state().lock().expect("lock poisoned by a panic");
     if !state.loaded {
         load(&mut state);
         pump(&mut state);
     }
-    state.directory.clone()
+    state
+}
+
+/// The file of video [id]'s finished download; it may be gone since.
+pub(crate) fn finished_file(id: &str) -> Option<PathBuf> {
+    let state = ready();
+    let task = state.tasks.iter().find(|t| t.id() == id)?;
+    let file = task.text("file").filter(|_| task.status() == "done")?;
+    Some(PathBuf::from(file))
+}
+
+/// Deletes every file Lumtub wrote for video [id] in [folder]: the video,
+/// partial data, the offline info and the subtitles, which all carry its
+/// id in their name (`_deleteFiles`).
+fn delete_files(folder: &Path, id: &str) {
+    let named = format!("[{id}]");
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let ours = entry.file_name().to_string_lossy().contains(&named)
+            && entry.file_type().is_ok_and(|t| t.is_file());
+        // One still in use is left for the user.
+        if ours {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// Whether a download or recording runs now.
@@ -793,11 +824,7 @@ pub struct Downloads;
 impl Downloads {
     /// The list, newest first, and where new downloads go.
     pub fn list() -> DownloadList {
-        let mut state = state().lock().expect("lock poisoned by a panic");
-        if !state.loaded {
-            load(&mut state);
-            pump(&mut state);
-        }
+        let state = ready();
         DownloadList {
             directory: state.directory.clone(),
             concurrent: state.concurrent as f64,
@@ -997,7 +1024,8 @@ impl Downloads {
         true
     }
 
-    /// Takes task [id] off the list, and its file too with [delete_file].
+    /// Takes task [id] off the list, and deletes its files with
+    /// [delete_file].
     pub fn remove(id: String, delete_file: bool) -> bool {
         let mut state = state().lock().expect("lock poisoned by a panic");
         load(&mut state);
@@ -1006,12 +1034,9 @@ impl Downloads {
         };
         let mut task = state.tasks.remove(at);
         halt(&mut task);
-        if delete_file && let Some(file) = task.text("file") {
-            let file = PathBuf::from(file);
-            if file.starts_with(task.text("directory").unwrap_or("\0")) {
-                let _ = std::fs::remove_file(&file);
-                let _ = std::fs::remove_file(file.with_extension("info.json"));
-            }
+        if delete_file && let Some(folder) = task.text("directory") {
+            let folder = PathBuf::from(folder);
+            http::runtime().spawn_blocking(move || delete_files(&folder, &id));
         }
         pump(&mut state);
         save(&state);
@@ -1028,8 +1053,7 @@ impl Downloads {
 
 /// What the download dialog remembers under [key].
 pub(crate) fn remembered(key: &str) -> Option<Value> {
-    let mut state = state().lock().expect("lock poisoned by a panic");
-    load(&mut state);
+    let state = ready();
     state.rest.get("defaults")?.get(key).cloned()
 }
 
@@ -1196,6 +1220,23 @@ mod tests {
     fn a_joined_part_names_its_stem() {
         assert_eq!(stem("/v/A b [x].f137.mp4"), Some("/v/A b [x]"));
         assert_eq!(stem("/v/plain.mp4"), None);
+    }
+
+    #[test]
+    fn deletes_every_file_that_names_the_video() {
+        let folder = std::env::temp_dir().join("lumtub-delete-files");
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        for name in ["A [x].mp4", "A [x].en.vtt", "A [x].info.json", "B [y].mp4"] {
+            std::fs::write(folder.join(name), b"1").unwrap();
+        }
+        delete_files(&folder, "x");
+        let left: Vec<_> = std::fs::read_dir(&folder)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name())
+            .collect();
+        assert_eq!(left, ["B [y].mp4"]);
     }
 
     #[test]

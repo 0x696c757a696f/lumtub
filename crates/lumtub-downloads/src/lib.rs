@@ -3,4 +3,5 @@
 pub mod cut;
 pub mod downloads;
 pub mod join;
+pub mod local;
 pub mod record;

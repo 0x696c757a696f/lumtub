@@ -41,6 +41,7 @@ import {
 } from '../app/level-videos';
 import {say} from '../app/say';
 import {navigate} from '../app/nav';
+import {videoOf} from '../app/queue';
 import {
   Button,
   Chips,
@@ -190,18 +191,7 @@ function ContinueCard(props: {onOpen: (video: VideoSummary) => void}) {
               variant="primary"
               onPress={() => (
                 resumeStudy.set(study().video),
-                props.onOpen({
-                  id: study().video,
-                  kind: 'video',
-                  title: study().title,
-                  channel: '',
-                  channelId: '',
-                  live: false,
-                  members: false,
-                  length: '',
-                  count: '',
-                  thumbnail: `https://i.ytimg.com/vi/${study().video}/mqdefault.jpg`,
-                })
+                props.onOpen(videoOf(study().video, study().title))
               )}
             />
           </View>

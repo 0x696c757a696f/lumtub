@@ -112,6 +112,7 @@ mod link;
 mod linked_text;
 mod list_order;
 mod local_files;
+mod local_video;
 mod looks;
 #[cfg(windows)]
 mod memory_trim;

@@ -17,6 +17,7 @@ use lumtub_player::resolved;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use crate::local_video::SavedFile;
 use crate::storyboard::{self, Storyboard};
 use crate::subtitles;
 
@@ -56,6 +57,9 @@ pub struct Playable {
     /// The languages the sound comes in, the original first; empty when
     /// the video has one.
     pub audio_languages: Vec<AudioLanguage>,
+    /// Its finished download, which plays from the file unless the rules
+    /// disable its codec; none without one.
+    pub saved: Option<SavedFile>,
 }
 
 /// One language of a video's sound, for the audio track menu.
@@ -127,7 +131,7 @@ pub struct Subtitle {
 }
 
 /// The menu's subtitles and their addresses, in the same order.
-fn split(tracks: Vec<subtitles::Track>) -> (Vec<Subtitle>, Vec<String>) {
+pub(crate) fn split(tracks: Vec<subtitles::Track>) -> (Vec<Subtitle>, Vec<String>) {
     tracks
         .into_iter()
         .map(|t| {
@@ -209,6 +213,11 @@ pub(crate) struct Addresses {
 }
 
 impl Addresses {
+    /// Whether `video` is a file on this device, which does not expire.
+    pub(crate) fn local(&self) -> bool {
+        self.live.is_none() && !self.video.contains("://")
+    }
+
     /// The address of subtitle [index] of [Playable::subtitles].
     pub(crate) fn subtitle(&self, index: usize) -> Option<String> {
         self.subtitles
@@ -267,7 +276,7 @@ pub(crate) fn set_speech(number: u64, path: String) -> bool {
     let kept = store
         .kept
         .iter_mut()
-        .find(|k| k.number == number && k.made.elapsed() < FRESH);
+        .find(|k| k.number == number && (k.addresses.local() || k.made.elapsed() < FRESH));
     kept.map(|k| k.addresses.speech = Some(path)).is_some()
 }
 
@@ -279,7 +288,7 @@ pub(crate) fn addresses(number: u64) -> Option<Addresses> {
     store
         .kept
         .iter()
-        .find(|k| k.number == number && k.made.elapsed() < FRESH)
+        .find(|k| k.number == number && (k.addresses.local() || k.made.elapsed() < FRESH))
         .map(|k| k.addresses.clone())
 }
 
@@ -393,6 +402,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         storyboard: storyboard::of(info),
         subtitles: menu,
         audio_languages: audio_languages(info, &settings.audio_language),
+        saved: None,
     };
     let addresses = Addresses {
         id: info

@@ -19,6 +19,7 @@ import {Failures} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {downloadsRunning, watchDownloads} from '../app/download-toast';
 import {page} from '../app/nav';
+import {videoOf} from '../app/queue';
 import {say} from '../app/say';
 import {clock} from '../app/clock';
 import {isPhone, touchFirst} from '../app/form';
@@ -28,7 +29,9 @@ import {
   Button,
   Notice,
   ProgressBar,
+  RippleButton,
   space,
+  STATE_LAYER,
   type,
   PageHeading,
 } from '../ui';
@@ -118,7 +121,7 @@ export function download(video: VideoSummary, quality: string): boolean {
 
 /** Downloads (lib/ui/pages/downloads_page.dart): the list shared with the
  * Flutter app, each with its progress and actions, and the folder. */
-export function DownloadsPage() {
+export function DownloadsPage(props: {onOpen: (video: VideoSummary) => void}) {
   const list = signal<DownloadList>(Downloads.list());
   // Read again when the page shows, and each second while a download runs;
   // not at rest under another page nor behind another window.
@@ -218,6 +221,7 @@ export function DownloadsPage() {
             {item => (
               <DownloadRow
                 item={item()}
+                onPlay={i => props.onOpen(videoOf(i.id, i.title, i.channel))}
                 onAct={act}
                 onDelete={i => void drop(i)}
               />
@@ -238,8 +242,10 @@ export function DownloadsPage() {
   );
 }
 
+/** One download; a finished one plays when pressed. */
 function DownloadRow(props: {
   item: DownloadItem;
+  onPlay: (item: DownloadItem) => void;
   onAct: (id: string, action: string) => void;
   onDelete: (item: DownloadItem) => void;
 }) {
@@ -249,16 +255,8 @@ function DownloadRow(props: {
       : 0;
   const active = () =>
     props.item.status === 'queued' || props.item.status === 'downloading';
-  return (
-    <View
-      class="border-b border-border"
-      style={{
-        flexDirection: 'row',
-        gap: space.md,
-        paddingVertical: space.md,
-        alignItems: 'center',
-      }}
-    >
+  const facts = () => (
+    <>
       <View
         class="bg-muted rounded-(--radius-thumbnail)"
         style={{width: 160, height: 90, overflow: 'hidden'}}
@@ -300,6 +298,35 @@ function DownloadRow(props: {
           />
         </If>
       </View>
+    </>
+  );
+  return (
+    <View
+      class="border-b border-border"
+      style={{
+        flexDirection: 'row',
+        gap: space.md,
+        paddingVertical: space.md,
+        alignItems: 'center',
+      }}
+    >
+      <If
+        when={props.item.status === 'done'}
+        else={
+          <View style={{flex: 1, flexDirection: 'row', gap: space.md}}>
+            {facts()}
+          </View>
+        }
+      >
+        <RippleButton
+          accessibilityLabel={`${props.item.title || props.item.id}, ${status(props.item)}`}
+          onPress={() => props.onPlay(props.item)}
+          class={`rounded-(--radius-lg) ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
+          style={{flex: 1, flexDirection: 'row', gap: space.md}}
+        >
+          {facts()}
+        </RippleButton>
+      </If>
       <View style={{flexDirection: 'row', gap: space.xs}}>
         <If when={active() && props.item.live && !props.item.saving}>
           <Button

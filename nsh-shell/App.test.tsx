@@ -1875,6 +1875,69 @@ test('a narrow window has the bottom bar, its Library tab switching between the 
   );
 });
 
+/** The Downloads page with [items], YouTube answering [playable]. */
+async function downloadsPage(items: object[], playable: object) {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'Downloads.list': {directory: '/videos', concurrent: 2, items},
+        'YouTube.resolve': async () => playable,
+      },
+    },
+  });
+  await app.press('role:tab[Downloads]');
+  return app;
+}
+
+const DOWNLOAD = {
+  id: 'aqz-KE-bpKQ',
+  title: 'Big Buck Bunny',
+  channel: 'Blender',
+  thumbnail: '',
+  quality: 'best',
+  status: 'done',
+  downloaded: 0,
+  live: false,
+  saving: false,
+};
+
+const SAVED = {
+  source: 0,
+  title: 'Big Buck Bunny',
+  height: 0,
+  codec: '',
+  qualities: [],
+  heatmap: '',
+  subtitles: [],
+  audioLanguages: [],
+};
+
+test('a finished download plays when pressed, a waiting one does not', async () => {
+  const app = await downloadsPage(
+    [
+      DOWNLOAD,
+      {...DOWNLOAD, id: 'aqz-KE-bpKR', title: 'Waiting one', status: 'paused'},
+    ],
+    {...SAVED, saved: {soundOnly: false, refused: ''}},
+  );
+  await app.waitFor('text:Waiting one');
+  expect(app.shows('role:button[Waiting one, Paused]')).toBe(false);
+  await app.press('role:button[Big Buck Bunny, Completed · Best quality]');
+  await app.waitFor('id:picture');
+});
+
+test('a download in a codec the rules disable streams, and says so', async () => {
+  const app = await downloadsPage([DOWNLOAD], {
+    ...SAVED,
+    saved: {soundOnly: false, refused: 'AV1'},
+  });
+  await app.press('role:button[Big Buck Bunny, Completed · Best quality]');
+  await app.waitFor(
+    'text:The downloaded file is AV1, which the playback rules disable; streaming instead',
+  );
+});
+
 test('Always use sidebar keeps the rail on a narrow window', async () => {
   const app = await open('./App.tsx', {
     ...desktop,

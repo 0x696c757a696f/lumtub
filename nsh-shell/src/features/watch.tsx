@@ -443,6 +443,8 @@ export function WatchPage(props: {
   });
   /** The sound language chosen for one video; others follow Settings. */
   const audioPick = signal<{id: string; code: string} | undefined>(undefined);
+  /** The video whose download was said to be in a disabled codec. */
+  let toldRefused = '';
   const playable = resource(
     () => [props.target, maxHeight(), audioPick()] as const,
     async ([target, height, pick]): Promise<Playable> => {
@@ -452,7 +454,18 @@ export function WatchPage(props: {
         height,
         untracked(subtitlesOn),
         pick?.id === target.video.id ? pick.code : null,
+        !target.video.live,
       );
+      const refused = resolved.saved?.refused;
+      if (refused && toldRefused !== target.video.id) {
+        toldRefused = target.video.id;
+        say(
+          tr(
+            'The downloaded file is {0}, which the playback rules disable; streaming instead',
+            refused,
+          ),
+        );
+      }
       useSavedSpeech(target.video.id, resolved);
       return resolved;
     },
@@ -962,7 +975,7 @@ export function WatchPage(props: {
  * a thin moving line along the bottom, so the player looks ready at once
  * instead of showing a wait circle (lib/ui/video_box.dart
  * `NoPictureStill`). */
-function OpeningStill(props: {thumbnail: string}) {
+function OpeningStill(props: {thumbnail: string; still?: boolean}) {
   return (
     <View
       style={{
@@ -981,9 +994,11 @@ function OpeningStill(props: {thumbnail: string}) {
           style={{width: '100%', height: '100%', objectFit: 'contain'}}
         />
       </If>
-      <View style={{position: 'absolute', left: 0, right: 0, bottom: 0}}>
-        <ProgressBar value={0} indeterminate label={tr('Loading…')} />
-      </View>
+      <If when={!props.still}>
+        <View style={{position: 'absolute', left: 0, right: 0, bottom: 0}}>
+          <ProgressBar value={0} indeterminate label={tr('Loading…')} />
+        </View>
+      </If>
     </View>
   );
 }
@@ -1198,6 +1213,10 @@ function Playing(props: {
    * stands in for it, and only a later wait brings the circle. */
   const pictureFor = signal<number | null>(null);
   const pictureUp = () => pictureFor() === props.playable.source;
+  /** Only the sound plays, so the video's still stands for the picture
+   * (`noPictureOf`). */
+  const soundOnly = () =>
+    panel().audioOnly || props.playable.saved?.soundOnly === true;
   const failure = signal('');
   const position = signal(0);
   const buffered = signal(0);
@@ -2666,8 +2685,8 @@ function Playing(props: {
             }}
             style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
           />
-          <If when={!pictureUp() && state() !== 'error'}>
-            <OpeningStill thumbnail={props.thumbnail} />
+          <If when={(!pictureUp() || soundOnly()) && state() !== 'error'}>
+            <OpeningStill thumbnail={props.thumbnail} still={pictureUp()} />
           </If>
           <If when={!pip() && !(touchFirst && !props.mini)}>
             <View

@@ -437,7 +437,9 @@ impl Running {
         }
         // A video opened again after a failure goes on where it stopped;
         // a live one at its live edge.
-        let start = crate::reconnect::opened(&addresses.id).filter(|_| addresses.live.is_none());
+        // A file is not read again from the network after a failure.
+        let reopened = if addresses.local() { "" } else { &addresses.id };
+        let start = crate::reconnect::opened(reopened).filter(|_| addresses.live.is_none());
         let (use_relay, use_split) = crate::reconnect::allowed();
         let opening = crate::stream_relay::open(&addresses, use_relay, use_split);
         crate::reconnect::routed(opening.relayed, opening.split, addresses.live.is_some());
@@ -461,6 +463,11 @@ impl Running {
         }
         if let Some(start) = start {
             options.push(format!("start={start:.3}"));
+        }
+        // The subtitles of a file are the ones picked here, as when it
+        // streams: not a track inside it nor those beside it.
+        if addresses.local() {
+            options.push("sid=no,sub-auto=no".to_owned());
         }
         let options = options.join(",");
         self.state("loading", None);

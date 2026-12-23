@@ -258,7 +258,7 @@ function PageBody(props: {page: () => Page; railed: () => boolean}) {
         <PlaylistsPage />
       </If>
       <If when={is('downloads')}>
-        <DownloadsPage />
+        <DownloadsPage onOpen={openVideo} />
       </If>
       <If when={is('learning')}>
         <LearningHome onOpen={openVideo} />

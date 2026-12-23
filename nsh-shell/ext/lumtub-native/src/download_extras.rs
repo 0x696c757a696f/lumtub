@@ -8,10 +8,11 @@
 //! info cut down to what the watch page shows.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 
 use lumtub_downloads::join::{Extra, Text};
+use lumtub_downloads::local::side_subtitles;
 use lumtub_subtitle::subtitles::{Cue, cues};
 use serde_json::{Map, Value, json};
 
@@ -487,43 +488,6 @@ fn written_cues(cues: &[Cue], srt: bool) -> String {
     out
 }
 
-/// The subtitle files beside [stem] (`stem.en.vtt`), each with its
-/// language (`subtitleFilesOf`).
-fn side_subtitles(stem: &str) -> Vec<(PathBuf, String)> {
-    let path = Path::new(stem);
-    let (Some(folder), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str()))
-    else {
-        return Vec::new();
-    };
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return Vec::new();
-    };
-    let mut found: Vec<(PathBuf, String)> = entries
-        .flatten()
-        .filter_map(|entry| {
-            let file = entry.file_name().into_string().ok()?;
-            let rest = file.strip_prefix(name)?.strip_prefix('.')?;
-            let (language, ext) = rest.rsplit_once('.')?;
-            let fine = matches!(ext, "vtt" | "srt")
-                && !language.is_empty()
-                && language
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'));
-            fine.then(|| {
-                (
-                    entry.path(),
-                    language
-                        .strip_suffix("-orig")
-                        .unwrap_or(language)
-                        .to_owned(),
-                )
-            })
-        })
-        .collect();
-    found.sort();
-    found
-}
-
 /// The subtitles video [id] offers, from the info yt-dlp left beside
 /// [stem], else read again.
 async fn tracks_of(id: &str, stem: &str) -> Vec<Track> {
@@ -549,7 +513,7 @@ async fn tracks_of(id: &str, stem: &str) -> Vec<Track> {
 /// [styled] writes ASS copies too, for a file joined into MKV or MP4.
 async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>, styled: bool) -> Vec<Text> {
     let Some(picked) = picked_of(selection) else {
-        return side_subtitles(stem)
+        return side_subtitles(Path::new(stem))
             .into_iter()
             .map(|(path, language)| Text {
                 path: path.to_string_lossy().into_owned(),
@@ -733,7 +697,7 @@ async fn segments(id: &str) -> Vec<(f64, f64, String)> {
 /// Moves the subtitle files beside [stem] that are not in [moved] past
 /// the stretches [cut] out of the video (`_shiftSideSubtitles`).
 fn shift_side_subtitles(stem: &str, moved: &HashSet<String>, cut: &[(i64, i64)]) {
-    for (path, _) in side_subtitles(stem) {
+    for (path, _) in side_subtitles(Path::new(stem)) {
         if moved.contains(&*path.to_string_lossy()) {
             continue;
         }
@@ -800,7 +764,10 @@ fn write_sidecar(media: &str, segments: &[(f64, f64, String)], cut: &[(i64, i64)
             (end > start).then(|| json!({"start": start, "end": end, "category": category}))
         })
         .collect();
-    out.insert("lumtub".into(), json!({"sponsorblock": kept}));
+    out.insert(
+        "lumtub".into(),
+        json!({"sponsorblock": kept, "cut": !cut.is_empty()}),
+    );
     if let Err(e) = std::fs::write(&path, Value::Object(out).to_string()) {
         crate::app_warn!("downloads: the offline info of {media} could not be saved: {e}");
     }

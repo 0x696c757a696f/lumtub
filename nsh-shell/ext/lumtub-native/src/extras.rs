@@ -115,6 +115,10 @@ impl Extras {
         if !crate::search::is_video_id(&id) || categories.is_empty() {
             return Vec::new();
         }
+        if let Some(mut saved) = crate::local_video::segments(&id).await {
+            saved.retain(|s| categories.contains(&s.category));
+            return saved;
+        }
         // The names are of [CATEGORIES]: letters and `_`, so only the JSON
         // around them needs escaping in the address.
         let asked = format!(

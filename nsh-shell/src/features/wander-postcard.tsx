@@ -2,6 +2,7 @@ import {Clipboard, Image, signal, Text, View} from 'nsh';
 import {Wander, type VideoSummary, type WanderCard} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {playFrom} from '../app/progress';
+import {videoOf} from '../app/queue';
 import {say} from '../app/say';
 import {
   dismiss,
@@ -226,20 +227,7 @@ function Postcard(props: {
     const {id, title, seconds} = props.card;
     props.onClose();
     playFrom(id, seconds);
-    props.onOpen({
-      id,
-      kind: 'video',
-      members: false,
-      title: title || id,
-      channel: '',
-      channelId: '',
-      seconds: undefined,
-      views: undefined,
-      live: false,
-      length: '',
-      count: '',
-      thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
-    });
+    props.onOpen(videoOf(id, title));
   };
   return (
     <Modal

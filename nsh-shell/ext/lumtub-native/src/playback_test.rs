@@ -62,21 +62,13 @@ pub struct PlaybackStep {
     pub next: Option<String>,
 }
 
-fn label(codec: Codec) -> &'static str {
-    match codec {
-        Codec::H264 => "H.264",
-        Codec::Vp9 => "VP9",
-        _ => "AV1",
-    }
-}
-
 /// Begins a run, or `None` while one is running.
 pub(crate) fn start() -> Option<PlaybackStart> {
     let id = TESTS.start()?;
     let (codec, _) = TESTS.current(id)?;
     Some(PlaybackStart {
         id: id as f64,
-        codec: label(codec).to_owned(),
+        codec: codec.label().to_owned(),
     })
 }
 
@@ -185,7 +177,7 @@ fn measure(
     seconds: u64,
     cancelled: &AtomicBool,
 ) -> PlaybackSample {
-    let label = label(codec);
+    let label = codec.label();
     let failed = |error: String| PlaybackSample {
         codec: label.to_owned(),
         error,
@@ -232,7 +224,7 @@ fn play(
     seconds: u64,
     cancelled: &AtomicBool,
 ) -> Result<PlaybackSample, String> {
-    let label = label(codec);
+    let label = codec.label();
     let stopped = || message("Did not start", &[]);
     let began = Instant::now();
     loop {
@@ -292,7 +284,7 @@ fn play(
 /// Plays the test video as [codec] for [seconds] and measures it.
 async fn sample(codec: Codec, seconds: u64, cancelled: Arc<AtomicBool>) -> PlaybackSample {
     let failed = |error: String| PlaybackSample {
-        codec: label(codec).to_owned(),
+        codec: codec.label().to_owned(),
         error,
         ..PlaybackSample::default()
     };
@@ -340,7 +332,7 @@ pub(crate) async fn step(id: f64, seconds: u64) -> PlaybackStep {
     }
     PlaybackStep {
         sample: Some(measured),
-        next: TESTS.advance(id).map(|codec| label(codec).to_owned()),
+        next: TESTS.advance(id).map(|codec| codec.label().to_owned()),
     }
 }
 

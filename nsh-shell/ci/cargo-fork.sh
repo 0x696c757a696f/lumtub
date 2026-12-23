@@ -11,10 +11,21 @@ set -euo pipefail
 
 source_url=https://raw.githubusercontent.com/huacnlee/cargo/main
 fetch() { curl --proto '=https' --tlsv1.2 -fsSL --retry 4 "$1"; }
-# The newest release tag, read from git rather than the releases page,
-# which some proxies refuse.
-latest="$(git ls-remote --tags --refs https://github.com/huacnlee/cargo 'v*' |
-  sed 's#.*refs/tags/v##' | sort -V | tail -1)"
+repository=https://github.com/huacnlee/cargo
+# The newest release: the tags are read from git rather than the releases
+# page, which some proxies refuse, and the newest one whose packages are
+# published is taken. A tag is pushed before its packages are built, and
+# a build of theirs can fail, so the newest tag may have none.
+published() {
+  curl --proto '=https' --tlsv1.2 -fsSIL --retry 2 -o /dev/null \
+    "$repository/releases/download/v$1/SHA256SUMS" 2> /dev/null
+}
+latest=
+for tag in $(git ls-remote --tags --refs "$repository" 'v*' |
+  sed 's#.*refs/tags/v##' | sort -rV | head -5); do
+  if published "$tag"; then latest="$tag"; break; fi
+  echo "cargo-fork: $tag has no packages yet, trying the one before" >&2
+done
 [ -n "$latest" ] || { echo 'cargo-fork: no release found' >&2; exit 1; }
 export CARGO_FORK_VERSION="$latest"
 

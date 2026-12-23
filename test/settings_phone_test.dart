@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/app/app_controller.dart';
+import 'package:lumtub/ui/pages/settings_page.dart';
 import 'package:lumtub/ui/pages/settings_sections.dart';
 import 'package:lumtub/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,12 +22,7 @@ void main() {
               data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
               child: child!),
           // The group's rows as a phone shows them, on a page of their own.
-          home: Scaffold(body: Builder(builder: (context) {
-            final entries = settingEntries(category, controller);
-            return ListView.builder(
-                itemCount: entries.length,
-                itemBuilder: (context, i) => entries[i].builder(context));
-          })),
+          home: Scaffold(body: CategoryRows(controller: controller, category: category)),
         ));
         await tester.pump();
         expect(tester.takeException(), isNull);

@@ -5,18 +5,35 @@ import '../l10n/l10n.dart';
 import '../ui/app_icons.dart';
 import '../ui/common.dart';
 import '../ui/dialog_growth.dart';
+import 'settings_section.dart';
 
-TextStyle? _titleStyle(BuildContext context) => Theme.of(context).textTheme.titleMedium;
+/// A row's name: the body size at a middle weight, so a page of rows reads
+/// as a list and not as a page of headings.
+TextStyle? _titleStyle(BuildContext context) =>
+    Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500);
 
+/// The line under a row's name, and a picker's value beside it.
 TextStyle? _subtitleStyle(BuildContext context) {
   final theme = Theme.of(context);
-  return theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline);
+  return theme.textTheme.bodySmall?.copyWith(height: 1.4, color: theme.colorScheme.outline);
 }
 
 Widget _cancelButton(BuildContext context) => TextButton(
       onPressed: () => Navigator.pop(context),
       child: Text(tr('Cancel'), style: TextStyle(color: Theme.of(context).colorScheme.outline)),
     );
+
+/// The mark at the end of a row that opens a page; it points the way the
+/// page comes from.
+class RowCaret extends StatelessWidget {
+  const RowCaret({super.key});
+
+  @override
+  Widget build(BuildContext context) => Icon(
+      Directionality.of(context) == TextDirection.rtl ? AppIcons.caretLeft : AppIcons.caretRight,
+      size: 16,
+      color: Theme.of(context).colorScheme.outline);
+}
 
 class NormalItem extends StatelessWidget {
   const NormalItem(
@@ -26,12 +43,16 @@ class NormalItem extends StatelessWidget {
       this.leading,
       this.trailing,
       this.onTap,
+      this.page = false,
       this.enabled = true});
   final String title;
   final String? subtitle;
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Whether the row opens a page of its own; it then ends in a caret.
+  final bool page;
   final bool enabled;
 
   @override
@@ -39,7 +60,7 @@ class NormalItem extends StatelessWidget {
         enabled: enabled,
         onTap: onTap,
         leading: leading,
-        trailing: trailing,
+        trailing: trailing ?? (page ? const RowCaret() : null),
         title: Text(title, style: _titleStyle(context)),
         subtitle: subtitle == null ? null : Text(subtitle!, style: _subtitleStyle(context)),
       );
@@ -65,7 +86,7 @@ class SwitchItem extends StatelessWidget {
 
   Widget _switch() => Transform.scale(
         scale: 0.8,
-        alignment: Alignment.centerRight,
+        alignment: AlignmentDirectional.centerEnd,
         child: Switch(value: value, onChanged: enabled ? onChanged : null),
       );
 
@@ -93,12 +114,14 @@ class SwitchItem extends StatelessWidget {
       SizedBox(
           height: 25, width: 1, child: ColoredBox(color: colors.outline.withValues(alpha: 0.3))),
       Padding(
-          padding: const EdgeInsets.only(left: 4, right: 24),
+          padding: const EdgeInsetsDirectional.only(start: 4, end: 16),
           child: Semantics(label: title, child: _switch())),
     ]);
   }
 }
 
+/// A row that picks one of [values] from a menu. Its value shows beside
+/// the name where the row is wide enough, under it on a phone.
 class PopupItem<T> extends StatelessWidget {
   const PopupItem(
       {super.key,
@@ -122,15 +145,20 @@ class PopupItem<T> extends StatelessWidget {
     return value.toString();
   }
 
-  Future<void> _open(BuildContext context) async {
+  Future<void> _open(BuildContext context, {required bool beside}) async {
     final box = context.findRenderObject()! as RenderBox;
-    final origin = box.localToGlobal(Offset.zero);
-    final left = origin.dx + (leading == null ? 16 : 72);
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero, ancestor: overlay);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // The menu opens where the value is read: at the row's end when the
+    // value is beside the name, under the name otherwise.
+    final inset = beside ? box.size.width - 16 : (leading == null ? 16.0 : 72.0);
+    final x = rtl ? origin.dx + box.size.width - inset : origin.dx + inset;
     final picked = await showMenu<T>(
       context: context,
       requestFocus: false,
       initialValue: value,
-      position: RelativeRect.fromLTRB(left, origin.dy + 5, left, 0),
+      position: RelativeRect.fromLTRB(x, origin.dy + 5, overlay.size.width - x, 0),
       items: [
         for (final (v, label) in values)
           CheckedPopupMenuItem<T>(value: v, checked: v == value, child: Text(label)),
@@ -142,17 +170,34 @@ class PopupItem<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListTile(
-      enabled: enabled,
-      leading: leading,
-      title: Text(title, style: theme.textTheme.titleMedium),
-      subtitle: Text(
-        _currentLabel,
-        style: theme.textTheme.labelMedium
-            ?.copyWith(color: enabled ? theme.colorScheme.secondary : theme.disabledColor),
-      ),
-      onTap: () => _open(context),
-    );
+    final valueStyle = theme.textTheme.bodyMedium
+        ?.copyWith(color: enabled ? theme.colorScheme.onSurfaceVariant : theme.disabledColor);
+    final caret = Icon(AppIcons.caretDown, size: 14, color: theme.colorScheme.outline);
+    return LayoutBuilder(builder: (context, constraints) {
+      final beside = constraints.maxWidth >= SettingsLayout.valueBeside * textGrowth(context);
+      return ListTile(
+        enabled: enabled,
+        leading: leading,
+        title: Text(title, style: _titleStyle(context)),
+        subtitle: beside ? null : Text(_currentLabel, style: valueStyle?.copyWith(fontSize: 12)),
+        trailing: beside
+            ? ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.45),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(
+                      child: Text(_currentLabel,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: valueStyle)),
+                  const SizedBox(width: 6),
+                  caret,
+                ]),
+              )
+            : caret,
+        onTap: () => _open(context, beside: beside),
+      );
+    });
   }
 }
 

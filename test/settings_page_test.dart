@@ -7,11 +7,16 @@ import 'package:lumtub/ui/pages/settings_page.dart';
 import 'package:lumtub/ui/pages/settings_sections.dart';
 import 'package:lumtub/ui/pages/settings_subpages.dart';
 import 'package:lumtub/ui/theme.dart';
+import 'package:lumtub/widgets/settings_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   late AppController controller;
   setUp(() => controller = AppController());
+
+  /// A group's row in the list of groups, which a wide page shows beside
+  /// the chosen group's own heading.
+  Finder group(SettingsCategory category) => find.text(category.title).first;
 
   Future<void> pump(WidgetTester tester, {double width = 1280}) async {
     tester.view.physicalSize = Size(width, 1400);
@@ -27,10 +32,16 @@ void main() {
   testWidgets('wide windows show the groups beside the chosen group', (tester) async {
     await pump(tester);
     for (final category in SettingsCategory.values) {
-      expect(find.text(category.title), findsOneWidget);
+      // The chosen group is also named above its rows.
+      expect(find.text(category.title), findsAtLeastNWidgets(1));
     }
-    await tester.tap(find.text(SettingsCategory.quality.title));
+    await tester.tap(group(SettingsCategory.quality));
     await tester.pump();
+    // The list of groups keeps its width; the rows keep to a column.
+    expect(
+        tester.getSize(find.byType(SingleChildScrollView).first).width, SettingsLayout.paneWidth);
+    expect(tester.getSize(find.byType(SettingsSection).first).width,
+        lessThanOrEqualTo(SettingsLayout.maxWidth));
     expect(find.text('Default quality'), findsOneWidget);
     expect(find.text('Enable hardware decoding'), findsOneWidget);
     expect(find.byType(Switch), findsWidgets);
@@ -40,7 +51,7 @@ void main() {
   testWidgets('narrow windows open a group on its own page', (tester) async {
     await pump(tester, width: 600);
     expect(find.text('Default quality'), findsNothing);
-    await tester.tap(find.text(SettingsCategory.play.title));
+    await tester.tap(group(SettingsCategory.play));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, SettingsCategory.play.title), findsOneWidget);
     expect(find.text('Playback order'), findsOneWidget);
@@ -62,7 +73,7 @@ void main() {
   testWidgets('the theme mode menu changes the theme mode', (tester) async {
     await pump(tester);
     // Theme mode is on the skins page.
-    await tester.tap(find.text(SettingsCategory.style.title));
+    await tester.tap(group(SettingsCategory.style));
     await tester.pump();
     await tester.tap(find.text('Skins'));
     await tester.pumpAndSettle();
@@ -77,7 +88,7 @@ void main() {
   });
 
   Future<void> openRow(WidgetTester tester, SettingsCategory category, String row) async {
-    await tester.tap(find.text(category.title));
+    await tester.tap(group(category));
     await tester.pump();
     await tester.scrollUntilVisible(find.text(row), 200, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text(row));
@@ -121,7 +132,7 @@ void main() {
   testWidgets('the title bar and menu bar switches sit in Appearance, one bar hidden at a time',
       (tester) async {
     await pump(tester);
-    await tester.tap(find.text(SettingsCategory.style.title));
+    await tester.tap(group(SettingsCategory.style));
     await tester.pump();
     Future<void> flip(String row) async {
       // Back to the top: the rows above the last one tapped may be unbuilt.
@@ -129,10 +140,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text(row), 200,
           scrollable: find.byType(Scrollable).last);
+      // A section is built whole, so its lower rows can still be off screen.
+      await tester.ensureVisible(find.text(row));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(row));
       await tester.pumpAndSettle();
     }
 
+    // The window's rows are the last section of the group.
+    await tester.scrollUntilVisible(find.text('Use the system title bar'), 200,
+        scrollable: find.byType(Scrollable).last);
     expect(find.text('Use the system title bar'), findsOneWidget);
     if (Platform.isMacOS) {
       // The default skin keeps the system's menu bar on macOS, so it has no
@@ -199,11 +216,78 @@ void main() {
     expect(find.textContaining('No channels blocked yet'), findsOneWidget);
   });
 
-  testWidgets('account and about sit at the bottom without a subtitle', (tester) async {
+  testWidgets('the list beside the rows names the groups under three headings', (tester) async {
     await pump(tester);
-    expect(find.text(SettingsCategory.quality.subtitle), findsOneWidget);
-    expect(find.text(SettingsCategory.about.subtitle), findsNothing);
+    for (final block in SettingsBlock.values) {
+      expect(find.text(block.title), findsOneWidget);
+    }
+    // Short rows: what a group holds is said above its rows, once.
+    expect(find.text(SettingsCategory.quality.subtitle), findsNothing);
+    expect(find.text(SettingsCategory.play.subtitle), findsOneWidget);
     expect(find.text('Sign out'), findsNothing);
+    final listed = [for (final block in SettingsBlock.values) ...block.categories];
+    expect(listed.toSet(), SettingsCategory.values.toSet());
+    expect(listed.length, SettingsCategory.values.length);
+  });
+
+  testWidgets('a page opened at a group far down the list shows that group\'s row', (tester) async {
+    tester.view.physicalSize = const Size(1280, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Colors.red, Brightness.light),
+      home: Scaffold(body: SettingsPage(controller: controller, initial: SettingsCategory.about)),
+    ));
+    await tester.pumpAndSettle();
+    final row = tester.getRect(find.text(SettingsCategory.about.title).first);
+    expect(row.top, greaterThanOrEqualTo(0));
+    expect(row.bottom, lessThanOrEqualTo(480));
+  });
+
+  testWidgets('a phone lists the groups in cards, the account first', (tester) async {
+    await pump(tester, width: 390);
+    expect(find.text(SettingsCategory.quality.subtitle), findsOneWidget);
+    // The account stands above the cards, not also among them.
+    expect(find.text(SettingsCategory.account.title), findsOneWidget);
+    expect(tester.getTopLeft(find.text(SettingsCategory.account.title)).dy,
+        lessThan(tester.getTopLeft(find.text(SettingsBlock.player.title)).dy));
+    await tester.tap(find.text(SettingsCategory.account.title));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, SettingsCategory.account.title), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('search groups what it finds under the name of each group', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'fullscreen');
+    await tester.pump();
+    expect(find.text('Auto fullscreen'), findsOneWidget);
+    expect(find.widgetWithText(SettingsSection, SettingsCategory.play.title), findsOneWidget);
+  });
+
+  testWidgets('a group shows its rows in sections with a hairline between rows', (tester) async {
+    await pump(tester);
+    await tester.tap(group(SettingsCategory.play));
+    await tester.pump();
+    final sections = settingSections(SettingsCategory.play, controller);
+    expect(sections.length, greaterThan(1));
+    final first = find.byType(SettingsSection).first;
+    expect(find.descendant(of: first, matching: find.byType(Divider)),
+        findsNWidgets(sections.first.entries.length - 1));
+    expect(find.text('Fullscreen'), findsOneWidget);
+  });
+
+  testWidgets('a picker shows its value beside its name, under it on a phone', (tester) async {
+    await pump(tester);
+    await tester.tap(group(SettingsCategory.play));
+    await tester.pump();
+    final wide = tester.widget<ListTile>(find.widgetWithText(ListTile, 'Playback order'));
+    expect(wide.subtitle, isNull);
+    await pump(tester, width: 390);
+    await tester.tap(group(SettingsCategory.play));
+    await tester.pumpAndSettle();
+    final narrow = tester.widget<ListTile>(find.widgetWithText(ListTile, 'Playback order'));
+    expect(narrow.subtitle, isNotNull);
   });
 
   testWidgets('block lists open to their entries, each tickable', (tester) async {
@@ -248,6 +332,11 @@ void main() {
       expect(entries, isNotEmpty, reason: category.name);
       expect(entries.length, lessThanOrEqualTo(25),
           reason: '${category.name} is getting crowded again');
+      for (final section in settingSections(category, controller)) {
+        expect(section.entries, isNotEmpty, reason: '${category.name} has an empty section');
+        expect(section.entries.length, lessThanOrEqualTo(8),
+            reason: '${category.name} › ${section.heading} is too long to read as one card');
+      }
       for (final entry in entries) {
         if (entry.title.contains(RegExp(r'\d'))) continue;
         expect(seen[entry.title], isNull,

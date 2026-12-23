@@ -9,11 +9,13 @@ import '../../speech_subtitles.dart' show SpeechKind;
 import '../../title_translation.dart';
 import '../../translation.dart';
 import '../../translation_services.dart';
+import '../../widgets/settings_section.dart';
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../common.dart' show dialogWidth;
 import '../dialog_growth.dart';
 import '../skin_paint.dart';
+import '../theme.dart';
 import '../translatable.dart' show TranslationView, standInNotice;
 
 /// 设置 › 翻译与 AI: the service behind 翻译 and translated subtitles, and
@@ -25,7 +27,8 @@ Future<void> openTranslationSettings(BuildContext context, AppController control
         body: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => ListView(
-              padding: const EdgeInsets.only(bottom: 40), children: _items(context, controller)),
+              padding: const EdgeInsets.only(top: Space.m, bottom: Space.xxxl),
+              children: sectioned(_items(context, controller))),
         ),
       ),
     ));
@@ -34,29 +37,13 @@ List<Widget> _items(BuildContext context, AppController controller) {
   final prefs = controller.preferences;
   final config = prefs.translation;
   final service = config.service;
-  final colors = Theme.of(context).colorScheme;
   void saveConfig(TranslationConfig Function(TranslationConfig) change) {
     final now = controller.preferences;
     unawaited(controller.savePreferences(now.copyWith(translation: change(now.translation))));
   }
 
-  Widget header(String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Semantics(
-            header: true,
-            child: Text(text,
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(color: colors.primary))),
-      );
-  Widget tip(String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(AppIcons.info, size: 16, color: colors.outline),
-          const SizedBox(width: 8),
-          Expanded(
-              child:
-                  Text(text, style: TextStyle(color: colors.outline, fontSize: 12, height: 1.5))),
-        ]),
-      );
+  Widget header(String text) => SettingsHeading(text);
+  Widget tip(String text) => SettingsNote(text, icon: AppIcons.info);
   Widget keyItem(TranslationService of, {bool optional = false, String? name}) {
     final keyName = name ?? of.name;
     final saved = controller.translationKeys[keyName] ?? '';
@@ -216,7 +203,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
     ],
     const SizedBox(height: 8),
     Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
       child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: _TestButton(key: ValueKey(service), controller: controller)),
@@ -273,7 +260,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
         optional: ai.id == 'ollama' || ai.id == 'custom', name: aiKeyName(config)),
     const SizedBox(height: 8),
     Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
       child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: _TestButton(key: const ValueKey(#aiTest), controller: controller, ai: true)),

@@ -53,5 +53,8 @@ const builtInSkinIds = [
   'cassette',
   'clay',
   'brutal',
-  'dunes'
+  'dunes',
+  'prism',
+  'lacquer',
+  'afterglow'
 ];

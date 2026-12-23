@@ -201,6 +201,14 @@ size (up to 200 %). Choose the faces (`text.font`, `displayFont`,
 - Lists lie on the picture under `veil`: keep the picture calm where text
   goes, or raise `veil`. Night pictures must be dark enough for light text.
   列表直接盖在图片上（中间隔一层 `veil`）：有文字的地方图要安静，否则调高 `veil`。夜晚图要暗到浅色字看得清。
+- Fit the picture's brightness to the text instead of hiding it under a
+  thick veil: lift the shadows of a day picture until nothing is darker
+  than a mid tone, press the highlights of a night picture down, and keep
+  the colours. The built-in picture skins then need a `veil` of only 0.3
+  by day and 0.2 by night; a veil of 0.6 or more turns any picture milky.
+  与其盖一层很厚的 `veil`，不如把图片的明暗调到适合文字：白天图把暗部提亮到没有比中间调更暗的地方，
+  夜晚图把高光压暗，颜色保留。这样内置的图片皮肤白天只要 0.3、夜晚只要 0.2 的 `veil`；
+  `veil` 到 0.6 以上，什么图都会发白。
 
 ### What users change 用户会改的设置
 
@@ -630,6 +638,9 @@ own shapes; only the colours change. 跟随浅色/深色模式，保留 Lumtub �
 | `clay` | Clay | 软陶 | soft puffy clay shapes, ~2021 |
 | `brutal` | Neo-Brutal | 新粗野 | thick black outlines, flat clashing colours, square corners |
 | `dunes` | Dunes | 沙丘 | wind-carved dunes, a hazy sun, two moons by night, sand grain and soft shadows |
+| `prism` | Prism | 棱镜 | frosted glass over soft pools of colour, large round corners, today's translucent interfaces |
+| `lacquer` | Lacquer & Gold | 漆金 | vermilion and black lacquer with gold lines on ivory paper, a seal for a logo, a gold-lit display under the player |
+| `afterglow` | Afterglow | 晚霞 | a warm sky from lilac to peach by day; after dark a sun setting behind a glowing grid |
 
 Fonts in [`fonts/`](fonts/) are under the SIL Open Font License 1.1; each
 licence is next to its font.

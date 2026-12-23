@@ -2156,7 +2156,7 @@ mod tests {
         use std::sync::atomic::AtomicUsize;
         SIGN_IN_WHEN_BLOCKED.store(false, Ordering::Relaxed);
         let calls = AtomicUsize::new(0);
-        let refusal = "yt-dlp failed: Sign in to confirm you're not a bot";
+        let refusal = "Sign in to confirm you're not a bot";
         let result = http::runtime().block_on(download("dQw4w9WgXcQ", |cookies| {
             assert!(cookies.is_none());
             calls.fetch_add(1, Ordering::Relaxed);

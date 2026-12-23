@@ -534,7 +534,7 @@ async fn run(
         errors
     };
     if !status.success() {
-        return Err(message("yt-dlp failed: {0}", &[&reason(&errors)]));
+        return Err(said(&reason(&errors), status.code()));
     }
     serde_json::from_slice(&answer).map_err(|_| message("No answer", &[]))
 }
@@ -656,6 +656,17 @@ fn without_steps(errors: &[u8]) -> Vec<u8> {
         .into_bytes()
 }
 
+/// What to show of a run that failed: yt-dlp's own [reason], or the code it
+/// ended with where it gave none.
+fn said(reason: &str, code: Option<i32>) -> String {
+    if reason.is_empty() {
+        let code = code.map_or_else(|| "?".to_owned(), |c| c.to_string());
+        message("yt-dlp exited with code {0}", &[&code])
+    } else {
+        message(reason, &[])
+    }
+}
+
 /// The last `ERROR:` line yt-dlp wrote, without addresses; its last line
 /// when it wrote none.
 pub(crate) fn reason(errors: &[u8]) -> String {
@@ -679,6 +690,13 @@ pub(crate) fn reason(errors: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_run_says_its_reason_or_its_code() {
+        assert_eq!(said("Video unavailable", Some(1)), "Video unavailable");
+        let bare = crate::youtube::plain(&said("", Some(2)));
+        assert_eq!(bare, "yt-dlp exited with code 2");
+    }
 
     #[cfg(unix)]
     #[test]

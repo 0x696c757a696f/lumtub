@@ -257,11 +257,22 @@ impl WarmLight {
     pub fn kelvin(warmth: f64) -> f64 {
         kelvin_of(warmth.clamp(0.0, 1.0))
     }
+
+    /// The warmth of the colour temperature [kelvin], 0.1 to 1 (`warmthOf`).
+    pub fn warmth(kelvin: f64) -> f64 {
+        ((6500.0 - kelvin) / 4600.0).clamp(0.1, 1.0)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colour_temperature_gives_its_warmth_back() {
+        assert_eq!(WarmLight::kelvin(WarmLight::warmth(3700.0)), 3700.0);
+        assert_eq!(WarmLight::warmth(6400.0), 0.1);
+    }
 
     #[test]
     fn the_lamp_takes_blue_first_and_black_stays_black() {

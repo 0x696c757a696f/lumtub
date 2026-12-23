@@ -23,7 +23,7 @@ export async function openLink(query: string): Promise<boolean> {
       navigate({
         name: 'channel',
         channel,
-        ...(target.kind === 'post' ? {tab: 'posts'} : {}),
+        ...(target.post ? {tab: 'posts', post: target.post} : {}),
       });
     }
   } catch (error) {

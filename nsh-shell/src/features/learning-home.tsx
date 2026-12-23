@@ -1,5 +1,6 @@
 import {resource, Scroll, signal, Text, View} from 'nsh';
 import {
+  type BookCard,
   Learning,
   LearningLog,
   type LevelVideo,
@@ -8,7 +9,9 @@ import {
   LevelVideos,
   type LogEntry,
   type PackRow,
+  Reviews,
   type VideoSummary,
+  WordCards,
 } from 'lumtub-native';
 import {scrollKeys} from '../app/page-scroll';
 import {formatAgo} from '../app/ago';
@@ -24,6 +27,7 @@ import {
   resumeStudy,
   reviewToday,
   studyLanguage,
+  watchMoment,
 } from '../app/learning-study';
 import {askLearning, showLocked} from '../app/learning-buy';
 import {
@@ -46,6 +50,7 @@ import {
   type IconName,
   inkOf,
   Meter,
+  Modal,
   Panel,
   space,
   Tap,
@@ -54,6 +59,7 @@ import {
   SkeletonGrid,
 } from '../ui';
 import {PackCard} from './learning-buy';
+import {clock, WordFace} from './review';
 import {packName, stopped} from './learning-settings';
 
 /** Between the home's sections. */
@@ -664,6 +670,107 @@ function ToolsCard() {
   );
 }
 
+/** The words saved last, each opening its card, with the video's moment one
+ * press away and the whole book behind "See all" (`_VocabularyCard`). */
+function RecentWords() {
+  const cards = () => (learningState().revision, Reviews.recent());
+  /** The word whose card is open (`showSavedWord`). */
+  const open = signal<BookCard | undefined>(undefined);
+  const show = (card: BookCard) => {
+    open.set(card);
+    if (card.sentence) void WordCards.say(card.sentence, card.language, 100);
+  };
+  return (
+    <Panel
+      title={tr('Recently saved')}
+      trailing={
+        <Button
+          label={tr('See all')}
+          variant="ghost"
+          onPress={() => navigate({name: 'vocabulary'})}
+        />
+      }
+    >
+      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+        {tr('{0} words', learningState().wordsSaved)}
+      </Text>
+      <Each of={cards()} key={(c: BookCard) => c.key}>
+        {card => (
+          <View
+            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+          >
+            <View style={{flex: 1, minHeight: 52, justifyContent: 'center'}}>
+              <Tap label={card().word} onPress={() => show(card())}>
+                <Text
+                  class="text-foreground"
+                  style={{
+                    fontSize: type.title,
+                    fontWeight: '600',
+                    numberOfLines: 1,
+                  }}
+                >
+                  {card().word}
+                  <If when={card().reading}>
+                    <Text
+                      class="text-muted-foreground"
+                      style={{fontSize: type.body, fontWeight: '400'}}
+                    >{`  ${card().reading}`}</Text>
+                  </If>
+                </Text>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.caption, numberOfLines: 1}}
+                >
+                  {[card().meaning, card().title].filter(Boolean).join(' · ')}
+                </Text>
+              </Tap>
+            </View>
+            <If when={card().video}>
+              <Button
+                label={clock(card().atMs)}
+                icon="playCircle"
+                variant="ghost"
+                size="sm"
+                onPress={() =>
+                  watchMoment(card().video, card().title, card().atMs)
+                }
+              />
+            </If>
+          </View>
+        )}
+      </Each>
+      <Modal
+        open={!!open()}
+        title={tr('Vocabulary book')}
+        width={560}
+        onClose={() => open.set(undefined)}
+        actions={
+          <Button
+            label={tr('Close')}
+            variant="ghost"
+            onPress={() => open.set(undefined)}
+          />
+        }
+      >
+        <If when={open()}>
+          {card => (
+            <View style={{height: 420}}>
+              <WordFace
+                card={card()}
+                shown
+                onReveal={() => undefined}
+                onHear={() =>
+                  void WordCards.say(card().sentence, card().language, 100)
+                }
+              />
+            </View>
+          )}
+        </If>
+      </Modal>
+    </Panel>
+  );
+}
+
 /** Where the data comes from and what activation keeps (`_AboutCard`). */
 function AboutCard() {
   return (
@@ -951,6 +1058,9 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
                 onOpen={props.onOpen}
               />
               <If when={bench() === 0}>{workbench()}</If>
+              <If when={s().wordsSaved > 0}>
+                <RecentWords />
+              </If>
               <PackCard width={inner()} />
               <AboutCard />
             </View>

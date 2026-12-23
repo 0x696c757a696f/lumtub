@@ -258,6 +258,11 @@ impl Reviews {
         state().book.words().iter().map(card_of).collect()
     }
 
+    /// The five cards saved last, for the learning page.
+    pub fn recent() -> Vec<BookCard> {
+        state().book.words().iter().take(5).map(card_of).collect()
+    }
+
     /// Takes a card out of the book.
     pub fn remove(key: String) {
         let mut s = state();

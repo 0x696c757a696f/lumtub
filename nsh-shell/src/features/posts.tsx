@@ -7,6 +7,7 @@ import {
 } from 'lumtub-native';
 import {scrollKeys} from '../app/page-scroll';
 import {tr} from '../app/l10n';
+import {back} from '../app/nav';
 import {Avatar, Button, Icon, Pressable, space, type, VideoRow} from '../ui';
 import {Comments} from './comments';
 import type {ListOf} from './feed';
@@ -35,7 +36,8 @@ function PostCard(props: {
   channel: ChannelSummary;
   selected: boolean;
   onOpen: (video: VideoSummary) => void;
-  onComments: (post: PostSummary) => void;
+  /** Offers the post's comments; none where they are already under it. */
+  onComments?: (post: PostSummary) => void;
 }) {
   return (
     <View
@@ -123,13 +125,17 @@ function PostCard(props: {
             {props.post.likes}
           </Text>
         </View>
-        <Button
-          label={props.post.comments || tr('Comments')}
-          icon="chatCircle"
-          variant="ghost"
-          size="sm"
-          onPress={() => props.onComments(props.post)}
-        />
+        <If when={props.onComments}>
+          {comments => (
+            <Button
+              label={props.post.comments || tr('Comments')}
+              icon="chatCircle"
+              variant="ghost"
+              size="sm"
+              onPress={() => comments()(props.post)}
+            />
+          )}
+        </If>
         <View style={{flex: 1}} />
         <Button
           label={tr('View in browser')}
@@ -150,12 +156,18 @@ export function postList(
   onOpen: (video: VideoSummary) => void,
   open: () => PostSummary | null,
   onComments: (post: PostSummary) => void,
+  onScroll?: (y: number) => void,
 ): ListOf<PostSummary> {
+  const keys = scrollKeys();
   return (posts, onEnd, header, footer, refresh) => (
     <List
       onRefresh={refresh.onRefresh}
       refreshing={refresh.refreshing}
-      {...scrollKeys()}
+      ref={keys.ref}
+      onScroll={e => {
+        keys.onScroll(e);
+        onScroll?.(e.offset.y);
+      }}
       each={posts()}
       keyExtractor={p => p.id}
       estimatedItemSize={ROW_ESTIMATE}
@@ -182,6 +194,64 @@ export function postList(
         />
       )}
     </List>
+  );
+}
+
+/** A post opened from a pasted link, on a page of its own with its
+ * comments under it and a way to its channel (`showLinkedPost`). */
+export function LinkedPost(props: {
+  post: PostSummary;
+  channel: ChannelSummary;
+  onOpen: (video: VideoSummary) => void;
+  onChannel: () => void;
+}) {
+  return (
+    <View style={{flex: 1, alignItems: 'center'}}>
+      <View style={{flex: 1, width: '100%', maxWidth: POST_WIDTH}}>
+        <Comments
+          id={props.post.id}
+          post
+          creator={props.channel}
+          header={
+            <View style={{gap: space.sm, paddingTop: space.sm}}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.sm,
+                }}
+              >
+                <Button
+                  label={tr('Back')}
+                  icon="arrowLeft"
+                  iconOnly
+                  variant="ghost"
+                  onPress={() => back()}
+                />
+                <Text
+                  role="header"
+                  class="text-foreground"
+                  style={{flex: 1, fontSize: type.title, fontWeight: '600'}}
+                >
+                  {tr('Post comments')}
+                </Text>
+                <Button
+                  label={props.channel.name || tr('Open channel')}
+                  variant="ghost"
+                  onPress={props.onChannel}
+                />
+              </View>
+              <PostCard
+                post={props.post}
+                channel={props.channel}
+                selected={false}
+                onOpen={props.onOpen}
+              />
+            </View>
+          }
+        />
+      </View>
+    </View>
   );
 }
 

@@ -1084,6 +1084,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   /** The load ran out of time with more to read: scrolling reads no
    * further, Keep looking does (`VideoListLoader.stopped`). */
   const stopped = signal(false);
+  /** How many videos the load has looked at, shown or not. */
+  const read = signal(0);
   /** A page of the zone shown under the filters. */
   const explore = async (continuation: string | null) => {
     const page = await YouTube.explore(
@@ -1103,6 +1105,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       },
     );
     stopped.set(page.stopped);
+    read.set((continuation ? read() : 0) + page.read);
     return page;
   };
   /** Keep looking, and a chip for each filter set that takes it off. */
@@ -1169,7 +1172,15 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           <Notice
             icon="compass"
             detail={
-              stopped() ? tr('Keep looking, or loosen a filter.') : undefined
+              stopped()
+                ? tr('Keep looking, or loosen a filter.')
+                : // Found but all hidden reads differently from nothing found.
+                  read() > 0
+                  ? tr(
+                      '{0} were found, and your filters and settings left all of them out',
+                      read(),
+                    )
+                  : undefined
             }
             extra={loosenOrGoOn(stopped())}
             title={

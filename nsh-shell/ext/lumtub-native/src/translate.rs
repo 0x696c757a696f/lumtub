@@ -767,6 +767,12 @@ impl Translate {
         .await
     }
 
+    /// Whether translations made from now on are saved; off in incognito
+    /// mode, where they are only held while the app runs.
+    pub fn keep_on_disk(on: bool) {
+        store::set_persist(on);
+    }
+
     /// Forgets the cached translations (the file in the cache folder).
     pub fn clear_cache() {
         crate::translate_services::forget();

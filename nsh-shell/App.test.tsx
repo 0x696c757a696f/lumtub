@@ -718,6 +718,10 @@ test('focus mode leaves the home page without videos', async () => {
   await app.press('role:switch[Focus mode: hide the home page]');
   await app.press('role:tab[Home]');
   await app.waitFor('text:Focus mode');
+  expect(app.shows('role:button[Search (Ctrl+K)]')).toBe(true);
+  expect(app.shows('role:button[Watch later and playlists]')).toBe(true);
+  await app.press('role:button[Show the home page]');
+  await app.waitUntil(() => !app.shows('text:Focus mode'));
 });
 
 test('a follow list exported by another app is imported', async () => {
@@ -939,6 +943,23 @@ test('subscriptions list the channels down the left and narrow the videos to one
   );
   await app.press('label:One >> nth=0');
   await app.waitFor('text:New from One');
+});
+
+test('a YouTube playlist is turned last to first and the choice is kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.type(
+    'label:Search YouTube',
+    'https://www.youtube.com/playlist?list=PLnshTest0000000000000000000000000',
+  );
+  await app.keyboard.press('enter');
+  await app.waitFor('role:button[In order]');
+  await app.press('role:button[In order]');
+  await app.waitFor('role:button[Reversed]');
+  await app.waitUntil(() =>
+    JSON.parse(app.storage().preferences ?? '{}').reversedPlaylists?.includes(
+      'yt:PLnshTest0000000000000000000000000',
+    ),
+  );
 });
 
 test('a new playlist is made, opened and deleted', async () => {
@@ -1427,6 +1448,14 @@ test('search filters narrow and order the results', async () => {
   await app.waitFor('role:button[Live]');
   expect(app.shows('role:combobox[Sort]')).toBe(true);
   expect(app.shows('role:combobox[Duration]')).toBe(true);
+  // The order chosen stays for the session.
+  await app.press('role:combobox[Sort]');
+  await app.press('role:option[By Views]');
+  await app.press('role:tab[Home]');
+  await app.waitUntil(() => !app.shows('role:combobox[Sort]'));
+  await app.type('label:Search YouTube', 'psalm');
+  await app.submit('label:Search YouTube');
+  await app.waitFor('text:By Views');
 });
 
 test('the search box offers recent searches, picks one and deletes one', async () => {
@@ -2173,6 +2202,9 @@ test('the learning settings are kept, the pack offers its trial and a wrong lice
   await app.press('label:Settings');
   await app.press('role:tab[Learning] >> nth=1');
   expect(app.shows('label:Find your level in 2 minutes')).toBe(true);
+  expect(app.texts()).toContain(
+    "A word with no meaning in the chosen language shows the other's.",
+  );
   await app.press('role:switch[Pause after each line]');
   await app.press('role:switch[Show pinyin and kana above subtitles]');
   await app.press('role:switch[Show pinyin and kana above subtitles]');
@@ -2236,6 +2268,13 @@ test('the Learning page leads with the level invitation, keeps skipping it and g
   ]) {
     expect(app.texts()).toContain(text);
   }
+  // The word saved above is listed, and opens its card.
+  await app.waitFor('text:Recently saved');
+  const word = Reviews.recent()[0].word;
+  await app.press(`label:${word}`);
+  await app.waitFor('role:dialog[Vocabulary book]');
+  await app.press('role:dialog[Vocabulary book] >> label:Close');
+  await app.waitUntil(() => !app.texts().includes('Meaning'));
   await app.press('label:Skip for now');
   await app.waitUntil(() => !app.texts().includes('Find videos that suit you'));
   expect(JSON.parse(app.storage()['learning.picks'] ?? '{}').asked.length).toBe(
@@ -2690,7 +2729,7 @@ test('a playlist is renamed in a dialog, and Watch later is cleared once confirm
   expect(app.shows('text:Odd one')).toBe(true);
   app.onDialog(() => 'Clear all');
   await app.press('role:button[Clear all]');
-  await app.waitFor('text:This playlist is empty');
+  await app.waitFor('text:Watch later is empty');
 });
 
 test('a channel is blocked by the link or the name typed in', async () => {

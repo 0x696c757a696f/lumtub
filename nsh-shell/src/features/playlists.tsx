@@ -1,4 +1,14 @@
-import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
+import {
+  cleanup,
+  fontScale,
+  Image,
+  type JSX,
+  List,
+  openUrl,
+  signal,
+  Text,
+  View,
+} from 'nsh';
 import {isPhone} from '../app/form';
 import {scrollKeys} from '../app/page-scroll';
 import {Account, ListOrder, YouTube, type VideoSummary} from 'lumtub-native';
@@ -68,6 +78,7 @@ import {
   tint,
   type,
   VideoGrid,
+  videoLayout,
   PageHeading,
 } from '../ui';
 
@@ -90,6 +101,19 @@ function listIcon(list: Playlist): IconName {
   if (list.id === FAVORITES) return 'heart';
   if (list.id === WATCH_LATER) return 'clock';
   return 'playlist';
+}
+
+/** What an empty list draws and says (`_PlaylistPage`). */
+function emptyIcon(list: Playlist): IconName {
+  return list.id === FAVORITES || list.id === WATCH_LATER
+    ? listIcon(list)
+    : 'listPlus';
+}
+
+function emptyTitle(list: Playlist): string {
+  if (list.id === FAVORITES) return tr('No favorite videos yet');
+  if (list.id === WATCH_LATER) return tr('Watch later is empty');
+  return tr('This playlist is empty');
 }
 
 /** The video a new playlist is being named for (`showAddToPlaylist`). */
@@ -492,6 +516,24 @@ function ListCard(props: {
   );
 }
 
+/** How long the videos run and what is left to watch (`playlistLength`),
+ * [partial] when more are still to load; empty when no length is known. */
+function lengthText(videos: VideoSummary[], partial = false): string {
+  const found = ListOrder.length(
+    videos.map(v => v.seconds ?? 0),
+    videos.map(v => watched(v.id) ?? 0),
+    partial,
+  );
+  if (!found) return '';
+  const total = found.unknown
+    ? tr('At least {0}', watchDuration(found.total))
+    : tr('{0} in total', watchDuration(found.total));
+  if (found.left === found.total) return total;
+  return found.left === 0
+    ? tr('{0} · all watched', total)
+    : tr('{0} · {1} left', total, watchDuration(found.left));
+}
+
 /** One list's videos, newest first, each with Remove; the user's own lists
  * can be renamed and deleted. */
 export function PlaylistView(props: {
@@ -556,23 +598,6 @@ export function PlaylistView(props: {
   /** Plays the list as shown, from [start] or its first video. */
   const play = (l: Playlist, start?: VideoSummary) =>
     openList({id: props.id, title: listName(l), items: shown(l)}, start);
-  /** How long the list runs and what is left to watch
-   * (`playlistLength`); empty when no length is known. */
-  const length = (l: Playlist) => {
-    const found = ListOrder.length(
-      l.items.map(v => v.seconds ?? 0),
-      l.items.map(v => watched(v.id) ?? 0),
-      false,
-    );
-    if (!found) return '';
-    const total = found.unknown
-      ? tr('At least {0}', watchDuration(found.total))
-      : tr('{0} in total', watchDuration(found.total));
-    if (found.left === found.total) return total;
-    return found.left === 0
-      ? tr('{0} · all watched', total)
-      : tr('{0} · {1} left', total, watchDuration(found.left));
-  };
   const header = (l: Playlist): JSX.Element => (
     <View
       style={{
@@ -586,7 +611,10 @@ export function PlaylistView(props: {
     >
       <PageHeading
         title={listName(l)}
-        subtitle={[trn(l.items.length, '{0} video', '{0} videos'), length(l)]
+        subtitle={[
+          trn(l.items.length, '{0} video', '{0} videos'),
+          lengthText(l.items),
+        ]
           .filter(part => part)
           .join(' · ')}
         minWidth={160}
@@ -674,10 +702,12 @@ export function PlaylistView(props: {
               <View style={{flex: 1, paddingHorizontal: space.xl}}>
                 {header(l())}
                 <Notice
-                  icon={listIcon(l())}
-                  title={tr('This playlist is empty')}
+                  icon={emptyIcon(l())}
+                  title={emptyTitle(l())}
                   detail={tr(
-                    'Right-click any video to add it to favorites or a playlist.',
+                    l().id === WATCH_LATER
+                      ? 'Right-click any video and choose "Watch later", or use the button on the watch page, to keep videos here for later.'
+                      : 'Right-click any video, or tap the button on the player page, to add it here.',
                   )}
                 />
               </View>
@@ -714,6 +744,10 @@ export function PlaylistView(props: {
   );
 }
 
+/** How often the count of videos read is shown anew while a playlist is
+ * read whole, in milliseconds. */
+const READ_POLL = 400;
+
 /** A YouTube playlist or album (lib/ui/pages/youtube_playlist_page.dart):
  * its title, channel and videos, and Open in browser. */
 export function YouTubePlaylistView(props: {
@@ -730,22 +764,59 @@ export function YouTubePlaylistView(props: {
     ]
       .filter(part => part)
       .join(' · ');
-  const play = (items: VideoSummary[], start?: VideoSummary) =>
-    openList(
-      {id: props.playlist.id, title: props.playlist.title, items},
-      start,
+  const listId = () => `yt:${props.playlist.id}`;
+  const reversed = () => reversedPlaylists().includes(listId());
+  const account = () => isAccountPlaylist(props.playlist.id);
+  /** More of the list is still to load. */
+  const partial = signal(false);
+  /** The videos read so far to show the list last to first. */
+  const read = signal(0);
+  const kept = <P extends {continuation?: string | null}>(page: P) => {
+    partial.set(!!page.continuation);
+    return page;
+  };
+  const whole = async () => {
+    read.set(0);
+    const counting = setInterval(
+      () => read.set(YouTube.playlistRead()),
+      READ_POLL,
     );
-  const header = (shown: () => VideoSummary[]) => (
+    try {
+      return await YouTube.playlistWhole(props.playlist.id, language());
+    } finally {
+      clearInterval(counting);
+    }
+  };
+  const first = async () => {
+    const backwards = reversed();
+    partial.set(false);
+    const page = account()
+      ? {
+          videos: await Account.playlistItems(props.playlist.id),
+          continuation: null,
+        }
+      : backwards
+        ? await whole()
+        : await YouTube.playlist(props.playlist.id, null, language());
+    return backwards
+      ? {...page, videos: [...page.videos].reverse()}
+      : kept(page);
+  };
+  cleanup(() => YouTube.playlistStop());
+  const play = (items: VideoSummary[], start?: VideoSummary) =>
+    openList({id: listId(), title: props.playlist.title, items}, start);
+  const header = (shown: () => VideoSummary[], loading: () => boolean) => (
     <View
       style={{
         flexDirection: 'row',
+        flexWrap: 'wrap',
         alignItems: 'center',
         gap: space.md,
         paddingTop: space.lg,
         paddingBottom: space.lg,
       }}
     >
-      <View style={{flex: 1, gap: 2}}>
+      <View style={{flex: 1, minWidth: 160, gap: 2}}>
         <Text
           role="header"
           class="text-foreground font-display"
@@ -759,7 +830,33 @@ export function YouTubePlaylistView(props: {
         >
           {about()}
         </Text>
+        <If when={lengthText(shown(), partial())}>
+          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+            {lengthText(shown(), partial())}
+          </Text>
+        </If>
+        <If when={reversed() && loading() && !account()}>
+          <Text
+            role="status"
+            class="text-muted-foreground"
+            style={{fontSize: type.caption}}
+          >
+            {tr(
+              'Reading the whole playlist to show it in reverse ({0} read so far)…',
+              read(),
+            )}
+          </Text>
+        </If>
       </View>
+      <Button
+        label={reversed() ? tr('Reversed') : tr('In order')}
+        icon={reversed() ? 'sortDescending' : 'sortAscending'}
+        variant="ghost"
+        onPress={() => {
+          YouTube.playlistStop();
+          useReversed(listId(), !reversed());
+        }}
+      />
       <Button
         label={tr('Play all')}
         icon="playFill"
@@ -782,20 +879,23 @@ export function YouTubePlaylistView(props: {
   );
   return (
     <Feed
-      key={`youtube-playlist:${props.playlist.id}:${language()}`}
-      first={() =>
-        isAccountPlaylist(props.playlist.id)
-          ? Account.playlistItems(props.playlist.id).then(videos => ({
-              videos,
-              continuation: null,
-            }))
-          : YouTube.playlist(props.playlist.id, null, language())
-      }
+      key={`youtube-playlist:${props.playlist.id}:${reversed()}:${language()}`}
+      first={first}
       next={(_, continuation) =>
         continuation
-          ? YouTube.playlist(props.playlist.id, continuation, language())
+          ? YouTube.playlist(props.playlist.id, continuation, language()).then(
+              kept,
+            )
           : null
       }
+      // A phone shows a playlist as numbered rows, unless large text leaves
+      // a row's title too narrow.
+      layout={
+        isPhone() && videoLayout() === 'grid' && fontScale() <= 1.3
+          ? 'list'
+          : undefined
+      }
+      numberOf={(i, count) => (reversed() ? count - i : i + 1)}
       onOpen={(video, from) => play(from ?? [video], video)}
       header={header}
       empty={

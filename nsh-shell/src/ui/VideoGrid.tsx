@@ -85,11 +85,30 @@ export function VideoGrid(props: {
   /** The video where the ones seen before a refresh begin: a line, which
    * [onRefresh] also answers, comes before it (`_SeenHere`). */
   seenFrom?: string;
+  /** The layout here, over the one chosen in Settings. */
+  layout?: VideoLayout;
+  /** The number before each row of a list, such as its place in a
+   * playlist. */
+  numberOf?: (index: number, count: number) => number;
+  /** Told how far a list (not a TV's) is scrolled, in points. */
+  onScroll?: (y: number) => void;
 }) {
+  const layout = () => props.layout ?? videoLayout();
   // A caller's expression runs on every read of a prop: keep one result.
   const videos = computed(() => props.videos);
   const reasons = computed(() => props.reasons);
   const watched = computed(() => props.watched);
+  const keys = scrollKeys();
+  const scroll = (e: Parameters<typeof keys.onScroll>[0]) => {
+    keys.onScroll(e);
+    props.onScroll?.(e.offset.y);
+  };
+  const numbers = computed(() => {
+    const of = props.numberOf;
+    return of
+      ? new Map(videos().map((v, i) => [v.id, of(i, videos().length)]))
+      : undefined;
+  });
   if (untracked(() => props.onRefresh)) {
     pageRefresh(() => props.onRefresh?.());
   }
@@ -147,14 +166,12 @@ export function VideoGrid(props: {
     >
       <If when={!tv()} else={<TvGrid {...props} onOpen={open} />}>
         <If
-          when={videoLayout() === 'grid'}
+          when={layout() === 'grid'}
           else={
             <List
               each={videos()}
               keyExtractor={v => v.id}
-              estimatedItemSize={
-                videoLayout() === 'text' ? TEXT_ROW : PICTURE_ROW
-              }
+              estimatedItemSize={layout() === 'text' ? TEXT_ROW : PICTURE_ROW}
               onLoadMore={props.onEnd}
               header={props.header}
               footer={props.footer}
@@ -162,12 +179,14 @@ export function VideoGrid(props: {
               refreshing={props.refreshing}
               style={{flex: 1}}
               contentClass="px-6 pb-6"
-              {...scrollKeys()}
+              ref={keys.ref}
+              onScroll={scroll}
             >
               {video => (
                 <VideoRow
                   video={video()}
-                  text={videoLayout() === 'text'}
+                  text={layout() === 'text'}
+                  number={numbers()?.get(video().id)}
                   onOpen={open}
                   onRemove={remove()}
                   removeLabel={props.removeLabel}
@@ -189,7 +208,8 @@ export function VideoGrid(props: {
             refreshing={props.refreshing}
             style={{flex: 1}}
             contentClass="px-6 pb-6"
-            {...scrollKeys()}
+            ref={keys.ref}
+            onScroll={scroll}
           >
             {row => (
               <If

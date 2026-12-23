@@ -37,6 +37,8 @@ export function VideoRow(props: {
   watched?: string;
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
+  /** Its place in a playlist, before the row. */
+  number?: number;
 }) {
   const translation = translatedTitle(
     () => titleFor(props.video),
@@ -94,6 +96,23 @@ export function VideoRow(props: {
             alignItems: 'flex-start',
           }}
         >
+          <If when={props.number}>
+            <View
+              style={{
+                width: 28,
+                height: props.text ? 20 : (picture() * 9) / 16,
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption, numberOfLines: 1}}
+              >
+                {String(props.number)}
+              </Text>
+            </View>
+          </If>
           <If when={!props.text}>
             <View
               ref={(view: ViewRef) => (thumbnail = view)}

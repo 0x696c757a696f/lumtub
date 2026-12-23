@@ -57,6 +57,8 @@ export interface LearningLineProps {
   /** The picture's size. */
   width: number;
   height: number;
+  /** The first subtitle is one a machine heard (`mainSubtitleAutomatic`). */
+  automatic: boolean;
   /** The player's bars show. */
   bars: boolean;
   playing: boolean;
@@ -306,6 +308,7 @@ export function LearningLine(props: LearningLineProps) {
             width={cardWidth()}
             maxHeight={cardHeight()}
             note={trialNote()}
+            automatic={props.automatic}
             canExplain
             explanation={explanation()}
             problem={problem()}

@@ -43,10 +43,12 @@ export const noteDraft = signal<
       title: string;
       at: number;
       quote: string;
+      /** What the person's part starts with. */
+      body?: string;
       /** The lines said before and after, for making the quote whole. */
       before?: string[];
       after?: string[];
-      onDone: () => void;
+      onDone: (kept: boolean) => void;
     }
   | undefined
 >(undefined);
@@ -61,7 +63,7 @@ export function NoteHost() {
           onDone={kept => {
             if (kept) notesChanged.set(notesChanged() + 1);
             noteDraft.set(undefined);
-            draft().onDone();
+            draft().onDone(kept);
           }}
         />
       )}
@@ -77,12 +79,13 @@ function NoteEditor(props: {
   at: number;
   note?: VideoNote;
   quote?: string;
+  body?: string;
   before?: string[];
   after?: string[];
   onDone: (kept: boolean) => void;
 }) {
   const quote = signal(props.note?.quote ?? props.quote ?? '');
-  const body = signal(props.note?.body ?? '');
+  const body = signal(props.note?.body ?? props.body ?? '');
   const error = signal('');
   const busy = signal(false);
   /** AI makes [what] and puts it in [into]; it fails with a sentence. */

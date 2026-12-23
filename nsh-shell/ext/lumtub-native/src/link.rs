@@ -8,7 +8,7 @@ use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
-use crate::channel::{self, ChannelSummary};
+use crate::channel::{self, ChannelSummary, PostSummary};
 use crate::search::{self, VideoSummary};
 use crate::youtube::{innertube, message, web_headers};
 
@@ -32,6 +32,8 @@ pub struct LinkTarget {
     pub item: Option<VideoSummary>,
     /// The channel, or the post's author.
     pub channel: Option<ChannelSummary>,
+    /// The post itself.
+    pub post: Option<PostSummary>,
 }
 
 /// The YouTube hosts a link may name besides `youtu.be`.
@@ -116,6 +118,7 @@ pub(crate) async fn open(link: Link) -> Result<LinkTarget, String> {
         kind: kind.to_owned(),
         item,
         channel,
+        post: None,
     };
     let named = |id: String, name: String| ChannelSummary {
         id,
@@ -145,11 +148,15 @@ pub(crate) async fn open(link: Link) -> Result<LinkTarget, String> {
             target("channel", None, Some(named(id, name)))
         }
         Link::Post(id) => {
-            let facts = post_page(&id).await?;
-            let author = facts
-                .author_id
-                .ok_or_else(|| message("No community posts found", &[]))?;
-            target("post", None, Some(named(author, facts.author_name)))
+            let html = post_page(&id).await?;
+            let facts = posts::page_facts(&html);
+            let (Some(author), Some(found)) = (facts.author_id, linked_post(&html, &id)) else {
+                return Err(message("No community posts found", &[]));
+            };
+            LinkTarget {
+                post: Some(channel::post(found)),
+                ..target("post", None, Some(named(author, facts.author_name)))
+            }
         }
     })
 }
@@ -219,8 +226,15 @@ async fn handle_channel(handle: &str) -> Option<String> {
     channel::is_channel_id(id).then(|| id.to_owned())
 }
 
-/// The author of post [id], read from its page.
-async fn post_page(id: &str) -> Result<posts::PageFacts, String> {
+/// Post [id] on its page [html], or the page's first (`CommunityPosts.single`).
+fn linked_post(html: &str, id: &str) -> Option<posts::Post> {
+    let mut found = posts::page(&posts::initial_data(html)?).posts;
+    let at = found.iter().position(|p| p.id == id).unwrap_or(0);
+    (at < found.len()).then(|| found.swap_remove(at))
+}
+
+/// The page of post [id].
+async fn post_page(id: &str) -> Result<String, String> {
     let mut request = http::client().get(format!("https://www.youtube.com/post/{id}?hl=en"));
     for (key, value) in web_headers() {
         request = request.header(key, value);
@@ -236,12 +250,23 @@ async fn post_page(id: &str) -> Result<posts::PageFacts, String> {
     let html = http::read_capped(response)
         .await
         .ok_or_else(|| "YouTube's answer was cut off or too large.".to_owned())?;
-    Ok(posts::page_facts(&String::from_utf8_lossy(&html)))
+    Ok(String::from_utf8_lossy(&html).into_owned())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_linked_post_is_read_from_its_page() {
+        let post = |id: &str| json!({"backstagePostRenderer": {"postId": id}});
+        let data = json!({"contents": [post("Ugfirst"), post("Ugsecond")]});
+        let html = format!("<script>var ytInitialData = {data};</script>");
+        let id = |asked| linked_post(&html, asked).map(|p| p.id);
+        assert_eq!(id("Ugsecond").as_deref(), Some("Ugsecond"));
+        assert_eq!(id("Uggone").as_deref(), Some("Ugfirst"));
+        assert_eq!(linked_post("<html></html>", "Uggone"), None);
+    }
 
     #[test]
     fn links_are_told_apart() {

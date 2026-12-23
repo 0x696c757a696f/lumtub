@@ -3,7 +3,7 @@
 //! and the translations already made, in `<cache>/translations.json`
 //! (lib/translation_cache.dart), the files the Flutter app writes.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -210,6 +210,10 @@ pub(crate) struct Cache {
     tick: u64,
     max_entries: usize,
     max_age_ms: i64,
+    /// Made in incognito mode: used, never written.
+    private: HashSet<String>,
+    /// Off in incognito mode (lib/translation_cache.dart `persist`).
+    persist: bool,
 }
 
 impl Cache {
@@ -220,6 +224,8 @@ impl Cache {
             tick: 0,
             max_entries,
             max_age_ms: i64::try_from(max_age.as_millis()).unwrap_or(i64::MAX),
+            private: HashSet::new(),
+            persist: true,
         }
     }
 
@@ -247,6 +253,7 @@ impl Cache {
         let (value, at, tick) = self.entries.remove(key)?;
         self.by_use.remove(&tick);
         if now.saturating_sub(at) > self.max_age_ms {
+            self.private.remove(key);
             return None;
         }
         self.touch(key, value.clone(), at);
@@ -254,6 +261,11 @@ impl Cache {
     }
 
     pub fn put(&mut self, key: &str, value: String, now: i64) {
+        if self.persist {
+            self.private.remove(key);
+        } else {
+            self.private.insert(key.to_owned());
+        }
         self.touch(key, value, now);
         self.trim();
     }
@@ -264,12 +276,14 @@ impl Cache {
                 break;
             };
             self.entries.remove(&oldest);
+            self.private.remove(&oldest);
         }
     }
 
     pub fn clear(&mut self) {
         self.entries.clear();
         self.by_use.clear();
+        self.private.clear();
     }
 
     /// Adds what a saved file holds that is not too old and not already
@@ -299,7 +313,11 @@ impl Cache {
 
     /// The file's JSON: each key to its translation and when it was made.
     pub fn to_json(&self) -> String {
-        let mut ordered: Vec<_> = self.entries.iter().collect();
+        let mut ordered: Vec<_> = self
+            .entries
+            .iter()
+            .filter(|(key, _)| !self.private.contains(*key))
+            .collect();
         ordered.sort_by_key(|(_, (_, _, tick))| *tick);
         let map: Map<String, Value> = ordered
             .into_iter()
@@ -360,8 +378,11 @@ pub(crate) fn cached(scope: &str, target: &str, text: &str) -> Option<String> {
 /// Keeps `translation`, and writes the file a few seconds later.
 pub(crate) fn keep(scope: &str, target: &str, text: &str, translation: &str) {
     let key = Cache::key_of(scope, target, text);
-    shared(|s| s.cache.put(&key, translation.to_owned(), now_ms()));
-    if !SAVE_PENDING.swap(true, Ordering::AcqRel) {
+    let persist = shared(|s| {
+        s.cache.put(&key, translation.to_owned(), now_ms());
+        s.cache.persist
+    });
+    if persist && !SAVE_PENDING.swap(true, Ordering::AcqRel) {
         lumtub_net::http::runtime().spawn(async {
             tokio::time::sleep(Duration::from_secs(3)).await;
             SAVE_PENDING.store(false, Ordering::Release);
@@ -387,6 +408,12 @@ fn save() {
             let _ = std::fs::remove_file(&temporary);
         }
     });
+}
+
+/// Whether translations made from now on are written to the file; not in
+/// incognito mode.
+pub(crate) fn set_persist(on: bool) {
+    shared(|s| s.cache.persist = on);
 }
 
 /// Forgets every translation and deletes the file.
@@ -416,6 +443,21 @@ mod tests {
         assert_eq!(cache.get(&key, 8 * DAY), None);
         assert_eq!(cache.len(), 0);
         assert_eq!(cache.get("missing", 0), None);
+    }
+
+    #[test]
+    fn a_private_translation_is_used_but_not_written() {
+        let mut cache = Cache::new(10, MAX_AGE);
+        cache.put("seen", "A".into(), 0);
+        cache.persist = false;
+        cache.put("private", "B".into(), 0);
+        assert_eq!(cache.get("private", 1).as_deref(), Some("B"));
+        assert!(!cache.to_json().contains("private"));
+        cache.persist = true;
+        assert!(cache.to_json().contains("seen"));
+        assert!(!cache.to_json().contains("private"));
+        cache.put("private", "B".into(), 2);
+        assert!(cache.to_json().contains("private"));
     }
 
     #[test]

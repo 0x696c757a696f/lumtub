@@ -2,9 +2,10 @@
 // screen is handed to the Rust queue, which asks for it once it stays and
 // says when its translation came; only that title's views change.
 import {cleanup, effect, type Signal, signal, untracked} from 'nsh';
-import {Church, Titles, type VideoSummary} from 'lumtub-native';
+import {Church, Titles, Translate, type VideoSummary} from 'lumtub-native';
 import {
   chineseAsOne,
+  incognito,
   neverTranslate,
   titleTranslation,
   translationConfig,
@@ -32,6 +33,8 @@ function follow(): void {
 /** Hands the queue the service, target and languages left alone of
  * immersive translation, so list titles follow the same settings. */
 export function followTitleSettings(): void {
+  // Incognito keeps translations in memory only.
+  effect(() => Translate.keepOnDisk(!incognito()));
   effect(() => {
     const target = immersiveTarget();
     const kept = neverTranslate();

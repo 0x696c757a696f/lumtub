@@ -1425,6 +1425,13 @@ impl Learning {
         })
     }
 
+    /// Whether `language`'s word levels are here, the estimate or the
+    /// learner's own list (`Learning.hasLevels`; English has its own).
+    pub fn has_levels(language: String) -> bool {
+        let s = state();
+        language == "en" || s.levels.contains_key(&language) || s.own_levels.contains_key(&language)
+    }
+
     /// How the pack stands now: licence, choices, dictionaries.
     pub fn state() -> LearningState {
         let s = state();

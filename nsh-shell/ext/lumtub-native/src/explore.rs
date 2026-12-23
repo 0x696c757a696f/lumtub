@@ -55,6 +55,8 @@ pub struct ExplorePage {
     pub videos: Vec<VideoSummary>,
     pub continuation: Option<String>,
     pub stopped: bool,
+    /// How many videos the load looked at, shown or not.
+    pub read: f64,
 }
 
 /// The filters of the Explore page besides the zone and the mode.

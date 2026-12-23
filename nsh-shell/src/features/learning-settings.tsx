@@ -469,6 +469,15 @@ function NoticeRow(props: {
   );
 }
 
+/** A line explaining the choice above it. */
+function Note(props: {text: string}) {
+  return (
+    <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+      {props.text}
+    </Text>
+  );
+}
+
 /** A choice of the pack, picked from a list. */
 function PickRow(props: {
   icon: 'speakerHigh' | 'translate' | 'graduationCap';
@@ -732,46 +741,64 @@ export function learningEntries(): Entry[] {
       entry(
         tr('Meanings in'),
         () => (
-          <PickRow
-            icon="translate"
-            title={tr('Meanings in')}
-            subtitle={
-              MEANINGS.find(m => m.value === s().meanings)?.title() ?? ''
-            }
-            items={MEANINGS.map(m => ({value: m.value, title: m.title()}))}
-            value={s().meanings}
-            onChange={v => (Learning.setMeanings(v), refreshLearning())}
-          />
+          <>
+            <PickRow
+              icon="translate"
+              title={tr('Meanings in')}
+              subtitle={
+                MEANINGS.find(m => m.value === s().meanings)?.title() ?? ''
+              }
+              items={MEANINGS.map(m => ({value: m.value, title: m.title()}))}
+              value={s().meanings}
+              onChange={v => (Learning.setMeanings(v), refreshLearning())}
+            />
+            <Note
+              text={tr(
+                "A word with no meaning in the chosen language shows the other's.",
+              )}
+            />
+          </>
         ),
         '释义 语言 meanings',
       ),
       entry(
         tr('My English level'),
         () => (
-          <PickRow
-            icon="graduationCap"
-            title={tr('My English level')}
-            subtitle={
-              s().englishLevel < 0
-                ? tr('Hard words are not marked')
-                : tr(
-                    '{0}. Harder words stand out in color',
-                    englishName(s().englishLevel),
-                  )
-            }
-            items={[
-              {value: '-1', title: tr("Don't mark hard words")},
-              ...ENGLISH_LEVELS.map((_, i) => ({
-                value: String(i),
-                title: englishName(i),
-              })),
-            ]}
-            value={String(s().englishLevel)}
-            onChange={v => (
-              Learning.setLevel('en', Number(v)),
-              refreshLearning()
-            )}
-          />
+          <>
+            <PickRow
+              icon="graduationCap"
+              title={tr('My English level')}
+              subtitle={
+                s().englishLevel < 0
+                  ? tr('Hard words are not marked')
+                  : tr(
+                      '{0}. Harder words stand out in color',
+                      englishName(s().englishLevel),
+                    )
+              }
+              items={[
+                {value: '-1', title: tr("Don't mark hard words")},
+                ...ENGLISH_LEVELS.map((_, i) => ({
+                  value: String(i),
+                  title: englishName(i),
+                })),
+              ]}
+              value={String(s().englishLevel)}
+              onChange={v => (
+                Learning.setLevel('en', Number(v)),
+                refreshLearning()
+              )}
+            />
+            <If when={s().englishLevel >= 0}>
+              <Note
+                text={
+                  s().englishLevel === ENGLISH_LEVELS.length - 1
+                    ? tr('Only rare words stand out')
+                    : tr('Words from later lists stand out')
+                }
+              />
+            </If>
+          </>
         ),
         '英语水平 难词 CEFR level',
       ),
@@ -823,6 +850,15 @@ export function learningEntries(): Entry[] {
                       refreshLearning()
                     )}
                   />
+                  <If
+                    when={(learningState(), !Learning.hasLevels(p().language))}
+                  >
+                    <Note
+                      text={tr(
+                        'The word levels are still downloading; words are marked once they are here.',
+                      )}
+                    />
+                  </If>
                   <If
                     when={
                       (learningState(), KnownImport.ownLevels(p().language)) >=

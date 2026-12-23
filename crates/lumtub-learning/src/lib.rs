@@ -4,6 +4,7 @@
 pub mod anki;
 mod edge_drm;
 pub mod edge_tts;
+pub mod explanation;
 pub mod key_lines;
 pub mod learner;
 pub mod level;

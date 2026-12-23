@@ -15,9 +15,12 @@ import {
   Reveal,
   SkeletonGrid,
   VideoGrid,
+  type VideoLayout,
   space,
   type,
 } from '../ui';
+import {feedFailures, refreshFeed} from '../app/feed';
+import {follows} from '../app/follows';
 import {hideWatched, type ListKind, stillListed} from '../app/filters';
 import {tr, trMessage} from '../app/l10n';
 import {pageRefresh} from '../app/page-scroll';
@@ -45,6 +48,59 @@ export interface Refresh {
   onRefresh: () => void;
 }
 
+/** A failure to load, and the way to try again (`ErrorBanner`). */
+function ErrorBanner(props: {text: string; onRetry: () => void}) {
+  return (
+    <View
+      role="alert"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.md,
+        padding: space.lg,
+      }}
+    >
+      <Text
+        class="text-destructive"
+        style={{fontSize: type.body, flexShrink: 1}}
+      >
+        {props.text}
+      </Text>
+      <Button
+        label={tr('Retry')}
+        icon="arrowClockwise"
+        variant="secondary"
+        onPress={props.onRetry}
+      />
+    </View>
+  );
+}
+
+/** The followed channels Subscriptions could not load, named
+ * (`feedFailures`); nothing while all loaded. */
+export function FeedFailures() {
+  const text = () => {
+    const names = new Map(follows().map(c => [c.id, c.name]));
+    const failed = feedFailures().map(id => names.get(id) || id);
+    return failed.length > 5
+      ? tr(
+          '{0} and others, {1} channels in all, could not be loaded',
+          failed.slice(0, 5).join(tr(', ')),
+          failed.length,
+        )
+      : tr(
+          "Couldn't load these channels right now: {0}",
+          failed.join(tr(', ')),
+        );
+  };
+  return (
+    <If when={feedFailures().length > 0}>
+      <ErrorBanner text={text()} onRetry={() => void refreshFeed()} />
+    </If>
+  );
+}
+
 /** A grid of videos loaded a page at a time (see [PagedList]). */
 export function Feed<P extends SearchPage>(props: {
   key: string;
@@ -54,6 +110,9 @@ export function Feed<P extends SearchPage>(props: {
   rest?: (shown: number) => JSX.Element;
   /** Rows of placeholder cards while the first page loads (3). */
   skeletonRows?: number;
+  layout?: VideoLayout;
+  numberOf?: (index: number, count: number) => number;
+  onScroll?: (y: number) => void;
   first: () => Promise<P>;
   next?: (page: number, continuation: string | null) => Promise<P> | null;
   onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
@@ -77,6 +136,9 @@ export function Feed<P extends SearchPage>(props: {
           footer={footer}
           onRefresh={refresh.onRefresh}
           refreshing={refresh.refreshing}
+          layout={props.layout}
+          numberOf={props.numberOf}
+          onScroll={props.onScroll}
         />
       )}
     />
@@ -241,32 +303,16 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
                     <SkeletonGrid rows={1} flush />
                   </If>
                   <If when={moreError() !== null}>
-                    <View
-                      role="alert"
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: space.md,
-                        padding: space.lg,
+                    <ErrorBanner
+                      text={tr(
+                        "Couldn't load more: {0}",
+                        trMessage(moreError()),
+                      )}
+                      onRetry={() => {
+                        moreError.set(null);
+                        void loadMore();
                       }}
-                    >
-                      <Text
-                        class="text-destructive"
-                        style={{fontSize: type.body, flexShrink: 1}}
-                      >
-                        {tr("Couldn't load more: {0}", trMessage(moreError()))}
-                      </Text>
-                      <Button
-                        label={tr('Retry')}
-                        icon="arrowClockwise"
-                        variant="secondary"
-                        onPress={() => {
-                          moreError.set(null);
-                          void loadMore();
-                        }}
-                      />
-                    </View>
+                    />
                   </If>
                   {props.rest?.(videos().length)}
                 </View>,

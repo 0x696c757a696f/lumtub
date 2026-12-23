@@ -2,7 +2,12 @@
 // `PageMode` and its back stack (lib/app/navigation_actions.dart).
 
 import {signal} from 'nsh';
-import type {ChannelSummary, Playable, VideoSummary} from 'lumtub-native';
+import type {
+  ChannelSummary,
+  Playable,
+  PostSummary,
+  VideoSummary,
+} from 'lumtub-native';
 import {touchFirst} from './form';
 import {tv} from './tv';
 
@@ -69,7 +74,13 @@ export type Page =
       group?: string;
     }
   | {name: 'watch'; video?: VideoSummary; playable?: Playable}
-  | {name: 'channel'; channel: ChannelSummary; tab?: 'posts'}
+  // [post]: a linked community post, shown with its comments.
+  | {
+      name: 'channel';
+      channel: ChannelSummary;
+      tab?: 'posts';
+      post?: PostSummary;
+    }
   | {name: 'playlist'; id: string}
   | {name: 'youtubePlaylist'; playlist: VideoSummary}
   | {name: 'skins'}

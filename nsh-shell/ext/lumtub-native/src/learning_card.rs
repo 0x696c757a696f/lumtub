@@ -819,6 +819,12 @@ impl WordCards {
         true
     }
 
+    /// The AI's explanation `reply` as text to copy or keep in a note, its
+    /// parts under `headings`.
+    pub fn plain_explanation(reply: String, headings: Vec<String>) -> String {
+        lumtub_learning::explanation::plain(&reply, &headings)
+    }
+
     /// The key of the whole line `text` when it is kept in the vocabulary
     /// book as a card of its own; empty when it is not.
     pub fn line_kept(language: String, text: String) -> String {

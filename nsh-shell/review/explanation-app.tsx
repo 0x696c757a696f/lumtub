@@ -10,7 +10,7 @@ import {playing} from '../src/app/nav';
 import {Button} from '../src/ui';
 
 const line = (text: string) => () =>
-  explainLine({text, title: 'A video', around: []});
+  explainLine({text, title: 'A video', around: [], video: '', at: 0});
 
 function Explanation() {
   return (

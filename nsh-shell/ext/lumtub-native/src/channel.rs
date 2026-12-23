@@ -256,7 +256,7 @@ pub(crate) fn matches(text: &str, words: &[String]) -> bool {
     words.iter().all(|w| text.contains(w.as_str()))
 }
 
-fn post(post: posts::Post) -> PostSummary {
+pub(crate) fn post(post: posts::Post) -> PostSummary {
     PostSummary {
         id: cut(&post.id),
         text: post.text.chars().take(MAX_TEXT * 20).collect(),

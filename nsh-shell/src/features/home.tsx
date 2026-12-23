@@ -35,6 +35,7 @@ import {
   homeContinue,
   homeFeed,
   homeRecent,
+  useSwitch,
 } from '../app/preferences';
 import {forget as forgetProgress, resumeAt} from '../app/progress';
 import {
@@ -100,17 +101,19 @@ function ForYouFeed(props: {
     if (readingForYou()) return;
     behind(HomeFeed.shuffle(forYouAsk()).then(takeStep));
   };
-  const heading = () => (
+  const heading = (_: () => unknown, loading: () => boolean) => (
     <View>
       {props.header()}
       <VideoShelf
         title={tr('For you')}
         subtitle={
-          touchFirst
-            ? undefined
-            : tr(
-                'Picked on this device from what you watch; right-click a video for "Not interested"',
-              )
+          (loading() || readingForYou()) && forYou().videos.length === 0
+            ? tr('Picking from your watch history…')
+            : touchFirst
+              ? undefined
+              : tr(
+                  'Picked on this device from what you watch; right-click a video for "Not interested"',
+                )
         }
         videos={[]}
         onOpen={props.onOpen}
@@ -334,6 +337,37 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
       detail={tr(
         'No videos on the home page. Search for what you want to watch, or open Subscriptions and Watch later.',
       )}
+      action={{
+        label: touchFirst ? tr('Search') : tr('Search (Ctrl+K)'),
+        icon: 'magnifyingGlass',
+        onPress: focusSearch,
+      }}
+      extra={
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: space.sm,
+          }}
+        >
+          <Button
+            label={tr('Subscriptions')}
+            variant="ghost"
+            onPress={() => navigate({name: 'subscriptions'})}
+          />
+          <Button
+            label={tr('Watch later and playlists')}
+            variant="ghost"
+            onPress={() => navigate({name: 'playlists'})}
+          />
+          <Button
+            label={tr('Show the home page')}
+            variant="ghost"
+            onPress={() => useSwitch(focusHome, false)}
+          />
+        </View>
+      }
     />
   );
   const page = () => (

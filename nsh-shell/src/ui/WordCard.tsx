@@ -29,6 +29,8 @@ export interface WordCardProps {
   maxHeight: number;
   /** The trial's note, or "" outside it. */
   note: string;
+  /** The line is of subtitles a machine heard, where a word may be wrong. */
+  automatic?: boolean;
   /** Whether the pack's AI explanation can be asked for. */
   canExplain: boolean;
   /** The explanation: undefined before it is asked for, "busy" while it is. */
@@ -272,6 +274,11 @@ export function WordCard(props: WordCardProps) {
         <If when={c().heard >= 2}>
           <Text style={{color: cardQuiet(), fontSize: type.caption}}>
             {trn(c().heard, 'Heard in {0} video', 'Heard in {0} videos')}
+          </Text>
+        </If>
+        <If when={props.automatic}>
+          <Text style={{color: cardQuiet(), fontSize: type.caption}}>
+            {tr('Auto-generated subtitles: a word may be misheard')}
           </Text>
         </If>
         <If when={props.note}>

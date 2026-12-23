@@ -21,6 +21,8 @@ export function feedRank(): Map<string, number> {
 }
 export const feedLoading = signal(false);
 export const feedError = signal<unknown>(undefined);
+/** The followed channels the last read got no feed from. */
+export const feedFailures = signal<string[]>([]);
 /** What the feed was read for: the channels and the language. */
 let readFor = '';
 /** When it was read, in milliseconds; 0 for never. */
@@ -40,10 +42,13 @@ export async function refreshFeed(): Promise<void> {
   feedLoading.set(true);
   feedError.set(undefined);
   try {
-    const videos =
-      ids.length > 0 ? await YouTube.subscriptions(ids, language()) : [];
+    const {videos, failed} =
+      ids.length > 0
+        ? await YouTube.subscriptions(ids, language())
+        : {videos: [], failed: []};
     if (serial !== reading) return;
     feedVideos.set(videos);
+    feedFailures.set(failed);
     readFor = key;
     readAt = Date.now();
   } catch (e) {

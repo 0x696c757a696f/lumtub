@@ -139,7 +139,7 @@ function Row(props: {label: string; children: JSX.Element}) {
 /** The word's card: its front by what is asked, its back with the meaning,
  * word class, line, translation, where it was heard, and Explain and Send
  * to Anki (`SavedWordCard`, `_SceneStage._back`). */
-function WordFace(props: {
+export function WordFace(props: {
   card: BookCard;
   shown: boolean;
   onHear: () => void;

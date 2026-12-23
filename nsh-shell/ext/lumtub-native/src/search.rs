@@ -24,7 +24,7 @@ const MAX_ROWS: usize = 60;
 const MAX_TEXT: usize = 300;
 
 /// A video, or a playlist, in a list of results.
-#[derive(Debug, Clone, PartialEq, JsObject)]
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
 pub struct VideoSummary {
     /// YouTube's 11-character id, or a playlist's id.
     pub id: String,

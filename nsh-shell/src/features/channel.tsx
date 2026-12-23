@@ -73,9 +73,9 @@ import {menuPopup, POPUP_MOTION} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
-import {Feed, PagedList} from './feed';
+import {Feed, FeedFailures, PagedList} from './feed';
 import {ChannelGroups, GroupChips, ManageGroups} from './groups';
-import {PostComments, postList} from './posts';
+import {LinkedPost, PostComments, postList} from './posts';
 import {Translatable} from './translatable';
 
 /** Below this width a post's comments take the posts' place instead of
@@ -296,8 +296,20 @@ export function ChannelView(props: {
   channel: ChannelSummary;
   /** The tab to open on, such as a linked post's Community. */
   tab?: ChannelTab;
+  /** A linked post, shown alone with its comments. */
+  post?: PostSummary;
   onOpen: (video: VideoSummary) => void;
 }) {
+  const linked = untracked(() => props.post);
+  if (linked)
+    return (
+      <LinkedPost
+        post={linked}
+        channel={props.channel}
+        onOpen={props.onOpen}
+        onChannel={() => openChannel(props.channel)}
+      />
+    );
   const id = props.channel.id;
   const sortFor = (t: ChannelTab) => {
     const kept = channelSort(id);
@@ -325,6 +337,19 @@ export function ChannelView(props: {
    * in their place on a narrow one. */
   const commentsFor = signal<PostSummary | null>(null);
   const sideBySide = () => pageWidth() >= SIDE_BY_SIDE;
+  /** How far the list is scrolled, and where the tabs start in its
+   * header: a phone keeps them at the top past there (`_PinnedRow`). */
+  // Kept with the list it is of: another one starts at its top.
+  const scrolled = signal({of: '', y: 0});
+  const tabsAt = signal(0);
+  const onScroll = (y: number) => scrolled.set({of: key(), y});
+  const pinned = () =>
+    isPhone() &&
+    query() === null &&
+    tabsAt() > 0 &&
+    scrolled().of === key() &&
+    scrolled().y > tabsAt() &&
+    !commentsFor();
   const openComments = (post: PostSummary) =>
     commentsFor.set(
       commentsFor()?.id === post.id && sideBySide() ? null : post,
@@ -440,6 +465,29 @@ export function ChannelView(props: {
     );
   };
   const narrow = () => width() > 0 && width() < NARROW_HEADER;
+  // One row that scrolls sideways: `Chips` wraps.
+  const tabChips = () => (
+    <Scroll horizontal>
+      <View style={{flexDirection: 'row', gap: space.sm}}>
+        <Each of={shownTabs()}>
+          {t => (
+            <Button
+              label={tr(TAB_LABELS[t()])}
+              size="sm"
+              variant={t() === tab() ? 'chosen' : 'chip'}
+              active={t() === tab()}
+              onPress={() => {
+                // The tab shown, pressed again, goes to its top.
+                if (t() === tab()) return void toTop();
+                tick();
+                pickTab(t());
+              }}
+            />
+          )}
+        </Each>
+      </View>
+    </Scroll>
+  );
   const header = (shown: () => unknown[], loading: () => boolean) => {
     const nameText = (text: () => string, look: () => string) => (
       <Text
@@ -483,29 +531,6 @@ export function ChannelView(props: {
             : tr('YouTube channels')}
         </Text>
       </View>
-    );
-    // One row that scrolls sideways: `Chips` wraps.
-    const tabChips = () => (
-      <Scroll horizontal>
-        <View style={{flexDirection: 'row', gap: space.sm}}>
-          <Each of={shownTabs()}>
-            {t => (
-              <Button
-                label={tr(TAB_LABELS[t()])}
-                size="sm"
-                variant={t() === tab() ? 'chosen' : 'chip'}
-                active={t() === tab()}
-                onPress={() => {
-                  // The tab shown, pressed again, goes to its top.
-                  if (t() === tab()) return void toTop();
-                  tick();
-                  pickTab(t());
-                }}
-              />
-            )}
-          </Each>
-        </View>
-      </Scroll>
     );
     const searched = (q: string) => (
       <View
@@ -563,6 +588,7 @@ export function ChannelView(props: {
           <FollowButton channel={known()} groups />
         </If>
         <View
+          onLayout={e => tabsAt.set(e.bounds.origin.y)}
           style={
             narrow()
               ? {gap: space.sm}
@@ -669,7 +695,7 @@ export function ChannelView(props: {
         ? orderedPart(continuation)
         : load(continuation)
       : null;
-  return (
+  const content = (
     <If
       when={posts()}
       else={
@@ -680,6 +706,7 @@ export function ChannelView(props: {
           onOpen={props.onOpen}
           header={header}
           empty={empty()}
+          onScroll={onScroll}
         />
       }
     >
@@ -694,7 +721,13 @@ export function ChannelView(props: {
               first={first}
               next={next}
               items={page => page.posts}
-              list={postList(known, props.onOpen, commentsFor, openComments)}
+              list={postList(
+                known,
+                props.onOpen,
+                commentsFor,
+                openComments,
+                onScroll,
+              )}
               header={header}
               empty={empty()}
             />
@@ -715,6 +748,27 @@ export function ChannelView(props: {
         </If>
       </View>
     </If>
+  );
+  return (
+    <View style={{flex: 1}}>
+      {content}
+      <If when={pinned()}>
+        <View
+          testID="pinned-tabs"
+          class="bg-background"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            paddingHorizontal: space.xl,
+            paddingVertical: space.sm,
+          }}
+        >
+          {tabChips()}
+        </View>
+      </If>
+    </View>
   );
 }
 
@@ -1201,6 +1255,9 @@ export function SubscriptionsPage(props: {
             />
           </View>
         )}
+      </If>
+      <If when={!picked()}>
+        <FeedFailures />
       </If>
     </View>
   );

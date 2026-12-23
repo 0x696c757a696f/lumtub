@@ -207,7 +207,12 @@ function PageBody(props: {page: () => Page; railed: () => boolean}) {
       </If>
       <If when={channel()}>
         {c => (
-          <ChannelView channel={c().channel} tab={c().tab} onOpen={openVideo} />
+          <ChannelView
+            channel={c().channel}
+            tab={c().tab}
+            post={c().post}
+            onOpen={openVideo}
+          />
         )}
       </If>
       <If when={listOpen()}>

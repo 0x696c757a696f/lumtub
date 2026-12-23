@@ -4,8 +4,9 @@
 //! time limits and its body size cap; answers are parsed on the core's
 //! runtime, off the engine thread.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use lumtub_extractor::{posts, quick};
@@ -42,6 +43,29 @@ const NOT_STARTED: &str = "This stream hasn't started yet. It will play as soon 
 
 /// The most followed channels whose feeds are read for Subscriptions.
 const MAX_FOLLOWED: usize = 500;
+
+/// The most videos a playlist read whole takes in (`loadWholeYoutubePlaylist`).
+const WHOLE_PLAYLIST: usize = 5000;
+/// The videos read so far by the reading under way, and its number.
+static PLAYLIST_READ: AtomicU64 = AtomicU64::new(0);
+static PLAYLIST_RUN: AtomicU64 = AtomicU64::new(0);
+
+/// Adds a page's videos not yet in `all`, up to [WHOLE_PLAYLIST]; whether
+/// reading on can add more.
+fn append_page(
+    all: &mut Vec<VideoSummary>,
+    seen: &mut HashSet<String>,
+    page: Vec<VideoSummary>,
+) -> bool {
+    let before = all.len();
+    let room = WHOLE_PLAYLIST - before;
+    all.extend(
+        page.into_iter()
+            .filter(|v| seen.insert(v.id.clone()))
+            .take(room),
+    );
+    all.len() > before && all.len() < WHOLE_PLAYLIST
+}
 
 /// How many channel feeds are read at once.
 const FEEDS_AT_ONCE: usize = 8;
@@ -99,6 +123,26 @@ pub(crate) async fn on_core<T: Send + 'static>(
     handle
         .await
         .map_err(|_| "The request was stopped.".to_owned())?
+}
+
+/// The Subscriptions feed, and the channels it could not be read from.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct SubscriptionFeed {
+    pub videos: Vec<VideoSummary>,
+    pub failed: Vec<String>,
+}
+
+/// The feeds read, each with its channel, and the channels that gave none.
+fn split_feeds(answers: Vec<(String, Option<String>)>) -> (Vec<(String, String)>, Vec<String>) {
+    let mut feeds = Vec::new();
+    let mut failed = Vec::new();
+    for (id, feed) in answers {
+        match feed {
+            Some(feed) => feeds.push((id, feed)),
+            None => failed.push(id),
+        }
+    }
+    (feeds, failed)
 }
 
 /// The videos of the first page of results for each of [queries] at once
@@ -469,6 +513,7 @@ impl YouTube {
         let fill = plan.fill(tradition.is_some());
         let started = Instant::now();
         on_core(async move {
+            let read = AtomicU64::new(0);
             if let [query] = queries.as_slice() {
                 let mut continuation = continuation;
                 let mut shown: Vec<VideoSummary> = Vec::new();
@@ -484,6 +529,7 @@ impl YouTube {
                     let answer = innertube("search", &web_headers(), &body).await?;
                     let mut page =
                         search::filtered(search::page_where(&answer, &language, |e, v| {
+                            read.fetch_add(1, Ordering::Relaxed);
                             plan.admits(e, v)
                                 && tradition.is_none_or(|t| {
                                     let description = e.get("description").and_then(Value::as_str);
@@ -516,10 +562,12 @@ impl YouTube {
                     videos: shown,
                     continuation,
                     stopped,
+                    read: read.into_inner() as f64,
                 });
             }
             let mut per_channel: HashMap<String, usize> = HashMap::new();
             let found = search_all(queries, params, &language, (&hl, gl.as_deref()), &|e, v| {
+                read.fetch_add(1, Ordering::Relaxed);
                 plan.admits(e, v)
             })
             .await?;
@@ -533,6 +581,7 @@ impl YouTube {
                 videos: portrait::without_portraits(videos).await,
                 continuation: None,
                 stopped: false,
+                read: read.into_inner() as f64,
             })
         })
         .await
@@ -764,14 +813,57 @@ impl YouTube {
         .await
     }
 
+    /// Every video of the playlist `id` (at most [WHOLE_PLAYLIST]) as one
+    /// page, to show it last to first. [YouTube::playlist_read] counts them
+    /// meanwhile; a newer call, or [YouTube::playlist_stop], ends this one.
+    pub async fn playlist_whole(id: String, language: String) -> Result<SearchPage, String> {
+        if !search::is_playlist_id(&id) {
+            return Err(message("No playlist open", &[]));
+        }
+        let language = short_tag(language);
+        let run = PLAYLIST_RUN.fetch_add(1, Ordering::SeqCst) + 1;
+        PLAYLIST_READ.store(0, Ordering::SeqCst);
+        on_core(async move {
+            let mut all = Vec::new();
+            let mut seen = HashSet::new();
+            let mut continuation: Option<String> = None;
+            while PLAYLIST_RUN.load(Ordering::SeqCst) == run {
+                let body = channel::request(&format!("VL{id}"), "", "", continuation.as_deref());
+                let answer = innertube("browse", &web_headers(), &body).await?;
+                let page = search::page(&answer, &language);
+                continuation = page.continuation;
+                let more = append_page(&mut all, &mut seen, page.videos);
+                PLAYLIST_READ.store(all.len() as u64, Ordering::SeqCst);
+                if !more || continuation.is_none() {
+                    break;
+                }
+            }
+            Ok(SearchPage {
+                videos: all,
+                continuation: None,
+            })
+        })
+        .await
+    }
+
+    /// How many videos [YouTube::playlist_whole] has read so far.
+    pub fn playlist_read() -> f64 {
+        PLAYLIST_READ.load(Ordering::SeqCst) as f64
+    }
+
+    /// Ends the reading under way, its page left.
+    pub fn playlist_stop() {
+        PLAYLIST_RUN.fetch_add(1, Ordering::SeqCst);
+    }
+
     /// The Subscriptions feed of the channels `ids` (at most
     /// [MAX_FOLLOWED], the rest left out): their latest videos, newest
     /// first, counts written for `language`. A channel whose feed fails is
-    /// left out; rejects only when every one fails.
+    /// left out and named in `failed`; rejects only when every one fails.
     pub async fn subscriptions(
         ids: Vec<String>,
         language: String,
-    ) -> Result<Vec<VideoSummary>, String> {
+    ) -> Result<SubscriptionFeed, String> {
         let language = short_tag(language);
         let ids: Vec<String> = ids
             .into_iter()
@@ -779,14 +871,15 @@ impl YouTube {
             .take(MAX_FOLLOWED)
             .collect();
         if ids.is_empty() {
-            return Ok(Vec::new());
+            return Ok(SubscriptionFeed::default());
         }
         on_core(async move {
             let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(FEEDS_AT_ONCE));
             let mut asks = Vec::new();
             for id in ids {
                 let gate = std::sync::Arc::clone(&gate);
-                asks.push(tokio::spawn(async move {
+                let asked = id.clone();
+                let ask = tokio::spawn(async move {
                     let _turn = gate.acquire_owned().await.ok()?;
                     let response = http::client()
                         .get(format!(
@@ -800,22 +893,25 @@ impl YouTube {
                         return None;
                     }
                     let bytes = http::read_capped(response).await?;
-                    Some((id, String::from_utf8_lossy(&bytes).into_owned()))
-                }));
+                    Some(String::from_utf8_lossy(&bytes).into_owned())
+                });
+                asks.push((asked, ask));
             }
-            let mut feeds = Vec::new();
-            for ask in asks {
-                if let Ok(Some(feed)) = ask.await {
-                    feeds.push(feed);
-                }
+            let mut answers = Vec::new();
+            for (id, ask) in asks {
+                answers.push((id, ask.await.ok().flatten()));
             }
+            let (feeds, failed) = split_feeds(answers);
             if feeds.is_empty() {
                 return Err(message(
                     "Couldn't connect. Check your network or proxy.",
                     &[],
                 ));
             }
-            Ok(channel::merge(&feeds, &language))
+            Ok(SubscriptionFeed {
+                videos: channel::merge(&feeds, &language),
+                failed,
+            })
         })
         .await
     }
@@ -1118,6 +1214,34 @@ pub(crate) async fn from_youtube(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn channels_whose_feed_failed_are_named() {
+        let (feeds, failed) = super::split_feeds(vec![
+            ("a".to_owned(), Some("feed".to_owned())),
+            ("b".to_owned(), None),
+        ]);
+        assert_eq!(feeds, [("a".to_owned(), "feed".to_owned())]);
+        assert_eq!(failed, ["b"]);
+    }
+
+    #[test]
+    fn a_whole_playlist_keeps_each_video_once_and_stops() {
+        let videos = |from: usize, to: usize| -> Vec<super::VideoSummary> {
+            (from..to)
+                .map(|n| super::VideoSummary {
+                    id: n.to_string(),
+                    ..Default::default()
+                })
+                .collect()
+        };
+        let (mut all, mut seen) = (Vec::new(), super::HashSet::new());
+        assert!(super::append_page(&mut all, &mut seen, videos(0, 100)));
+        // A page of videos already read ends the reading.
+        assert!(!super::append_page(&mut all, &mut seen, videos(0, 100)));
+        assert!(!super::append_page(&mut all, &mut seen, videos(100, 6000)));
+        assert_eq!(all.len(), super::WHOLE_PLAYLIST);
+    }
+
     use super::*;
 
     #[test]

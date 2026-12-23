@@ -2605,6 +2605,9 @@ function Playing(props: {
               title={props.title}
               width={pictureWidth()}
               height={pictureHeight()}
+              automatic={['automatic', 'speech'].includes(
+                props.playable.subtitles[subtitle()]?.kind ?? '',
+              )}
               bars={shown()}
               playing={playing()}
               position={position()}

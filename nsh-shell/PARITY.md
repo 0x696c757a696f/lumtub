@@ -102,7 +102,7 @@ Open items only; what is not named is done by the last audits
 | Comments | partial | Verified on Linux at phone width only. |
 | Live chat | done | — |
 | Learning | partial | "Words without a video", "Recently saved", trial lines on the word card, "Words known" tile (all unsure). Review swipe gestures. Learning pages never compared with Flutter on the same data. |
-| Library, playlists, history | partial | Whole-playlist reverse with progress, partial-failure banner, "Untitled playlist" (unsure). YouTube/library sync document in a sync folder (`library_sync.dart`; unsure). |
+| Library, playlists, history | partial | Partial-failure banner, "Untitled playlist" (unsure). YouTube/library sync document in a sync folder (`library_sync.dart`; unsure). |
 | Downloads | partial | Phone download location (no folder picker on phones). "Reading subtitles…" state. Downloaded-file codec notice. |
 | Account, sync | partial | iOS Google sign-in session (`ASWebAuthenticationSession`). "Sign in (optional)" wording (unsure). |
 | Settings | partial | Categories, row order and pushed pages as Flutter's. Open: live subtitle preview and second-subtitle font, colour, opacity; the diagnostics dialog has no "Playing now" part; Translation & AI row order unchecked. Phone appearance bars, TV speed row. Move existing cache. mpv.conf notes, Reinstall components, privacy notes (unsure). Runtime icon change. Never seen on the iPhone. |

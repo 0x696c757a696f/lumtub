@@ -204,7 +204,13 @@ export function SubtitleListPanel(props: {
     return now && 'video' in now ? now.video.title : '';
   };
   function explain(i: number) {
-    explainLine({text: all()[i].text, title: videoTitle(), around: around(i)});
+    explainLine({
+      text: all()[i].text,
+      title: videoTitle(),
+      around: around(i),
+      video: props.of.id,
+      at: all()[i].start,
+    });
   }
   /** A note on line [i], as the subtitles' words and the second line. */
   function note(i: number) {

@@ -34,6 +34,12 @@ const DATES = [
   {value: 'year', label: 'This year'},
 ];
 
+/** The chosen filters, kept for the session (`AppController.searchSort`). */
+const kind = signal('all');
+const sort = signal('relevance');
+const date = signal('any');
+const duration = signal('any');
+
 /** What was found, as the page's header counts it. */
 function counted(found: VideoSummary[]): string {
   const of = (kind: string) =>
@@ -59,10 +65,6 @@ export function SearchResults(props: {
   query: string;
   onOpen: (video: VideoSummary) => void;
 }) {
-  const kind = signal('all');
-  const sort = signal('relevance');
-  const date = signal('any');
-  const duration = signal('any');
   const ask = (token: string | null) =>
     YouTube.searchFiltered(
       props.query,

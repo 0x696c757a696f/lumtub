@@ -2,6 +2,7 @@
 // (lib/ui/learning/line_explanation.dart).
 import {type JSX, Text, View} from 'nsh';
 import {tr} from '../app/l10n';
+import {Button} from './Button';
 import {cardInk, cardQuiet} from './GlassCard';
 import {space, type} from './tokens';
 import {tint} from './colors';
@@ -65,8 +66,14 @@ const quiet = {
   userSelect: 'text',
 } as const;
 
-/** The explanation's parts that were given. */
-export function LineExplanation(props: {explanation: Explanation}) {
+/** The explanation's parts that were given; with [onAdd], each word to
+ * learn can be put in the vocabulary book. */
+export function LineExplanation(props: {
+  explanation: Explanation;
+  /** The words put there already. */
+  added?: string[];
+  onAdd?: (word: Explanation['words'][number]) => void;
+}) {
   const e = () => props.explanation;
   return (
     <View style={{gap: space.md}}>
@@ -149,13 +156,37 @@ export function LineExplanation(props: {explanation: Explanation}) {
         <Part title={tr('Words to learn')}>
           <Each of={e().words}>
             {w => (
-              <Text style={body}>
-                <Text style={{fontWeight: '600'}}>{w().word}</Text>
-                {[w().reading, w().pos, w().meaning]
-                  .filter(Boolean)
-                  .join(' · ')
-                  .replace(/^/, '  ')}
-              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: space.sm,
+                }}
+              >
+                <Text style={{...body, flexShrink: 1}}>
+                  <Text style={{fontWeight: '600'}}>{w().word}</Text>
+                  {[w().reading, w().pos, w().meaning]
+                    .filter(Boolean)
+                    .join(' · ')
+                    .replace(/^/, '  ')}
+                </Text>
+                <If when={props.onAdd}>
+                  <If
+                    when={!props.added?.includes(w().word)}
+                    else={<Text style={quiet}>{tr('Added')}</Text>}
+                  >
+                    <Button
+                      label={tr('Vocabulary book')}
+                      accessibilityLabel={`${tr('Vocabulary book')}: ${w().word}`}
+                      icon="plus"
+                      size="sm"
+                      onPress={() => props.onAdd?.(w())}
+                    />
+                  </If>
+                </If>
+              </View>
             )}
           </Each>
         </Part>

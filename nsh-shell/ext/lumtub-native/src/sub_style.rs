@@ -13,9 +13,10 @@
 
 use crate::system_access::SystemSettings;
 use lumtub_subtitle::libass_layout::{self, DEFAULT_FONT};
+use lumtub_subtitle::subtitle_fonts::{self, Fonts, Stretch};
 use nsh_core::prelude::*;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
-use std::sync::{OnceLock, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 /// The mini player shows no subtitles in a picture shorter than this, in
 /// points (lib/ui/mini_player.dart `miniSubtitlesFrom`).
@@ -104,6 +105,11 @@ fn clean_font(font: &str) -> Option<String> {
 
 /// [font] as libmpv is asked for it here for a subtitle in [language].
 fn font_for_system(font: &str, language: &str) -> String {
+    if (cfg!(target_os = "ios") || font == DEFAULT_FONT)
+        && let Some(family) = crate::font_packs::cjk_family(language)
+    {
+        return family.to_owned();
+    }
     libass_layout::system_font(std::env::consts::OS, font, language)
 }
 
@@ -135,31 +141,48 @@ fn phone_family(text: &str, language: &str) -> Option<String> {
     phone_fonts().family_for(text, language)
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
-fn phone_fonts() -> &'static lumtub_subtitle::subtitle_fonts::Fonts {
-    static FONTS: OnceLock<lumtub_subtitle::subtitle_fonts::Fonts> = OnceLock::new();
-    FONTS.get_or_init(|| {
-        #[cfg(target_os = "android")]
-        let folder = crate::system_fonts::subtitle_folder();
-        #[cfg(target_os = "ios")]
-        let folder = std::env::current_exe()
-            .ok()
-            .and_then(|exe| Some(exe.parent()?.join("SubtitleFonts")));
-        let files: Vec<String> = folder
+/// What gives a text in [language] in stretches, each with the family that
+/// draws it, when [font] (its style's) does not draw it all: on phones, whose
+/// libass has no font fallback, and on Linux for the scripts whose font was
+/// downloaded.
+fn runs_of(language: &str, font: Option<String>) -> impl Fn(&str) -> Option<Vec<Stretch>> {
+    let phone = cfg!(any(target_os = "android", target_os = "ios")).then(phone_fonts);
+    let families = crate::font_packs::script_families();
+    move |text| match &phone {
+        Some(fonts) => fonts.runs_against(text, language, font.as_deref()),
+        None => subtitle_fonts::stretches_named(text, &families),
+    }
+}
+
+/// The fonts a phone's libass has, read once and again after
+/// [forget_fonts].
+static PHONE_FONTS: Mutex<Option<Arc<Fonts>>> = Mutex::new(None);
+
+/// The fonts libass has changed: a pack came.
+#[cfg(any(target_os = "linux", target_os = "ios"))]
+pub(crate) fn forget_fonts() {
+    *PHONE_FONTS.lock().expect("lock poisoned by a panic") = None;
+}
+
+fn phone_fonts() -> Arc<Fonts> {
+    #[cfg(target_os = "android")]
+    let folder = crate::system_fonts::subtitle_folder;
+    #[cfg(target_os = "ios")]
+    let folder = crate::font_packs::subtitle_folder;
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let folder = || None::<std::path::PathBuf>;
+    let mut fonts = PHONE_FONTS.lock().expect("lock poisoned by a panic");
+    let fonts = fonts.get_or_insert_with(|| {
+        let files: Vec<String> = folder()
             .and_then(|f| std::fs::read_dir(f).ok())
             .into_iter()
             .flatten()
             .flatten()
             .filter_map(|e| e.file_name().into_string().ok())
             .collect();
-        libass_layout::phone_fonts(&files, cfg!(target_os = "ios"))
-    })
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn phone_fonts() -> &'static lumtub_subtitle::subtitle_fonts::Fonts {
-    static FONTS: OnceLock<lumtub_subtitle::subtitle_fonts::Fonts> = OnceLock::new();
-    FONTS.get_or_init(Default::default)
+        Arc::new(libass_layout::phone_fonts(&files, cfg!(target_os = "ios")))
+    });
+    Arc::clone(fonts)
 }
 
 /// The first subtitle shows a track in [language] holding [sample]: the
@@ -175,15 +198,15 @@ pub(crate) fn set_main_track(language: &str, sample: &str) {
 pub(crate) fn main_copy(cues: &[(u64, u64, &str)]) -> String {
     let view = *view().read().expect("lock poisoned by a panic");
     let style = style();
-    let room = if LIBASS.load(Ordering::Relaxed) {
-        // As wide as the canvas: the player where it is wider than the
-        // picture (`_canvasAspect`).
-        let aspect = view.aspect.max(view.width / view.height);
-        libass_layout::room_ems(style.look_now().em * style.scale, aspect).floor()
-    } else {
-        0.0
-    };
-    libass_layout::wrapped_srt(cues, room)
+    if !LIBASS.load(Ordering::Relaxed) {
+        return libass_layout::wrapped_srt(cues, 0.0, |_| None);
+    }
+    // As wide as the canvas: the player where it is wider than the picture
+    // (`_canvasAspect`).
+    let aspect = view.aspect.max(view.width / view.height);
+    let room = libass_layout::room_ems(style.look_now().em * style.scale, aspect).floor();
+    let (language, font) = MAIN_TRACK.read().expect("lock poisoned by a panic").clone();
+    libass_layout::wrapped_srt(cues, room, runs_of(&language, font))
 }
 
 /// The player subtitles are drawn in: its size in points, its video's shape,
@@ -224,6 +247,15 @@ impl View {
             },
             small,
         })
+    }
+
+    /// How much of the usual room round the lines a small window has.
+    fn padding(&self) -> f64 {
+        if self.small {
+            (self.width.min(self.height) / 720.0).clamp(0.3, 1.0)
+        } else {
+            1.0
+        }
     }
 
     /// The height of the picture fitted into the view.
@@ -277,17 +309,15 @@ impl Style {
             let tall = view.height.min(view.width * 0.75);
             (tall * 0.0533 * caption).max(if view.small { 6.0 } else { 12.0 }) / 32.0
         } else if view.small {
-            (short * 0.055).clamp(13.0, 32.0) / 32.0
+            // The user's size counts before the least one does: a line kept
+            // readable in a small window need not grow over its picture.
+            (short * 0.055 * self.scale).clamp(13.0, 32.0) / 32.0 / self.scale
         } else {
             (view.width * view.height / (1920.0 * 1080.0))
                 .clamp(0.0, 1.0)
                 .sqrt()
         };
-        let padding = if view.small {
-            (short / 720.0).clamp(0.3, 1.0)
-        } else {
-            1.0
-        };
+        let padding = view.padding();
         // The view's bottom padding, less the band below the picture that
         // mpv does not draw in.
         let below = (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * padding
@@ -295,24 +325,36 @@ impl Style {
         Look {
             em: 32.0 * scale * unit,
             margin: (below.max(0.0) * unit).round() as u32,
-            border: 0.7 * self.border * unit,
+            border: self.outline(view, scale) * unit,
             gap: 6.0 * scale * unit,
         }
     }
 
+    /// The outline in points, of letters [scale] times 32: a small window's
+    /// is thinner with them.
+    fn outline(&self, view: View, scale: f64) -> f64 {
+        let thin = if view.small {
+            (scale * self.scale).clamp(0.4, 1.0)
+        } else {
+            1.0
+        };
+        0.7 * self.border * thin
+    }
+
     /// [SubtitleStyle::drawn]; [by_height] and [caption] as for
     /// [Style::look].
-    fn drawn_in(&self, height: f64, by_height: bool, caption: f64) -> Vec<f64> {
+    fn drawn_in(&self, height: f64, small: bool, by_height: bool, caption: f64) -> Vec<f64> {
         let height = height.clamp(1.0, 100_000.0);
-        let Some(view) = View::new(height * 16.0 / 9.0, height, 16.0 / 9.0, false) else {
+        let Some(view) = View::new(height * 16.0 / 9.0, height, 16.0 / 9.0, small) else {
             return Vec::new();
         };
         let look = self.look(view, by_height, caption);
         let points = height / CANVAS;
         vec![
             look.em * points * self.scale,
-            24.0 + f64::from(100 - self.position.min(100)) * 4.0,
-            0.7 * self.border,
+            (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * view.padding(),
+            look.border * points,
+            8.0 * look.em * points / 32.0,
         ]
     }
 
@@ -553,8 +595,14 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
             if look.background { 3 } else { 1 },
         )
     };
-    let text =
-        |line: &str, scale: f64| ass_text(line, ((ASS_WIDTH - 2.0 * SIDE) / (em * scale)).floor());
+    let text = |line: &str, scale: f64| {
+        ass_text(
+            line,
+            ((ASS_WIDTH - 2.0 * SIDE) / (em * scale)).floor(),
+            "",
+            |_| None,
+        )
+    };
     let mut out = format!(
         "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\n{STYLE_FORMAT}\n{}\n{}\n\n[Events]\n{EVENT_FORMAT}\n",
         style_line("Default", &font, look.scale, look.color, look.opacity),
@@ -639,12 +687,13 @@ impl Style {
         } else {
             String::new()
         };
+        let runs = runs_of(language, Some(font.clone()));
         for (start, end, text) in cues {
             out.push_str(&format!(
                 "Dialogue: 0,{},{},Default,,0,0,0,,{blur}{}\n",
                 ass_stamp(*start),
                 ass_stamp(*end),
-                ass_text(text, room)
+                ass_text(text, room, &font, &runs)
             ));
         }
         out
@@ -677,14 +726,32 @@ fn ass_stamp(ms: u64) -> String {
     )
 }
 
-/// [line] broken to [room] ems, with ASS's own line breaks; braces would
-/// open override tags.
-fn ass_text(line: &str, room: f64) -> String {
-    libass_layout::wrap(line, room)
-        .replace('{', "(")
-        .replace('}', ")")
-        .replace("\r\n", "\\N")
-        .replace('\n', "\\N")
+/// [line] broken to [room] ems, with ASS's own line breaks, and the
+/// stretches [runs] gives for it each in its font family, else in [font],
+/// its style's; braces would open override tags.
+fn ass_text(
+    line: &str,
+    room: f64,
+    font: &str,
+    runs: impl Fn(&str) -> Option<Vec<Stretch>>,
+) -> String {
+    let escaped = |text: &str| {
+        text.replace('{', "(")
+            .replace('}', ")")
+            .replace("\r\n", "\\N")
+            .replace('\n', "\\N")
+    };
+    let line = libass_layout::wrap(line, room);
+    match runs(&line) {
+        Some(runs) => runs
+            .iter()
+            .map(|(part, family)| {
+                let family = family.as_deref().unwrap_or(font);
+                format!("{{\\fn{family}}}{}", escaped(part))
+            })
+            .collect(),
+        None => escaped(&line),
+    }
 }
 
 /// [ass] with each Dialogue line's times (ms) mapped by [shift]; a line
@@ -808,14 +875,25 @@ impl SubtitleStyle {
     }
 
     /// The lines the app draws itself in a 16:9 picture [height] points
-    /// tall: the first one's letter size, the room below and the outline,
-    /// all in points (the Flutter subtitle view's numbers).
-    pub fn drawn(height: f64) -> Vec<f64> {
+    /// tall, or a [small] window's: the first one's letter size, the room
+    /// below, the outline and the room between the two, all in points (the
+    /// Flutter subtitle view's numbers).
+    pub fn drawn(height: f64, small: bool) -> Vec<f64> {
         style().drawn_in(
             height,
+            small,
             cfg!(any(target_os = "android", target_os = "ios")),
             SystemSettings::access().caption_scale.clamp(0.5, 3.0),
         )
+    }
+
+    /// The font a line in [language] the app draws itself takes for [font]:
+    /// the same family libmpv would, on a phone the system's own choice.
+    pub fn face(font: String, language: String) -> String {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
+            return font;
+        }
+        font_for_system(&font, &language)
     }
 
     /// Libmpv draws the subtitles ([on]) or the app does.
@@ -923,16 +1001,45 @@ mod tests {
     }
 
     #[test]
+    fn a_stretch_of_another_script_names_its_font() {
+        let runs = |_: &str| {
+            Some(vec![
+                ("مرحبا ".to_owned(), Some("Noto Naskh Arabic".to_owned())),
+                ("{你好}\n".to_owned(), None),
+            ])
+        };
+        assert_eq!(
+            ass_text("مرحبا {你好}", 0.0, "Noto Sans SC", runs),
+            "{\\fnNoto Naskh Arabic}مرحبا {\\fnNoto Sans SC}(你好)\\N"
+        );
+    }
+
+    #[test]
     fn the_app_s_own_lines_are_sized_as_the_flutter_view_s() {
         let style = Style::default();
         // A desktop's 1080-tall picture: 32 logical pixels, 24 below.
-        let drawn = style.drawn_in(1080.0, false, 1.0);
+        let drawn = style.drawn_in(1080.0, false, false, 1.0);
         assert!((drawn[0] - 32.0).abs() < 0.01, "{drawn:?}");
         assert_eq!(drawn[1], 24.0);
         assert!((drawn[2] - 2.1).abs() < 0.01);
         // A phone's: 5.33% of the height.
-        let drawn = style.drawn_in(242.0, true, 1.0);
+        let drawn = style.drawn_in(242.0, false, true, 1.0);
         assert!((drawn[0] - 242.0 * 0.0533).abs() < 0.01, "{drawn:?}");
+    }
+
+    #[test]
+    fn large_subtitles_stay_small_in_the_mini_player() {
+        let style = Style {
+            scale: 1.5,
+            ..Style::default()
+        };
+        // The card's 180: the user's size counts, the least one is not made
+        // larger still, and the outline is as thin as the letters.
+        let drawn = style.drawn_in(180.0, true, false, 1.0);
+        assert!((drawn[0] - 180.0 * 0.055 * 1.5).abs() < 0.01, "{drawn:?}");
+        assert!(drawn[2] < 1.0, "{drawn:?}");
+        let plain = Style::default().drawn_in(180.0, true, false, 1.0);
+        assert!((plain[0] - 13.0).abs() < 0.01, "{plain:?}");
     }
 
     #[test]

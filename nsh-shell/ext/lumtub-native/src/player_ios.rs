@@ -958,12 +958,17 @@ fn video_options(address: usize) -> Vec<(&'static str, String)> {
         ("vid", "auto".to_owned()),
         ("audio-exclusive", "yes".to_owned()),
     ];
-    if let Some(fonts) = std::env::current_exe()
-        .ok()
-        .and_then(|exe| Some(exe.parent()?.join("SubtitleFonts")))
-        .filter(|fonts| fonts.is_dir())
-    {
-        options.push(("sub-fonts-dir", fonts.to_string_lossy().into_owned()));
+    // Those only: looking through Core Text ran for seconds on mpv's video
+    // thread, which stalled playback.
+    if let Some(fonts) = crate::font_packs::subtitle_folder() {
+        let fonts = fonts.to_string_lossy().into_owned();
+        options.extend([
+            ("sub-font-provider", "none".to_owned()),
+            ("sub-fonts-dir", fonts.clone()),
+            // The bullet chat is drawn as OSD.
+            ("osd-font-provider", "none".to_owned()),
+            ("osd-fonts-dir", fonts),
+        ]);
     }
     options
 }

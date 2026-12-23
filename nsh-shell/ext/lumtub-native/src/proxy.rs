@@ -419,7 +419,7 @@ fn gsettings(schema: &str, key: &str) -> Option<String> {
 /// What [program] printed (its first 4 KiB) when it ends well within
 /// [PROGRAM_TIMEOUT]; none when it fails, is missing or takes longer.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-fn program_output(program: &str, args: &[&str]) -> Option<String> {
+pub(crate) fn program_output(program: &str, args: &[&str]) -> Option<String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
     let mut child = Command::new(program)

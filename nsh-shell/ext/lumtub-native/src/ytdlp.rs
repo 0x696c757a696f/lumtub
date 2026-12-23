@@ -50,7 +50,8 @@ pub(crate) const FAILED_MARKER: &str = "failed";
 /// `userdata` beside the program when a `portable.txt` is there and the
 /// folder can be written: Lumtub's own files then stay with the copy of
 /// the program that was unpacked (`windows/runner/data_root.cpp`). The
-/// interface's own settings file is NSH's and stays in its data folder.
+/// interface's own settings file is NSH's, which keeps it there as well
+/// (`ci/nsh-portable.patch`, run before this).
 fn portable_in(program_folder: &Path) -> Option<PathBuf> {
     if !program_folder.join("portable.txt").is_file() {
         return None;

@@ -303,7 +303,7 @@ async fn sample(codec: Codec, seconds: u64, cancelled: Arc<AtomicBool>) -> Playb
     };
     let resolved = on_core(async {
         tokio::select! {
-            found = found(TEST_VIDEO.to_owned(), settings, false) => found.map(Some),
+            found = found(TEST_VIDEO.to_owned(), settings, false, crate::reconnect::Ask::Quick) => found.map(Some),
             () = stopped => Ok(None),
         }
     })

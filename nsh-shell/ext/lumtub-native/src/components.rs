@@ -3,7 +3,8 @@
 //! with yt-dlp's own OpenPGP signature; Deno's are the digest GitHub lists.
 //! Each version goes in its own folder of `components`, the newest usable
 //! one in use; a rolled back version keeps a marker so it is not installed
-//! again. libmpv comes with the app. Android starts only programs inside
+//! again. libmpv comes with the app, on Windows with newer builds after it
+//! (`libmpv_copies.rs`). Android starts only programs inside
 //! the APK and iOS none: the app's Python runs yt-dlp's zip app
 //! (`android_python.rs`, `ios_python.rs`), which is all a phone installs,
 //! and only a version CI checked with the app's own challenge solver
@@ -119,13 +120,37 @@ fn parse_sums(text: &str) -> Vec<(String, String)> {
 }
 
 /// A release: its tag and its files, each with its address and digest.
-struct Release {
+pub(crate) struct Release {
     tag: String,
     assets: Vec<(String, String, Option<String>)>,
 }
 
 impl Release {
-    fn asset(&self, name: &str) -> Result<&(String, String, Option<String>), String> {
+    /// The release GitHub's answer [data] describes.
+    pub(crate) fn of(data: &Value) -> Result<Self, String> {
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        let assets = data["assets"]
+            .as_array()
+            .ok_or("GitHub release contains no assets")?
+            .iter()
+            .map(|a| {
+                (
+                    text(&a["name"]),
+                    text(&a["browser_download_url"]),
+                    a["digest"]
+                        .as_str()
+                        .and_then(|d| d.strip_prefix("sha256:"))
+                        .map(str::to_ascii_lowercase),
+                )
+            })
+            .collect();
+        Ok(Self {
+            tag: text(&data["tag_name"]),
+            assets,
+        })
+    }
+
+    pub(crate) fn asset(&self, name: &str) -> Result<&(String, String, Option<String>), String> {
         self.assets
             .iter()
             .find(|(n, ..)| n == name)
@@ -191,26 +216,7 @@ async fn release(repository: &str, sums: &str, tag: Option<&str>) -> Result<Rele
             .await
             .ok_or("the release was cut off")?;
         let data: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-        let tag = data["tag_name"].as_str().unwrap_or_default().to_owned();
-        let assets = data["assets"]
-            .as_array()
-            .ok_or("GitHub release contains no assets")?
-            .iter()
-            .map(|a| {
-                (
-                    a["name"].as_str().unwrap_or_default().to_owned(),
-                    a["browser_download_url"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_owned(),
-                    a["digest"]
-                        .as_str()
-                        .and_then(|d| d.strip_prefix("sha256:"))
-                        .map(str::to_ascii_lowercase),
-                )
-            })
-            .collect();
-        return Ok(Release { tag, assets });
+        return Release::of(&data);
     }
     if status != 403 && status != 429 {
         return Err(format!("GitHub API HTTP {status} for {repository}"));
@@ -232,6 +238,14 @@ async fn release(repository: &str, sums: &str, tag: Option<&str>) -> Result<Rele
         .filter(|t| latest.url().host_str() == Some("github.com") && !t.contains('/'))
         .ok_or_else(|| format!("No latest release redirect for {repository}"))?;
     release_page(repository, sums, tag).await
+}
+
+/// The newest releases of [repository], as GitHub lists them.
+#[cfg(windows)]
+pub(crate) async fn releases(repository: &str) -> Result<Value, String> {
+    let url = format!("https://api.github.com/repos/{repository}/releases?per_page=30");
+    let list = text(&url, 8 << 20).await?;
+    serde_json::from_slice(&list).map_err(|e| e.to_string())
 }
 
 /// Release [tag] of [repository] as its sums file [sums] lists it.
@@ -376,7 +390,7 @@ async fn install_zip_app(components: &Path) -> Result<(), String> {
             .version(&program, Duration::from_secs(30))
             .await
             .map_err(|_| format!("yt-dlp {tag} failed its self-check"))?;
-        move_folder(&partial, &dest, &MOVE_WAITS).await
+        move_folder(&partial, &dest).await
     }
     .await;
     cleaned(&partial, installed)?;
@@ -398,8 +412,13 @@ const MOVE_WAITS: [Duration; 7] = [
     Duration::from_secs(15),
 ];
 
+/// Renames [from] to [to], trying again after each of [MOVE_WAITS].
+pub(crate) async fn move_folder(from: &Path, to: &Path) -> Result<(), String> {
+    move_after(from, to, &MOVE_WAITS).await
+}
+
 /// Renames [from] to [to], trying again after each of [waits].
-async fn move_folder(from: &Path, to: &Path, waits: &[Duration]) -> Result<(), String> {
+async fn move_after(from: &Path, to: &Path, waits: &[Duration]) -> Result<(), String> {
     for wait in waits {
         match std::fs::rename(from, to) {
             Ok(()) => return Ok(()),
@@ -512,7 +531,7 @@ async fn install_unpacked(components: &Path) -> Result<(), String> {
         if !check.status.success() {
             return Err(format!("yt-dlp {tag} failed its self-check"));
         }
-        move_folder(&partial, &dest, &MOVE_WAITS).await
+        move_folder(&partial, &dest).await
     }
     .await;
     cleaned(&partial, installed)?;
@@ -562,7 +581,7 @@ async fn install_deno(components: &Path) -> Result<(), String> {
     })();
     let _ = std::fs::remove_file(&archive);
     let installed = match unpacked {
-        Ok(()) => move_folder(&partial, &dest, &MOVE_WAITS).await,
+        Ok(()) => move_folder(&partial, &dest).await,
         Err(e) => Err(e),
     };
     cleaned(&partial, installed)
@@ -596,6 +615,12 @@ pub struct ComponentStatus {
     /// An older working yt-dlp is installed to go back to.
     pub can_roll_back: bool,
     pub checking: bool,
+    /// The libmpv build in use, where the package names it (Windows).
+    pub libmpv: Option<String>,
+    /// It is a downloaded one, not the app's own.
+    pub libmpv_downloaded: bool,
+    /// The build the next start uses, when it is another.
+    pub libmpv_next: Option<String>,
 }
 
 /// What libmpv says it is, kept once a player or [Components::libmpv] has
@@ -633,13 +658,26 @@ impl Components {
                 deno: None,
                 can_roll_back: false,
                 checking: false,
+                libmpv: None,
+                libmpv_downloaded: false,
+                libmpv_next: None,
             };
         };
+        #[cfg(windows)]
+        let (libmpv, libmpv_downloaded, libmpv_next) = {
+            let shown = crate::libmpv_copies::shown();
+            (shown.label, shown.downloaded, shown.next)
+        };
+        #[cfg(not(windows))]
+        let (libmpv, libmpv_downloaded, libmpv_next) = (None, false, None);
         ComponentStatus {
             yt_dlp: version(&components, "yt-dlp", "yt-dlp"),
             deno: version(&components, "deno", "deno"),
             can_roll_back: versions(&components.join("yt-dlp")).len() > 1,
             checking: CHECKING.load(Ordering::Relaxed),
+            libmpv,
+            libmpv_downloaded,
+            libmpv_next,
         }
     }
 
@@ -711,6 +749,10 @@ impl Components {
             if let Err(e) = install_deno(&components).await {
                 errors.push(format!("Deno: {e}"));
             }
+            #[cfg(windows)]
+            if let Err(e) = crate::libmpv_copies::install(&components).await {
+                errors.push(format!("libmpv: {e}"));
+            }
             CHECKING.store(false, Ordering::Relaxed);
             let now = format!("{:?}", SystemTime::now());
             if errors.is_empty() {
@@ -729,6 +771,15 @@ impl Components {
             }
         })
         .await
+    }
+
+    /// Uses the app's own libmpv again from the next start on; the
+    /// downloaded one is not loaded again.
+    pub fn roll_back_libmpv() -> bool {
+        #[cfg(windows)]
+        return crate::libmpv_copies::roll_back();
+        #[cfg(not(windows))]
+        false
     }
 
     /// Stops using the newest yt-dlp, as after a nightly build broke
@@ -752,11 +803,11 @@ mod tests {
         std::fs::create_dir_all(dir.join("from")).unwrap();
         let waits = [Duration::from_millis(1); 2];
         let run = lumtub_net::http::runtime();
-        run.block_on(move_folder(&dir.join("from"), &dir.join("to"), &waits))
+        run.block_on(move_after(&dir.join("from"), &dir.join("to"), &waits))
             .unwrap();
         assert!(dir.join("to").exists());
         // Nothing to move stays an error once the waits are used.
-        let missing = run.block_on(move_folder(&dir.join("from"), &dir.join("x"), &waits));
+        let missing = run.block_on(move_after(&dir.join("from"), &dir.join("x"), &waits));
         assert!(missing.is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }

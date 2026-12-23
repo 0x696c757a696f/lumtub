@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::SystemTime;
 
-use crate::{fonts, skin_paint, skin_theme};
+use crate::{font_packs, skin_paint, skin_theme};
 
 /// The side of a skin read last, by skin and appearance: every box of a
 /// page asks for its surface, and the skin file is read once.
@@ -721,7 +721,7 @@ impl Skins {
             &source,
             &font,
             &language,
-            &fonts::Downloaded::default(),
+            &font_packs::downloaded(),
             crate::warm::warmth(),
             pure_black,
         )

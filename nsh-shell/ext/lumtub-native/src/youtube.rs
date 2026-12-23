@@ -6,6 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -23,6 +24,7 @@ use crate::explore;
 use crate::faith;
 use crate::home;
 use crate::local_video::{self, Found};
+use crate::reconnect::Ask;
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
 use crate::{portrait, proxy, relay};
@@ -1171,14 +1173,15 @@ impl YouTube {
                 None => {}
             }
         }
-        let ready = if relay::order(false, subtitles).is_empty() {
+        let ask = crate::reconnect::ask(&id);
+        let ready = if ask == Ask::Quick && relay::order(false, subtitles).is_empty() {
             crate::ahead::taken(&id, &settings).await
         } else {
             None
         };
         let (mut playable, addresses) = match ready {
             Some(ready) => ready,
-            None => found(id.clone(), settings, subtitles)
+            None => found(id.clone(), settings, subtitles, ask)
                 .await
                 .inspect_err(|e| resolve_failed(&id, e))?,
         };
@@ -1212,6 +1215,7 @@ pub(crate) async fn found(
     id: String,
     settings: lumtub_player::format_policy::Settings,
     subtitles: bool,
+    ask: Ask,
 ) -> Result<(Playable, stream::Addresses), String> {
     on_core(async move {
         let route = proxy::route().await;
@@ -1221,7 +1225,7 @@ pub(crate) async fn found(
             addresses.proxy = route.mpv;
             return Ok((playable, addresses));
         }
-        let found = match from_youtube(&id, &settings, route.ytdlp.as_deref()).await {
+        let found = match from_youtube(&id, &settings, route.ytdlp.as_deref(), ask).await {
             Ok(found) => found,
             Err(e) => {
                 use lumtub_extractor::failure::{FailureKind::*, classify};
@@ -1283,13 +1287,45 @@ pub(crate) async fn player(id: &str) -> Result<Value, String> {
     innertube("player", &headers, &body).await
 }
 
+/// How long quick starts stay off once two visitors in a row got addresses
+/// YouTube cuts short (`StreamResolver.quickRefusedFor`): yt-dlp's own
+/// clients play meanwhile.
+const CUT_FOR: Duration = Duration::from_secs(5 * 60);
+static CUT_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// [player], asked again as a new visitor when YouTube would cut its
+/// streams short; none when it would again.
+async fn uncut(id: &str) -> Option<Result<Value, String>> {
+    let first = player(id).await;
+    if !matches!(&first, Ok(answer) if quick::cut_short(answer)) {
+        return Some(first);
+    }
+    crate::app_info!("YouTube cuts this visitor's streams short; starts ask as a new one");
+    crate::visitor::forget();
+    let again = player(id).await;
+    if !matches!(&again, Ok(answer) if quick::cut_short(answer)) {
+        return Some(again);
+    }
+    *CUT_UNTIL.lock().expect("lock poisoned by a panic") = Some(Instant::now() + CUT_FOR);
+    None
+}
+
 /// [id] as the core's quick start plays it; none when it is left to yt-dlp.
 pub(crate) async fn quick_start(
     id: &str,
     settings: &lumtub_player::format_policy::Settings,
 ) -> Option<(Playable, stream::Addresses)> {
     let started = Instant::now();
-    match player(id).await {
+    let off = CUT_UNTIL
+        .lock()
+        .expect("lock poisoned by a panic")
+        .is_some_and(|until| started < until);
+    let answer = if off { None } else { uncut(id).await };
+    let Some(answer) = answer else {
+        crate::app_info!("quick start of {id} left to yt-dlp (its streams would be cut short)");
+        return None;
+    };
+    match answer {
         Ok(player) => {
             if let Some(found) = stream::from_player(&player, settings) {
                 if let Some(info) = quick::info(&player, settings) {
@@ -1318,16 +1354,32 @@ pub(crate) async fn quick_start(
     None
 }
 
-/// [id] from YouTube: the core's quick start, else yt-dlp.
-pub(crate) async fn from_youtube(
+/// [id] from YouTube: the core's quick start, else yt-dlp; after YouTube
+/// refused the addresses, as [ask] says.
+async fn from_youtube(
     id: &str,
     settings: &lumtub_player::format_policy::Settings,
     proxy: Option<&str>,
+    ask: Ask,
 ) -> Result<(Playable, stream::Addresses), String> {
-    if let Some(found) = quick_start(id, settings).await {
+    match ask {
+        Ask::Quick => {}
+        Ask::NewVisitor => crate::visitor::forget(),
+        Ask::YtDlp => crate::app_info!("YouTube refused {id} twice; asking yt-dlp"),
+    }
+    if ask != Ask::YtDlp
+        && let Some(found) = quick_start(id, settings).await
+    {
         return Ok(found);
     }
-    let info = crate::account::info(id, settings, proxy).await?;
+    let info = match crate::account::info(id, settings, proxy).await {
+        Ok(info) => info,
+        // Its addresses may play this time; an error surely does not.
+        Err(error) if ask == Ask::YtDlp => {
+            return quick_start(id, settings).await.ok_or(error);
+        }
+        Err(error) => return Err(error),
+    };
     stream::log_range(id, &info, settings);
     stream::pick(&info, settings).ok_or_else(|| message("This video isn't available", &[]))
 }

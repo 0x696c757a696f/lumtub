@@ -53,7 +53,9 @@ fn root() -> Result<PathBuf, String> {
 /// The package packs are chosen by, such as `windows-x64`; empty for
 /// builds made outside CI, which take every pack.
 fn platform() -> &'static str {
-    PACKAGE.strip_prefix("nsh-").unwrap_or(PACKAGE)
+    let package = PACKAGE.strip_prefix("nsh-").unwrap_or(PACKAGE);
+    // The x64-v3 build runs on x64: every x64 pack is for it too.
+    package.strip_suffix("-v3").unwrap_or(package)
 }
 
 /// Whether [app] is [minimum] or newer, by their leading numbers.
@@ -156,6 +158,33 @@ fn load() {
     s.loaded = true;
 }
 
+/// The files of pack [id] on this device; none when it is not installed.
+pub(crate) fn installed_files(id: &str) -> Vec<PathBuf> {
+    if !state().loaded {
+        load();
+    }
+    let s = state();
+    let pack = s.installed.iter().find(|p| p.id == id);
+    let (Some(pack), Ok(root)) = (pack, root()) else {
+        return Vec::new();
+    };
+    let folder = root.join(&pack.id).join(&pack.version);
+    pack.files
+        .iter()
+        .map(|f| {
+            f.path
+                .split('/')
+                .fold(folder.clone(), |at, part| at.join(part))
+        })
+        .filter(|file| file.is_file())
+        .collect()
+}
+
+/// Whether the catalog kept has a pack [id] for this build.
+pub(crate) fn offers(id: &str) -> bool {
+    state().catalog.iter().any(|p| p.id == id && suits(p))
+}
+
 /// Downloads [url] whole, refusing more than [most] bytes.
 async fn fetch(url: &str, most: usize) -> Result<Vec<u8>, String> {
     let reply = get(url).await?;
@@ -175,7 +204,7 @@ async fn fetch(url: &str, most: usize) -> Result<Vec<u8>, String> {
 
 /// Downloads the catalog and keeps it when its signatures hold and it is
 /// not older than the one kept.
-async fn refresh_now() {
+pub(crate) async fn refresh_now() {
     let _turn = SERIAL.lock().await;
     {
         let mut s = state();
@@ -272,7 +301,7 @@ async fn download(
 
 /// Downloads [id] from the catalog, checks every file and puts it in
 /// place, then removes its older versions.
-async fn install_now(id: String) -> Result<(), String> {
+pub(crate) async fn install_now(id: String) -> Result<(), String> {
     let _turn = SERIAL.lock().await;
     let pack = {
         let mut s = state();

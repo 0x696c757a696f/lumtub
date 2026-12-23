@@ -73,6 +73,13 @@ pub(crate) async fn for_start() -> Option<Visitor> {
     visitor
 }
 
+/// Drops the visitors in use, so the next start opens the page for a new
+/// one (`YoutubePlayerProbe.forgetVisitor`).
+pub(crate) fn forget() {
+    *PLAYING.lock().expect("lock poisoned by a panic") = None;
+    *PAGE.lock().expect("lock poisoned by a panic") = None;
+}
+
 /// What the page opened lately named; none when it has to be opened.
 fn from_page() -> Option<Option<Visitor>> {
     let (at, visitor) = PAGE.lock().ok()?.clone()?;

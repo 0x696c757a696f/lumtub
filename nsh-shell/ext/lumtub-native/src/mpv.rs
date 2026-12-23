@@ -1,6 +1,7 @@
 //! libmpv, loaded at run time, with the few client and render API calls the
 //! player uses. On Windows it is `libmpv-2.dll` beside the executable (the
-//! LGPL build Lumtub ships); on Linux `libmpv.so.2` from the package's own
+//! LGPL build Lumtub ships) or a newer one downloaded since
+//! (`libmpv_copies.rs`); on Linux `libmpv.so.2` from the package's own
 //! libraries or the system; on Android `libmpv.so` from the APK (the
 //! lumtub-media-builds library the Flutter app ships, which holds FFmpeg),
 //! told the Java VM first for MediaCodec and AudioTrack; on iOS
@@ -18,8 +19,8 @@ use std::sync::OnceLock;
 
 #[cfg(windows)]
 use windows_sys::Win32::System::LibraryLoader::{
-    GetProcAddress, LOAD_LIBRARY_SEARCH_APPLICATION_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
-    LoadLibraryExW,
+    GetProcAddress, LOAD_LIBRARY_SEARCH_APPLICATION_DIR, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR,
+    LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
 
 /// The library's file name, as the player's error names it.
@@ -165,6 +166,7 @@ type SetPropertyStringFn =
 type GetPropertyFn =
     unsafe extern "C" fn(*mut mpv_handle, *const c_char, c_int, *mut c_void) -> c_int;
 type CommandFn = unsafe extern "C" fn(*mut mpv_handle, *mut *const c_char) -> c_int;
+type CommandAsyncFn = unsafe extern "C" fn(*mut mpv_handle, u64, *mut *const c_char) -> c_int;
 type ObservePropertyFn = unsafe extern "C" fn(*mut mpv_handle, u64, *const c_char, c_int) -> c_int;
 type RequestLogFn = unsafe extern "C" fn(*mut mpv_handle, *const c_char) -> c_int;
 type WaitEventFn = unsafe extern "C" fn(*mut mpv_handle, f64) -> *mut Event;
@@ -192,6 +194,7 @@ struct Api {
     get_property: GetPropertyFn,
     free: FreeFn,
     command: CommandFn,
+    command_async: CommandAsyncFn,
     observe_property: ObservePropertyFn,
     wait_event: WaitEventFn,
     request_log_messages: RequestLogFn,
@@ -225,20 +228,27 @@ fn wide(text: &str) -> Vec<u16> {
 /// The address of exported function [name] (NUL-terminated) of libmpv.
 #[cfg(windows)]
 fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
-    let name = wide(LIBRARY);
-    // SAFETY: a NUL-terminated wide string; the search is limited to the
-    // app's folder and System32, never the current folder.
-    let module = unsafe {
-        LoadLibraryExW(
-            name.as_ptr(),
-            std::ptr::null_mut(),
-            LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32,
-        )
+    let load = |name: &str, from: u32| {
+        let name = wide(name);
+        // SAFETY: a NUL-terminated wide string; the search is limited to
+        // the app's folder, System32 and, for a full path, its own folder,
+        // never the current one.
+        let module = unsafe {
+            LoadLibraryExW(
+                name.as_ptr(),
+                std::ptr::null_mut(),
+                from | LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32,
+            )
+        };
+        (!module.is_null()).then_some(module)
     };
-    if module.is_null() {
+    let copy = crate::libmpv_copies::load_chosen(|path| {
+        load(path.to_str()?, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR)
+    });
+    let Some(module) = copy.or_else(|| load(LIBRARY, 0)) else {
         crate::app_warn!("player: {LIBRARY} is not beside the app");
         return None;
-    }
+    };
     Some(move |name: &[u8]| {
         // SAFETY: a NUL-terminated name; the module stays loaded.
         unsafe { GetProcAddress(module, name.as_ptr()) }.map(|f| f as *const c_void)
@@ -355,6 +365,7 @@ fn load() -> Option<Api> {
         get_property: symbol!("mpv_get_property", GetPropertyFn),
         free: symbol!("mpv_free", FreeFn),
         command: symbol!("mpv_command", CommandFn),
+        command_async: symbol!("mpv_command_async", CommandAsyncFn),
         observe_property: symbol!("mpv_observe_property", ObservePropertyFn),
         wait_event: symbol!("mpv_wait_event", WaitEventFn),
         request_log_messages: symbol!("mpv_request_log_messages", RequestLogFn),
@@ -501,6 +512,20 @@ impl Mpv {
         // SAFETY: a live handle and a NULL-terminated array of strings that
         // outlive the call; libmpv copies what it keeps.
         unsafe { (self.api.command)(self.handle, pointers.as_mut_ptr()) >= 0 }
+    }
+
+    /// Pauses without waiting for libmpv, which may be busy opening or
+    /// reading a stream: the sound of a player being closed ends at once.
+    pub(crate) fn hush(&self) {
+        let mut pointers = [
+            c"set".as_ptr(),
+            c"pause".as_ptr(),
+            c"yes".as_ptr(),
+            std::ptr::null(),
+        ];
+        // SAFETY: a live handle and a NULL-terminated array of strings,
+        // which libmpv copies before it returns.
+        unsafe { (self.api.command_async)(self.handle, 0, pointers.as_mut_ptr()) };
     }
 
     /// Reports changes of property [name] in [format] as events tagged

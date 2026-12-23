@@ -8,8 +8,9 @@
 //! (`d3d11-composition-size`). The system's media controls are SMTC
 //! (`smtc.rs`).
 //!
-//! Release order: libmpv (see `player.rs`), with its video output, then the
-//! visuals and the swap chain the component still holds.
+//! The visuals and the swap chain the component holds go with the view;
+//! libmpv and its video output end on a thread of their own (`player.rs`),
+//! so closing a video never holds the window up.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -336,14 +337,14 @@ impl NativeComponent for Player {
 
 impl Drop for Player {
     fn drop(&mut self) {
+        // This side's references keep the swap chain until they go.
         if let Some(running) = self.running.take() {
-            running.stop();
+            running.stop_aside(crate::memory_trim::release_freed_memory);
         }
         if let Some(visuals) = self.visuals.take() {
             // SAFETY: a plain call on a live visual, on its thread.
             let _ = unsafe { visuals.inner.SetContent(None::<&IUnknown>) };
         }
         self.swap = None;
-        crate::memory_trim::release_freed_memory();
     }
 }

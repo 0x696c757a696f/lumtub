@@ -194,7 +194,7 @@ pub(crate) fn add(
             path = copy;
         }
         let kept = if second { &SECOND_SOURCE } else { &MAIN_SOURCE };
-        *kept.lock().expect("lock poisoned by a panic") = Some(source);
+        *kept.lock().expect("lock poisoned by a panic") = Some(source.clone());
         if !slot.is(ask) {
             return;
         }
@@ -206,8 +206,41 @@ pub(crate) fn add(
             main_font(&mpv);
         }
         added(&mpv);
+        drop(mpv);
+        fetch_fonts(&player, generation, &source).await;
     });
 }
+
+/// Gets the fonts the track of [source] (its file and language) needs and
+/// this system lacks, then shows both subtitles in them.
+#[cfg(any(target_os = "linux", target_os = "ios"))]
+async fn fetch_fonts(player: &Player, generation: u64, (path, language): &(String, String)) {
+    let Some(cues) = cues_of(path) else {
+        return;
+    };
+    let text: String = cues.iter().map(|c| c.text.as_str()).collect();
+    if !crate::font_packs::for_subtitle(language, &text).await {
+        return;
+    }
+    sub_style::forget_fonts();
+    let folder = crate::font_packs::subtitle_folder();
+    let (Some(folder), Some(mpv)) = (folder, player.live(generation)) else {
+        return;
+    };
+    mpv.set_property("sub-fonts-dir", &folder.to_string_lossy());
+    for source in [&MAIN_SOURCE, &SECOND_SOURCE] {
+        let source = source.lock().expect("lock poisoned by a panic").clone();
+        if let Some((path, _)) = source {
+            reload(player, generation, &path);
+        }
+    }
+    main_font(&mpv);
+    (player.emit)("fonts", serde_json::json!({}));
+}
+
+/// Every other system has the fonts.
+#[cfg(not(any(target_os = "linux", target_os = "ios")))]
+async fn fetch_fonts(_: &Player, _: u64, _: &(String, String)) {}
 
 /// A track that could not be read or written.
 fn unloaded() -> Failure {

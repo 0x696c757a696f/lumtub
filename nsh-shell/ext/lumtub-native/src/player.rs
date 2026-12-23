@@ -34,7 +34,8 @@
 //! second subtitle), `loop` (`{a, b}` seconds,
 //! null when unset) when the A-B loop changes, `aspect` (`{aspect}`, width
 //! over height as turned) when the picture's shape is known or changes,
-//! `notice` (`{text}`, a message to say), `reconnect` (`{at}`) when the page
+//! `notice` (`{text}`, a message to say), `fonts` when fonts came the
+//! system lacks (`FontPacks.ready`), `reconnect` (`{at}`) when the page
 //! is to open the video again, `button` (`{button}`: `next` or `previous`)
 //! when that button of the system's media controls is pressed, or `raise`
 //! when they ask for the window (Linux).
@@ -133,6 +134,8 @@ const MAX_TRACK_LIST: usize = 256 * 1024;
 const MAX_SUB_TEXT: usize = 4096;
 /// The longest `demuxer-cache-state` read, in bytes.
 const MAX_CACHE_STATE: usize = 64 * 1024;
+/// The longest `audio-files` read, in bytes (only whether there are any).
+const MAX_AUDIO_FILES: usize = 64 * 1024;
 /// The most audio tracks told to the page.
 const MAX_AUDIO_TRACKS: usize = 32;
 /// The zoom levels and turns the picture takes (lib/picture_transform.dart).
@@ -495,6 +498,8 @@ impl Running {
         }
         let options = options.join(",");
         self.state("loading", None);
+        #[cfg(windows)]
+        crate::libmpv_copies::starting();
         // mpv 0.38 put an index before the options; the distributions'
         // older libmpv takes the options third.
         let video = opening.video.as_str();
@@ -961,7 +966,26 @@ impl Running {
     /// Stops the event thread, drops the media controls, then destroys
     /// libmpv. When the thread is stuck inside libmpv, the handle is left
     /// to it rather than destroyed under it.
-    pub(crate) fn stop(mut self) {
+    pub(crate) fn stop(self) {
+        self.mpv.hush();
+        self.end();
+    }
+
+    /// [Running::stop] off this thread, then [after]: libmpv may take
+    /// seconds to let go of a stream or a video output, which the window
+    /// must not wait for. The media controls belong to the window and go
+    /// at once.
+    #[cfg(windows)]
+    pub(crate) fn stop_aside(self, after: impl FnOnce() + Send + 'static) {
+        self.mpv.hush();
+        self.media.lock().expect("lock poisoned by a panic").take();
+        std::thread::spawn(move || {
+            self.end();
+            after();
+        });
+    }
+
+    fn end(mut self) {
         self.stop.store(true, Ordering::SeqCst);
         self.bullets.join();
         self.mpv.wakeup();
@@ -1143,12 +1167,15 @@ fn shown_aspect(mpv: &Mpv) -> Option<f64> {
     Some(if turned { 1.0 / aspect } else { aspect })
 }
 
-/// Tells the page the video stopped for good.
-fn stopped(emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
-    emit(
-        "state",
-        json!({"state": "error", "message": "The video stopped with an error. Try again."}),
-    );
+/// Tells the page the video stopped for good, by YouTube when it [refused]
+/// the address.
+fn stopped(refused: bool, emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
+    let message = if refused {
+        "HTTP error 403 Forbidden"
+    } else {
+        "Something went wrong; please try again"
+    };
+    emit("state", json!({"state": "error", "message": message}));
 }
 
 /// The `video-crop` for the picture now decoded, empty for none.
@@ -1210,7 +1237,7 @@ fn events(
                 waiting: seen.waiting,
             };
             if !seen.watch.tick(&now, emit) {
-                stopped(emit);
+                stopped(seen.watch.was_refused(), emit);
                 seen.last_state = "error";
             }
         }
@@ -1246,19 +1273,32 @@ fn events(
                         emit,
                     )
                 {
-                    stopped(emit);
+                    stopped(seen.watch.was_refused(), emit);
                     seen.last_state = "error";
                 }
                 continue;
             }
-            mpv::EVENT_FILE_LOADED => seen.loaded = true,
+            mpv::EVENT_FILE_LOADED => {
+                seen.loaded = true;
+                // Its sound comes from an address of its own, which was
+                // refused: the picture alone would play on in silence.
+                let silent = mpv
+                    .string("options/audio-files", MAX_AUDIO_FILES)
+                    .is_some_and(|files| !files.is_empty())
+                    && audio_tracks(mpv).is_empty();
+                if !seen.watch.loaded(silent, emit) {
+                    stopped(seen.watch.was_refused(), emit);
+                    seen.last_state = "error";
+                    mpv.command(&["stop"]);
+                }
+            }
             mpv::EVENT_END_FILE if !event.data.is_null() => {
                 // SAFETY: an END_FILE event carries an mpv_event_end_file.
                 let end = unsafe { &*(event.data as *const mpv::EventEndFile) };
                 if end.reason == mpv::END_FILE_ERROR {
                     crate::app_error!("player: the video stopped with mpv error {}", end.error);
                     if !seen.watch.lost(emit) {
-                        stopped(emit);
+                        stopped(seen.watch.was_refused(), emit);
                         seen.last_state = "error";
                     }
                 }
@@ -1288,6 +1328,10 @@ fn events(
                     }
                     TIME => {
                         seen.position = number.unwrap_or(0.0);
+                        #[cfg(windows)]
+                        if seen.loaded && !seen.seeking && seen.position >= 1.0 {
+                            crate::libmpv_copies::played();
+                        }
                         if number.is_some() && !seen.seeking {
                             let playing =
                                 !seen.paused && !seen.waiting && (seen.pictured || audio_only);

@@ -23,6 +23,23 @@ struct Shared {
     live: bool,
     /// When broken data last opened it again.
     broken: Option<Instant>,
+    /// The page was asked to open it again: its next file is that one, not
+    /// the viewer's own new try.
+    reopening: bool,
+    /// How many times YouTube refused its addresses.
+    refusals: u32,
+}
+
+/// How the addresses of a video are asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Ask {
+    /// The core's quick start, else yt-dlp.
+    Quick,
+    /// The same as a new visitor: YouTube may refuse one visitor's
+    /// addresses and give another good ones (`quickRetry`).
+    NewVisitor,
+    /// yt-dlp first (`_ytDlpAfterQuick`).
+    YtDlp,
 }
 
 /// The least time between two reopenings for broken data.
@@ -37,7 +54,37 @@ impl Shared {
             route: Route::new(),
             live: false,
             broken: None,
+            reopening: false,
+            refusals: 0,
         }
+    }
+
+    fn ask(&self, id: &str) -> Ask {
+        match self.refusals {
+            _ if self.video != id => Ask::Quick,
+            0 => Ask::Quick,
+            1 => Ask::NewVisitor,
+            _ => Ask::YtDlp,
+        }
+    }
+
+    /// Video [id] is being opened: where to start it. The viewer's own try
+    /// of the same video has all the attempts again.
+    fn opened(&mut self, id: &str) -> Option<f64> {
+        let same = !id.is_empty() && self.video == id;
+        if same && std::mem::take(&mut self.reopening) {
+            return self.start.take();
+        }
+        self.recovery.reset();
+        self.start = None;
+        self.reopening = false;
+        self.broken = None;
+        if !same {
+            self.video = id.to_owned();
+            self.route = Route::new();
+            self.refusals = 0;
+        }
+        None
     }
 }
 
@@ -52,19 +99,14 @@ fn shared() -> MutexGuard<'static, Shared> {
 }
 
 /// Video [id] is being opened (empty when it cannot be resolved again):
-/// where to start it, when it is one being reconnected. Another video
-/// starts its attempts afresh.
+/// where to start it, when it is one being reconnected.
 pub(crate) fn opened(id: &str) -> Option<f64> {
-    let mut shared = shared();
-    if !id.is_empty() && shared.video == id {
-        return shared.start.take();
-    }
-    shared.recovery.reset();
-    shared.video = id.to_owned();
-    shared.start = None;
-    shared.route = Route::new();
-    shared.broken = None;
-    None
+    shared().opened(id)
+}
+
+/// How video [id] is to be resolved, after what its last addresses met.
+pub(crate) fn ask(id: &str) -> Ask {
+    shared().ask(id)
 }
 
 /// Whether the video may still go through the relay, and split if live.
@@ -93,6 +135,10 @@ pub(crate) struct Watch {
     paused_since: Option<Instant>,
     /// The relay refused libmpv.
     refused: bool,
+    /// YouTube refused an address (403, or 410 once it expired).
+    forbidden: bool,
+    /// [Watch::forbidden] was acted on.
+    told: bool,
     decode: DecodeErrors,
     /// The page was asked to open the video again.
     pub(crate) sent: bool,
@@ -112,6 +158,11 @@ impl Watch {
         let now = Instant::now();
         self.resume.observe(position, rate, now);
         shared().recovery.observe(position, playing, rate, now);
+    }
+
+    /// Whether YouTube refused an address of the video now.
+    pub(crate) fn was_refused(&self) -> bool {
+        self.forbidden
     }
 
     /// The video stopped for the network: asks the page to open it again.
@@ -149,7 +200,12 @@ impl Watch {
         }
         crate::stream_relay::drain_log();
         let strict = crate::stream_relay::strict_tls();
-        shared.route.failed(self.refused, strict, now);
+        if self.forbidden {
+            // Not the relay's doing: other addresses are what is needed.
+            shared.refusals += 1;
+        } else {
+            shared.route.failed(self.refused, strict, now);
+        }
         crate::app_warn!("player: playback interrupted, opening the video again");
         self.send(&mut shared, position, emit);
         true
@@ -178,6 +234,7 @@ impl Watch {
     ) -> bool {
         let text = text.trim();
         self.refused |= playback_relay::loopback_refused(text);
+        self.forbidden |= playback_relay::forbidden(text);
         let lost = prefix == "curl" && text.starts_with("transfer failed");
         let now = Instant::now();
         let broken = prefix == "vd"
@@ -205,7 +262,19 @@ impl Watch {
         shared().live || recovery::ended_early(self.resume.before_failure(Instant::now()), duration)
     }
 
-    /// Looks for a stall and for the end of a long pause.
+    /// The file opened; [silent] when its sound, a stream of its own, did
+    /// not: it is opened again rather than played without. False when the
+    /// attempts are used up.
+    pub(crate) fn loaded(
+        &mut self,
+        silent: bool,
+        emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
+    ) -> bool {
+        !silent || self.lost(emit)
+    }
+
+    /// Looks for a stall, for a refused address and for the end of a long
+    /// pause.
     pub(crate) fn tick(
         &mut self,
         state: &Now,
@@ -228,6 +297,12 @@ impl Watch {
                 let position = self.resume.before_failure(now);
                 self.send(&mut shared, position, emit);
             }
+            return true;
+        }
+        // The rest of the stream will not come: what is buffered would only
+        // run out. With the attempts used up it still may.
+        if self.forbidden && !std::mem::replace(&mut self.told, true) {
+            self.lost(emit);
             return true;
         }
         if state.waiting {
@@ -253,6 +328,7 @@ impl Watch {
         emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
     ) {
         self.sent = true;
+        shared.reopening = true;
         shared.start = (position > 0.0).then_some(position);
         emit("state", json!({"state": "buffering"}));
         emit("reconnect", json!({"at": clock(position)}));
@@ -290,5 +366,28 @@ mod tests {
         assert!(said("curl", "transfer failed: reset", true));
         let names = sent.lock().expect("lock poisoned by a panic").clone();
         assert_eq!(names, ["state", "reconnect"]);
+    }
+
+    #[test]
+    fn refused_addresses_are_asked_for_another_way() {
+        let emit = |_: &str, _: nsh_core::JsonValue| {};
+        let state = Mutex::new(Shared::new());
+        lock(&state).opened("refused-test");
+        assert_eq!(lock(&state).ask("refused-test"), Ask::Quick);
+        for ask in [Ask::NewVisitor, Ask::YtDlp, Ask::YtDlp] {
+            let mut watch = Watch::default();
+            assert!(watch.said_in(&state, "curl", "HTTP error 403", false, &emit));
+            assert!(watch.lost_in(&state, &emit));
+            assert_eq!(lock(&state).ask("refused-test"), ask);
+            assert_eq!(lock(&state).ask("another"), Ask::Quick);
+            assert_eq!(lock(&state).opened("refused-test"), None);
+        }
+        // Out of attempts, until the viewer tries again.
+        assert!(!Watch::default().lost_in(&state, &emit));
+        lock(&state).opened("refused-test");
+        assert_eq!(lock(&state).ask("refused-test"), Ask::YtDlp);
+        assert!(Watch::default().lost_in(&state, &emit));
+        lock(&state).opened("another");
+        assert_eq!(lock(&state).ask("another"), Ask::Quick);
     }
 }

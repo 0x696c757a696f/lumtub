@@ -70,6 +70,7 @@ mod failures;
 mod faith;
 mod filters;
 mod flutter_import;
+mod font_packs;
 mod fonts;
 mod formats;
 mod glass;
@@ -109,6 +110,8 @@ mod learning_sync;
 mod learning_test;
 mod learning_text;
 mod learning_video;
+#[cfg(windows)]
+mod libmpv_copies;
 mod link;
 mod linked_text;
 mod list_order;
@@ -288,6 +291,7 @@ pub use crate::extras::{Extras, SkipSegment};
 pub use crate::failures::{Failures, PlaybackFailure};
 pub use crate::filters::{BlockedChannel, FilterPrefs, Filters, TypedBlock};
 pub use crate::flutter_import::FlutterImport;
+pub use crate::font_packs::FontPacks;
 pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
@@ -405,6 +409,7 @@ fn native(registry: &mut Registry) {
         .module::<Appearance>()
         .module::<Components>()
         .module::<Packs>()
+        .module::<FontPacks>()
         .module::<Updater>()
         .module::<Chat>()
         .module::<Account>()

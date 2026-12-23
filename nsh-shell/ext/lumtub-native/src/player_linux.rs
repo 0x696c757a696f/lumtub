@@ -206,7 +206,10 @@ struct Player {
 impl Player {
     fn new(context: ComponentContext) -> Player {
         let emit: Emit = Arc::new(move |name: &str, data: JsonValue| context.emit(name, data));
-        let video = [("vo", "libmpv".to_owned())];
+        let mut video = vec![("vo", "libmpv".to_owned())];
+        if let Some(fonts) = crate::font_packs::subtitle_folder() {
+            video.push(("sub-fonts-dir", fonts.to_string_lossy().into_owned()));
+        }
         let running = player::start(&video, Arc::clone(&emit), Box::new(|_: &Mpv| {})).map(Rc::new);
         let area = gtk::GLArea::new();
         area.set_has_depth_buffer(false);

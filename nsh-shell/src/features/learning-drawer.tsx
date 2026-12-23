@@ -1020,7 +1020,10 @@ function Understanding(props: {
       </Text>
       <If when={d().perMinute >= 0}>
         <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-          {tr('{0} new words a minute', Math.round(d().perMinute))}
+          {[
+            tr('About {0} new words a minute', Math.round(d().perMinute)),
+            ...(d().fast ? [tr('Fast speech')] : []),
+          ].join(' · ')}
         </Text>
       </If>
       <If when={d().hardest >= 0}>

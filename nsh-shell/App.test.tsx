@@ -736,7 +736,15 @@ test('the controls group sets how long the controls stay and how far keys seek',
   await app.press('role:combobox[Seek duration]');
   await app.waitFor('role:option[10 s]');
   await app.press('role:option[10 s]');
-  await app.waitFor('text:← →: 10 s');
+  await app.waitFor('text:← / →: 10 s');
+});
+
+test('the version is copied by its row', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[About]');
+  await app.press('role:button[Current version]');
+  await app.waitFor('text:Version number copied');
 });
 
 test('focus mode leaves the home page without videos', async () => {
@@ -815,6 +823,8 @@ test('SponsorBlock has its own page, its categories live once on', async () => {
   await app.press('role:checkbox[Intro]');
   await app.press('role:button[Back]');
   await app.waitFor('text:On · Skipping 4 segment types, click to configure');
+  await app.press('role:switch[SponsorBlock]');
+  await app.waitFor('text:Tap to configure');
   expect(app.shows('role:switch[Show dislikes]')).toBe(true);
 });
 

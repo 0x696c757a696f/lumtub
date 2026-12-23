@@ -77,7 +77,8 @@ const asked = signal<VideoSummary | null>(null);
 
 /** Asks what to download [video] as (`showDownloadChoice`). */
 export function askDownload(video: VideoSummary): void {
-  asked.set(video);
+  if (video.starts != null) say(tr('Live streams cannot be downloaded'));
+  else asked.set(video);
 }
 
 /** The video menu's Downloads item, which asks what to download, or for

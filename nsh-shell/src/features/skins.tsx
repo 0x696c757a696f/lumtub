@@ -456,6 +456,13 @@ export function SkinsPage() {
         </If>
         <Header text={tr('Window transparency')} />
         <GlassRows />
+        <If when={glassOn()}>
+          <Tip
+            text={tr(
+              'Words stay readable: they glow on the frame, and the glass gets no clearer than text can be read over anything behind it, so with the whole window see-through some skins stay fairly solid. Video is always solid.',
+            )}
+          />
+        </If>
         <Header text={tr('Color schemes')} />
         <Grid legacy skins={skins().filter(s => s.scheme)} />
         <View

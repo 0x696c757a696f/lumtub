@@ -1,6 +1,12 @@
 import {computed, resource, Scroll, signal, Text, View} from 'nsh';
-import {Languages, type Subtitle, Subtitles} from 'lumtub-native';
+import {
+  Languages,
+  type Playable,
+  type Subtitle,
+  Subtitles,
+} from 'lumtub-native';
 import {language, tr} from '../app/l10n';
+import {navigate} from '../app/nav';
 import {
   secondLanguage,
   subtitleLanguage,
@@ -17,6 +23,7 @@ import {
   type,
 } from '../ui';
 import {Heading, Link, PlayerPanel} from './player-panel';
+import {SpeechOffer} from './speech-offer';
 import {subtitleFaceEntries, subtitleStyleEntries} from './settings';
 import {SubtitlePreview} from './subtitle-style';
 import {tv} from '../app/tv';
@@ -64,6 +71,8 @@ export function SubtitlePanel(props: {
   onList: () => void;
   onStyle: () => void;
   onClose: () => void;
+  /** Offered in place of the list for a video without subtitles. */
+  offer?: {id: string; playable: Playable; onDone: (index: number) => void};
 }) {
   const label = subtitleNames(() => props.subtitles);
   const query = signal('');
@@ -199,6 +208,19 @@ export function SubtitlePanel(props: {
 
   return (
     <PlayerPanel title={tr('Subtitles')} width={420} onClose={props.onClose}>
+      <If when={props.offer}>
+        {offer => (
+          <SpeechOffer
+            id={offer().id}
+            playable={offer().playable}
+            onDone={offer().onDone}
+            onSetUp={() => (
+              props.onClose(),
+              navigate({name: 'settings', category: 'subtitles'})
+            )}
+          />
+        )}
+      </If>
       <View
         style={{
           paddingHorizontal: space.md,

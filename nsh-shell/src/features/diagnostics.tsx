@@ -10,6 +10,7 @@ import {
 import {decoding, inspect} from '../app/decoding';
 import {appVersion} from '../app/updates';
 import {tr, trMessage} from '../app/l10n';
+import {say} from '../app/say';
 import {playing} from '../app/nav';
 import {
   Button,
@@ -233,7 +234,11 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
             label={tr('Copy results')}
             icon="copy"
             variant="ghost"
-            onPress={() => void Clipboard.writeText(report())}
+            onPress={() =>
+              void Clipboard.writeText(report()).then(() =>
+                say(tr('Diagnostics copied')),
+              )
+            }
           />
           <Button
             label={tr('Close')}

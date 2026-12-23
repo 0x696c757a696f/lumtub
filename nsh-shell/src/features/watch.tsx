@@ -2396,6 +2396,17 @@ function Playing(props: {
     if (untracked(panel).fit.startsWith('fit')) untracked(applyFit);
   });
 
+  /** Speech recognition, offered while the video has no subtitles. */
+  const offer = () =>
+    props.playable.subtitles.length === 0 && props.id
+      ? {
+          id: props.id,
+          playable: props.playable,
+          onDone: (index: number) => {
+            if (subtitlesOn()) setSubtitle(index);
+          },
+        }
+      : undefined;
   /** The side panels: over the player's right side, or on a phone
    * from the bottom up to the player. */
   const panels = () => (
@@ -2411,14 +2422,7 @@ function Playing(props: {
           position={position()}
           onSeek={s => seek(s)}
           onClose={() => listOpen.set(false)}
-          offer={
-            props.playable.subtitles.length === 0 && props.id
-              ? {
-                  playable: props.playable,
-                  onDone: index => subtitlesOn() && setSubtitle(index),
-                }
-              : undefined
-          }
+          offer={offer()}
         />
       </If>
       <If when={captionPanel() === 'subtitles' && !props.mini && !pip()}>
@@ -2431,6 +2435,7 @@ function Playing(props: {
           onList={() => (captionPanel.set(''), showList())}
           onStyle={() => captionPanel.set('style')}
           onClose={() => captionPanel.set('')}
+          offer={offer()}
         />
       </If>
       <If when={captionPanel() === 'style' && !props.mini && !pip()}>
@@ -2860,6 +2865,7 @@ function Playing(props: {
           </If>
           <If when={lineShown()}>
             <View
+              testID="thin-line"
               accessible={false}
               style={{
                 position: 'absolute',

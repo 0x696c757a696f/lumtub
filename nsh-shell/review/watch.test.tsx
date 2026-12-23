@@ -814,10 +814,8 @@ test('a progress tick lays out nothing of the bars while they are hidden', async
     });
   await app.nativeEvent(player, 'state', {state: 'playing'});
   await tick(1);
-  await app.waitUntil(
-    () => app.viewStyle('label:Pause (Space)')?.effectiveOpacity === 0,
-    {timeout: 15000},
-  );
+  // The thin line takes the bars' place while they are away.
+  await app.waitFor('id:thin-line', {timeout: 15000});
   const before = app.workCounts();
   for (let position = 2; position < 12; position++) await tick(position);
   const after = app.workCounts();
@@ -826,9 +824,7 @@ test('a progress tick lays out nothing of the bars while they are hidden', async
   expect(after.textMeasures - before.textMeasures).toBe(0);
   expect(after.layouts - before.layouts).toBeLessThan(40);
   await app.keyboard.press('right');
-  await app.waitUntil(
-    () => (app.viewStyle('label:Pause (Space)')?.effectiveOpacity ?? 0) > 0,
-  );
+  await app.waitFor('id:thin-line', {state: 'gone'});
   await tick(30);
   await app.waitUntil(() => app.texts().some(t => t.startsWith('0:30')));
 });
@@ -847,4 +843,87 @@ test('the player says what it cannot do, and a split live stream reopens at its 
   expect(app.texts().some(t => t.startsWith('Connection lost'))).toBe(false);
   await app.nativeEvent(player, 'reconnect', {at: '0:12'});
   await app.waitFor('text:Connection lost, reconnecting from 0:12…');
+});
+
+test('the end of the trial is told once, when its last card closes', async () => {
+  const learning = {
+    licensed: false,
+    unlocked: true,
+    inTrial: true,
+    trialTotalLeft: 0,
+    trialLeft: 0,
+    trialFree: 20,
+    anyDictionary: true,
+    hoverPause: false,
+    revision: 1,
+    levels: [],
+    packs: [],
+    shareCodes: [],
+    devices: [],
+    voice: '',
+    meanings: '',
+    englishLevel: -1,
+    wordsSaved: 0,
+    wordsWeek: 0,
+    lookedUp: true,
+    guideClosed: true,
+  };
+  const word = {
+    text: 'Hello',
+    reading: null,
+    isWord: true,
+    language: 'en',
+    hard: false,
+    known: false,
+    learning: false,
+    unknown: false,
+    hidden: false,
+  };
+  const card = {
+    blocked: '',
+    language: 'en',
+    text: 'Hello',
+    speak: 'Hello',
+    above: '',
+    level: '',
+    status: 'new',
+    marked: false,
+    kept: false,
+    canAdd: true,
+    entries: [],
+    phrases: [],
+    formOf: '',
+    inflection: '',
+    parts: [],
+    source: '',
+    head: 'hello',
+    draftReading: '',
+    draftMeaning: '',
+    heard: 0,
+  };
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {preferences: JSON.stringify({learningMode: true})},
+    modules: {
+      'lumtub-native': {
+        'Learning.start': learning,
+        'Learning.state': learning,
+        'Learning.closeTrialCard': true,
+        'WordCards.line': [word],
+        'WordCards.open': card,
+      },
+    },
+  });
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  await app.nativeEvent(player, 'subText', {text: 'Hello'});
+  await app.waitFor('text:Hello');
+  await app.press('text:Hello');
+  // The pre-sale's last day follows it while there is one.
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('This is the last free trial lookup')),
+  );
+  await app.press('label:Close');
+  await app.waitFor('text:The free trial is over');
+  expect(app.shows('text:From now on, 3 free word lookups a day.')).toBe(true);
 });

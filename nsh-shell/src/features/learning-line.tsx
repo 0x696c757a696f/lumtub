@@ -12,7 +12,12 @@ import {
   type WordView,
 } from 'lumtub-native';
 import {language, tr, trMessage} from '../app/l10n';
-import {trialPerDay} from '../app/learning-buy';
+import {
+  learningDialog,
+  presaleDeadline,
+  showLocked,
+  trialPerDay,
+} from '../app/learning-buy';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
 import {secondScale, subtitleLook} from '../app/preferences';
@@ -147,9 +152,22 @@ export function LearningLine(props: LearningLineProps) {
     card.set(undefined);
     explanation.set(undefined);
     problem.set('');
-    release();
-    if (Learning.closeTrialCard()) say(tr('The free trial is over'));
+    if (!Learning.closeTrialCard()) return release();
+    // Told once, as it happens, rather than at the next lookup; the video
+    // goes on when the dialog is closed.
+    refreshLearning();
+    told = true;
+    showLocked(
+      tr('The free trial is over'),
+      tr('From now on, {0} free word lookups a day.', trialPerDay()),
+    );
   };
+  let told = false;
+  effect(() => {
+    if (learningDialog() || !told) return;
+    told = false;
+    untracked(release);
+  });
   // A new line leaves the card of the old one, unless the drawer asked for it.
   effect(() => {
     const text = props.text;
@@ -308,6 +326,7 @@ export function LearningLine(props: LearningLineProps) {
             width={cardWidth()}
             maxHeight={cardHeight()}
             note={trialNote()}
+            ending={trialEnding()}
             automatic={props.automatic}
             canExplain
             explanation={explanation()}
@@ -364,20 +383,30 @@ export function LearningLine(props: LearningLineProps) {
   );
 }
 
-/** Where the free trial stands, in a line; none once the pack is bought. */
+/** The trial is near its end: its note says so plainly, with the pre-sale's
+ * last day, while the learner is in the middle of using it. */
+const trialEnding = () => {
+  const s = learningState();
+  return !s.licensed && s.unlocked && s.trialTotalLeft <= 10;
+};
+
+/** Where the free trial stands, in a line; none once the pack is bought
+ * (`_TrialNote`). */
 function trialNote(): string {
   const s = learningState();
-  if (s.unlocked && !s.inTrial) return '';
   if (s.licensed) return '';
-  return s.inTrial
+  const left = !s.unlocked
     ? tr(
-        'Free trial: everything on for {0} more word lookups, then {1} a day. Buy once to keep it all.',
-        s.trialTotalLeft,
-        trialPerDay(),
-      )
-    : tr(
-        'Trial over. Free today: {0} of {1} word lookups left. Buy once to turn everything back on.',
+        '{0} free lookups left today · the learning pack has no limit',
         s.trialLeft,
-        trialPerDay(),
-      );
+      )
+    : s.trialTotalLeft === 0
+      ? tr('This is the last free trial lookup')
+      : tr(
+          'Free trial: {0} word lookups left with everything on',
+          s.trialTotalLeft,
+        );
+  return [left, trialEnding() ? presaleDeadline() : '']
+    .filter(part => part)
+    .join(' · ');
 }

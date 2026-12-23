@@ -1134,6 +1134,8 @@ function OpenRow(props: {
   subtitle?: string;
   category: string;
   sub: SettingsSub;
+  /** A control before the mark of a page that opens. */
+  children?: JSX.Element;
 }) {
   return (
     <SettingRow
@@ -1144,7 +1146,9 @@ function OpenRow(props: {
       onPress={() =>
         navigate({name: 'settings', category: props.category, sub: props.sub})
       }
-    />
+    >
+      {props.children}
+    </SettingRow>
   );
 }
 
@@ -4224,11 +4228,17 @@ function groupEntries(id: string): Entry[] {
                       'On · Skipping {0} segment types, click to configure',
                       sponsorCategories().length,
                     )
-                  : tr('Off')
+                  : tr('Tap to configure')
               }
               category="enhance"
               sub="sponsorblock"
-            />
+            >
+              <OnOff
+                label={tr('SponsorBlock')}
+                checked={sponsorBlock()}
+                onChange={on => useSwitch(sponsorBlock, on)}
+              />
+            </OpenRow>
           ),
         },
         {
@@ -5245,12 +5255,12 @@ function groupEntries(id: string): Entry[] {
                 icon="gitCommit"
                 title={tr('Current version')}
                 subtitle={version}
-              >
-                <Button
-                  label={tr('Copy')}
-                  onPress={() => void Clipboard.writeText(version)}
-                />
-              </SettingRow>
+                onPress={() =>
+                  void Clipboard.writeText(version).then(() =>
+                    say(tr('Version number copied')),
+                  )
+                }
+              />
             );
           },
         },
@@ -5387,7 +5397,11 @@ function groupEntries(id: string): Entry[] {
               subtitle={tr(
                 'Version, system, graphics card, components and playback settings',
               )}
-              onPress={() => void Clipboard.writeText(diagnostics())}
+              onPress={() =>
+                void Clipboard.writeText(diagnostics()).then(() =>
+                  say(tr('Diagnostics copied')),
+                )
+              }
             />
           ),
         },

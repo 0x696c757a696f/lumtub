@@ -29,6 +29,8 @@ export interface WordCardProps {
   maxHeight: number;
   /** The trial's note, or "" outside it. */
   note: string;
+  /** The trial is near its end, which its note stands out for. */
+  ending?: boolean;
   /** The line is of subtitles a machine heard, where a word may be wrong. */
   automatic?: boolean;
   /** Whether the pack's AI explanation can be asked for. */
@@ -282,7 +284,13 @@ export function WordCard(props: WordCardProps) {
           </Text>
         </If>
         <If when={props.note}>
-          <Text style={{color: WORD_COLORS.hard, fontSize: type.caption}}>
+          <Text
+            style={{
+              color: props.ending ? WORD_COLORS.hard : cardQuiet(),
+              fontSize: type.caption,
+              fontWeight: props.ending ? '600' : '400',
+            }}
+          >
             {props.note}
           </Text>
         </If>

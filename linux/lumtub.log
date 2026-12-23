@@ -1,0 +1,141 @@
+2026-12-23T10:27:41.132950 INFO  Lumtub 0.2.95-b5fc1a8 started · Linux 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026
+2026-12-23T10:27:41.154840 INFO  The library is now kept in lumtub.db
+2026-12-23T10:27:41.156717 INFO  The watch history is now kept in lumtub.db
+2026-12-23T10:27:41.184149 INFO  Network: IPv6 does not reach YouTube; yt-dlp keeps to IPv4
+2026-12-23T10:27:41.227361 INFO  First launch: installing yt-dlp…
+2026-12-23T10:27:41.405973 INFO  Downloading yt-dlp 2026.12.22.232701…
+2026-12-23T10:27:42.927055 INFO  First frame shown 2047 ms after start (translations 35 ms, appearance 1 ms, skins 175 ms, language 1 ms, system settings 0 ms, then 1834 ms to build and draw it)
+2026-12-23T10:27:50.984945 INFO  Installing Deno, needed for YouTube extraction…
+2026-12-23T10:27:51.151718 INFO  Downloading Deno v2.9.10…
+2026-12-23T10:27:56.863741 INFO  Translating with google
+2026-12-23T10:27:56.863985 INFO  Components ready · libmpv bundled · yt-dlp 2026.12.22.232701 · /tmp/appimage_extracted_da6b9e4e711c161f659a9d54b2157603/usr/bin/lib/libmpv.so.2
+2026-12-23T10:27:57.253820 WARN  YouTube took 5 lookups in a row for a bot's; lookups for lists rest 10 minutes so playback is not refused too
+2026-12-23T10:27:58.939227 INFO  Showcase history: 8 videos
+2026-12-23T10:27:59.156810 WARN  Google Translate refused a request (429); pausing 5 s
+2026-12-23T10:27:59.156908 INFO  GoogleTranslator could not translate, passing on: Too many translation requests. Please try again later.
+2026-12-23T10:27:59.414927 WARN  Google Translate refused a request (429); pausing 15 s
+2026-12-23T10:27:59.552899 INFO  Video facts of CkgYbtpew7E: quick start client gave none (HTTP 429), TV client neither (HTTP 429), watch page and search did
+2026-12-23T10:27:59.865780 INFO  Home 3 s after ready: home, 48 recommended, loading, 8 watched, window 1280x720, resumed
+2026-12-23T10:28:04.869484 INFO  Check for yt-dlp updates…
+2026-12-23T10:28:04.895957 INFO  Check for Deno updates…
+2026-12-23T10:28:04.924516 INFO  Update check complete. New versions take effect after restarting the app.
+2026-12-23T10:28:05.043113 INFO  Stream settings version 1797982739 in use from now on
+2026-12-23T10:28:05.085926 INFO  Lumtub is up to date (0.2.95-b5fc1a8)
+2026-12-23T10:28:05.149751 INFO  Trust policy version 1797854485 taken
+2026-12-23T10:28:05.213377 INFO  Block lists: the published version 1795853306 is not newer than the one in use
+2026-12-23T10:28:05.765235 INFO  YouTube search: first page has no entries (20461 bytes, with a list)
+2026-12-23T10:28:41.727099 INFO  Showcase home-light: taken
+2026-12-23T10:28:46.127885 WARN  Google Translate refused a request (429); pausing 45 s
+2026-12-23T10:28:46.390119 WARN  Google Translate refused a request (429); pausing 120 s
+2026-12-23T10:28:52.282656 INFO  Frames: 15 of 15 slow (worst build 54.3 ms, raster 4153.3 ms) on home 12, explore 3; window rebuilt 3 times, page 9 times in 71 s (app 17, home feed 7, library 5, account 2, updater 2)
+2026-12-23T10:29:07.939965 INFO  Showcase explore-light: taken
+2026-12-23T10:29:11.647942 INFO  GoogleTranslator could not translate, passing on: Too many translation requests. Please try again later.
+2026-12-23T10:29:33.548918 INFO  Showcase search-light: taken
+2026-12-23T10:29:59.157968 INFO  Showcase channel-light: taken
+2026-12-23T10:30:05.076932 INFO  Showcase settings-light: taken
+2026-12-23T10:30:09.874827 INFO  Frames: 16 of 16 slow (worst build 38.4 ms, raster 4236.8 ms) on explore 8, channel 5, home 3; window rebuilt 1 times, page 8 times in 77 s (app 6, search 4, channel 3, home feed 1)
+2026-12-23T10:30:14.596847 INFO  Showcase home-dark: taken
+2026-12-23T10:30:40.508089 INFO  Showcase explore-dark: taken
+2026-12-23T10:31:04.260679 WARN  Resolving mHrHLqQj7Ts as visionOS alone failed; asking yt-dlp's default clients for 30 minutes
+2026-12-23T10:31:07.040995 INFO  YouTube takes this network for a bot; signed-in requests go first for 30 minutes when allowed
+2026-12-23T10:31:07.046911 WARN  YouTube refused this address (botCheck); prefetching pauses for 10 minutes
+2026-12-23T10:31:13.998175 INFO  Frames: 12 of 12 slow (worst build 117.7 ms, raster 5007.5 ms) on channel 5, explore 4, home 3; window rebuilt 3 times, page 8 times in 64 s (app 15, channel 3)
+2026-12-23T10:31:35.901119 INFO  Frames keep running late (60 of the last 60): lighter drawing until they keep time
+2026-12-23T10:31:39.630878 WARN  mpv [playlist] warn: Reading plaintext playlist.
+2026-12-23T10:31:39.641221 ERROR mpv [ffmpeg] error: CUDA: Cannot load libcuda.so.1
+2026-12-23T10:31:39.641309 ERROR mpv [ffmpeg] error: CUDA: Could not dynamically load CUDA
+2026-12-23T10:31:39.641335 ERROR mpv [ffmpeg] error: VDPAU: VDPAU device creation on X11 display :99 failed.
+2026-12-23T10:31:39.667701 ERROR mpv [ao/alsa] error: Playback open error: No such file or directory
+2026-12-23T10:31:40.762753 INFO  Decoding h.264 / avc / mpeg-4 avc / mpeg-4 part 10 with no
+2026-12-23T10:31:40.845781 INFO  Colour: matrix bt.601 limited, primaries bt.709, transfer bt.1886, pixels ?/yuv420p, output libmpv, warm light off
+2026-12-23T10:31:40.979837 INFO  Linux: no Wayland subsurface could be made; the picture stays in Flutter's texture
+2026-12-23T10:31:47.126824 INFO  Memory: process 665 MB (peak 850 MB) · playback cache 0 MB (ahead 0 MB) · image cache 16 MB · video-params/w=640 video-params/h=360 video-codec=H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 hwdec-current=no video-out-params/pixelformat=yuv420p
+2026-12-23T10:31:55.372026 INFO  Showcase watch-light: taken
+2026-12-23T10:32:00.622037 INFO  Showcase watch-dark: taken
+2026-12-23T10:32:14.747093 INFO  Frames: 35 of 35 slow (worst build 240.6 ms, raster 3634.9 ms) on settings 24, watch 6, home 5; window rebuilt 16 times, page 21 times in 60 s (app 42, related 2, home feed 1)
+2026-12-23T10:32:32.221945 INFO  Showcase home-reasons: taken
+2026-12-23T10:32:32.319787 INFO  Explore in it: searching "scienza" (hl it, gl IT)
+2026-12-23T10:32:32.825413 WARN  Video languages: YouTube left the video out of half of the last 20 answers; asking none for 10 minutes
+2026-12-23T10:32:39.024963 INFO  Language it: kept 0 of 240 videos in 6.8 s (35.3 a second, none shown), 0 told by audio or captions, 0 already known; no answer 240
+2026-12-23T10:32:39.025073 INFO  Explore popular · Science: ran out, searching "宇宙 天文"
+2026-12-23T10:32:39.025385 INFO  Explore in it: searching "astronomia dell'universo" (hl it, gl IT)
+2026-12-23T10:32:45.079951 INFO  Language it: kept 0 of 240 videos in 6.1 s (39.6 a second, none shown), 0 told by audio or captions, 0 already known; no answer 240
+2026-12-23T10:32:45.080041 INFO  Explore popular · Science: ran out, searching "物理"
+2026-12-23T10:32:45.080327 INFO  Explore in it: searching "fisica" (hl it, gl IT)
+2026-12-23T10:32:51.720980 INFO  Language it: kept 0 of 240 videos in 6.6 s (36.1 a second, none shown), 0 told by audio or captions, 0 already known; no answer 240
+2026-12-23T10:32:51.721075 INFO  Explore popular · Science: ran out, searching "生物"
+2026-12-23T10:32:51.721362 INFO  Explore in it: searching "biologia" (hl it, gl IT)
+2026-12-23T10:32:57.654002 INFO  Language it: kept 0 of 240 videos in 5.9 s (40.5 a second, none shown), 0 told by audio or captions, 0 already known; no answer 240
+2026-12-23T10:32:57.654080 INFO  Explore popular · Science: ran out, searching "化学 实验"
+2026-12-23T10:32:57.654391 INFO  Explore in it: searching "esperimento di chimica" (hl it, gl IT)
+2026-12-23T10:32:58.139861 INFO  Showcase explore-language: taken
+2026-12-23T10:32:58.348844 WARN  mpv [playlist] warn: Reading plaintext playlist.
+2026-12-23T10:32:58.349588 INFO  Waiting for the subtitle translation before playing
+2026-12-23T10:32:58.350067 INFO  Language it: kept 0 of 20 videos in 0.7 s (28.8 a second, none shown), 0 told by audio or captions, 0 already known; no answer 20
+2026-12-23T10:32:58.354878 ERROR mpv [ffmpeg] error: CUDA: Cannot load libcuda.so.1
+2026-12-23T10:32:58.354933 ERROR mpv [ffmpeg] error: CUDA: Could not dynamically load CUDA
+2026-12-23T10:32:58.363364 ERROR mpv [ffmpeg] error: VDPAU: VDPAU device creation on X11 display :99 failed.
+2026-12-23T10:32:58.437604 ERROR mpv [ao/alsa] error: Playback open error: No such file or directory
+2026-12-23T10:33:03.458139 INFO  Decoding h.264 / avc / mpeg-4 avc / mpeg-4 part 10 with no
+2026-12-23T10:33:03.541139 INFO  Linux: no Wayland subsurface could be made; the picture stays in Flutter's texture
+2026-12-23T10:33:03.582613 INFO  Colour: matrix bt.709 limited, primaries bt.709, transfer bt.1886, pixels ?/yuv420p, output libmpv, warm light off
+2026-12-23T10:33:09.610760 INFO  Showcase subtitles of the film: both shown
+2026-12-23T10:33:12.829930 INFO  Showcase watch-subtitles: taken
+2026-12-23T10:33:13.992655 INFO  Bullet chat of eRsGyueVLvQ: 3 lines from 80 comments
+2026-12-23T10:33:15.324503 WARN  Live jfKfPfyJRdk as android_vr failed (  File "yt_dlp/extractor/common.py", line 1274, in raise_no_formats); asking yt-dlp's default clients
+2026-12-23T10:33:15.434001 INFO  Frames: 15 of 15 slow (worst build 54.4 ms, raster 3649.3 ms) on explore 9, watch 6; window rebuilt 1 times, page 8 times in 60 s (app 32, explore 3, related 2)
+2026-12-23T10:33:17.861815 ERROR Playback failed jfKfPfyJRdk (unavailable): [youtube] jfKfPfyJRdk: This live stream recording is not available.
+2026-12-23T10:35:53.518003 INFO  Showcase danmaku: taken
+2026-12-23T10:35:56.729561 INFO  Frames: 8 of 8 slow (worst build 70.6 ms, raster 3220.6 ms) on watch 5, home 3; window rebuilt 2 times, page 4 times in 161 s (app 10, related 2, home feed 1)
+2026-12-23T10:35:58.749959 INFO  Showcase skin-aero: taken
+2026-12-23T10:36:03.661948 INFO  Showcase skin-player: taken
+2026-12-23T10:36:08.578947 INFO  Showcase skin-onebit: taken
+2026-12-23T10:36:08.772847 WARN  mpv [playlist] warn: Reading plaintext playlist.
+2026-12-23T10:36:08.809513 ERROR mpv [ffmpeg] error: CUDA: Cannot load libcuda.so.1
+2026-12-23T10:36:08.809564 ERROR mpv [ffmpeg] error: CUDA: Could not dynamically load CUDA
+2026-12-23T10:36:08.809580 ERROR mpv [ffmpeg] error: VDPAU: VDPAU device creation on X11 display :99 failed.
+2026-12-23T10:36:08.825861 ERROR mpv [ao/alsa] error: Playback open error: No such file or directory
+2026-12-23T10:36:09.717158 INFO  Decoding h.264 / avc / mpeg-4 avc / mpeg-4 part 10 with no
+2026-12-23T10:36:09.842124 INFO  Linux: no Wayland subsurface could be made; the picture stays in Flutter's texture
+2026-12-23T10:36:10.008876 INFO  Colour: matrix bt.601 limited, primaries bt.709, transfer bt.1886, pixels ?/yuv420p, output libmpv, warm light off
+2026-12-23T10:36:17.092982 INFO  Memory: process 929 MB (peak 934 MB) · playback cache 0 MB (ahead 0 MB) · image cache 26 MB · video-params/w=640 video-params/h=360 video-codec=H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 hwdec-current=no video-out-params/pixelformat=yuv420p
+2026-12-23T10:36:22.175510 INFO  Showcase watch-light-zh-Hans: taken
+2026-12-23T10:36:27.216963 INFO  Showcase watch-dark-zh-Hans: taken
+2026-12-23T10:36:58.228951 INFO  Showcase home-reasons-zh-Hans: taken
+2026-12-23T10:36:58.336028 INFO  Explore in ja: searching "科学" (hl ja, gl JP)
+2026-12-23T10:37:06.251847 INFO  Frames: 19 of 19 slow (worst build 91.5 ms, raster 3429.3 ms) on home 13, watch 3, explore 3; window rebuilt 6 times, page 10 times in 69 s (app 25, related 2, explore 2, home feed 1)
+2026-12-23T10:37:06.326025 INFO  Language ja: kept 0 of 240 videos in 8.1 s (29.6 a second, none shown), 0 told by audio or captions, 0 already known; no answer 240
+2026-12-23T10:37:06.326092 INFO  Explore popular · Science: ran out, searching "Universe 天文"
+2026-12-23T10:37:06.326430 INFO  Explore in ja: searching "Universe天文学" (hl ja, gl JP)
+2026-12-23T10:37:12.619943 INFO  Language ja: kept 0 of 240 videos in 6.3 s (38.1 a second, none shown), 0 told by audio or captions, 0 already known; no answer 240
+2026-12-23T10:37:12.620036 INFO  Explore popular · Science: ran out, searching "Physics"
+2026-12-23T10:37:12.620348 INFO  Explore in ja: searching "Physics学" (hl ja, gl JP)
+2026-12-23T10:37:18.672068 INFO  Language ja: kept 0 of 240 videos in 6.1 s (39.7 a second, none shown), 0 told by audio or captions, 0 already known; no answer 240
+2026-12-23T10:37:18.672160 INFO  Explore popular · Science: ran out, searching "Biology"
+2026-12-23T10:37:18.672484 INFO  Explore in ja: searching "Biology学" (hl ja, gl JP)
+2026-12-23T10:37:24.144868 INFO  Showcase explore-language-zh-Hans: taken
+2026-12-23T10:37:24.168754 INFO  Language ja: kept 0 of 220 videos in 5.5 s (40.0 a second, none shown), 0 told by audio or captions, 0 already known; no answer 220
+2026-12-23T10:37:24.331573 WARN  mpv [playlist] warn: Reading plaintext playlist.
+2026-12-23T10:37:24.332847 INFO  Waiting for the subtitle translation before playing
+2026-12-23T10:37:24.339074 ERROR mpv [ffmpeg] error: CUDA: Cannot load libcuda.so.1
+2026-12-23T10:37:24.339150 ERROR mpv [ffmpeg] error: CUDA: Could not dynamically load CUDA
+2026-12-23T10:37:24.341468 ERROR mpv [ffmpeg] error: VDPAU: VDPAU device creation on X11 display :99 failed.
+2026-12-23T10:37:24.411508 ERROR mpv [ao/alsa] error: Playback open error: No such file or directory
+2026-12-23T10:37:29.176527 INFO  Decoding h.264 / avc / mpeg-4 avc / mpeg-4 part 10 with no
+2026-12-23T10:37:29.218814 INFO  Linux: no Wayland subsurface could be made; the picture stays in Flutter's texture
+2026-12-23T10:37:29.260094 INFO  Colour: matrix bt.709 limited, primaries bt.709, transfer bt.1886, pixels ?/yuv420p, output libmpv, warm light off
+2026-12-23T10:37:35.571303 INFO  Showcase subtitles of the film: both shown
+2026-12-23T10:37:39.389945 INFO  Showcase watch-subtitles-zh-Hans: taken
+2026-12-23T10:37:42.126322 WARN  Live jfKfPfyJRdk as android_vr failed (  File "yt_dlp/extractor/common.py", line 1274, in raise_no_formats); asking yt-dlp's default clients
+2026-12-23T10:37:44.623853 ERROR Playback failed jfKfPfyJRdk (unavailable): [youtube] jfKfPfyJRdk: This live stream recording is not available.
+2026-12-23T10:40:20.546995 INFO  Showcase danmaku-zh-Hans: taken
+2026-12-23T10:40:23.953120 WARN  Google Translate refused a request (429); pausing 5 s
+2026-12-23T10:40:23.953255 INFO  GoogleTranslator could not translate, passing on: Too many translation requests. Please try again later.
+2026-12-23T10:40:24.233248 WARN  Google Translate refused a request (429); pausing 15 s
+2026-12-23T10:40:24.721811 WARN  Google Translate refused a request (429); pausing 45 s
+2026-12-23T10:40:24.842844 WARN  Google Translate refused a request (429); pausing 120 s
+2026-12-23T10:40:25.212874 INFO  Showcase skin-aero-zh-Hans: taken
+2026-12-23T10:40:26.812392 INFO  Frames: 19 of 19 slow (worst build 107.2 ms, raster 3441.1 ms) on watch 10, explore 6, home 3; window rebuilt 3 times, page 12 times in 200 s (app 35, related 4, explore 1, home feed 1)
+2026-12-23T10:40:30.123971 INFO  Showcase skin-player-zh-Hans: taken
+2026-12-23T10:40:35.040930 INFO  Showcase skin-onebit-zh-Hans: taken
+2026-12-23T10:40:35.158294 INFO  Lumtub exited normally

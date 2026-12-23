@@ -40,6 +40,13 @@ extension SmokeCheck on AppController {
   static String? get _youtubeVideo =>
       _androidAsked ? null : Platform.environment['LUMTUB_SMOKE_YOUTUBE'];
 
+  /// The open films the showcase plays in place of streams, by video id
+  /// ([_openFilm]); empty outside the showcase.
+  static final Map<String, LocalVideo> _films = {};
+
+  /// The open film to play as video [id], or null.
+  static LocalVideo? film(String id) => _films[id];
+
   static bool get requested => (_outFile?.isNotEmpty ?? false) || (_showcase?.isNotEmpty ?? false);
 
   /// A pure green box the player's controls draw over the picture
@@ -230,22 +237,19 @@ extension SmokeCheck on AppController {
     }
   }
 
-  /// Opens the open film [name] of the folder LUMTUB_SHOWCASE_FILMS on the
-  /// watch page of [item], the same film on YouTube, as a download of it
-  /// plays; false without the file. YouTube's bot check refuses the
-  /// computers the pictures are taken on, so nothing streams there.
+  /// Plays [item] from the open film [name] of the folder
+  /// LUMTUB_SHOWCASE_FILMS, the same film as [item] is on YouTube, as a
+  /// download of it plays; false without the file. YouTube's bot check
+  /// refuses the computers the pictures are taken on, so nothing streams
+  /// there.
   Future<bool> _openFilm(VideoItem item, String name) async {
     final folder = Platform.environment['LUMTUB_SHOWCASE_FILMS'];
     if (folder == null || folder.isEmpty) return false;
     final file = File('$folder/$name');
     if (!file.existsSync()) return false;
-    final serial = ++_playSerial;
-    _update(() {
-      playing = item;
-      mini = false;
-      playbackError = null;
-    });
-    return _openLocal(item, serial, LocalVideo(file, const {}, const [], const []));
+    SmokeCheck._films[item.id] = LocalVideo(file, const {}, const [], const []);
+    unawaited(play(item));
+    return true;
   }
 
   /// Seeks into the open film: twenty seconds in, or to the middle of a

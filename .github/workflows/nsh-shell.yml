@@ -856,9 +856,9 @@ jobs:
         if: matrix.part == 'package'
         run: nsh-shell/ci/ios-libmpv.sh "$RUNNER_TEMP/libmpv"
 
-      - name: Type check
-        working-directory: nsh-shell
-        run: nsh check
+      # No type check here: the Windows and macOS jobs check the same TSX,
+      # and here it built the whole development host first, 15 to 23
+      # minutes in each of the two parts, for nothing the package uses.
 
       # The version and the commit's time, as build.yml makes them; the
       # package's name says which packs suit it (packs.rs).

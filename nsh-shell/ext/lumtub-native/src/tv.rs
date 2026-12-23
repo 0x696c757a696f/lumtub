@@ -59,7 +59,7 @@ impl Tv {
     /// index; -1 when none lies that way, and the focus stays. A menu
     /// [menu] wide when closed counts no wider from inside it, as it opens
     /// over the page, and up and down keep inside it ([from] itself at its
-    /// ends); coming into a row or the menu from outside lands on the stop
+    /// ends) and never lead into it; coming into a row or the menu from outside lands on the stop
     /// left last in it, or on the menu's page shown.
     pub fn step(from: f64, stops: Vec<TvStop>, direction: String, menu: f64) -> i32 {
         step(from as usize, &stops, &direction, menu).map_or(-1, |i| i as i32)
@@ -75,26 +75,25 @@ impl Tv {
 
 fn step(from: usize, stops: &[TvStop], direction: &str, menu: f64) -> Option<usize> {
     let here = stops.get(from)?;
-    let boxes: Vec<TvBox> = stops.iter().map(|s| s.at).collect();
+    let mut boxes: Vec<TvBox> = stops.iter().map(|s| s.at).collect();
     let mut start = here.at;
     if here.group == MENU {
         start.width = start.width.min(menu - start.x);
     }
     // Up and down in the menu step through its own rows and stop at its
     // ends: the open menu lies over the page, whose cards are not its
-    // neighbours.
-    if here.group == MENU && matches!(direction, "up" | "down") {
-        let rows: Vec<TvBox> = stops
-            .iter()
-            .map(|s| {
-                if s.group == MENU {
-                    s.at
-                } else {
-                    TvBox::default()
-                }
-            })
-            .collect();
-        return Some(next_index(&here.at, &rows, direction).unwrap_or(from));
+    // neighbours. On the page they never lead to the menu, which is beside
+    // it.
+    if matches!(direction, "up" | "down") {
+        let in_menu = here.group == MENU;
+        for (at, stop) in boxes.iter_mut().zip(stops) {
+            if (stop.group == MENU) != in_menu {
+                *at = TvBox::default();
+            }
+        }
+        if in_menu {
+            return Some(next_index(&here.at, &boxes, direction).unwrap_or(from));
+        }
     }
     let next = next_index(&start, &boxes, direction)?;
     let group = &stops[next].group;
@@ -247,6 +246,17 @@ mod tests {
             left,
             content: group == "row" || group == "grid",
         }
+    }
+
+    #[test]
+    fn down_from_the_last_row_stays_on_the_page() {
+        let stops = [
+            stop(at(48.0, 0.0, 56.0, 56.0), MENU, true, false),
+            stop(at(48.0, 400.0, 56.0, 56.0), MENU, false, false),
+            stop(at(150.0, 100.0, 200.0, 120.0), "grid", false, false),
+        ];
+        assert_eq!(Tv::step(2.0, stops.to_vec(), "down".into(), 120.0), -1);
+        assert_eq!(Tv::step(2.0, stops.to_vec(), "left".into(), 120.0), 0);
     }
 
     #[test]

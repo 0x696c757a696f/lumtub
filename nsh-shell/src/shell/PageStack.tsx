@@ -36,6 +36,7 @@ import {
   showPage,
 } from '../app/page-scroll';
 import {pageSwipe} from '../app/page-swipe';
+import {TvAway} from '../app/tv';
 
 /** How many sections rest besides the page shown and the one under it. */
 const RESTING = 2;
@@ -322,7 +323,9 @@ export function PageStack(props: {
         }}
       >
         <OwnPage.Provider value={own.layer.lists}>
-          {props.render(() => own.layer.page())}
+          <TvAway.Provider value={() => own.layer.behind()}>
+            {props.render(() => own.layer.page())}
+          </TvAway.Provider>
         </OwnPage.Provider>
       </View>
     );

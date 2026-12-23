@@ -89,6 +89,8 @@ interface Stop {
   content?: boolean;
   /** Over the pages (the search page) or the pages themselves. */
   layer: string;
+  /** Its page is kept out of sight. */
+  away: () => boolean;
   /** What it stands for (a row's video), the same when it is made again. */
   key?: string;
 }
@@ -111,6 +113,10 @@ export const tvGroup = computed(() => at()?.group ?? null);
  * `none` inside dialogs, whose focus stays the platform's. */
 export const TvLayer = context('page');
 
+/** Whether the page the component is on is kept out of sight, under another
+ * or at rest: the remote does not go there. */
+export const TvAway = context<() => boolean>(() => false);
+
 /** Marks a view as a stop of the remote: spread [props] on a view that
  * takes presses; [focused] says whether the remote is on it. [onFocused]
  * hears it take the focus. */
@@ -129,6 +135,7 @@ export function tvStop(options: {
     content: options.content,
     home: options.home,
     layer: options.layer ?? TvLayer(),
+    away: TvAway(),
     key: options.key,
   };
   // In a dialog the arrows are the platform's: the control only says
@@ -240,7 +247,9 @@ async function boxOf(stop: Stop): Promise<TvBox> {
 /** The stops of the layer shown, and each as the Rust side sees it. */
 async function shown(): Promise<{pool: Stop[]; seen: TvStop[]}> {
   const layer = untracked(tvLayer);
-  const pool = [...stops].filter(s => s.layer === layer && s.ref);
+  const pool = [...stops].filter(
+    s => s.layer === layer && s.ref && !untracked(s.away),
+  );
   const boxes = await Promise.all(pool.map(boxOf));
   const seen = pool.map((s, i) => ({
     at: boxes[i],

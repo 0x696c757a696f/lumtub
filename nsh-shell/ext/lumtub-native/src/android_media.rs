@@ -40,7 +40,6 @@ static ASKED: AtomicBool = AtomicBool::new(false);
 struct Now {
     shown: Shown,
     status: &'static str,
-    next: bool,
     /// In ms.
     position: i64,
     duration: i64,
@@ -100,13 +99,9 @@ impl MediaControls {
         }
     }
 
-    /// Whether the page has a video to play next.
+    /// The player's view, which keeps the screen on.
     pub(crate) fn set_view(&self, view: GlobalRef) {
         *self.view.lock().expect("lock poisoned by a panic") = Some(view);
-    }
-
-    pub(crate) fn buttons(&self, next: bool) {
-        self.change(|now| now.next = next);
     }
 
     fn change(&self, f: impl FnOnce(&mut Now)) {
@@ -142,8 +137,8 @@ fn update(now: &Now) {
                 JValue::Object(&title),
                 JValue::Object(&artist),
                 JValue::Object(&status),
-                JValue::Bool(now.next.into()),
-                JValue::Bool(false.into()),
+                JValue::Bool(now.shown.next.into()),
+                JValue::Bool(now.shown.previous.into()),
                 JValue::Long(now.position),
                 JValue::Long(now.duration),
             ],

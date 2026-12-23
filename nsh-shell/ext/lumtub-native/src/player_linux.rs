@@ -216,7 +216,7 @@ impl Player {
         let gl: Rc<RefCell<Option<Gl>>> = Rc::default();
         let waiting: Rc<Cell<Option<Option<u64>>>> = Rc::default();
         if let Some(running) = &running {
-            let controls = MediaControls::new(Arc::clone(&running.mpv));
+            let controls = MediaControls::new(Arc::clone(&running.mpv), Arc::clone(&emit));
             *running.media.lock().expect("lock poisoned by a panic") =
                 Some(Arc::new(controls) as Arc<dyn Controls>);
             let (mpv, cell) = (Arc::clone(&running.mpv), Rc::clone(&gl));

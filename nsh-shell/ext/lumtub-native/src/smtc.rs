@@ -2,10 +2,12 @@
 //! the media keys, the volume flyout and the lock screen show the video and
 //! control the player, as the Flutter app's runner does (windows/runner).
 //! Play, pause and stop act on libmpv straight away; a position the
-//! flyout's timeline asks for seeks.
+//! flyout's timeline asks for seeks; next and previous go to the page
+//! (`button` event).
 
 use std::sync::{Arc, Mutex};
 
+use serde_json::json;
 use windows::Foundation::{TimeSpan, TypedEventHandler, Uri};
 use windows::Media::{
     MediaPlaybackStatus, MediaPlaybackType, PlaybackPositionChangeRequestedEventArgs,
@@ -23,7 +25,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, HSTRING, factory};
 
 use crate::mpv::Mpv;
-use crate::player::{Controls, Shown};
+use crate::player::{Controls, Emit, Shown};
 
 /// 100-nanosecond ticks in a second, WinRT's `TimeSpan` unit.
 const TICKS: f64 = 10_000_000.0;
@@ -75,7 +77,7 @@ fn span(seconds: f64) -> TimeSpan {
 impl MediaControls {
     /// The controls of the app's window, run on its UI thread; none
     /// before the window is shown or where Windows has none.
-    pub(crate) fn new(mpv: Arc<Mpv>) -> Option<MediaControls> {
+    pub(crate) fn new(mpv: Arc<Mpv>, emit: Emit) -> Option<MediaControls> {
         let hwnd = app_window()?;
         let interop =
             factory::<SystemMediaTransportControls, ISystemMediaTransportControlsInterop>().ok()?;
@@ -107,6 +109,12 @@ impl MediaControls {
                         SystemMediaTransportControlsButton::Stop => {
                             mpv.set_property("pause", "yes");
                             mpv.command(&["seek", "0", "absolute"]);
+                        }
+                        SystemMediaTransportControlsButton::Next => {
+                            emit("button", json!({"button": "next"}));
+                        }
+                        SystemMediaTransportControlsButton::Previous => {
+                            emit("button", json!({"button": "previous"}));
                         }
                         _ => {}
                     }
@@ -141,7 +149,13 @@ impl Controls for MediaControls {
         if *last == *shown {
             return;
         }
+        let _ = self.controls.SetIsNextEnabled(shown.next);
+        let _ = self.controls.SetIsPreviousEnabled(shown.previous);
+        let same = last.same_video(shown);
         *last = shown.clone();
+        if same {
+            return;
+        }
         let update = || -> windows::core::Result<()> {
             let display = self.controls.DisplayUpdater()?;
             display.SetType(MediaPlaybackType::Video)?;

@@ -6,12 +6,14 @@ import {tr} from '../app/l10n';
 
 /** A dialog asking for one line of text (`promptText`, `TextEditDialog`):
  * [onDone] gets the text when confirmed, nothing when cancelled. [help]
- * and [error] say something under the field as it is typed. */
+ * and [error] say something under the field as it is typed; [digits] makes
+ * it a PIN of at most so many. */
 export function Prompt(props: {
   title: string;
   label: string;
   confirm: string;
   initial?: string;
+  digits?: number;
   help?: (text: string) => string;
   error?: (text: string) => string;
   onDone: (text?: string) => void;
@@ -40,6 +42,7 @@ export function Prompt(props: {
       <TextField
         label={props.label}
         value={text()}
+        digits={props.digits}
         help={props.help?.(text())}
         error={props.error?.(text())}
         onChange={text.set}

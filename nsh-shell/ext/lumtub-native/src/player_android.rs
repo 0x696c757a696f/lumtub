@@ -11,9 +11,7 @@
 //! (`nsh::proxy`), on the UI thread. The media notification, its session
 //! and picture in picture are `android_media.rs`'s.
 //!
-//! Android's own props and events: `hasNext` (bool), whether the media
-//! buttons offer the next video, which their `button` event (`{button}`:
-//! next or previous) asks for; `pip` (`{on}`) when the system's picture in
+//! Android's own events: `pip` (`{on}`) when the system's picture in
 //! picture starts or ends. Commands: `pip` (`{auto, aspect}`: whether
 //! going home enters picture in picture, and the picture's width over its
 //! height), `enterPip` (`{aspect}`).
@@ -315,12 +313,6 @@ impl NativeComponent for Player {
         if self.shown.set(name, value) {
             if let Some(controls) = &self.controls {
                 controls.show(&self.shown);
-            }
-            return;
-        }
-        if name == "hasNext" {
-            if let Some(controls) = &self.controls {
-                controls.buttons(value.and_then(JsonValue::as_bool).unwrap_or(false));
             }
             return;
         }

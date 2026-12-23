@@ -185,7 +185,7 @@ impl Player {
         let Some(running) = &self.running else { return };
         let mut media = running.media.lock().expect("lock poisoned by a panic");
         if media.is_none() {
-            *media = MediaControls::new(Arc::clone(&running.mpv))
+            *media = MediaControls::new(Arc::clone(&running.mpv), Arc::clone(&self.emit))
                 .map(|controls| Arc::new(controls) as Arc<dyn Controls>);
         }
         if let Some(controls) = media.as_ref() {

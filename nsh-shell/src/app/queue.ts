@@ -54,6 +54,14 @@ function previousInQueue(): VideoSummary | undefined {
   return at == null ? undefined : queue()[at];
 }
 
+/** Whether one was played before the playing video or comes before it in
+ * its list (`hasPrevious`). */
+export function hasPrevious(): boolean {
+  // The videos played change as another one plays, which the queue reads.
+  const listed = previousInQueue() !== undefined;
+  return Queue.hasPrevious() || listed;
+}
+
 /** Plays the video played before this one, else the one before it in the
  * list (`playPrevious`). */
 export function openPrevious(): void {

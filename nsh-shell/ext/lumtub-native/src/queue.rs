@@ -49,6 +49,11 @@ impl Queue {
         HISTORY.lock().expect("lock poisoned by a panic").pop_back()
     }
 
+    /// Whether a video was played before this one ([Queue::previous]).
+    pub fn has_previous() -> bool {
+        !HISTORY.lock().expect("lock poisoned by a panic").is_empty()
+    }
+
     /// The place before `current` in `ids`, the list it came from.
     pub fn before(ids: Vec<String>, current: String) -> Option<f64> {
         let at = ids.iter().position(|id| *id == current)?;

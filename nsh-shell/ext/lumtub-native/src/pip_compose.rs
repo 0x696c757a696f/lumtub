@@ -10,7 +10,7 @@ use std::ffi::c_void;
 use std::ptr::null;
 
 use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, Bool};
+use objc2::runtime::AnyObject;
 use objc2::{Encode, Encoding, msg_send};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::NSString;

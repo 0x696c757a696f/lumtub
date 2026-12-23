@@ -8,7 +8,8 @@
 //!
 //! Props: `source`, the number of a video resolved by `YouTube.resolve` or
 //! `Bench.video` (null stops); `title`, `channel` and `thumbnail`, what the
-//! system's media controls show. Commands: `toggle`, `seek` (`{seconds}`),
+//! system's media controls show, and `hasNext` and `hasPrevious`, whether
+//! their Next and Previous can be pressed. Commands: `toggle`, `seek` (`{seconds}`),
 //! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `pause` (`{on}`),
 //! `audioOnly` (`{on}`, no picture decoded), `frame` (`{back}`, one
 //! frame), `speed` (`{value}`),
@@ -34,7 +35,9 @@
 //! null when unset) when the A-B loop changes, `aspect` (`{aspect}`, width
 //! over height as turned) when the picture's shape is known or changes,
 //! `notice` (`{text}`, a message to say), `reconnect` (`{at}`) when the page
-//! is to open the video again.
+//! is to open the video again, `button` (`{button}`: `next` or `previous`)
+//! when that button of the system's media controls is pressed, or `raise`
+//! when they ask for the window (Linux).
 //!
 //! States follow REQUIREMENTS.md section 2: idle, loading, buffering,
 //! playing, paused, seeking, ended, error. Each `loadfile` starts a new
@@ -192,9 +195,20 @@ pub(crate) struct Shown {
     pub(crate) title: String,
     pub(crate) channel: String,
     pub(crate) thumbnail: String,
+    /// Whether the page has a video to play after and before this one: the
+    /// controls' Next and Previous, which come back as `button`.
+    pub(crate) next: bool,
+    pub(crate) previous: bool,
 }
 
 impl Shown {
+    /// Whether [other] is of the same video: only its buttons may differ.
+    #[cfg(any(windows, target_os = "linux"))]
+    pub(crate) fn same_video(&self, other: &Shown) -> bool {
+        (&self.title, &self.channel, &self.thumbnail)
+            == (&other.title, &other.channel, &other.thumbnail)
+    }
+
     /// Takes prop [name]; true when it is one of these.
     pub(crate) fn set(&mut self, name: &str, value: Option<&JsonValue>) -> bool {
         let text = || {
@@ -203,7 +217,10 @@ impl Shown {
                 .map(|t| t.chars().take(300).collect::<String>())
                 .unwrap_or_default()
         };
+        let on = || value.and_then(JsonValue::as_bool).unwrap_or(false);
         match name {
+            "hasNext" => self.next = on(),
+            "hasPrevious" => self.previous = on(),
             "title" => self.title = text(),
             "channel" => self.channel = text(),
             "thumbnail" => self.thumbnail = text(),

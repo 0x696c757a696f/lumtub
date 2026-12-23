@@ -384,7 +384,9 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
             <Icon
               name={KIND_ICONS[l().kind]!}
               size={14}
+              fill={l().kind === 'paidMessage'}
               tone="muted-foreground"
+              color={tier()}
             />
           </If>
           {/* The picture beside it is the one a screen reader presses. */}

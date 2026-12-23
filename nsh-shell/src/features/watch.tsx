@@ -69,8 +69,16 @@ import {
   type WatchTarget,
 } from '../app/nav';
 import {say} from '../app/say';
+import {raise} from '../app/tray';
 import {playbackText} from '../app/failures';
-import {afterEnd, goesOn, hasNext, nextVideo, openPrevious} from '../app/queue';
+import {
+  afterEnd,
+  goesOn,
+  hasNext,
+  hasPrevious,
+  nextVideo,
+  openPrevious,
+} from '../app/queue';
 import {PipControls, usePipWindow} from './pip';
 import {
   autoFullscreen,
@@ -242,10 +250,9 @@ type PlayerState =
 
 /** libmpv as a layer of the window (`ext/lumtub-native/src/player.rs`):
  * what is drawn after it, the controls here, lies over the picture.
- * Windows, Linux, Android, iPhone and iPad for now. On a phone `hasNext`
- * puts Next on the media notification or in Now Playing, whose Next and
- * Previous come back as `button`, and `pip` tells of the system's picture
- * in picture (`player_android.rs`, `player_ios.rs`). */
+ * `hasNext` and `hasPrevious` turn on Next and Previous of the system's
+ * media controls, which come back as `button`, and `pip` tells of the
+ * system's picture in picture (`player_android.rs`, `player_ios.rs`). */
 const Player = nativeComponent<
   {
     source: number | null;
@@ -253,6 +260,7 @@ const Player = nativeComponent<
     channel: string;
     thumbnail: string;
     hasNext: boolean;
+    hasPrevious: boolean;
   },
   {
     state: {state: PlayerState; message?: string};
@@ -279,7 +287,7 @@ const Player = nativeComponent<
     pip: {on: boolean};
   }
 >('lumtub.player', {
-  props: ['source', 'title', 'channel', 'thumbnail', 'hasNext'],
+  props: ['source', 'title', 'channel', 'thumbnail', 'hasNext', 'hasPrevious'],
   events: [
     'state',
     'progress',
@@ -2535,7 +2543,12 @@ function Playing(props: {
               if (e.on) playerLayout.set('pip');
               else if (playerLayout() === 'pip') playerLayout.set('normal');
             }}
-            onButton={e => e.button === 'next' && props.onNext()}
+            onButton={e => {
+              if (e.button === 'next') props.onNext();
+              else if (e.button === 'previous') openPrevious();
+              else if (e.button === 'raise') raise(win);
+            }}
+            hasPrevious={hasPrevious()}
             hasNext={props.hasNext}
             source={props.playable.source}
             title={props.title}

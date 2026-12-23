@@ -1,7 +1,8 @@
 //! The desktop's media controls on Linux (MPRIS on the session bus): the
 //! media keys, GNOME's and KDE's media panels show the video and control
 //! the player, as the Flutter app's runner does (linux/runner). Play,
-//! pause, stop and seeks act on libmpv straight away.
+//! pause, stop and seeks act on libmpv straight away; next, previous and
+//! raise go to the page (`button` event).
 
 use std::sync::{Arc, Mutex};
 
@@ -9,8 +10,10 @@ use nsh_platform_linux::gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusConnec
 use nsh_platform_linux::gtk4::glib::prelude::*;
 use nsh_platform_linux::gtk4::glib::{Variant, VariantDict, variant::ObjectPath};
 
+use serde_json::json;
+
 use crate::mpv::Mpv;
-use crate::player::{Controls, Shown};
+use crate::player::{Controls, Emit, Shown};
 
 const PATH: &str = "/org/mpris/MediaPlayer2";
 const ROOT: &str = "org.mpris.MediaPlayer2";
@@ -106,7 +109,8 @@ impl Data {
             "Rate" | "Volume" | "MinimumRate" | "MaximumRate" => 1.0f64.to_variant(),
             "Metadata" => self.metadata(),
             "Position" => ((self.position * MICROS) as i64).to_variant(),
-            "CanGoNext" | "CanGoPrevious" => false.to_variant(),
+            "CanGoNext" => self.shown.next.to_variant(),
+            "CanGoPrevious" => self.shown.previous.to_variant(),
             "CanPlay" | "CanPause" | "CanSeek" => active.to_variant(),
             "CanControl" => true.to_variant(),
             _ => return None,
@@ -141,7 +145,8 @@ impl Data {
 
 fn root_property(name: &str) -> Option<Variant> {
     Some(match name {
-        "CanQuit" | "CanRaise" | "HasTrackList" => false.to_variant(),
+        "CanRaise" => true.to_variant(),
+        "CanQuit" | "HasTrackList" => false.to_variant(),
         "Identity" => "Lumtub".to_variant(),
         "DesktopEntry" => "lumtub".to_variant(),
         "SupportedUriSchemes" | "SupportedMimeTypes" => Vec::<String>::new().to_variant(),
@@ -159,7 +164,7 @@ impl MediaControls {
     /// Asks for a bus name of this process's own, as the specification
     /// asks of a second player; the controls appear once the bus has it.
     /// Run on the UI thread, whose main loop serves the bus's calls.
-    pub(crate) fn new(mpv: Arc<Mpv>) -> MediaControls {
+    pub(crate) fn new(mpv: Arc<Mpv>, emit: Emit) -> MediaControls {
         let data = Arc::new(Mutex::new(Data {
             status: "Stopped",
             ..Data::default()
@@ -170,7 +175,7 @@ impl MediaControls {
         );
         let on_bus = {
             let data = Arc::clone(&data);
-            move |bus: DBusConnection, _: &str| register(&bus, &data, &mpv)
+            move |bus: DBusConnection, _: &str| register(&bus, &data, &mpv, &emit)
         };
         let owner = gio::bus_own_name(
             BusType::Session,
@@ -188,7 +193,7 @@ impl MediaControls {
 }
 
 /// Puts the two MPRIS interfaces on [bus].
-fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>) {
+fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>, emit: &Emit) {
     let node = match gio::DBusNodeInfo::for_xml(INTROSPECTION) {
         Ok(node) => node,
         Err(err) => {
@@ -198,9 +203,15 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>) {
     };
     let mut ids = Vec::new();
     if let Some(root) = node.lookup_interface(ROOT) {
+        let emit = Arc::clone(emit);
         let registered = bus
             .register_object(PATH, &root)
-            .method_call(|_, _, _, _, _, _, invocation| invocation.return_value(None))
+            .method_call(move |_, _, _, _, method, _, invocation| {
+                if method == "Raise" {
+                    emit("button", json!({"button": "raise"}));
+                }
+                invocation.return_value(None);
+            })
             .property(|_, _, _, _, name| root_property(name).unwrap_or_else(|| false.to_variant()))
             .build();
         ids.extend(
@@ -211,11 +222,15 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>) {
     }
     if let Some(player) = node.lookup_interface(PLAYER) {
         let (calls, reads) = (Arc::clone(data), Arc::clone(data));
-        let mpv = Arc::clone(mpv);
+        let (mpv, emit) = (Arc::clone(mpv), Arc::clone(emit));
         let registered = bus
             .register_object(PATH, &player)
             .method_call(move |_, _, _, _, method, parameters, invocation| {
-                call(&mpv, &calls, method, &parameters);
+                match method {
+                    "Next" => emit("button", json!({"button": "next"})),
+                    "Previous" => emit("button", json!({"button": "previous"})),
+                    _ => call(&mpv, &calls, method, &parameters),
+                }
                 invocation.return_value(None);
             })
             .property(move |_, _, _, _, name| {
@@ -281,7 +296,12 @@ impl Controls for MediaControls {
         if data.shown == *shown {
             return;
         }
+        let same = data.shown.same_video(shown);
         data.shown = shown.clone();
+        data.changed(&["CanGoNext", "CanGoPrevious"]);
+        if same {
+            return;
+        }
         data.track += 1;
         data.duration = 0.0;
         data.position = 0.0;
@@ -345,7 +365,12 @@ mod tests {
             title: "A video".into(),
             channel: "A channel".into(),
             thumbnail: "https://i.ytimg.com/vi/x/hq.jpg".into(),
+            next: true,
+            previous: false,
         };
+        let can = |name: &str| data.player_property(name).and_then(|v| v.get::<bool>());
+        assert_eq!(can("CanGoNext"), Some(true));
+        assert_eq!(can("CanGoPrevious"), Some(false));
         let metadata = VariantDict::new(Some(&data.metadata()));
         assert_eq!(
             metadata

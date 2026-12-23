@@ -21,6 +21,13 @@ const MAC = platform.os === 'macos';
  * setting is on. */
 const hidden = signal(false);
 
+/** Brings [win] forward, also out of the tray. */
+export function raise(win: WindowRef): void {
+  setBellVisible(true);
+  win.show();
+  win.focus();
+}
+
 /** Hides [win] to the tray as the settings ask, and keeps the icon. */
 export function useTray(win: WindowRef): void {
   const hide = () => {
@@ -36,11 +43,7 @@ export function useTray(win: WindowRef): void {
     if (e.minimized && minimizeToTray()) hide();
     else setBellVisible(!e.minimized);
   });
-  const show = () => {
-    setBellVisible(true);
-    win.show();
-    win.focus();
-  };
+  const show = () => raise(win);
   // The Dock icon on the Mac; a second launch on Windows and Linux
   // (`singleInstance`, windows/runner/main.cpp) brings the window back too.
   Application.on('reopen', show);

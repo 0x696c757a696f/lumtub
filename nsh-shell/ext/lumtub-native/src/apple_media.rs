@@ -16,7 +16,7 @@
 
 use std::ffi::{CStr, c_void};
 use std::ptr::NonNull;
-use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
@@ -331,7 +331,6 @@ struct Now {
     shown: Shown,
     playing: bool,
     stopped: bool,
-    next: bool,
     position: f64,
     duration: f64,
 }
@@ -427,9 +426,8 @@ impl MediaControls {
         controls
     }
 
-    /// Whether the page has a video to play next.
-    pub(crate) fn buttons(&self, next: bool) {
-        self.change(|now| now.next = next);
+    /// Whether the page has a video to play `next` and `previous`.
+    fn buttons(next: bool, previous: bool) {
         on_main(move || {
             let Some(center) = class(c"MPRemoteCommandCenter") else {
                 return;
@@ -440,6 +438,8 @@ impl MediaControls {
                 let center: Retained<AnyObject> = msg_send![center, sharedCommandCenter];
                 let command: Retained<AnyObject> = msg_send![&center, nextTrackCommand];
                 let _: () = msg_send![&command, setEnabled: Bool::new(next)];
+                let command: Retained<AnyObject> = msg_send![&center, previousTrackCommand];
+                let _: () = msg_send![&command, setEnabled: Bool::new(previous)];
             }
         });
     }
@@ -597,10 +597,16 @@ fn make_artwork(bytes: &[u8]) -> Option<Retained<AnyObject>> {
 
 impl Controls for MediaControls {
     fn show(&self, shown: &Shown) {
-        let picture = {
-            let now = self.now.lock().expect("lock poisoned by a panic");
-            now.shown.thumbnail != shown.thumbnail
+        let (picture, buttons) = {
+            let now = &self.now.lock().expect("lock poisoned by a panic").shown;
+            (
+                now.thumbnail != shown.thumbnail,
+                (now.next, now.previous) != (shown.next, shown.previous),
+            )
         };
+        if buttons {
+            Self::buttons(shown.next, shown.previous);
+        }
         if picture {
             *self.artwork.lock().expect("lock poisoned by a panic") = None;
         }

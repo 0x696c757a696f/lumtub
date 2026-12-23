@@ -79,6 +79,7 @@ export function CastDialogHost() {
           <Prompt
             title={tr('Pair with {0}', pin().name)}
             label={tr('Enter the PIN shown on the TV.')}
+            digits={8}
             confirm={tr('Pair')}
             onDone={text => {
               if (text != null && !text.trim()) return;

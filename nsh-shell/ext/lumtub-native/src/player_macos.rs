@@ -940,14 +940,6 @@ impl NativeComponent for Player {
             }
             return;
         }
-        if name == "hasNext" {
-            if let Some(controls) = &self.controls {
-                controls
-                    .media
-                    .buttons(value.and_then(JsonValue::as_bool).unwrap_or(false));
-            }
-            return;
-        }
         if name != "source" {
             return;
         }

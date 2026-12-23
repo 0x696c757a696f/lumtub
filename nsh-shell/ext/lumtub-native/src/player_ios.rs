@@ -12,8 +12,7 @@
 //! mirror is the layer's too (mpv's hflip cannot take VideoToolbox
 //! frames). The controls TSX draws lie over the view.
 //!
-//! Android's props and events are iOS's too: `hasNext` (Next in Now
-//! Playing, whose `button` event asks for it), `pip` (`{on}`) when picture
+//! Android's events are iOS's too: `pip` (`{on}`) when picture
 //! in picture starts or ends; commands `pip` (`{auto}`: going home while
 //! the video plays opens picture in picture) and `enterPip`. Now Playing,
 //! the audio session and picture in picture are `apple_media.rs`'s.
@@ -1183,12 +1182,6 @@ impl NativeComponent for Player {
         if self.shown.set(name, value) {
             if let Some(controls) = &self.controls {
                 controls.show(&self.shown);
-            }
-            return;
-        }
-        if name == "hasNext" {
-            if let Some(controls) = &self.controls {
-                controls.buttons(value.and_then(JsonValue::as_bool).unwrap_or(false));
             }
             return;
         }

@@ -927,3 +927,33 @@ test('the end of the trial is told once, when its last card closes', async () =>
   await app.waitFor('text:The free trial is over');
   expect(app.shows('text:From now on, 3 free word lookups a day.')).toBe(true);
 });
+
+test("the system's Next and Previous follow what was played and act on it", async () => {
+  const before = {
+    id: 'abcdefghijk',
+    kind: 'video',
+    title: 'The one before',
+    channel: 'A channel',
+    channelId: '',
+    live: false,
+    members: false,
+    length: '1:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('../App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {'Queue.hasPrevious': true, 'Queue.previous': before},
+    },
+  });
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  const {hasNext, hasPrevious} = app.nativeProps(player)!.props as Record<
+    string,
+    unknown
+  >;
+  expect([hasNext, hasPrevious]).toEqual([false, true]);
+  await app.nativeEvent(player, 'button', {button: 'previous'});
+  await app.waitFor('text:The one before');
+});

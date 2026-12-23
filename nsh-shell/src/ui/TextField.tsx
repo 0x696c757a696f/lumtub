@@ -1,6 +1,6 @@
 import {Text, View} from 'nsh';
 import {Input} from 'nsh/base';
-import {control, space, type} from './tokens';
+import {control, display, space, type} from './tokens';
 
 /** A labelled text field of a dialog (Flutter's `TextField` with a
  * `labelText`, helper and error text): one line, or several for a code,
@@ -17,6 +17,8 @@ export function TextField(props: {
   lines?: number;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** At most so many digits, in large type wide apart: a PIN. */
+  digits?: number;
 }) {
   return (
     <View style={{gap: space.xs}}>
@@ -32,13 +34,16 @@ export function TextField(props: {
         disabled={props.disabled}
         autoFocus={props.autoFocus}
         autoCorrect={false}
+        keyboardType={props.digits ? 'number-pad' : undefined}
+        maxLength={props.digits}
         onChange={e => props.onChange(e.value)}
         onSubmit={() => props.onSubmit?.()}
         class={`bg-card border rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring ${props.error ? 'border-destructive' : 'border-input'}`}
         style={{
           height: control.field + 24 * ((props.lines ?? 1) - 1),
           paddingHorizontal: space.md,
-          fontSize: type.title,
+          fontSize: props.digits ? display.sm : type.title,
+          letterSpacing: props.digits ? space.sm : undefined,
         }}
       />
       <If when={props.error}>

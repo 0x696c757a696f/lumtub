@@ -182,6 +182,18 @@ elsewhere it prints the exports):
 | `CARGO_BUILD_GC_PROJECTS_MAX_SIZE` | `10 GiB` | other projects together |
 | `CARGO_INCREMENTAL` | `0`, in CI only | no edit follows a CI build; incremental caches would double what is cached |
 
+**What CI keeps between runs.** A repository has 10 GiB of Actions
+caches, and what is used least goes first. One job's `~/.cargo/targets`
+is about 4 GiB, so only two are kept: the Rust tests' (rust-cache) and
+the Windows package job's, which builds the crates three times over (the
+check, the package, the tests), each under one key for a set of
+dependencies. A copy for every job and every commit filled the 10 GiB on
+each push and pushed out the small caches every job needs: the `nsh`
+CLI then took 15 to 40 minutes to build again in every job, the patched
+libmpv for iOS and MPVKit likewise. The other package jobs build their
+crates anew; their caches seldom survived to be restored, and saved
+about ten minutes when they did.
+
 A value already set wins. Units no build used for a day go (the fork's
 `max-unused`), so a restored cache sheds what older commits built; the
 fork also frees the least recently built projects while the disk has less

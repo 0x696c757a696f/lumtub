@@ -3237,7 +3237,8 @@ test("a swipe across a phone's watch page turns to the next tab and back", async
   // A tapped tab goes there too.
   await app.press('role:tab[Comments]');
   await app.waitUntil(() => selected('Comments') === true);
-  await app.waitUntil(() => !app.shows('text:Up next'));
+  // The page slides away; a busy machine takes its time over it.
+  await app.waitUntil(() => !app.shows('text:Up next'), {timeout: 20000});
 });
 
 test('the watch tab pressed again takes its list back to the top', async () => {

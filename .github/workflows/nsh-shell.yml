@@ -367,17 +367,6 @@ jobs:
         shell: pwsh
         run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\nsh-shell\.nsh-src\target\release"
 
-      # The fork builds in ~/.cargo/targets, rustup's cargo in the app's target.
-      - name: Cache the Windows build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/targets
-            nsh-shell/target
-          key: nsh-windows-${{ matrix.package_arch }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
-          restore-keys: |
-            nsh-windows-${{ matrix.package_arch }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
-
       - name: Package version
         shell: bash
         run: |
@@ -480,14 +469,17 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
-      # The crates built before, as the Android job keeps them.
+      # The crates built before. This job builds them three times over
+      # (the check, the package, the tests), so it alone keeps them, about
+      # 4 GiB, and under one key for each set of dependencies: a copy for
+      # every commit and every job filled the repository's 10 GiB of caches
+      # and pushed out the small ones every job needs (the nsh CLI, which
+      # then took 15 to 40 minutes to build again in each).
       - name: Cache the Windows build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/targets
-          key: nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
-          restore-keys: |
-            nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
+          key: nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}
 
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
@@ -716,19 +708,6 @@ jobs:
       - name: Java for Android
         run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_PLATFORM#platforms;}/android.jar"
 
-      # NSH's runtime and every crate below the app build for two ABIs in
-      # release: kept between runs, only what changed is built again. The
-      # fork builds them in ~/.cargo/targets (the app's crates and the
-      # dependencies every build shares), kept within the sizes
-      # ci/cargo-fork.sh sets.
-      - name: Cache the Android build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cargo/targets
-          key: nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
-          restore-keys: |
-            nsh-android-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
-
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
         run: |
@@ -881,15 +860,6 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
-      # The crates built before, as the Android job keeps them.
-      - name: Cache the iOS build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cargo/targets
-          key: nsh-ios-${{ matrix.part }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
-          restore-keys: |
-            nsh-ios-${{ matrix.part }}-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
-
       # The version and the commit's time, as build.yml makes them; the
       # package's name says which packs suit it (packs.rs).
       - name: Package version
@@ -1013,15 +983,6 @@ jobs:
       - name: Type check
         working-directory: nsh-shell
         run: nsh check
-
-      # The crates built before, as the Android job keeps them.
-      - name: Cache the macOS build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cargo/targets
-          key: nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-${{ github.sha }}
-          restore-keys: |
-            nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock', 'nsh-shell/ext/lumtub-native/Cargo.toml') }}-
 
       # The version and the commit's time, as build.yml makes them.
       - name: Package version

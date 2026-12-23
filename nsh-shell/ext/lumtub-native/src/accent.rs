@@ -7,7 +7,7 @@
 //! everything drawn in them follows, and its roles go into the theme as they
 //! are, for nsh-m3's own controls.
 
-use std::sync::{PoisonError, RwLock};
+use std::sync::RwLock;
 
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
@@ -115,10 +115,7 @@ fn neutral(scheme: &mut Value, accent: u32, pure_black: bool) {
 
 /// [side] (a skin's light or dark side) with the scheme chosen, if one is.
 pub(crate) fn apply(side: &mut Value, dark: bool) {
-    let chosen = CHOSEN
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone();
+    let chosen = CHOSEN.read().expect("lock poisoned by a panic").clone();
     if let Some(chosen) = chosen {
         schemed(side, &chosen, dark);
     }
@@ -169,7 +166,7 @@ fn schemed(side: &mut Value, chosen: &Value, dark: bool) {
 /// The scheme's `m3-*` roles of one appearance, for the theme: nsh-m3's
 /// controls read them there.
 pub(crate) fn roles(dark: bool) -> Option<Map<String, Value>> {
-    let chosen = CHOSEN.read().unwrap_or_else(PoisonError::into_inner);
+    let chosen = CHOSEN.read().expect("lock poisoned by a panic");
     chosen
         .as_ref()?
         .get(if dark { "dark" } else { "light" })?
@@ -241,7 +238,7 @@ impl Accent {
             }
             scheme
         });
-        *CHOSEN.write().unwrap_or_else(PoisonError::into_inner) = chosen;
+        *CHOSEN.write().expect("lock poisoned by a panic") = chosen;
         crate::skins::forget_side();
         true
     }

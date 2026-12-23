@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use lumtub_net::http;
@@ -88,7 +88,7 @@ where
 }
 
 fn link() -> MutexGuard<'static, Link> {
-    let mut link = LINK.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut link = LINK.lock().expect("lock poisoned by a panic");
     if !link.loaded {
         link.loaded = true;
         let json = read_object(&config_file());

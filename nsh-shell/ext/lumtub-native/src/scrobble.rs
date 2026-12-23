@@ -6,7 +6,7 @@
 //! listens that could not be sent wait in `scrobble-queue.json` and go with
 //! the next one that can.
 
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lumtub_net::http;
@@ -144,7 +144,7 @@ impl State {
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
 
 fn state() -> MutexGuard<'static, State> {
-    STATE.lock().unwrap_or_else(PoisonError::into_inner)
+    STATE.lock().expect("lock poisoned by a panic")
 }
 
 /// [state] with the saved account and queue read, the first time.

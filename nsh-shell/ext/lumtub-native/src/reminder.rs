@@ -69,9 +69,7 @@ fn read() -> Kept {
 }
 
 fn with_kept<T>(f: impl FnOnce(&mut Kept) -> T) -> T {
-    let mut kept = KEPT
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut kept = KEPT.lock().expect("lock poisoned by a panic");
     f(kept.get_or_insert_with(read))
 }
 

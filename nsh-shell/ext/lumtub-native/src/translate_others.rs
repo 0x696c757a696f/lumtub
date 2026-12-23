@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lumtub_net::http;
@@ -116,7 +116,7 @@ async fn hunyuan_sign_in() -> Done<HunyuanAuth> {
 
 async fn hunyuan_authorize(fresh: bool) -> Done<HunyuanAuth> {
     {
-        let mut kept = HUNYUAN_AUTH.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut kept = HUNYUAN_AUTH.lock().expect("lock poisoned by a panic");
         if fresh {
             *kept = None;
         } else if let Some(auth) = kept
@@ -127,7 +127,7 @@ async fn hunyuan_authorize(fresh: bool) -> Done<HunyuanAuth> {
         }
     }
     let auth = hunyuan_sign_in().await?;
-    *HUNYUAN_AUTH.lock().unwrap_or_else(PoisonError::into_inner) = Some(auth.clone());
+    *HUNYUAN_AUTH.lock().expect("lock poisoned by a panic") = Some(auth.clone());
     Ok(auth)
 }
 
@@ -490,14 +490,14 @@ fn libre_endpoint(server: &str) -> Done<Url> {
 async fn libre_known(base: &str) -> Option<HashSet<String>> {
     if let Some(have) = LIBRE_LANGUAGES
         .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+        .expect("lock poisoned by a panic")
         .get(base)
     {
         return Some(have.clone());
     }
     if LIBRE_FAILED
         .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+        .expect("lock poisoned by a panic")
         .get(base)
         .is_some_and(|at| at.elapsed() < Duration::from_secs(600))
     {
@@ -516,14 +516,14 @@ async fn libre_known(base: &str) -> Option<HashSet<String>> {
         Some(codes) => {
             LIBRE_LANGUAGES
                 .lock()
-                .unwrap_or_else(PoisonError::into_inner)
+                .expect("lock poisoned by a panic")
                 .insert(base.to_owned(), codes.clone());
             Some(codes)
         }
         None => {
             LIBRE_FAILED
                 .lock()
-                .unwrap_or_else(PoisonError::into_inner)
+                .expect("lock poisoned by a panic")
                 .insert(base.to_owned(), Instant::now());
             None
         }

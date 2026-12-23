@@ -32,9 +32,7 @@ fn file() -> Option<PathBuf> {
 
 /// The kept watch time, read once; a file of the wrong shape counts as none.
 fn with_kept<T>(f: impl FnOnce(&mut Kept) -> T) -> T {
-    let mut kept = KEPT
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut kept = KEPT.lock().expect("lock poisoned by a panic");
     let kept = kept.get_or_insert_with(|| {
         let read = file()
             .and_then(|f| std::fs::read_to_string(f).ok())

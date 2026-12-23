@@ -2,7 +2,7 @@
 //! (`AiTranslator` in lib/translation_services.dart), with its ready-made
 //! endpoints, prompts and tones.
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use lumtub_net::http;
@@ -485,12 +485,12 @@ impl Ai {
             Some(given) => given.clone(),
             None if self.context_lines == 0 => Vec::new(),
             None => tail(
-                &RECENT.lock().unwrap_or_else(PoisonError::into_inner),
+                &RECENT.lock().expect("lock poisoned by a panic"),
                 self.context_lines,
             ),
         };
         if given.is_none() && self.context_lines > 0 {
-            let mut recent = RECENT.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut recent = RECENT.lock().expect("lock poisoned by a panic");
             recent.extend_from_slice(lines);
             let kept = tail(&recent, self.context_lines);
             *recent = kept;

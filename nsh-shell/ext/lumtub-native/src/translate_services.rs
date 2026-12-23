@@ -7,7 +7,7 @@
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use lumtub_net::http;
@@ -165,7 +165,7 @@ static REMEMBERED: Mutex<Option<Remembered>> = Mutex::new(None);
 const REMEMBER: usize = 600;
 
 fn remembered<T>(f: impl FnOnce(&mut Remembered) -> T) -> T {
-    let mut guard = REMEMBERED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut guard = REMEMBERED.lock().expect("lock poisoned by a panic");
     f(guard.get_or_insert_with(|| Remembered {
         map: HashMap::new(),
         order: VecDeque::new(),
@@ -231,7 +231,7 @@ static PACING: Mutex<Pacing> = Mutex::new(Pacing {
 });
 
 fn pacing<T>(f: impl FnOnce(&mut Pacing) -> T) -> T {
-    f(&mut PACING.lock().unwrap_or_else(PoisonError::into_inner))
+    f(&mut PACING.lock().expect("lock poisoned by a panic"))
 }
 
 async fn google_turn() {

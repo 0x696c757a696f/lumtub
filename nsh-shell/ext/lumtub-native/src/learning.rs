@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use lumtub_net::http;
@@ -226,7 +226,7 @@ impl Default for State {
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
 
 pub(crate) fn state() -> MutexGuard<'static, State> {
-    STATE.lock().unwrap_or_else(PoisonError::into_inner)
+    STATE.lock().expect("lock poisoned by a panic")
 }
 
 pub(crate) fn pack_at(language: &str) -> Option<usize> {
@@ -902,7 +902,7 @@ static SUMS: Mutex<Option<(Instant, Arc<SignedSums>)>> = Mutex::new(None);
 /// The published SHA256SUMS, checked against its signature. Kept for a few
 /// minutes, as one dictionary's download asks for it several times.
 pub(crate) async fn signed_sums() -> Result<Arc<SignedSums>, String> {
-    if let Some((at, sums)) = SUMS.lock().unwrap_or_else(PoisonError::into_inner).as_ref()
+    if let Some((at, sums)) = SUMS.lock().expect("lock poisoned by a panic").as_ref()
         && at.elapsed() < Duration::from_secs(300)
     {
         return Ok(sums.clone());
@@ -927,7 +927,7 @@ pub(crate) async fn signed_sums() -> Result<Arc<SignedSums>, String> {
     let signed = SignedSums::verify(&sums, &signature)
         .ok_or("The dictionary list is not signed by Lumtub")?;
     let signed = Arc::new(signed);
-    *SUMS.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), signed.clone()));
+    *SUMS.lock().expect("lock poisoned by a panic") = Some((Instant::now(), signed.clone()));
     Ok(signed)
 }
 

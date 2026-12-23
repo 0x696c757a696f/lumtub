@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::io::Cursor;
-use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use lumtub_net::http;
@@ -68,7 +68,7 @@ static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(Mutex::default);
 static LIMIT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(AT_ONCE);
 
 fn cache() -> std::sync::MutexGuard<'static, Cache> {
-    CACHE.lock().unwrap_or_else(PoisonError::into_inner)
+    CACHE.lock().expect("lock poisoned by a panic")
 }
 
 /// Sets how opaque pictures are drawn; the kept ones are drawn again when

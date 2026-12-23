@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use lumtub_subtitle::church_words::{Variant, church_words};
@@ -365,7 +365,7 @@ static SHARED: LazyLock<Mutex<Shared>> = LazyLock::new(|| {
 static HONG_KONG: AtomicBool = AtomicBool::new(false);
 
 fn state() -> MutexGuard<'static, Shared> {
-    SHARED.lock().unwrap_or_else(PoisonError::into_inner)
+    SHARED.lock().expect("lock poisoned by a panic")
 }
 
 /// The file the Catholic channels are kept in, the one the Flutter app

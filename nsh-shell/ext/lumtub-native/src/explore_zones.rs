@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
-use std::sync::{LazyLock, PoisonError, RwLock};
+use std::sync::{LazyLock, RwLock};
 
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
@@ -327,12 +327,12 @@ fn seed() -> u64 {
 }
 
 fn read() -> std::sync::RwLockReadGuard<'static, Kept> {
-    KEPT.read().unwrap_or_else(PoisonError::into_inner)
+    KEPT.read().expect("lock poisoned by a panic")
 }
 
 /// Changes the kept zones and returns what to store.
 fn change(edit: impl FnOnce(&mut Kept)) -> String {
-    let mut kept = KEPT.write().unwrap_or_else(PoisonError::into_inner);
+    let mut kept = KEPT.write().expect("lock poisoned by a panic");
     edit(&mut kept);
     kept.stored()
 }

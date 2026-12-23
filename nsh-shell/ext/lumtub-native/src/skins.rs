@@ -19,10 +19,7 @@ use crate::{fonts, skin_paint, skin_theme};
 static SIDE: Mutex<Option<(String, bool, Value)>> = Mutex::new(None);
 
 fn side_of(id: &str, dark: bool) -> Option<Value> {
-    let lock = || {
-        SIDE.lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-    };
+    let lock = || SIDE.lock().expect("lock poisoned by a panic");
     if let Some((kept_id, kept_dark, side)) = lock().as_ref()
         && kept_id == id
         && *kept_dark == dark
@@ -173,9 +170,7 @@ fn refresh_user() -> bool {
         return false;
     };
     let stamp = folder_stamp(&folder);
-    let mut kept = USER
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut kept = USER.lock().expect("lock poisoned by a panic");
     if let Some(user) = kept.as_ref()
         && user.stamp == stamp
     {
@@ -220,21 +215,15 @@ fn device_of(touch: bool, tv: bool, short_side: f64) -> u8 {
 
 /// Reads the side kept again at the next request, as the colours changed.
 pub(crate) fn forget_side() {
-    *SIDE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    *SIDE.lock().expect("lock poisoned by a panic") = None;
 }
 
 fn with_user<T>(f: impl FnOnce(&UserSkins) -> T) -> T {
-    let mut kept = USER
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut kept = USER.lock().expect("lock poisoned by a panic");
     if kept.is_none() {
         drop(kept);
         refresh_user();
-        kept = USER
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        kept = USER.lock().expect("lock poisoned by a panic");
     }
     f(kept.as_ref().unwrap_or(&UserSkins::default()))
 }

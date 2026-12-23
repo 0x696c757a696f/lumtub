@@ -9,8 +9,8 @@ use std::fmt;
 use std::fs::OpenOptions;
 use std::io::Write as _;
 use std::path::PathBuf;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::{Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use log::Level;
@@ -126,7 +126,7 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
         tag(level),
         lumtub_platform::redact::redact(&message.to_string())
     );
-    let _held = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let _held = WRITING.lock().expect("lock poisoned by a panic");
     let _ = std::fs::create_dir_all(&folder);
     let file = folder.join(NAMES[1]);
     if std::fs::metadata(&file).is_ok_and(|m| m.len() > MAX_BYTES) {
@@ -339,7 +339,7 @@ impl Logs {
         let Some(folder) = folder() else {
             return;
         };
-        let _held = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+        let _held = WRITING.lock().expect("lock poisoned by a panic");
         for name in NAMES {
             let _ = std::fs::write(folder.join(name), b"");
         }

@@ -1,6 +1,6 @@
 import {type JSX, List, signal, Text, View} from 'nsh';
 import {Summary, Translate} from 'lumtub-native';
-import {language, tr} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {
   bilingualTranslation,
   chineseAsOne,
@@ -94,6 +94,7 @@ export function translationEntries(): Entry[] {
       title: names[i],
     }));
   };
+  const standIn = Translate.standIn();
   const rows: Entry[] = [
     entry(tr('Translation service'), () => (
       <SettingRow
@@ -102,6 +103,7 @@ export function translationEntries(): Entry[] {
         subtitle={[
           tr(serviceRow().label),
           serviceRow().kind ? tr(serviceRow().kind) : '',
+          standIn ? trMessage(standIn) : '',
         ]
           .filter(Boolean)
           .join('\n')}
@@ -867,6 +869,9 @@ function TestButton(props: {ai: boolean}) {
   );
 }
 
+/** The row under the models that asks for a name. */
+const TYPE_IN = '\u0000type';
+
 /** The model: the endpoint's own list to pick from, or a name typed in
  * when it lists none or can't be reached (`_pickModel`). */
 function ModelRow() {
@@ -912,32 +917,35 @@ function ModelRow() {
           />
         }
       >
-        <View style={{maxHeight: 360}}>
-          <Each of={[...(models() ?? []), '\u0000type']} key={(m: string) => m}>
-            {m => (
-              <Pressable
-                look="row"
-                accessibilityLabel={
-                  m() === '\u0000type' ? `${tr('Model name')}…` : m()
-                }
-                selected={m() === aiModel()}
-                onPress={() => {
-                  models.set(null);
-                  if (m() === '\u0000type') typing.set(true);
-                  else useTranslationConfig({aiModel: m()});
-                }}
-                style={{paddingHorizontal: space.sm, paddingVertical: space.xs}}
+        <List
+          each={[...(models() ?? []), TYPE_IN]}
+          keyExtractor={(m: string) => m}
+          estimatedItemSize={36}
+          style={{height: 360}}
+        >
+          {m => (
+            <Pressable
+              look="row"
+              accessibilityLabel={
+                m() === TYPE_IN ? `${tr('Model name')}…` : m()
+              }
+              selected={m() === aiModel()}
+              onPress={() => {
+                models.set(null);
+                if (m() === TYPE_IN) typing.set(true);
+                else useTranslationConfig({aiModel: m()});
+              }}
+              style={{paddingHorizontal: space.sm, paddingVertical: space.xs}}
+            >
+              <Text
+                class="text-popover-foreground"
+                style={{fontSize: type.body}}
               >
-                <Text
-                  class="text-popover-foreground"
-                  style={{fontSize: type.body}}
-                >
-                  {m() === '\u0000type' ? `${tr('Model name')}…` : m()}
-                </Text>
-              </Pressable>
-            )}
-          </Each>
-        </View>
+                {m() === TYPE_IN ? `${tr('Model name')}…` : m()}
+              </Text>
+            </Pressable>
+          )}
+        </List>
       </Modal>
       <If when={typing()}>
         <ModelTyping onDone={() => typing.set(false)} />

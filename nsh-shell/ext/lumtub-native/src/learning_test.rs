@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 use std::io::Read;
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 use std::time::Instant;
 
 use lumtub_net::http;
@@ -45,7 +45,7 @@ struct Session {
 static SESSION: LazyLock<Mutex<Option<Session>>> = LazyLock::new(Mutex::default);
 
 fn session() -> std::sync::MutexGuard<'static, Option<Session>> {
-    SESSION.lock().unwrap_or_else(PoisonError::into_inner)
+    SESSION.lock().expect("lock poisoned by a panic")
 }
 
 /// Reads a `<lang>-leveltest.tsv.gz` text: `w|n<TAB>level<TAB>text[<TAB>traditional]`.

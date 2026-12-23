@@ -5,8 +5,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
@@ -159,7 +159,7 @@ fn read_keys(file: &Path) -> HashMap<String, String> {
 
 /// The keys as saved, for `name`s as `Translate.save_key` takes them.
 pub(crate) fn keys() -> HashMap<String, String> {
-    let mut guard = KEYS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut guard = KEYS.lock().expect("lock poisoned by a panic");
     guard
         .get_or_insert_with(|| keys_file().map_or_else(HashMap::new, |file| read_keys(&file)))
         .clone()
@@ -168,7 +168,7 @@ pub(crate) fn keys() -> HashMap<String, String> {
 /// Saves `keys` encrypted; an empty map removes the file. The keys stay in
 /// use for this run when the file cannot be written.
 pub(crate) fn save_keys(keys: HashMap<String, String>) -> Result<(), String> {
-    *KEYS.lock().unwrap_or_else(PoisonError::into_inner) = Some(keys.clone());
+    *KEYS.lock().expect("lock poisoned by a panic") = Some(keys.clone());
     let failed = || {
         crate::youtube::message(
             "The key could not be saved; it works until Lumtub closes.",
@@ -355,7 +355,7 @@ static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 
 fn shared<T>(f: impl FnOnce(&mut Shared) -> T) -> T {
-    let mut guard = SHARED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut guard = SHARED.lock().expect("lock poisoned by a panic");
     let shared = guard.get_or_insert_with(|| Shared {
         cache: Cache::new(MAX_ENTRIES, MAX_AGE),
         loaded: false,

@@ -28,7 +28,7 @@
 #[cfg(any(windows, test))]
 use std::ffi::CStr;
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use lumtub_extractor::feed;
@@ -281,7 +281,7 @@ struct State {
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| Mutex::new(State::default()));
 
 fn state() -> MutexGuard<'static, State> {
-    STATE.lock().unwrap_or_else(PoisonError::into_inner)
+    STATE.lock().expect("lock poisoned by a panic")
 }
 
 fn folder() -> Option<PathBuf> {
@@ -815,7 +815,7 @@ async fn download_now() {
                 return;
             };
             let percent = (received.saturating_mul(100) / total) as i64;
-            let mut last = shown.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut last = shown.lock().expect("lock poisoned by a panic");
             if percent == last.0 || (percent < 100 && last.1.elapsed() < Duration::from_millis(250))
             {
                 return;

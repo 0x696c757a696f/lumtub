@@ -6,7 +6,7 @@
 //! (`config/study.json`, read only).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
@@ -63,7 +63,7 @@ struct Difficulty {
 static DIFFICULTY: LazyLock<Mutex<Difficulty>> = LazyLock::new(Mutex::default);
 
 fn difficulty() -> std::sync::MutexGuard<'static, Difficulty> {
-    let mut d = DIFFICULTY.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut d = DIFFICULTY.lock().expect("lock poisoned by a panic");
     if !d.opened {
         d.opened = true;
         let json = read_object(&file("video-difficulty.json"));

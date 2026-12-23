@@ -5,7 +5,8 @@
 //! already made. The services themselves are in `translate_services` and
 //! `translate_ai`, what is kept on disk in `translate_store`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use nsh_core::prelude::*;
@@ -29,7 +30,7 @@ static CONFIG: std::sync::RwLock<Option<Config>> = std::sync::RwLock::new(None);
 fn config_now() -> Config {
     CONFIG
         .read()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .expect("lock poisoned by a panic")
         .clone()
         .unwrap_or_default()
 }
@@ -104,6 +105,59 @@ fn chains(config: &Config, keys: &HashMap<String, String>) -> Chains {
     Chains { text, subtitles }
 }
 
+/// Which services refused their last text, and which answered last, by
+/// `Engine::kind` (`FallbackTranslator.refusing`).
+struct Answers {
+    refusing: BTreeSet<&'static str>,
+    last: Option<&'static str>,
+}
+
+impl Answers {
+    fn note(&mut self, kind: &'static str, answered: bool) {
+        if answered {
+            self.refusing.remove(kind);
+            self.last = Some(kind);
+        } else {
+            self.refusing.insert(kind);
+        }
+    }
+
+    /// While the free service `chosen` refuses, which one translates
+    /// instead, as a sentence.
+    fn stand_in(&self, chosen: Service) -> Option<String> {
+        if !matches!(chosen, Service::Google | Service::MyMemory)
+            || !self.refusing.contains(chosen.name())
+        {
+            return None;
+        }
+        let other = Service::ALL
+            .into_iter()
+            .find(|s| Some(s.name()) == self.last && *s != chosen);
+        Some(match other {
+            Some(other) => message(
+                "{0} is not answering for now; {1} translates meanwhile.",
+                &[chosen.label(), other.label()],
+            ),
+            None => message(
+                "{0} is not answering for now; another free service translates meanwhile.",
+                &[chosen.label()],
+            ),
+        })
+    }
+}
+
+static ANSWERS: Mutex<Answers> = Mutex::new(Answers {
+    refusing: BTreeSet::new(),
+    last: None,
+});
+
+fn note(kind: &'static str, answered: bool) {
+    ANSWERS
+        .lock()
+        .expect("lock poisoned by a panic")
+        .note(kind, answered);
+}
+
 async fn run(
     chain: &[Engine],
     text: &str,
@@ -114,8 +168,12 @@ async fn run(
     let mut last = None;
     for engine in chain {
         match engine.translate(text, target, from, scope).await {
-            Ok(done) => return Ok(done),
+            Ok(done) => {
+                note(engine.kind(), true);
+                return Ok(done);
+            }
             Err(e) => {
+                note(engine.kind(), false);
                 crate::app_info!(
                     "{} could not translate, passing on: {}",
                     engine.kind(),
@@ -496,9 +554,7 @@ impl Translate {
         match serde_json::from_str::<Value>(&config_json) {
             Ok(json) if json.is_object() => {
                 let config = Config::from_json(&json);
-                *CONFIG
-                    .write()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(config);
+                *CONFIG.write().expect("lock poisoned by a panic") = Some(config);
                 true
             }
             _ => false,
@@ -527,6 +583,16 @@ impl Translate {
                 english_name: l.english.to_owned(),
             })
             .collect()
+    }
+
+    /// While the free service chosen refuses, which one translates instead,
+    /// as a message to show; none while it answers (`standInNotice`).
+    pub fn stand_in() -> Option<String> {
+        let chosen = config_now().service;
+        ANSWERS
+            .lock()
+            .expect("lock poisoned by a panic")
+            .stand_in(chosen)
     }
 
     /// The services with label (English l10n key), needs_key, kind text,
@@ -783,6 +849,32 @@ impl Translate {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refusing_service_names_the_one_that_stands_in() {
+        let mut answers = Answers {
+            refusing: BTreeSet::new(),
+            last: None,
+        };
+        assert_eq!(answers.stand_in(Service::Google), None);
+        answers.note("google", false);
+        assert!(
+            answers
+                .stand_in(Service::Google)
+                .is_some_and(|m| m.contains("another free service"))
+        );
+        answers.note("microsoft", true);
+        assert_eq!(
+            answers.stand_in(Service::Google),
+            Some(message(
+                "{0} is not answering for now; {1} translates meanwhile.",
+                &[Service::Google.label(), Service::Microsoft.label()]
+            ))
+        );
+        assert_eq!(answers.stand_in(Service::Ai), None);
+        answers.note("google", true);
+        assert_eq!(answers.stand_in(Service::Google), None);
+    }
 
     #[test]
     fn subtitles_fall_back_to_google() {

@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use lumtub_learning::mic::{self, Part};
 use lumtub_learning::shadow_score::lumtub_shadow_compare;
@@ -55,7 +55,7 @@ static HELD: Mutex<Option<Held>> = Mutex::new(None);
 fn held<R>(f: impl FnOnce(&mut Held) -> R) -> R {
     f(HELD
         .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+        .expect("lock poisoned by a panic")
         .get_or_insert_with(Held::default))
 }
 

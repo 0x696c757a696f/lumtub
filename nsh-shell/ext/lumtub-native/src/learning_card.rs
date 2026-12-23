@@ -7,7 +7,7 @@
 //! (lib/learning/sentence_explainer.dart).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 
 use lumtub_net::http;
 use nsh_core::prelude::*;
@@ -36,18 +36,14 @@ static FOUND: LazyLock<Mutex<HashMap<FoundKey, Vec<Found>>>> = LazyLock::new(Mut
 
 /// Forgets the lookups kept, as a dictionary is replaced.
 pub(crate) fn forget_found() {
-    FOUND.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    FOUND.lock().expect("lock poisoned by a panic").clear();
 }
 
 /// The entries of `language`'s open dictionary for `key`, kept: subtitles
 /// repeat words.
 fn find(language: &str, key: &str) -> Vec<Found> {
     let at = (language.to_owned(), key.to_owned());
-    if let Some(kept) = FOUND
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .get(&at)
-    {
+    if let Some(kept) = FOUND.lock().expect("lock poisoned by a panic").get(&at) {
         return kept.clone();
     }
     let answer = core(
@@ -67,7 +63,7 @@ fn find(language: &str, key: &str) -> Vec<Found> {
                 .collect()
         })
         .unwrap_or_default();
-    let mut kept = FOUND.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut kept = FOUND.lock().expect("lock poisoned by a panic");
     if kept.len() > FOUND_KEPT {
         kept.clear();
     }
@@ -1803,11 +1799,7 @@ pub(crate) fn stop_sound() {
         target_os = "ios",
         target_os = "macos"
     ))]
-    if let Some(mpv) = SOUND
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-    {
+    if let Some(mpv) = SOUND.lock().expect("lock poisoned by a panic").as_ref() {
         mpv.command(&["stop"]);
     }
 }
@@ -1822,7 +1814,7 @@ pub(crate) fn stop_sound() {
 ))]
 pub(crate) fn play(file: &std::path::Path, volume: f64) -> String {
     use crate::mpv::Mpv;
-    let mut sound = SOUND.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut sound = SOUND.lock().expect("lock poisoned by a panic");
     if sound.is_none() {
         let Some(mpv) = Mpv::new() else {
             return message(FAILED, &["libmpv is missing"]);

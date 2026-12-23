@@ -150,10 +150,7 @@ fn now() -> u64 {
 }
 
 fn with<T>(kind: Kind, f: impl FnOnce(&mut Servers) -> T) -> T {
-    let mut state = kind
-        .state()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut state = kind.state().lock().expect("lock poisoned by a panic");
     if !state.loaded {
         state.loaded = true;
         let read = kind

@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 
 use lumtub_learning::study_flow::{self, Chunk, Line, Unit};
 use nsh_core::prelude::*;
@@ -431,7 +431,7 @@ struct Held {
 static HELD: LazyLock<Mutex<Held>> = LazyLock::new(Mutex::default);
 
 fn held() -> MutexGuard<'static, Held> {
-    HELD.lock().unwrap_or_else(PoisonError::into_inner)
+    HELD.lock().expect("lock poisoned by a panic")
 }
 
 /// What the player does next.

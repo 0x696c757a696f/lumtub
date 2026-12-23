@@ -8,7 +8,7 @@
 //! matches its size and SHA-256, so a half-made pack is never used.
 
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use lumtub_learning::packs::{self as catalog, Pack};
@@ -43,7 +43,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| Mutex::new(State::defaul
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn state() -> MutexGuard<'static, State> {
-    STATE.lock().unwrap_or_else(PoisonError::into_inner)
+    STATE.lock().expect("lock poisoned by a panic")
 }
 
 fn root() -> Result<PathBuf, String> {

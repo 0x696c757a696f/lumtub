@@ -49,9 +49,7 @@ fn file() -> Option<PathBuf> {
 }
 
 fn with<T>(f: impl FnOnce(&mut Known) -> T) -> T {
-    let mut known = KNOWN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut known = KNOWN.lock().expect("lock poisoned by a panic");
     if !known.loaded {
         known.loaded = true;
         let saved = file()

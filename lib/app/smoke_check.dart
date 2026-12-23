@@ -230,6 +230,24 @@ extension SmokeCheck on AppController {
     }
   }
 
+  /// Opens the open film [name] of the folder LUMTUB_SHOWCASE_FILMS on the
+  /// watch page of [item], the same film on YouTube, as a download of it
+  /// plays; false without the file. YouTube's bot check refuses the
+  /// computers the pictures are taken on, so nothing streams there.
+  Future<bool> _openFilm(VideoItem item, String name) async {
+    final folder = Platform.environment['LUMTUB_SHOWCASE_FILMS'];
+    if (folder == null || folder.isEmpty) return false;
+    final file = File('$folder/$name');
+    if (!file.existsSync()) return false;
+    final serial = ++_playSerial;
+    _update(() {
+      playing = item;
+      mini = false;
+      playbackError = null;
+    });
+    return _openLocal(item, serial, LocalVideo(file, const {}, const [], const []));
+  }
+
   /// The watch page with an open film playing, in the light and the dark
   /// side of the skin, named with [suffix] for the interface language.
   Future<void> _watchShots(
@@ -239,11 +257,22 @@ extension SmokeCheck on AppController {
     final before = appearance;
     try {
       await saveAppearance(before.copyWith(themeMode: ThemeMode.light));
-      unawaited(play(const VideoItem(
+      const item = VideoItem(
           id: 'aqz-KE-bpKQ',
-          title: 'Big Buck Bunny',
+          title: 'Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film',
           channel: 'Blender',
-          url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ')));
+          url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+      if (await _openFilm(item, 'bunny.mp4')) {
+        await _waitFor(
+            () => player.state.position >= const Duration(seconds: 2), const Duration(seconds: 60));
+        await player.seek(const Duration(seconds: 20));
+        await shot('watch-light$suffix', settle: const Duration(seconds: 12));
+        await saveAppearance(before.copyWith(themeMode: ThemeMode.dark));
+        await shot('watch-dark$suffix', settle: const Duration(seconds: 4));
+        await player.stop();
+        return;
+      }
+      unawaited(play(item));
       await _waitFor(
           () => player.state.position >= const Duration(seconds: 5), const Duration(seconds: 120));
       await player.seek(const Duration(minutes: 1, seconds: 40));
@@ -299,16 +328,44 @@ extension SmokeCheck on AppController {
     // under English for the English interface, and English under Chinese
     // for the Chinese one.
     await part('watch-subtitles', () async {
-      final found = await _showcaseSearch('Kurzgesagt In a Nutshell');
-      final video = found
-          .where((v) => v.channel.contains('Kurzgesagt') && (v.duration ?? 0) > 240)
-          .firstOrNull;
-      if (video == null) throw StateError('No Kurzgesagt video found');
       await setDanmaku(danmakuBefore.copyWith(enabled: false));
       await saveSettings(settingsBefore.copyWith(
         subtitleMode: SubtitleMode.always,
         secondarySubtitleLanguage: suffix.isEmpty ? 'zh-CN' : PlayerSettings.originalSubtitle,
       ));
+      // The open film carries an English and a Chinese track of its lines.
+      const film = VideoItem(
+          id: 'eRsGyueVLvQ',
+          title: 'Sintel - Open Movie by Blender Foundation',
+          channel: 'Blender',
+          url: 'https://www.youtube.com/watch?v=eRsGyueVLvQ');
+      final native = player.platform;
+      if (native is NativePlayer && await _openFilm(film, 'sintel.mkv')) {
+        await _waitFor(
+            () => player.state.position >= const Duration(seconds: 2), const Duration(seconds: 60));
+        await player.seek(const Duration(seconds: 12));
+        await Future<void>.delayed(const Duration(seconds: 3));
+        // The translation above the line: Chinese above English in English,
+        // English above Chinese in Chinese.
+        await native.setProperty('sid', suffix.isEmpty ? '1' : '2');
+        await native.setProperty('secondary-sid', suffix.isEmpty ? '2' : '1');
+        await native.setProperty('sub-visibility', 'yes');
+        await native.setProperty('secondary-sub-visibility', 'yes');
+        await player.seek(const Duration(seconds: 12, milliseconds: 500));
+        await player.pause();
+        await Future<void>.delayed(const Duration(seconds: 2));
+        final both = (await _mpvText('sub-text')).trim().isNotEmpty &&
+            (await _mpvText('secondary-sub-text')).trim().isNotEmpty;
+        logInfo('Showcase subtitles of the film: ${both ? 'both shown' : 'not both'}');
+        await shot('watch-subtitles$suffix', settle: const Duration(seconds: 2));
+        await player.stop();
+        return;
+      }
+      final found = await _showcaseSearch('Kurzgesagt In a Nutshell');
+      final video = found
+          .where((v) => v.channel.contains('Kurzgesagt') && (v.duration ?? 0) > 240)
+          .firstOrNull;
+      if (video == null) throw StateError('No Kurzgesagt video found');
       unawaited(play(video));
       await _waitFor(
           () => player.state.position >= const Duration(seconds: 3), const Duration(seconds: 120));

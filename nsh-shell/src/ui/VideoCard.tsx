@@ -20,6 +20,7 @@ import {isPhone, touchFirst} from '../app/form';
 import {startOf} from '../app/schedule';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
+import {withFacts} from '../app/video-facts';
 import {spokenTitle, TitleText} from './TitleText';
 import {tint} from './colors';
 
@@ -98,32 +99,31 @@ export function VideoCard(props: {
    * from a menu over the picture's corner. */
   onFelt?: (tooHard: boolean) => void;
 }) {
+  const video = withFacts(() => props.video);
   const translation = translatedTitle(
-    () => titleFor(props.video),
-    () => props.video,
+    () => titleFor(video()),
+    () => video(),
   );
   const why = () => readReason(props.reason);
-  const playlist = () => isPlaylist(props.video);
+  const playlist = () => isPlaylist(video());
   const percentWatched = () => {
-    const share = fractionWatched(props.video.id) ?? 0;
+    const share = fractionWatched(video().id) ?? 0;
     return share >= 0.02 ? tr('{0}% watched', Math.round(share * 100)) : '';
   };
   const channel = () => {
     if (playlist())
-      return props.video.channel
-        ? tr('{0} · Playlist', props.video.channel)
+      return video().channel
+        ? tr('{0} · Playlist', video().channel)
         : tr('Playlist');
-    const starts =
-      props.video.starts == null
-        ? ''
-        : tr('Starts {0}', startOf(props.video.starts));
+    const at = video().starts;
+    const starts = at == null ? '' : tr('Starts {0}', startOf(at));
     return (
-      [starts, props.video.channel].filter(part => part).join(' · ') ||
+      [starts, video().channel].filter(part => part).join(' · ') ||
       tr('YouTube')
     );
   };
-  const views = () => (playlist() ? '' : audience(props.video));
-  const badge = () => statusOf(props.video) || props.video.length;
+  const views = () => (playlist() ? '' : audience(video()));
+  const badge = () => statusOf(video()) || video().length;
   /** The skin's card surface round the card leaves this much room. */
   const pad = () => token('card-padding');
   /** Compact type and margins; a skin's card surface keeps the roomy ones
@@ -132,7 +132,7 @@ export function VideoCard(props: {
   const press = pressScale();
   let thumbnail: ViewRef | undefined;
   const open = () => {
-    openFrom(thumbnail, () => props.onOpen(props.video));
+    openFrom(thumbnail, () => props.onOpen(video()));
   };
   /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
   const missing = signal(false);
@@ -143,7 +143,7 @@ export function VideoCard(props: {
   const menuWidth = () => (playlist() ? 0 : fingers() ? 40 : 24);
   return (
     <WithVideoMenu
-      video={props.video}
+      video={video()}
       width={props.width}
       disabled={playlist()}
       onOpen={open}
@@ -159,13 +159,13 @@ export function VideoCard(props: {
       >
         <RippleButton
           accessibilityLabel={[
-            spokenTitle(titleFor(props.video), translation()),
+            spokenTitle(titleFor(video()), translation()),
             why()?.text ?? '',
             playlist() ? tr('Playlist') : '',
-            ...(playlist() ? [] : spokenFacts(props.video)),
-            props.video.channel,
-            audience(props.video),
-            age(props.video),
+            ...(playlist() ? [] : spokenFacts(video())),
+            video().channel,
+            audience(video()),
+            age(video()),
             percentWatched(),
             props.watched ? tr('Watched {0}', props.watched) : '',
           ]
@@ -189,11 +189,11 @@ export function VideoCard(props: {
             <Image
               src={
                 missing()
-                  ? thumbnailFor(props.video).replace(
+                  ? thumbnailFor(video()).replace(
                       /\/(maxres|sd)default\.jpg$/,
                       '/hqdefault.jpg',
                     )
-                  : thumbnailFor(props.video)
+                  : thumbnailFor(video())
               }
               onError={() => missing.set(true)}
               accessible={false}
@@ -201,7 +201,7 @@ export function VideoCard(props: {
               class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
               style={{width: '100%', height: '100%', objectFit: 'cover'}}
             />
-            <If when={playlist()} else={<WatchedBar id={props.video.id} />}>
+            <If when={playlist()} else={<WatchedBar id={video().id} />}>
               <View
                 style={{
                   position: 'absolute',
@@ -216,22 +216,19 @@ export function VideoCard(props: {
                 }}
               >
                 <Icon name="playlist" size={28} tone="on-video" />
-                <If when={props.video.count}>
+                <If when={video().count}>
                   <Text
                     style={{color: tint('on-video'), fontSize: type.caption}}
                   >
-                    {audience(props.video)}
+                    {audience(video())}
                   </Text>
                 </If>
               </View>
             </If>
             <If when={!playlist()}>
-              <DifficultyBadge
-                id={props.video.id}
-                below={props.video.members}
-              />
+              <DifficultyBadge id={video().id} below={video().members} />
             </If>
-            <If when={props.video.members && !playlist()}>
+            <If when={video().members && !playlist()}>
               <MembersBadge top />
             </If>
             <If when={views()}>
@@ -261,13 +258,13 @@ export function VideoCard(props: {
               >
                 {views()}
               </Text>
-              <WatchedBar id={props.video.id} />
+              <WatchedBar id={video().id} />
             </If>
             <If when={badge()}>
               <DurationBadge
                 label={badge()}
-                live={props.video.live}
-                onShade={!!views() && !statusOf(props.video)}
+                live={video().live}
+                onShade={!!views() && !statusOf(video())}
               />
             </If>
           </View>
@@ -280,7 +277,7 @@ export function VideoCard(props: {
           >
             <View style={{minHeight: 38}}>
               <TitleText
-                text={titleFor(props.video)}
+                text={titleFor(video())}
                 translation={translation()}
                 lines={2}
                 look={{
@@ -333,9 +330,9 @@ export function VideoCard(props: {
                   numberOfLines: 1,
                 }}
               >
-                {ownLine() || !age(props.video)
-                  ? age(props.video)
-                  : ` · ${age(props.video)}`}
+                {ownLine() || !age(video())
+                  ? age(video())
+                  : ` · ${age(video())}`}
               </Text>
             </View>
             <If when={props.watched}>
@@ -353,7 +350,7 @@ export function VideoCard(props: {
             }}
           >
             <VideoMenuButton
-              video={props.video}
+              video={video()}
               onOpen={open}
               onRemove={props.onRemove}
               removeLabel={props.removeLabel}
@@ -378,7 +375,7 @@ export function VideoCard(props: {
                 iconOnly
                 variant="video"
                 size="sm"
-                onPress={() => remove()(props.video)}
+                onPress={() => remove()(video())}
               />
             </View>
           )}

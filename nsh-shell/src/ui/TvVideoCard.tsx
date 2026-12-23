@@ -11,6 +11,7 @@ import {tr} from '../app/l10n';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {tvStop, TV} from '../app/tv';
+import {withFacts} from '../app/video-facts';
 import {age, readReason} from './VideoCard';
 import {spokenTitle, TitleText} from './TitleText';
 
@@ -44,23 +45,24 @@ export function TvVideoCard(props: {
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
 }) {
+  const video = withFacts(() => props.video);
   const translation = translatedTitle(
-    () => titleFor(props.video),
-    () => props.video,
+    () => titleFor(video()),
+    () => video(),
   );
   const stop = tvStop({
     group: props.group,
     content: true,
-    key: `${props.group}|${props.video.id}`,
-    onFocused: () => tvFocusedVideo.set(props.video),
+    key: `${props.group}|${video().id}`,
+    onFocused: () => tvFocusedVideo.set(video()),
   });
   const menu = signal(false);
   let thumbnail: ViewRef | undefined;
   const open = () => {
-    returnTo = props.video.id;
-    openFrom(thumbnail, () => props.onOpen(props.video));
+    returnTo = video().id;
+    openFrom(thumbnail, () => props.onOpen(video()));
   };
-  if (returnTo === props.video.id) {
+  if (returnTo === video().id) {
     returnTo = '';
     setTimeout(stop.focus, 0);
   }
@@ -72,10 +74,10 @@ export function TvVideoCard(props: {
   const look = skinSurface(() => (stop.focused() ? 'card:focused' : 'card'));
   const pad = () => token('card-padding');
   const inner = () => Math.max(0, props.width - pad() * 2);
-  const badge = () => statusOf(props.video) || props.video.length;
+  const badge = () => statusOf(video()) || video().length;
   return (
     <WithVideoMenu
-      video={props.video}
+      video={video()}
       width={props.width}
       onOpen={open}
       onRemove={props.onRemove}
@@ -87,12 +89,12 @@ export function TvVideoCard(props: {
         {...stop.props}
         role="button"
         accessibilityLabel={[
-          spokenTitle(titleFor(props.video), translation()),
+          spokenTitle(titleFor(video()), translation()),
           readReason(props.reason)?.text ?? '',
-          props.video.channel,
-          age(props.video),
+          video().channel,
+          age(video()),
           badge(),
-          props.video.members ? tr('Members only') : '',
+          video().members ? tr('Members only') : '',
           props.watched ? tr('Watched {0}', props.watched) : '',
         ]
           .filter(part => part)
@@ -146,7 +148,7 @@ export function TvVideoCard(props: {
           }}
         >
           <Image
-            src={thumbnailFor(props.video)}
+            src={thumbnailFor(video())}
             accessible={false}
             style={{
               position: 'absolute',
@@ -155,14 +157,14 @@ export function TvVideoCard(props: {
               objectFit: 'cover',
             }}
           />
-          <WatchedBar id={props.video.id} />
-          <If when={props.video.members}>
+          <WatchedBar id={video().id} />
+          <If when={video().members}>
             <MembersBadge top />
           </If>
           <If when={badge()}>
             <DurationBadge
               label={badge()}
-              live={props.video.live}
+              live={video().live}
               right={space.sm}
               bottom={space.sm}
             />
@@ -170,7 +172,7 @@ export function TvVideoCard(props: {
         </View>
         <View style={{paddingHorizontal: 2}}>
           <TitleText
-            text={titleFor(props.video)}
+            text={titleFor(video())}
             translation={translation()}
             lines={2}
             look={{
@@ -183,7 +185,7 @@ export function TvVideoCard(props: {
             class="text-muted-foreground"
             style={{fontSize: type.caption, lineHeight: 16, numberOfLines: 1}}
           >
-            {props.video.channel || tr('YouTube')}
+            {video().channel || tr('YouTube')}
           </Text>
         </View>
       </View>

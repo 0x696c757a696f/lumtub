@@ -13,6 +13,7 @@ import {tr} from '../app/l10n';
 import {age, audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
 import {thumbnailFor, titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
+import {withFacts} from '../app/video-facts';
 import {spokenTitle, TitleText} from './TitleText';
 
 /** The width of a row's picture, in points (16:9): a list's, and the one
@@ -40,31 +41,32 @@ export function VideoRow(props: {
   /** Its place in a playlist, before the row. */
   number?: number;
 }) {
+  const video = withFacts(() => props.video);
   const translation = translatedTitle(
-    () => titleFor(props.video),
-    () => props.video,
+    () => titleFor(video()),
+    () => video(),
   );
   const picture = () => (props.small ? SMALL_PICTURE : PICTURE);
   const fine = () => (props.small ? type.caption : type.body);
   const why = () => readReason(props.reason);
-  const status = () => statusOf(props.video);
+  const status = () => statusOf(video());
   const details = () =>
     [
       status(),
-      audience(props.video),
-      age(props.video),
-      props.text && !status() ? props.video.length : '',
+      audience(video()),
+      age(video()),
+      props.text && !status() ? video().length : '',
     ]
       .filter(part => part)
       .join(' · ');
   const press = pressScale();
   let thumbnail: ViewRef | undefined;
   const open = () => {
-    openFrom(thumbnail, () => props.onOpen(props.video));
+    openFrom(thumbnail, () => props.onOpen(video()));
   };
   return (
     <WithVideoMenu
-      video={props.video}
+      video={video()}
       onOpen={open}
       onRemove={props.onRemove}
       removeLabel={props.removeLabel}
@@ -75,10 +77,10 @@ export function VideoRow(props: {
       >
         <RippleButton
           accessibilityLabel={[
-            spokenTitle(titleFor(props.video), translation()),
+            spokenTitle(titleFor(video()), translation()),
             why()?.text ?? '',
-            ...spokenFacts(props.video),
-            props.video.channel,
+            ...spokenFacts(video()),
+            video().channel,
             details(),
             props.watched ? tr('Watched {0}', props.watched) : '',
           ]
@@ -124,23 +126,23 @@ export function VideoRow(props: {
               }}
             >
               <Image
-                src={thumbnailFor(props.video)}
+                src={thumbnailFor(video())}
                 accessible={false}
                 fadeDuration={duration('normal')}
                 style={{width: '100%', height: '100%', objectFit: 'cover'}}
               />
-              <If when={status() || props.video.length}>
+              <If when={status() || video().length}>
                 <DurationBadge
-                  label={status() || props.video.length}
-                  live={props.video.live}
+                  label={status() || video().length}
+                  live={video().live}
                   right={4}
                   bottom={4}
                 />
               </If>
-              <If when={props.video.members}>
+              <If when={video().members}>
                 <MembersBadge />
               </If>
-              <WatchedBar id={props.video.id} />
+              <WatchedBar id={video().id} />
             </View>
           </If>
           <View
@@ -151,7 +153,7 @@ export function VideoRow(props: {
             }}
           >
             <TitleText
-              text={titleFor(props.video)}
+              text={titleFor(video())}
               translation={translation()}
               lines={props.text ? 1 : 2}
               look={
@@ -160,12 +162,12 @@ export function VideoRow(props: {
                   : {fontSize: type.title, fontWeight: '600'}
               }
             />
-            <If when={!props.text && props.video.channel}>
+            <If when={!props.text && video().channel}>
               <Text
                 class="text-muted-foreground"
                 style={{fontSize: fine(), numberOfLines: 1}}
               >
-                {props.video.channel}
+                {video().channel}
               </Text>
             </If>
             <View
@@ -179,9 +181,7 @@ export function VideoRow(props: {
                 {reason => <ReasonTag label={reason().label} />}
               </If>
               <Text
-                class={
-                  props.video.live ? 'text-primary' : 'text-muted-foreground'
-                }
+                class={video().live ? 'text-primary' : 'text-muted-foreground'}
                 style={{
                   flexShrink: 1,
                   fontSize: type.caption,
@@ -189,7 +189,7 @@ export function VideoRow(props: {
                 }}
               >
                 {props.text
-                  ? [props.video.channel, details()]
+                  ? [video().channel, details()]
                       .filter(part => part)
                       .join(' · ')
                   : details()}
@@ -209,7 +209,7 @@ export function VideoRow(props: {
                 iconOnly
                 variant="ghost"
                 size="sm"
-                onPress={() => remove()(props.video)}
+                onPress={() => remove()(video())}
               />
             </View>
           )}

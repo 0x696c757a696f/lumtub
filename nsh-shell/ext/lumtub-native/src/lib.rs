@@ -225,6 +225,7 @@ mod tuning;
 mod tv;
 mod updater;
 mod upscale;
+mod video_facts;
 mod visitor;
 mod volume_balance;
 mod wander;
@@ -354,6 +355,7 @@ pub use crate::tuning::PlayerTuning;
 pub use crate::tv::{Tv, TvBox, TvStop};
 pub use crate::updater::{UpdateStatus, Updater};
 pub use crate::upscale::Upscale;
+pub use crate::video_facts::VideoFacts;
 pub use crate::wander::{
     Wander, WanderPick, WanderReference, WanderSource, WanderStart, WanderView,
 };
@@ -432,6 +434,7 @@ fn native(registry: &mut Registry) {
         .module::<PictureHealth>()
         .module::<SystemSettings>()
         .module::<Tv>()
+        .module::<VideoFacts>()
         .module::<Upscale>()
         .module::<X11Mode>()
         .module::<KeepAbove>()

@@ -3507,6 +3507,52 @@ test("a skin's deck or display sits under the picture and follows the skin", asy
   expect(Number(worn['card-padding'])).toBe(6);
 });
 
+test('a card shows the length and views its listing left out once they are found', async () => {
+  const bare = {
+    ...keptVideo,
+    kind: 'video',
+    seconds: null,
+    length: '',
+  };
+  const asked: string[] = [];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([
+        {video: {...bare, title: 'Bare video'}, at: Date.now()},
+        {
+          video: {...bare, id: 'bbbbbbbbbbb', title: 'Unknown video'},
+          at: Date.now() - 1000,
+        },
+      ]),
+    },
+    modules: {
+      'lumtub-native': {
+        'VideoFacts.fill': (video: {id: string}) => {
+          asked.push(video.id);
+          return video.id === 'aaaaaaaaaaa'
+            ? {
+                ...video,
+                seconds: 245,
+                length: '4:05',
+                views: 1200,
+                count: '1.2K',
+              }
+            : null;
+        },
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Bare video');
+  await app.waitFor('text:4:05');
+  await app.waitFor('text:/1\\.2K/');
+  // The one nothing is found for was asked about too, and stays as listed.
+  expect(asked).toContain('bbbbbbbbbbb');
+  expect(app.shows('text:Unknown video')).toBe(true);
+  expect(app.count('text:4:05')).toBe(1);
+});
+
 test('the rail keeps the section a watch page was opened from marked', async () => {
   const app = await open('./App.tsx', {
     ...desktop,

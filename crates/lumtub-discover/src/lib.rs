@@ -1,5 +1,7 @@
-//! What to watch next: taste, the feed's mix and Wander.
+//! What to watch next: taste, the feed's mix and Wander; and the facts a
+//! card's listing left out.
 
+pub mod facts_book;
 pub mod feed_mix;
 pub mod postcard;
 pub mod taste;

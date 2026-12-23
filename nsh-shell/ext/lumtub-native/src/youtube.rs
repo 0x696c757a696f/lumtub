@@ -238,7 +238,9 @@ pub(crate) async fn innertube(
         .inspect_err(|e| crate::app_warn!("YouTube {name} failed: {}", plain(e)))
 }
 
-async fn post_innertube(
+/// As [innertube], without a line in the log when it fails: for lookups
+/// that fail one after another while offline.
+pub(crate) async fn post_innertube(
     name: &str,
     headers: &[(String, String)],
     body: &Value,

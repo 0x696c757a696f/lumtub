@@ -318,10 +318,9 @@ pub(crate) fn start(
         mpv.destroy();
         return None;
     }
-    crate::app_info!(
-        "player: {}",
-        mpv.string("mpv-version", 200).unwrap_or_default()
-    );
+    let version = mpv.string("mpv-version", 200).unwrap_or_default();
+    crate::components::note_libmpv(&version);
+    crate::app_info!("player: {version}");
     mpv.observe(PAUSE, "pause", mpv::FORMAT_FLAG);
     mpv.observe(TIME, "time-pos", mpv::FORMAT_DOUBLE);
     mpv.observe(DURATION, "duration", mpv::FORMAT_DOUBLE);

@@ -598,6 +598,17 @@ pub struct ComponentStatus {
     pub checking: bool,
 }
 
+/// What libmpv says it is, kept once a player or [Components::libmpv] has
+/// asked.
+static LIBMPV: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Keeps [version], libmpv's own name for itself, for the components page.
+pub(crate) fn note_libmpv(version: &str) {
+    if !version.trim().is_empty() {
+        let _ = LIBMPV.set(version.trim().to_owned());
+    }
+}
+
 /// yt-dlp and Deno.
 #[module]
 pub struct Components;
@@ -630,6 +641,28 @@ impl Components {
             can_roll_back: versions(&components.join("yt-dlp")).len() > 1,
             checking: CHECKING.load(Ordering::Relaxed),
         }
+    }
+
+    /// The libmpv in use by its own name, such as `mpv v0.40.0`; empty
+    /// when it cannot be loaded. Asked of a bare player off the UI thread
+    /// until a video has played.
+    pub async fn libmpv() -> String {
+        if let Some(known) = LIBMPV.get() {
+            return known.clone();
+        }
+        let asked = http::runtime()
+            .spawn_blocking(|| {
+                let mpv = crate::mpv::Mpv::new()?;
+                let version = mpv.string("mpv-version", 200);
+                mpv.destroy();
+                version
+            })
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        note_libmpv(&asked);
+        asked.trim().to_owned()
     }
 
     /// Installs newer yt-dlp and Deno releases: at once with [force] or

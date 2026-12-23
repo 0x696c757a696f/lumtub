@@ -2192,6 +2192,9 @@ test('Lumtub updates itself on request and lists its data packs', async () => {
   // is downloaded, and nothing is downloaded until asked.
   await app.press('label:Components & data packs');
   await app.waitFor('text:Data packs');
+  // The player's library by its own name, or that it is not known.
+  await app.waitFor('text:libmpv');
+  await app.waitFor('text:/^Built-in: (mpv |Unknown version)/');
   await app.waitFor('text:No data packs yet');
   await app.waitFor('text:Check the data pack list');
   await app.press('role:button[Back]');

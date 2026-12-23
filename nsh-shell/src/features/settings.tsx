@@ -38,6 +38,7 @@ import {
   Power,
   type RelayList,
   type WindowsVideo,
+  Components,
   Relays,
   Reminder,
   Shortcuts,
@@ -6704,6 +6705,13 @@ function ClearLocalDataRow() {
 /** yt-dlp and Deno in use, opened in place (`openComponents`). */
 function ComponentsRow(props: {page?: boolean}) {
   const status = () => componentStatus();
+  /** libmpv's own name for itself, asked when the page opens. */
+  const libmpv = signal<string | undefined>(undefined);
+  if (props.page)
+    void Components.libmpv().then(
+      name => libmpv.set(name || tr('Unknown version')),
+      () => libmpv.set(tr('Unknown version')),
+    );
   return (
     <View>
       <If when={!props.page}>
@@ -6719,6 +6727,11 @@ function ComponentsRow(props: {page?: boolean}) {
       </If>
       <If when={props.page}>
         <View style={{paddingBottom: space.md}}>
+          <SettingRow
+            icon="filmSlate"
+            title="libmpv"
+            subtitle={tr('{0}: {1}', tr('Built-in'), libmpv() ?? '…')}
+          />
           <SettingRow
             icon="terminal"
             title="yt-dlp"

@@ -4,9 +4,9 @@
 // (`setTheme`) recolours every view in place. Where each value comes from:
 // DESIGN.md.
 
-import {reduceMotion, signal} from 'nsh';
+import {reduceMotion, signal, token} from 'nsh';
 import {touchFirst} from '../app/form';
-import {tv} from '../app/tv';
+import {tv, TV} from '../app/tv';
 
 /** Spacing steps, in points (the Flutter app's 4-point grid). */
 export const space = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32} as const;
@@ -63,6 +63,18 @@ export function rowHeight(twoLines = false): number {
  * target and keeps its drawn size. A finger's is 48, as Material's
  * `kMinInteractiveDimension` the Flutter app has on phones. */
 export const pressTarget = touchFirst ? 48 : 40;
+
+/** A skin whose corners are under this is square, and its controls stay so
+ * on a TV too. */
+const SQUARE_UNDER = 4;
+
+/** The corner of a control as tall as a remote's stop, of which the skin's
+ * small corner would make a box: round at its ends, unless the skin is
+ * square. */
+export function tvCorner(): number {
+  const skins = parseFloat(String(token('radius')));
+  return skins >= SQUARE_UNDER ? TV.focusMin / 2 : skins;
+}
 
 /** Whether controls are pressed with a finger: a phone or a tablet, not a
  * TV's remote. */

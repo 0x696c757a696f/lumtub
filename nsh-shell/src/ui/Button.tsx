@@ -20,6 +20,7 @@ import {
   slopFor,
   space,
   type,
+  tvCorner,
 } from './tokens';
 import {RippleButton} from './Ripple';
 import {tv, tvStop, TV} from '../app/tv';
@@ -52,9 +53,6 @@ export type ButtonSize = 'sm' | 'md' | 'inline';
 
 /** The least width of a button with words (Material's `minimumSize`). */
 const MIN_WIDTH = 64;
-/** A skin whose corners are under this is square, and its buttons stay so
- * on a TV too. */
-const SQUARE_UNDER = 4;
 
 /** The drawn height of an `inline` button. */
 const INLINE_HEIGHT = 28;
@@ -258,12 +256,8 @@ function SkinButton(props: ButtonProps) {
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv() ? tvStop({}) : null;
   if (stop) props.focus?.(stop.focus);
-  // As tall as a remote's stop, the skin's small corner would make a box of
-  // it: a TV's button is round at its ends, unless the skin is square.
-  const corner = () => {
-    const skins = parseFloat(String(token('radius')));
-    return stop && skins >= SQUARE_UNDER ? TV.focusMin / 2 : skins;
-  };
+  const corner = () =>
+    stop ? tvCorner() : parseFloat(String(token('radius')));
   // An icon alone is a finger's square on a phone; words keep their drawn
   // height and get the room round it, and so does a filled icon (Material's
   // `IconButton.filled` and `.filledTonal`, 40 in a place of 48).

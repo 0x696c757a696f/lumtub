@@ -76,6 +76,20 @@ export const SELECT_LOOK = {
   searchClass: `text-foreground bg-card border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
 };
 
+/** The list of a pick on a TV: a sheet of rows as tall as a remote's stop
+ * (docs/TV.md: choices open as sheets, not small menus). */
+export const TV_SHEET_LOOK = {
+  presentation: 'sheet' as const,
+  get popupClass() {
+    return SELECT_LOOK.popupClass;
+  },
+  ...POPUP_MOTION,
+  backdropClass: SELECT_LOOK.backdropClass,
+  get itemClass() {
+    return selectItem('py-3 min-h-14');
+  },
+};
+
 /** The list of a pick: a popup at its trigger on a phone too, as Flutter's
  * `PopupMenuButton`, its rows as tall as a finger needs. */
 export const POPOVER_LOOK = {

@@ -3287,6 +3287,19 @@ test("a TV's search types with the on-screen keyboard and searches", async () =>
   await app.press(key('Search'));
   await app.waitFor('role:button[a]', {state: 'gone'});
   expect(JSON.parse(app.storage().searches ?? '[]')[0]).toBe('c');
+  // A filter is a stop of the remote, and its choices come up as a sheet
+  // of rows as tall as one.
+  await app.waitFor('role:combobox[Sort]');
+  expect(app.layout('role:combobox[Sort]')?.height ?? 0).toBeGreaterThanOrEqual(
+    56,
+  );
+  await app.press('role:combobox[Sort]');
+  await app.waitFor('role:option[By Views]');
+  expect(
+    app.layout('role:option[By Views]')?.height ?? 0,
+  ).toBeGreaterThanOrEqual(56);
+  await app.press('role:option[By Views]');
+  await app.waitFor('text:By Views');
   // Back closes it from the keyboard too.
   await app.press('role:button[Search]');
   await app.waitFor('role:button[a]');

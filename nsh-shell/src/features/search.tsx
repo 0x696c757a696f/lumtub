@@ -9,6 +9,7 @@ import {stillListed} from '../app/filters';
 import {language, tr, trn} from '../app/l10n';
 import {tick} from '../app/haptics';
 import {back} from '../app/nav';
+import {tv} from '../app/tv';
 
 /** The search filters (lib/search_options.dart), each with "any" first. */
 const KINDS = [
@@ -121,7 +122,9 @@ export function SearchResults(props: {
             />
           )}
         </Each>
-        <View style={{width: space.md}} />
+        {/* A TV's filters are a row of their own: stops as tall as the
+            remote's would break the line in its middle. */}
+        <View style={{width: tv() ? '100%' : space.md}} />
         <Choice
           label={tr('Sort')}
           lead="sortDescending"

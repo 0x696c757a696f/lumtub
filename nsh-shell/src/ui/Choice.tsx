@@ -11,9 +11,11 @@ import {
   pressTarget,
   space,
   BUTTON_LAYER,
+  tvCorner,
   type,
 } from './tokens';
-import {POPOVER_LOOK} from './VideoMenu';
+import {POPOVER_LOOK, TV_SHEET_LOOK} from './VideoMenu';
+import {tv, tvStop, TV} from '../app/tv';
 import {createRipple} from './Ripple';
 
 /** A small menu of a few choices, its trigger showing the one chosen (the
@@ -38,6 +40,10 @@ export function Choice(props: {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.label;
   const ripple = createRipple();
+  // On a TV a stop of the remote, as tall as one, whose choices come up as
+  // a sheet (docs/TV.md sections 2 and 4).
+  const stop = tv() ? tvStop({}) : null;
+  const tall = stop ? TV.focusMin : control.sm;
   const changed = () =>
     props.changed ??
     (props.lead !== undefined && props.value !== props.items[0]?.value);
@@ -58,22 +64,26 @@ export function Choice(props: {
         props.onChange(e.value);
       }}
       offset={4}
-      {...POPOVER_LOOK}
+      {...(stop ? TV_SHEET_LOOK : POPOVER_LOOK)}
       trigger={
         <View
-          hitSlop={{top: slopFor(control.sm), bottom: slopFor(control.sm)}}
-          class={ripple.classes(look())}
+          {...stop?.props}
+          hitSlop={{top: slopFor(tall), bottom: slopFor(tall)}}
+          class={ripple.classes(
+            `${look()} ${stop ? 'focus:bg-foreground/20 focus-visible:ring-2 focus-visible:ring-ring' : ''}`,
+          )}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
           onLayout={ripple.measure}
           style={{
-            height: control.sm,
-            marginVertical: fingerMargin(control.sm),
+            height: tall,
+            marginVertical: fingerMargin(tall),
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.xs,
-            paddingLeft: space.sm,
-            paddingRight: space.xs,
+            paddingLeft: stop ? space.lg : space.sm,
+            paddingRight: stop ? space.md : space.xs,
+            ...(stop ? {borderRadius: tvCorner()} : undefined),
             ...(props.icon
               ? {
                   width: fingers() ? pressTarget : control.sm,
@@ -107,7 +117,11 @@ export function Choice(props: {
                     ? 'text-chip-selected-foreground'
                     : 'text-chip-foreground'
                 }
-                style={{fontSize: type.body, numberOfLines: 1}}
+                style={{
+                  fontSize: stop ? type.title : type.body,
+                  fontWeight: stop ? '500' : undefined,
+                  numberOfLines: 1,
+                }}
               >
                 {title()}
               </Text>

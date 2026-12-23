@@ -184,7 +184,9 @@ export function UnrecommendedList() {
 export function KeywordEditor() {
   const typed = signal('');
   const add = () => {
+    if (!typed().trim()) return;
     if (addKeyword(typed())) typed.set('');
+    else say(tr('This {0} already exists', tr('Keywords')));
   };
   return (
     <View>
@@ -209,6 +211,19 @@ export function KeywordEditor() {
         />
         <Button label={tr('Add')} onPress={add} />
       </View>
+      <If when={blockedKeywords().length === 0}>
+        <Text
+          class="text-muted-foreground"
+          style={{
+            fontSize: type.body,
+            paddingLeft: 64,
+            paddingRight: space.lg,
+            paddingBottom: space.sm,
+          }}
+        >
+          {tr('No {0} yet', tr('Keywords'))}
+        </Text>
+      </If>
       <Each of={blockedKeywords()} key={(k: string) => k}>
         {word => (
           <Kept

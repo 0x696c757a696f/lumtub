@@ -203,25 +203,27 @@ export function SubtitleListPanel(props: {
     const now = playing();
     return now && 'video' in now ? now.video.title : '';
   };
-  function explain(i: number) {
+  /** Has line [i], or the [part] of it selected, explained. */
+  function explain(i: number, part?: string) {
     explainLine({
-      text: all()[i].text,
+      text: part ?? all()[i].text,
       title: videoTitle(),
-      around: around(i),
+      around: part ? [all()[i].text, ...around(i)] : around(i),
       video: props.of.id,
       at: all()[i].start,
     });
   }
-  /** A note on line [i], as the subtitles' words and the second line. */
-  function note(i: number) {
+  /** A note on line [i], as the subtitles' words and the second line, or
+   * on the [part] of it selected. */
+  function note(i: number, part?: string) {
     const line = all()[i];
     noteDraft.set({
       video: props.of.id,
       title: videoTitle(),
       at: line.start,
-      quote: [line.text, line.second].filter(t => t).join('\n'),
+      quote: part ?? [line.text, line.second].filter(t => t).join('\n'),
       before: all()
-        .slice(Math.max(0, i - 3), i)
+        .slice(Math.max(0, i - 3), part ? i + 1 : i)
         .map(l => l.text),
       after: all()
         .slice(i + 1, i + 4)
@@ -439,8 +441,8 @@ export function SubtitleListPanel(props: {
                     props.onSeek(all()[i()].start)
                   )}
                   onCopy={() => copy(all()[i()])}
-                  onExplain={() => explain(i())}
-                  onNote={() => note(i())}
+                  onExplain={part => explain(i(), part)}
+                  onNote={part => note(i(), part)}
                   oneNew={marksNew() && oneNew(all()[i()].text)}
                 />
               )}
@@ -478,11 +480,14 @@ function Line(props: {
   playing: boolean;
   onPress: () => void;
   onCopy: () => void;
-  onExplain: () => void;
-  onNote: () => void;
+  /** The whole line, or the part of it selected. */
+  onExplain: (part?: string) => void;
+  onNote: (part?: string) => void;
   /** One word of the line is new: the easiest line to learn from. */
   oneNew: boolean;
 }) {
+  /** What is selected of the words, for the selection's own menu. */
+  let part = '';
   return (
     <View
       class={
@@ -516,7 +521,23 @@ function Line(props: {
         >
           {clock(props.line.start)}
         </Text>
-        <View style={{flex: 1, gap: 2}}>
+        <View
+          selectable
+          selectionMenu={[
+            {
+              label: tr('Explain the selection with AI'),
+              onSelect: () => props.onExplain(part),
+            },
+            {
+              label: tr('Save the selection as a note'),
+              onSelect: () => props.onNote(part),
+            },
+          ]}
+          onSelectionChange={e => {
+            part = e.text.trim();
+          }}
+          style={{flex: 1, gap: 2}}
+        >
           <Marked
             text={props.line.text}
             query={props.query}

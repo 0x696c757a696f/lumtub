@@ -151,6 +151,9 @@ export function block(id: string, name: string): boolean {
     blockedChannels.set(next);
     apply();
     dropChannelFromUpNext(id, name);
+    say(
+      tr('Blocked "{0}". You can unblock it in Settings › Privacy', name || id),
+    );
   }
   return id !== '';
 }

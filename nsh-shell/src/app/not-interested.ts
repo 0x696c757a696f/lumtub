@@ -1,7 +1,9 @@
 // Videos and channels marked "Not interested" on the home feed, kept on
 // this device (lib/recommendations.dart `NotInterested`): the videos are
 // never shown again and each mark ranks its channel lower.
+import {tr} from './l10n';
 import {reflow} from './reflow';
+import {say} from './say';
 import {signal, Storage} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 
@@ -47,6 +49,7 @@ export function dismiss(video: VideoSummary): void {
     channels: [...now.channels, channel].slice(-MAX_KEPT),
   });
   void Storage.setItem(KEY, JSON.stringify(notInterested()));
+  say(tr("You'll see fewer recommendations like this"));
 }
 
 /** Clears every mark: the videos and channels show up again. */

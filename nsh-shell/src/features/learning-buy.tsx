@@ -402,9 +402,15 @@ function ShareCodes(props: {codes: string[]}) {
               icon="copy"
               variant="ghost"
               size="sm"
-              onPress={felt(
-                () => (void Clipboard.writeText(code()), say(tr('Copied'))),
-              )}
+              onPress={felt(() => {
+                void Clipboard.writeText(
+                  tr(
+                    'Here is your Lumtub learning pack code. In Lumtub, open Learning › I bought it: unlock › Have a license code? and paste it:\n{0}',
+                    code(),
+                  ),
+                );
+                say(tr('Code copied: send it to your friend'));
+              })}
             />
           </View>
         )}

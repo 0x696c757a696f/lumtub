@@ -17,6 +17,7 @@ import {thumbnailFor, titleFor} from '../app/dearrow';
 import {forget, forgetAll, history, HISTORY_LIMIT} from '../app/history';
 import {tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
+import {say} from '../app/say';
 import {
   AlertDialog,
   Button,
@@ -206,7 +207,9 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
       ],
       closeOnEscape: true,
     });
-    if (answer.action === 'clear') forgetAll();
+    if (answer.action !== 'clear') return;
+    forgetAll();
+    say(tr('Watch history cleared.'));
   };
   const header = (
     <View

@@ -363,6 +363,14 @@ export function Comments(props: {
           {tr('No comments yet, or comments are turned off')}
         </Text>
       </If>
+      <If when={comments().length > 0 && shown().length === 0 && !loadingAll()}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, textAlign: 'center'}}
+        >
+          {tr('No match in the comments loaded')}
+        </Text>
+      </If>
       <If when={!loadingMore() && moreFailed() !== undefined}>
         <ErrorBanner
           text={tr("Couldn't load more comments: {0}", trMessage(moreFailed()))}

@@ -4357,6 +4357,7 @@ function groupEntries(id: string): Entry[] {
                       'Only deletes records on this device. Your YouTube account is not affected.',
                     ),
                     forgetAll,
+                    tr('Watch history cleared.'),
                   )
                 }
               />
@@ -4378,6 +4379,7 @@ function groupEntries(id: string): Entry[] {
                     tr('Clear search history?'),
                     tr('Only deletes search terms saved on this device.'),
                     forgetSearches,
+                    tr('Search history cleared.'),
                   )
                 }
               />
@@ -4401,6 +4403,7 @@ function groupEntries(id: string): Entry[] {
                       '"Continue watching" and the progress bars on cards will also be cleared.',
                     ),
                     forgetAllProgress,
+                    tr('Playback progress cleared.'),
                   )
                 }
               />
@@ -4556,7 +4559,9 @@ function groupEntries(id: string): Entry[] {
                   ],
                   closeOnEscape: true,
                 });
-                if (answer.action === 'clear') clearNotInterested();
+                if (answer.action !== 'clear') return;
+                clearNotInterested();
+                say(tr('Cleared "Not interested" history'));
               }}
             />
           ),
@@ -4688,7 +4693,11 @@ function groupEntries(id: string): Entry[] {
             <SettingRow
               icon="fastForward"
               title={tr('Seek duration')}
-              subtitle={tr('{0}: {1} s', '← →', seekSeconds())}
+              subtitle={tr(
+                '{0}: {1} s',
+                keysShown('seekBack', 'seekForward'),
+                seekSeconds(),
+              )}
               pick={{
                 items: SEEKS.map(n => ({
                   value: String(n),
@@ -4708,9 +4717,7 @@ function groupEntries(id: string): Entry[] {
               title={tr('Long seek duration')}
               subtitle={tr(
                 '{0}: {1} s',
-                [...keysOf('longSeekBack'), ...keysOf('longSeekForward')]
-                  .map(k => keymap.label(k))
-                  .join(' '),
+                keysShown('longSeekBack', 'longSeekForward'),
                 longSeekSeconds(),
               )}
               pick={{
@@ -4730,7 +4737,11 @@ function groupEntries(id: string): Entry[] {
             <SettingRow
               icon="speakerLow"
               title={tr('Volume step')}
-              subtitle={tr('Current: {0}', `↑ ↓ ${volumeStep()}%`)}
+              subtitle={tr(
+                '{0} and scroll wheel: {1}% per step',
+                keysShown('volumeUp', 'volumeDown'),
+                volumeStep(),
+              )}
               pick={{
                 items: VOLUME_STEPS.map(n => ({
                   value: String(n),
@@ -6613,7 +6624,6 @@ function ConnectedServers(props: {page?: boolean}) {
 function ClearLocalDataRow() {
   const open = signal(false);
   const chosen = signal<LocalData[]>([]);
-  const said = signal('');
   const show = () => {
     chosen.set(['history', 'progress', 'recommendations', 'cache']);
     open.set(true);
@@ -6621,19 +6631,18 @@ function ClearLocalDataRow() {
   const clear = async () => {
     const kinds = chosen();
     open.set(false);
-    said.set(await clearLocalData(kinds));
+    say(
+      (await clearLocalData(kinds)) || tr('The chosen local data was cleared'),
+    );
   };
   return (
     <>
       <SettingRow
         icon="broom"
         title={tr('Clear local data')}
-        subtitle={
-          said() ||
-          tr(
-            'Choose what to remove from this computer; favorites, playlists and followed channels are kept',
-          )
-        }
+        subtitle={tr(
+          'Choose what to remove from this computer; favorites, playlists and followed channels are kept',
+        )}
         onPress={show}
       />
       <Modal
@@ -6893,6 +6902,7 @@ async function confirmClear(
   title: string,
   description: string,
   clear: () => void,
+  done: string,
 ): Promise<void> {
   const answer = await AlertDialog.show({
     title,
@@ -6903,7 +6913,9 @@ async function confirmClear(
     ],
     closeOnEscape: true,
   });
-  if (answer.action === 'clear') clear();
+  if (answer.action !== 'clear') return;
+  clear();
+  say(done);
 }
 
 /** How many videos download at a time, kept in the download list the
@@ -7206,6 +7218,17 @@ function SpeedReset() {
     />
   );
 }
+
+/** The keys set for actions [a] and [b], for a row's text (`_keysOf`). */
+const keysShown = (a: string, b: string): string =>
+  [a, b]
+    .map(action =>
+      keysOf(action)
+        .map(k => keymap.label(k))
+        .join(', '),
+    )
+    .filter(keys => keys)
+    .join(' / ');
 
 function SpeedPage() {
   const adding = signal(false);

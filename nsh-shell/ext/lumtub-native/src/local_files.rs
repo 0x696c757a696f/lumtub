@@ -2,14 +2,16 @@
 //! cache folders it made, which Clear cache empties. A chosen parent folder
 //! is never deleted or scanned as if it belonged to Lumtub.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::sync::{LazyLock, RwLock};
 
+use lumtub_platform::atomic::write_atomic;
+use lumtub_platform::cache_folders::{self, CHOSEN_NAME, MANAGED};
+use nsh_core::file_dialog::OpenDialog;
 use nsh_core::prelude::*;
 
-use crate::youtube::on_core;
+use crate::youtube::{message, on_core};
 
-/// The folders Lumtub makes in its cache folder.
-const MANAGED: [&str; 5] = ["thumbnails", "temp", "yt-dlp", "mpv", "channels"];
 /// The folders yt-dlp downloads and recordings use while they run.
 const FOR_DOWNLOADS: [&str; 2] = ["temp", "yt-dlp"];
 /// What Lumtub learned about videos and channels, kept beside the cache
@@ -26,26 +28,47 @@ const LOOKUPS: [&str; 9] = [
     "catholic_channels.json",
 ];
 
-fn cache_root() -> Option<PathBuf> {
+/// The most of the saved cache location read.
+const MAX_PATH: u64 = 0xffff;
+
+/// The cache folder the user chose, none for the one in the data folder.
+static CHOSEN: LazyLock<RwLock<Option<PathBuf>>> = LazyLock::new(|| {
+    let read = || {
+        let file = std::fs::File::open(chosen_file()?).ok()?;
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut std::io::Read::take(file, MAX_PATH), &mut text).ok()?;
+        let path = PathBuf::from(text.trim());
+        path.is_absolute().then_some(path)
+    };
+    RwLock::new(read())
+});
+
+/// Where the chosen cache folder is written down: a path of this device, so
+/// neither a backup nor resetting the settings touches it.
+fn chosen_file() -> Option<PathBuf> {
+    Some(crate::ytdlp::app_root()?.join("cache-location.txt"))
+}
+
+/// Where the cache folders ([MANAGED]) are: the chosen folder while it can
+/// be used, else the one in the data folder. What Lumtub learned
+/// ([LOOKUPS]) and anything private stays in the data folder's.
+pub(crate) fn cache_root() -> Option<PathBuf> {
+    let chosen = CHOSEN.read().expect("lock poisoned by a panic").clone();
+    chosen
+        .filter(|root| std::fs::create_dir_all(root).is_ok())
+        .or_else(own_cache)
+}
+
+fn own_cache() -> Option<PathBuf> {
     Some(crate::ytdlp::app_root()?.join("cache"))
 }
 
-/// The files under [dir], links not followed.
-fn files(dir: &Path, found: &mut Vec<(PathBuf, u64)>, folders: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if kind.is_dir() {
-            folders.push(entry.path());
-            files(&entry.path(), found, folders);
-        } else if kind.is_file() {
-            found.push((entry.path(), entry.metadata().map_or(0, |m| m.len())));
-        }
-    }
+/// Writes down that the cache is in [target] from now on.
+fn choose(target: PathBuf) -> std::io::Result<()> {
+    let file = chosen_file().ok_or(std::io::ErrorKind::NotFound)?;
+    write_atomic(&file, target.to_string_lossy().as_bytes(), None)?;
+    *CHOSEN.write().expect("lock poisoned by a panic") = Some(target);
+    Ok(())
 }
 
 /// What Clear cache did.
@@ -57,6 +80,15 @@ pub struct CacheCleared {
     pub skipped: f64,
     /// yt-dlp's folders were kept while downloads run.
     pub kept_for_downloads: bool,
+}
+
+/// Takes over the cache folder [target] the Flutter app used, unless one
+/// was chosen here.
+pub(crate) fn adopt(target: PathBuf) {
+    let chosen = CHOSEN.read().expect("lock poisoned by a panic").is_some();
+    if !chosen && choose(target).is_err() {
+        crate::app_warn!("the earlier cache location was not taken over");
+    }
 }
 
 /// Lumtub's folders.
@@ -93,10 +125,55 @@ impl LocalFiles {
         cache_root().map_or_else(String::new, |p| p.display().to_string())
     }
 
-    /// Shows the cache folder in the file manager.
-    pub fn reveal_cache() -> bool {
-        let root = Self::cache_root();
-        !root.is_empty() && crate::downloads::reveal(None, &root)
+    /// Shows the system's folder dialog for a new place of the cache; the
+    /// folder it would be in, none when cancelled.
+    pub async fn pick_cache_folder() -> Result<Option<String>, String> {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
+            return Ok(None);
+        }
+        let picked = nsh_core::element::pick_paths(OpenDialog::folders()).await?;
+        let Some(folder) = picked.and_then(|paths| paths.into_iter().next()) else {
+            return Ok(None);
+        };
+        let target = folder.join(CHOSEN_NAME);
+        if cache_root().is_some_and(|root| cache_folders::nested(&root, &target)) {
+            return Err(message(
+                "The new cache location can't be inside the current cache folders.",
+                &[],
+            ));
+        }
+        Ok(Some(target.to_string_lossy().into_owned()))
+    }
+
+    /// Puts the cache in [target] from now on, with [migrate] what is in it
+    /// too. yt-dlp's folders stay behind while a download uses them.
+    pub async fn move_cache(target: String, migrate: bool) -> Result<(), String> {
+        let work = move || {
+            let target = PathBuf::from(target);
+            let moved = match cache_root() {
+                Some(from) if migrate => {
+                    let busy = crate::downloads::working();
+                    let names: Vec<&str> = MANAGED
+                        .into_iter()
+                        .filter(|name| !(busy && FOR_DOWNLOADS.contains(name)))
+                        .collect();
+                    cache_folders::migrate(&from, &target, &names, || choose(target.clone()))
+                }
+                _ => cache_folders::prepare(&target).and_then(|()| choose(target)),
+            };
+            moved.map_err(|error| {
+                message(
+                    "New cache location unavailable, still using the original: {0}",
+                    &[&error.to_string()],
+                )
+            })
+        };
+        on_core(async {
+            tokio::task::spawn_blocking(work)
+                .await
+                .map_err(|error| error.to_string())?
+        })
+        .await
     }
 
     /// Writes [text], a settings backup, into the download folder as
@@ -118,11 +195,11 @@ impl LocalFiles {
             let Some(root) = cache_root() else {
                 return Ok(0.0);
             };
-            let mut found = Vec::new();
-            for name in MANAGED {
-                files(&root.join(name), &mut found, &mut Vec::new());
-            }
-            Ok(found.iter().map(|(_, size)| *size as f64).sum())
+            let sizes = MANAGED.map(|name| {
+                let (files, _) = cache_folders::list(&root.join(name));
+                files.iter().map(|(_, size)| *size as f64).sum::<f64>()
+            });
+            Ok(sizes.iter().sum())
         })
         .await
     }
@@ -141,9 +218,8 @@ impl LocalFiles {
                 if busy && FOR_DOWNLOADS.contains(&name) {
                     continue;
                 }
-                let (mut found, mut folders) = (Vec::new(), Vec::new());
-                files(&root.join(name), &mut found, &mut folders);
-                for (file, size) in found {
+                let (files, mut folders) = cache_folders::list(&root.join(name));
+                for (file, size) in files {
                     if std::fs::remove_file(file).is_ok() {
                         freed += size;
                     } else {
@@ -155,9 +231,9 @@ impl LocalFiles {
                     let _ = std::fs::remove_dir(folder);
                 }
             }
-            if lookups {
+            if let Some(own) = own_cache().filter(|_| lookups) {
                 for name in LOOKUPS {
-                    let _ = std::fs::remove_file(root.join(name));
+                    let _ = std::fs::remove_file(own.join(name));
                 }
             }
             crate::app_info!("cleared {freed} bytes of cache, {skipped} files in use left");
@@ -180,18 +256,5 @@ mod tests {
         assert_eq!(LocalFiles::format_bytes(1536.0), "1.5 KB");
         assert_eq!(LocalFiles::format_bytes(3.0 * 1048576.0), "3.0 MB");
         assert_eq!(LocalFiles::format_bytes(1.5 * 1073741824.0), "1.50 GB");
-    }
-
-    #[test]
-    fn lists_the_files_under_a_folder_and_its_folders() {
-        let dir = std::env::temp_dir().join(format!("lumtub-local-files-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("a/b")).unwrap();
-        std::fs::write(dir.join("a/b/c"), b"12345").unwrap();
-        std::fs::write(dir.join("d"), b"1").unwrap();
-        let (mut found, mut folders) = (Vec::new(), Vec::new());
-        files(&dir, &mut found, &mut folders);
-        assert_eq!(found.iter().map(|(_, s)| s).sum::<u64>(), 6);
-        assert_eq!(folders.len(), 2);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -2251,6 +2251,33 @@ test('storage shows the cache, the folders and resets nothing until confirmed', 
   await app.press('label:Reset all settings');
 });
 
+test('the cache moves to the folder picked, and downloads go to theirs', async () => {
+  const moved: unknown[] = [];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'LocalFiles.pickCacheFolder': () => '/disk/LumtubCache',
+        'LocalFiles.moveCache': (target: string, move: boolean) => {
+          moved.push(target, move);
+        },
+      },
+    },
+  });
+  await app.press('label:Settings');
+  await app.press('role:tab[Storage & updates]');
+  await app.waitFor('text:/New downloads are saved here; click to change$/');
+  const asked: string[] = [];
+  app.onDialog(dialog => {
+    asked.push(dialog.title ?? '');
+    return "Don't migrate";
+  });
+  await app.press('label:Cache location');
+  await app.waitUntil(() => moved.length === 2);
+  expect(asked[0]).toBe('Move existing cache?');
+  expect(moved[1]).toBe(false);
+});
+
 test('Lumtub updates itself on request and lists its data packs', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');

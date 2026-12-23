@@ -368,14 +368,15 @@ pub(crate) async fn tools() -> Result<Tools, String> {
         )
     };
     let root = app_root().ok_or_else(missing)?;
+    let cache = crate::local_files::cache_root().ok_or_else(missing)?;
     let components = root.join("components");
     let program = newest(&components, "yt-dlp").ok_or_else(missing)?;
     let deno = newest(&components, "deno");
     Ok(Tools {
         program,
         deno,
-        cache: root.join("cache").join("yt-dlp"),
-        temp: temp(&root),
+        cache: cache.join("yt-dlp"),
+        temp: temp(&cache),
     })
 }
 
@@ -386,21 +387,22 @@ pub(crate) async fn tools() -> Result<Tools, String> {
     let python = crate::phone_python::python().await?;
     let missing = || message("yt-dlp could not be started.", &[]);
     let root = app_root().ok_or_else(missing)?;
+    let cache = crate::local_files::cache_root().ok_or_else(missing)?;
     let program = crate::phone_python::ytdlp(&python, &root.join("components"))
         .await
         .ok_or_else(missing)?;
     Ok(Tools {
         program,
         deno: None,
-        cache: root.join("cache").join("yt-dlp"),
-        temp: temp(&root),
+        cache: cache.join("yt-dlp"),
+        temp: temp(&cache),
         python,
     })
 }
 
-/// The temporary folder yt-dlp is given, made.
-fn temp(root: &Path) -> PathBuf {
-    let temp = root.join("cache").join("temp");
+/// The temporary folder yt-dlp is given in the cache folder, made.
+fn temp(cache: &Path) -> PathBuf {
+    let temp = cache.join("temp");
     let _ = std::fs::create_dir_all(&temp);
     temp
 }

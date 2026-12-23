@@ -7,7 +7,7 @@
 
 use serde_json::{Map, Value, json};
 use std::io::Read as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 // The NSH storage keys.
 const PREFERENCES: &str = "preferences";
@@ -379,6 +379,13 @@ pub fn import(config: &Path, explore: &Explore) -> Vec<(&'static str, String)> {
     )
 }
 
+/// Where the Flutter app in [config] was told to keep its cache.
+pub fn cache_path(config: &Path) -> Option<PathBuf> {
+    let settings = object(config, "player_settings.json")?;
+    let path = PathBuf::from(settings.get("cachePath")?.as_str()?.trim());
+    path.is_absolute().then_some(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -471,6 +478,8 @@ mod tests {
                 }),
             ),
         ]);
+        #[cfg(unix)]
+        assert_eq!(cache_path(&dir), Some(PathBuf::from("/somewhere")));
         let writes = import(&dir, &EXPLORE);
         let kept = entry(&writes, PREFERENCES).unwrap();
         assert_eq!(

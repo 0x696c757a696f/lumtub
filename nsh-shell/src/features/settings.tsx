@@ -96,6 +96,7 @@ import {
 import {appVersion} from '../app/updates';
 import {
   cacheUsage,
+  changeCacheLocation,
   clearCache,
   clearLocalData,
   LOCAL_DATA,
@@ -5161,14 +5162,7 @@ function groupEntries(id: string): Entry[] {
         {
           title: tr('Cache location'),
           words: tr('Cache folder'),
-          row: () => (
-            <SettingRow
-              icon="folder"
-              title={tr('Cache location')}
-              subtitle={LocalFiles.cacheRoot()}
-              onPress={() => void LocalFiles.revealCache()}
-            />
-          ),
+          row: () => <CacheLocationRow />,
         },
         {
           title: tr('Clear cache'),
@@ -5178,14 +5172,7 @@ function groupEntries(id: string): Entry[] {
         {
           title: tr('Download location'),
           words: tr('downloads save location folder'),
-          row: () => (
-            <SettingRow
-              icon="arrowCircleDown"
-              title={tr('Download location')}
-              subtitle={tr('Saved in: {0}', Downloads.list().directory)}
-              onPress={() => void Downloads.reveal(null)}
-            />
-          ),
+          row: () => <DownloadLocationRow />,
         },
         {
           title: tr('Simultaneous downloads'),
@@ -6785,6 +6772,42 @@ function ComponentsRow(props: {page?: boolean}) {
 }
 
 /** Clear cache, with what the cache holds now. */
+/** Where the cache is; a press moves it (`_changeCacheLocation`). Phones have
+ * no folder to pick. */
+function CacheLocationRow() {
+  const folder = signal(LocalFiles.cacheRoot());
+  const move = async () => {
+    const said = await changeCacheLocation();
+    if (!said) return;
+    folder.set(LocalFiles.cacheRoot());
+    say(said);
+  };
+  return (
+    <SettingRow
+      icon="folder"
+      title={tr('Cache location')}
+      subtitle={folder()}
+      onPress={touchFirst ? undefined : () => void move()}
+    />
+  );
+}
+
+/** Where downloads go; a press changes it (`_downloadLocationTap`). */
+function DownloadLocationRow() {
+  const place = signal(Downloads.location());
+  const change = async () => {
+    if (await Downloads.changeDirectory()) place.set(Downloads.location());
+  };
+  return (
+    <SettingRow
+      icon="arrowCircleDown"
+      title={tr('Download location')}
+      subtitle={trMessage(place().text)}
+      onPress={place().canChange ? () => void change() : undefined}
+    />
+  );
+}
+
 function ClearCacheRow() {
   const usage = signal('');
   const said = signal('');

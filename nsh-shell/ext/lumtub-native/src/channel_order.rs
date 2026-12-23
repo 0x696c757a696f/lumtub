@@ -74,7 +74,7 @@ fn now() -> u64 {
 }
 
 fn folder() -> Option<String> {
-    let dir = crate::ytdlp::app_root()?.join("cache").join("channels");
+    let dir = crate::local_files::cache_root()?.join("channels");
     std::fs::create_dir_all(&dir).ok()?;
     dir.to_str().map(str::to_owned)
 }

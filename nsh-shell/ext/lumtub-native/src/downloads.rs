@@ -84,6 +84,13 @@ pub struct DownloadItem {
     pub eta: Option<f64>,
 }
 
+/// Where downloads go, as Settings says it.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct DownloadPlace {
+    pub text: String,
+    pub can_change: bool,
+}
+
 /// The Downloads page's list and where files go.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct DownloadList {
@@ -429,6 +436,28 @@ async fn adopt_shared_folder(ask: bool) -> Option<String> {
         save(&state);
     }
     Some(shared)
+}
+
+#[cfg(target_os = "android")]
+async fn pick_directory() -> Result<Option<String>, String> {
+    crate::youtube::on_core(async { Ok(adopt_shared_folder(true).await) }).await
+}
+
+#[cfg(not(target_os = "android"))]
+async fn pick_directory() -> Result<Option<String>, String> {
+    if cfg!(target_os = "ios") {
+        return Ok(None);
+    }
+    let picked = nsh_core::element::pick_paths(OpenDialog::folders()).await?;
+    let Some(folder) = picked.and_then(|paths| paths.into_iter().next()) else {
+        return Ok(None);
+    };
+    let folder = folder.to_string_lossy().into_owned();
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    load(&mut state);
+    state.directory.clone_from(&folder);
+    save(&state);
+    Ok(Some(folder))
 }
 
 /// Before [id] runs: a task not begun in the app's own folder moves to the
@@ -973,22 +1002,42 @@ impl Downloads {
     }
 
     /// Shows the system's folder dialog and sends new downloads to the
-    /// folder picked; the folder now, none when cancelled or on a phone,
-    /// where downloads stay in the app's folder.
+    /// folder picked; the folder now, none when cancelled. Android asks to
+    /// use its Download folder instead; iOS has the app's folder alone.
     pub async fn change_directory() -> Result<Option<String>, String> {
-        if cfg!(any(target_os = "android", target_os = "ios")) {
-            return Ok(None);
-        }
-        let picked = nsh_core::element::pick_paths(OpenDialog::folders()).await?;
-        let Some(folder) = picked.and_then(|paths| paths.into_iter().next()) else {
-            return Ok(None);
+        pick_directory().await
+    }
+
+    /// Where downloads go, to read, and whether it can be changed.
+    pub fn location() -> DownloadPlace {
+        let folder = directory();
+        // Android's shared storage, where other apps see the file.
+        let shared = cfg!(target_os = "android") && folder.starts_with("/storage/");
+        let text = if cfg!(target_os = "ios") {
+            message(
+                "In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub",
+                &[],
+            )
+        } else if shared {
+            message(
+                "{0}\nNew downloads are saved here, where the gallery and file managers see them",
+                &[&folder],
+            )
+        } else if cfg!(target_os = "android") {
+            message(
+                "Inside Lumtub, where other apps cannot see them; tap to save to the Download folder",
+                &[],
+            )
+        } else {
+            message(
+                "{0}\nNew downloads are saved here; click to change",
+                &[&folder],
+            )
         };
-        let folder = folder.to_string_lossy().into_owned();
-        let mut state = state().lock().expect("lock poisoned by a panic");
-        load(&mut state);
-        state.directory.clone_from(&folder);
-        save(&state);
-        Ok(Some(folder))
+        DownloadPlace {
+            text,
+            can_change: !shared && !cfg!(target_os = "ios"),
+        }
     }
 
     /// Pause, resume (or retry), cancel: [action] on task [id].

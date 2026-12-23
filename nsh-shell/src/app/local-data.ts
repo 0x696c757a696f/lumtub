@@ -3,11 +3,12 @@
 import {Storage} from 'nsh';
 import {Application} from 'nsh/desktop';
 import {LocalFiles, Translate, WatchTime} from 'lumtub-native';
+import {confirm} from '../ui/confirm';
 import {forgetChannels} from './channel-playback';
 import {forgetBrandings} from './dearrow';
 import {forgetForYou, KEPT_FEED} from './for-you';
 import {forgetAll} from './history';
-import {tr} from './l10n';
+import {tr, trMessage} from './l10n';
 import {playing} from './nav';
 import {clearNotInterested} from './not-interested';
 import {forgetAllProgress} from './progress';
@@ -75,6 +76,35 @@ export async function clearCache(lookups = false): Promise<string> {
         );
   } catch (error) {
     return tr('Could not clear the cache: {0}', String(error));
+  }
+}
+
+/** Asks for a new place of the cache and whether what is in it moves too
+ * (`changeCacheLocation`); what came of it, to tell, empty when cancelled. */
+export async function changeCacheLocation(): Promise<string> {
+  if (playing())
+    return tr(
+      'Go back to the list and stop the current video before moving the cache.',
+    );
+  try {
+    const target = await LocalFiles.pickCacheFolder();
+    if (!target) return '';
+    const move = await confirm(
+      tr('Move existing cache?'),
+      tr(
+        'New location: {0}\n\nOnly the thumbnail, temp file, yt-dlp and mpv cache folders created by Lumtub are moved.',
+        target,
+      ),
+      tr('Move'),
+      false,
+      tr("Don't migrate"),
+    );
+    await LocalFiles.moveCache(target, move);
+    return tr(
+      "Cache location saved. yt-dlp's cache will use the new location on the next search.",
+    );
+  } catch (error) {
+    return trMessage(String(error));
   }
 }
 

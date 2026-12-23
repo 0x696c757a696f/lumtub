@@ -90,7 +90,11 @@ async fn settings() {
                 region: &crate::explore::flutter_region,
                 language: &crate::explore::flutter_language,
             };
-            flutter_settings::import(&root.join("config"), &explore)
+            let config = root.join("config");
+            if let Some(cache) = flutter_settings::cache_path(&config) {
+                crate::local_files::adopt(cache);
+            }
+            flutter_settings::import(&config, &explore)
         })
         .await;
     let Ok(writes) = read else {

@@ -59,6 +59,9 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-heap-release.patch"
 # A Windows copy with a portable.txt beside it keeps the interface's own data
 # there too (`userdata\nsh`), not in %APPDATA% (ci/nsh-portable.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-portable.patch"
+# Icons stand in the middle of their boxes on Linux
+# (ci/nsh-icon-baseline.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-icon-baseline.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

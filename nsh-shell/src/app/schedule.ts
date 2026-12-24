@@ -1,36 +1,29 @@
 // When a scheduled stream or premiere starts, as the Flutter app words it
-// (lib/ui/upcoming_card.dart `startsIn`, lib/ui/common.dart
+// (lib/ui/upcoming_card.dart `startsIn`, lib/ui/common.dart `formatDate` and
 // `formatScheduledStart`). Which units a countdown names is
-// `Schedule.startsIn` (schedule.rs); the dates, numbers, units and lists are
-// the language's own, from `Intl`.
-import {locale} from 'nsh';
+// `Schedule.startsIn` (schedule.rs).
 import {Schedule} from 'lumtub-native';
 import {tr} from './l10n';
 
+/** The day of [at] in numbers (`formatDate`). */
+export const dayOf = (at: Date): string =>
+  tr('{1}/{2}/{0}', at.getFullYear(), at.getMonth() + 1, at.getDate());
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** The time of [at] on a 24-hour clock (`formatHourMinute`). */
+export const timeOf = (at: Date): string =>
+  `${two(at.getHours())}:${two(at.getMinutes())}`;
+
 /** [seconds] since 1970 as a local day and time (`formatScheduledStart`). */
 export function startOf(seconds: number): string {
-  return new Intl.DateTimeFormat(locale(), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(seconds * 1000));
+  const at = new Date(seconds * 1000);
+  return `${dayOf(at)} ${timeOf(at)}`;
 }
 
 /** How long until a stream starts, [left] seconds from now (none when not
  * known), as the card's headline (`startsIn`). */
 export function startsIn(left: number | undefined): string {
-  const spans = Schedule.startsIn(left);
-  if (spans.length === 0) return tr('Starting soon');
-  const units = spans.map(span =>
-    new Intl.NumberFormat(locale(), {
-      style: 'unit',
-      unit: span.unit,
-      unitDisplay: 'short',
-    }).format(span.value),
-  );
-  return tr(
-    'Starts in {0}',
-    new Intl.ListFormat(locale(), {type: 'unit', style: 'narrow'}).format(
-      units,
-    ),
-  );
+  const {text, values} = Schedule.startsIn(left);
+  return tr(text, ...values);
 }

@@ -22,7 +22,6 @@ import {
 import {language, tr} from './l10n';
 import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
 import {m3Scheme} from './m3';
-import {} from './system-fonts';
 import {pureBlack, useLookSwitch} from './looks';
 import {keep} from './keep';
 

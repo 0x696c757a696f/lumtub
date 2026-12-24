@@ -11,7 +11,6 @@ import {
 } from '../ui';
 import {ChannelRow} from './channel';
 import {PagedList} from './feed';
-import {} from '../app/form';
 import {DURATIONS} from '../app/durations';
 import {stillListed} from '../app/filters';
 import {language, tr, trn} from '../app/l10n';

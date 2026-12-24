@@ -55,6 +55,14 @@ function forgetLevels() {
     Learning.setLevel(language, language === 'en' ? -1 : 0);
 }
 
+/** Grades all that is due, so that the review holds only the words a test
+ * adds after it. */
+function clearReview() {
+  Learning.start(false);
+  for (const card of Reviews.today(0, null).queue)
+    Reviews.grade(card.key, 4, 1, 0);
+}
+
 const sections = [
   'Home',
   'Explore',
@@ -1784,6 +1792,68 @@ test("the Skins page sets the theme mode, a glass skin's glass and its backgroun
   expect(app.texts()).toContain('Make your own');
 });
 
+test("the account's history on YouTube reads on at its end and says the day of each video", async () => {
+  const videos = (from: number, count: number) =>
+    Array.from({length: count}, (_, i) => ({
+      kind: 'video',
+      id: `ythistory${String(from + i).padStart(2, '0')}`,
+      title: `Watched ${from + i}`,
+      channel: 'Channel',
+      channelId: 'UCx',
+      seconds: 600,
+      views: null,
+      live: false,
+      starts: null,
+      published: null,
+      members: false,
+      length: '10:00',
+      count: '',
+      thumbnail: '',
+    }));
+  const asked: (string | null)[] = [];
+  const app = await open('./App.tsx', {
+    width: 1100,
+    height: 700,
+    modules: {
+      'lumtub-native': {
+        'Account.state': {
+          webSignedIn: true,
+          webUnlocked: false,
+          active: true,
+          canAct: true,
+          name: 'Someone',
+          googleState: 'signedOut',
+          syncing: false,
+          busy: false,
+          syncWanted: false,
+        },
+        'Account.watchHistory': (more: string | null) => {
+          asked.push(more);
+          return more === null
+            ? {
+                videos: videos(0, 24),
+                days: Array.from({length: 24}, (_, i) => (i < 12 ? 0 : 1)),
+                continuation: 'MORE',
+              }
+            : {videos: videos(24, 2), days: [3, null], continuation: null};
+        },
+      },
+    },
+    storage: {
+      language: 'en',
+      preferences: JSON.stringify({titleTranslation: 'off'}),
+    },
+  });
+  await app.press('label:History');
+  await app.press('role:button[YouTube account]');
+  await app.waitFor('text:Watched 0');
+  await app.waitFor('text:Watched Today');
+  await app.scroll('text:Watched 0', 3000);
+  await app.waitFor('text:Watched 25');
+  await app.waitFor('text:Watched 3 days ago');
+  expect(asked).toEqual([null, 'MORE']);
+});
+
 test('the watch history says when each video was watched, deletes the ones ticked and shows the statistics', async () => {
   const video = (id: string, title: string) => ({
     id,
@@ -2936,7 +3006,7 @@ test('the Learning page leads with the level invitation, keeps skipping it and g
       '',
       0,
     ),
-  ).toBe(true);
+  ).not.toBe('');
   const app = await open('./App.tsx', desktop);
   await app.press('role:tab[Learning]');
   expect(app.accessibility('role:tab[Learning]')?.selected).toBe(true);
@@ -2957,9 +3027,10 @@ test('the Learning page leads with the level invitation, keeps skipping it and g
   await app.waitFor('text:Recently saved');
   const word = Reviews.recent()[0].word;
   await app.press(`label:${word}`);
-  await app.waitFor('role:dialog[Vocabulary book]');
-  await app.press('role:dialog[Vocabulary book] >> label:Close');
-  await app.waitUntil(() => !app.texts().includes('Meaning'));
+  await app.waitFor(`role:dialog[${word}]`);
+  expect(app.texts()).toContain('a short account');
+  await app.keyboard.press('escape');
+  await app.waitUntil(() => !app.shows(`role:dialog[${word}]`));
   await app.press('label:Skip for now');
   await app.waitUntil(() => !app.texts().includes('Find videos that suit you'));
   expect(JSON.parse(app.storage()['learning.picks'] ?? '{}').asked.length).toBe(
@@ -3000,7 +3071,7 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
       '',
       0,
     ),
-  ).toBe(true);
+  ).not.toBe('');
   const app = await open('./App.tsx', desktop);
   await app.press('role:tab[Learning]');
   await app.waitFor('text:Everything in the pack');
@@ -3178,7 +3249,7 @@ test('the level test asks word after word, undoes one and keeps the level it fin
 
 test('the review page turns a saved word over, grades it and says when it is done', async () => {
   const word = `cat${Date.now()}`;
-  Learning.start(false);
+  clearReview();
   expect(
     WordCards.add(
       'en',
@@ -3191,18 +3262,21 @@ test('the review page turns a saved word over, grades it and says when it is don
       'A video',
       5000,
     ),
-  ).toBe(true);
+  ).not.toBe('');
   const app = await open('./App.tsx', desktop);
   await app.press('role:tab[Learning]');
   await app.waitFor('text:Today’s review');
   expect(app.texts()).toContain('To review');
   await app.press('label:Start review');
   await app.waitFor('label:Show the answer');
-  expect(app.texts()).toContain(
-    'Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode',
-  );
+  const said = (part: string) => app.texts().some(t => t.includes(part));
+  expect(
+    said(
+      'Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode',
+    ),
+  ).toBe(true);
   const left = Reviews.today(0, null).queue.length;
-  expect(app.texts()).toContain(`${left} left`);
+  expect(said(`${left} left`)).toBe(true);
   await app.keyboard.press('space');
   await app.waitFor('text:Remembered');
   expect(app.texts()).toContain('Forgot');
@@ -3223,6 +3297,134 @@ test('the review page turns a saved word over, grades it and says when it is don
   await app.waitFor('text:Done for today');
   expect(app.texts()).toContain('reviewed now');
   expect(Reviews.today(0, null).queue.length).toBe(0);
+});
+
+test("a TV's remote turns the review's card over and grades it with OK alone", async () => {
+  clearReview();
+  for (const word of ['heron', 'stork']) {
+    WordCards.add(
+      'en',
+      `${word}${Date.now()}`,
+      '',
+      'a tall bird',
+      `The ${word} waits.`,
+      '',
+      'dQw4w9WgXcQ',
+      'A video',
+      5000,
+    );
+  }
+  const app = await open('./App.tsx', {
+    ...tvSet,
+    storage: {...onTv, preferences: JSON.stringify({learningMode: true})},
+  });
+  await app.press('role:tab[Learning]');
+  await app.press('label:Start review');
+  const left = () => Reviews.today(0, null).queue.length;
+  const before = left();
+  for (let done = 1; done <= 2; done++) {
+    await app.waitFor('label:Show the answer');
+    // The page gives the remote to its main button once it is laid out.
+    await app.wait(200);
+    await app.keyboard.press('enter');
+    await app.waitFor('text:Remembered');
+    await app.wait(200);
+    await app.keyboard.press('enter');
+    await app.waitUntil(() => left() === before - done);
+  }
+});
+
+test("a TV's remote goes along a page's ordinary buttons with the arrows", async () => {
+  clearReview();
+  WordCards.add(
+    'en',
+    `egret${Date.now()}`,
+    '',
+    'a white bird',
+    'The egret waits.',
+    '',
+    'dQw4w9WgXcQ',
+    'A video',
+    5000,
+  );
+  const app = await open('./App.tsx', {
+    ...tvSet,
+    storage: {...onTv, preferences: JSON.stringify({learningMode: true})},
+  });
+  await app.press('role:tab[Learning]');
+  await app.press('label:Start review');
+  await app.waitFor('label:Show the answer');
+  await app.wait(200);
+  await app.keyboard.press('enter');
+  await app.waitFor('text:Remembered');
+  await app.wait(200);
+  // From the grade it waits on to the first one: the word comes once more.
+  await app.keyboard.press('left');
+  await app.wait(100);
+  await app.keyboard.press('left');
+  await app.wait(100);
+  await app.keyboard.press('enter');
+  await app.waitFor('label:Show the answer');
+  expect(app.shows('text:Done for today')).toBe(false);
+});
+
+test('a word kept with its line is heard, said again and compared on its card', async () => {
+  clearReview();
+  const word = `owl${Date.now()}`;
+  WordCards.add(
+    'en',
+    word,
+    '',
+    'n. a night bird',
+    `The ${word} calls.`,
+    'Le hibou appelle.',
+    'dQw4w9WgXcQ',
+    'A video',
+    65000,
+  );
+  const played: string[] = [];
+  let taken = false;
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'WordMedia.sounded': true,
+        'WordMedia.play': (key: string) => (played.push(key), 0),
+        'WordMedia.frame': () => '',
+        'Shadow.start': () => null,
+        'Shadow.stop': () => ((taken = true), 1),
+        'Shadow.card': () => ({
+          original: [0.2, 0.8, 0.4],
+          originalPitch: [null, 0.5, 0.4],
+          take: taken ? [0.1, 0.7, 0.3] : [],
+          takePitch: taken ? [null, 0.4, 0.4] : [],
+          score: taken ? 90 : -1,
+          pitch: 90,
+          rhythm: 90,
+          speed: 1,
+          notePitch: '',
+          noteRhythm: '',
+          noteLength: '',
+          incomplete: false,
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[Learning]');
+  await app.press('label:Start review');
+  // The card comes up with its line played.
+  await app.waitUntil(() => played.length === 1);
+  await app.waitFor('text:This line as said');
+  expect(app.shows('label:Record yourself')).toBe(false);
+  await app.keyboard.press('r');
+  await app.waitUntil(() => played.length === 2);
+  await app.press('label:Show the answer');
+  await app.press('label:Record yourself');
+  await app.press('label:Stop recording');
+  // The line, then the take.
+  await app.waitUntil(() => played.length === 3);
+  await app.waitFor('label:Compare');
+  expect(app.shows('role:button[Send to Anki]')).toBe(true);
 });
 
 test('the translation service, its key and how translations show are chosen and kept', async () => {
@@ -3870,8 +4072,8 @@ function menuOpen(app: App): boolean {
 
 test('the remote stays on the page shown, not on the one left', async () => {
   const app = await open('./App.tsx', {...tvSet, storage: tvHistory()});
-  await app.waitFor('text:Half seen');
-  await app.wait(700);
+  // The first card takes the remote once the page shows.
+  await app.waitUntil(() => grown(app, 'Half seen'));
   await app.keyboard.press('left');
   await app.waitUntil(() => menuOpen(app));
   for (const key of ['down', 'down', 'down', 'enter']) {

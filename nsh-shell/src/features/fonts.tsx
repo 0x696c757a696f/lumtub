@@ -167,6 +167,7 @@ export function FontPage() {
           <SearchField
             value={query()}
             placeholder={tr('Search installed fonts')}
+            iconSize={18}
             onChange={text => query.set(text)}
             onSubmit={() => {}}
           />

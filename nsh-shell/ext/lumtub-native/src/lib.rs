@@ -107,6 +107,7 @@ mod learning_level_language;
 mod learning_level_listing;
 mod learning_level_videos;
 mod learning_license;
+mod learning_media;
 mod learning_picks;
 mod learning_review;
 mod learning_shadow;
@@ -268,7 +269,7 @@ use ios_python as phone_python;
 
 pub use crate::accent::Accent;
 pub use crate::account::{
-    Account, AccountState, ChatBox, RemoteList, SyncResult, Watching, WebChannel,
+    Account, AccountState, ChatBox, HistoryPage, RemoteList, SyncResult, Watching, WebChannel,
 };
 pub use crate::ahead::Prefetch;
 pub use crate::ai_filter::AiFilter;
@@ -324,6 +325,7 @@ pub use crate::learning_import::{Imported, KnownImport};
 pub use crate::learning_level_videos::{
     LevelCheck, LevelFound, LevelVideo, LevelVideos, LevelView,
 };
+pub use crate::learning_media::WordMedia;
 pub use crate::learning_picks::LevelPicks;
 pub use crate::learning_review::{
     BookCard, BookOverview, DeckRow, ReviewToday, Reviews, SourceRow,
@@ -354,7 +356,7 @@ pub use crate::queue::{Enqueued, Queue};
 pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::reminder::Reminder;
 pub use crate::review_text::{Lit, ReviewText, WordClass};
-pub use crate::schedule::{Schedule, Span};
+pub use crate::schedule::{Countdown, Schedule};
 pub use crate::screenshots::Screenshots;
 pub use crate::scrobble::{Scrobble, ScrobbleStatus};
 pub use crate::search::{SearchPage, VideoSummary};
@@ -490,6 +492,7 @@ fn native(registry: &mut Registry) {
         .module::<VideoWords>()
         .module::<LearningLog>()
         .module::<Shadow>()
+        .module::<WordMedia>()
         .module::<Study>()
         .module::<WordCards>()
         .module::<Bench>()

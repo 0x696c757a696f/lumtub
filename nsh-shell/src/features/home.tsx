@@ -5,7 +5,6 @@ import {
   Scroll,
   signal,
   Text,
-  token,
   untracked,
   View,
 } from 'nsh';
@@ -181,7 +180,7 @@ function ForYouFeed(props: {
 export const heroReasons = signal(new Map<string, string>());
 
 /** What the focused card is about, above a TV's rows (`TvHero`): its
- * picture large at the right, faded into the page, and its whole title,
+ * picture large at the right, faded out at two sides, and its whole title,
  * channel, views, length and why it was picked at the left; [first] until
  * a card takes the focus. */
 function TvHero(props: {first: VideoSummary}) {
@@ -191,7 +190,6 @@ function TvHero(props: {first: VideoSummary}) {
       .filter(part => part)
       .join(' · ');
   const picture = (TV.heroHeight * 16) / 9;
-  const page = () => token('background').slice(0, 7);
   return (
     <View style={{height: TV.heroHeight, justifyContent: 'flex-end'}}>
       <View
@@ -202,19 +200,14 @@ function TvHero(props: {first: VideoSummary}) {
           top: 0,
           bottom: 0,
           width: picture,
+          maskImage: 'linear-gradient(to right, transparent, #000 50%)',
         }}
       >
-        <Thumbnail video={video()} />
         <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `linear-gradient(to right, ${page()}, ${page()}00 50%), linear-gradient(to top, ${page()}, ${page()}00 45%)`,
-          }}
-        />
+          style={{maskImage: 'linear-gradient(to top, transparent, #000 45%)'}}
+        >
+          <Thumbnail video={video()} />
+        </View>
       </View>
       <View
         style={{

@@ -4,6 +4,7 @@
 
 use nsh_core::prelude::*;
 
+use crate::learning_media::WordMedia;
 use crate::learning_review::{BookCard, Reviews};
 
 /// Stability, in days, from which a word is asked by ear in its line.
@@ -36,11 +37,12 @@ pub struct ReviewText;
 #[module]
 impl ReviewText {
     /// What the front of `card` asks: `meaning` while the word is new, then
-    /// `listen` to catch it by ear in its line, then `cloze` to fill it
-    /// into its line.
+    /// `listen` to catch it by ear in its line, when that was kept, then
+    /// `cloze` to fill it into its line.
     pub fn ask(card: BookCard) -> String {
         let stability = Reviews::memory(card.key.clone()).get(1).copied();
-        ask_at(&card, stability.unwrap_or(0.0)).to_owned()
+        let sounded = WordMedia::sounded(card.key.clone());
+        ask_at(&card, stability.unwrap_or(0.0), sounded).to_owned()
     }
 
     /// Where the word of `card` stands in its line, found without regard to
@@ -81,7 +83,7 @@ impl ReviewText {
     }
 }
 
-fn ask_at(card: &BookCard, stability: f64) -> &'static str {
+fn ask_at(card: &BookCard, stability: f64, sounded: bool) -> &'static str {
     if card.line {
         return "meaning";
     }
@@ -91,7 +93,7 @@ fn ask_at(card: &BookCard, stability: f64) -> &'static str {
     {
         return "cloze";
     }
-    if stability >= LISTEN_DAYS && !card.sentence.is_empty() {
+    if stability >= LISTEN_DAYS && sounded {
         return "listen";
     }
     "meaning"
@@ -179,12 +181,14 @@ mod tests {
     #[test]
     fn a_word_is_asked_harder_as_it_stays() {
         let c = card("fox", "The fox runs", false);
-        assert_eq!(ask_at(&c, 0.0), "meaning");
-        assert_eq!(ask_at(&c, 7.0), "listen");
-        assert_eq!(ask_at(&c, 21.0), "cloze");
-        assert_eq!(ask_at(&card("cat", "The fox runs", false), 21.0), "listen");
-        assert_eq!(ask_at(&card("fox", "", false), 30.0), "meaning");
-        assert_eq!(ask_at(&card("fox", "The fox", true), 30.0), "meaning");
+        assert_eq!(ask_at(&c, 0.0, true), "meaning");
+        assert_eq!(ask_at(&c, 7.0, true), "listen");
+        assert_eq!(ask_at(&c, 7.0, false), "meaning");
+        assert_eq!(ask_at(&c, 21.0, true), "cloze");
+        let absent = card("cat", "The fox runs", false);
+        assert_eq!(ask_at(&absent, 21.0, true), "listen");
+        assert_eq!(ask_at(&card("fox", "", false), 30.0, false), "meaning");
+        assert_eq!(ask_at(&card("fox", "The fox", true), 30.0, true), "meaning");
     }
 
     #[test]

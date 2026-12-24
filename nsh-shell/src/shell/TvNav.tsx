@@ -53,7 +53,7 @@ function Row(props: {entry: Entry; open: boolean}) {
       ? token('nav-focus-foreground')
       : selected()
         ? token('nav-selected-foreground')
-        : token('nav-foreground');
+        : token('rail-foreground');
   return (
     <View
       {...stop.props}
@@ -108,14 +108,17 @@ function Row(props: {entry: Entry; open: boolean}) {
                 right: -8,
                 minWidth: badge() === ' ' ? 10 : 18,
                 height: badge() === ' ' ? 10 : 18,
-                paddingHorizontal: badge() === ' ' ? 0 : 4,
+                // Ringed in the icon's colour (`BellBadge`).
+                borderWidth: badge() === ' ' ? 0 : 1.5,
+                borderColor: words(),
+                paddingHorizontal: badge() === ' ' ? 0 : 2.5,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
               <Text
                 class="text-primary-foreground"
-                style={{fontSize: type.small, fontWeight: '700'}}
+                style={{fontSize: type.caption, fontWeight: '700'}}
               >
                 {badge().trim()}
               </Text>
@@ -232,7 +235,7 @@ export function TvNav(props: {onSearch: () => void}) {
           width: TV.safeX + (isOpen() ? TV.navOpen : TV.navClosed),
           paddingLeft: TV.safeX,
           paddingVertical: TV.safeY,
-          backgroundColor: isOpen() ? page_() : 'transparent',
+          backgroundColor: isOpen() ? token('rail') : 'transparent',
           ...bar.style(),
         }}
       >

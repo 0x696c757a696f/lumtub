@@ -1,8 +1,6 @@
-//! When a scheduled stream or premiere starts (lib/ui/upcoming_card.dart
-//! `startsIn`), and which plural form of a text a count takes. The words,
-//! numbers and dates themselves are the interface language's, written by
-//! `Intl` where they are shown; this decides which units a countdown names
-//! and which form of a text a language uses (CLDR's cardinal plural rules).
+//! How long until a scheduled stream or premiere starts
+//! (lib/ui/upcoming_card.dart `startsIn`), and which plural form of a text a
+//! count takes (CLDR's cardinal plural rules).
 
 use nsh_core::prelude::*;
 
@@ -11,18 +9,12 @@ const DAY: u64 = 86_400;
 /// is a placeholder and counts as that.
 const LONGEST: f64 = 366.0 * DAY as f64;
 
-/// One unit of a countdown, as `Intl.NumberFormat`'s `unit` names it.
+/// How long until something starts: the English [text], which the interface
+/// translates, and the numbers that fill it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
-pub struct Span {
-    pub unit: String,
-    pub value: f64,
-}
-
-fn span(unit: &str, value: u64) -> Span {
-    Span {
-        unit: unit.to_owned(),
-        value: value as f64,
-    }
+pub struct Countdown {
+    pub text: String,
+    pub values: Vec<f64>,
 }
 
 /// How the interface counts and times things.
@@ -31,24 +23,29 @@ pub struct Schedule;
 
 #[module]
 impl Schedule {
-    /// The two largest units of the [left] seconds until a stream starts
-    /// (days and hours, hours and minutes, minutes and seconds, or seconds);
-    /// none when it is not known or starts within a second.
-    pub fn starts_in(left: Option<f64>) -> Vec<Span> {
-        let Some(left) = left.filter(|l| l.is_finite() && *l >= 1.0) else {
-            return Vec::new();
-        };
-        let total = left.min(LONGEST) as u64;
+    /// The [left] seconds until a stream starts in their two largest units;
+    /// without [left], or with less than a second of it, it starts soon.
+    pub fn starts_in(left: Option<f64>) -> Countdown {
+        let total = left
+            .filter(|l| l.is_finite())
+            .unwrap_or(0.0)
+            .clamp(0.0, LONGEST) as u64;
         let (days, hours, minutes, seconds) =
             (total / DAY, total / 3600, total / 60 % 60, total % 60);
-        if days > 0 {
-            vec![span("day", days), span("hour", hours % 24)]
+        let (text, values) = if days > 0 {
+            ("Starts in {0} d {1} h", vec![days, hours % 24])
         } else if hours > 0 {
-            vec![span("hour", hours), span("minute", minutes)]
+            ("Starts in {0} h {1} min", vec![hours, minutes])
         } else if minutes > 0 {
-            vec![span("minute", minutes), span("second", seconds)]
+            ("Starts in {0} min {1} s", vec![minutes, seconds])
+        } else if seconds > 0 {
+            ("Starts in {0} s", vec![seconds])
         } else {
-            vec![span("second", seconds)]
+            ("Starting soon", Vec::new())
+        };
+        Countdown {
+            text: text.to_owned(),
+            values: values.into_iter().map(|v| v as f64).collect(),
         }
     }
 
@@ -173,37 +170,34 @@ fn category(language: &str, count: f64) -> &'static str {
 mod tests {
     use super::*;
 
-    fn units(left: f64) -> Vec<(String, f64)> {
-        Schedule::starts_in(Some(left))
-            .into_iter()
-            .map(|s| (s.unit, s.value))
-            .collect()
+    fn starts(left: Option<f64>) -> (String, Vec<f64>) {
+        let Countdown { text, values } = Schedule::starts_in(left);
+        (text, values)
     }
 
     #[test]
     fn names_the_two_largest_units() {
-        assert!(Schedule::starts_in(None).is_empty());
-        assert!(Schedule::starts_in(Some(0.5)).is_empty());
-        assert!(Schedule::starts_in(Some(f64::NAN)).is_empty());
-        assert_eq!(units(45.9), [("second".into(), 45.0)]);
+        for left in [None, Some(0.5), Some(-3.0), Some(f64::NAN)] {
+            assert_eq!(starts(left), ("Starting soon".into(), Vec::new()));
+        }
+        assert_eq!(starts(Some(45.9)), ("Starts in {0} s".into(), vec![45.0]));
         assert_eq!(
-            units(125.0),
-            [("minute".into(), 2.0), ("second".into(), 5.0)]
+            starts(Some(125.0)),
+            ("Starts in {0} min {1} s".into(), vec![2.0, 5.0])
         );
         assert_eq!(
-            units(3.0 * 3600.0 + 125.0),
-            [("hour".into(), 3.0), ("minute".into(), 2.0)]
+            starts(Some(3.0 * 3600.0 + 125.0)),
+            ("Starts in {0} h {1} min".into(), vec![3.0, 2.0])
         );
         assert_eq!(
-            units(2.0 * 86_400.0 + 26.0 * 3600.0),
-            [("day".into(), 3.0), ("hour".into(), 2.0)]
+            starts(Some(2.0 * 86_400.0 + 26.0 * 3600.0)),
+            ("Starts in {0} d {1} h".into(), vec![3.0, 2.0])
         );
     }
 
     #[test]
     fn a_far_start_is_capped() {
-        let far = units(1e18);
-        assert_eq!(far[0], ("day".into(), 366.0));
+        assert_eq!(starts(Some(1e18)).1[0], 366.0);
     }
 
     #[test]

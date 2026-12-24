@@ -1,6 +1,6 @@
-import {split} from 'nsh';
+import {type InputRef, split} from 'nsh';
 import {Input, type InputProps} from 'nsh/base';
-import {TV} from '../app/tv';
+import {TV, tvControl} from '../app/tv';
 import {control, space, type} from './tokens';
 
 /** How a text input looks: `field` a box of its own (the default), `bare`
@@ -27,11 +27,24 @@ export function TextInput(
     code?: boolean;
   },
 ) {
-  const [own, rest] = split(props, ['look', 'mono', 'code', 'style']);
+  const [own, rest] = split(props, ['look', 'mono', 'code', 'style', 'ref']);
+  const stop =
+    props.focusable === false
+      ? undefined
+      : tvControl({
+          arrows: props.multiline ? 'none' : 'upDown',
+          off: () => props.disabled,
+        });
+  const place = (view: InputRef) => {
+    stop?.ref(view);
+    if (typeof own.ref === 'function') own.ref(view);
+  };
   const look = () => own.look ?? 'field';
   return (
     <Input
       {...rest}
+      {...stop}
+      ref={place}
       class={`${LOOK[look()]} ${own.mono ? 'font-mono' : ''}`}
       style={[
         look() === 'tv'

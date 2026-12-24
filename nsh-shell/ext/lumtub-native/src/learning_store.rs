@@ -18,14 +18,18 @@ use sha2::{Digest, Sha256};
 use crate::learning_license::hex;
 
 /// Writes `text` to `path` through a temporary file, so the file is
-/// never half written.
+/// never half written. A path without a name (a book not opened yet) is
+/// refused, before a stray file lands in the working folder.
 pub(crate) fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+    let mut name = path
+        .file_name()
+        .ok_or(std::io::ErrorKind::InvalidInput)?
+        .to_owned();
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    let mut name = path.as_os_str().to_owned();
     name.push(".tmp");
-    let part = PathBuf::from(name);
+    let part = path.with_file_name(name);
     std::fs::write(&part, text)?;
     std::fs::rename(&part, path)
 }
@@ -847,6 +851,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         folder
+    }
+
+    #[test]
+    fn a_file_without_a_name_is_not_written() {
+        assert!(write_atomic(Path::new(""), "{}").is_err());
+        assert!(!Path::new(".tmp").exists());
     }
 
     #[test]

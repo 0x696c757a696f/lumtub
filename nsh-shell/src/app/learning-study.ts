@@ -21,9 +21,16 @@ export const reviewToday = signal<ReviewToday>(
   Reviews.today(clockOffset(), null),
 );
 
+/** Today's review as it stands; only of the words heard in [video] when
+ * given. */
+export function reviewOf(video: string | null = null): ReviewToday {
+  learningState();
+  return Reviews.today(clockOffset(), video);
+}
+
 /** Reads today's review again. */
 export function refreshReview(): void {
-  reviewToday.set(Reviews.today(clockOffset(), null));
+  reviewToday.set(reviewOf());
 }
 
 /** The language the learning page speaks of first. */

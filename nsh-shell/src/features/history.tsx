@@ -1,12 +1,11 @@
-import {computed, List, openUrl, resource, signal, Text, View} from 'nsh';
+import {computed, List, openUrl, signal, Text, View} from 'nsh';
 import {scrollKeys} from '../app/page-scroll';
 import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
-import {} from '../app/form';
-import {formatAgo} from '../app/ago';
+import {DAY, formatAgo} from '../app/ago';
 import {titleFor} from '../app/dearrow';
 import {forget, forgetAll, history, HISTORY_LIMIT} from '../app/history';
-import {tr, trMessage} from '../app/l10n';
+import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
 import {tv} from '../app/tv';
@@ -22,9 +21,9 @@ import {
   VideoGrid,
   HeadingLine,
   PageHeading,
-  SkeletonGrid,
   Thumbnail,
 } from '../ui';
+import {Feed} from './feed';
 
 /** About how tall a watched video is before it is measured, in points: a list
  * takes an unmeasured row for 50 and builds too many of them. */
@@ -55,82 +54,75 @@ function Sources() {
 /** The account's history as YouTube keeps it, read with the browser
  * sign-in. Read only: deleting goes through YouTube itself. */
 function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
-  const videos = resource(
-    () => 'history',
-    () => Account.feed('history'),
+  const round = signal(0);
+  /** How many days ago each video shown was watched, by id. */
+  const days = signal<ReadonlyMap<string, number>>(new Map());
+  const read = async (more: string | null) => {
+    const page = await Account.watchHistory(more, language());
+    const known = new Map(more === null ? [] : days());
+    page.videos.forEach((video, i) => {
+      const ago = page.days[i];
+      if (ago != null && !known.has(video.id)) known.set(video.id, ago);
+    });
+    days.set(known);
+    return page;
+  };
+  const watched = computed(
+    () =>
+      new Map(
+        [...days()].map(([id, ago]) => [
+          id,
+          ago === 0 ? tr('Today') : formatAgo(Date.now() - ago * DAY),
+        ]),
+      ),
   );
-  const header = (
-    <View
-      style={{
-        paddingTop: tv() ? 0 : space.sm,
-        paddingBottom: space.lg,
-        gap: tv() ? space.sm : space.lg,
-      }}
-    >
-      <HeadingLine>
-        <PageHeading
-          title={tr('Watch history')}
-          subtitle={tr('Watch history in your YouTube account')}
-          minWidth={200}
-        />
-        <Button
-          label={tr('Manage on YouTube')}
-          icon="arrowSquareOut"
-          variant="ghost"
-          onPress={() => void openUrl('https://www.youtube.com/feed/history')}
-        />
-        <Button
-          label={tr('Refresh')}
-          icon="arrowsClockwise"
-          variant="ghost"
-          onPress={() => videos.refetch()}
-        />
-      </HeadingLine>
-      <Sources />
-    </View>
-  );
-  const footer = (
-    <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
-      <If when={videos.loading()}>
-        <SkeletonGrid rows={(videos() ?? []).length > 0 ? 1 : 3} flush />
-      </If>
-      <If when={!videos.loading() && videos.error()}>
-        <Text
-          role="alert"
-          class="text-destructive"
-          style={{fontSize: type.body}}
+  return (
+    <Feed
+      key={`youtube-history:${round()}`}
+      rules="feed"
+      first={() => read(null)}
+      next={(_, more) => (more ? read(more) : null)}
+      failure={why => tr('Could not load the YouTube watch history: {0}', why)}
+      watched={watched()}
+      onOpen={props.onOpen}
+      header={() => (
+        <View
+          style={{
+            paddingTop: tv() ? 0 : space.sm,
+            paddingBottom: space.lg,
+            gap: tv() ? space.sm : space.lg,
+          }}
         >
-          {tr(
-            'Could not load the YouTube watch history: {0}',
-            trMessage(videos.error()),
-          )}
-        </Text>
-        <Button
-          label={tr('Retry')}
-          icon="arrowClockwise"
-          variant="secondary"
-          size="sm"
-          onPress={() => videos.refetch()}
-        />
-      </If>
-      <If
-        when={
-          !videos.loading() && !videos.error() && (videos() ?? []).length === 0
-        }
-      >
+          <HeadingLine>
+            <PageHeading
+              title={tr('Watch history')}
+              subtitle={tr('Watch history in your YouTube account')}
+              minWidth={200}
+            />
+            <Button
+              label={tr('Manage on YouTube')}
+              icon="arrowSquareOut"
+              variant="ghost"
+              onPress={() =>
+                void openUrl('https://www.youtube.com/feed/history')
+              }
+            />
+            <Button
+              label={tr('Refresh')}
+              icon="arrowsClockwise"
+              variant="ghost"
+              onPress={() => round.set(round() + 1)}
+            />
+          </HeadingLine>
+          <Sources />
+        </View>
+      )}
+      empty={
         <Notice
           icon="clockCounterClockwise"
           title={tr('No watch history on YouTube yet')}
         />
-      </If>
-    </View>
-  );
-  return (
-    <VideoGrid
-      videos={videos() ?? []}
-      onOpen={props.onOpen}
-      header={header}
-      footer={footer}
+      }
     />
   );
 }
@@ -275,6 +267,7 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
         <SearchField
           value={query()}
           placeholder={tr('Search history by title or channel')}
+          iconSize={18}
           onChange={v => query.set(v)}
         />
       </View>

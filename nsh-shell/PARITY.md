@@ -101,17 +101,17 @@ Open items only; what is not named is done by the last audits
 | Subtitles | partial | Both subtitles are loaded as copies with lines broken for libass (Thai, Lao, Khmer and Burmese between letters, not words) and in a font for the track's language; stretches of another script in a line name the font that draws them, downloaded ones included (unverified on a device). While learning the app draws both lines itself. A wide video in a tall player keeps its lines inside the picture (Flutter: bottom of the player): mpv draws nothing outside its canvas, and a taller canvas sized text several times too large after picture in picture. Uploaded-only tracks: first one taken as original (Flutter: unknown). The black box behind lines seen on iPhone was not reproduced; fix is a guess. "Explain / save the selection" sits in the system's selection menu, not yet seen on a device. |
 | Comments, posts | partial | Likes, dislikes and poll votes with the browser sign-in are built and tested against stand-ins, not yet against YouTube. Verified on Linux at phone width only. |
 | Live chat | done | — |
-| Learning | partial | Trial lines on the word card (unsure). The home page is compared on every form; the review, reading and word pages are not. |
-| Library, playlists, history | partial | Partial-failure banner. |
+| Learning | partial | Trial lines on the word card (unsure). The home page, the review, the word book, the word card, the level test's start and the level videos are compared on every form (default skin); the word card over a video and the test's questions are not. |
+| Library, playlists, history | done | — |
 | Downloads | done | The subtitles are read together with the formats, so they need no waiting state of their own. |
 | Account, sync | partial | Library and learning sync over a folder, WebDAV, Google Drive, OneDrive and Dropbox, with the Flutter app's file (tested between two copies over WebDAV; the three services not yet signed in to). A change made in the last 30 s before a computer's app closes goes out at the next start. iOS signs in in the system's window (`ios_sign_in_sheet.rs`), unverified on a device. "Sign in (optional)" wording (unsure). |
 | Settings | partial | Categories, row order and pushed pages as Flutter's. Every category and sub page is compared on every form (default skin). Runtime icon change is built (`app_icon.rs`), unverified on a device. Never seen on the iPhone. |
-| Skins, appearance | partial | All 48 skins compared on home, watch and settings, desktop and phone; tablet, TV and other pages not. CJK weight 600 is not bold on the Linux host. Wordmark stroke. Menu bar clock follows the host's locale. Textures missing on the user's iPhone (cause inferred). |
-| TV | partial | New menus (`TextMenu`, `Choice`, `ChipMenu`) do not use `tvStop`; remote reach of the subscriptions sort menu unverified. Filter chips drawn 56 high (kept deviation). |
+| Skins, appearance | partial | All 48 skins compared on home, watch and settings on every form; other pages not. CJK weight 600 is not bold on the Linux host. Wordmark stroke. Textures missing on the user's iPhone (cause inferred). |
+| TV | partial | The remote reaches every kind of button, chip and menu (App tests with the arrow keys), not yet tried with a real remote. Filter chips drawn 56 high (kept deviation). |
 | Casting | done (unverified on a real TV) | — |
 | Updates, packages | partial | The zips are portable (`userdata`, `ci/nsh-portable.patch`); not yet seen running on Windows. Windows single instance is per app, not per data folder. Inno Setup and LLVM from choco unpinned; Flatpak runtime unpinned. |
-| Logging, diagnostics | done | 'Position' has no l10n entry (screen readers read English). |
-| CI | partial | macOS App tests fail on a list-header race (fixed locally in 92c380ba, not yet run on macOS). iOS "Start on a simulator" builds a second release and hits the job time limit. Wander "met every video" test flakes. No crate has been compiled for Windows, macOS, Android or iOS since the split. |
+| Logging, diagnostics | done | — |
+| CI | partial | The macOS runners take five times as long over the App tests as a desk computer. iOS "Start on a simulator" builds a second release and hits the job time limit. Wander "met every video" test flakes. |
 
 ## 4. Work order
 
@@ -227,7 +227,6 @@ interface, command-line tools) and the workspace root.
   `lumtub-discover` and the ext (`learning_store.rs`). One owner per table.
 - `lumtub-extractor` (21k) mixes extraction with account, comments, chat
   and notifications; split when a second boundary is needed, not before.
-- No crate has been built off Linux since the split.
 
 ## 6. Method rules that came out of this review
 

@@ -2,7 +2,8 @@
 // small labels in it. They stay dark and the same under every skin, as the
 // player's own overlays do (lib/ui/learning/learning_style.dart).
 import {type JSX, Text, View} from 'nsh';
-import {tint} from './colors';
+import type {ButtonVariant} from './Button';
+import {type ColorRole, tint} from './colors';
 import {space, type} from './tokens';
 
 /** The colours that mean something under every skin: a word being learnt,
@@ -26,6 +27,68 @@ export const WORD_COLORS = {
 /** The words' colour on the card, and its quieter one. */
 export const cardInk = () => tint('on-glass');
 export const cardQuiet = () => tint('on-glass', 0.66);
+
+/** The colours the learning pack's parts are drawn in where they stand: on
+ * the dark glass over a picture, or on the page. */
+export interface Ground {
+  readonly ink: string;
+  readonly quiet: string;
+  readonly learning: string;
+  readonly hard: string;
+  /** What marks the learner's own take. */
+  readonly own: string;
+  /** The grades of a review: forgot, hard, remembered, easy. */
+  readonly grades: readonly ColorRole[];
+  /** The words' colour at [alpha], for what lies under them. */
+  wash: (alpha: number) => string;
+  /** The buttons: the main one, and the others. */
+  readonly main: ButtonVariant;
+  readonly other: ButtonVariant;
+}
+
+export const onGlass: Ground = {
+  get ink() {
+    return cardInk();
+  },
+  get quiet() {
+    return cardQuiet();
+  },
+  get learning() {
+    return WORD_COLORS.learning;
+  },
+  get hard() {
+    return WORD_COLORS.hard;
+  },
+  get own() {
+    return WORD_COLORS.learning;
+  },
+  grades: ['word-wrong', 'word-hard', 'learnt', 'learn'],
+  wash: alpha => tint('on-glass', alpha),
+  main: 'sceneMain',
+  other: 'scene',
+};
+
+export const onPage: Ground = {
+  get ink() {
+    return tint('foreground');
+  },
+  get quiet() {
+    return tint('muted-foreground');
+  },
+  get learning() {
+    return tint('ink-learning');
+  },
+  get hard() {
+    return tint('ink-hard');
+  },
+  get own() {
+    return tint('primary');
+  },
+  grades: ['ink-forgot', 'ink-hard', 'ink-good', 'ink-learning'],
+  wash: alpha => tint('foreground', alpha),
+  main: 'primary',
+  other: 'secondary',
+};
 
 /** A rounded dark pane that holds [children], for laying over a picture. */
 export function GlassCard(props: {
@@ -60,7 +123,7 @@ export function StateChip(props: {label: string; color: string}) {
       style={{
         paddingHorizontal: space.sm,
         paddingVertical: 2,
-        borderRadius: 12,
+        borderRadius: 6,
         borderWidth: 1,
         borderColor: `${props.color.slice(0, 7)}59`,
         backgroundColor: `${props.color.slice(0, 7)}1f`,

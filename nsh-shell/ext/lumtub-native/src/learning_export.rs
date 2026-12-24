@@ -16,8 +16,9 @@ use serde_json::{Value, json};
 use crate::learning::state;
 use crate::learning_anki_card::{
     BACK, CARD_NAME, DECK_ID, DECK_NAME, Entry, FIELDS, FRONT, MODEL_ID, MODEL_NAME, STYLE_MARKER,
-    css, frame_name, guid, media_name, note_fields, picture_name, sound_name, tags,
+    css, frame_name, guid, note_fields, picture_name, sound_name, tags,
 };
+use crate::learning_media::{frame_of, sound_of};
 use crate::learning_store::Word;
 use crate::learning_video::LearningLog;
 use crate::youtube::message;
@@ -292,15 +293,6 @@ fn download(name: &str) -> Result<std::path::PathBuf, String> {
     Ok(folder.join(name))
 }
 
-/// The files kept beside the book for a word: its line's sound and the
-/// frame it was seen in.
-fn beside(folder: &str, key: &str, extension: &str) -> std::path::PathBuf {
-    state()
-        .data()
-        .join(folder)
-        .join(format!("{}.{extension}", media_name(key)))
-}
-
 /// Giving the book out.
 #[module]
 pub struct LearningExport;
@@ -343,6 +335,7 @@ impl LearningExport {
 
 async fn anki_package(words: &[Word], scratch: &std::path::Path) -> Result<String, String> {
     let out = download("lumtub-vocabulary.apkg")?;
+    let folder = state().data();
     let mut media: Vec<Value> = Vec::new();
     let mut pictures: HashMap<String, String> = HashMap::new();
     let mut notes: Vec<Value> = Vec::new();
@@ -350,13 +343,13 @@ async fn anki_package(words: &[Word], scratch: &std::path::Path) -> Result<Strin
         let e = Entry(word);
         let key = e.key();
         let mut audio = String::new();
-        let sound = beside("vocabulary-sounds", &key, "wav");
+        let sound = sound_of(&folder, &key);
         if sound.exists() {
             audio = sound_name(&e);
             media.push(json!({"name": audio, "path": sound.display().to_string()}));
         }
         let mut image = String::new();
-        let frame = beside("vocabulary-frames", &key, "jpg");
+        let frame = frame_of(&folder, &key);
         if frame.exists() {
             image = frame_name(&e);
             media.push(json!({"name": image, "path": frame.display().to_string()}));
@@ -415,6 +408,7 @@ async fn send(words: &[Word]) -> Result<usize, AnkiError> {
     if fresh.is_empty() {
         return Ok(0);
     }
+    let folder = state().data();
     let data = |path: &std::path::Path| {
         std::fs::read(path).map(|b| base64::engine::general_purpose::STANDARD.encode(b))
     };
@@ -423,13 +417,13 @@ async fn send(words: &[Word]) -> Result<usize, AnkiError> {
         let e = Entry(&words[i]);
         let key = e.key();
         // Sounds are read only for the words Anki does not have yet.
-        if let Ok(sound) = data(&beside("vocabulary-sounds", &key, "wav")) {
+        if let Ok(sound) = data(&sound_of(&folder, &key)) {
             notes[i]["audio"] =
                 json!([{"data": sound, "filename": sound_name(&e), "fields": ["Audio"]}]);
         }
         // The frame the word was seen in, else the video's picture, shared
         // by the words of one video.
-        if let Ok(frame) = data(&beside("vocabulary-frames", &key, "jpg")) {
+        if let Ok(frame) = data(&frame_of(&folder, &key)) {
             notes[i]["picture"] =
                 json!([{"data": frame, "filename": frame_name(&e), "fields": ["Picture"]}]);
             continue;

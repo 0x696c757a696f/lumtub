@@ -270,18 +270,12 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     };
     let text = color(side, "text")?;
     let accent = color(side, "accent")?;
-    let strong = side.get("strong").and_then(Value::as_bool) == Some(true);
+    let strong = side.pointer("/colors/strong").and_then(Value::as_bool) == Some(true);
     let over = |strength: f64| text.over(strength, page);
     let card = color(side, "card").map_or(page, |c| c.over(1.0, page));
     // Black or white on the accent, whichever stands out more, unless the
     // skin names one.
-    let on_accent = color(side, "onAccent").unwrap_or_else(|| {
-        if contrast(Color::WHITE, accent) >= contrast(Color::BLACK, accent) {
-            Color::WHITE
-        } else {
-            Color::BLACK
-        }
-    });
+    let on_accent = color(side, "onAccent").unwrap_or_else(|| extreme(accent));
     // What stands on the page: a little of the text over a card's colour,
     // and as much of the accent as the skin glows with (`colors.tint`).
     let glow = side
@@ -394,11 +388,7 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     // white on it, whichever reads; held, the fill dims towards its words.
     // A chip that is on takes the accent's tint, never the fill.
     let lit = Color { a: 1.0, ..text };
-    let on_lit = if contrast(Color::WHITE, lit) >= contrast(Color::BLACK, lit) {
-        Color::WHITE
-    } else {
-        Color::BLACK
-    };
+    let on_lit = extreme(lit);
     put("tv-focus", lit);
     put("tv-focus-foreground", on_lit);
     put("tv-focus-pressed", on_lit.over(0.28, lit));
@@ -414,24 +404,30 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         crate::skin_player::progress(side).unwrap_or(accent),
     );
     put("reason", reason);
+    // A group of settings rows: a wash of the page's colour that lets the
+    // skin's page through inside a hairline, solid and firm where the skin
+    // is made for contrast (`settingsCardDecoration`).
+    put(
+        "group",
+        match (strong, dark) {
+            (true, _) => page,
+            (_, true) => faded(page, 0.42),
+            (_, false) => faded(page, 0.5),
+        },
+    );
+    put(
+        "group-line",
+        match (strong, dark) {
+            (true, _) => over(0.75),
+            (_, true) => faded(hairline, 0.7),
+            (_, false) => faded(hairline, 0.9),
+        },
+    );
     out.insert("radius".into(), json!(length(radius("controlRadius", 6.0))));
     out.insert("radius-lg".into(), json!(length(radius("cardRadius", 8.0))));
     out.insert(
         "radius-thumbnail".into(),
         json!(length(radius("thumbnailRadius", 8.0))),
-    );
-    // A group of settings rows: a wash of the page's colour that lets the
-    // skin's page through, at least so round that it reads as one shape;
-    // solid where the skin is made for contrast.
-    out.insert(
-        "group-fill".into(),
-        json!(if strong {
-            1.0
-        } else if dark {
-            0.42
-        } else {
-            0.5
-        }),
     );
     // The track of a switch that is off: the same grey on every skin
     // (`switchTheme`).
@@ -447,17 +443,6 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     out.insert(
         "danger-wash-foreground".into(),
         json!(if dark { "#ffdad6" } else { "#93000a" }),
-    );
-    // How much of the hairline's colour is round the group.
-    out.insert(
-        "group-line".into(),
-        json!(if strong {
-            1.0
-        } else if dark {
-            0.7
-        } else {
-            0.9
-        }),
     );
     // A settings card is a large shape: the skin's own corner where that is
     // all but square, else no less than 12 and no more than 24 (the Flutter
@@ -567,45 +552,48 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             json!(readable(asked, extreme(fill), TEXT_CONTRAST, &[fill]).hex()),
         );
     }
-    // The TV's side menu (docs/TV.md section 6): the skin's rail words on
-    // its opaque panel, the page's colour, and the remote's focus as those
-    // words filled, black or white on them; the page shown on the skin's
-    // plate, or a quieter fill of the same colour.
+    // The side rail (`SkinRail`) and the TV's side menu (docs/TV.md section
+    // 6): the skin's rail words on its side bar, opaque under the TV's open
+    // menu, and the remote's focus as those words filled, black or white on
+    // them; the page shown on the skin's plate, or a quieter fill of the
+    // same colour.
+    let rail = side
+        .pointer("/window/sideBar/fill")
+        .and_then(fill_color)
+        .map_or(page, |c| c.over(1.0, page));
     let nav_text = side
         .pointer("/controls/navText")
         .and_then(Value::as_str)
         .and_then(Color::parse);
     let nav_focus = readable(
         nav_text.map_or(text, |c| Color { a: 1.0, ..c }),
-        text,
+        extreme(rail),
         BORDER_CONTRAST,
-        &[page],
+        &[rail],
     );
-    let nav_words = readable(nav_text.unwrap_or(muted_text), text, TEXT_CONTRAST, &[page]);
-    let on_focus = if contrast(Color::WHITE, nav_focus) >= contrast(Color::BLACK, nav_focus) {
-        Color::WHITE
-    } else {
-        Color::BLACK
-    };
+    let rail_words = readable(
+        nav_text.unwrap_or(muted_text),
+        extreme(rail),
+        TEXT_CONTRAST,
+        &[rail],
+    );
+    let on_focus = extreme(nav_focus);
     let plate = side
         .pointer("/controls/navSelected")
         .and_then(|s| s.get("fill").or(Some(s)))
         .and_then(fill_color)
-        .map(|c| c.over(1.0, page));
-    let nav_selected = plate.unwrap_or_else(|| nav_focus.over(0.12, page));
+        .map(|c| c.over(1.0, rail));
+    let nav_selected = plate.unwrap_or_else(|| nav_focus.over(0.12, rail));
     let asked = side
         .pointer("/controls/navSelectedText")
         .and_then(Value::as_str)
         .and_then(Color::parse)
         .filter(|_| plate.is_some())
         .unwrap_or(nav_focus);
-    let toward = if contrast(Color::WHITE, nav_selected) >= contrast(Color::BLACK, nav_selected) {
-        Color::WHITE
-    } else {
-        Color::BLACK
-    };
+    let toward = extreme(nav_selected);
     for (key, value) in [
-        ("nav-foreground", nav_words),
+        ("rail", rail),
+        ("rail-foreground", rail_words),
         ("nav-focus", nav_focus),
         ("nav-focus-foreground", on_focus),
         ("nav-selected", nav_selected),
@@ -616,19 +604,6 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     ] {
         out.insert(key.into(), json!(value.hex()));
     }
-    // The side rail's words lie on the skin's side bar, not on the page as
-    // the TV's panel does (`SkinRail`).
-    let rail = side
-        .pointer("/window/sideBar/fill")
-        .and_then(fill_color)
-        .map_or(page, |c| c.over(1.0, page));
-    let ink = if contrast(Color::WHITE, rail) >= contrast(Color::BLACK, rail) {
-        Color::WHITE
-    } else {
-        Color::BLACK
-    };
-    let rail_words = readable(nav_text.unwrap_or(muted_text), ink, TEXT_CONTRAST, &[rail]);
-    out.insert("rail-foreground".into(), json!(rail_words.hex()));
     // The room a skin's card surface leaves round a video card.
     let card_padding = side
         .pointer("/cards/video")
@@ -838,11 +813,7 @@ fn tab_bar(
         .unwrap_or(card);
     let selected = fill("selected", bar).unwrap_or(bar);
     let words = |start: Color, on: Color| {
-        let toward = if contrast(Color::WHITE, on) >= contrast(Color::BLACK, on) {
-            Color::WHITE
-        } else {
-            Color::BLACK
-        };
+        let toward = extreme(on);
         readable(start, toward, TEXT_CONTRAST, &[on])
     };
     let line = asked("indicator");
@@ -948,6 +919,18 @@ fn window_bars(
         .and_then(Color::parse)
         .unwrap_or(text);
     let top_text = readable(top_text, text, BORDER_CONTRAST, &[top_fill]);
+    // The top bar's search icon stands on a field, in the bar's colour where
+    // that reads there.
+    let field = out
+        .get("field")
+        .and_then(Value::as_str)
+        .and_then(Color::parse)
+        .unwrap_or(card);
+    let search = if contrast(top_text, field) >= BORDER_CONTRAST {
+        top_text
+    } else {
+        muted
+    };
     // The status line's words, on the bar the skin draws or the page's.
     let status_fill = window
         .and_then(|w| w.pointer("/statusBar/fill"))
@@ -989,6 +972,7 @@ fn window_bars(
         ("menubar", menu_fill),
         ("topbar", top_fill),
         ("topbar-foreground", top_text),
+        ("topbar-search", search),
         ("statusbar-foreground", status_text),
         ("menubar-foreground", menu_text),
         ("menubar-highlight", highlight),
@@ -1018,11 +1002,7 @@ fn window_bars(
         .and_then(|m| m.get("fill"))
         .and_then(fill_color)
         .map_or(page, |c| c.over(1.0, page));
-    let menu_words = if contrast(Color::WHITE, menu_popup) >= contrast(Color::BLACK, menu_popup) {
-        Color::WHITE
-    } else {
-        Color::BLACK
-    };
+    let menu_words = extreme(menu_popup);
     let menu_border = menu_surface
         .and_then(|m| m.get("border"))
         .and_then(|b| match b {
@@ -1070,11 +1050,7 @@ fn window_bars(
         .and_then(fill_color)
         .filter(|c| c.a > 0.0)
         .map_or(title_fill, |c| c.over(1.0, title_fill));
-    let toward = if contrast(Color::WHITE, button_fill) >= contrast(Color::BLACK, button_fill) {
-        Color::WHITE
-    } else {
-        Color::BLACK
-    };
+    let toward = extreme(button_fill);
     let button_icon = readable(
         color_of(title.and_then(|b| b.get("buttons")), "icon").unwrap_or(text),
         toward,
@@ -1299,14 +1275,23 @@ pub(crate) fn theme(
             })
             .ok_or_else(|| "the skin has no page, text or accent colour".to_owned())
     };
+    let (mut light, mut dark) = (side_of("light")?, side_of("dark")?);
+    // The words on the buttons over a picture, which are the dark side's
+    // under either (lib/ui/learning/learning_style.dart `sceneTheme`).
+    for token in ["button-foreground", "primary-button-foreground"] {
+        let words = dark.get(token).cloned().unwrap_or(Value::Null);
+        for side in [&mut light, &mut dark] {
+            side.insert(format!("scene-{token}"), words.clone());
+        }
+    }
     let mut type_faces = Map::new();
     for (name, stack) in fonts::stacks(&skin_fonts(&skin), font, language, downloaded) {
         type_faces.insert(name.to_owned(), Value::String(stack));
     }
     Ok(json!({"cssVars": {
         "theme": type_faces,
-        "light": side_of("light")?,
-        "dark": side_of("dark")?
+        "light": light,
+        "dark": dark
     }}))
 }
 
@@ -1451,8 +1436,8 @@ mod tests {
                     ),
                     ("foreground", "field", TEXT_CONTRAST),
                     ("muted-foreground", "field", TEXT_CONTRAST),
-                    ("nav-foreground", "background", TEXT_CONTRAST),
-                    ("nav-focus", "background", BORDER_CONTRAST),
+                    ("rail-foreground", "rail", TEXT_CONTRAST),
+                    ("nav-focus", "rail", BORDER_CONTRAST),
                     ("nav-focus-foreground", "nav-focus", TEXT_CONTRAST),
                     ("tv-focus", "background", BORDER_CONTRAST),
                     ("tv-focus-foreground", "tv-focus", TEXT_CONTRAST),
@@ -1546,11 +1531,12 @@ mod tests {
             "menubar-app-menu",
             "topbar",
             "topbar-foreground",
+            "topbar-search",
             "statusbar-foreground",
             "reason",
             "veil",
             "card-padding",
-            "nav-foreground",
+            "rail",
             "rail-foreground",
             "nav-focus",
             "nav-focus-foreground",
@@ -1571,6 +1557,8 @@ mod tests {
             "skin-glass-min",
             "button-foreground",
             "primary-button-foreground",
+            "scene-button-foreground",
+            "scene-primary-button-foreground",
             "chip-foreground",
             "chip-selected-foreground",
             "chip",
@@ -1584,7 +1572,7 @@ mod tests {
             "tv-focus-foreground",
             "tv-focus-pressed",
             "tv-chosen",
-            "group-fill",
+            "group",
             "group-line",
             "group-radius",
             "icon-shadow",

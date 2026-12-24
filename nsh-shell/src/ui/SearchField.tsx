@@ -4,6 +4,7 @@ import {Button} from './Button';
 import {Icon} from './Icon';
 import {control, type} from './tokens';
 import {tr} from '../app/l10n';
+import {tvControl} from '../app/tv';
 
 export interface SearchFieldProps {
   value: string;
@@ -13,13 +14,16 @@ export interface SearchFieldProps {
   autoFocus?: boolean;
   /** A rounded, filled box with no line round it (a settings list's). */
   pill?: boolean;
+  /** The size of its icon in points (20). */
+  iconSize?: number;
 }
 
-/** The room before the icon and between it and the words, in points. */
-const PREFIX = {start: 13, gap: 19} as const;
+/** Where the middle of the icon and the words after it start, in points. */
+const PREFIX = {middle: 23, words: 52} as const;
 
 /** A one-line search box with its icon and a clear button. */
 export function SearchField(props: SearchFieldProps) {
+  const icon = () => props.iconSize ?? 20;
   return (
     <View
       testID="search-box"
@@ -34,12 +38,13 @@ export function SearchField(props: SearchFieldProps) {
         alignItems: 'center',
         // The icon in the middle of the 48 points Flutter's `prefixIcon`
         // has, the words after them.
-        paddingLeft: PREFIX.start,
-        gap: PREFIX.gap,
+        paddingLeft: PREFIX.middle - icon() / 2,
+        gap: PREFIX.words - PREFIX.middle - icon() / 2,
       }}
     >
-      <Icon name="magnifyingGlass" size={20} tone="muted-foreground" />
+      <Icon name="magnifyingGlass" size={icon()} tone="muted-foreground" />
       <Input
+        {...tvControl({arrows: 'upDown'})}
         value={props.value}
         placeholder={props.placeholder}
         accessibilityLabel={props.placeholder}

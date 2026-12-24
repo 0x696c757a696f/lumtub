@@ -19,6 +19,7 @@ import {
   type ViewRef,
   windowSize,
 } from 'nsh';
+import {type SliderRef} from 'nsh/base';
 import {Skins, Tv, type TvBox, type TvStop} from 'lumtub-native';
 
 /** The TV's sizes, in points of its 960 × 540 page (`TvLayout`). */
@@ -77,9 +78,23 @@ export async function startTv(touch: boolean): Promise<void> {
   Skins.setDevice(touch, tv(), Math.min(size.width, size.height));
 }
 
+/** Which arrows move the remote on from a stop: a slider and a line of text
+ * keep left and right, a text of several lines keeps all. */
+export type TvArrows = 'all' | 'upDown' | 'none';
+
+const ARROWS = {
+  all: ['up', 'down', 'left', 'right'],
+  upDown: ['up', 'down'],
+  none: [],
+} as const;
+
+/** What a stop asks of its view. */
+type StopView = Pick<ViewRef, 'focus' | 'measure' | 'reveal'>;
+
 /** A place the remote's focus can be. */
 interface Stop {
-  ref?: ViewRef;
+  ref?: StopView;
+  arrows: TvArrows;
   /** A row or the menu: coming into it from outside lands on the stop
    * left last in it (on the menu, the page shown). */
   group?: string;
@@ -89,7 +104,7 @@ interface Stop {
   content?: boolean;
   /** Over the pages (the search page) or the pages themselves. */
   layer: string;
-  /** Its page is kept out of sight. */
+  /** Its page is kept out of sight, or it is disabled. */
   away: () => boolean;
   /** What it stands for (a row's video), the same when it is made again. */
   key?: string;
@@ -121,6 +136,9 @@ export const TvAway = context<() => boolean>(() => false);
  * takes presses; [focused] says whether the remote is on it. [onFocused]
  * hears it take the focus. */
 export function tvStop(options: {
+  arrows?: TvArrows;
+  /** Disabled, and passed over. */
+  off?: () => boolean | undefined;
   group?: string;
   /** What the page shows (a video): a page opens with the remote on its
    * first one, not on the buttons above it. */
@@ -130,12 +148,14 @@ export function tvStop(options: {
   key?: string;
   onFocused?: () => void;
 }) {
+  const away = TvAway();
   const stop: Stop = {
+    arrows: options.arrows ?? 'all',
     group: options.group,
     content: options.content,
     home: options.home,
     layer: options.layer ?? TvLayer(),
-    away: TvAway(),
+    away: () => away() || !!options.off?.(),
     key: options.key,
   };
   // In a dialog the arrows are the platform's: the control only says
@@ -146,7 +166,7 @@ export function tvStop(options: {
       focused: here,
       focus: () => stop.ref?.focus(),
       props: {
-        ref: (node: ViewRef) => (stop.ref = node),
+        ref: (view: StopView) => (stop.ref = view),
         onFocus: () => {
           here.set(true);
           options.onFocused?.();
@@ -170,21 +190,46 @@ export function tvStop(options: {
   return {
     focused: () => at() === stop,
     /** Gives it the remote's focus. */
-    focus: () => stop.ref?.focus(),
+    focus: () => void give(stop),
     props: {
-      ref: (node: ViewRef) => (stop.ref = node),
+      ref: (view: StopView) => (stop.ref = view),
       onFocus: () => {
         released.set(false);
         lost.set('');
         at.set(stop);
         if (stop.group && stop.key) lastIn.set(stop.group, stop.key);
-        stop.ref?.reveal({vertical: 'nearest', horizontal: 'nearest'});
+        if (given !== stop)
+          stop.ref?.reveal({vertical: 'nearest', horizontal: 'nearest'});
         options.onFocused?.();
       },
       onBlur: () => {
         if (untracked(at) === stop) at.set(null);
       },
     },
+  };
+}
+
+/** The same for a component of `nsh/base` (an input, a slider), which says
+ * only that the focus came into it: spread the result on it. Nothing off a
+ * TV. */
+export function tvControl(
+  options: Pick<Parameters<typeof tvStop>[0], 'arrows' | 'off'>,
+) {
+  if (!tv()) return undefined;
+  const {ref, onFocus, onBlur} = tvStop(options).props;
+  return {
+    ref: (view: ViewRef | SliderRef) =>
+      ref(
+        'node' in view
+          ? {
+              focus: () => view.focus(),
+              measure: () => view.node.measure(),
+              reveal: options => view.node.reveal(options),
+            }
+          : view,
+      ),
+    onFocusIn: onFocus,
+    onFocusOut: onBlur,
   };
 }
 
@@ -286,20 +331,42 @@ async function move(direction: 'up' | 'down' | 'left' | 'right') {
  * another is asked. */
 const TAKES_MS = 100;
 const TRIES = 10;
+/** Counts the askings: a later one ends those before it. */
+let asked = 0;
 
-/** Puts the focus on the first stop of the page (`focusFirstOnTv`). Videos
- * that arrive meanwhile draw the page anew, and a view that is gone takes
- * no focus: the remote would be nowhere, so the page is asked again. */
-export async function focusPage(): Promise<void> {
+/** Puts the focus on the stop [find] names. A page still coming in, or one
+ * its videos draw anew meanwhile, has views that take no focus: the remote
+ * would be nowhere, so it is asked again until the focus is there or the
+ * user has moved it. */
+async function land(find: () => Stop | Promise<Stop | undefined>) {
   const before = untracked(at);
+  const turn = ++asked;
   for (let i = 0; i < TRIES; i++) {
-    const {pool, seen} = await shown();
-    const first = pool[Tv.first(seen)];
-    first?.ref?.focus();
+    const stop = await find();
+    if (turn !== asked) return;
+    stop?.ref?.focus();
     await new Promise(done => setTimeout(done, TAKES_MS));
     const now = untracked(at);
-    if (now && (now === first || now !== before)) return;
+    if (turn !== asked || (now && (now === stop || now !== before))) return;
   }
+}
+
+/** The stop a page gives the focus to itself, not the user's arrows: what
+ * the page shows stays where it is (Flutter's `requestFocus`). */
+let given: Stop | null = null;
+
+async function give(stop: Stop) {
+  given = stop;
+  await land(() => stop);
+  if (given === stop) given = null;
+}
+
+/** Puts the focus on the first stop of the page (`focusFirstOnTv`). */
+export function focusPage(): Promise<void> {
+  return land(async () => {
+    const {pool, seen} = await shown();
+    return pool[Tv.first(seen)];
+  });
 }
 
 /** Puts the focus on the side menu, on the page shown (Back on a page). */
@@ -329,12 +396,12 @@ export const tvArrows = signal<
 /** Binds the arrows while the remote is on a stop of the TV; with the
  * focus elsewhere they are the platform's. */
 export function startTvKeys(): void {
-  const held = computed(
-    () => tv() && (at() !== null || lost() !== '') && !released(),
-  );
+  const held = computed((): TvArrows => {
+    if (!tv() || released()) return 'none';
+    return at()?.arrows ?? (lost() ? 'all' : 'none');
+  });
   effect(() => {
-    if (!held()) return;
-    const unbind = (['up', 'down', 'left', 'right'] as const).map(direction =>
+    const unbind = ARROWS[held()].map(direction =>
       keymap.bind(
         direction,
         () => {

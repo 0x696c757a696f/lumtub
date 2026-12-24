@@ -302,6 +302,9 @@ and goes when NSH has what it adds.
   keeps the interface's data in `userdata\nsh`. The zips carry the marker,
   the installers do not. An update unpacked over a copy that had none
   leaves that copy's data where it is.
+- `ci/nsh-icon-baseline.patch`: on Linux a line of a fixed height stands on
+  the metrics of its own font. NSH took the tallest of all the fonts Pango
+  falls back to for the desktop's language, so icons sat 2 to 3 pixels high.
 
 ## NSH rules
 

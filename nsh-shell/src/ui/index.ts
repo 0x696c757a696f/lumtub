@@ -2,7 +2,13 @@
 // these and never style `nsh/base` elements themselves (DESIGN.md).
 
 export {Avatar} from './Avatar';
-export {Button, ButtonRow, type ButtonSize, type ButtonVariant} from './Button';
+export {
+  Button,
+  ButtonRow,
+  type ButtonSize,
+  type ButtonVariant,
+  KeyCap,
+} from './Button';
 export {EmojiButton} from './EmojiButton';
 export {EmojiText} from './EmojiText';
 export {Icon, type IconTone} from './Icon';
@@ -75,7 +81,7 @@ export {Chips} from './Chips';
 export {ChipStrip, FittingSegments} from './ChipStrip';
 export {FittingTabs, type TabItem} from './FittingTabs';
 export {createPager, type Pager} from './SwipePager';
-export {inkOf, type Ink, Meter, Panel} from './Panel';
+export {inkOf, type Ink, Meter, Panel, Plate} from './Panel';
 export {Tap} from './Tap';
 export {StackedAction} from './StackedAction';
 export {PageBar} from './PageBar';
@@ -96,6 +102,9 @@ export {
   cardInk,
   cardQuiet,
   GlassCard,
+  type Ground,
+  onGlass,
+  onPage,
   StateChip,
   WORD_COLORS,
 } from './GlassCard';
@@ -122,7 +131,7 @@ export {
   LearnTap,
   StepCard,
 } from './LearnParts';
-export {ShadowNote, ShadowVerdict, ShadowWave} from './ShadowParts';
+export {ShadowShapes, ShadowVerdict} from './ShadowParts';
 export {type ColorRole, tint} from './colors';
 export {TextInput, type TextInputLook} from './TextInput';
 export {Pressable, type PressableLook} from './Pressable';

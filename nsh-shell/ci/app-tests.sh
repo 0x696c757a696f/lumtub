@@ -12,6 +12,9 @@ set -uo pipefail
 file=${1:?the test file}
 parts=${2:-3}
 most=3
+# A runner of macOS takes five times as long as a desk computer, more than
+# the 30 seconds a test has by itself.
+limit_ms=90000
 logs=$(mktemp -d)
 name=${file%.test.tsx}
 trap 'rm -rf "$logs" "$name".part[0-9].test.tsx' EXIT
@@ -24,16 +27,19 @@ run() {
   LUMTUB_HOME=$home nsh test "$@"
 }
 
-# Part [1] of the file: every [parts]th test, from the [1]th on.
-part() {
+# Writes part [1] of [2] of the file: every [2]th test, from the [1]th on.
+split() {
   sed "s|^import {expect, open, test, type App} from 'nsh/test';|import {expect, open, test as each, type App} from 'nsh/test';\\
 let nth = 0;\\
 const test = (name: string, run: Parameters<typeof each>[1]) => {\\
-  if (nth++ % $parts === $1) each(name, run);\\
+  if (nth++ % $2 === $1) each(name, run, $limit_ms);\\
 };|" "$file" > "$name.part$1.test.tsx"
   grep -q "test as each" "$name.part$1.test.tsx" ||
     { echo "::error::$file imports nsh/test another way than this script expects"; return 1; }
-  run "$name.part$1.test.tsx"
+}
+
+part() {
+  split "$1" "$parts" && run "$name.part$1.test.tsx"
 }
 
 pids=()
@@ -71,9 +77,10 @@ if [ "${#failed[@]}" -eq 0 ] || [ "${#failed[@]}" -gt "$most" ]; then
   exit "$status"
 fi
 
+split 0 1
 for test in "${failed[@]}"; do
   echo "Running again: $test"
-  if ! run "$file" --filter "$test"; then
+  if ! run "$name.part0.test.tsx" --filter "$test"; then
     echo "::error::Failed twice: $test"
     exit 1
   fi

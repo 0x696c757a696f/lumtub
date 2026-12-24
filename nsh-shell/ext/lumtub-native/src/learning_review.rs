@@ -268,6 +268,7 @@ impl Reviews {
         let mut s = state();
         if s.book.remove(&key) {
             let _ = s.book.save();
+            crate::learning_media::forget(&s.data(), &key);
             s.changed();
         }
     }

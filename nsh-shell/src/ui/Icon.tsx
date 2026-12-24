@@ -13,11 +13,11 @@ export type IconTone =
   | 'danger-wash-foreground'
   | 'titlebar-foreground'
   | 'topbar-foreground'
+  | 'topbar-search'
   | 'button-foreground'
   | 'primary-button-foreground'
   | 'chip-foreground'
   | 'chip-selected-foreground'
-  | 'nav-foreground'
   | 'rail-foreground'
   | 'nav-selected-foreground'
   | 'tab-foreground'
@@ -27,6 +27,9 @@ export type IconTone =
   | 'menu-foreground'
   | 'on-video'
   | 'learn-foreground'
+  | 'scene-button-foreground'
+  | 'scene-primary-button-foreground'
+  | 'video'
   | 'tv-focus-foreground';
 
 export interface IconProps {
@@ -43,7 +46,7 @@ export interface IconProps {
 
 /** A Phosphor icon in a theme colour, the Flutter app's icon font. A glyph
  * of a font made for icons, on a box of its size: it does not move with the
- * text's baseline. Decorative: the control around it carries the label. */
+ * text's baseline, nor grow with the text size. Decorative: the control around it carries the label. */
 export function Icon(props: IconProps) {
   const size = () => props.size ?? 20;
   const code = () =>
@@ -57,6 +60,7 @@ export function Icon(props: IconProps) {
   return (
     <Text
       accessible={false}
+      allowFontScaling={false}
       style={{
         fontFamily: filled() ? 'Phosphor-Fill' : 'Phosphor',
         fontSize: size(),

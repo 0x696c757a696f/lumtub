@@ -9,7 +9,7 @@ export function StatusBar() {
   return (
     <Surface
       part="statusBar"
-      class="border-t border-border"
+      plain="bg-topbar border-t border-border/40"
       style={{
         height: 26,
         flexDirection: 'row',

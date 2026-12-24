@@ -1,0 +1,19 @@
+diff --git a/crates/nsh-platform-linux/src/text.rs b/crates/nsh-platform-linux/src/text.rs
+index 7675f0727..11807f8ec 100644
+--- a/crates/nsh-platform-linux/src/text.rs
++++ b/crates/nsh-platform-linux/src/text.rs
+@@ -979,7 +979,13 @@ impl PangoTextEngine {
+         if let Some(&m) = self.line_heights.borrow().get(desc) {
+             return m;
+         }
+-        let metrics = context.metrics(Some(desc), None);
++        // The face's own: the context's are the tallest of all the fonts its
++        // sample text falls back to, which moves the baseline of a font
++        // without those letters (an icon font).
++        let metrics = context.load_font(desc).map_or_else(
++            || context.metrics(Some(desc), None),
++            |font| font.metrics(None),
++        );
+         let m = (metrics.ascent(), metrics.descent());
+         self.line_heights.borrow_mut().insert(desc.clone(), m);
+         m

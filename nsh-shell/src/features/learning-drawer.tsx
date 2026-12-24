@@ -37,9 +37,9 @@ import {
   LearnTabs,
   LearnTap,
   Meter,
-  ShadowNote,
+  onGlass,
+  ShadowShapes,
   ShadowVerdict,
-  ShadowWave,
   space,
   StateChip,
   StepCard,
@@ -84,18 +84,6 @@ const LEVEL_NAMES = () => [
   tr('Difficult'),
   tr('Very hard for now'),
 ];
-const SHAPE_PARTS = ['pitch', 'rhythm', 'length'] as const;
-const NOTES = {
-  pitch: (s: ShadowShape) => s.notePitch,
-  rhythm: (s: ShadowShape) => s.noteRhythm,
-  length: (s: ShadowShape) => s.noteLength,
-};
-const FITS = {
-  pitch: (s: ShadowShape) => s.pitch,
-  rhythm: (s: ShadowShape) => s.rhythm,
-  length: (s: ShadowShape) => s.speed,
-};
-
 export interface LearningDrawerProps {
   study: LearningStudy;
   id: string;
@@ -625,7 +613,7 @@ function LineSection(props: LearningDrawerProps) {
             {tr('This line as said')}
           </Text>
           <If when={shape()?.take.length}>
-            <ShadowVerdict shape={shape()!} />
+            <ShadowVerdict shape={shape()!} ground={onGlass} />
           </If>
         </View>
         <If
@@ -650,56 +638,7 @@ function LineSection(props: LearningDrawerProps) {
             </Text>
           </If>
           <If when={shape()}>
-            {s => (
-              <>
-                <ShadowWave
-                  peaks={s().original}
-                  pitch={s().originalPitch}
-                  color={tint('on-glass', 0.35)}
-                  line={tint('on-glass', 0.85)}
-                />
-                <If when={s().take.length > 0}>
-                  <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-                    {tr('Your take')}
-                  </Text>
-                  <ShadowWave
-                    peaks={s().take}
-                    pitch={s().takePitch}
-                    color={tint('learn', 0.35)}
-                    line={WORD_COLORS.learning}
-                  />
-                  <If
-                    when={!s().incomplete}
-                    else={
-                      <Text
-                        style={{
-                          color: WORD_COLORS.hard,
-                          fontSize: type.caption,
-                        }}
-                      >
-                        {tr(
-                          'Can’t compare this take reliably: too much of the line is missing or too quiet. Record it again.',
-                        )}
-                      </Text>
-                    }
-                  >
-                    <Each of={SHAPE_PARTS}>
-                      {part => (
-                        <If when={NOTES[part()](s())}>
-                          {note => (
-                            <ShadowNote
-                              part={part()}
-                              note={note()}
-                              fit={FITS[part()](s())}
-                            />
-                          )}
-                        </If>
-                      )}
-                    </Each>
-                  </If>
-                </If>
-              </>
-            )}
+            {s => <ShadowShapes shape={s()} ground={onGlass} />}
           </If>
         </If>
         <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>

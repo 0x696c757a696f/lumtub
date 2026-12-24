@@ -7,7 +7,7 @@
 //! (lib/learning/sentence_explainer.dart).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use lumtub_net::http;
 use nsh_core::prelude::*;
@@ -21,7 +21,7 @@ use crate::learning_entries::{
 };
 use crate::learning_japanese::Entry as JapaneseEntry;
 use crate::learning_license::hex;
-use crate::learning_store::{Known, Word, now_ms, write_atomic, write_synced};
+use crate::learning_store::{Known, Word, now_ms, word_key, write_atomic, write_synced};
 use crate::learning_text::{
     Token, looks_chinese, looks_cyrillic, looks_japanese, looks_korean, looks_latin,
 };
@@ -576,6 +576,26 @@ pub struct WordCard {
     pub heard: f64,
 }
 
+/// Saves [word], heard at [at_ms] of its video, in the vocabulary book with
+/// the frame and the sound of that moment; its key.
+fn keep_card(mut s: MutexGuard<'static, State>, mut word: Word, at_ms: f64) -> String {
+    let at_ms = at_ms.max(0.0);
+    word.insert("ms".into(), (at_ms as i64).into());
+    word.insert("added".into(), crate::learning_store::iso_now().into());
+    let key = word_key(&word);
+    let video = word.get("video").and_then(Value::as_str);
+    let video = video.unwrap_or_default().to_owned();
+    s.book.add(word);
+    if let Err(e) = s.book.save() {
+        crate::app_error!("Could not save the vocabulary book: {e}");
+    }
+    s.changed();
+    let data = s.data();
+    drop(s);
+    crate::learning_media::keep(data, &key, &video, at_ms);
+    key
+}
+
 /// Subtitle words as taps and cards, saving them, reading them aloud and
 /// explaining a line.
 #[module]
@@ -773,7 +793,9 @@ impl WordCards {
     }
 
     /// Saves the word of a card to the vocabulary book, with the line it
-    /// was heard in and the video; false when the pack's features are off.
+    /// was heard in, that line's sound and the frame on screen while the
+    /// video plays; its key, empty when the pack's features are off or the
+    /// book has it.
     #[allow(clippy::too_many_arguments)]
     pub fn add(
         language: String,
@@ -785,10 +807,10 @@ impl WordCards {
         video: String,
         title: String,
         at_ms: f64,
-    ) -> bool {
-        let mut s = state();
+    ) -> String {
+        let s = state();
         if !s.unlocked() || head.is_empty() || s.book.contains(&language, &head) {
-            return false;
+            return String::new();
         }
         let mut word = Word::new();
         word.insert("word".into(), head.into());
@@ -805,14 +827,7 @@ impl WordCards {
                 word.insert(name.into(), value.into());
             }
         }
-        word.insert("ms".into(), (at_ms.max(0.0) as i64).into());
-        word.insert("added".into(), crate::learning_store::iso_now().into());
-        s.book.add(word);
-        if let Err(e) = s.book.save() {
-            crate::app_error!("Could not save the vocabulary book: {e}");
-        }
-        s.changed();
-        true
+        keep_card(s, word, at_ms)
     }
 
     /// The AI's explanation `reply` as text to copy or keep in a note, its
@@ -867,7 +882,7 @@ impl WordCards {
     ) -> String {
         let text = text.trim().to_owned();
         let key = crate::learning_store::line_key(&language, &text);
-        let mut s = state();
+        let s = state();
         if !s.unlocked() || text.is_empty() || s.book.has_key(&key) {
             return String::new();
         }
@@ -886,14 +901,7 @@ impl WordCards {
                 word.insert(name.into(), value.into());
             }
         }
-        word.insert("ms".into(), (at_ms.max(0.0) as i64).into());
-        word.insert("added".into(), crate::learning_store::iso_now().into());
-        s.book.add(word);
-        if let Err(e) = s.book.save() {
-            crate::app_error!("Could not save the vocabulary book: {e}");
-        }
-        s.changed();
-        key
+        keep_card(s, word, at_ms)
     }
 
     /// Reads `text` aloud in `language` in the voice the pack's choices

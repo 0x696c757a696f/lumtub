@@ -1,4 +1,5 @@
 import {Slider} from 'nsh/base';
+import {tv, tvControl} from '../app/tv';
 import {fingers, pressTarget} from './tokens';
 import {Slider as M3Slider} from 'nsh-m3';
 import {M3_RING, m3Look} from './m3';
@@ -21,9 +22,10 @@ export function ValueSlider(props: {
   const top = () => Math.max(props.max, props.min + props.step);
   return (
     <If
-      when={m3Look()}
+      when={m3Look() && !tv()}
       else={
         <Slider
+          {...tvControl({arrows: 'upDown', off: () => props.disabled})}
           accessibilityLabel={props.label}
           value={Math.min(Math.max(props.value, props.min), props.max)}
           min={props.min}

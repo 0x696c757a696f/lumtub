@@ -123,15 +123,16 @@ export function BellButton() {
         />
         <If when={unseen() > 0}>
           <View
-            class="bg-primary rounded-full"
+            class="bg-primary rounded-full border-topbar-foreground"
             style={{
+              borderWidth: 1.5,
               position: 'absolute',
               // On the icon of a finger's 48-point button.
               top: fingers() ? 8 : 0,
               right: fingers() ? 4 : 0,
               minWidth: 18,
               height: 18,
-              paddingHorizontal: 4,
+              paddingHorizontal: 2.5,
               alignItems: 'center',
               justifyContent: 'center',
               pointerEvents: 'none',
@@ -139,7 +140,7 @@ export function BellButton() {
           >
             <Text
               class="text-primary-foreground"
-              style={{fontSize: type.small, fontWeight: '700'}}
+              style={{fontSize: type.caption, fontWeight: '700'}}
             >
               {bellLabel(unseen())}
             </Text>

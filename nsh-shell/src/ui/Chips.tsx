@@ -129,7 +129,7 @@ function Segment(props: {
   last: boolean;
   onPress: () => void;
 }) {
-  const stop = tv() ? tvStop({}) : null;
+  const stop = tv() ? tvStop({off: () => props.disabled}) : null;
   const lit = () => !!stop?.focused();
   const tall = stop ? TV.focusMin : SEGMENTS;
   /** The first and last segments' own corners follow the outline's. */

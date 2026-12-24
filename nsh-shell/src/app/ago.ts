@@ -4,7 +4,7 @@ import {tr} from './l10n';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export const DAY = 24 * HOUR;
 
 /** [at] (milliseconds since 1970) as "3 days ago", "Just now". */
 export function formatAgo(at: number, now: number = Date.now()): string {

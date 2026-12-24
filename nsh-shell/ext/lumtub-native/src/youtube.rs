@@ -249,7 +249,7 @@ pub(crate) async fn read_source(
         }
         home::Fetch::Account(limit) => {
             let pages = limit.div_ceil(ACCOUNT_PAGE);
-            crate::account_web::feed(crate::account_web::HOME, pages, *limit).await?
+            crate::account_web::feed(crate::account_web::HOME, pages, *limit, language).await?
         }
     })
 }

@@ -1032,6 +1032,7 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
       <SearchField
         value={query()}
         placeholder={tr('Search {0} followed channels', props.channels.length)}
+        iconSize={18}
         autoFocus
         onChange={v => query.set(v)}
       />

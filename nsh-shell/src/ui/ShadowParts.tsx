@@ -3,7 +3,7 @@
 import {Text, View} from 'nsh';
 import type {ShadowShape} from 'lumtub-native';
 import {tr} from '../app/l10n';
-import {cardInk, cardQuiet, StateChip, WORD_COLORS} from './GlassCard';
+import {type Ground, StateChip} from './GlassCard';
 import {Icon} from './Icon';
 import {Meter} from './Panel';
 import {space, type} from './tokens';
@@ -13,9 +13,20 @@ const WAVE = 44;
 /** The pitch's dots, in points. */
 const DOT = 3;
 
+const PARTS = ['pitch', 'rhythm', 'length'] as const;
+type Part = (typeof PARTS)[number];
+
+/** What the core says of a part of the take, and how closely it fits. */
+const noteOf = (shape: ShadowShape, part: Part) =>
+  ({
+    pitch: {note: shape.notePitch, fit: shape.pitch},
+    rhythm: {note: shape.noteRhythm, fit: shape.rhythm},
+    length: {note: shape.noteLength, fit: shape.speed},
+  })[part];
+
 /** Loudness as bars mirrored about the middle, and the pitch over them as
  * dots, ±12 semitones from the speaker's median filling the height. */
-export function ShadowWave(props: {
+function ShadowWave(props: {
   peaks: number[];
   pitch: (number | null)[];
   color: string;
@@ -67,13 +78,14 @@ export function ShadowWave(props: {
 
 /** What to work on after a take, in words with a bar for how closely it
  * fits and a tick when it is close. */
-export function ShadowNote(props: {
-  part: 'pitch' | 'rhythm' | 'length';
+function ShadowNote(props: {
+  part: Part;
   note: string;
   fit: number;
+  ground: Ground;
 }) {
   const close = () => props.note === 'close';
-  const accent = () => (close() ? WORD_COLORS.learning : WORD_COLORS.hard);
+  const accent = () => (close() ? props.ground.learning : props.ground.hard);
   const text = () => {
     const {part, note} = props;
     if (part === 'pitch')
@@ -123,7 +135,7 @@ export function ShadowNote(props: {
       >
         <Icon name="check" size={14} color={accent()} />
       </If>
-      <Text style={{flex: 1, color: cardInk(), fontSize: type.caption}}>
+      <Text style={{flex: 1, color: props.ground.ink, fontSize: type.caption}}>
         {text()}
       </Text>
       <If when={props.fit >= 0}>
@@ -136,14 +148,65 @@ export function ShadowNote(props: {
 }
 
 /** The take in one of three words, not a number. */
-export function ShadowVerdict(props: {shape: ShadowShape}) {
+export function ShadowVerdict(props: {shape: ShadowShape; ground: Ground}) {
   const verdict = () =>
     props.shape.incomplete || props.shape.score < 0
-      ? {label: tr('Can’t judge'), color: cardQuiet()}
+      ? {label: tr('Can’t judge'), color: props.ground.quiet}
       : props.shape.score >= 80
-        ? {label: tr('Very close'), color: WORD_COLORS.learning}
+        ? {label: tr('Very close'), color: props.ground.learning}
         : props.shape.score >= 55
-          ? {label: tr('Close'), color: WORD_COLORS.hard}
-          : {label: tr('Keep practising'), color: cardQuiet()};
+          ? {label: tr('Close'), color: props.ground.hard}
+          : {label: tr('Keep practising'), color: props.ground.quiet};
   return <StateChip label={verdict().label} color={verdict().color} />;
+}
+
+/** The line as the video says it and, once recorded, the learner's take
+ * under it with what to work on. */
+export function ShadowShapes(props: {shape: ShadowShape; ground: Ground}) {
+  return (
+    <>
+      <ShadowWave
+        peaks={props.shape.original}
+        pitch={props.shape.originalPitch}
+        color={props.ground.wash(0.35)}
+        line={props.ground.wash(0.85)}
+      />
+      <If when={props.shape.take.length > 0}>
+        <Text style={{color: props.ground.quiet, fontSize: type.caption}}>
+          {tr('Your take')}
+        </Text>
+        <ShadowWave
+          peaks={props.shape.take}
+          pitch={props.shape.takePitch}
+          color={`${props.ground.own.slice(0, 7)}59`}
+          line={props.ground.own}
+        />
+        <If
+          when={!props.shape.incomplete}
+          else={
+            <Text style={{color: props.ground.hard, fontSize: type.caption}}>
+              {tr(
+                'Can’t compare this take reliably: too much of the line is missing or too quiet. Record it again.',
+              )}
+            </Text>
+          }
+        >
+          <Each of={PARTS}>
+            {part => (
+              <If when={noteOf(props.shape, part()).note}>
+                {note => (
+                  <ShadowNote
+                    part={part()}
+                    note={note()}
+                    fit={noteOf(props.shape, part()).fit}
+                    ground={props.ground}
+                  />
+                )}
+              </If>
+            )}
+          </Each>
+        </If>
+      </If>
+    </>
+  );
 }

@@ -9,6 +9,7 @@ import {Spinner} from './Spinner';
 import {M3_RING, m3Look} from './m3';
 import {skinHasState, skinSurface} from './Surface';
 import type {IconName} from './icons';
+import {type ColorRole, tint} from './colors';
 import {
   chipIcon,
   control,
@@ -36,7 +37,9 @@ import {tv, tvStop, TV} from '../app/tv';
  * choice chip and the one picked, `picked` that one filled in the text's
  * colour, as the learning pages do. On the learning pack's
  * dark glass: `learn` the one main action (green), `soft` the others
- * (a faint wash) and `stop` what ends a recording (red). */
+ * (a faint wash) and `stop` what ends a recording (red); `sceneMain` and
+ * `scene` are the first two on a review's scene, drawn as the skin's own
+ * buttons on its dark side (`sceneTheme`). */
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
@@ -49,7 +52,9 @@ export type ButtonVariant =
   | 'picked'
   | 'learn'
   | 'soft'
-  | 'stop';
+  | 'stop'
+  | 'sceneMain'
+  | 'scene';
 
 /** How large a button is; `inline` sits under the text it acts on, drawn
  * small with no margin, its press target still a finger's (Flutter's
@@ -103,6 +108,14 @@ export interface ButtonProps {
     laid: () => void;
     drawn: () => boolean;
   };
+  /** What stands after the words, given the role they are drawn in: the
+   * key that presses it, how long a choice lasts. */
+  end?: (tone: IconTone) => JSX.Element;
+  /** A row as wide as its place, its words at the start. */
+  wide?: boolean;
+  /** The colour of what it means (a grade): a faint ground and a line of
+   * it, where the skin draws no button of its own. */
+  hue?: ColorRole;
   /** What a long press or a right click does. */
   onHold?: () => void;
   onPress?: () => void;
@@ -113,6 +126,9 @@ export interface ButtonProps {
  * (`FilledButtonTheme`). */
 const INVERSE =
   'bg-foreground hover:bg-foreground/86 active:bg-foreground/55 disabled:bg-foreground/12';
+
+const LEARN = 'bg-learn hover:bg-learn-hover active:bg-learn-active';
+const SOFT = 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25';
 
 const surface: Record<ButtonVariant, string> = {
   primary: `bg-primary ${BUTTON_LAYER}`,
@@ -125,15 +141,30 @@ const surface: Record<ButtonVariant, string> = {
   chosen:
     'bg-chip-selected hover:bg-chip-selected/92 active:bg-chip-selected/70 border border-chip-selected-border',
   picked: `${INVERSE} border border-foreground`,
-  learn: 'bg-learn hover:bg-learn-hover active:bg-learn-active',
-  soft: 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25',
+  learn: LEARN,
+  soft: SOFT,
   stop: 'bg-stop hover:bg-stop-hover active:bg-stop-active',
+  sceneMain: LEARN,
+  scene: SOFT,
 };
+
+/** A button in the colour of what it means: the strength of its ground, of
+ * that ground hovered or pressed, and of its line, and the line's width. */
+const HUE = {ground: 0.08, near: 0.16, line: 0.6, width: 1.5};
 
 /** The words on it. */
 const INVERSE_INK: {text: string; icon: IconTone} = {
   text: 'text-background',
   icon: 'background',
+};
+
+const LEARN_INK: {text: string; icon: IconTone} = {
+  text: 'text-learn-foreground',
+  icon: 'learn-foreground',
+};
+const VIDEO_INK: {text: string; icon: IconTone} = {
+  text: 'text-on-video',
+  icon: 'on-video',
 };
 
 const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
@@ -142,29 +173,58 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   tonal: {text: 'text-selected-foreground', icon: 'selected-foreground'},
   ghost: {text: 'text-foreground', icon: 'foreground'},
   bar: {text: 'text-topbar-foreground', icon: 'topbar-foreground'},
-  video: {text: 'text-on-video', icon: 'on-video'},
+  video: VIDEO_INK,
   chip: {text: 'text-chip-foreground', icon: 'chip-foreground'},
   chosen: {
     text: 'text-chip-selected-foreground',
     icon: 'chip-selected-foreground',
   },
   picked: INVERSE_INK,
-  learn: {text: 'text-learn-foreground', icon: 'learn-foreground'},
-  soft: {text: 'text-on-video', icon: 'on-video'},
-  stop: {text: 'text-on-video', icon: 'on-video'},
+  learn: LEARN_INK,
+  soft: VIDEO_INK,
+  stop: VIDEO_INK,
+  sceneMain: LEARN_INK,
+  scene: VIDEO_INK,
 };
+
+/** The skin's surface each variant is drawn as (`controls.button`,
+ * `primaryButton`), over the theme's colours. */
+const SKIN_PART: Partial<Record<ButtonVariant, string>> = {
+  primary: 'primaryButton',
+  secondary: 'button',
+  sceneMain: 'primaryButton',
+  scene: 'button',
+};
+/** The variants on a review's scene, and those on dark glass or a video. */
+const SCENE = new Set<ButtonVariant>(['sceneMain', 'scene']);
+const DARK = new Set<ButtonVariant>([
+  ...SCENE,
+  'video',
+  'learn',
+  'soft',
+  'stop',
+]);
 
 /** The chosen chip's ground where a travelling mark is drawn under it. */
 const MARKED = `bg-transparent border border-transparent ${BUTTON_LAYER}`;
 
 /** The words' colour on each skin surface a button is drawn as. */
-const SKIN_INK: Record<string, {text: string; icon: IconTone}> = {
-  button: {text: 'text-button-foreground', icon: 'button-foreground'},
-  primaryButton: {
-    text: 'text-primary-button-foreground',
-    icon: 'primary-button-foreground',
-  },
-};
+const SKIN_INK: Partial<Record<ButtonVariant, {text: string; icon: IconTone}>> =
+  {
+    secondary: {text: 'text-button-foreground', icon: 'button-foreground'},
+    primary: {
+      text: 'text-primary-button-foreground',
+      icon: 'primary-button-foreground',
+    },
+    scene: {
+      text: 'text-scene-button-foreground',
+      icon: 'scene-button-foreground',
+    },
+    sceneMain: {
+      text: 'text-scene-primary-button-foreground',
+      icon: 'scene-primary-button-foreground',
+    },
+  };
 
 /** A TV's worded button under the remote: the text colour filled, dimmed
  * while OK is held, its words black or white on it (docs/TV.md section 2,
@@ -173,6 +233,12 @@ const TV_LIT = 'bg-tv-focus active:bg-tv-focus-pressed';
 const TV_LIT_INK: {text: string; icon: IconTone} = {
   text: 'text-tv-focus-foreground',
   icon: 'tv-focus-foreground',
+};
+/** The same on dark glass or a video, under every theme. */
+const TV_LIT_DARK = 'bg-on-video active:bg-on-video/72';
+const TV_LIT_DARK_INK: {text: string; icon: IconTone} = {
+  text: 'text-video',
+  icon: 'video',
 };
 /** A TV's grounds while the remote is elsewhere. A full fill means the
  * focus there, so the filled button rests as a tint, a chip that is on
@@ -210,6 +276,7 @@ export function Button(props: ButtonProps) {
     !tv() &&
     !props.width &&
     !props.waiting &&
+    !props.hue &&
     props.size !== 'inline'
       ? M3_KINDS[props.variant ?? 'secondary']
       : undefined;
@@ -249,6 +316,7 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
           disabled={props.disabled}
           loading={props.busy}
           leadingIcon={props.icon ? icon() : undefined}
+          trailingIcon={props.end?.(props.kind.tone)}
           onPress={props.onPress}
         />
       }
@@ -279,27 +347,28 @@ function SkinButton(props: ButtonProps) {
   const variant = () => props.variant ?? 'secondary';
   const hovered = signal(false);
   const pressed = signal(false);
-  /** The skin's button surface (`controls.button`, `primaryButton`) over
-   * the theme's colours, for the raised kinds, with its shadows and glow
+  /** The skin's surface for the raised kinds, with its shadows and glow
    * (`SurfaceDecoration`). */
-  const part = () =>
-    variant() === 'primary'
-      ? 'primaryButton'
-      : variant() === 'secondary'
-        ? 'button'
-        : '';
+  const part = () => SKIN_PART[variant()] ?? '';
+  const scene = () => SCENE.has(variant());
   const look = skinSurface(() => {
     if (!part()) return '';
     if (pressed()) return `${part()}:pressed`;
     return hovered() ? `${part()}:hover` : part();
-  });
+  }, scene);
   const lacks = (state: 'hover' | 'pressed') =>
-    !part() || !skinHasState(part(), state);
+    !part() || !skinHasState(part(), state, scene() || undefined);
   const off = () => !!props.disabled && !props.waiting;
   const inverse = () => variant() === 'primary' && !look.has();
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
-  const stop = tv() ? tvStop({}) : null;
+  const stop = tv()
+    ? tvStop({off: () => props.disabled || props.waiting})
+    : null;
   if (stop) props.focus?.(stop.focus);
+  const place = (view: ViewRef) => {
+    stop?.props.ref(view);
+    props.mark?.place(view);
+  };
   /** A TV's worded button, which has the four states of its own. */
   const tvWorded = () => !!stop && !props.iconOnly;
   const lit = () => tvWorded() && !!stop?.focused();
@@ -309,12 +378,14 @@ function SkinButton(props: ButtonProps) {
   const iconChip = () =>
     chip() && !stop && !props.height && !!(props.icon ?? props.glyph);
   const words = () => {
-    if (lit()) return TV_LIT_INK;
+    if (lit()) return DARK.has(variant()) ? TV_LIT_DARK_INK : TV_LIT_INK;
     if (tvWorded() && (inverse() || chip())) return ink.ghost;
-    return inverse() ? INVERSE_INK : (SKIN_INK[part()] ?? ink[variant()]);
+    if (inverse()) return INVERSE_INK;
+    const skinned = scene() && !look.has() ? undefined : SKIN_INK[variant()];
+    return skinned ?? ink[variant()];
   };
   const ground = () => {
-    if (lit()) return TV_LIT;
+    if (lit()) return DARK.has(variant()) ? TV_LIT_DARK : TV_LIT;
     if (tvWorded()) {
       if (on()) return TV_REST.chosen;
       if (inverse()) return TV_REST.filled;
@@ -323,11 +394,24 @@ function SkinButton(props: ButtonProps) {
     if (variant() === 'chosen' && props.mark?.drawn()) return MARKED;
     // The skin's fill is the whole ground: a colour under it would show at
     // its edges.
+    if (hued()) return 'bg-transparent';
     if (look.has())
-      return variant() === 'primary' && !look.filled()
-        ? 'bg-primary'
+      return part() === 'primaryButton' && !look.filled()
+        ? scene()
+          ? 'bg-learn'
+          : 'bg-primary'
         : 'bg-transparent';
     return inverse() ? INVERSE : surface[variant()];
+  };
+  /** What it means colours it, where the skin draws no button. */
+  const hued = () => (look.has() || lit() ? undefined : props.hue);
+  const hueStyle = (hue: ColorRole) => {
+    const near = hovered() || pressed();
+    return {
+      backgroundColor: tint(hue, near ? HUE.near : HUE.ground),
+      borderWidth: HUE.width,
+      borderColor: tint(hue, near ? 1 : HUE.line),
+    };
   };
   /** The skin's own surface steps aside for the focus fill, so the focus
    * looks the same under every skin. */
@@ -386,7 +470,7 @@ function SkinButton(props: ButtonProps) {
       disabled={props.disabled || props.waiting}
       busy={props.busy}
       hitSlop={slopFor(height())}
-      ref={props.mark?.place}
+      ref={place}
       onPress={props.onPress}
       onContextMenu={props.onHold}
       onLayout={e => {
@@ -405,6 +489,7 @@ function SkinButton(props: ButtonProps) {
           ? {borderWidth: TV.focusBorder, borderColor: token('tv-focus')}
           : undefined),
         minWidth: width(),
+        maxWidth: '100%',
         marginVertical: inline() || props.height ? 0 : fingerMargin(height()),
         paddingHorizontal: padding(),
         paddingStart: iconChip() ? chipIcon.start : undefined,
@@ -413,6 +498,7 @@ function SkinButton(props: ButtonProps) {
         justifyContent: 'center',
         gap: iconChip() ? chipIcon.gap : space.sm,
         ...(skinned() ? look.style() : undefined),
+        ...(hued() ? hueStyle(hued() as ColorRole) : undefined),
       }}
     >
       <If when={skinned()}>
@@ -468,6 +554,8 @@ function SkinButton(props: ButtonProps) {
         <Text
           class={off() && inverse() ? 'text-foreground/38' : words().text}
           style={{
+            flex: props.wide ? 1 : undefined,
+            flexShrink: 1,
             opacity: off() && look.has() ? 0.6 : 1,
             fontSize: stop
               ? TV.buttonType
@@ -480,8 +568,36 @@ function SkinButton(props: ButtonProps) {
         >
           {props.label}
         </Text>
+        {props.end?.(words().icon)}
       </If>
     </RippleButton>
+  );
+}
+
+/** A key that presses a button, as a small key cap in the [tone] of its
+ * words (`_KeyCap`). */
+export function KeyCap(props: {label: string; tone: IconTone}) {
+  return (
+    <View
+      accessible={false}
+      style={{
+        paddingHorizontal: space.xs,
+        paddingVertical: 1,
+        borderRadius: 4,
+        borderWidth: 1,
+        borderColor: tint(props.tone, 0.5),
+      }}
+    >
+      <Text
+        style={{
+          color: token(props.tone),
+          fontSize: type.small,
+          fontWeight: '600',
+        }}
+      >
+        {props.label}
+      </Text>
+    </View>
   );
 }
 

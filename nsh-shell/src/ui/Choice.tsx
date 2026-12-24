@@ -53,6 +53,7 @@ export function Choice(props: {
   /** The [lead] in the accent's colour and the words semibold
    * (`_LanguageButton`). */
   strong?: boolean;
+  iconSize?: number;
   /** An [icon] with no box round it, as Flutter's `IconButton`. */
   bare?: boolean;
 }) {
@@ -184,7 +185,7 @@ export function Choice(props: {
               </Text>
             }
           >
-            {icon => <Icon name={icon()} size={16} />}
+            {icon => <Icon name={icon()} size={props.iconSize ?? 16} />}
           </If>
           <If when={!props.icon}>
             <Icon name="caretDown" size={option ? 18 : 14} tone={ink()} />

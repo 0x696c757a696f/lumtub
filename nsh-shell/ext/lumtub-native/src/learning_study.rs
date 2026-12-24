@@ -434,6 +434,28 @@ fn held() -> MutexGuard<'static, Held> {
     HELD.lock().expect("lock poisoned by a panic")
 }
 
+/// How far outside a line a moment still counts as in it.
+const SLACK: i64 = 300_000;
+
+/// The line of [lines] said at [at] (`_lineAround`).
+fn around(lines: &[Line], at: i64) -> Option<&Line> {
+    let last = cue_at(lines, at + SLACK)?;
+    lines[last.saturating_sub(1)..=last]
+        .iter()
+        .rev()
+        .find(|l| at <= l.1 + SLACK)
+}
+
+/// Where the line said at [at] seconds of [video] starts and ends, in
+/// seconds; none when that video does not play or no line is there.
+pub(crate) fn line_around(video: &str, at: f64) -> Option<(f64, f64)> {
+    let h = held();
+    if h.video != video {
+        return None;
+    }
+    around(&h.lines, micros(at)).map(|l| (seconds(l.0), seconds(l.1)))
+}
+
 /// What the player does next.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 pub struct StudyMove {

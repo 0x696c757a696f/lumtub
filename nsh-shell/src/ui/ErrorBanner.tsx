@@ -4,9 +4,9 @@ import {Button} from './Button';
 import {Icon} from './Icon';
 import {space, type} from './tokens';
 
-/** A failure to load beside what is there, and the way to try again
- * (`ErrorBanner`). */
-export function ErrorBanner(props: {text: string; onRetry: () => void}) {
+/** A failure to load beside what is there, and the way to try again, or
+ * what else has gone wrong (`ErrorBanner`). */
+export function ErrorBanner(props: {text: string; onRetry?: () => void}) {
   return (
     <View
       role="alert"
@@ -32,7 +32,9 @@ export function ErrorBanner(props: {text: string; onRetry: () => void}) {
       >
         {props.text}
       </Text>
-      <Button label={tr('Retry')} variant="ghost" onPress={props.onRetry} />
+      <If when={props.onRetry}>
+        <Button label={tr('Retry')} variant="ghost" onPress={props.onRetry} />
+      </If>
     </View>
   );
 }

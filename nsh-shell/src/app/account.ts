@@ -168,7 +168,11 @@ export async function switchChannel(
 export async function syncAccount(replacing?: string[]): Promise<void> {
   if (syncing() || !account().active) return;
   syncing.set(true);
-  const asked = Account.sync(new Date().toISOString(), replacing ?? []);
+  const asked = Account.sync(
+    new Date().toISOString(),
+    replacing ?? [],
+    language(),
+  );
   refresh();
   try {
     const result = await asked;

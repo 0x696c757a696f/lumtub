@@ -29,6 +29,8 @@ const DENIED: &str = "denied";
 const SHORTEST: f64 = 0.1;
 /// Lines whose video sound is kept without a take.
 const KEPT_SOUNDS: usize = 64;
+/// Languages of tones and pitch accents, whose pitch weighs more.
+const TONAL: [&str; 7] = ["zh", "ja", "vi", "th", "lo", "my", "yue"];
 /// The gap between a line and a take, or two lines, when joined, in seconds.
 const GAP: f64 = 0.8;
 
@@ -187,9 +189,12 @@ pub(crate) fn cut(mpv: &Arc<Mpv>, emit: &Emit, start: f64, end: f64) {
         .name("line sound".into())
         .spawn(move || {
             let line = (start * 1000.0).round() as i64;
-            let from = (start - 0.15).max(0.0);
-            let to = end + 0.25;
-            let seconds = cut_line(&mpv, line, from, to);
+            let (sound, packets) = paths(line);
+            let dumped = dump(&mpv, start, end, &packets);
+            // Decoding needs the packets only: the player may close.
+            drop(mpv);
+            let seconds = dumped.filter(|_| decode(&packets, &sound, None));
+            let _ = std::fs::remove_file(&packets);
             if let Some(seconds) = seconds {
                 kept(line, seconds);
             }
@@ -200,7 +205,12 @@ pub(crate) fn cut(mpv: &Arc<Mpv>, emit: &Emit, start: f64, end: f64) {
         });
 }
 
-fn cut_line(mpv: &Mpv, line: i64, from: f64, to: f64) -> Option<f64> {
+/// Writes the packets of the line from [start] to [end] seconds, with a
+/// little before and after it, out of [mpv]'s cache to [packets]: how many
+/// seconds at their end are the line; none when the cache no longer holds it.
+pub(crate) fn dump(mpv: &Mpv, start: f64, end: f64, packets: &Path) -> Option<f64> {
+    let from = (start - 0.15).max(0.0);
+    let to = end + 0.25;
     let cache: Value = serde_json::from_str(&mpv.string("demuxer-cache-state", 64 * 1024)?).ok()?;
     let held = cache["seekable-ranges"].as_array()?.iter().any(|r| {
         r["start"].as_f64().is_some_and(|s| s <= from) && r["end"].as_f64().is_some_and(|e| e >= to)
@@ -208,23 +218,23 @@ fn cut_line(mpv: &Mpv, line: i64, from: f64, to: f64) -> Option<f64> {
     if !held {
         return None;
     }
-    let (sound, packets) = paths(line);
-    std::fs::create_dir_all(folder()).ok()?;
-    let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
+    std::fs::create_dir_all(packets.parent()?).ok()?;
     let dumped = mpv.command(&[
         "dump-cache",
         &from.to_string(),
         &to.to_string(),
         &packets.to_string_lossy(),
-    ]) && size(&packets) > 0;
-    let done = dumped && decode(&packets, &sound) && size(&sound) > 44;
-    let _ = std::fs::remove_file(&packets);
-    done.then_some(to - from)
+    ]);
+    (dumped && size(packets) > 0).then_some(to - from)
 }
 
-/// Decodes [packets] to the mono WAV file [sound] on a player that shows
-/// and plays nothing.
-fn decode(packets: &Path, sound: &Path) -> bool {
+fn size(file: &Path) -> u64 {
+    std::fs::metadata(file).map_or(0, |m| m.len())
+}
+
+/// Decodes [packets] to the mono WAV file [sound], at [rate] samples a
+/// second when given, on a player that shows and plays nothing.
+pub(crate) fn decode(packets: &Path, sound: &Path, rate: Option<u32>) -> bool {
     let Some(decoder) = Mpv::new() else {
         return false;
     };
@@ -245,6 +255,9 @@ fn decode(packets: &Path, sound: &Path) -> bool {
     ] {
         decoder.option(name, value);
     }
+    if let Some(rate) = rate {
+        decoder.option("audio-samplerate", &rate.to_string());
+    }
     let started = decoder.initialize()
         && decoder.command(&["loadfile", &packets.to_string_lossy(), "replace"]);
     let deadline = std::time::Instant::now() + DECODING;
@@ -255,7 +268,29 @@ fn decode(packets: &Path, sound: &Path) -> bool {
         });
     }
     decoder.destroy();
-    finished
+    finished && size(sound) > 44
+}
+
+/// The sound [original] finds, with how many seconds at its end are the
+/// line, drawn beside the take of [line].
+async fn compared(
+    line: i64,
+    original: impl FnOnce() -> Option<(PathBuf, f64)> + Send + 'static,
+    language: &str,
+) -> Option<ShadowShape> {
+    let tonal = TONAL.contains(&language);
+    let work = move || {
+        let (sound, seconds) = original()?;
+        let take = has_take(line).then(|| file(line, "take", "wav"));
+        let ask = json!({
+            "original": sound,
+            "seconds": seconds,
+            "take": take.unwrap_or_default(),
+            "tonal": tonal,
+        });
+        shape_of(&core(lumtub_shadow_compare, &ask))
+    };
+    http::runtime().spawn_blocking(work).await.ok()?
 }
 
 /// What a saved recording holds.
@@ -335,23 +370,38 @@ impl Shadow {
     }
 
     /// The line starting at `start` seconds drawn as the video says it, and
-    /// with its take the take and how close it came; `tonal` weighs pitch
-    /// more. None while the video's sound of the line is not cut out.
-    pub async fn shape(start: f64, tonal: bool) -> Option<ShadowShape> {
+    /// with its take the take and how close it came to the `language`. None
+    /// while the video's sound of the line is not cut out.
+    pub async fn shape(start: f64, language: String) -> Option<ShadowShape> {
         let line = (start * 1000.0).round() as i64;
-        let seconds = original_of(line)?;
-        let take = held(|h| h.takes.contains_key(&line)).then(|| file(line, "take", "wav"));
-        let ask = json!({
-            "original": file(line, "line", "wav"),
-            "seconds": seconds,
-            "take": take.map(|t| t.to_string_lossy().into_owned()).unwrap_or_default(),
-            "tonal": tonal,
-        });
-        let answer = http::runtime()
-            .spawn_blocking(move || core(lumtub_shadow_compare, &ask))
-            .await
-            .ok()?;
-        shape_of(&answer)
+        let original = move || Some((file(line, "line", "wav"), original_of(line)?));
+        compared(line, original, &language).await
+    }
+
+    /// The line kept with the card `key` of the vocabulary book drawn as
+    /// the video said it, and with the take recorded at `start` that take
+    /// and how close it came. None without a kept line.
+    pub async fn card(key: String, start: f64, language: String) -> Option<ShadowShape> {
+        let line = (start * 1000.0).round() as i64;
+        compared(line, move || crate::learning_media::sound(&key), &language).await
+    }
+
+    /// Forgets the take of the line starting at `start` seconds, and any
+    /// recording of it going on.
+    pub async fn drop_take(start: f64) {
+        let line = (start * 1000.0).round() as i64;
+        let work = move || {
+            let recording = held(|h| {
+                h.takes.remove(&line);
+                h.last = h.last.filter(|l| *l != line);
+                h.recording.take_if(|l| *l == line).is_some()
+            });
+            if recording {
+                let _ = mic::stop();
+            }
+            let _ = std::fs::remove_file(file(line, "take", "wav"));
+        };
+        let _ = http::runtime().spawn_blocking(work).await;
     }
 
     /// Plays the take of the line starting at `start` seconds at `volume`;

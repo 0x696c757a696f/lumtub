@@ -9,7 +9,6 @@ import {
   token,
   type JSX,
   keymap,
-  locale,
   reduceMotion,
   Scroll,
   type ScrollRef,
@@ -2096,7 +2095,7 @@ export function subtitleFaceEntries(second: boolean): Entry[] {
         <SettingRow
           icon="textAa"
           title={tr('Size')}
-          subtitle={`${new Intl.NumberFormat(locale(), {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(scale())}×`}
+          subtitle={`${scale().toFixed(1)}×`}
           slide={{
             label: second ? `${words} · ${tr('Size')}` : tr('Subtitle size'),
             value: scale(),

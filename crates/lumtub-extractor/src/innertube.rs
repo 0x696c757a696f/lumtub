@@ -586,6 +586,17 @@ pub fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+/// The month an English word such as "Nov" or "November" begins to name, 1 to
+/// 12.
+pub(crate) fn month_named(word: &str) -> Option<u32> {
+    const MONTHS: [&str; 12] = [
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ];
+    let lower = word.to_ascii_lowercase();
+    let at = MONTHS.iter().position(|m| lower.starts_with(m))?;
+    u32::try_from(at + 1).ok()
+}
+
 /// "Nov 3, 2026", "Premiered Nov 3, 2026", "Streamed live on Mar 1, 2025"
 /// as seconds since 1970; relative ones ("Streamed live 5 hours ago") as
 /// that long before [now].
@@ -593,16 +604,12 @@ fn english_date(text: &str, now: u64) -> Option<u64> {
     if let Some(ago) = crate::listing::ago(text) {
         return now.checked_sub(ago);
     }
-    const MONTHS: [&str; 12] = [
-        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
-    ];
     let words: Vec<&str> = text
         .split(|c: char| c.is_whitespace() || c == ',')
         .filter(|w| !w.is_empty())
         .collect();
     words.windows(3).find_map(|w| {
-        let lower = w[0].to_ascii_lowercase();
-        let month = MONTHS.iter().position(|m| lower.starts_with(m))? as u32 + 1;
+        let month = month_named(w[0])?;
         let day: u32 = w[1].parse().ok().filter(|d| (1..=31).contains(d))?;
         let year: i64 = w[2].parse().ok().filter(|y| (2005..=2100).contains(y))?;
         u64::try_from(days_from_civil(year, month, day) * 86_400).ok()

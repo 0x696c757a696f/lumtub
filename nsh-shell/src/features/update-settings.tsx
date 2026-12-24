@@ -1,8 +1,6 @@
 import {openUrl, Text, View} from 'nsh';
 import type {} from 'lumtub-native';
-import {} from '../app/local-data';
 import {tr, trMessage} from '../app/l10n';
-import {} from '../app/packs';
 import {say} from '../app/say';
 import {
   checkAppUpdate,
@@ -11,7 +9,6 @@ import {
   restartToUpdate,
   updateStatus,
 } from '../app/updates';
-import {} from '../ui/confirm';
 import {Button, Icon, space, type} from '../ui';
 import {SettingRow} from './setting-tiles';
 

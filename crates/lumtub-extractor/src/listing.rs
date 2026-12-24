@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::os::raw::c_char;
 
-use crate::innertube::{at, members_only, seconds};
+use crate::innertube::{at, days_from_civil, members_only, month_named, seconds};
 use lumtub_ffi::{give_json, outside};
 
 /// `simpleText`, or the joined `runs` of [node].
@@ -31,7 +31,6 @@ fn text_of(node: &Value, keys: &[&str]) -> Option<String> {
     keys.iter().find_map(|key| get_text(node.get(*key)))
 }
 
-/// Counts such as `1,234 views`, `1.2M subscribers` or `No views`.
 /// How long ago YouTube's English time text says, in seconds: "3 days
 /// ago", "Streamed 2 weeks ago", "1.2M views • 15 years ago".
 pub fn ago(text: &str) -> Option<u64> {
@@ -55,6 +54,53 @@ pub fn ago(text: &str) -> Option<u64> {
     n.checked_mul(unit)
 }
 
+/// How many days before [today] (days since 1970) the English day [label] of
+/// a watch history's section is: "Today", "Yesterday", a weekday of the last
+/// week, or a date such as "Nov 12, 2025" or, for the last such day, "Nov 12".
+pub fn days_ago(label: &str, today: i64) -> Option<u32> {
+    const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    let text = label.trim().to_ascii_lowercase();
+    if text == "today" {
+        return Some(0);
+    }
+    if text == "yesterday" {
+        return Some(1);
+    }
+    let words: Vec<&str> = text
+        .split(|c: char| c.is_whitespace() || matches!(c, ',' | '.'))
+        .filter(|w| !w.is_empty())
+        .collect();
+    if let [word] = words[..] {
+        let day = WEEKDAYS
+            .iter()
+            .position(|d| word.starts_with(d) && (word == *d || word.ends_with("day")))?;
+        // 1970-01-01 was a Thursday.
+        let back = (today + 3 - i64::try_from(day).ok()?).rem_euclid(7);
+        return u32::try_from(if back == 0 { 7 } else { back }).ok();
+    }
+    let (month, day, year) = match words[..] {
+        [month, day] => (month, day, None),
+        [month, day, year] => (month, day, Some(year.parse::<i64>().ok()?)),
+        _ => return None,
+    };
+    let month = month_named(month)?;
+    let day: u32 = day.parse().ok().filter(|d| (1..=31).contains(d))?;
+    let on = |year| days_from_civil(year, month, day);
+    let that = match year {
+        Some(year) => on(year),
+        None => {
+            // The year today is in, or the one beside it at its ends.
+            let near = 1970 + today * 400 / 146_097;
+            [near + 1, near, near - 1]
+                .into_iter()
+                .map(on)
+                .find(|d| *d <= today)?
+        }
+    };
+    u32::try_from(today - that).ok()
+}
+
+/// Counts such as `1,234 views`, `1.2M subscribers` or `No views`.
 pub fn count(text: &str) -> Option<u64> {
     let text = text.trim();
     if text
@@ -1780,6 +1826,32 @@ mod tests {
             .map(|e| e.get("shelf").and_then(Value::as_str))
             .collect();
         assert_eq!(days, [Some("Today"), Some("Yesterday"), None]);
+    }
+
+    #[test]
+    fn a_history_days_name_is_so_many_days_ago() {
+        // Thursday, 24 December 2026.
+        let today = days_from_civil(2026, 12, 24);
+        let cases = [
+            ("Today", Some(0)),
+            ("Yesterday", Some(1)),
+            ("Tuesday", Some(2)),
+            ("Fri", Some(6)),
+            ("Thursday", Some(7)),
+            ("Dec 12", Some(12)),
+            ("Dec 25", Some(364)),
+            ("Nov 12, 2025", Some(407)),
+            ("Jan 2, 2027", None),
+            ("Monkeys", None),
+            ("This week", None),
+            ("", None),
+        ];
+        for (label, days) in cases {
+            assert_eq!(days_ago(label, today), days, "{label}");
+        }
+        let new_year = days_from_civil(2027, 1, 1);
+        assert_eq!(days_ago("Dec 31", new_year), Some(1));
+        assert_eq!(days_ago("Jan 1", new_year), Some(0));
     }
 
     #[test]

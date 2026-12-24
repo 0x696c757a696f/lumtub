@@ -84,6 +84,10 @@ export function Feed<P extends SearchPage>(props: {
   layout?: VideoLayout;
   numberOf?: (index: number, count: number) => number;
   onScroll?: (y: number) => void;
+  /** When each video was watched, by id. */
+  watched?: Map<string, string>;
+  /** One line in place of the notice when the first page failed. */
+  failure?: (why: string) => string;
   first: () => Promise<P>;
   next?: (page: number, continuation: string | null) => Promise<P> | null;
   onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
@@ -110,6 +114,7 @@ export function Feed<P extends SearchPage>(props: {
           layout={props.layout}
           numberOf={props.numberOf}
           onScroll={props.onScroll}
+          watched={props.watched}
         />
       )}
     />

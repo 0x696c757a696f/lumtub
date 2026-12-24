@@ -1,5 +1,6 @@
 import {Text, View} from 'nsh';
 import {Input} from 'nsh/base';
+import {tvControl} from '../app/tv';
 import {control, display, space, type} from './tokens';
 
 /** A labelled text field of a dialog (Flutter's `TextField` with a
@@ -32,6 +33,10 @@ export function TextField(props: {
         </Text>
       </If>
       <Input
+        {...tvControl({
+          arrows: (props.lines ?? 1) > 1 ? 'none' : 'upDown',
+          off: () => props.disabled,
+        })}
         value={props.value}
         placeholder={props.placeholder}
         accessibilityLabel={props.label}

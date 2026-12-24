@@ -52,6 +52,7 @@ import {
   type Page,
 } from './src/app/nav';
 import {LineExplanationHost} from './src/features/line-explanation';
+import {SavedWordDialog} from './src/features/saved-word';
 import {NoteHost} from './src/features/video-notes';
 import {ShortcutHelp, shortcutHelpOpen} from './src/features/shortcut-help';
 import {bare} from './src/app/page-motion';
@@ -661,6 +662,7 @@ function App() {
       <NotificationsDialog />
       <ShortcutHelp />
       <NoteHost />
+      <SavedWordDialog />
       <LineExplanationHost />
       <If when={tvSearchOpen()}>
         <TvSearch />

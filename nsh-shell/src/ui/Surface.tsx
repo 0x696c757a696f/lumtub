@@ -129,8 +129,12 @@ function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
 }
 
 /** Whether the skin draws a look of its own for [part] in [state]. */
-export function skinHasState(part: string, state: string): boolean {
-  return Skins.hasState(skin(), part, state, colorScheme() === 'dark');
+export function skinHasState(
+  part: string,
+  state: string,
+  dark = colorScheme() === 'dark',
+): boolean {
+  return Skins.hasState(skin(), part, state, dark);
 }
 
 const pictureCache = new Map<string, SkinPicture[]>();
@@ -184,10 +188,10 @@ function lineStyle(e: SurfaceEdges): ViewStyle {
 /** A skin surface for a box the caller lays out: [style] goes on the box
  * (its shadows and corners), [measure] on its `onLayout`, and [layer] first
  * among its children (its fill and the line round it). [part] names the surface, `:hover` included. */
-export function skinSurface(part: () => string) {
+export function skinSurface(part: () => string, scene?: () => boolean) {
   const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;
-  const dark = () => colorScheme() === 'dark';
+  const dark = () => !!scene?.() || colorScheme() === 'dark';
   const fill = () =>
     part() && size().width > 0
       ? fillOf(part(), dark(), size().width, size().height)
@@ -296,6 +300,8 @@ export function Surface(props: {
   part: string;
   hover?: boolean;
   class?: string;
+  /** Its classes where the skin draws no such part. */
+  plain?: string;
   style?: ViewStyle;
   /** The theme's radius its corners take, unless the surface sets its
    * own (`SkinBox`'s `radius`). */
@@ -323,7 +329,7 @@ export function Surface(props: {
   });
   return (
     <View
-      class={props.class}
+      class={`${props.class ?? ''} ${look.has() ? '' : (props.plain ?? '')}`}
       onLayout={e => {
         props.onWidth?.(e.bounds.size.width);
         look.measure(e.bounds.size.width, e.bounds.size.height);

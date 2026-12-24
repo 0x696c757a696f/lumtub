@@ -5,6 +5,7 @@ import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {askLearning} from '../app/learning-buy';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
+import {levelIn} from '../app/learning-study';
 import {showLocked} from '../app/learning-buy';
 import {
   blurSecondary,
@@ -73,6 +74,24 @@ export const englishName = (index: number) =>
         tr(ENGLISH_LEVELS[index][0]),
       )
     : ENGLISH_LEVELS[index][1];
+
+/** The level's name on its language's scale (`_levelTestName`); [level]
+ * counts from 1, for English too. */
+export function levelText(language: string, level: number): string {
+  const names = Learning.levelNames(language);
+  return language === 'en'
+    ? englishName(Math.min(Math.max(level - 1, 0), 6))
+    : language === 'ko'
+      ? tr(names[level - 1] ?? '')
+      : (names[level - 1] ?? '');
+}
+
+/** The learner's own level in [language]; empty while not known. */
+export function ownLevel(language: string): string {
+  const level = levelIn(language);
+  if (level < 0) return '';
+  return levelText(language, language === 'en' ? level + 1 : level);
+}
 
 /** What the settings show for the pack in one line (`learningSummary`). */
 function summary(): string {

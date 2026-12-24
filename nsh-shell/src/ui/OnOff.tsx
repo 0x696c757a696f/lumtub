@@ -1,6 +1,7 @@
 import {Switch} from 'nsh/base';
 import {Switch as M3Switch} from 'nsh-m3';
 import {rtl} from '../app/l10n';
+import {tv, tvControl} from '../app/tv';
 import {M3_RING, m3Look} from './m3';
 import {fingers, moving, slopFor} from './tokens';
 
@@ -22,10 +23,14 @@ export function OnOff(props: {
     : undefined;
   return (
     <If
-      when={m3Look()}
+      when={m3Look() && !tv()}
       else={
         <Switch
+          {...(props.inRow
+            ? undefined
+            : tvControl({off: () => props.disabled}))}
           focusable={!props.inRow}
+          class="rounded-full focus-visible:ring-2 focus-visible:ring-ring"
           // Material's 52 by 32 track with a white thumb of one size (24),
           // pressable as far as a finger needs.
           hitSlop={fingers() ? slopFor(32) : undefined}

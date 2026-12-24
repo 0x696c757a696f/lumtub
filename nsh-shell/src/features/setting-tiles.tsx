@@ -228,7 +228,7 @@ export function SettingRow(props: {
   // settings).
   let remoteOn: () => boolean = () => false;
   // A TV's remote stops on the row of a choice as on every other row.
-  const stop = pick() && tv() ? tvStop({}) : null;
+  const stop = pick() && tv() ? tvStop({off: () => props.disabled}) : null;
   const brief = () =>
     tv() && !!(press() || pick()) && !remoteOn() && !stop?.focused();
   const style = () =>

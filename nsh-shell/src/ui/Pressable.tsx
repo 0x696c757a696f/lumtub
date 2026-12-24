@@ -69,7 +69,7 @@ export function Pressable(
   const [own, rest] = split(props, ['look', 'remote']);
   // On a TV a stop of the remote, with the rows' focus wash (docs/TV.md,
   // focus: 20 % of the text colour).
-  const stop = tv() ? tvStop({}) : null;
+  const stop = tv() ? tvStop({off: () => props.disabled}) : null;
   if (stop) own.remote?.(stop.focused);
   return (
     <RippleButton

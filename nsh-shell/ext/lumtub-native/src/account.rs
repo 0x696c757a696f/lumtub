@@ -104,6 +104,17 @@ pub struct RemoteList {
     pub items: Vec<VideoSummary>,
 }
 
+/// A page of the account's watch history on YouTube.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct HistoryPage {
+    pub videos: Vec<VideoSummary>,
+    /// How many days ago each of them was watched; none where YouTube names
+    /// no day.
+    pub days: Vec<Option<f64>>,
+    /// What asks for the next page; none on the last.
+    pub continuation: Option<String>,
+}
+
 /// What a sync read.
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct SyncResult {
@@ -525,9 +536,9 @@ impl Actor {
         }
     }
 
-    async fn playlist_items(&self, id: &str) -> Result<Vec<VideoSummary>, String> {
+    async fn playlist_items(&self, id: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
         match self {
-            Actor::Web => web::playlist_items(id).await,
+            Actor::Web => web::playlist_items(id, language).await,
             Actor::Google(token) => Api { token }.playlist_items(id).await.map_err(api_error),
         }
     }
@@ -1294,8 +1305,14 @@ impl Account {
     // What the account does.
 
     /// Copies the account's subscriptions and playlists, Liked videos
-    /// among them, for the page to keep; [now] is the time, as ISO 8601.
-    pub async fn sync(now: String, replacing: Vec<String>) -> Result<SyncResult, String> {
+    /// among them, for the page to keep, counts written for [language];
+    /// [now] is the time, as ISO 8601.
+    pub async fn sync(
+        now: String,
+        replacing: Vec<String>,
+        language: String,
+    ) -> Result<SyncResult, String> {
+        let language = short_tag(language);
         {
             let mut s = state();
             if !(s.via_web() || s.google_in()) || s.syncing {
@@ -1305,7 +1322,7 @@ impl Account {
             s.error = None;
             s.sync_wanted = false;
         }
-        let result = on_core(async move { Ok(sync_account(now).await) }).await?;
+        let result = on_core(async move { Ok(sync_account(now, &language).await) }).await?;
         let mut s = state();
         s.syncing = false;
         match result {
@@ -1416,7 +1433,7 @@ impl Account {
     /// The videos of the account's playlist [id] (`WL` Watch later, `LL`
     /// Liked videos, or a saved one), as the website lists them, for the
     /// browser sign-in.
-    pub async fn playlist_items(id: String) -> Result<Vec<VideoSummary>, String> {
+    pub async fn playlist_items(id: String, language: String) -> Result<Vec<VideoSummary>, String> {
         if !state().via_web() {
             return Err(not_writable());
         }
@@ -1427,7 +1444,8 @@ impl Account {
         {
             return Err(message("No playlist open", &[]));
         }
-        on_core(async move { web::playlist_items(&id).await }).await
+        let language = short_tag(language);
+        on_core(async move { web::playlist_items(&id, &language).await }).await
     }
 
     /// Adds [video] to the account's playlist [playlist], creating the
@@ -1506,20 +1524,18 @@ impl Account {
         .await
     }
 
-    /// The account's page [page] (`history`, `watchLater`, `liked`,
-    /// `home`) as the website shows it, for the browser sign-in.
-    pub async fn feed(page: String) -> Result<Vec<VideoSummary>, String> {
-        let (id, pages) = match page.as_str() {
-            "history" => (web::HISTORY, 3),
-            "watchLater" => (web::WATCH_LATER, 3),
-            "liked" => (web::LIKED_VIDEOS, 3),
-            "home" => (web::HOME, 3),
-            _ => return Err(message("No answer", &[])),
-        };
+    /// A page of the account's watch history on YouTube, the first or the one
+    /// [more] names, for the browser sign-in.
+    pub async fn watch_history(
+        more: Option<String>,
+        language: String,
+    ) -> Result<HistoryPage, String> {
         if !state().via_web() {
             return Err(not_writable());
         }
-        on_core(async move { web::feed(id, pages, 60).await }).await
+        let language = short_tag(language);
+        let today = crate::learning::local_day();
+        on_core(async move { web::history(more, today, &language).await }).await
     }
 
     // The bell.
@@ -1844,7 +1860,7 @@ async fn finish_google(tokens: Tokens) -> Result<(), String> {
 }
 
 /// Reads the account for [Account::sync].
-async fn sync_account(now: String) -> Result<SyncResult, String> {
+async fn sync_account(now: String, language: &str) -> Result<SyncResult, String> {
     let actor = actor(false).await?;
     let channels = actor.subscriptions().await?;
     let mut likes = state().google.likes.clone();
@@ -1875,14 +1891,14 @@ async fn sync_account(now: String) -> Result<SyncResult, String> {
         playlists.push(RemoteList {
             id: id.clone(),
             title: String::new(),
-            items: actor.playlist_items(id).await?,
+            items: actor.playlist_items(id, language).await?,
         });
     }
     for list in remote.iter().flatten() {
         let items = if list.count == 0.0 {
             Vec::new()
         } else {
-            actor.playlist_items(&list.id).await?
+            actor.playlist_items(&list.id, language).await?
         };
         playlists.push(RemoteList {
             id: list.id.clone(),

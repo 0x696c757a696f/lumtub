@@ -46,15 +46,22 @@ export interface StudyHost {
 export type ShadowStage = 'idle' | 'recording' | 'original' | 'mine';
 
 /** A forgotten recording stops by itself, in ms. */
-const LONGEST = 120_000;
+export const LONGEST = 120_000;
 /** How long the cut of a line is waited for, in ms. */
 const CUTTING = 25_000;
-/** Tone and pitch-accent languages, where 跟读 weighs pitch more. */
-const TONAL = new Set(['zh', 'ja', 'vi', 'th', 'lo', 'my', 'yue']);
 /** How often the position reaches the study while it runs, in ms. */
 const WATCHING = 40;
 /** How much before a line's start replaying it begins, in seconds. */
 const REPLAY_EARLY = 0.08;
+
+/** Says why no recording began: [failed], as `Shadow.start` tells it. */
+export function sayNotRecording(failed: string): void {
+  say(
+    failed === 'denied'
+      ? tr("Lumtub can't use the microphone. Allow it in the system settings.")
+      : tr('Could not start recording: {0}', failed),
+  );
+}
 
 /** Seconds as the study shows them ("1:05", "1:02:03"). */
 export function studyClock(seconds: number): string {
@@ -194,13 +201,12 @@ export function createStudy(host: StudyHost) {
   /** 本句原声: [line] drawn as the video says it, with its take beside it;
    * none when the video's cache no longer holds it. */
   async function shape(line: LineSpan): Promise<ShadowShape | null> {
-    const tone = TONAL.has(
+    const tongue =
       WordCards.line(lines()[line.index]?.text ?? '')?.find(w => w.isWord)
-        ?.language ?? '',
-    );
+        ?.language ?? '';
     return (
-      (await Shadow.shape(line.start, tone)) ??
-      ((await cut(line)) ? Shadow.shape(line.start, tone) : null)
+      (await Shadow.shape(line.start, tongue)) ??
+      ((await cut(line)) ? Shadow.shape(line.start, tongue) : null)
     );
   }
 
@@ -211,14 +217,7 @@ export function createStudy(host: StudyHost) {
     if (!line) return say(tr('Turn on a subtitle first'));
     if (host.playing()) host.command('pause', {on: true});
     const failed = await Shadow.start(line.start);
-    if (failed)
-      return say(
-        failed === 'denied'
-          ? tr(
-              "Lumtub can't use the microphone. Allow it in the system settings.",
-            )
-          : tr('Could not start recording: {0}', failed),
-      );
+    if (failed) return sayNotRecording(failed);
     recorded = line;
     stage.set('recording');
     limit = setTimeout(() => void stopRecording(), LONGEST);

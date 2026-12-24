@@ -1,4 +1,5 @@
 import {
+  computed,
   createMotion,
   effect,
   type JSX,
@@ -17,6 +18,7 @@ import {Button} from './Button';
 import {EdgeSheet} from './EdgeSheet';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
+import {Plate} from './Panel';
 import {display, motionReduced, space, type} from './tokens';
 import {
   DIALOG_FROM,
@@ -67,6 +69,9 @@ interface ModalProps {
   /** The content of a dialog is rows that go from edge to edge: it is as
    * wide as the widest needs, and has less room around them. */
   rows?: boolean;
+  /** The content of a dialog says itself what it is: [title] is only read
+   * out, and only the content is drawn, on a [Plate]. */
+  bare?: boolean;
   children?: JSX.Element;
   actions?: JSX.Element;
 }
@@ -99,11 +104,9 @@ export function Modal(props: ModalProps) {
     return windowSize().width >= SIDE_FROM ? 'side' : 'dialog';
   };
   // One that is open stays as it opened.
-  const form = signal(untracked(fitting));
-  effect(() => {
-    const fits = fitting();
-    if (!props.open) form.set(fits);
-  });
+  const form = computed<ReturnType<typeof fitting>>(was =>
+    props.open && was ? was : fitting(),
+  );
   return (
     <If when={form() !== 'dialog'} else={<DialogModal {...props} />}>
       <SheetModal {...props} bottom={form() === 'bottom'} />
@@ -377,7 +380,11 @@ function DialogModal(props: ModalProps) {
       closeOnBackdropPress={false}
       onCancel={() => leave(props.onClose)}
       backdropClass="bg-scrim/40"
-      class="bg-dialog border border-border rounded-(--radius-lg)"
+      class={
+        props.bare
+          ? 'bg-transparent'
+          : 'bg-dialog border border-border rounded-(--radius-lg)'
+      }
       style={{
         margin: 'auto',
         top: -keyboardFrame().height / 2,
@@ -394,7 +401,7 @@ function DialogModal(props: ModalProps) {
           : {
               width: props.width ?? 420,
               maxWidth: windowSize().width - 2 * AROUND.sides,
-              padding: space.xl,
+              padding: props.bare ? 0 : space.xl,
             }),
         maxHeight: room() - 2 * AROUND.ends,
         opacity: grow.opacity,
@@ -402,17 +409,28 @@ function DialogModal(props: ModalProps) {
       }}
     >
       <View style={{gap: space.md, flexShrink: 1}} onLayout={placed}>
-        <View style={{paddingHorizontal: props.rows ? space.xl : 0}}>
-          <Title
-            text={props.title}
-            icon={props.icon}
-            badge={props.badge}
-            size={display.sm}
-          />
-        </View>
         <TvLayer.Provider value="none">
-          <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
-          <Actions>{props.actions}</Actions>
+          <If
+            when={props.bare}
+            else={
+              <>
+                <View style={{paddingHorizontal: props.rows ? space.xl : 0}}>
+                  <Title
+                    text={props.title}
+                    icon={props.icon}
+                    badge={props.badge}
+                    size={display.sm}
+                  />
+                </View>
+                <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
+                <Actions>{props.actions}</Actions>
+              </>
+            }
+          >
+            <Plate style={{flexShrink: 1}}>
+              <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
+            </Plate>
+          </If>
         </TvLayer.Provider>
       </View>
     </Dialog>

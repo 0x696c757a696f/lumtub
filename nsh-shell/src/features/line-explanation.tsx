@@ -12,12 +12,13 @@ import {
   untracked,
   View,
 } from 'nsh';
-import {LearningExport, Reviews, WordCards} from 'lumtub-native';
+import {Reviews, WordCards} from 'lumtub-native';
 import {felt} from '../app/haptics';
 import {isPhone, touchFirst} from '../app/form';
 import {learningState, refreshLearning} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
 import {language, tr, trMessage} from '../app/l10n';
+import {sendToAnki} from '../app/learning-anki';
 import {playing, type WatchTarget} from '../app/nav';
 import {say} from '../app/say';
 import {tv} from '../app/tv';
@@ -134,7 +135,7 @@ function saveLine(line: Line, found: Explanation | undefined): void {
 function addWord(line: Line, word: Explanation['words'][number]): void {
   if (!learningState().unlocked) return showLocked();
   const found = answer();
-  const isNew = WordCards.add(
+  const key = WordCards.add(
     tongue(),
     word.word,
     word.reading,
@@ -145,30 +146,18 @@ function addWord(line: Line, word: Explanation['words'][number]): void {
     line.title,
     Math.round(line.at * 1000),
   );
-  // The card just added is the newest of the book.
-  const key = isNew ? (Reviews.recent()[0]?.key ?? '') : '';
   added.set([...added(), {word: word.word, key}]);
   refreshLearning();
 }
 
 async function toAnki(): Promise<void> {
   sending.set(true);
-  try {
-    const count = await LearningExport.ankiSend(
-      added()
-        .map(a => a.key)
-        .filter(Boolean),
-    );
-    say(
-      count === 0
-        ? tr('Nothing new: these words are in the Lumtub deck already')
-        : tr('{0} words added to the Lumtub deck in Anki', count),
-    );
-  } catch (error) {
-    say(trMessage(error));
-  } finally {
-    sending.set(false);
-  }
+  await sendToAnki(
+    added()
+      .map(a => a.key)
+      .filter(Boolean),
+  );
+  sending.set(false);
 }
 
 /** The answer as text, to copy or keep in a note. */

@@ -1,7 +1,8 @@
-import {type JSX, Text, View} from 'nsh';
+import {type JSX, Text, View, type ViewStyle} from 'nsh';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {RippleButton} from './Ripple';
+import {Surface} from './Surface';
 import {space, STATE_LAYER, type} from './tokens';
 import {type ColorRole, tint} from './colors';
 import {tv} from '../app/tv';
@@ -21,6 +22,8 @@ export function Panel(props: {
   width?: number;
   /** Fills the height its parent gives (a card holding a scroll). */
   fill?: boolean;
+  /** The room round its content; `space.lg` by default. */
+  pad?: number;
   children?: JSX.Element;
 }) {
   const head = (title: string) => (
@@ -63,7 +66,7 @@ export function Panel(props: {
       style={{
         width: props.width,
         flex: props.fill ? 1 : undefined,
-        padding: space.lg,
+        padding: props.pad ?? space.lg,
         gap: space.md,
       }}
     >
@@ -83,6 +86,26 @@ export function Panel(props: {
       </If>
       {props.children}
     </View>
+  );
+}
+
+/** What a review and a level test lie on (`ReviewPlate`): the skin's panel,
+ * or else a learning page's calm card. */
+export function Plate(props: {
+  /** The room round its content; `space.lg` by default. */
+  pad?: number;
+  style?: ViewStyle;
+  children?: JSX.Element;
+}) {
+  return (
+    <Surface
+      part="panel"
+      corner="radius-lg"
+      plain="bg-calm border border-border"
+      style={{padding: props.pad ?? space.lg, gap: space.md, ...props.style}}
+    >
+      {props.children}
+    </Surface>
   );
 }
 

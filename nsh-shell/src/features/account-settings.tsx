@@ -25,6 +25,7 @@ import {
   refresh,
 } from '../app/account';
 import {tr, trMessage} from '../app/l10n';
+import {dayOf, timeOf} from '../app/schedule';
 import {say} from '../app/say';
 import {
   Avatar,
@@ -95,12 +96,7 @@ const guardText = (guard: string): string => {
 function syncedText(iso: string | null | undefined): string {
   const at = iso ? new Date(iso) : undefined;
   if (!at || Number.isNaN(at.getTime())) return tr('Signed in, not synced yet');
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return tr(
-    'Last synced: {0} {1}',
-    tr('{1}/{2}/{0}', at.getFullYear(), at.getMonth() + 1, at.getDate()),
-    `${pad(at.getHours())}:${pad(at.getMinutes())}`,
-  );
+  return tr('Last synced: {0} {1}', dayOf(at), timeOf(at));
 }
 
 function Note(props: {children: string}) {

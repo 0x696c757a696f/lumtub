@@ -14,7 +14,7 @@ export function Tap(props: {
   children?: JSX.Element;
 }) {
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
-  const stop = tv() ? tvStop({}) : null;
+  const stop = tv() ? tvStop({off: () => props.disabled}) : null;
   return (
     <RippleButton
       {...stop?.props}

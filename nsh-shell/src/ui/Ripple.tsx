@@ -2,8 +2,17 @@
 // spreads from where the control was pressed, clipped to its shape. Every
 // other skin, and reduced motion, keeps the flat wash of the control's own
 // classes.
-import {createAnimatedValue, Easing, signal, split, token, View} from 'nsh';
+import {
+  createAnimatedValue,
+  Easing,
+  signal,
+  split,
+  token,
+  View,
+  type ViewProps,
+} from 'nsh';
 import {Button as BaseButton, type ButtonProps} from 'nsh/base';
+import {tv, tvStop} from '../app/tv';
 import {motionReduced} from './tokens';
 
 /** `InkRipple`'s times, in milliseconds. */
@@ -31,12 +40,31 @@ export function rippling(): boolean {
   return Number(token('press-ripple')) === 1 && !motionReduced();
 }
 
+type RippleButtonProps = ButtonProps & Pick<ViewProps, 'onFocus' | 'onBlur'>;
+
 /** The platform's button, drawing the skin's ripple in place of the flat
- * press where it has one. */
-export function RippleButton(props: ButtonProps) {
+ * press where it has one. On a TV it is a stop of the remote, unless its
+ * caller made one of it ([onFocus]) to draw the focus. */
+export function RippleButton(props: RippleButtonProps) {
+  const [heard, rest] = split(props, ['onFocus', 'onBlur']);
+  const stop =
+    tv() && !heard.onFocus
+      ? tvStop({off: () => props.disabled}).props
+      : undefined;
+  // The platform's button says only that the focus came into it.
   return (
-    <If when={rippling()} else={<BaseButton {...props} />}>
-      <Rippled {...props} />
+    <If
+      when={rippling()}
+      else={
+        <BaseButton
+          {...rest}
+          {...(stop ? {ref: stop.ref} : undefined)}
+          onFocusIn={stop?.onFocus ?? heard.onFocus}
+          onFocusOut={stop?.onBlur ?? heard.onBlur}
+        />
+      }
+    >
+      <Rippled {...props} {...stop} />
     </If>
   );
 }
@@ -146,7 +174,7 @@ export function createRipple() {
 }
 
 // A view rather than the button, whose press does not say where it was.
-function Rippled(props: ButtonProps) {
+function Rippled(props: RippleButtonProps) {
   const [, rest] = split(props, [
     'class',
     'style',

@@ -8,13 +8,7 @@ import {
 import {language as interfaceLanguage, tr} from '../app/l10n';
 import {downloadPack, learningState} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
-import {
-  keep,
-  kept,
-  levelIn,
-  levelName,
-  studyLanguage,
-} from '../app/learning-study';
+import {keep, kept, levelIn, studyLanguage} from '../app/learning-study';
 import {
   bandHint,
   bandName,
@@ -30,6 +24,8 @@ import {
 } from '../app/level-videos';
 import {navigate} from '../app/nav';
 import {learningMode, useSwitch} from '../app/preferences';
+import {isPhone} from '../app/form';
+import {tv} from '../app/tv';
 import {
   Button,
   Chips,
@@ -40,48 +36,94 @@ import {
   PageBar,
   Panel,
   space,
+  tint,
   type,
   VideoGrid,
   ProgressBar,
 } from '../ui';
 import {PagedList} from './feed';
-import {packName} from './learning-settings';
-import {felt} from '../app/haptics';
+import {ownLevel, packName} from './learning-settings';
+import {felt, tick} from '../app/haptics';
 
 /** How many videos one page of the list holds. */
 const PAGE = 20;
 
-/** An inline message with what to do about it (`_ResponsiveNoticeBanner`). */
-function Banner(props: {
-  icon: IconName;
-  message: string;
-  action: {label: string; icon?: IconName; onPress: () => void};
+/** The height of the filters where they are pills: a phone's, a TV's and
+ * those of the native videos' levels (`_LearningFilterPill`). */
+const PILL = 36;
+/** The widest the lines that explain a choice get. */
+const EXPLAIN = 760;
+/** What to do stands under a message on a card narrower than this. */
+const STACKED_BELOW = 540;
+
+/** A card of the page with [text] and what to do about it, beside the text
+ * or under it where the card is narrow (`_ResponsiveNoticeBanner`). */
+function Message(props: {
+  mark: JSX.Element;
+  /** Filled in the chosen colour: worth a look before the videos. */
+  strong?: boolean;
+  action: JSX.Element;
+  children: JSX.Element;
 }) {
+  const width = signal(0);
+  const stacked = () => width() < STACKED_BELOW;
   return (
-    <Panel>
+    <View
+      class={`rounded-(--radius-lg) ${props.strong ? 'bg-selected' : 'bg-low border border-border'}`}
+      onLayout={e => width.set(e.bounds.size.width)}
+      style={{
+        flexDirection: stacked() ? 'column' : 'row',
+        alignItems: stacked() ? 'flex-start' : 'center',
+        gap: stacked() ? space.sm : space.md,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.md,
+      }}
+    >
       <View
         style={{
+          flex: stacked() ? undefined : 1,
+          width: stacked() ? '100%' : undefined,
           flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           gap: space.md,
         }}
       >
-        <Icon name={props.icon} size={20} tone="muted-foreground" />
-        <Text
-          class="text-foreground"
-          style={{flex: 1, minWidth: 240, fontSize: type.body}}
-        >
-          {props.message}
-        </Text>
-        <Button
-          label={props.action.label}
-          icon={props.action.icon}
-          variant="secondary"
-          onPress={props.action.onPress}
-        />
+        {props.mark}
+        <View style={{flex: 1, gap: space.xs}}>{props.children}</View>
       </View>
-    </Panel>
+      {props.action}
+    </View>
+  );
+}
+
+/** An inline message of one sentence. */
+function Banner(props: {
+  icon: IconName;
+  strong?: boolean;
+  message: string;
+  action: JSX.Element;
+}) {
+  return (
+    <Message
+      strong={props.strong}
+      action={props.action}
+      mark={
+        <Icon
+          name={props.icon}
+          size={20}
+          tone={props.strong ? 'selected-foreground' : 'muted-foreground'}
+        />
+      }
+    >
+      <Text
+        class={
+          props.strong ? 'text-selected-foreground' : 'text-muted-foreground'
+        }
+        style={{fontSize: type.body}}
+      >
+        {props.message}
+      </Text>
+    </Message>
   );
 }
 
@@ -121,6 +163,8 @@ export function LevelVideosPage(props: {
     !usedUp();
   const beginner = () =>
     LevelPicks.tierOf(language(), levelIn(language())) === 0;
+  /** The filters are pills, as on the learning home. */
+  const pills = () => tv() || isPhone();
   const key = () =>
     [
       language(),
@@ -184,17 +228,20 @@ export function LevelVideosPage(props: {
     <View
       style={{gap: space.md, paddingTop: space.sm, paddingBottom: space.lg}}
     >
-      <Panel>
+      <Panel pad={tv() ? space.xl : space.lg}>
         <View
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: space.sm,
+            gap: tv() ? space.md : space.sm,
           }}
         >
           <Choice
             label={tr('Learning language')}
+            lead="translate"
+            changed={false}
+            height={pills() ? PILL : undefined}
             items={LevelTest.languages().map(l => ({
               value: l,
               title: tr('Learning {0}', packName(l)),
@@ -204,18 +251,20 @@ export function LevelVideosPage(props: {
           />
           <Button
             label={
-              levelName(language())
-                ? tr('Level: {0}', levelName(language()))
+              ownLevel(language())
+                ? tr('Level: {0}', ownLevel(language()))
                 : tr('Find your level')
             }
             icon="chartBar"
-            variant="secondary"
-            size="sm"
+            variant="chip"
+            height={pills() ? PILL : undefined}
             onPress={() => navigate({name: 'levelTest', language: language()})}
           />
           <If when={kind() === 'lessons'}>
             <Choice
               label={tr('Explanation language')}
+              lead="chatCenteredText"
+              height={pills() ? PILL : undefined}
               items={EXPLAINED.map(l => ({
                 value: l,
                 title: tr('Explained in {0}', packName(l)),
@@ -227,25 +276,58 @@ export function LevelVideosPage(props: {
             />
           </If>
         </View>
-        <Chips
-          items={[...KINDS]}
-          label={kindName}
-          selected={k => kind() === k}
-          onPick={k => set(() => kind.set(k))}
-        />
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {describe()}
-        </Text>
-        <If when={kind() === 'native'}>
+        <View style={{gap: space.sm}}>
           <Chips
-            items={[1, 0, 2, 3, 4]}
-            label={bandName}
-            selected={b => band() === b}
-            onPick={b => set(() => band.set(b))}
+            segmented={!tv()}
+            items={[...KINDS]}
+            label={kindName}
+            selected={k => kind() === k}
+            onPick={k => set(() => kind.set(k))}
           />
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {bandHint(band())}
+          <Text
+            class="text-muted-foreground"
+            style={{
+              maxWidth: EXPLAIN,
+              fontSize: tv() ? type.title : type.caption,
+            }}
+          >
+            {describe()}
           </Text>
+        </View>
+        <If when={kind() === 'native'}>
+          <View style={{gap: space.sm}}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: tv() ? space.md : space.sm,
+              }}
+            >
+              <Each of={[1, 0, 2, 3, 4]}>
+                {level => (
+                  <Button
+                    label={bandName(level())}
+                    variant={band() === level() ? 'picked' : 'chip'}
+                    active={band() === level()}
+                    height={PILL}
+                    onPress={() => {
+                      tick();
+                      set(() => band.set(level()));
+                    }}
+                  />
+                )}
+              </Each>
+            </View>
+            <Text
+              class="text-muted-foreground"
+              style={{
+                maxWidth: EXPLAIN,
+                fontSize: tv() ? type.body : type.caption,
+              }}
+            >
+              {bandHint(band())}
+            </Text>
+          </View>
         </If>
         <If when={kind() !== 'lessons' && (check()?.asked ?? 0) > 0}>
           <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
@@ -260,14 +342,20 @@ export function LevelVideosPage(props: {
       </Panel>
       <If when={kind() !== 'lessons' && measured() && levelIn(language()) < 0}>
         <Banner
+          strong
           icon="info"
           message={tr(
             'Without your level, only the words in your vocabulary book count as known, and most videos look too hard. The test takes 2 minutes.',
           )}
-          action={{
-            label: tr('Take the test'),
-            onPress: () => navigate({name: 'levelTest', language: language()}),
-          }}
+          action={
+            <Button
+              label={tr('Take the test')}
+              variant="ghost"
+              onPress={() =>
+                navigate({name: 'levelTest', language: language()})
+              }
+            />
+          }
         />
       </If>
       <If when={kind() === 'graded' && !measured()}>
@@ -283,13 +371,17 @@ export function LevelVideosPage(props: {
                   packName(language()),
                 )
           }
-          action={{
-            label: block() === 'learningOff' ? tr('Turn on') : tr('Download'),
-            onPress: () =>
-              block() === 'learningOff'
-                ? useSwitch(learningMode, true)
-                : void downloadPack(language()),
-          }}
+          action={
+            <Button
+              label={block() === 'learningOff' ? tr('Turn on') : tr('Download')}
+              variant="ghost"
+              onPress={() =>
+                block() === 'learningOff'
+                  ? useSwitch(learningMode, true)
+                  : void downloadPack(language())
+              }
+            />
+          }
         />
       </If>
     </View>
@@ -308,41 +400,61 @@ export function LevelVideosPage(props: {
               picks().budget * rounds(),
             )
       }
-      action={{
-        label: refused() ? tr('Retry') : tr('Keep looking'),
-        icon: refused() ? 'arrowClockwise' : 'magnifyingGlass',
-        onPress: keepLooking,
-      }}
+      action={
+        <Button
+          label={refused() ? tr('Retry') : tr('Keep looking')}
+          icon={refused() ? 'arrowClockwise' : 'magnifyingGlass'}
+          variant="primary"
+          onPress={keepLooking}
+        />
+      }
     />
   );
 
   /** Under the native videos measured for a learner without the pack: how
    * many new ones today still allows. */
   const freeEnd = (): JSX.Element => (
-    <Panel
-      title={
-        picks().freeLeft > 0
+    <Message
+      mark={
+        <View
+          accessible={false}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: tint('foreground', 0.06),
+          }}
+        >
+          <Icon name="lockOpen" size={20} tone="muted-foreground" />
+        </View>
+      }
+      action={
+        <Button
+          label={tr('Unlock')}
+          variant="primary"
+          onPress={() => showLocked()}
+        />
+      }
+    >
+      <Text
+        class="text-foreground"
+        style={{fontSize: type.body, fontWeight: '600'}}
+      >
+        {picks().freeLeft > 0
           ? tr(
               'Free: {0} new videos at your level left today',
               picks().freeLeft,
             )
-          : tr("Today's free videos at your level are used up")
-      }
-    >
+          : tr("Today's free videos at your level are used up")}
+      </Text>
       <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
         {tr(
           'The learning pack finds all of them, and sorts them again as you learn words. Graded listening and lessons stay free.',
         )}
       </Text>
-      <View style={{flexDirection: 'row'}}>
-        <Button
-          label={tr('Unlock')}
-          icon="lockOpen"
-          variant="primary"
-          onPress={() => showLocked()}
-        />
-      </View>
-    </Panel>
+    </Message>
   );
 
   const toGraded = () => (
@@ -382,6 +494,7 @@ export function LevelVideosPage(props: {
         }
       >
         <Notice
+          extra={<If when={kind() === 'native' && beginner()}>{toGraded()}</If>}
           icon={
             kind() === 'lessons'
               ? 'bookOpenText'

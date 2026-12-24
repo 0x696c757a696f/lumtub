@@ -64,7 +64,7 @@ export function Picker(props: {
   const title = () =>
     props.items.find(item => item.value === props.value)?.title ?? props.value;
   const ripple = createRipple();
-  const stop = tv() ? tvStop({}) : null;
+  const stop = tv() ? tvStop({off: () => props.disabled}) : null;
   const tall = stop ? TV.focusMin : control.sm;
   return (
     <Select

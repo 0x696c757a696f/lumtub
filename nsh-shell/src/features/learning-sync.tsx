@@ -3,7 +3,7 @@
 // what it shows and offers once it is on.
 import {cleanup, effect, lifecycle, Scroll, signal, Text} from 'nsh';
 import {LearningSync, type SyncView} from 'lumtub-native';
-import {tr, trMessage} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
 import {connectCloud, connectSync, syncNow} from '../app/sync';
 import {dismiss, Button, Icon, Modal, space, TextField, type} from '../ui';
@@ -112,7 +112,7 @@ function status(v: SyncView): string {
     : tr(
         'On, with {0} · last synced {1}',
         where(v),
-        new Date(v.last).toLocaleTimeString([], {
+        new Date(v.last).toLocaleTimeString(language(), {
           hour: '2-digit',
           minute: '2-digit',
         }),

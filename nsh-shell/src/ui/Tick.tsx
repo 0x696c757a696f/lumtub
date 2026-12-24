@@ -3,6 +3,7 @@
 // itself.
 import {type JSX, View} from 'nsh';
 import {Checkbox as M3Checkbox} from 'nsh-m3';
+import {tv} from '../app/tv';
 import {Icon} from './Icon';
 import {RippleButton} from './Ripple';
 import {M3_RING, m3Look} from './m3';
@@ -59,7 +60,7 @@ export function Tick(props: {
 }) {
   return (
     <If
-      when={m3Look()}
+      when={m3Look() && !tv()}
       else={
         <RippleButton
           role="checkbox"

@@ -16,6 +16,7 @@
     "ios": "../ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
     "macos": "../macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png"
   },
+  "locales": ["en", "de", "es", "fa", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sv", "th", "tr", "vi", "zh-Hans", "zh-Hant"],
   "theme": "themes/mint.json",
   "appearance": "system",
   "singleInstance": true,

@@ -805,7 +805,7 @@ export function YouTubePlaylistView(props: {
     partial.set(false);
     const page = account()
       ? {
-          videos: await Account.playlistItems(props.playlist.id),
+          videos: await Account.playlistItems(props.playlist.id, language()),
           continuation: null,
         }
       : backwards

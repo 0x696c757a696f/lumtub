@@ -62,7 +62,7 @@ export function trn(
   if (language() === 'en') text = form === 'one' ? one : other;
   else text = found[form === 'one' ? one : `${other}|${form}`] ?? found[other];
   return fill(text ?? other, [
-    typeof count === 'number' ? count.toLocaleString() : count,
+    typeof count === 'number' ? count.toLocaleString(language()) : count,
   ]);
 }
 

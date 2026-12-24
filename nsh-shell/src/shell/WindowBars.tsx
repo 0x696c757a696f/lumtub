@@ -32,7 +32,7 @@ import {
   type ResizeEdge,
   titleBar,
 } from 'nsh/desktop';
-import {tr} from '../app/l10n';
+import {language, tr} from '../app/l10n';
 import {
   hideMenuBar,
   hideTitleBar,
@@ -376,7 +376,10 @@ function Keyed(props: {label: string; class: string; bold?: boolean}) {
  * 1990s showed it, every 15 seconds. */
 function Clock() {
   const format = () =>
-    new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+    new Date().toLocaleTimeString(language(), {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
   const now = signal(format());
   // Not while the window is out of sight; it catches up on return.
   effect(() => {
@@ -686,7 +689,7 @@ export function WindowBars() {
             ? 'titleBar'
             : 'titleBarInactive'
       }
-      class="border-b border-titlebar-border bg-titlebar"
+      plain="border-b border-titlebar-border bg-titlebar"
       style={{
         flex: 1,
         height: titleBar().height || height(),
@@ -701,7 +704,7 @@ export function WindowBars() {
   const menuRow = () => (
     <Surface
       part="menuBar"
-      class="bg-menubar"
+      plain="bg-menubar"
       style={{height: token('menubar-height')}}
     >
       <MenuRow />

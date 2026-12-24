@@ -4,12 +4,15 @@
 //! Cloud client, no daily quota. Writes are made for something the user did,
 //! so the system's prompt to open the cookies may come up.
 
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
 
+use lumtub_extractor::listing;
 use lumtub_extractor::playlist_sync::{Entry, requests};
 
+use crate::account::HistoryPage;
 use crate::channel::ChannelSummary;
 use crate::google_api::RemotePlaylist;
 use crate::search::{self, VideoSummary};
@@ -23,9 +26,7 @@ const UNSUBSCRIBE_PARAMS: &str = "CgIIAhgA";
 pub(crate) const LIKED: &str = "LL";
 /// The account's pages.
 pub(crate) const HOME: &str = "FEwhat_to_watch";
-pub(crate) const HISTORY: &str = "FEhistory";
-pub(crate) const WATCH_LATER: &str = "VLWL";
-pub(crate) const LIKED_VIDEOS: &str = "VLLL";
+const HISTORY: &str = "FEhistory";
 const PLAYLISTS: &str = "FEplaylist_aggregation";
 /// The "You" page, which lists the playlists too: read when YouTube
 /// refuses [PLAYLISTS] (it answers 401 to some accounts).
@@ -117,30 +118,84 @@ pub(crate) async fn me() -> (Option<String>, Option<String>) {
     }
 }
 
+/// One page of the account's own, asked in English, which the core reads
+/// counts and dates in; none when signed out.
+async fn browse(body: Value) -> Result<Option<Value>, String> {
+    let answer = match post("browse", body, "en", false).await {
+        Ok(answer) => answer,
+        Err(Unsent::SignedOut | Unsent::Declined) => return Ok(None),
+        Err(Unsent::Broken(why)) => return Err(why),
+    };
+    if answer.status != 200 {
+        return Err(message(
+            "YouTube returned {0}",
+            &[&answer.status.to_string()],
+        ));
+    }
+    Ok(Some(answer.json()))
+}
+
+/// A page of the account's watch history, the first or the one [more]
+/// names; Shorts are left out. [today] is the day it is here, in days since
+/// 1970, and counts are written for [language].
+pub(crate) async fn history(
+    more: Option<String>,
+    today: i64,
+    language: &str,
+) -> Result<HistoryPage, String> {
+    let body = match more {
+        Some(token) => json!({"continuation": token}),
+        None => json!({"browseId": HISTORY}),
+    };
+    let answer = browse(body).await?.ok_or_else(signed_out)?;
+    Ok(read_history(&answer, today, language))
+}
+
+fn read_history(answer: &Value, today: i64, language: &str) -> HistoryPage {
+    let watched = RefCell::new(HashMap::new());
+    let page = search::page_where(answer, language, |entry, video| {
+        if entry["url"]
+            .as_str()
+            .is_some_and(|u| u.contains("/shorts/"))
+        {
+            return false;
+        }
+        if let Some(days) = entry["shelf"]
+            .as_str()
+            .and_then(|day| listing::days_ago(day, today))
+        {
+            watched.borrow_mut().entry(video.id.clone()).or_insert(days);
+        }
+        true
+    });
+    let watched = watched.into_inner();
+    HistoryPage {
+        days: page
+            .videos
+            .iter()
+            .map(|v| watched.get(&v.id).copied().map(f64::from))
+            .collect(),
+        videos: page.videos,
+        continuation: page.continuation,
+    }
+}
+
 /// The rows of the account's page [browse_id], page after page, at most
-/// [pages] pages and [limit] rows, each once; asked in English, which the
-/// core reads counts and dates in.
+/// [pages] pages and [limit] rows, each once, counts written for [language].
 pub(crate) async fn feed(
     browse_id: &str,
     pages: usize,
     limit: usize,
+    language: &str,
 ) -> Result<Vec<VideoSummary>, String> {
     let mut body = json!({"browseId": browse_id});
     let (mut seen, mut tokens) = (HashSet::new(), HashSet::new());
     let mut found = Vec::new();
     for _ in 0..pages {
-        let answer = match post("browse", body, "en", false).await {
-            Ok(answer) => answer,
-            Err(Unsent::SignedOut | Unsent::Declined) => return Ok(found),
-            Err(Unsent::Broken(why)) => return Err(why),
+        let Some(answer) = browse(body).await? else {
+            return Ok(found);
         };
-        if answer.status != 200 {
-            return Err(message(
-                "YouTube returned {0}",
-                &[&answer.status.to_string()],
-            ));
-        }
-        let page = search::page(&answer.json(), "en");
+        let page = search::page(&answer, language);
         found.extend(
             page.videos
                 .into_iter()
@@ -159,7 +214,7 @@ pub(crate) async fn feed(
 
 /// The channels the account is subscribed to.
 pub(crate) async fn subscriptions() -> Result<Vec<ChannelSummary>, String> {
-    Ok(feed(CHANNELS, 50, usize::MAX)
+    Ok(feed(CHANNELS, 50, usize::MAX, "en")
         .await?
         .into_iter()
         .filter(|row| row.kind == "channel")
@@ -179,11 +234,11 @@ const PLAYLIST_PAGES: usize = 20;
 /// The account's own playlists; Watch Later and Liked videos, whose ids are
 /// too short, are left out.
 pub(crate) async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
-    let rows = match feed(PLAYLISTS, PLAYLIST_PAGES, usize::MAX).await {
+    let rows = match feed(PLAYLISTS, PLAYLIST_PAGES, usize::MAX, "en").await {
         Ok(rows) => rows,
         Err(e) => {
             crate::app_info!("{e}; reading the playlists from the You page");
-            feed(LIBRARY, PLAYLIST_PAGES, usize::MAX).await?
+            feed(LIBRARY, PLAYLIST_PAGES, usize::MAX, "en").await?
         }
     };
     Ok(rows
@@ -197,9 +252,9 @@ pub(crate) async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
         .collect())
 }
 
-/// The videos of the account's playlist [id].
-pub(crate) async fn playlist_items(id: &str) -> Result<Vec<VideoSummary>, String> {
-    let rows = feed(&format!("VL{id}"), 10, MAX_ITEMS).await?;
+/// The videos of the account's playlist [id], counts written for [language].
+pub(crate) async fn playlist_items(id: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
+    let rows = feed(&format!("VL{id}"), 10, MAX_ITEMS, language).await?;
     Ok(rows.into_iter().filter(|row| row.kind == "video").collect())
 }
 
@@ -368,6 +423,33 @@ mod tests {
         let header = json!({"x": {"activeAccountHeaderRenderer": {"accountName": {"runs": [{"text": "A"}, {"text": "nn"}]}, "accountPhoto": {"thumbnails": [{"url": "http://p"}]}}}});
         assert_eq!(read_me(&header), (Some("Ann".into()), None));
         assert_eq!(read_me(&json!({})), (None, None));
+    }
+
+    #[test]
+    fn a_history_page_says_how_long_ago_each_video_was_watched() {
+        let video = |id: &str| json!({"videoRenderer": {"videoId": id, "title": {"simpleText": id}, "viewCountText": {"simpleText": "155,000 views"}}});
+        let day = |name: &str, videos: Vec<Value>| {
+            json!({"itemSectionRenderer": {
+                "header": {"itemSectionHeaderRenderer": {"title": {"simpleText": name}}},
+                "contents": videos
+            }})
+        };
+        let mut short = video("shortvideo1");
+        short["videoRenderer"]["navigationEndpoint"] =
+            json!({"commandMetadata": {"webCommandMetadata": {"url": "/shorts/shortvideo1"}}});
+        let answer = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"selected": true, "content": {"sectionListRenderer": {"contents": [
+            day("Today", vec![video("historyvid1"), short]),
+            // Watched again on another day: the last time counts.
+            day("Yesterday", vec![video("historyvid1"), video("historyvid2")]),
+            day("Long ago", vec![video("historyvid3")]),
+            {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "MORE"}}}}
+        ]}}}}]}}});
+        let page = read_history(&answer, 20_811, "zh-Hans");
+        let ids: Vec<_> = page.videos.iter().map(|v| v.id.as_str()).collect();
+        assert_eq!(ids, ["historyvid1", "historyvid2", "historyvid3"]);
+        assert_eq!(page.days, [Some(0.0), Some(1.0), None]);
+        assert_eq!(page.videos[0].count, "15.5万");
+        assert_eq!(page.continuation.as_deref(), Some("MORE"));
     }
 
     #[test]

@@ -106,6 +106,7 @@ function AccountButton(props: {onPress: () => void}) {
         <Avatar
           channel={{name: name(), avatar: account().avatar ?? ''}}
           size={32}
+          letter={type.title}
         />
       </If>
     </Pressable>
@@ -163,7 +164,7 @@ function Logo(props: {name: boolean}) {
 function Wordmark(props: {logo?: SkinLogo | null}) {
   const logo = () => props.logo;
   const name = () => logo()?.text || 'Lumtub';
-  const size = () => logo()?.size ?? type.logo;
+  const size = () => logo()?.size ?? type.titleLarge;
   const bands = () => logo()?.bands ?? [];
   const look = (color?: string) => ({
     fontSize: size(),
@@ -175,12 +176,10 @@ function Wordmark(props: {logo?: SkinLogo | null}) {
     ...(color ? {color} : {}),
   });
   /** Only the widest shadow is drawn, so the glow stands before the drop. */
-  // Under a gradient Flutter's mask tints the drop shadow as the name, so
-  // it does not show.
   const shadow = () =>
     logo()?.glow
       ? `0px 0px 10px ${logo()!.glow}`
-      : logo()?.shadow && bands().length === 0
+      : logo()?.shadow
         ? `0px 1.5px 0px ${logo()!.shadow}`
         : 'none';
   return (
@@ -316,7 +315,7 @@ export function TopBar() {
   return (
     <Surface
       part="topBar"
-      class="bg-topbar"
+      plain="bg-topbar"
       onWidth={w => width.set(w)}
       style={{
         height: TOP_BAR_HEIGHT,
@@ -356,20 +355,17 @@ export function TopBar() {
           onFocusIn={() => focused.set(true)}
           onFocusOut={() => focused.set(false)}
           testID="top-search"
-          // A filled field: the theme's surface, its low container in the
-          // dark (`inputDecorationTheme`).
-          class={`${colorScheme() === 'dark' ? 'bg-low' : 'bg-background'} border border-border rounded-(--radius) focus-within:border-ring`}
+          class="bg-field border border-input rounded-(--radius) focus-within:border-ring"
           style={{
             width: '100%',
             maxWidth: 640,
             height: 40,
             flexDirection: 'row',
             alignItems: 'center',
-            paddingHorizontal: space.md,
-            gap: space.md,
+            paddingLeft: 14,
           }}
         >
-          <Icon name="magnifyingGlass" size={20} tone="muted-foreground" />
+          <Icon name="magnifyingGlass" size={18} tone="topbar-search" />
           <TextInput
             look="bare"
             ref={node => (field = node)}
@@ -388,7 +384,7 @@ export function TopBar() {
               write(e.value);
             }}
             onSubmit={e => submit(options()[picked()]?.text ?? e.text)}
-            style={{flex: 1, fontSize: type.title}}
+            style={{flex: 1, fontSize: type.title, marginLeft: space.lg + 4}}
           />
           <If
             when={text().length > 0}
@@ -396,21 +392,23 @@ export function TopBar() {
               <If when={!touchFirst}>
                 <Text
                   class="text-muted-foreground"
-                  style={{fontSize: type.small}}
+                  style={{fontSize: type.caption, marginRight: 11}}
                 >
                   {keymap.label('mod+k')}
                 </Text>
               </If>
             }
           >
-            <Button
-              label={tr('Clear')}
-              icon="x"
-              iconOnly
-              variant="ghost"
-              size="sm"
-              onPress={() => (write(''), field?.focus())}
-            />
+            <View style={{marginRight: space.sm}}>
+              <Button
+                label={tr('Clear')}
+                icon="x"
+                iconOnly
+                variant="ghost"
+                size="sm"
+                onPress={() => (write(''), field?.focus())}
+              />
+            </View>
           </If>
           <Popover
             open={focused() && options().length > 0}

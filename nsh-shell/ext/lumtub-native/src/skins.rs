@@ -814,11 +814,6 @@ impl Skins {
         };
         let warmth = crate::warm::warmth();
         let warmed = |c: crate::skin_theme::Color| crate::warm::warm_color(c, warmth).hex();
-        let color = |key: &str| {
-            crate::skin_theme::Color::parse(&text(key))
-                .map(warmed)
-                .unwrap_or_default()
-        };
         // Eight bands down the name, or one for each letter across it.
         let fill = logo.get("fill");
         let across = fill
@@ -831,11 +826,31 @@ impl Skins {
         let (bands, across) = fill
             .and_then(|f| skin_paint::text_bands(f, if across { letters } else { 8 }, warmth))
             .unwrap_or_default();
+        let flat = fill.and_then(crate::skin_theme::fill_color).map(warmed);
+        // The fill covers the shadows too, and leaves them only their
+        // strength (`SkinWordmark`'s mask).
+        let behind = |key: &str, band: usize| {
+            let own = crate::skin_theme::Color::parse(&text(key))?;
+            let Some(over) = bands.get(band).or(flat.as_ref()) else {
+                return Some(warmed(own));
+            };
+            let over = crate::skin_theme::Color::parse(over)?;
+            Some(
+                crate::skin_theme::Color {
+                    a: over.a * own.a,
+                    ..over
+                }
+                .hex(),
+            )
+        };
+        let glow = behind("glow", bands.len() / 2).unwrap_or_default();
+        let shadow = behind("shadow", bands.len().saturating_sub(1)).unwrap_or_default();
         Some(SkinLogo {
+            glow,
+            // Under a name of many colours across, no one colour fits.
+            shadow: if across { String::new() } else { shadow },
             bands,
             across,
-            glow: color("glow"),
-            shadow: color("shadow"),
             text: text("text"),
             font: text("font"),
             size: logo
@@ -843,11 +858,7 @@ impl Skins {
                 .and_then(serde_json::Value::as_f64)
                 .unwrap_or(22.0)
                 .clamp(12.0, 40.0),
-            fill: logo
-                .get("fill")
-                .and_then(crate::skin_theme::fill_color)
-                .map(warmed)
-                .unwrap_or_default(),
+            fill: flat.unwrap_or_default(),
             icon: crate::skin_theme::Color::parse(&text("badgeIcon"))
                 .map(warmed)
                 .unwrap_or_default(),

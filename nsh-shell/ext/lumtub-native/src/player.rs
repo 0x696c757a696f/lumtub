@@ -245,7 +245,7 @@ impl Shown {
 
 /// The options every platform plays with; the platform adds its video
 /// output's.
-pub(crate) const OPTIONS: [(&str, &str); 17] = [
+pub(crate) const OPTIONS: [(&str, &str); 18] = [
     ("hwdec", "auto-safe"),
     ("keep-open", "yes"),
     ("cache", "yes"),
@@ -257,6 +257,9 @@ pub(crate) const OPTIONS: [(&str, &str); 17] = [
     ("load-scripts", "no"),
     ("osc", "no"),
     ("osd-level", "0"),
+    // The frames kept with saved words: enough for a card, a fraction of
+    // the default's size. Screenshots are PNG files.
+    ("screenshot-jpeg-quality", "80"),
     ("input-default-bindings", "no"),
     ("input-vo-keyboard", "no"),
     ("input-cursor", "no"),
@@ -504,6 +507,7 @@ impl Running {
         }
         let options = options.join(",");
         self.state("loading", None);
+        crate::learning_media::playing(&self.mpv);
         #[cfg(windows)]
         crate::libmpv_copies::starting();
         // mpv 0.38 put an index before the options; the distributions'

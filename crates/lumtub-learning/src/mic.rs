@@ -193,6 +193,18 @@ pub fn resample(samples: &[i16], from: u32, to: u32) -> Vec<i16> {
         .collect()
 }
 
+/// The samples of the last [seconds] of a sound of [samples] at [rate].
+fn last(samples: &[i16], rate: u32, seconds: f64) -> &[i16] {
+    let keep = ((seconds.max(0.0) * f64::from(rate)).round() as usize).min(samples.len());
+    &samples[samples.len() - keep..]
+}
+
+/// The last [seconds] of the 16-bit PCM WAV file [bytes], as a mono one.
+pub fn tail(bytes: &[u8], seconds: f64) -> Result<Vec<u8>, String> {
+    let (samples, rate) = read_wav(bytes)?;
+    Ok(wav(last(&samples, rate, seconds), rate))
+}
+
 /// One line to join: the video's sound around it, how many seconds at its
 /// end are the line, and the person's take of it.
 pub struct Part<'a> {
@@ -220,8 +232,7 @@ pub fn join(parts: &[Part], gap: f64) -> Result<Vec<u8>, String> {
         }
         if let Some(original) = part.original {
             let (original, from) = read_wav(original)?;
-            let keep = ((part.seconds.max(0.0) * from as f64) as usize).min(original.len());
-            out.extend(resample(&original[original.len() - keep..], from, rate));
+            out.extend(resample(last(&original, from, part.seconds), from, rate));
             out.extend(silence(gap));
         }
         out.extend(resample(&take, take_rate, rate));

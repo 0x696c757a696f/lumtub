@@ -170,9 +170,9 @@ export function RowCard(props: {children?: JSX.Element}) {
       style={{
         overflow: 'hidden',
         borderWidth: 1,
-        borderColor: tint('border', token('group-line')),
+        borderColor: token('group-line'),
         borderRadius: token('group-radius'),
-        backgroundColor: tint('background', token('group-fill')),
+        backgroundColor: token('group'),
       }}
     >
       {/* A row is a point taller than what it shows, for the hairline of the
@@ -376,9 +376,9 @@ function CardPart(props: {
           top: past(props.first),
           bottom: past(props.last),
           borderWidth: 1,
-          borderColor: tint('border', token('group-line')),
+          borderColor: token('group-line'),
           borderRadius: radius(),
-          backgroundColor: tint('background', token('group-fill')),
+          backgroundColor: token('group'),
         }}
       />
       <View

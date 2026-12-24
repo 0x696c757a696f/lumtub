@@ -11,10 +11,10 @@ import {
   type PackRow,
   Reviews,
   type VideoSummary,
-  WordCards,
 } from 'lumtub-native';
 import {scrollKeys} from '../app/page-scroll';
 import {formatAgo} from '../app/ago';
+import {clockOf} from '../app/clock';
 import {language as interfaceLanguage, tr, trMessage} from '../app/l10n';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {
@@ -52,7 +52,6 @@ import {
   type IconName,
   inkOf,
   Meter,
-  Modal,
   PageHeading,
   Panel,
   space,
@@ -62,7 +61,7 @@ import {
 } from '../ui';
 import {PackCard} from './learning-buy';
 import {PickTile} from './pick-tile';
-import {clock, WordFace} from './review';
+import {showSavedWord} from './saved-word';
 import {packName, packSample, stopped} from './learning-settings';
 import {Dictionaries} from './dictionaries';
 
@@ -727,12 +726,6 @@ function ToolsCard() {
  * press away and the whole book behind "See all" (`_VocabularyCard`). */
 function RecentWords() {
   const cards = () => (learningState().revision, Reviews.recent());
-  /** The word whose card is open (`showSavedWord`). */
-  const open = signal<BookCard | undefined>(undefined);
-  const show = (card: BookCard) => {
-    open.set(card);
-    if (card.sentence) void WordCards.say(card.sentence, card.language, 100);
-  };
   return (
     <Panel
       title={tr('Recently saved')}
@@ -753,7 +746,7 @@ function RecentWords() {
             style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
           >
             <View style={{flex: 1, minHeight: 52, justifyContent: 'center'}}>
-              <Tap label={card().word} onPress={() => show(card())}>
+              <Tap label={card().word} onPress={() => showSavedWord(card())}>
                 <Text
                   class="text-foreground"
                   style={{
@@ -780,7 +773,7 @@ function RecentWords() {
             </View>
             <If when={card().video}>
               <Button
-                label={clock(card().atMs)}
+                label={clockOf(card().atMs)}
                 icon="playCircle"
                 variant="ghost"
                 size="sm"
@@ -792,34 +785,6 @@ function RecentWords() {
           </View>
         )}
       </Each>
-      <Modal
-        open={!!open()}
-        title={tr('Vocabulary book')}
-        width={560}
-        onClose={() => open.set(undefined)}
-        actions={
-          <Button
-            label={tr('Close')}
-            variant="ghost"
-            onPress={() => open.set(undefined)}
-          />
-        }
-      >
-        <If when={open()}>
-          {card => (
-            <View style={{height: 420}}>
-              <WordFace
-                card={card()}
-                shown
-                onReveal={() => undefined}
-                onHear={() =>
-                  void WordCards.say(card().sentence, card().language, 100)
-                }
-              />
-            </View>
-          )}
-        </If>
-      </Modal>
     </Panel>
   );
 }

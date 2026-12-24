@@ -2,6 +2,7 @@ import {type JSX, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
 import {tip} from './Tip';
 import {fingers, pressTarget, space} from './tokens';
+import {tvControl} from '../app/tv';
 import {createRipple} from './Ripple';
 import {pickLook} from './VideoMenu';
 
@@ -68,6 +69,7 @@ export function VideoSlider(props: {
 }) {
   return (
     <Slider
+      {...tvControl({arrows: 'upDown', off: () => props.disabled})}
       disabled={props.disabled}
       accessibilityLabel={props.label}
       value={props.value}

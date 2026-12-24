@@ -3,6 +3,7 @@ import {Input} from 'nsh/base';
 import {Button} from './Button';
 import {Icon} from './Icon';
 import {control, type} from './tokens';
+import {corrects} from '../app/form';
 import {tr} from '../app/l10n';
 import {tvControl} from '../app/tv';
 
@@ -49,6 +50,7 @@ export function SearchField(props: SearchFieldProps) {
         placeholder={props.placeholder}
         accessibilityLabel={props.placeholder}
         returnKeyType="search"
+        autoCorrect={corrects}
         autoFocus={props.autoFocus}
         maxLength={500}
         onChange={e => props.onChange(e.value)}

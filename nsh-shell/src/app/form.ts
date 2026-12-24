@@ -8,6 +8,11 @@ import {tv} from './tv';
  * hover; a finger's gestures on the video. */
 export const touchFirst = platform.os === 'android' || platform.os === 'ios';
 
+/** An input's `autoCorrect`: Windows corrects what is typed since NSH 0.11,
+ * which the Flutter app's fields never did there (a search, a name, an
+ * address). Elsewhere the system's own way stays. */
+export const corrects = platform.os === 'windows' ? false : undefined;
+
 /** Windows, Linux and macOS: a window with a frame, a title bar and a tray
  * (Flutter's `WindowFrame.supported`). */
 export const windowFrame = !touchFirst;

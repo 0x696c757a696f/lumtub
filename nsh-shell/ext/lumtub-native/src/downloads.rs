@@ -514,9 +514,10 @@ async fn pick_directory() -> Result<Option<String>, String> {
     if cfg!(target_os = "ios") {
         return Ok(None);
     }
-    let picked =
-        nsh_core::element::pick_paths(nsh_core::file_dialog::OpenDialog::folders()).await?;
-    let Some(folder) = picked.and_then(|paths| paths.into_iter().next()) else {
+    let Some(folder) = nsh_core::file_dialog::FileDialog::new()
+        .open_folder()
+        .await?
+    else {
         return Ok(None);
     };
     let folder = folder.to_string_lossy().into_owned();

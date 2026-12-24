@@ -266,10 +266,9 @@ pub struct SkinLogo {
     pub size: f64,
     /// The name's colour, "" for the page's text.
     pub fill: String,
-    /// A gradient name's colours, band by band; empty for a flat one.
-    pub bands: Vec<String>,
-    /// The bands lie left to right, a letter each, else top to bottom.
-    pub across: bool,
+    /// A gradient name's fill, as CSS for the text's own `backgroundImage`
+    /// (clipped to its glyphs); "" for a flat one.
+    pub gradient: String,
     /// The colour of the light round the name, "" for none.
     pub glow: String,
     /// The colour of the name's shadow, just under it, "" for none.
@@ -814,17 +813,10 @@ impl Skins {
         };
         let warmth = crate::warm::warmth();
         let warmed = |c: crate::skin_theme::Color| crate::warm::warm_color(c, warmth).hex();
-        // Eight bands down the name, or one for each letter across it.
         let fill = logo.get("fill");
-        let across = fill
-            .and_then(|f| skin_paint::text_bands(f, 1, 0.0))
-            .is_some_and(|(_, across)| across);
-        let letters = match text("text").chars().count() {
-            0 => "Lumtub".len(),
-            n => n,
-        };
+        // The gradient's colours along it, for what lies behind the name.
         let (bands, across) = fill
-            .and_then(|f| skin_paint::text_bands(f, if across { letters } else { 8 }, warmth))
+            .and_then(|f| skin_paint::text_bands(f, 8, warmth))
             .unwrap_or_default();
         let flat = fill.and_then(crate::skin_theme::fill_color).map(warmed);
         // The fill covers the shadows too, and leaves them only their
@@ -849,8 +841,9 @@ impl Skins {
             glow,
             // Under a name of many colours across, no one colour fits.
             shadow: if across { String::new() } else { shadow },
-            bands,
-            across,
+            gradient: fill
+                .and_then(|f| skin_paint::text_gradient(f, warmth))
+                .unwrap_or_default(),
             text: text("text"),
             font: text("font"),
             size: logo

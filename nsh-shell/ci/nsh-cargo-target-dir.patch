@@ -1,5 +1,5 @@
 diff --git a/crates/nsh-cli/src/rust_app/build.rs b/crates/nsh-cli/src/rust_app/build.rs
-index ee86f914e..a0ae928b8 100644
+index a63399973..2c8f0a321 100644
 --- a/crates/nsh-cli/src/rust_app/build.rs
 +++ b/crates/nsh-cli/src/rust_app/build.rs
 @@ -253,8 +253,9 @@ impl RustApp {
@@ -13,16 +13,15 @@ index ee86f914e..a0ae928b8 100644
                  .into_iter()
                  .map(place)
                  .filter_map(|exe| move_aside(&exe).map(|old| (exe, old)))
-@@ -288,7 +289,7 @@ impl RustApp {
+@@ -288,7 +289,6 @@ impl RustApp {
          if let Some(message) = linked_twice(workspace, triple) {
              bail!("{message}");
          }
--        let path = place(self.target_dir()?);
-+        let path = place(target);
+-        let target = self.target_dir()?;
          // A cargo that keeps its own target directory (a wrapper ignoring
          // CARGO_TARGET_DIR) built it elsewhere: Cargo says where, or it is
          // the generated workspace's own `target` (a cargo that always uses
-@@ -906,6 +907,43 @@ pub(crate) fn cargo_target_directory(workspace: &Path) -> Option<PathBuf> {
+@@ -1008,6 +1008,43 @@ pub(crate) fn cargo_target_directory(workspace: &Path) -> Option<PathBuf> {
      json.get("target_directory")?.as_str().map(PathBuf::from)
  }
  

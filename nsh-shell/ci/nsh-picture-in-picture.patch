@@ -1,16 +1,16 @@
 diff --git a/crates/nsh-cli/src/android.rs b/crates/nsh-cli/src/android.rs
-index 565a9cf..770ba7c 100644
+index 74cb48489..92858051f 100644
 --- a/crates/nsh-cli/src/android.rs
 +++ b/crates/nsh-cli/src/android.rs
-@@ -1408,6 +1408,7 @@ fn manifest_xml(
-             android:grantUriPermissions="true" />
+@@ -1488,6 +1488,7 @@ fn manifest_xml(
+             android:grantUriPermissions="true" />{updater_provider}
          <activity android:name="{activity}" android:exported="true"{launch_mode}{screen_orientation}
              android:windowSoftInputMode="adjustResize"
 +            android:supportsPictureInPicture="true"
              android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
              <intent-filter>
                  <action android:name="android.intent.action.MAIN" />
-@@ -3340,6 +3341,7 @@ mod tests {
+@@ -3682,6 +3683,7 @@ mod tests {
              android:grantUriPermissions="true" />
          <activity android:name="com.longbridge.nsh.AppActivity" android:exported="true"
              android:windowSoftInputMode="adjustResize"

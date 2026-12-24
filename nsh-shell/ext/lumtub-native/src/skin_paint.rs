@@ -160,7 +160,45 @@ fn stops(out: &mut String, colors: &[Color], given: Option<&Value>, warmth: f64)
     }
 }
 
-/// A gradient text fill (`SkinWordmark`'s shader) as `count` flat colours,
+/// A gradient text fill (`SkinWordmark`'s shader) as the CSS gradient the
+/// name's own glyphs are filled with; none for a fill that is not a linear
+/// gradient. Its topmost layer counts, as in Flutter.
+pub(crate) fn text_gradient(fill: &Value, warmth: f64) -> Option<String> {
+    let top = match fill {
+        Value::Array(layers) => layers.last()?,
+        one => one,
+    };
+    let linear = top.get("linear")?;
+    let colors = colors_of(linear.get("colors"));
+    let last = colors.len().checked_sub(1).filter(|&n| n > 0)?;
+    let given: Vec<f64> = linear
+        .get("stops")
+        .and_then(Value::as_array)
+        .map(|s| s.iter().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+    let mut css = format!(
+        "linear-gradient({}deg",
+        num(linear.get("angle")).unwrap_or(180.0)
+    );
+    for (i, color) in colors.iter().take(32).enumerate() {
+        let at = if given.len() == colors.len() {
+            given[i].clamp(0.0, 1.0)
+        } else {
+            i as f64 / last as f64
+        };
+        let _ = write!(
+            css,
+            ", {} {}%",
+            crate::warm::warm_color(*color, warmth).hex(),
+            (at * 1000.0).round() / 10.0
+        );
+    }
+    css.push(')');
+    Some(css)
+}
+
+/// The colours of a gradient text fill along it, for what lies behind the
+/// name (its glow and shadow): `count` flat colours,
 /// each the gradient's at the middle of its band, and whether the bands lie
 /// across (left to right) rather than top to bottom; none for a fill that
 /// is not a linear gradient. Its topmost layer counts, as in Flutter.
@@ -1111,6 +1149,25 @@ mod tests {
         };
         assert!(draw("#ffffff80").contains("feGaussianBlur"));
         assert!(!draw("#ffffff").contains("feGaussianBlur"));
+    }
+
+    #[test]
+    fn a_gradient_name_is_filled_with_its_gradient() {
+        let fill = json!([
+            "#123456",
+            {"linear": {"angle": 90, "colors": ["#000000", "#ff0000", "#ffffff"], "stops": [0, 0.25, 1]}}
+        ]);
+        assert_eq!(
+            text_gradient(&fill, 0.0).unwrap(),
+            "linear-gradient(90deg, #000000 0%, #ff0000 25%, #ffffff 100%)"
+        );
+        let even = json!({"linear": {"colors": ["#000000", "#ffffff"]}});
+        assert_eq!(
+            text_gradient(&even, 0.0).unwrap(),
+            "linear-gradient(180deg, #000000 0%, #ffffff 100%)"
+        );
+        assert!(text_gradient(&json!("#fff"), 0.0).is_none());
+        assert!(text_gradient(&json!({"radial": {"colors": ["#000", "#fff"]}}), 0.0).is_none());
     }
 
     #[test]

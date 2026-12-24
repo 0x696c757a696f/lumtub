@@ -9,17 +9,26 @@
     },
     {
       "name": "nsh-extra",
-      "version": "0.10.1",
+      "version": "0.11.0",
       "path": ".nsh-src/crates/nsh-extra",
       "module": "nsh-extra"
     },
     {
       "name": "nsh-m3",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "source": "crates.io",
-      "checksum": "sha256-b9e77d29db441d7a2b45ed36405ef2b707a0bc7218d535e173ace2a0d1cb89ba",
-      "dir": "nsh-m3/0.1.0",
-      "module": "nsh-m3"
+      "checksum": "sha256-2bb3e5d0742ac92128e5f08baa4c6f99110df517347e6e502089a9e390b98e33",
+      "dir": "nsh-m3/0.3.0",
+      "module": "nsh-m3",
+      "exports": {
+        "nsh-m3/icons": "src/icon/tsx/index.ts",
+        "nsh-m3/icons/filled": "src/icon/tsx/filled.ts",
+        "nsh-m3/icons/outlined": "src/icon/tsx/outlined.ts",
+        "nsh-m3/icons/rounded": "src/icon/tsx/rounded.ts",
+        "nsh-m3/icons/rounded-filled": "src/icon/tsx/rounded_filled.ts",
+        "nsh-m3/icons/sharp": "src/icon/tsx/sharp.ts",
+        "nsh-m3/icons/sharp-filled": "src/icon/tsx/sharp_filled.ts"
+      }
     }
   ]
 }

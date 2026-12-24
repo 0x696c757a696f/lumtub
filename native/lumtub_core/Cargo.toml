@@ -151,7 +151,7 @@ lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }
 # version Lindera already uses.
 memmap2 = "0.9"
 # NSH's own QuickJS for js.rs, at the exact version the NSH checkout pins.
-quickjs_jit = { package = "quickjs-jit", version = "=0.15.1", default-features = false, features = ["std"] }
+quickjs_jit = { package = "quickjs-jit", version = "=0.15.3", default-features = false, features = ["std"] }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
 sevenz-rust2 = { version = "0.28", default-features = false }

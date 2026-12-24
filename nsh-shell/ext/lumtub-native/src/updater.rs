@@ -1325,6 +1325,7 @@ impl Updater {
     /// Asks GitHub for the newest NSH prerelease and, with [download], fetches
     /// its package; an [automatic] check not over a metered connection.
     pub async fn check(download: bool, automatic: bool) {
+        crate::ahead::note_network();
         let _ = http::runtime().spawn(check_now(download, automatic)).await;
     }
 

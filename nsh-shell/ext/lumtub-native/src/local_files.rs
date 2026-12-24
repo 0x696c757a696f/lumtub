@@ -7,7 +7,7 @@ use std::sync::{LazyLock, RwLock};
 
 use lumtub_platform::atomic::write_atomic;
 use lumtub_platform::cache_folders::{self, CHOSEN_NAME, MANAGED};
-use nsh_core::file_dialog::OpenDialog;
+use nsh_core::file_dialog::FileDialog;
 use nsh_core::prelude::*;
 
 use crate::youtube::{message, on_core};
@@ -133,8 +133,7 @@ impl LocalFiles {
         if cfg!(any(target_os = "android", target_os = "ios")) {
             return Ok(None);
         }
-        let picked = nsh_core::element::pick_paths(OpenDialog::folders()).await?;
-        let Some(folder) = picked.and_then(|paths| paths.into_iter().next()) else {
+        let Some(folder) = FileDialog::new().open_folder().await? else {
             return Ok(None);
         };
         let target = folder.join(CHOSEN_NAME);

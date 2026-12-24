@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from 'nsh';
-import {pickSavePath} from 'nsh/desktop';
+import {FileDialog} from 'nsh/desktop';
 import {Share} from 'nsh-extra';
 import {type LogRecord, Logs} from 'lumtub-native';
 import {touchFirst} from '../app/form';
@@ -56,7 +56,7 @@ async function exportLog(): Promise<void> {
       await Share.show({files: [await Logs.exportToShare()]});
       return;
     }
-    const path = await pickSavePath({
+    const path = await FileDialog.saveFile({
       fileName: Logs.exportName(),
       filters: [{name: 'TXT', extensions: ['txt']}],
       title: tr('Export log'),

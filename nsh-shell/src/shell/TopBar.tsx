@@ -210,13 +210,12 @@ function Logo(props: {name: boolean}) {
 }
 
 /** The app's name as the skin writes it: its family, colour or gradient,
- * shadow and glow (`SkinWordmark`). A gradient is drawn as the bands the
- * core gives, each a clipped copy of the name, or a letter each across. */
+ * shadow and glow (`SkinWordmark`). A gradient fills a second copy of the
+ * name over the first, whose shadow would else lie over it. */
 function Wordmark(props: {logo?: SkinLogo | null}) {
   const logo = () => props.logo;
   const name = () => logo()?.text || 'Lumtub';
   const size = () => logo()?.size ?? type.titleLarge;
-  const bands = () => logo()?.bands ?? [];
   const look = (color?: string) => ({
     fontSize: size(),
     lineHeight: size(),
@@ -235,57 +234,29 @@ function Wordmark(props: {logo?: SkinLogo | null}) {
         : 'none';
   return (
     <View accessible={true} accessibilityLabel={name()}>
-      <If
-        when={logo()?.across && bands().length > 0}
-        else={
-          <>
-            <Text
-              class="text-foreground font-display"
-              style={{...look(logo()?.fill), textShadow: shadow()}}
-            >
-              {name()}
-            </Text>
-            <Each of={bands()}>
-              {(color, i) => (
-                <View
-                  accessible={false}
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    right: 0,
-                    top: (i() * size()) / bands().length,
-                    height: size() / bands().length,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <Text
-                    class="font-display"
-                    style={{
-                      ...look(color()),
-                      marginTop: -(i() * size()) / bands().length,
-                    }}
-                  >
-                    {name()}
-                  </Text>
-                </View>
-              )}
-            </Each>
-          </>
-        }
+      <Text
+        class="text-foreground font-display"
+        style={{...look(logo()?.fill), textShadow: shadow()}}
       >
-        <View style={{flexDirection: 'row'}}>
-          <Each of={[...name()]}>
-            {(letter, i) => (
-              <Text
-                accessible={false}
-                class="font-display"
-                style={{...look(bands()[i()]), textShadow: shadow()}}
-              >
-                {letter()}
-              </Text>
-            )}
-          </Each>
-        </View>
+        {name()}
+      </Text>
+      <If when={logo()?.gradient}>
+        {gradient => (
+          <Text
+            accessible={false}
+            class="font-display"
+            style={{
+              ...look('transparent'),
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              backgroundImage: gradient(),
+              backgroundClip: 'text',
+            }}
+          >
+            {name()}
+          </Text>
+        )}
       </If>
     </View>
   );

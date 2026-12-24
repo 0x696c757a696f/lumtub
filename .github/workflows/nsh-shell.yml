@@ -630,11 +630,10 @@ jobs:
     timeout-minutes: 150
     env:
       # The SDK parts the package is built with, pinned as build.yml pins
-      # its own: NSH compiles against API 35 (its targetSdk), and the
-      # NDK is r28c, which aligns libraries for 16 KB pages.
-      ANDROID_PLATFORM: platforms;android-35
-      # What the app's own Java is compiled against.
-      ANDROID_JAVA_PLATFORM: platforms;android-36
+      # its own: NSH and the app's own Java compile against API 36 (NSH's
+      # targetSdk), and the NDK is r28c, which aligns libraries for 16 KB
+      # pages.
+      ANDROID_PLATFORM: platforms;android-36
       ANDROID_BUILD_TOOLS: build-tools;35.0.0
       ANDROID_NDK: ndk;28.2.13676358
       APP_ID: io.github.lumtub.lumtub
@@ -696,7 +695,7 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null || true
           # A download cut short leaves a broken archive; ask again.
           for try in 1 2 3; do
-            "$sdkmanager" "$ANDROID_PLATFORM" "$ANDROID_JAVA_PLATFORM" "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK" > /dev/null && break
+            "$sdkmanager" "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK" > /dev/null && break
             [ "$try" = 3 ] && exit 1
             sleep 20
           done
@@ -729,7 +728,7 @@ jobs:
       # The media notification, its service, picture in picture and
       # Python's setup (nsh-shell/android/java).
       - name: Java for Android
-        run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_JAVA_PLATFORM#platforms;}/android.jar"
+        run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_PLATFORM#platforms;}/android.jar"
 
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
@@ -771,6 +770,11 @@ jobs:
             echo "$(basename "$apk"): $(stat -c %s "$apk") bytes"
             unzip -l "$apk" | grep -E 'lib/.*\.so$'
             "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS#build-tools;}/zipalign" -c -P 16 -v 4 "$apk" | grep -E '\.so|Verification' | tail -8
+            # The home screen entries of the app's icons (nsh.json) are in
+            # the manifest: NSH leaves out what it does not take with a
+            # warning only.
+            entries=$("$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS#build-tools;}/aapt2" dump xmltree "$apk" --file AndroidManifest.xml | grep -c 'E: activity-alias' || true)
+            [[ "$entries" -eq 3 ]] || { echo "::error::$(basename "$apk") has $entries of the 3 launcher entries"; exit 1; }
           done
           echo "LUMTUB_APK=$PWD/dist/Lumtub-nsh-android-x86_64.apk" >> "$GITHUB_ENV"
 

@@ -16,6 +16,7 @@ import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -44,6 +45,11 @@ public final class WebSignInActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // NSH's manifest takes the system's new back gesture, which no longer calls onBackPressed from Android 13 on.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher()
+                    .registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+        }
         // One an earlier sign-in left when the app was closed under it.
         new File(getNoBackupFilesDir(), FILE).delete();
         final WebView view = new WebView(this);
@@ -132,11 +138,16 @@ public final class WebSignInActivity extends Activity {
         finish();
     }
 
+    /** Back goes a page back in the sign-in, and leaves it from its first page. */
+    private void back() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else finish();
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        back();
     }
 
     @Override

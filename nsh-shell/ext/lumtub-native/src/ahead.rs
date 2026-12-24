@@ -82,6 +82,7 @@ impl Prefetch {
         if !search::is_video_id(&id) {
             return Ok(());
         }
+        note_network();
         let (width, height) = stream::screen();
         let settings = stream::settings(width, height, 0);
         on_core(async move {
@@ -99,7 +100,31 @@ impl Prefetch {
     }
 }
 
-/// Whether the connection is metered, where the system says so.
+/// What NSH last said of the connection: it costs the user, or the user
+/// asked to save data on it.
+#[cfg(not(target_os = "android"))]
+static METERED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Keeps what NSH knows of the connection (the system's path monitor on iOS
+/// and macOS, the connection's cost on Windows) for the threads that cannot
+/// ask. On the interface's thread only.
+pub(crate) fn note_network() {
+    #[cfg(not(target_os = "android"))]
+    {
+        let network = nsh_core::element::untracked(nsh_core::element::network);
+        METERED.store(costs(network), std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// A connection that costs the user (mobile data, a phone's hotspot, one
+/// set as metered) or one the user asked to save data on.
+#[cfg(not(target_os = "android"))]
+fn costs(network: nsh_core::platform::Network) -> bool {
+    network.expensive || network.constrained
+}
+
+/// Whether the connection is metered, where the system says so: Android's
+/// own answer, elsewhere what [`note_network`] kept.
 pub(crate) fn metered() -> bool {
     #[cfg(target_os = "android")]
     {
@@ -107,6 +132,22 @@ pub(crate) fn metered() -> bool {
     }
     #[cfg(not(target_os = "android"))]
     {
-        false
+        METERED.load(std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+mod tests {
+    use nsh_core::platform::{Network, NetworkKind};
+
+    use super::costs;
+
+    #[test]
+    fn mobile_data_and_data_saving_are_metered_and_plain_wifi_is_not() {
+        let wifi = Network::new(NetworkKind::Wifi);
+        assert!(!costs(wifi));
+        assert!(!costs(Network::default()));
+        assert!(costs(wifi.expensive(true)));
+        assert!(costs(wifi.constrained(true)));
     }
 }

@@ -1,5 +1,6 @@
 import {type InputRef, split} from 'nsh';
 import {Input, type InputProps} from 'nsh/base';
+import {corrects} from '../app/form';
 import {TV, tvControl} from '../app/tv';
 import {control, space, type} from './tokens';
 
@@ -42,6 +43,7 @@ export function TextInput(
   const look = () => own.look ?? 'field';
   return (
     <Input
+      autoCorrect={corrects}
       {...rest}
       {...stop}
       ref={place}

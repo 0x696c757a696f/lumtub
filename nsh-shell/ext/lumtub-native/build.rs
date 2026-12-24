@@ -4,10 +4,24 @@
 //! starting point for skin authors, not a skin.
 
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// The crate's own folder. NSH builds the crate from a manifest it writes
+/// elsewhere when a module the app uses asks for another NSH version, and
+/// names the crate's folder in `nsh-source-dir` beside that manifest.
+fn crate_dir() -> PathBuf {
+    let manifest = env!("CARGO_MANIFEST_DIR");
+    match std::fs::read_to_string(format!("{manifest}/nsh-source-dir")) {
+        Ok(dir) => {
+            println!("cargo::rerun-if-changed={manifest}/nsh-source-dir");
+            PathBuf::from(dir.trim())
+        }
+        Err(_) => PathBuf::from(manifest),
+    }
+}
 
 fn main() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../skins");
+    let root = crate_dir().join("../../../skins");
     println!("cargo::rerun-if-changed={}", root.display());
     let mut ids: Vec<String> = std::fs::read_dir(&root)
         .expect("the repository's skins folder")

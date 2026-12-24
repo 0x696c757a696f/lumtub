@@ -1,6 +1,8 @@
+diff --git a/crates/nsh-cli/src/android.rs b/crates/nsh-cli/src/android.rs
+index ef0414dcc..33e90eb2e 100644
 --- a/crates/nsh-cli/src/android.rs
 +++ b/crates/nsh-cli/src/android.rs
-@@ -1388,6 +1388,17 @@
+@@ -1455,6 +1455,17 @@ fn manifest_xml(
      };
      let queries = &additions.queries;
      let components = &additions.application;
@@ -15,10 +17,10 @@
 +                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
 +            </intent-filter>"#
 +    };
-     format!(
-         r#"<?xml version="1.0" encoding="utf-8"?>
- <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}">{permissions}
-@@ -1420,11 +1431,7 @@
+     let updater_provider = if apk.request_install_packages {
+         format!(
+             "\n        <!-- Narrow, read-only provider for digest-verified update APKs\n            (`UpdateApkProvider.uriForFile`): registered only for direct-APK\n            builds with whole-app updates. -->\n        <provider android:name=\"com.longbridge.nsh.UpdateApkProvider\"\n            android:authorities=\"{package}.nsh-updater\"\n            android:exported=\"false\"\n            android:grantUriPermissions=\"true\" />",
+@@ -1495,11 +1506,7 @@ fn manifest_xml(
              android:supportsPictureInPicture="true"
              android:banner="@drawable/banner"
              android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
@@ -31,3 +33,34 @@
          </activity>{components}
      </application>
  </manifest>
+diff --git a/crates/nsh-cli/src/module_meta.rs b/crates/nsh-cli/src/module_meta.rs
+index 5dae21695..b8437918a 100644
+--- a/crates/nsh-cli/src/module_meta.rs
++++ b/crates/nsh-cli/src/module_meta.rs
+@@ -91,7 +91,14 @@ const QUERY_ELEMENTS: &[&str] = &["intent", "package", "provider"];
+ 
+ /// The elements `android.application` takes: components and their
+ /// metadata, never the `<application>` element's own attributes.
+-const APPLICATION_ELEMENTS: &[&str] = &["service", "receiver", "provider", "activity", "meta-data"];
++const APPLICATION_ELEMENTS: &[&str] = &[
++    "service",
++    "receiver",
++    "provider",
++    "activity",
++    "activity-alias",
++    "meta-data",
++];
+ 
+ /// What the crates of an app declare for its packages.
+ #[derive(Debug, Default, Clone, PartialEq)]
+@@ -1103,7 +1110,9 @@ fn app_entry_problem(xml: &str) -> Option<String> {
+             "{xml:?}: `tools:` attributes are for libraries' manifests, not nsh.json: leave them out"
+         ));
+     }
+-    if xml.contains("\"com.longbridge.nsh.") {
++    // A launcher entry of the app's own points at NSH's activity
++    // (`android:targetActivity`); only a name of NSH's is refused.
++    if xml.contains("android:name=\"com.longbridge.nsh.") {
+         return Some(format!(
+             "{xml:?}: names under `com.longbridge.nsh.` are NSH's own"
+         ));

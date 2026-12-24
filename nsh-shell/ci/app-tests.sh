@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Runs a file of app tests. They mostly wait for the app, so the file is run
 # in parts side by side, each with data of its own. A test that failed is run
-# once more by itself: the step fails if it fails again, and a test that
-# passed the second time is named in a warning, so that it is seen and made
-# steady. More than MOST failures are a broken build, not chance, and nothing
-# is run again.
+# again at once by nsh (`--retry`), and one that failed both times once more
+# by itself: the step fails if it fails again, and a test that passed only on
+# a later try is named in a warning, so that it is seen and made steady. More
+# than MOST failures are a broken build, not chance, and nothing is run by
+# itself.
 #
 #   app-tests.sh <test file> [parts]      from nsh-shell, with nsh on the PATH
 set -uo pipefail
@@ -24,7 +25,15 @@ run() {
   local home
   home=$(mktemp -d "$logs/home.XXXXXX")
   if command -v cygpath > /dev/null; then home=$(cygpath -m "$home"); fi
-  LUMTUB_HOME=$home nsh test "$@"
+  LUMTUB_HOME=$home nsh test "$@" --retry 1
+}
+
+# Names the tests nsh ran again itself, from lines like
+# "✓ App.part0.test.tsx › the name (2.5s) (flaky, attempt 2)".
+flaky() {
+  cat "$logs"/*.log | sed -e 's/\x1b\[[0-9;]*m//g' |
+    sed -n 's/^.*✓ [^›]*› \(.*\) ([^()]*) (flaky, attempt [0-9]*)[[:space:]]*$/::warning::Passed only the second time: \1/p' |
+    sort -u
 }
 
 # Writes part [1] of [2] of the file: every [2]th test, from the [1]th on.
@@ -58,17 +67,18 @@ for ((i = 0; i < parts; i++)); do
   cat "$logs/$i.log"
   echo "::endgroup::"
 done
+flaky
 if [ "$status" -eq 0 ]; then
   exit 0
 fi
 
-# "✗ App.part0.test.tsx › the name (6.3s)", colours taken off.
+# "✗ App.part0.test.tsx › the name (6.3s) (2 attempts)", colours taken off.
 # macOS has bash 3.2, which knows no mapfile.
 failed=()
 while IFS= read -r test; do
   failed+=("$test")
 done < <(
-  cat "$logs"/*.log | sed -e 's/\x1b\[[0-9;]*m//g' |
+  cat "$logs"/*.log | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/ ([0-9]* attempts)[[:space:]]*$//' |
     sed -n 's/^.*✗ [^›]*› \(.*\) ([^()]*)[[:space:]]*$/\1/p' |
     sort -u
 )

@@ -4337,8 +4337,15 @@ test("a TV's search types with the on-screen keyboard and searches", async () =>
   // The remote starts on A and walks the keys.
   await app.wait(50);
   await app.keyboard.press('enter');
+  // An arrow measures the keys before the focus moves: the key it reaches
+  // is lit, as no other letter is.
+  const lit = (name: string) =>
+    app.viewStyle(key(name))?.backgroundColor !==
+    app.viewStyle(key('z'))?.backgroundColor;
   await app.keyboard.press('right');
+  await app.waitUntil(() => lit('b'));
   await app.keyboard.press('right');
+  await app.waitUntil(() => lit('c'));
   await app.keyboard.press('enter');
   expect(app.value('label:Search YouTube')).toBe('ac');
   await app.press('role:button[Delete]');
@@ -4364,6 +4371,7 @@ test("a TV's search types with the on-screen keyboard and searches", async () =>
     app.layout('role:option[By Views]')?.height ?? 0,
   ).toBeGreaterThanOrEqual(56);
   await app.press('role:option[By Views]');
+  await app.waitFor('role:option[By Views]', {state: 'gone'});
   await app.waitFor('text:By Views');
   // Back closes it from the keyboard too.
   await app.press('role:button[Search]');

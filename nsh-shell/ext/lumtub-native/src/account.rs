@@ -23,7 +23,7 @@ use lumtub_extractor::live_chat;
 use lumtub_net::http;
 use lumtub_net::oauth::{Client, GOOGLE_TOKENS, Tokens};
 use lumtub_player::format_policy::Settings;
-use nsh_core::file_dialog::{FileFilter, OpenDialog};
+use nsh_core::file_dialog::{FileDialog, FileFilter};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 
@@ -1105,11 +1105,11 @@ impl Account {
     /// as [name]; the path picked, none when cancelled. On phones the path
     /// is the app's own copy.
     pub async fn pick_cookie_file(name: String) -> Result<Option<String>, String> {
-        let dialog = OpenDialog::files().filter(FileFilter::new(name, ["txt"]));
-        let picked = nsh_core::element::pick_paths(dialog).await?;
-        Ok(picked
-            .and_then(|paths| paths.into_iter().next())
-            .map(|path| path.to_string_lossy().into_owned()))
+        let picked = FileDialog::new()
+            .filter(FileFilter::new(name, ["txt"]))
+            .open_file()
+            .await?;
+        Ok(picked.map(|path| path.to_string_lossy().into_owned()))
     }
 
     /// Keeps the cookies of the cookies.txt at [path]; when [wipe], the

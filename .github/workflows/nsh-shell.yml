@@ -980,7 +980,9 @@ jobs:
     name: macOS DMGs and start
     if: ${{ inputs.packages_run == '' }}
     runs-on: macos-15-intel
-    timeout-minutes: 150
+    # The two release runners take 80 minutes on this runner and the app
+    # tests an hour: 150 minutes ended the job in its last step.
+    timeout-minutes: 240
     env: &macos-env
       APP_ID: io.github.lumtub.lumtub
       CARGO_INCREMENTAL: '0'
@@ -1116,7 +1118,7 @@ jobs:
     needs: macos
     if: ${{ !cancelled() && inputs.packages_run == '' && needs.macos.result == 'cancelled' }}
     runs-on: macos-15-intel
-    timeout-minutes: 150
+    timeout-minutes: 240
     env: *macos-env
     steps: *macos-steps
 

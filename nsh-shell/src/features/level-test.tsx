@@ -15,7 +15,7 @@ import {language as interfaceLanguage, tr} from '../app/l10n';
 import {refreshLearning} from '../app/learning';
 import {levelIn} from '../app/learning-study';
 import {back} from '../app/nav';
-import {isPhone, touchFirst} from '../app/form';
+import {grown, isPhone, textGrowth, touchFirst} from '../app/form';
 import {tv} from '../app/tv';
 import {
   Button,
@@ -52,41 +52,45 @@ function setting(language: string, level: number): number {
 /** One level's bar and the share of its words known (`_LevelBarRow`). */
 function LevelBar(props: {label: string; known: number; reached: boolean}) {
   const share = () => `${Math.round(props.known * 100)}%`;
+  /** The bar goes under its level's name with large text. */
+  const under = () => textGrowth() > 1.35;
+  const bar = () => (
+    <Meter
+      value={props.known}
+      height={8}
+      color={props.reached ? undefined : tint('muted-foreground')}
+    />
+  );
   return (
     <View
       accessible
       accessibilityLabel={`${props.label} ${share()}`}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        paddingVertical: space.xs,
-      }}
+      style={{gap: space.xs, paddingVertical: space.xs}}
     >
-      <Text
-        class="text-foreground"
-        style={{
-          width: 128,
-          fontSize: type.body,
-          lineHeight: 20,
-          numberOfLines: 1,
-        }}
-      >
-        {props.label}
-      </Text>
-      <View style={{flex: 1}}>
-        <Meter
-          value={props.known}
-          height={8}
-          color={props.reached ? undefined : tint('muted-foreground')}
-        />
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+        <Text
+          class="text-foreground"
+          style={{
+            flex: under() ? 1 : undefined,
+            width: under() ? undefined : 128,
+            fontSize: type.body,
+            lineHeight: 20,
+            numberOfLines: 1,
+          }}
+        >
+          {props.label}
+        </Text>
+        <If when={!under()}>
+          <View style={{flex: 1}}>{bar()}</View>
+        </If>
+        <Text
+          class="text-muted-foreground"
+          style={{minWidth: 48, fontSize: type.caption, textAlign: 'right'}}
+        >
+          {share()}
+        </Text>
       </View>
-      <Text
-        class="text-muted-foreground"
-        style={{width: 48, fontSize: type.caption, textAlign: 'right'}}
-      >
-        {share()}
-      </Text>
+      <If when={under()}>{bar()}</If>
     </View>
   );
 }
@@ -302,6 +306,8 @@ function Asking(props: {
     wide() > width() && width() > 0
       ? Math.floor((size() * width()) / wide())
       : size();
+  /** Large text on a phone has the two answers under each other. */
+  const stacked = () => isPhone() && textGrowth() > 1.5;
   return (
     <View style={{flex: 1, gap: space.lg}}>
       <Plate
@@ -363,23 +369,25 @@ function Asking(props: {
         </View>
       </Plate>
       <Plate pad={tv() ? space.lg : space.md}>
-        <View style={{flexDirection: 'row', gap: tv() ? space.lg : space.md}}>
-          <View style={{flex: 1}}>
-            <Button
-              label={tr("Don't know")}
-              height={52}
-              onPress={felt(() => props.onAnswer(false))}
-            />
-          </View>
-          <View style={{flex: 1}}>
-            <Button
-              label={tr('Know it')}
-              variant="primary"
-              height={52}
-              focus={props.main}
-              onPress={felt(() => props.onAnswer(true))}
-            />
-          </View>
+        <View
+          style={{
+            flexDirection: stacked() ? 'column' : 'row',
+            gap: tv() ? space.lg : stacked() ? space.sm : space.md,
+          }}
+        >
+          <Each of={stacked() ? [true, false] : [false, true]}>
+            {knows => (
+              <View style={{flex: stacked() ? undefined : 1}}>
+                <Button
+                  label={knows() ? tr('Know it') : tr("Don't know")}
+                  variant={knows() ? 'primary' : undefined}
+                  height={52}
+                  focus={knows() ? props.main : undefined}
+                  onPress={felt(() => props.onAnswer(knows()))}
+                />
+              </View>
+            )}
+          </Each>
         </View>
         <If when={!touchFirst && !tv()}>
           <Text
@@ -406,7 +414,7 @@ function Result(props: {
   onAgain: () => void;
 }) {
   const width = signal(0);
-  const beside = () => width() >= SPLIT_FROM;
+  const beside = () => width() >= grown(SPLIT_FROM, 1.3);
   const mine = () => levelText(props.language, Math.max(1, props.view.level));
   const headline = () => {
     if (props.view.level === 0)

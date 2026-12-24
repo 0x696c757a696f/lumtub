@@ -25,7 +25,7 @@ import {
   type WatchDetails,
 } from 'lumtub-native';
 import {decodingLine} from '../app/decoding';
-import {language, tr, trMessage} from '../app/l10n';
+import {language, tr} from '../app/l10n';
 import {
   expandDescription,
   PLAY_ORDERS,
@@ -37,6 +37,7 @@ import {
 } from '../app/preferences';
 import {
   Button,
+  ErrorBanner,
   ChipMenu,
   Chips,
   Icon,
@@ -1019,25 +1020,14 @@ export function UpNext(props: {
     </View>
   );
   const footer = () => (
-    <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
+    <View style={{padding: space.md}}>
       <If when={props.loading}>
-        <View style={{alignSelf: 'stretch'}}>
-          <ProgressBar value={0} indeterminate label={tr('Loading…')} />
-        </View>
+        <ProgressBar value={0} indeterminate label={tr('Loading…')} />
       </If>
       <If when={!props.loading && props.error}>
-        <Text
-          class="text-muted-foreground"
-          style={{fontSize: type.body, textAlign: 'center'}}
-        >
-          {trMessage(props.error)}
-        </Text>
-        <Button
-          label={tr('Retry')}
-          icon="arrowClockwise"
-          variant="secondary"
-          size="sm"
-          onPress={props.onRetry}
+        <ErrorBanner
+          text={tr("Couldn't load related videos")}
+          onRetry={props.onRetry}
         />
       </If>
     </View>

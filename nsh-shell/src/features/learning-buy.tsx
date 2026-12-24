@@ -3,6 +3,7 @@
 // `showLearningLocked`, learning_home.dart `_StatusCard`).
 import {Clipboard, resource, signal, Text, View} from 'nsh';
 import {Learning, LearningBuy} from 'lumtub-native';
+import {textGrowth} from '../app/form';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr} from '../app/l10n';
 import {learningState, refreshLearning} from '../app/learning';
@@ -25,11 +26,11 @@ import {
   trialLine,
 } from '../app/learning-buy';
 import {say} from '../app/say';
+import {tv} from '../app/tv';
 import {
   dismiss,
   Assurance,
   Button,
-  Chips,
   display,
   Feature,
   type IconName,
@@ -268,7 +269,11 @@ function PitchFeatures(props: {width: number}) {
       ),
     ],
   ];
-  const across = () => (props.width > 780 ? 3 : props.width > 480 ? 2 : 1);
+  const across = () => {
+    if (textGrowth() > 1.4) return 1;
+    if (tv()) return props.width > 820 ? 2 : 1;
+    return props.width > 780 ? 3 : props.width > 480 ? 2 : 1;
+  };
   const each = () => (props.width - (across() - 1) * space.xl) / across();
   return (
     <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.xl}}>
@@ -290,7 +295,7 @@ function PitchFeatures(props: {width: number}) {
  * does, shown on a sample line, then the price, the trial and the ways to
  * buy, then everything in it (`_Pitch`). */
 export function Pitch(props: {width: number}) {
-  const wide = () => props.width >= 820;
+  const wide = () => props.width >= 820 && textGrowth() <= 1.4;
   const inner = () => props.width - space.xl * 2;
   const demo = () => (
     <PitchDemo
@@ -476,7 +481,7 @@ function LockedDialog(props: {title?: string; lead?: string}) {
       as="panel"
       open
       title={props.title ?? tr('A learning pack feature')}
-      width={480}
+      width={528}
       onClose={close}
       actions={
         <>
@@ -577,17 +582,16 @@ function OrdersDialog() {
     tr('Orders, refunds and questions: {0}', contact()),
   ].join('\n\n');
   return (
-    <NoticeDialog title={tr('Orders and refunds')} text={text} width={540} />
+    <NoticeDialog title={tr('Orders and refunds')} text={text} width={588} />
   );
 }
 
 /** The shops a purchase can be claimed from. */
 const SOURCES = ['afdian', 'polar', 'kofi'] as const;
-const SOURCE_NAMES: Record<string, string> = {
-  afdian: 'Afdian',
-  polar: 'Polar',
-  kofi: 'Ko-fi',
-};
+const sourceName = (id: (typeof SOURCES)[number]) =>
+  ({afdian: tr('Afdian'), polar: 'Polar', kofi: 'Ko-fi'})[id];
+/** The height of a shop's pill (`_LearningFilterPill`). */
+const PILL = 36;
 
 const consentText = () =>
   tr(
@@ -646,7 +650,7 @@ function ClaimDialog() {
       as="panel"
       open
       title={tr('Unlock your purchase')}
-      width={460}
+      width={508}
       onClose={() => askLearning()}
       actions={
         <>
@@ -667,12 +671,23 @@ function ClaimDialog() {
       }
     >
       <View style={{gap: space.md}}>
-        <Chips
-          items={[...SOURCES]}
-          label={id => SOURCE_NAMES[id]}
-          selected={id => source() === id}
-          onPick={id => !busy() && (source.set(id), error.set(''))}
-        />
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+          <Each of={SOURCES}>
+            {id => (
+              <Button
+                label={sourceName(id())}
+                variant={source() === id() ? 'picked' : 'chip'}
+                active={source() === id()}
+                height={PILL}
+                onPress={felt(() => {
+                  if (busy()) return;
+                  source.set(id());
+                  error.set('');
+                })}
+              />
+            )}
+          </Each>
+        </View>
         <TextField
           label={label()}
           help={!needsEmail() && error() ? undefined : help()}
@@ -705,7 +720,12 @@ function ClaimDialog() {
         >
           <Text
             class="text-foreground"
-            style={{flex: 1, fontSize: type.caption, lineHeight: 19}}
+            style={{
+              flex: 1,
+              fontSize: type.menu,
+              lineHeight: 20,
+              paddingStart: space.lg,
+            }}
           >
             {consentText()}
           </Text>
@@ -773,7 +793,7 @@ function ConfirmDialog(props: {
   const stamp = `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())} ${two(when.getHours())}:${two(when.getMinutes())}`;
   const record = [
     tr('Lumtub learning pack'),
-    `${SOURCE_NAMES[props.source]}: ${props.order}`,
+    `${sourceName(props.source as (typeof SOURCES)[number])}: ${props.order}`,
     tr('Unlocked on {0}', stamp),
     tr('You agreed: {0}', consentText()),
     tr('License code: {0}', LearningBuy.code()),
@@ -791,7 +811,7 @@ function ConfirmDialog(props: {
       as="panel"
       open
       title={tr('Unlocked')}
-      width={480}
+      width={528}
       onClose={() => askLearning()}
       actions={
         <>
@@ -875,7 +895,7 @@ function DevicesDialog(props: {code: string}) {
       as="panel"
       open
       title={tr('Devices')}
-      width={460}
+      width={508}
       onClose={() => askLearning()}
       actions={
         <>
@@ -1011,13 +1031,13 @@ export function LearningDialogHost() {
           <NoticeDialog
             title={tr('Activation and privacy')}
             text={zh() ? PRIVACY_ZH : PRIVACY_EN}
-            width={560}
+            width={608}
           />
         ) : d.name === 'sources' ? (
           <NoticeDialog
             title={tr('Data sources and licenses')}
             text={DATA_NOTICE}
-            width={560}
+            width={588}
           />
         ) : d.name === 'known' ? (
           <KnownImportDialog />

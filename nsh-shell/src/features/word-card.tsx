@@ -783,15 +783,16 @@ function Speak(props: {word: Opened; worded?: boolean}) {
     if (!unlocked()) return showLocked();
     const {card, player} = props.word;
     busy.set(true);
-    const failed = await WordCards.say(
+    const {problem, note} = await WordCards.say(
       card.speak,
       card.language,
+      player?.heard() ?? [],
       player?.volume() ?? 100,
     );
     busy.set(false);
-    if (!failed) return;
+    if (!problem && !note) return;
     await AlertDialog.show({
-      title: trMessage(failed),
+      title: trMessage(problem || note),
       actions: [{id: 'ok', label: tr('OK')}],
       closeOnEscape: true,
     });

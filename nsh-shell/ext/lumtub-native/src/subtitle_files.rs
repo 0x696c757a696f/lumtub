@@ -37,6 +37,7 @@ use crate::mpv::Mpv;
 use crate::player::{Emit, place_second};
 use crate::search::USER_AGENT;
 use crate::sub_style;
+use crate::subtitle_hold::Hold;
 use crate::translate::{self, Job};
 use crate::translate_services::{Done, Failure};
 use crate::youtube::{message, plain};
@@ -91,12 +92,14 @@ pub(crate) struct Player {
     /// The generation of the file playing, which changes with each video.
     pub(crate) generation: Arc<AtomicU64>,
     pub(crate) emit: Emit,
+    /// The video held until its subtitles are loaded.
+    pub(crate) held: Arc<Hold>,
 }
 
 impl Player {
     /// libmpv while the player is running and still plays the file of
     /// [generation].
-    fn live(&self, generation: u64) -> Option<Arc<Mpv>> {
+    pub(crate) fn live(&self, generation: u64) -> Option<Arc<Mpv>> {
         let playing = !self.stop.load(Ordering::SeqCst)
             && self.generation.load(Ordering::SeqCst) == generation;
         playing.then(|| self.mpv.upgrade()).flatten()
@@ -161,54 +164,74 @@ pub(crate) fn add(
     added: impl FnOnce(&Mpv) + Send + 'static,
 ) {
     let generation = player.generation.load(Ordering::SeqCst);
-    let second = std::ptr::eq(slot, &SECOND);
-    let language = language_of(url).to_owned();
     let (player, url) = (player.clone(), url.to_owned());
     http::runtime().spawn(async move {
-        let made = if translates_itself(&url) {
-            path_for(&player, generation, &url).await.inspect_err(|e| {
-                let reason = plain(&e.message);
-                crate::app_warn!("subtitles: translating a track failed: {reason}");
-            })
-        } else {
-            Err(unloaded())
-        };
-        let (mut path, failure) = match made {
-            Ok(path) => (path, unloaded()),
-            Err(e) => (fetched(&url).await.unwrap_or_else(|| url.clone()), e),
-        };
-        if !slot.is(ask) {
-            return;
+        let shown = load(&player, generation, &url, flag, (slot, ask), added).await;
+        if slot.is(ask) {
+            player.subtitle_came(generation, std::ptr::eq(slot, &SECOND));
         }
-        let Some(mpv) = player.live(generation) else {
-            return;
-        };
-        let source = (path.clone(), language);
-        let copy = if second {
-            style_copy(&mpv, &source)
-        } else {
-            sub_style::set_main_track(&source.1, "");
-            main_copy(&source)
-        };
-        if let Some((copy, _)) = copy {
-            path = copy;
+        if let Some(source) = shown {
+            fetch_fonts(&player, generation, &source).await;
         }
-        let kept = if second { &SECOND_SOURCE } else { &MAIN_SOURCE };
-        *kept.lock().expect("lock poisoned by a panic") = Some(source.clone());
-        if !slot.is(ask) {
-            return;
-        }
-        if !mpv.command(&["sub-add", &path, flag]) {
-            (player.emit)("notice", serde_json::json!({"text": told(failure)}));
-            return;
-        }
-        if !second {
-            main_font(&mpv);
-        }
-        added(&mpv);
-        drop(mpv);
-        fetch_fonts(&player, generation, &source).await;
     });
+}
+
+/// Does what [add] says for the file of [generation]; the file and language
+/// of the track shown, or none.
+async fn load(
+    player: &Player,
+    generation: u64,
+    url: &str,
+    flag: &'static str,
+    (slot, ask): (&'static Slot, u64),
+    added: impl FnOnce(&Mpv) + Send + 'static,
+) -> Option<(String, String)> {
+    let second = std::ptr::eq(slot, &SECOND);
+    let made = if translates_itself(url) {
+        path_for(player, generation, url).await.inspect_err(|e| {
+            let reason = plain(&e.message);
+            crate::app_warn!("subtitles: translating a track failed: {reason}");
+        })
+    } else {
+        Err(unloaded())
+    };
+    let (mut path, failure) = match made {
+        Ok(path) => (path, unloaded()),
+        Err(e) => (fetched(url).await.unwrap_or_else(|| url.to_owned()), e),
+    };
+    if !slot.is(ask) {
+        return None;
+    }
+    let mpv = player.live(generation)?;
+    let source = (path.clone(), language_of(url).to_owned());
+    let copy = if second {
+        style_copy(&mpv, &source)
+    } else {
+        sub_style::set_main_track(&source.1, "");
+        main_copy(&source)
+    };
+    if let Some((copy, _)) = copy {
+        path = copy;
+    }
+    let kept = if second { &SECOND_SOURCE } else { &MAIN_SOURCE };
+    *kept.lock().expect("lock poisoned by a panic") = Some(source.clone());
+    if !slot.is(ask) {
+        return None;
+    }
+    if !mpv.command(&["sub-add", &path, flag]) {
+        (player.emit)("notice", serde_json::json!({"text": told(failure)}));
+        return None;
+    }
+    if !second {
+        main_font(&mpv);
+    }
+    added(&mpv);
+    Some(source)
+}
+
+/// Whether the track at [url] is a translation, made here or by YouTube.
+pub(crate) fn translated(url: &str) -> bool {
+    param(url, "tlang").is_some_and(|language| !language.is_empty())
 }
 
 /// Gets the fonts the track of [source] (its file and language) needs and

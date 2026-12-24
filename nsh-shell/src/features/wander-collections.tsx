@@ -14,7 +14,7 @@ import {
   type WanderPreview,
   Wander,
 } from 'lumtub-native';
-import {isPhone} from '../app/form';
+import {grown, isPhone} from '../app/form';
 import {tr, trMessage, trn} from '../app/l10n';
 import {FAVORITES, playlists} from '../app/playlists';
 import {say} from '../app/say';
@@ -31,7 +31,7 @@ import {
 } from '../ui';
 import {PlainRow, PlainSwitch} from './setting-tiles';
 import {Card, today} from './wander-cards';
-import {changes, grown, Heading, Small, WanderPage} from './wander-page';
+import {changes, Heading, Small, WanderPage} from './wander-page';
 
 const SUGGEST =
   'https://github.com/0x696c757a696f/lumtub/blob/main/wander/README.md';

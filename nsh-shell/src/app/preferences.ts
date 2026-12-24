@@ -855,7 +855,9 @@ function current(): string {
 }
 
 function save(): void {
-  void keep(KEY, Preferences.stored(current()));
+  keep(KEY, Preferences.stored(current())).catch(() =>
+    say(tr("Couldn't save settings. They still apply for this session.")),
+  );
 }
 
 let read = (): void => {};

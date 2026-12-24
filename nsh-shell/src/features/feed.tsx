@@ -72,6 +72,8 @@ export function FeedFailures() {
   );
 }
 
+const notLoaded = (why: string) => tr("Couldn't load: {0}", why);
+
 /** A grid of videos loaded a page at a time (see [PagedList]). */
 export function Feed<P extends SearchPage>(props: {
   key: string;
@@ -86,7 +88,7 @@ export function Feed<P extends SearchPage>(props: {
   onScroll?: (y: number) => void;
   /** When each video was watched, by id. */
   watched?: Map<string, string>;
-  /** One line in place of the notice when the first page failed. */
+  /** What the banner says when the first page failed (see [PagedList]). */
   failure?: (why: string) => string;
   first: () => Promise<P>;
   next?: (page: number, continuation: string | null) => Promise<P> | null;
@@ -139,11 +141,11 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
    * still loading. Made once and moved from state to state, so that a menu
    * open in it or a press on it outlives the page's arrival. */
   header?: (shown: () => T[], loading: () => boolean) => JSX.Element;
-  /** The title of the notice when the first page failed; the error is its
-   * detail. Without one, the error is the title. */
-  failed?: string;
-  /** One line in place of that notice, from the error's words. */
+  /** What the banner says when the first page failed, from the error's
+   * words ("Couldn't load: {0}"). */
   failure?: (why: string) => string;
+  /** The title of a notice in place of that banner, the error its detail. */
+  failed?: string;
   /** [items] reads a list that changes by itself: [next] adds to it and
    * its pages are not collected here. */
   live?: boolean;
@@ -257,25 +259,25 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       <If
         when={!first.error()}
         else={framed(
-          props.failure ? (
-            <View style={{paddingHorizontal: space.xl, paddingTop: space.lg}}>
-              <ErrorBanner
-                text={props.failure(trMessage(first.error()))}
-                onRetry={() => first.refetch()}
-              />
-            </View>
-          ) : (
+          props.failed ? (
             <Notice
               failed
-              icon={props.failed ? 'cloudSlash' : 'warningCircle'}
-              title={props.failed ?? trMessage(first.error())}
-              detail={props.failed ? trMessage(first.error()) : undefined}
+              icon="cloudSlash"
+              title={props.failed}
+              detail={trMessage(first.error())}
               action={{
                 label: tr('Retry'),
                 icon: 'arrowClockwise',
                 onPress: () => first.refetch(),
               }}
             />
+          ) : (
+            <View style={{paddingHorizontal: space.xl, paddingTop: space.lg}}>
+              <ErrorBanner
+                text={(props.failure ?? notLoaded)(trMessage(first.error()))}
+                onRetry={() => first.refetch()}
+              />
+            </View>
           ),
         )}
       >

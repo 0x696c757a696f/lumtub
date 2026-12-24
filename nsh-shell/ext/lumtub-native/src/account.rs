@@ -556,6 +556,9 @@ struct Blocked {
     uses: Vec<Instant>,
     /// Whether the pause kept across starts was read (`BlockedSignIn._blockedAt`).
     loaded: bool,
+    /// Whether the user was told that the account got a video through since
+    /// the network was refused.
+    told: bool,
 }
 
 /// The name the pause is kept under, as the Flutter app's.
@@ -568,6 +571,7 @@ impl Blocked {
             crate::app_info!(
                 "YouTube takes this network for a bot; signed-in requests go first when allowed"
             );
+            self.told = false;
         }
         self.at = Some(now);
     }
@@ -674,15 +678,28 @@ async fn signed_info(
     Some(answer)
 }
 
-/// Video [id] as yt-dlp's JSON answer. A members-only video, and a video
-/// taken for a bot while "Ask again with my account when blocked" is on, is
-/// asked again with the browser sign-in's cookies, and for 30 minutes after
-/// a refusal such videos are asked that way from the start.
+/// What the user is told when a video plays only because it was asked for
+/// signed in, once each time this network is refused (`onSignedInPlay`).
+fn by_account() -> Option<String> {
+    let told = std::mem::replace(&mut blocks().told, true);
+    (!told).then(|| {
+        message(
+            "YouTube took this network for a bot, so this video was asked for with your account",
+            &[],
+        )
+    })
+}
+
+/// Video [id] as yt-dlp's JSON answer, and what to tell the user about it.
+/// A members-only video, and a video taken for a bot while "Ask again with
+/// my account when blocked" is on, is asked again with the browser
+/// sign-in's cookies, and for 30 minutes after a refusal such videos are
+/// asked that way from the start.
 pub(crate) async fn info(
     id: &str,
     settings: &Settings,
     proxy: Option<&str>,
-) -> Result<Value, String> {
+) -> Result<(Value, Option<String>), String> {
     let ready = || session::status().signed_in;
     let on = SIGN_IN_WHEN_BLOCKED.load(Ordering::Relaxed);
     let first = on && ready() && {
@@ -690,16 +707,16 @@ pub(crate) async fn info(
         blocked.recently_blocked(Instant::now()) && blocked.take(Instant::now())
     };
     if first && let Some(answer) = signed_info(id, settings, proxy).await {
-        return answer;
+        return answer.map(|answer| (answer, by_account()));
     }
     if let Some(answer) = token_info(id, settings, proxy, true, "").await {
         answered();
-        return Ok(answer);
+        return Ok((answer, None));
     }
     let error = match crate::ytdlp::info(id, settings, proxy).await {
         Ok(answer) => {
             answered();
-            return Ok(answer);
+            return Ok((answer, None));
         }
         Err(error) => error,
     };
@@ -715,11 +732,12 @@ pub(crate) async fn info(
     if asks {
         crate::app_info!("{id} is refused, asking again signed in");
         if let Some(Ok(answer)) = signed_info(id, settings, proxy).await {
-            return Ok(answer);
+            let note = (kind == FailureKind::BotCheck).then(by_account).flatten();
+            return Ok((answer, note));
         }
     }
     if let Some(answer) = token_info(id, settings, proxy, false, &error).await {
-        return Ok(answer);
+        return Ok((answer, None));
     }
     Err(error)
 }
@@ -968,6 +986,10 @@ fn web_failure(why: &str) -> String {
             &[],
         ),
         "not signed in" => message("These cookies are not signed in to YouTube", &[]),
+        "closed before signing in" => message(
+            "The browser window was closed before you signed in to YouTube. Sign in first, then close it.",
+            &[],
+        ),
         "no youtube.com cookies" => message("The file has no youtube.com cookies", &[]),
         "did not start" => message("The cookie sign-in did not start", &[]),
         _ => message("Cookie sign-in failed ({0})", &[why]),
@@ -2078,6 +2100,7 @@ mod tests {
     #[test]
     fn a_cookie_sign_in_failure_is_a_sentence() {
         assert!(web_failure("no browser").starts_with("No Edge, Chrome"));
+        assert!(web_failure("closed before signing in").starts_with("The browser window was"));
         assert_eq!(web_failure("odd"), "Cookie sign-in failed ({0})\u{1f}odd");
     }
 

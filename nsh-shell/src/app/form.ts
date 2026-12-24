@@ -1,7 +1,7 @@
 // The device's form, as the Flutter app's layout rules read it
 // (lib/ui/common.dart `touchFirst`, `isPhone`, `watchesLikePhone`).
 
-import {platform, windowSize} from 'nsh';
+import {fontScale, platform, windowSize} from 'nsh';
 import {tv} from './tv';
 
 /** Phones and tablets: no window bars, keyboard shortcuts to mention or
@@ -32,6 +32,16 @@ export function isPhone(): boolean {
 export function watchesLikePhone(): boolean {
   const size = windowSize();
   return isPhone() || (touchFirst && !tv() && size.height > size.width);
+}
+
+/** How much larger than usual the text is, 1 to 2 (`textGrowth`). */
+export function textGrowth(): number {
+  return Math.min(2, Math.max(1, fontScale()));
+}
+
+/** [width] in points, more for larger text, at most [most] times. */
+export function grown(width: number, most = 1.35): number {
+  return width * Math.min(textGrowth(), most);
 }
 
 /** A wrapping row item's least width: [points], or the whole row in a

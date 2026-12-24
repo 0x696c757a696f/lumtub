@@ -343,7 +343,13 @@ import {
   showGestureHelp,
   showMouseHelp,
 } from './shortcut-help';
-import {isTablet, SETTINGS_WIDE, touchFirst, windowFrame} from '../app/form';
+import {
+  grown,
+  isTablet,
+  SETTINGS_WIDE,
+  touchFirst,
+  windowFrame,
+} from '../app/form';
 import {tv} from '../app/tv';
 import {say} from '../app/say';
 import {account} from '../app/account';
@@ -844,7 +850,9 @@ export function SettingsPage(props: {
       >
         <If when={wide()}>
           <View style={{flex: 1, flexDirection: 'row'}}>
-            <View style={tv() ? {flex: 3} : {width: SIDE_WIDTH}}>{list()}</View>
+            <View style={tv() ? {flex: 3} : {width: grown(SIDE_WIDTH, 1.4)}}>
+              {list()}
+            </View>
             <View class="bg-border" style={{width: 1}} />
             <View style={{flex: tv() ? 7 : 1}}>
               <If when={searching()}>{scrolled(matching)}</If>
@@ -1183,6 +1191,7 @@ function SideRow(props: {
         marginHorizontal: space.md,
         marginVertical: 1,
         paddingHorizontal: space.md,
+        paddingVertical: space.sm,
         minHeight: Math.max(sizes.row, pressTarget),
       }}
     >

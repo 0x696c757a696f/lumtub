@@ -10,6 +10,8 @@ import {space, type} from './tokens';
 const HEIGHT = 56;
 const TITLE_START = 72;
 const BACK = 40;
+/** The most its title grows with the system's text size. */
+const TITLE_GROWS = 1.34;
 /** Apple's systems go back by a chevron, the others by an arrow
  * (Material's `BackButtonIcon`). */
 const APPLE = platform.os === 'ios' || platform.os === 'macos';
@@ -41,6 +43,7 @@ export function PageBar(props: {
       <Text
         role="header"
         class="text-topbar-foreground"
+        maxFontSizeMultiplier={TITLE_GROWS}
         style={{
           flex: 1,
           marginStart: TITLE_START - BACK - space.sm,

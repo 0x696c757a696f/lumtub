@@ -13,6 +13,7 @@ let waylandNoted = false;
 /** Turns X11 compatibility mode on and starts again with it. */
 function switchToX11(): void {
   if (X11Mode.set(true)) Application.restart();
+  else say(tr('Could not switch: {0}', tr('see the logs for details')));
 }
 
 /** Asks KWin to keep the window above the others, or to let it go; where

@@ -256,7 +256,7 @@ export function SummaryDialog(props: {
       title={tr('AI summary')}
       icon="sparkle"
       badge={tr('Experimental')}
-      width={560}
+      width={608}
       onClose={props.onClose}
       actions={
         <>

@@ -199,7 +199,7 @@ function SetUp(props: {onClose: () => void}) {
     <Modal
       open
       title={service()?.name() ?? tr('Sync across devices')}
-      width={460}
+      width={488}
       onClose={props.onClose}
       actions={
         <>

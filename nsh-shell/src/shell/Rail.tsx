@@ -65,6 +65,8 @@ let lastLibrary: Section = 'history';
  * rail or Material's) and without. */
 const namedWidth = () => token('rail-width');
 const NARROW_RAIL_WIDTH = 56;
+/** The smallest a name gets, over its own size, to stand whole. */
+const SMALLEST_LABEL = 0.6;
 
 function isLibrary(section: Section | null): boolean {
   return section !== null && LIBRARY.includes(section);
@@ -191,6 +193,8 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
         </If>
         <If when={named() || wordsOnly()}>
           <Text
+            adjustsFontSizeToFit
+            minimumFontScale={SMALLEST_LABEL}
             class={
               tabs()
                 ? selected()

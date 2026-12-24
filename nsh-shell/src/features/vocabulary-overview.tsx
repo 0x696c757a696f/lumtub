@@ -3,6 +3,7 @@
 // videos, so the page leads with them.
 import {Image, type JSX, signal, Text, View} from 'nsh';
 import type {BookOverview} from 'lumtub-native';
+import {textGrowth} from '../app/form';
 import {tick} from '../app/haptics';
 import {language, tr} from '../app/l10n';
 import {learningState} from '../app/learning';
@@ -24,6 +25,7 @@ import {packName} from './learning-settings';
 
 /** A card's inner room is this wide before three pictures stand in a row. */
 const THREE_FROM = 440;
+const TWO_FROM = 260;
 /** The height of the days studied, as bars or as squares. */
 const DAYS_HEIGHT = 176;
 /** The squares of half a year: its weeks, the gap between two squares, the
@@ -171,7 +173,10 @@ function TodayCard(props: {fill: boolean}) {
     }
     return [...by.entries()].slice(0, 3);
   };
-  const perRow = () => (width() >= THREE_FROM ? 3 : 2);
+  const perRow = () => {
+    if (width() >= THREE_FROM && textGrowth() <= 1.35) return 3;
+    return width() >= TWO_FROM ? 2 : 1;
+  };
   const picture = () => (width() - space.md * (perRow() - 1)) / perRow();
   return (
     <Card

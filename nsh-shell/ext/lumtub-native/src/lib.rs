@@ -117,6 +117,7 @@ mod learning_sync;
 mod learning_test;
 mod learning_text;
 mod learning_video;
+mod learning_voice;
 #[cfg(windows)]
 mod libmpv_copies;
 mod link;
@@ -221,6 +222,7 @@ mod subtitle_canvas;
     target_os = "macos"
 ))]
 mod subtitle_files;
+mod subtitle_hold;
 mod subtitle_list;
 mod subtitles;
 mod suggest;
@@ -337,6 +339,7 @@ pub use crate::learning_test::{LevelTest, TestView};
 pub use crate::learning_video::{
     LearningLog, LogEntry, OftenWord, StudyResume, VideoDetail, VideoWords, VideoWordsView,
 };
+pub use crate::learning_voice::Said;
 pub use crate::linked_text::{LinkedSpans, TextSpan};
 pub use crate::list_order::{ListOrder, PlaylistLength};
 pub use crate::local_files::{CacheCleared, LocalFiles};

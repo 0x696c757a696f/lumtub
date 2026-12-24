@@ -1,4 +1,5 @@
 import {type ScrollRef, computed, Scroll, signal, Text, View} from 'nsh';
+import {textGrowth} from '../app/form';
 import {Explore, YouTube, type VideoSummary} from 'lumtub-native';
 import {
   addZone,
@@ -130,6 +131,7 @@ export const WIDE_LAYOUT = 960;
 const PHONE_LAYOUT = 600;
 /** A zone tile's width in the strip across the top, in points. */
 const TILE_WIDTH = 84;
+const tileWidth = () => TILE_WIDTH * textGrowth();
 /** The room of a strip's arrow (`_Arrow`), its press target wider. */
 const ARROW_SLOT = {width: 32, alignItems: 'center'} as const;
 
@@ -251,8 +253,8 @@ function TileItem(props: {
         })
       }
       style={{
-        width: TILE_WIDTH,
-        height: 84,
+        width: tileWidth(),
+        height: 84 + 20 * (textGrowth() - 1),
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.xs,
@@ -278,7 +280,7 @@ function TileItem(props: {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          maxWidth: TILE_WIDTH - space.sm,
+          maxWidth: tileWidth() - space.sm,
         }}
       >
         <Text
@@ -378,8 +380,8 @@ function ZoneStrip(
     offset = Math.max(
       0,
       Math.min(
-        (props.zones.length + EXTRAS.length) * TILE_WIDTH,
-        offset + tiles * TILE_WIDTH,
+        (props.zones.length + EXTRAS.length) * tileWidth(),
+        offset + tiles * tileWidth(),
       ),
     );
     scroll?.scrollTo({x: offset, animated: true});
@@ -1163,6 +1165,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       items={loosen()}
       label={l => tr('Without {0}', l.label)}
       icon={() => 'x'}
+      iconTone="primary"
       selected={() => false}
       onPick={l => l.take()}
       trailing={

@@ -77,6 +77,8 @@ export interface ButtonProps {
   /** What a screen reader says, when the words alone do not tell which
    * one it is ("Reset: Mute"); it starts with [label]. */
   accessibilityLabel?: string;
+  /** Its tooltip, where the words leave something to say. */
+  hint?: string;
   icon?: IconName;
   /** The icon stands after the words, as a caret that leads on. */
   iconAfter?: boolean;
@@ -519,7 +521,7 @@ function SkinButton(props: ButtonProps) {
     <RippleButton
       {...stop?.props}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      tooltip={tip(props.iconOnly ? props.label : undefined)}
+      tooltip={tip(props.hint ?? (props.iconOnly ? props.label : undefined))}
       accessibilityState={
         props.active === undefined ? undefined : {selected: props.active}
       }

@@ -247,6 +247,50 @@ test('Subtitles in More settings opens the subtitle panel, and from there the st
   await app.waitFor('text:Restore default style', {state: 'gone'});
 });
 
+test('the subtitle panel lists the languages set first and says who translates', async () => {
+  const track = (kind: string, language: string, name: string) => ({
+    kind,
+    language,
+    name,
+  });
+  const app = await open('../App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'Bench.video': {
+          source: 1,
+          title: 'Test video',
+          height: 0,
+          codec: '',
+          seconds: null,
+          qualities: [],
+          heatmap: '',
+          storyboard: null,
+          subtitles: [
+            track('automatic', 'it', 'Italian'),
+            track('translated', 'en', 'English'),
+            track('translated', 'de', 'German'),
+          ],
+          audioLanguages: [],
+          soundOnly: false,
+          note: '',
+          software: false,
+        },
+        'Subtitles.translator': 'Google Translate',
+      },
+    },
+  });
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.press('label:Subtitles >> nth=0');
+  await app.waitFor('text:Original: Italian (auto-generated)');
+  expect(app.shows('text:Interface language: English (Google Translate)')).toBe(
+    true,
+  );
+  await app.press('label:More languages (1) >> nth=0');
+  await app.waitFor('text:Auto-translated: Google Translate');
+});
+
 test("playback info shows the player's figures and hides again", async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:More settings');
@@ -777,6 +821,32 @@ test("turning a phone sideways plays full screen without the system's bars, upri
   await app.waitUntil(() => !app.shows(close));
 });
 
+test('a key says over the picture what it did', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  for (const [key, said] of [
+    ['right', 'Forward 5 s'],
+    ['left', 'Back 5 s'],
+    ['down', '95%'],
+    ['m', 'Mute'],
+    ['m', '95%'],
+    ['home', 'Start'],
+  ]) {
+    await app.keyboard.press(key);
+    await app.waitFor(`text:${said}`);
+  }
+  await app.waitUntil(() => !app.shows('text:Start'));
+});
+
+test('a video held for its translated subtitles says so', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  await app.nativeEvent('label:Test video >> nth=0', 'held', {on: true});
+  await app.waitFor('text:Translating subtitles…');
+  await app.nativeEvent('label:Test video >> nth=0', 'held', {on: false});
+  expect(app.shows('text:Translating subtitles…')).toBe(false);
+});
+
 test('a digit key jumps to that tenth of the video', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');
@@ -904,7 +974,7 @@ test('a progress tick lays out nothing of the bars while they are hidden', async
   // behind the picture stay as they were (150 layouts and 20 texts before).
   expect(after.textMeasures - before.textMeasures).toBe(0);
   expect(after.layouts - before.layouts).toBeLessThan(40);
-  await app.keyboard.press('right');
+  await app.keyboard.press('space');
   await app.waitFor('id:thin-line', {state: 'gone'});
   await tick(30);
   await app.waitUntil(() => app.texts().some(t => t.startsWith('0:30')));

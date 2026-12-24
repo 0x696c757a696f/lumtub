@@ -1,18 +1,10 @@
-import {
-  createAnimatedValue,
-  cleanup,
-  PanResponder,
-  platform,
-  signal,
-  Text,
-  View,
-} from 'nsh';
+import {cleanup, PanResponder, platform, View} from 'nsh';
 import {Phone} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {clock} from '../app/clock';
 import {nudge, tick} from '../app/haptics';
 import {BACK_EDGE} from '../shell/EdgeSwipe';
-import {space, tint, type, duration} from '../ui';
+import type {ShowFeedback} from './player-feedback';
 
 /** How far, in points, a finger moves before it swipes rather than taps
  * (Flutter's `kTouchSlop`). */
@@ -22,8 +14,6 @@ const SLOP = 18;
  * `kDoubleTapTimeout`). */
 const HOLD_AFTER = 500;
 const DOUBLE_TAP_WITHIN = 300;
-/** How long what a gesture did stays over the picture, in milliseconds. */
-const FEEDBACK_SHOWN = 700;
 
 /** What the gestures read and change of the player. */
 export interface TouchPlayer {
@@ -50,6 +40,8 @@ export interface TouchPlayer {
   setFit: (fit: string) => void;
   fullScreen: () => void;
   leave: () => void;
+  /** Says over the picture what a gesture did. */
+  did: ShowFeedback;
 }
 
 /** The picture under a finger, as the Flutter app's player controls
@@ -61,12 +53,7 @@ export interface TouchPlayer {
  * screen or shows the whole picture. */
 export function TouchSurface(props: {player: TouchPlayer}) {
   const p = props.player;
-  const feedback = signal('');
-  // The bubble fades in and out; a new value while it shows changes it in
-  // place (`_FeedbackBubble`).
-  const bubble = createAnimatedValue(0);
   const box = {width: 0, height: 0};
-  let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
   let tapTimer: ReturnType<typeof setTimeout> | undefined;
   let axis: 'sideways' | 'upDown' | '' = '';
@@ -79,20 +66,6 @@ export function TouchSurface(props: {player: TouchPlayer}) {
   let spread = 0;
   let pinched = 0;
 
-  const fade = (to: number) =>
-    bubble.timing(to, {duration: duration('normal'), easing: 'linear'});
-  const show = (text: string) => {
-    feedback.set(text);
-    void fade(1);
-    if (feedbackTimer) clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(
-      () =>
-        void fade(0).then(({finished}) => {
-          if (finished) feedback.set('');
-        }),
-      FEEDBACK_SHOWN,
-    );
-  };
   const distance = (touches: {pageX: number; pageY: number}[]) =>
     touches.length < 2
       ? 0
@@ -107,7 +80,6 @@ export function TouchSurface(props: {player: TouchPlayer}) {
   cleanup(() => {
     stopTimers();
     if (tapTimer) clearTimeout(tapTimer);
-    if (feedbackTimer) clearTimeout(feedbackTimer);
   });
   const release = () => {
     if (held === undefined) return;
@@ -119,7 +91,8 @@ export function TouchSurface(props: {player: TouchPlayer}) {
       clearTimeout(tapTimer);
       tapTimer = undefined;
       tick();
-      show(p.toggle() ? tr('Pause') : tr('Play'));
+      if (p.toggle()) p.did('pauseFill', tr('Pause'));
+      else p.did('playFill', tr('Play'));
       return;
     }
     tapTimer = setTimeout(() => {
@@ -135,11 +108,15 @@ export function TouchSurface(props: {player: TouchPlayer}) {
     if (left) {
       const value = Math.max(-50, Math.min(50, p.brightness() + whole));
       p.setBrightness(value);
-      show(tr('Brightness {0}', value > 0 ? `+${value}` : `${value}`));
+      p.did(
+        value < 0 ? 'sunDim' : 'sun',
+        tr('Brightness {0}', value > 0 ? `+${value}` : `${value}`),
+      );
     } else {
       const value = Math.max(0, p.volume() + whole);
       p.setVolume(value);
-      show(`${Math.round(p.volume())}%`);
+      const now = Math.round(p.volume());
+      p.did(now === 0 ? 'speakerSlash' : 'speakerHigh', `${now}%`, now > 0);
     }
   };
 
@@ -163,7 +140,7 @@ export function TouchSurface(props: {player: TouchPlayer}) {
         const rate = Phone.heldRate(held);
         nudge();
         p.holdSpeed(rate);
-        show(tr('Playing at {0}x', `${rate}`));
+        p.did('fastForward', tr('Playing at {0}x', `${rate}`), true);
       }, HOLD_AFTER);
     },
     onPanResponderMove: (e, g) => {
@@ -182,7 +159,11 @@ export function TouchSurface(props: {player: TouchPlayer}) {
       }
       if (axis === 'sideways' && p.length() > 0) {
         to = Phone.seekTo(from, p.length(), g.dx, box.width);
-        show(`${clock(to)} / ${clock(p.length())}`);
+        p.did(
+          g.dx >= 0 ? 'fastForward' : 'rewindFill',
+          `${clock(to)} / ${clock(p.length())}`,
+          true,
+        );
       } else if (axis === 'upDown') {
         stepUpDown(g.dy - lastDy);
         lastDy = g.dy;
@@ -196,7 +177,8 @@ export function TouchSurface(props: {player: TouchPlayer}) {
         spread = 0;
         if (fit) {
           p.setFit(fit);
-          show(fit === 'cover' ? tr('Crop') : tr('Auto'));
+          if (fit === 'cover') p.did('cornersOut', tr('Crop'));
+          else p.did('cornersIn', tr('Auto'));
         }
         return;
       }
@@ -227,36 +209,6 @@ export function TouchSurface(props: {player: TouchPlayer}) {
         box.height = e.bounds.size.height;
       }}
       {...responder.panHandlers}
-    >
-      <If when={feedback()}>
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            opacity: bubble,
-          }}
-        >
-          <View
-            role="status"
-            style={{
-              borderRadius: 8,
-              paddingHorizontal: space.md,
-              paddingVertical: space.sm,
-              backgroundColor: tint('video', 0.6),
-            }}
-          >
-            <Text style={{color: tint('on-video'), fontSize: type.body}}>
-              {feedback()}
-            </Text>
-          </View>
-        </View>
-      </If>
-    </View>
+    />
   );
 }

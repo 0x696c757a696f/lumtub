@@ -13,13 +13,37 @@ import {tv} from '../app/tv';
 import {Button} from './Button';
 import {Choice} from './Choice';
 import {Chips} from './Chips';
-import {FittingTabs, labelWidth} from './FittingTabs';
+import {FittingTabs, labelWidth, tabsScroll} from './FittingTabs';
 import {createGlide} from './Glide';
 import type {IconName} from './icons';
 import {motionReduced, space} from './tokens';
 
 /** How far a strip fades at an edge it goes on past. */
 const FADE = 32;
+
+/** The button after a line of choices that does not fit, which lists every
+ * one. */
+function ShowAll<T>(props: {
+  items: T[];
+  label: (item: T) => string;
+  selected: (item: T) => boolean;
+  onPick: (item: T) => void;
+}) {
+  return (
+    <Choice
+      icon="caretDown"
+      bare
+      sheet
+      label={tr('Show all')}
+      items={props.items.map((item, i) => ({
+        value: String(i),
+        title: props.label(item),
+      }))}
+      value={String(props.items.findIndex(i => props.selected(i)))}
+      onChange={i => props.onPick(props.items[Number(i)])}
+    />
+  );
+}
 
 /** Chips in one line that scrolls sideways (the Flutter app's `ChipStrip`):
  * one mark travels to the chip chosen, which is kept in the middle, and when
@@ -102,17 +126,11 @@ export function ChipStrip<T>(props: {
         </View>
       </Scroll>
       <If when={!tv() && overflows()}>
-        <Choice
-          icon="caretDown"
-          bare
-          sheet
-          label={tr('Show all')}
-          items={props.items.map((item, i) => ({
-            value: String(i),
-            title: props.label(item),
-          }))}
-          value={chosen()}
-          onChange={i => props.onPick(props.items[Number(i)])}
+        <ShowAll
+          items={props.items}
+          label={props.label}
+          selected={props.selected}
+          onPick={props.onPick}
         />
       </If>
       {props.trailing}
@@ -146,7 +164,7 @@ export function FittingSegments<T extends string>(props: {
       <If
         when={fits() || tv()}
         else={
-          <View style={{flexDirection: 'row'}}>
+          <View style={{flexDirection: 'row', alignItems: 'center'}}>
             <FittingTabs
               label={props.label}
               tabs={props.items.map(i => ({id: i, label: props.name(i)}))}
@@ -156,6 +174,14 @@ export function FittingSegments<T extends string>(props: {
                 props.onPick(id as T);
               }}
             />
+            <If when={tabsScroll(props.items.map(props.name), room())}>
+              <ShowAll
+                items={props.items}
+                label={props.name}
+                selected={i => i === props.value}
+                onPick={props.onPick}
+              />
+            </If>
           </View>
         }
       >

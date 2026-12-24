@@ -4,7 +4,7 @@ import {VideoCard} from './VideoCard';
 import {TvVideoCard} from './TvVideoCard';
 import {tv, TV} from '../app/tv';
 import {pageRefresh, scrollKeys} from '../app/page-scroll';
-import {isPhone} from '../app/form';
+import {isPhone, textGrowth} from '../app/form';
 import {Button} from './Button';
 import {pull} from './pull';
 import {PageHeading} from './PageHeading';
@@ -146,7 +146,7 @@ export function VideoGrid(props: {
   const rowHeight = () =>
     Math.round(
       (width() > 0 ? cardWidth() : minCardWidth()) * (9 / 16) +
-        CARD_TEXT +
+        CARD_TEXT * textGrowth() +
         rowGap(),
     );
   const open = (video: VideoSummary) => props.onOpen(video, videos());

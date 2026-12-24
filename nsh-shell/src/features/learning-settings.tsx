@@ -22,7 +22,7 @@ import {
   Modal,
   space,
   Spinner,
-  TextInput,
+  TextField,
   type PickerItem,
   type,
 } from '../ui';
@@ -30,9 +30,6 @@ import {pickWordList} from './known-import';
 import {type Entry} from './setting-section';
 import {type Below, DialogNote, SettingRow, SwitchRow} from './setting-tiles';
 import {KeyRow} from './translation-settings';
-
-/** The devices a code works on (`Learning.maxDevices`). */
-const DEVICES = 5;
 
 /** The dictionaries' languages: name and the letters on its tile. */
 const PACK_NAMES: Record<string, [string, string]> = {
@@ -256,23 +253,25 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
     const result = await Learning.enterLicense(typed());
     busy.set(false);
     refreshLearning();
-    if (result === 'ok' || result === 'offline') {
-      typed.set('');
-      problem.set('');
-      return props.onClose();
-    }
+    const code = typed();
+    if (result === 'ok' || result === 'offline' || result === 'devices')
+      return dismiss(() => {
+        typed.set('');
+        problem.set('');
+        props.onClose();
+        if (result === 'devices') askLearning({name: 'devices', code});
+      });
     problem.set(
-      result === 'revoked'
+      result !== 'revoked'
         ? tr(
-            'This code has been revoked because it was shared publicly. If you bought it, write to the author with your order number.',
+            'This license code is not valid. Copy the whole code and try again.',
           )
-        : result === 'devices'
+        : learningState().lastRefunded
           ? tr(
-              'This code is on {0} devices, the most it allows. Remove one you no longer use, then activate it here.',
-              DEVICES,
+              'This order was refunded, so the learning pack is off. Your vocabulary book stays on this device and can still be exported.',
             )
           : tr(
-              'This license code is not valid. Copy the whole code and try again.',
+              'This code has been revoked because it was shared publicly. If you bought it, write to the author with your order number.',
             ),
     );
   };
@@ -281,7 +280,7 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
       as="panel"
       open={props.open}
       title={tr('Enter license code')}
-      width={460}
+      width={488}
       onClose={props.onClose}
       actions={
         <>
@@ -295,31 +294,22 @@ export function LicenseDialog(props: {open: boolean; onClose: () => void}) {
             variant="primary"
             busy={busy()}
             disabled={typed().trim().length === 0}
-            onPress={() => dismiss(() => void check())}
+            onPress={() => void check()}
           />
         </>
       }
     >
-      <TextInput
-        mono
+      <TextField
+        bare
+        label={tr('License')}
         value={typed()}
         placeholder="LT…"
-        accessibilityLabel={tr('License')}
-        multiline
+        lines={3}
+        most={5}
+        error={problem()}
         autoFocus
-        autoCorrect={false}
-        onChange={e => typed.set(e.value)}
-        style={{height: 96}}
+        onChange={typed.set}
       />
-      <If when={problem()}>
-        <Text
-          role="alert"
-          class="text-destructive"
-          style={{fontSize: type.caption}}
-        >
-          {problem()}
-        </Text>
-      </If>
     </Modal>
   );
 }
@@ -484,7 +474,7 @@ function NoticeRow(props: {
         as="panel"
         open={open()}
         title={props.title}
-        width={560}
+        width={608}
         onClose={() => open.set(false)}
         actions={
           <Button

@@ -2,6 +2,7 @@
 // headings, and the slim rail of their icons beside it on a wide panel
 // (lib/ui/learning/line_explanation.dart `_ExplanationBody`).
 import {type JSX, signal, Text, View} from 'nsh';
+import {grown, textGrowth} from '../app/form';
 import {tr} from '../app/l10n';
 import {tv} from '../app/tv';
 import {Button} from './Button';
@@ -256,11 +257,16 @@ export function LineExplanation(props: {
 }) {
   const e = () => props.explanation;
   const width = signal(0);
-  const wide = () => width() >= HEADING_BESIDE;
+  const wide = () => width() >= grown(HEADING_BESIDE);
   /** The width of the tiles beside a heading, or under it. */
   const tiles = () => width() - (wide() ? HEADING_WIDTH + space.md : 0);
   const tile = () =>
-    tiles() >= TWO_TILES ? Math.floor((tiles() - space.sm) / 2) : undefined;
+    tiles() >= grown(TWO_TILES)
+      ? Math.floor((tiles() - space.sm) / 2)
+      : undefined;
+  /** Whether a word's button stands under it: beside large text it would
+   * leave the word no room. */
+  const under = () => textGrowth() > 1.35;
   const contents: Record<ExplanationPart, () => JSX.Element> = {
     parts: () => (
       <Each of={e().parts}>
@@ -407,12 +413,12 @@ export function LineExplanation(props: {
           <Tile>
             <View
               style={{
-                flexDirection: 'row',
-                alignItems: 'center',
+                flexDirection: under() ? 'column' : 'row',
+                alignItems: under() ? 'flex-start' : 'center',
                 gap: space.sm,
               }}
             >
-              <View style={{flex: 1, gap: 2}}>
+              <View style={{flex: under() ? undefined : 1, gap: 2}}>
                 <View
                   style={{
                     flexDirection: 'row',

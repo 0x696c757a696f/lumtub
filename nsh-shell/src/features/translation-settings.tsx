@@ -1,6 +1,6 @@
 import {computed, type JSX, List, signal, Text, View} from 'nsh';
 import {Summary, Translate} from 'lumtub-native';
-import {language, tr, trMessage} from '../app/l10n';
+import {language, tr} from '../app/l10n';
 import {
   bilingualTranslation,
   chineseAsOne,
@@ -25,6 +25,7 @@ import {say} from '../app/say';
 import {
   languageLabel,
   languageLabels,
+  standIn,
   translateTarget,
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
@@ -94,7 +95,6 @@ export function translationEntries(): Entry[] {
       title: names[i],
     }));
   };
-  const standIn = Translate.standIn();
   return [
     entry(tr('Translation service'), () => (
       <SettingRow
@@ -108,7 +108,7 @@ export function translationEntries(): Entry[] {
       />
     )),
     ...(serviceRow().kind ? [tipEntry(() => tr(serviceRow().kind))] : []),
-    ...(standIn ? [tipEntry(() => trMessage(standIn))] : []),
+    ...(standIn() ? [tipEntry(standIn)] : []),
     entry(tr('Translation target language'), () => (
       <SettingRow
         icon="translate"

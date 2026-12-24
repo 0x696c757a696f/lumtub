@@ -21,7 +21,7 @@ export function StatusBar() {
         class="text-statusbar-foreground font-mono"
         style={{fontSize: type.caption, numberOfLines: 1}}
       >
-        {`${componentStatus().libmpv ?? 'libmpv'}  ·  ${tr('Ready')}`}
+        {`${componentStatus().libmpv ?? 'libmpv'}  ·  ${tr('Ready · Decoding method will be verified during playback')}`}
       </Text>
     </Surface>
   );

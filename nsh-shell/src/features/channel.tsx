@@ -21,7 +21,7 @@ import {
   type VideoSummary,
 } from 'lumtub-native';
 import {toTop} from '../app/page-scroll';
-import {isPhone} from '../app/form';
+import {grown, isPhone, textGrowth} from '../app/form';
 import {channelSort, keepChannelSort} from '../app/channel-sorts';
 import {DURATIONS} from '../app/durations';
 import {account, setSubscribed} from '../app/account';
@@ -441,7 +441,9 @@ export function ChannelView(props: {
       videos.map(v => v.title),
     );
   };
-  const narrow = () => width() > 0 && width() < NARROW_HEADER;
+  const narrow = () => width() > 0 && width() < grown(NARROW_HEADER, 2);
+  /** With large text a phone's name takes a row of its own. */
+  const nameAlone = () => narrow() && textGrowth() > 1.3;
   const pick = (t: ChannelTab) => {
     // The tab shown, pressed again, goes to its top.
     if (t === tab()) return void toTop();
@@ -531,14 +533,14 @@ export function ChannelView(props: {
           fontSize: narrow() ? type.heading : display.sm,
           lineHeight: narrow() ? 28 : 32,
           fontWeight: '700',
-          numberOfLines: narrow() ? 2 : 1,
+          numberOfLines: nameAlone() ? 3 : narrow() ? 2 : 1,
         }}
       >
         {text()}
       </Text>
     );
     const names = () => (
-      <View style={{flex: 1, gap: 2}}>
+      <View style={{flex: nameAlone() ? undefined : 1, gap: 2}}>
         <If
           when={known().name}
           else={nameText(
@@ -645,9 +647,16 @@ export function ChannelView(props: {
               <View style={{marginStart: space.xs, marginEnd: space.md}}>
                 <Avatar channel={known()} size={AVATAR_NARROW} />
               </View>
-              {names()}
+              <If when={!nameAlone()} else={<View style={{flex: 1}} />}>
+                {names()}
+              </If>
               <ChannelMenu channel={known()} browser />
             </View>
+            <If when={nameAlone()}>
+              <View style={{paddingStart: space.sm, paddingTop: space.sm}}>
+                {names()}
+              </View>
+            </If>
             <View style={{paddingStart: space.sm, paddingTop: space.sm}}>
               <FollowButton channel={known()} groups />
             </View>
@@ -804,6 +813,7 @@ export function ChannelView(props: {
               )}
               header={header}
               empty={empty()}
+              failure={why => tr("Couldn't load community posts: {0}", why)}
             />
           </View>
         </If>

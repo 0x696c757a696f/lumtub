@@ -590,6 +590,15 @@ impl Subtitles {
         remembered(&languages, &kinds, primary, index, now, &shown)
     }
 
+    /// Who translates subtitle `index` of the video `source`
+    /// (`Playable.source`): the chosen service, by its English name; none
+    /// for one YouTube translates or that is no translation
+    /// (`subtitleTranslatorName`).
+    pub fn translator(source: f64, index: f64) -> Option<String> {
+        let url = crate::stream::addresses(source as u64)?.subtitle(index as usize)?;
+        crate::subtitle_files::translates_itself(&url).then(crate::translate::subtitle_service)
+    }
+
     /// The place, in a video's subtitles given by their `languages` and
     /// `kinds` (`Playable.subtitles`), of the one to turn on for `want` (a
     /// language tag): the uploader's before YouTube's captions before a

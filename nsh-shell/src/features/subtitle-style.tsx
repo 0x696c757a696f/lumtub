@@ -36,7 +36,8 @@ export function SubtitleFontPrompt(props: {
   return (
     <Prompt
       title={tr('Other font')}
-      label={tr('Name of an installed font, such as Noto Sans SC')}
+      label={tr('Other font')}
+      hint={tr('Name of an installed font, such as Noto Sans SC')}
       confirm={tr('Save')}
       initial={props.initial}
       help={text =>
@@ -60,6 +61,9 @@ const parse = (text: string) => {
   return /^[0-9a-f]{6}$/i.test(hex) ? parseInt(hex, 16) : undefined;
 };
 
+/** Between the swatches. */
+const SWATCH_GAP = 10;
+
 /** A swatch to pick, or a typed #RRGGBB (`_ColorDialog`); [onDone] gets the
  * colour, nothing when cancelled. */
 export function SubtitleColorDialog(props: {
@@ -72,7 +76,7 @@ export function SubtitleColorDialog(props: {
   return (
     <Modal
       open
-      width={340}
+      width={348}
       title={tr('Color')}
       onClose={() => props.onDone()}
       actions={
@@ -84,7 +88,7 @@ export function SubtitleColorDialog(props: {
           />
           <Button
             label={tr('OK')}
-            variant="primary"
+            variant="ghost"
             onPress={() => dismiss(() => props.onDone(color()))}
           />
         </>
@@ -94,8 +98,8 @@ export function SubtitleColorDialog(props: {
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
-          gap: space.md,
-          marginBottom: space.md,
+          gap: SWATCH_GAP,
+          marginBottom: space.lg,
         }}
       >
         <Each of={SUBTITLE_COLORS}>
@@ -109,23 +113,19 @@ export function SubtitleColorDialog(props: {
           )}
         </Each>
       </View>
-      <View
-        style={{flexDirection: 'row', alignItems: 'flex-end', gap: space.sm}}
-      >
-        <Swatch rgb={color()} label={colorLabel(color())} size={16} />
-        <View style={{flex: 1}}>
-          <TextField
-            label={tr('Custom color')}
-            value={text()}
-            placeholder="#RRGGBB"
-            onChange={value => {
-              text.set(value);
-              const rgb = parse(value);
-              if (rgb !== undefined) color.set(rgb);
-            }}
-          />
-        </View>
-      </View>
+      <TextField
+        label={tr('Custom color')}
+        value={text()}
+        placeholder="#RRGGBB"
+        lead={() => (
+          <Swatch rgb={color()} label={colorLabel(color())} size={20} />
+        )}
+        onChange={value => {
+          text.set(value);
+          const rgb = parse(value);
+          if (rgb !== undefined) color.set(rgb);
+        }}
+      />
     </Modal>
   );
 }

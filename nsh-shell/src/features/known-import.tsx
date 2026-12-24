@@ -143,7 +143,7 @@ export function KnownImportDialog() {
       as="panel"
       open
       title={tr('Import known words')}
-      width={460}
+      width={508}
       onClose={() => askLearning()}
       actions={
         <>

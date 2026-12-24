@@ -105,7 +105,7 @@ export function RatingButton(props: {
       />
       <Text
         class={selected() ? 'text-primary' : 'text-foreground'}
-        style={{fontSize: type.body, fontWeight: '500'}}
+        style={{fontSize: type.body, fontWeight: '600'}}
       >
         {props.count ? props.count : label()}
       </Text>

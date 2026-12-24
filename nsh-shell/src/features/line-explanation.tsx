@@ -14,7 +14,7 @@ import {
 } from 'nsh';
 import {Reviews, WordCards} from 'lumtub-native';
 import {felt} from '../app/haptics';
-import {isPhone, touchFirst} from '../app/form';
+import {isPhone, textGrowth, touchFirst} from '../app/form';
 import {learningState, refreshLearning} from '../app/learning';
 import {lineAround, linePlayer} from '../app/line-player';
 import {showLocked} from '../app/learning-buy';
@@ -218,8 +218,11 @@ export function explainLine(line: Line): void {
 
 /** Widths of the room beside the edges, by the screen (`horizontalPad`). */
 const beside = () => (tv() ? space.xxl : isPhone() ? space.lg : space.xl);
-/** The rail of the parts' icons shows in a panel this wide. */
+/** The rail of the parts' icons shows in a panel this wide, unless large
+ * text needs the room. */
 const RAIL_FROM = 560;
+const railed = (width: number) =>
+  !tv() && width >= RAIL_FROM && textGrowth() <= 1.35;
 /** The most a panel pinned beside the video takes. */
 const DOCKED = 480;
 /** The bars that stand in for the answer, in parts of the width. */
@@ -457,7 +460,7 @@ function Explained(props: {line: Line; close: () => void}) {
     if (player?.id() === line.video && lineAround(player.lines(), line.at) >= 0)
       return () => player.hear(line.at);
     return tongue()
-      ? () => void WordCards.say(line.text, tongue(), 100)
+      ? () => void WordCards.say(line.text, tongue(), [], 100)
       : undefined;
   };
   return (
@@ -529,7 +532,7 @@ function Explained(props: {line: Line; close: () => void}) {
         style={{flexDirection: 'row', flexShrink: 1}}
         onLayout={e => width.set(e.bounds.size.width)}
       >
-        <If when={!tv() && width() >= RAIL_FROM ? found() : undefined}>
+        <If when={railed(width()) ? found() : undefined}>
           {e => <ExplanationRail explanation={e()} onPick={goTo} />}
         </If>
         <Scroll

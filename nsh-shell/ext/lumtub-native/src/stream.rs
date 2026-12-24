@@ -59,7 +59,8 @@ pub struct Playable {
     /// It holds no picture: a download of the sound alone.
     pub sound_only: bool,
     /// What to say as it opens, a message: its download or its tallest
-    /// picture is in a codec the playback rules disable. Empty for nothing.
+    /// picture is in a codec the playback rules disable, or YouTube only
+    /// gave it to the account. Empty for nothing.
     pub note: String,
     /// It has heights above 1080p, which only decode in software here
     /// (`_tellSoftwareQuality`).

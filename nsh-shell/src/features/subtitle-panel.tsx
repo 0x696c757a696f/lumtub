@@ -5,7 +5,7 @@ import {
   type Subtitle,
   Subtitles,
 } from 'lumtub-native';
-import {language, tr} from '../app/l10n';
+import {language, systemLanguage, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
   secondLanguage,
@@ -26,7 +26,7 @@ import {PlayerPanel} from './panel-parts';
 import {SpeechOffer} from './speech-offer';
 import {subtitleFaceEntries, subtitleStyleEntries} from './settings';
 import {SubtitlePreview} from './subtitle-style';
-import {isPhone} from '../app/form';
+import {grown, isPhone} from '../app/form';
 import {tv, TV} from '../app/tv';
 import {felt} from '../app/haptics';
 
@@ -60,8 +60,11 @@ const SEARCH_FROM = 6;
 
 type Side = 'first' | 'second';
 const SIDES: Side[] = ['first', 'second'];
-/** The window's width from which both subtitles are chosen side by side. */
-const TWO_LISTS = 620;
+/** The panel's width, and from which both subtitles are chosen side by
+ * side; a narrow window leaves the panel [BESIDE] points less. */
+const PANEL_WIDTH = 580;
+const TWO_LISTS = 460;
+const BESIDE = 160;
 
 const sideName = (which: Side) =>
   which === 'first' ? tr('First subtitle') : tr('Second subtitle (above)');
@@ -73,6 +76,8 @@ const sideName = (which: Side) =>
  * stays open; a track chosen for the other side is swapped over. */
 export function SubtitlePanel(props: {
   subtitles: Subtitle[];
+  /** The video they belong to (`Playable.source`). */
+  source: number;
   first: number;
   second: number;
   onFirst: (index: number) => void;
@@ -107,13 +112,16 @@ export function SubtitlePanel(props: {
   };
   /** Both lists side by side where they have the room, else one with tabs
    * (`singleColumn`). */
-  const twoLists = () => !isPhone() && windowSize().width >= TWO_LISTS;
+  const twoLists = () =>
+    !isPhone() &&
+    Math.min(PANEL_WIDTH, windowSize().width - BESIDE) >= grown(TWO_LISTS);
 
   const original = computed(() =>
     Subtitles.second(languages(), kinds(), -1, 'original'),
   );
   /** The rows listed first: the video's own language, then the languages
-   * set for the interface and the two subtitles, each once. */
+   * set for the interface, the two subtitles and the system, each once. A
+   * translation says who makes it. */
   const near = computed(() => {
     const rows: {index: number; text: string; icon: IconName}[] = [];
     const add = (index: number, text: string, icon: IconName) => {
@@ -124,7 +132,7 @@ export function SubtitlePanel(props: {
     if (spoken >= 0)
       add(
         spoken,
-        tr('Original: {0}', label(props.subtitles[spoken], spoken, true)),
+        tr('Original: {0}', label(props.subtitles[spoken], spoken)),
         'userSound',
       );
     const pick = (want: string) =>
@@ -135,19 +143,30 @@ export function SubtitlePanel(props: {
       );
     const named = (title: string, want: string) => {
       const index = want === '' || want === 'original' ? -1 : pick(want);
-      if (index >= 0 && index !== spoken)
-        add(
-          index,
-          tr('{0}: {1}', title, label(props.subtitles[index], index, true)),
-          props.subtitles[index].kind === 'translated'
-            ? 'translate'
-            : 'subtitles',
-        );
+      if (index < 0 || index === spoken) return;
+      const subtitle = props.subtitles[index];
+      if (subtitle.kind !== 'translated') {
+        add(index, tr('{0}: {1}', title, label(subtitle, index)), 'subtitles');
+        return;
+      }
+      const name = label(subtitle, index, true);
+      const by = Subtitles.translator(props.source, index);
+      add(
+        index,
+        by
+          ? tr('{0}: {1} ({2})', title, name, tr(by))
+          : tr('{0}: {1} (YouTube translation)', title, name),
+        'translate',
+      );
     };
     named(tr('Interface language'), 'interface');
     if (!subtitleOriginal())
       named(tr('First subtitle language'), subtitleLanguage());
     named(tr('Second subtitle language'), secondLanguage());
+    named(
+      tr('System language'),
+      pick(systemLanguage) < 0 ? 'en' : systemLanguage,
+    );
     return rows;
   });
   const listed = (index: number) =>
@@ -169,6 +188,12 @@ export function SubtitlePanel(props: {
       {title: tr('Speech recognition'), rows: group('speech')},
     ].filter(g => g.rows.length > 0);
   const translated = () => group('translated');
+  const translatedHeading = () => {
+    const by = Subtitles.translator(props.source, translated()[0].index);
+    return by
+      ? tr('{0}: {1}', tr('Auto-translated'), tr(by))
+      : tr('YouTube auto-translate');
+  };
   const nothing = () =>
     searching() && groups().length === 0 && translated().length === 0;
 
@@ -299,7 +324,7 @@ export function SubtitlePanel(props: {
               </View>
             }
           >
-            {heading(tr('YouTube auto-translate'))}
+            {heading(translatedHeading())}
             <Each of={translated()}>
               {r => row(which, r().index, label(r().s, r().index, true))}
             </Each>
@@ -324,7 +349,7 @@ export function SubtitlePanel(props: {
   return (
     <PlayerPanel
       title={tr('Subtitles')}
-      width={tv() ? 680 : 580}
+      width={tv() ? 680 : PANEL_WIDTH}
       actions={[
         {
           icon: 'textAlignLeft',

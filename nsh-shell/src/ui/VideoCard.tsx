@@ -31,7 +31,7 @@ import {queueLast} from '../app/queue';
 import {watched as fractionWatched} from '../app/progress';
 import {tr, trMessage, trn} from '../app/l10n';
 import {formatAgo} from '../app/ago';
-import {isPhone, touchFirst} from '../app/form';
+import {isPhone, textGrowth, touchFirst} from '../app/form';
 import {startOf} from '../app/schedule';
 import {titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
@@ -75,6 +75,12 @@ export function lead(video: VideoSummary): string {
 /** A card's text narrower than this puts the channel and the age on two
  * lines (`channelOwnLine`). */
 const OWN_LINE_BELOW = 220;
+/** The height of a line of the title, and of the channel's words. */
+const TITLE_LINE = 19;
+const META_LINE = 17;
+/** The height of one more line under the title: why the video is here, whose
+ * it is, when it was watched. */
+const line = () => 20 * textGrowth();
 
 /** The word for each kind of home feed reason (lib/feed_reason.dart
  * `ReasonKind`). */
@@ -197,7 +203,8 @@ export function VideoCard(props: {
   };
   const inner = () => Math.max(0, props.width - pad() * 2);
   const ownLine = () => inner() - 4 < OWN_LINE_BELOW;
-  const metaHeight = () => (ownLine() ? 44 : 24);
+  const metaHeight = () =>
+    ownLine() ? 24 + line() : Math.max(24, META_LINE * textGrowth());
   /** The room the menu's button takes at the channel line's end. */
   const menuWidth = () => (playlist() ? 0 : fingers() ? 40 : 24);
   return (
@@ -365,14 +372,14 @@ export function VideoCard(props: {
               paddingBottom: 4,
             }}
           >
-            <View style={{minHeight: 38}}>
+            <View style={{minHeight: 2 * TITLE_LINE * textGrowth()}}>
               <TitleText
                 text={titleFor(video())}
                 translation={translation()}
                 lines={2}
                 look={{
                   fontSize: dense() ? type.menu : type.body,
-                  lineHeight: 19,
+                  lineHeight: TITLE_LINE,
                   fontWeight: '500',
                 }}
               />
@@ -381,7 +388,7 @@ export function VideoCard(props: {
               {reason => (
                 <View
                   style={{
-                    height: 20,
+                    height: line(),
                     marginTop: touchFirst ? -2 : 0,
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -438,7 +445,7 @@ export function VideoCard(props: {
               bottom:
                 pad() +
                 4 +
-                (props.watched ? WATCHED_HEIGHT : 0) +
+                (props.watched ? line() : 0) +
                 (metaHeight() - 24) / 2,
             }}
           >
@@ -556,15 +563,12 @@ export function ReasonTag(props: {label: string; wide?: boolean}) {
   );
 }
 
-/** The height of the line that says when a video was watched. */
-const WATCHED_HEIGHT = 20;
-
 /** When a video was watched, on a line of its own (`WatchedLine`). */
 export function WatchedLine(props: {when: string}) {
   return (
     <View
       style={{
-        height: WATCHED_HEIGHT,
+        height: line(),
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.xs,

@@ -17,6 +17,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nsh_core::JsonValue;
+use nsh_platform_windows::windows::Win32::Graphics::Direct3D11::ID3D11Device;
 use nsh_platform_windows::windows::Win32::Graphics::DirectComposition::{
     IDCompositionDesktopDevice, IDCompositionRectangleClip, IDCompositionVisual2,
     IDCompositionVisual3,
@@ -211,6 +212,31 @@ impl Player {
         self.swap = Some(swap);
     }
 
+    /// Has mpv make its video output anew once the graphics device it drew
+    /// with was removed (a driver update, a GPU reset): it shows nothing
+    /// from then on (lib/app/graphics_recovery.dart, which had to start the
+    /// app again). The video goes on where it was.
+    fn mend_output(&self) {
+        let (Some(swap), Some(running)) = (&self.swap, &self.running) else {
+            return;
+        };
+        // SAFETY: plain calls on a live swap chain and its device.
+        let removed = unsafe {
+            swap.GetDevice::<ID3D11Device>()
+                .is_ok_and(|device| device.GetDeviceRemovedReason().is_err())
+        };
+        if !removed {
+            return;
+        }
+        crate::app_warn!("player: the graphics device was removed; a new video output is made");
+        let mpv = Arc::clone(&running.mpv);
+        // Each change waits for the output before to end.
+        lumtub_net::http::runtime().spawn_blocking(move || {
+            mpv.set_property("vo", "null");
+            mpv.set_property("vo", "gpu-next");
+        });
+    }
+
     /// Asks mpv for a swap chain of the view's size in pixels.
     fn resize(&mut self, size: (i32, i32)) {
         let size = (size.0.clamp(1, 16_384), size.1.clamp(1, 16_384));
@@ -298,6 +324,8 @@ impl NativeComponent for Player {
                 return None;
             }
         };
+        // Asked again for another window or a new graphics device.
+        self.mend_output();
         if let Some(swap) = &self.swap {
             // SAFETY: plain calls on live objects, on the UI thread.
             let _ = unsafe { visuals.inner.SetContent(swap) };

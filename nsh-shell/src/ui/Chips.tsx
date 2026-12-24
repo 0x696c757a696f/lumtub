@@ -26,6 +26,8 @@ export function Chips<T>(props: {
   selected: (item: T) => boolean;
   onPick: (item: T) => void;
   icon?: (item: T) => IconName | undefined;
+  /** The colour of the chips' icons, else their words'. */
+  iconTone?: IconTone;
   /** Whether a segment's icon is drawn filled. */
   fill?: (item: T) => boolean;
   /** Chips that cannot be picked now. */
@@ -59,6 +61,7 @@ export function Chips<T>(props: {
           <Button
             label={props.label(item())}
             icon={props.icon?.(item())}
+            iconTone={props.iconTone}
             size={props.compact ? 'sm' : undefined}
             variant={props.selected(item()) ? 'chosen' : 'chip'}
             active={props.selected(item())}

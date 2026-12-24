@@ -227,7 +227,7 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
       as="sheet"
       open
       title={tr('Diagnostics')}
-      width={560}
+      width={608}
       onClose={props.onClose}
       actions={
         <>

@@ -27,6 +27,8 @@ import {
 import {
   immersiveTarget,
   languageLabel,
+  standIn,
+  translateForeign,
   translateTarget,
 } from '../app/translation';
 import {Button, space, TranslationView, translationText, type} from '../ui';
@@ -80,7 +82,7 @@ export function Translatable(props: {
     error.set('');
     try {
       const kept = quiet ? [target, ...neverTranslate()] : [target];
-      const done = await Translate.translateForeign(
+      const done = await translateForeign(
         text,
         target,
         kept,
@@ -210,10 +212,17 @@ export function Translatable(props: {
 
 /** The immersive translation switch beside comments, posts and the chat. */
 export function ImmersiveSwitch() {
+  const notice = () => (immersiveTranslation() ? standIn() : '');
   return (
     <Button
       label={tr('Immersive translation')}
-      icon="translate"
+      hint={
+        notice() ||
+        tr(
+          'Show translations in other languages automatically, as Translation layout says',
+        )
+      }
+      icon={notice() ? 'warningCircle' : 'translate'}
       variant={immersiveTranslation() ? 'chosen' : 'chip'}
       iconSize={16}
       size="sm"
@@ -272,9 +281,7 @@ export function ChatTranslation(props: {
     ].join('|');
     let job = chatMade.get(key);
     if (!job) {
-      job = Translate.translateForeign(text, target, kept, one, true, '').catch(
-        () => '',
-      );
+      job = translateForeign(text, target, kept, one, true, '').catch(() => '');
       chatMade.set(key, job);
       if (chatMade.size > CHAT_KEPT)
         chatMade.delete(chatMade.keys().next().value!);

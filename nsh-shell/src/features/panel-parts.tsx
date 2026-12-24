@@ -293,6 +293,7 @@ export function Choices<T extends string | number>(props: {
                 all() ? tr('Collapse') : tr('Show all {0}', props.items.length)
               }
               icon={all() ? 'caretUp' : 'caretDown'}
+              iconTone="primary"
               size="sm"
               variant="chip"
               onPress={() => all.set(!all())}

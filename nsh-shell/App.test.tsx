@@ -154,7 +154,11 @@ test('controls are big enough to press and named', async () => {
     expect(box).not.toBeNull();
     expect((box?.height ?? 0) >= 28).toBe(true);
   }
-  for (const label of ['Settings', 'Check for component updates', 'Account']) {
+  for (const label of [
+    'Settings',
+    'Check for component updates',
+    'Sign in (optional)',
+  ]) {
     expect((app.layout(`label:${label}`)?.height ?? 0) >= 28).toBe(true);
   }
 });
@@ -168,6 +172,8 @@ test('the interface language changes every label in place', async () => {
   expect(app.shows('role:tab[订阅]')).toBe(true);
   expect(app.shows('label:搜索 YouTube')).toBe(true);
   expect(app.shows('role:combobox[语言]')).toBe(true);
+  await choose(app, '语言', '跟随系统');
+  await app.waitFor('role:tab[Home]');
 });
 
 test('a font choice reaches the theme without losing the skin', async () => {
@@ -247,7 +253,7 @@ test('the account switches start as the Flutter app has them and are kept', asyn
 
 test('the account page offers both sign-ins while signed out', async () => {
   const app = await open('./App.tsx', desktop);
-  await app.press('label:Account');
+  await app.press('label:Sign in (optional)');
   for (const text of [
     'Signing in is optional',
     'Browser sign-in',
@@ -268,7 +274,7 @@ test('the account page offers both sign-ins while signed out', async () => {
 
 test('importing a cookies.txt offers to wipe the file afterwards', async () => {
   const app = await open('./App.tsx', desktop);
-  await app.press('label:Account');
+  await app.press('label:Sign in (optional)');
   await app.press('label:Import a cookies.txt instead');
   await app.waitFor('text:Import cookies.txt?');
   await app.waitFor(
@@ -3760,18 +3766,12 @@ test('the subtitle font may be one typed in and the colour a typed #RRGGBB', asy
   await app.press('role:tab[Subtitles & translation]');
   await app.press('role:button[Subtitle settings]');
   await choose(app, 'First subtitle style · Font', 'Other font…');
-  await app.type(
-    'label:Name of an installed font, such as Noto Sans SC',
-    'a,b',
-  );
+  await app.type('role:dialog >> label:Other font', 'a,b');
   await app.waitFor(
     'text:A font name cannot contain commas, semicolons or quotes',
   );
-  await app.clear('label:Name of an installed font, such as Noto Sans SC');
-  await app.type(
-    'label:Name of an installed font, such as Noto Sans SC',
-    'Fira Sans',
-  );
+  await app.clear('role:dialog >> label:Other font');
+  await app.type('role:dialog >> label:Other font', 'Fira Sans');
   await app.press('role:button[Save]');
   await app.press('role:button[Color] >> nth=0');
   await app.clear('label:Custom color');

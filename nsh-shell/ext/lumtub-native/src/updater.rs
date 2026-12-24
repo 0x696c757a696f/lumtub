@@ -905,6 +905,13 @@ fn launch_setup(package: &Path, folder: &Path, relaunch: bool) -> Result<(), Str
     unsafe { lumtub_string_free(answer) };
     let read = read.map_err(|e| e.to_string())?;
     match read.get("error").and_then(Value::as_str) {
+        Some(error) if read["elevated"] == true && read["rejected"] != true => {
+            crate::app_warn!("The installer did not start as administrator: {error}");
+            Err(message(
+                "Administrator rights are needed to install into this folder",
+                &[],
+            ))
+        }
         Some(error) => Err(error.to_owned()),
         None => Ok(()),
     }

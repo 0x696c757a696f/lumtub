@@ -4,7 +4,7 @@
 // translation, with `{0}`, `{1}` for what is filled in. Only the file of
 // the language shown is read. Which language "Follow system" means, and
 // each one's own name, come from the Rust side (`Languages`).
-import {locale, signal, Storage} from 'nsh';
+import {locale, signal, Storage, untracked} from 'nsh';
 import {setLocale} from 'nsh/i18n';
 import {
   Church,
@@ -101,13 +101,17 @@ async function read(tag: string): Promise<Record<string, string>> {
   return out;
 }
 
+/** The system's language: `locale()` as the app starts, since it follows
+ * `setLocale` from then on. */
+export const systemLanguage = untracked(locale);
+
 /** Shows the interface in `choice` (a tag, or `"system"`), kept when it was
  * [chosen]. */
 export async function useLanguage(
   choice: string,
   chosen = true,
 ): Promise<void> {
-  const tag = Languages.resolve(choice, locale(), offered);
+  const tag = Languages.resolve(choice, systemLanguage, offered);
   try {
     strings.set(tag === 'en' ? {} : await read(tag));
   } catch (error) {
@@ -118,7 +122,7 @@ export async function useLanguage(
   language.set(tag);
   setLocale(tag);
   Languages.show(tag);
-  Church.locale(tag, locale());
+  Church.locale(tag, systemLanguage);
   if (chosen) await keep(STORAGE_KEY, choice);
 }
 

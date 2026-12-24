@@ -120,8 +120,8 @@ function AccountButton() {
       else={
         <Pressable
           look="round"
-          accessibilityLabel={tr('Account')}
-          tooltip={tip(tr('Account'))}
+          accessibilityLabel={tr('Sign in (optional)')}
+          tooltip={tip(tr('Sign in (optional)'))}
           onPress={settings}
           style={ACCOUNT}
         >

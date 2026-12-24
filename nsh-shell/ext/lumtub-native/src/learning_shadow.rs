@@ -17,7 +17,7 @@ use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
-use crate::learning_card::{play, stop_sound};
+use crate::learning_voice::{play, stop_sound};
 use crate::mpv::{self, Mpv};
 use crate::player::Emit;
 use crate::wander::core;

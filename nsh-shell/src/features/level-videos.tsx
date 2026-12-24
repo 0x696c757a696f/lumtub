@@ -24,11 +24,12 @@ import {
 } from '../app/level-videos';
 import {navigate} from '../app/nav';
 import {learningMode, useSwitch} from '../app/preferences';
-import {isPhone} from '../app/form';
+import {grown, isPhone} from '../app/form';
 import {tv} from '../app/tv';
 import {
   Button,
   Chips,
+  FittingSegments,
   Choice,
   Icon,
   type IconName,
@@ -66,7 +67,7 @@ function Message(props: {
   children: JSX.Element;
 }) {
   const width = signal(0);
-  const stacked = () => width() < STACKED_BELOW;
+  const stacked = () => width() < grown(STACKED_BELOW);
   return (
     <View
       class={`rounded-(--radius-lg) ${props.strong ? 'bg-selected' : 'bg-low border border-border'}`}
@@ -202,6 +203,7 @@ export function LevelVideosPage(props: {
     found.set(undefined);
   };
   const keepLooking = () => rounds.set(rounds() + 1);
+  const pickKind = (k: Kind) => set(() => kind.set(k));
   const kindName = (k: Kind) =>
     tr(
       {graded: 'Graded listening', native: 'Native videos', lessons: 'Lessons'}[
@@ -257,6 +259,7 @@ export function LevelVideosPage(props: {
                 : tr('Find your level')
             }
             icon="chartBar"
+            iconTone="muted-foreground"
             variant="chip"
             height={pills() ? PILL : undefined}
             onPress={() => navigate({name: 'levelTest', language: language()})}
@@ -279,13 +282,25 @@ export function LevelVideosPage(props: {
           </If>
         </View>
         <View style={{gap: space.sm}}>
-          <Chips
-            segmented={!tv()}
-            items={[...KINDS]}
-            label={kindName}
-            selected={k => kind() === k}
-            onPick={k => set(() => kind.set(k))}
-          />
+          <If
+            when={tv()}
+            else={
+              <FittingSegments
+                label={tr('Videos at your level')}
+                items={[...KINDS]}
+                name={kindName}
+                value={kind()}
+                onPick={pickKind}
+              />
+            }
+          >
+            <Chips
+              items={[...KINDS]}
+              label={kindName}
+              selected={k => kind() === k}
+              onPick={pickKind}
+            />
+          </If>
           <Text
             class="text-muted-foreground"
             style={{

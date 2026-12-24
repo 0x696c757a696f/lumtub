@@ -293,6 +293,8 @@ pub(crate) struct Running {
     silence: Silence,
     /// The statistics are being read.
     stats_reading: Arc<AtomicBool>,
+    /// The video held until its translated subtitles are loaded.
+    held: Arc<crate::subtitle_hold::Hold>,
     /// Danmaku over the picture.
     bullets: crate::danmaku::Bullets,
 }
@@ -426,6 +428,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
         skips,
         silence,
         stats_reading: Arc::new(AtomicBool::new(false)),
+        held: Arc::default(),
     })
 }
 
@@ -604,6 +607,17 @@ impl Running {
             .command(&["seek", &format!("{seconds:.3}"), "absolute"]);
     }
 
+    /// Goes `seconds` on from where it is, back when negative. mpv adds up
+    /// those asked for while it still seeks, so every press of a key counts.
+    fn seek_by(&self, seconds: f64) {
+        if crate::reconnect::split() {
+            let now = self.mpv.double("time-pos").unwrap_or(0.0);
+            return self.seek((now + seconds).max(0.0));
+        }
+        self.mpv
+            .command(&["seek", &format!("{seconds:.3}"), "relative+exact"]);
+    }
+
     /// The player as the translated subtitles reach it from other threads.
     fn files(&self) -> subtitle_files::Player {
         subtitle_files::Player {
@@ -611,12 +625,14 @@ impl Running {
             stop: Arc::clone(&self.stop),
             generation: Arc::clone(&self.generation),
             emit: Arc::clone(&self.emit),
+            held: Arc::clone(&self.held),
         }
     }
 
     /// Shows subtitle [index] of video [source] (`Playable::subtitles`)
-    /// in place of the one shown; a negative index hides subtitles.
-    fn subtitle(&self, source: Option<f64>, index: Option<f64>) {
+    /// in place of the one shown; a negative index hides subtitles. The
+    /// video that just [opens] waits for a translation.
+    fn subtitle(&self, source: Option<f64>, index: Option<f64>, opens: bool) {
         let ask = subtitle_files::MAIN.ask();
         // A shown subtitle's track number; none when subtitles are hidden.
         if self.mpv.int64("sid").is_some() {
@@ -627,25 +643,31 @@ impl Running {
         };
         if index < 0.0 || source < 1.0 {
             self.mpv.set_property("sid", "no");
+            self.none_comes(false);
             return;
         }
         let url = stream::addresses(source as u64).and_then(|a| a.subtitle(index as usize));
-        match url {
-            Some(url) => subtitle_files::add(
-                &self.files(),
-                &url,
-                "select",
-                (&subtitle_files::MAIN, ask),
-                |_| {},
-            ),
-            None => crate::app_debug!("player: no subtitle {index} for this video"),
+        let Some(url) = url else {
+            crate::app_debug!("player: no subtitle {index} for this video");
+            return;
+        };
+        let files = self.files();
+        if opens && subtitle_files::translated(&url) {
+            files.hold(false);
         }
+        subtitle_files::add(&files, &url, "select", (&subtitle_files::MAIN, ask), |_| {});
+    }
+
+    /// The first or [second] subtitle is hidden: no video waits for it.
+    fn none_comes(&self, second: bool) {
+        self.files()
+            .subtitle_came(self.generation.load(Ordering::SeqCst), second);
     }
 
     /// Shows subtitle [index] of video [source] above the first as the
     /// second subtitle, in place of the one shown; a negative index hides
-    /// it.
-    fn second(&self, source: Option<f64>, index: Option<f64>) {
+    /// it. The video that just [opens] waits for a translation.
+    fn second(&self, source: Option<f64>, index: Option<f64>, opens: bool) {
         let ask = subtitle_files::SECOND.ask();
         if let Some(id) = self.mpv.int64("secondary-sid") {
             self.mpv.command(&["sub-remove", &id.to_string()]);
@@ -655,6 +677,7 @@ impl Running {
         };
         if index < 0.0 || source < 1.0 {
             self.mpv.set_property("secondary-sid", "no");
+            self.none_comes(true);
             return;
         }
         let url = stream::addresses(source as u64).and_then(|a| a.subtitle(index as usize));
@@ -673,13 +696,11 @@ impl Running {
                 place_second(mpv);
             }
         };
-        subtitle_files::add(
-            &self.files(),
-            &url,
-            "auto",
-            (&subtitle_files::SECOND, ask),
-            show,
-        );
+        let files = self.files();
+        if opens && subtitle_files::translated(&url) {
+            files.hold(true);
+        }
+        subtitle_files::add(&files, &url, "auto", (&subtitle_files::SECOND, ask), show);
     }
 
     /// Shows or hides the first and second subtitle mpv draws.
@@ -701,11 +722,17 @@ impl Running {
             // The same video again after a failure.
             "reload" => self.play(number("source").map(|n| n as u64)),
             "toggle" => {
+                self.files().let_go();
                 self.mpv.command(&["cycle", "pause"]);
             }
             "seek" => {
                 if let Some(seconds) = number("seconds").filter(|s| *s >= 0.0) {
                     self.seek(seconds);
+                }
+            }
+            "seekBy" => {
+                if let Some(seconds) = number("seconds").filter(|s| s.is_finite()) {
+                    self.seek_by(seconds);
                 }
             }
             "volume" => {
@@ -716,6 +743,7 @@ impl Running {
                 }
             }
             "pause" => {
+                self.files().let_go();
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.mpv
                     .set_property("pause", if on { "yes" } else { "no" });
@@ -771,8 +799,18 @@ impl Running {
                         .set_property("speed", &format!("{:.2}", value.clamp(0.1, 5.0)));
                 }
             }
-            "subtitle" => self.subtitle(number("source"), number("index")),
-            "second" => self.second(number("source"), number("index")),
+            "subtitle" | "second" => {
+                let opens = args
+                    .get("opens")
+                    .and_then(JsonValue::as_bool)
+                    .unwrap_or(false);
+                let (source, index) = (number("source"), number("index"));
+                if name == "second" {
+                    self.second(source, index, opens);
+                } else {
+                    self.subtitle(source, index, opens);
+                }
+            }
             "silence" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.skip_silence(on);

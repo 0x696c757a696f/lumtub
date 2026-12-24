@@ -3,6 +3,7 @@ import type {VideoSummary} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {startOf} from '../app/schedule';
 import {tint} from './colors';
+import {tip} from './Tip';
 import {type} from './tokens';
 
 /** What a card's badge says in place of the length: "Live now" for a live
@@ -31,6 +32,7 @@ export function MembersBadge(props: {top?: boolean}) {
   return (
     <View
       accessible={false}
+      tooltip={tip(tr("Only the channel's members can watch this"))}
       style={{
         position: 'absolute',
         left: props.top ? 8 : 4,

@@ -1,4 +1,12 @@
-import {type AnimatedNode, Scroll, signal, Text, token, View} from 'nsh';
+import {
+  type AnimatedNode,
+  fontScale,
+  Scroll,
+  signal,
+  Text,
+  token,
+  View,
+} from 'nsh';
 import {Tab as M3Tab, Tabs as M3Tabs} from 'nsh-m3';
 import {rtl} from '../app/l10n';
 import {tv} from '../app/tv';
@@ -15,6 +23,9 @@ export interface TabItem {
 /** The labels' padding from the roomiest, as the Flutter app's
  * `FittingTabBar` tries them. */
 const PADDINGS = [space.lg, space.md, space.sm, space.xs + 2];
+const LEAST_PADDING = PADDINGS[PADDINGS.length - 1];
+/** The smallest the labels get, over their own size, before they scroll. */
+const SMALLEST = 0.85;
 /** The width of a label's glyph at 14 points: wide for Chinese, Japanese
  * and Korean, narrow for the rest. */
 const WIDE_GLYPH = 15;
@@ -26,7 +37,19 @@ export function labelWidth(label: string): number {
   let width = 0;
   for (const char of label)
     width += char.charCodeAt(0) >= 0x2e80 ? WIDE_GLYPH : NARROW_GLYPH;
-  return width;
+  return width * fontScale();
+}
+
+/** How large the labels of tabs with the least padding are to stand in
+ * [room], over their own size: 1 or more when they fit as they are. */
+export function tabsShrink(labels: string[], room: number): number {
+  const words = labels.reduce((sum, l) => sum + labelWidth(l), 0);
+  return (room - 2 * LEAST_PADDING * labels.length) / Math.max(1, words);
+}
+
+/** Whether tabs of these [labels] scroll in [room]. */
+export function tabsScroll(labels: string[], room: number): boolean {
+  return room > 0 && tabsShrink(labels, room) < SMALLEST;
 }
 
 /** The moving underline's width before it is scaled to a label's. */
@@ -83,8 +106,15 @@ export function FittingTabs(props: {
     const total = props.tabs.reduce((sum, t) => sum + labelWidth(t.label), 0);
     return (
       PADDINGS.find(p => total + 2 * p * props.tabs.length <= room()) ??
-      PADDINGS[PADDINGS.length - 1]
+      LEAST_PADDING
     );
+  };
+  const size = () => {
+    const shrink = tabsShrink(
+      props.tabs.map(t => t.label),
+      room(),
+    );
+    return shrink >= SMALLEST && shrink < 1 ? type.body * shrink : type.body;
   };
   /** Where each tab and its label lie, for the underline that moves. */
   const boxes = signal<Record<string, {x?: number; label?: number[]}>>({});
@@ -170,7 +200,7 @@ export function FittingTabs(props: {
             }
             style={{
               color: blend(entry().id),
-              fontSize: type.body,
+              fontSize: size(),
               lineHeight: 20,
               fontWeight: props.value === entry().id ? '600' : '400',
               numberOfLines: 1,

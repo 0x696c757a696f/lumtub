@@ -1,5 +1,6 @@
 import {signal, Text, View} from 'nsh';
 import type {PackRow} from 'lumtub-native';
+import {grown} from '../app/form';
 import {tr} from '../app/l10n';
 import {learningState} from '../app/learning';
 import {Button, dismiss, Modal, space, tint, type} from '../ui';
@@ -17,7 +18,8 @@ const CELL = 256;
  * (`_showDictionaries`, lib/ui/learning/learning_dashboard.dart). */
 export function Dictionaries(props: {open: boolean; onClose: () => void}) {
   const width = signal(0);
-  const columns = () => Math.min(3, Math.max(1, Math.floor(width() / CELL)));
+  const columns = () =>
+    Math.min(3, Math.max(1, Math.floor(width() / grown(CELL, 2))));
   return (
     <Modal
       open={props.open}

@@ -69,13 +69,19 @@ impl X11Mode {
         let Some(marker) = marker() else {
             return false;
         };
-        if on {
+        let done = if on {
             marker
                 .parent()
-                .is_some_and(|folder| std::fs::create_dir_all(folder).is_ok())
-                && std::fs::write(&marker, "").is_ok()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&marker, ""))
+        } else if marker.exists() {
+            std::fs::remove_file(&marker)
         } else {
-            !marker.exists() || std::fs::remove_file(&marker).is_ok()
+            Ok(())
+        };
+        if let Err(error) = &done {
+            crate::app_warn!("Could not switch X11 compatibility mode: {error}");
         }
+        done.is_ok()
     }
 }

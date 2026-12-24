@@ -129,7 +129,7 @@ export function PostcardWriter(props: {
     <Modal
       as="panel"
       open
-      width={480}
+      width={528}
       title={tr('Write a postcard')}
       onClose={props.onClose}
       actions={
@@ -233,7 +233,7 @@ export function PostcardOpener(props: {
         <Modal
           as="panel"
           open
-          width={480}
+          width={528}
           title={tr('Open a postcard')}
           onClose={props.onClose}
           actions={
@@ -297,7 +297,7 @@ function Postcard(props: {
     <Modal
       as="panel"
       open
-      width={480}
+      width={528}
       title={tr('A postcard')}
       onClose={props.onClose}
       actions={

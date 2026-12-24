@@ -42,6 +42,7 @@ export function Choice(props: {
    * first item is the "any" one, and the chip is filled while another is
    * chosen. */
   lead?: IconName;
+  leadTone?: IconTone;
   /** Says its [label] instead of the first item's name while that one is
    * chosen. */
   any?: boolean;
@@ -174,7 +175,11 @@ export function Choice(props: {
               <Icon
                 name={lead()}
                 size={props.strong || option ? 18 : 16}
-                tone={props.strong && !lit() ? 'primary' : ink()}
+                tone={
+                  lit()
+                    ? ink()
+                    : (props.leadTone ?? (props.strong ? 'primary' : ink()))
+                }
               />
             )}
           </If>

@@ -8,7 +8,7 @@ import {showLocked} from '../app/learning-buy';
 import {learningState, refreshLearning} from '../app/learning';
 import {say} from '../app/say';
 import {clockOffset, refreshReview, watchMoment} from '../app/learning-study';
-import {isPhone, PHONE_BELOW} from '../app/form';
+import {isPhone, PHONE_BELOW, textGrowth} from '../app/form';
 import {felt, tick} from '../app/haptics';
 import {tv} from '../app/tv';
 import {
@@ -43,6 +43,9 @@ const SEARCH = {tv: 320, width: 260};
  * be done with it (`_wordTile`, `_lineTile`). */
 function WordRow(props: {card: BookCard; onChange: () => void}) {
   const w = () => props.card;
+  /** Whether what can be done with it stands under it. */
+  const under = () =>
+    w().line ? isPhone() || textGrowth() > 1.35 : textGrowth() > 1.45;
   const quiet = (text: string, size: number, lines: number) => (
     <If when={text}>
       <Text
@@ -62,14 +65,14 @@ function WordRow(props: {card: BookCard; onChange: () => void}) {
         accessibilityLabel={w().word}
         onPress={() => showSavedWord(w())}
         style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: space.sm,
+          flexDirection: under() ? 'column' : 'row',
+          alignItems: under() ? 'stretch' : 'flex-start',
+          gap: under() ? space.xs : space.sm,
           paddingHorizontal: tv() ? space.xl : space.lg,
           paddingVertical: tv() ? space.lg : space.md,
         }}
       >
-        <View style={{flex: 1, gap: space.xs}}>
+        <View style={{flex: under() ? undefined : 1, gap: space.xs}}>
           <Text
             class="text-foreground"
             style={{
@@ -129,7 +132,12 @@ function WordRow(props: {card: BookCard; onChange: () => void}) {
             </View>
           </If>
         </View>
-        <View style={{flexDirection: 'row'}}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignSelf: under() ? 'flex-end' : undefined,
+          }}
+        >
           <If when={w().video}>
             <Button
               label={tr('Watch this moment')}
@@ -307,6 +315,7 @@ export function VocabularyPage() {
           <Button
             label={book().find(w => w.video === picked())?.title ?? ''}
             icon="playCircle"
+            iconTone="primary"
             iconSize={16}
             variant="chip"
             height={FILTER}
@@ -351,7 +360,9 @@ export function VocabularyPage() {
     >
       <VocabularyOverview
         overview={overview()}
-        wide={!tv() && page() - 2 * side() >= PAIRS_FROM}
+        wide={
+          !tv() && page() - 2 * side() >= PAIRS_FROM && textGrowth() <= 1.35
+        }
         onLanguage={code => narrow({language: code})}
         onVideo={id => narrow({video: id})}
       />

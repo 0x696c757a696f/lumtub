@@ -13,7 +13,7 @@ import {
   windowSize,
 } from 'nsh';
 import {type BookCard, ReviewText, Reviews, WordMedia} from 'lumtub-native';
-import {isPhone, touchFirst} from '../app/form';
+import {isPhone, textGrowth, touchFirst} from '../app/form';
 import {clockOf} from '../app/clock';
 import {tr} from '../app/l10n';
 import {watchMoment} from '../app/learning-study';
@@ -406,9 +406,14 @@ function Front(props: SceneProps & {ground: Ground}) {
 
 /** One labelled line of the back (`_row`). */
 function Row(props: {label: string; ground: Ground; children: JSX.Element}) {
+  const under = () => textGrowth() > 1.45;
   return (
     <View
-      style={{flexDirection: 'row', gap: space.md, alignItems: 'flex-start'}}
+      style={{
+        flexDirection: under() ? 'column' : 'row',
+        gap: under() ? space.xs : space.md,
+        alignItems: 'flex-start',
+      }}
     >
       <View
         style={{
@@ -431,7 +436,9 @@ function Row(props: {label: string; ground: Ground; children: JSX.Element}) {
           {props.label}
         </Text>
       </View>
-      <View style={{flex: 1}}>{props.children}</View>
+      <View style={under() ? {width: '100%'} : {flex: 1}}>
+        {props.children}
+      </View>
     </View>
   );
 }

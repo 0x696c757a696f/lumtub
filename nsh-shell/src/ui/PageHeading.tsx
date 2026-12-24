@@ -1,10 +1,16 @@
-import {type JSX, Text, View} from 'nsh';
-import {isPhone} from '../app/form';
+import {type JSX, Text, View, windowSize} from 'nsh';
+import {grown, isPhone, textGrowth} from '../app/form';
 import {tr} from '../app/l10n';
 import {back} from '../app/nav';
 import {tv} from '../app/tv';
 import {Button} from './Button';
 import {space, type} from './tokens';
+
+/** A window under this many points stacks a heading and its buttons, a
+ * wider one with larger text (`stackBelow`). */
+const STACKED_BELOW = 600;
+const stacks = () =>
+  isPhone() || windowSize().width < STACKED_BELOW * textGrowth();
 
 /** A page's title with a line about it under it (the Flutter app's
  * `PageHeader` heading). A TV leaves the line out, so its height goes to
@@ -21,8 +27,9 @@ export function PageHeading(props: {
       style={{
         flexGrow: 1,
         flexShrink: 1,
-        flexBasis: isPhone() ? '100%' : 0,
-        minWidth: isPhone() ? undefined : props.minWidth,
+        flexBasis: stacks() ? '100%' : 0,
+        minWidth:
+          stacks() || !props.minWidth ? undefined : grown(props.minWidth, 2),
         gap: 2,
       }}
     >
@@ -63,7 +70,7 @@ export function HeadingLine(props: {
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
-        alignItems: isPhone() ? 'center' : 'flex-end',
+        alignItems: stacks() ? 'center' : 'flex-end',
         columnGap: props.gap ?? space.md,
         rowGap: space.xs,
         paddingTop: props.alone && !tv() ? space.sm : 0,
@@ -89,9 +96,9 @@ export function BackHeading(props: {
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
-        alignItems: isPhone() ? 'center' : 'flex-end',
+        alignItems: stacks() ? 'center' : 'flex-end',
         columnGap: space.xs,
-        rowGap: isPhone() ? space.sm : space.xs,
+        rowGap: stacks() ? space.sm : space.xs,
         marginStart: -space.sm,
         paddingTop: space.sm,
         paddingBottom: space.lg,
@@ -104,8 +111,8 @@ export function BackHeading(props: {
           gap: space.sm,
           flexGrow: 1,
           flexShrink: 1,
-          flexBasis: isPhone() ? '100%' : 0,
-          minWidth: isPhone() ? undefined : 160,
+          flexBasis: stacks() ? '100%' : 0,
+          minWidth: stacks() ? undefined : grown(160, 2),
         }}
       >
         <Button

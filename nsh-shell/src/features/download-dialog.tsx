@@ -234,7 +234,7 @@ function SubtitleSaveDialog(props: {
   return (
     <Modal
       open
-      width={420}
+      width={468}
       title={tr('Download subtitles')}
       onClose={props.onClose}
       actions={
@@ -385,7 +385,7 @@ function DownloadDialog(props: {video: VideoSummary; onClose: () => void}) {
     <Modal
       as="panel"
       open
-      width={500}
+      width={508}
       title={tr('Download video')}
       onClose={props.onClose}
       actions={
@@ -718,6 +718,10 @@ function SubtitleSection(props: {
           <If when={translatable().length > 0}>
             <Choice
               label={tr('Translate into…')}
+              lead="translate"
+              leadTone="primary"
+              changed={false}
+              any
               items={translatable().map((t, i) => ({
                 value: String(i),
                 title: translatableNames()?.[i] || t.name || t.language,

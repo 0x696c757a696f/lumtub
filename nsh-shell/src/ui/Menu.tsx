@@ -8,7 +8,6 @@ import {
   Popover as BasePopover,
   type PopoverProps,
 } from 'nsh/base';
-import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
 import {TV, tv, tvPopup, tvStop} from '../app/tv';
 import {Icon} from './Icon';
@@ -28,6 +27,7 @@ import {
   SheetTitle,
 } from './menu-look';
 import {
+  chipIcon,
   control,
   fingerMargin,
   fingers,
@@ -205,7 +205,7 @@ export function ChipMenu(props: {
   const ripple = createRipple();
   const stop = tv() ? tvStop({}) : null;
   const lit = () => !!stop?.focused();
-  const tall = stop ? TV.focusMin : props.iconOnly ? control.md : 32;
+  const tall = stop ? TV.focusMin : props.iconOnly ? control.md : control.chip;
   const look = () =>
     lit()
       ? 'rounded-full bg-tv-focus'
@@ -228,11 +228,9 @@ export function ChipMenu(props: {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            // A Material chip's: its picture at 8, its words 8 from it
-            // and 16 from the end.
-            gap: space.sm,
-            paddingLeft: props.iconOnly ? 0 : touchFirst ? space.sm : 15,
-            paddingRight: props.iconOnly ? 0 : touchFirst ? space.lg : space.md,
+            gap: chipIcon.gap,
+            paddingStart: props.iconOnly ? 0 : chipIcon.start,
+            paddingEnd: props.iconOnly ? 0 : space.md,
             width: props.iconOnly
               ? fingers()
                 ? pressTarget
@@ -251,7 +249,7 @@ export function ChipMenu(props: {
                 ? 'tv-focus-foreground'
                 : props.iconOnly
                   ? 'foreground'
-                  : 'chip-foreground'
+                  : 'primary'
             }
           />
           <If when={!props.iconOnly}>

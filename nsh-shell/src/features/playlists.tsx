@@ -895,6 +895,7 @@ export function YouTubePlaylistView(props: {
       numberOf={(i, count) => (reversed() ? count - i : i + 1)}
       onOpen={(video, from) => play(from ?? [video], video)}
       header={header}
+      failure={why => tr("Couldn't load playlist: {0}", why)}
       empty={
         <Notice icon="musicNotesMinus" title={tr('This playlist is empty')} />
       }

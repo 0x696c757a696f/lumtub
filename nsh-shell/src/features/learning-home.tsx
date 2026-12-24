@@ -1,4 +1,4 @@
-import {fontScale, type JSX, resource, Scroll, signal, Text, View} from 'nsh';
+import {type JSX, resource, Scroll, signal, Text, View} from 'nsh';
 import {
   type BookCard,
   Learning,
@@ -41,7 +41,7 @@ import {say} from '../app/say';
 import {navigate} from '../app/nav';
 import {videoOf} from '../app/queue';
 import {tick} from '../app/haptics';
-import {isPhone} from '../app/form';
+import {grown, isPhone, textGrowth} from '../app/form';
 import {tv} from '../app/tv';
 import {
   Button,
@@ -134,7 +134,9 @@ function ContinueCard(props: {
 }) {
   const pad = () => (tv() ? space.xl : space.lg);
   const narrow = () =>
-    props.width - 2 * pad() < 580 * Math.min(fontScale(), 1.35);
+    props.width - 2 * pad() < 580 * Math.min(textGrowth(), 1.35);
+  /** Large text on a phone has the picture over it. */
+  const over = () => narrow() && textGrowth() > 1.5;
   return (
     <If when={LearningLog.study()}>
       {study => (
@@ -149,22 +151,26 @@ function ContinueCard(props: {
             <View
               style={{
                 flex: narrow() ? undefined : 1,
-                flexDirection: 'row',
-                alignItems: narrow() ? 'flex-start' : 'center',
+                flexDirection: over() ? 'column' : 'row',
+                alignItems: over()
+                  ? 'stretch'
+                  : narrow()
+                    ? 'flex-start'
+                    : 'center',
                 gap: narrow() ? space.md : space.xl,
               }}
             >
               <View
                 class="bg-raised rounded-(--radius-thumbnail)"
                 style={{
-                  width: tv() ? 240 : narrow() ? 124 : 204,
+                  width: over() ? '100%' : tv() ? 240 : narrow() ? 124 : 204,
                   aspectRatio: 16 / 9,
                   overflow: 'hidden',
                 }}
               >
                 <Thumbnail video={videoOf(study().video, study().title)} />
               </View>
-              <View style={{flex: 1}}>
+              <View style={{flex: over() ? undefined : 1}}>
                 <View
                   style={{
                     flexDirection: 'row',
@@ -1041,12 +1047,12 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
   /** The learner's tools stand beside the videos on a desktop and a wide
    * tablet; a phone and a TV have one column. */
   const bench = () =>
-    !tv() && !isPhone() && inner() >= 920
+    !tv() && !isPhone() && inner() >= 920 && textGrowth() <= 1.35
       ? Math.min(320, Math.max(284, inner() * 0.28))
       : 0;
   const videos = () => inner() - (bench() > 0 ? bench() + GAP : 0);
   const columns = () => {
-    const tile = tv() ? 300 : 256;
+    const tile = grown(tv() ? 300 : 256, 2);
     const fit = Math.floor((videos() + space.lg) / (tile + space.lg));
     return Math.min(3, Math.max(1, fit));
   };

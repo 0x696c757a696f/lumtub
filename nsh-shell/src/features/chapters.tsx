@@ -1,10 +1,10 @@
 import {signal, Text} from 'nsh';
-import {type Chapter, Church, Translate} from 'lumtub-native';
+import {type Chapter, Church} from 'lumtub-native';
 import {clock} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {bilingualTranslation, chineseAsOne} from '../app/preferences';
 import {say} from '../app/say';
-import {translateTarget} from '../app/translation';
+import {translateForeign, translateTarget} from '../app/translation';
 import {Icon, space, type, VideoSelect} from '../ui';
 
 /** Back from further than this into a chapter goes to its start, as
@@ -53,7 +53,7 @@ async function translateChapters(
   try {
     const titles = chapters.map(c => c.title.replace(/\n/g, ' '));
     const target = translateTarget();
-    const done = await Translate.translateForeign(
+    const done = await translateForeign(
       titles.join('\n'),
       target,
       [target],

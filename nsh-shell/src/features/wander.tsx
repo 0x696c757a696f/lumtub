@@ -14,7 +14,7 @@ import {
   windowSize,
 } from 'nsh';
 import {Wander, type VideoSummary, type WanderPick} from 'lumtub-native';
-import {isPhone} from '../app/form';
+import {grown, isPhone} from '../app/form';
 import {felt, tick} from '../app/haptics';
 import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
@@ -46,7 +46,7 @@ import {
   today,
   topicLabel,
 } from './wander-cards';
-import {changes, grown} from './wander-page';
+import {changes} from './wander-page';
 import {PostcardOpener} from './wander-postcard';
 import {modeLabel, RulePanel} from './wander-rule';
 
@@ -617,6 +617,7 @@ export function WanderView(props: {
           <Button
             label={modeLabel(mode())}
             icon="shuffle"
+            iconTone="muted-foreground"
             variant="chip"
             onPress={() => asking.set('rule')}
           />

@@ -27,6 +27,7 @@ export function Avatar(props: {
         else={
           <Text
             class="text-foreground"
+            allowFontScaling={false}
             style={{
               fontSize: props.letter ?? props.size * 0.425,
               fontWeight: '600',

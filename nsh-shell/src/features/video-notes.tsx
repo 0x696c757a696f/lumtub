@@ -10,6 +10,7 @@ import {
   dismiss,
   Button,
   Choice,
+  ErrorBanner,
   Modal,
   Pressable,
   space,
@@ -132,15 +133,29 @@ function NoteEditor(props: {
       return;
     }
     say(tr('Note saved'));
-    props.onDone(true);
+    dismiss(() => props.onDone(true));
   };
+  const completes =
+    Summary.can() &&
+    ((props.before ?? []).length > 0 || (props.after ?? []).length > 0);
+  const completing = () => (
+    <Button
+      label={tr('Make it a whole sentence with AI')}
+      icon="sparkle"
+      iconOnly
+      variant="ghost"
+      disabled={busy()}
+      onPress={() => void wholeSentence()}
+    />
+  );
   return (
     <Modal
       open
+      icon="notePencil"
       title={
         props.note ? tr('Edit note') : tr('Note at {0}', clockAt(props.at))
       }
-      width={480}
+      width={528}
       onClose={() => props.onDone(false)}
       actions={
         <>
@@ -171,45 +186,33 @@ function NoteEditor(props: {
         label={tr('Said in the video')}
         help={tr('Cut it down to the part that matters')}
         value={quote()}
-        lines={3}
+        most={6}
+        end={completes ? completing : undefined}
         onChange={quote.set}
       />
-      <If
-        when={
-          Summary.can() &&
-          ((props.before ?? []).length > 0 || (props.after ?? []).length > 0)
-        }
-      >
-        <View style={{flexDirection: 'row'}}>
-          <Button
-            label={tr('Make it a whole sentence with AI')}
-            icon="sparkle"
-            size="sm"
-            variant="ghost"
-            disabled={busy()}
-            onPress={() => void wholeSentence()}
-          />
-        </View>
-      </If>
+      <View style={{height: space.lg}} />
       <TextField
         label={tr('Your note')}
+        labelTop
         value={body()}
-        lines={5}
-        autoFocus={!(props.note?.body ?? '')}
+        lines={3}
+        most={12}
+        autoFocus={!(props.note?.body ?? props.body ?? '')}
         onChange={body.set}
       />
       <If when={error()}>
-        <Text
-          role="alert"
-          class="text-destructive select-text"
-          style={{fontSize: type.caption}}
-        >
-          {error()}
-        </Text>
+        {text => (
+          <View style={{paddingTop: space.md}}>
+            <ErrorBanner text={text()} />
+          </View>
+        )}
       </If>
     </Modal>
   );
 }
+
+/** The line at the start of the words quoted. */
+const QUOTE_EDGE = 3;
 
 /** The notes on video [props.video], in the order of the video: a press
  * goes to the moment, each can be changed or deleted, all can be copied. */
@@ -226,11 +229,16 @@ export function VideoNotesList(props: {
   const editing = signal<{note?: VideoNote; at: number} | undefined>(undefined);
   const list = () => notes() ?? [];
   return (
-    <View style={{gap: space.sm}}>
+    <View>
       <View style={{flexDirection: 'row', alignItems: 'center'}}>
         <Text
           class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '600', flex: 1}}
+          style={{
+            fontSize: type.body,
+            lineHeight: 20,
+            fontWeight: '600',
+            flex: 1,
+          }}
         >
           {tr('My notes')}
         </Text>
@@ -258,7 +266,14 @@ export function VideoNotesList(props: {
         />
       </View>
       <If when={list().length === 0}>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+        <Text
+          class="text-muted-foreground"
+          style={{
+            fontSize: type.caption,
+            lineHeight: 18,
+            paddingTop: space.xs,
+          }}
+        >
           {tr(
             'Right-click or long-press a line in the subtitle list to explain it with AI or keep it as a note.',
           )}
@@ -266,35 +281,45 @@ export function VideoNotesList(props: {
       </If>
       <Each of={list()}>
         {note => (
-          <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              paddingTop: space.sm,
+            }}
+          >
             <View style={{flex: 1, gap: space.xs}}>
               <Pressable
                 look="row"
-                accessibilityLabel={clockAt(note().at / 1000)}
+                accessibilityLabel={`${clockAt(note().at / 1000)} ${note().quote}`}
                 onPress={() => props.onSeek(note().at / 1000)}
-                style={{
-                  flexDirection: 'row',
-                  gap: space.sm,
-                  paddingLeft: space.md,
-                }}
               >
-                <Text
-                  class="text-primary font-mono"
-                  style={{fontSize: type.body, fontVariant: ['tabular-nums']}}
+                <View
+                  class="border-border"
+                  style={{
+                    flex: 1,
+                    borderStartWidth: QUOTE_EDGE,
+                    paddingStart: space.md,
+                  }}
                 >
-                  {clockAt(note().at / 1000)}
-                </Text>
-                <Text
-                  class="text-muted-foreground"
-                  style={{fontSize: type.body, flex: 1}}
-                >
-                  {note().quote}
-                </Text>
+                  <Text
+                    class="text-muted-foreground"
+                    style={{fontSize: type.body, lineHeight: 21}}
+                  >
+                    <Text
+                      class="text-primary"
+                      style={{fontVariant: ['tabular-nums']}}
+                    >
+                      {`${clockAt(note().at / 1000)}  `}
+                    </Text>
+                    {note().quote}
+                  </Text>
+                </View>
               </Pressable>
               <If when={note().body}>
                 <Text
                   class="text-foreground select-text"
-                  style={{fontSize: type.body}}
+                  style={{fontSize: type.body, lineHeight: 21}}
                 >
                   {note().body}
                 </Text>
@@ -303,6 +328,7 @@ export function VideoNotesList(props: {
             <Choice
               label={tr('More')}
               icon="dotsThreeVertical"
+              bare
               items={[
                 {value: 'edit', title: tr('Edit')},
                 {value: 'delete', title: tr('Delete')},

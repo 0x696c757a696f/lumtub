@@ -17,7 +17,7 @@ import {
   type WanderPick,
   YouTube,
 } from 'lumtub-native';
-import {isPhone} from '../app/form';
+import {grown, isPhone} from '../app/form';
 import {felt} from '../app/haptics';
 import {language, tr} from '../app/l10n';
 import {contains, FAVORITES, toggle} from '../app/playlists';
@@ -40,7 +40,6 @@ import {
 } from '../ui';
 import {DurationBadge} from '../ui/DurationBadge';
 import {PostcardWriter} from './wander-postcard';
-import {grown} from './wander-page';
 import {modeLabel, modeText} from './wander-rule';
 
 /** The narrowest card with the picture and the details side by side

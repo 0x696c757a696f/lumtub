@@ -219,6 +219,10 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
     if (size().width === 0) size.set(next);
     else settle = setTimeout(() => size.set(next), RESIZE_SETTLE_MS);
   };
+  // The last fill drawn stays until the next one is, or a box whose look
+  // changes (the pointer comes over it, its window loses the focus) would
+  // show what lies behind it for a moment.
+  let drawn: string | undefined;
   const layer = (radius?: number) => (
     <>
       <Each of={picturesOf(part(), dark())}>
@@ -249,6 +253,8 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
         {src => (
           <Image
             src={src()}
+            placeholder={src() === drawn ? undefined : drawn}
+            onLoad={() => (drawn = src())}
             accessible={false}
             style={{
               position: 'absolute',

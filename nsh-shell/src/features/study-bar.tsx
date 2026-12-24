@@ -1,9 +1,9 @@
 // The study under the video (lib/ui/study_bar.dart): which part and step
 // it is at, what the step asks and the buttons to answer it; and the
 // buttons of the player's bar for learning a line.
-import {fontScale, type JSX, signal, Text, View} from 'nsh';
+import {type JSX, signal, Text, View} from 'nsh';
 import {Shadow, Study} from 'lumtub-native';
-import {watchesLikePhone} from '../app/form';
+import {grown, watchesLikePhone} from '../app/form';
 import {felt} from '../app/haptics';
 import {tr} from '../app/l10n';
 import {learningState} from '../app/learning';
@@ -29,10 +29,9 @@ const PART_LENGTHS = [60, 90, 120, 150, 180];
 const SLOW_RATES = [0.75, 0.8, 0.85, 0.9, 1];
 const RATINGS = [30, 70, 90];
 /** The widths from which the way back into a study stands beside its line,
- * and the four steps in one row; more for larger text, up to a point. */
+ * and the four steps in one row. */
 const BESIDE = 580;
 const ONE_ROW = 420;
-const GROWS = 1.35;
 
 /** The four steps by name. */
 export const STEP_NAMES = () => [
@@ -69,7 +68,7 @@ export interface StudyBarProps {
  * otherwise. */
 export function StudyBar(props: StudyBarProps) {
   const width = signal(0);
-  const wide = (from: number) => width() >= from * Math.min(fontScale(), GROWS);
+  const wide = (from: number) => width() >= grown(from);
   const resume = () =>
     learningState().unlocked ? props.study.idle() : undefined;
   return (

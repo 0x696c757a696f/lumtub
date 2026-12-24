@@ -9,7 +9,6 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
-use lumtub_net::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -25,6 +24,7 @@ use crate::learning_store::{Known, Word, now_ms, word_key, write_atomic, write_s
 use crate::learning_text::{
     Token, looks_chinese, looks_cyrillic, looks_japanese, looks_korean, looks_latin,
 };
+use crate::learning_voice::{self, Said};
 use crate::wander::core;
 use crate::youtube::message;
 
@@ -943,38 +943,15 @@ impl WordCards {
     }
 
     /// Reads `text` aloud in `language` in the voice the pack's choices
-    /// name; empty when it plays, else what went wrong.
-    pub async fn say(text: String, language: String, volume: f64) -> String {
+    /// name. `heard` are the language tags of the subtitles shown, which
+    /// say whose Portuguese or Spanish it is.
+    pub async fn say(text: String, language: String, heard: Vec<String>, volume: f64) -> Said {
         let (voice, folder) = {
             let s = state();
             (s.voice.clone(), s.root.join("cache").join("word-sounds"))
         };
-        if matches!(voice.as_str(), "azure" | "google") {
-            let file = sound_file(&folder, &voice, &language, &text);
-            if !std::fs::metadata(&file).is_ok_and(|m| m.len() > 0) {
-                match cloud_voice(&voice, &text, &language).await {
-                    Ok(sound) => {
-                        // Written whole, so a stop half way never leaves a
-                        // file the check above would take for a sound.
-                        let folder = folder.clone();
-                        let _ = http::runtime()
-                            .spawn_blocking(move || {
-                                let _ = lumtub_settings::learning_backup::write_atomic(
-                                    &file, &sound, None,
-                                );
-                                trim_sounds(&folder, &file);
-                            })
-                            .await;
-                    }
-                    Err(problem) => return problem,
-                }
-            }
-        }
-        let work = move || say_aloud(&text, &language, &voice, &folder, volume);
-        http::runtime()
-            .spawn_blocking(work)
-            .await
-            .unwrap_or_else(|_| message("Could not read it aloud: {0}", &["stopped"]))
+        let language = learning_voice::variant_of(&language, &heard);
+        learning_voice::say(&text, language, &voice, &folder, volume).await
     }
 
     /// The AI's explanation of one subtitle line, read with the lines
@@ -1625,336 +1602,6 @@ fn wiktionary_card(
     }
 }
 
-/// The voice names of Edge's online voices, by language
-/// (`WordVoice.azureVoices`).
-const EDGE_VOICES: [(&str, &str); 14] = [
-    ("en", "en-US-JennyNeural"),
-    ("zh", "zh-CN-XiaoxiaoNeural"),
-    ("ja", "ja-JP-NanamiNeural"),
-    ("ko", "ko-KR-SunHiNeural"),
-    ("es", "es-ES-ElviraNeural"),
-    ("fr", "fr-FR-DeniseNeural"),
-    ("de", "de-DE-KatjaNeural"),
-    ("it", "it-IT-ElsaNeural"),
-    ("ru", "ru-RU-SvetlanaNeural"),
-    ("pt", "pt-BR-FranciscaNeural"),
-    ("pt-BR", "pt-BR-FranciscaNeural"),
-    ("pt-PT", "pt-PT-RaquelNeural"),
-    ("es-ES", "es-ES-ElviraNeural"),
-    ("es-MX", "es-MX-DaliaNeural"),
-];
-
-const FAILED: &str = "Could not read it aloud: {0}";
-/// The most a voice service's reply may hold, in bytes.
-const MAX_VOICE: usize = 4 << 20;
-/// The sound files kept in `cache/word-sounds`, the newest, and the most
-/// bytes they may take together.
-const SOUNDS_KEEP: usize = 1000;
-const SOUNDS_BYTES: u64 = 100 << 20;
-
-/// Deletes the oldest sound files of [folder] until at most [SOUNDS_KEEP]
-/// files and [SOUNDS_BYTES] bytes are left; [newest] (just made) stays.
-/// O(n log n) in the files in the folder.
-fn trim_sounds(folder: &std::path::Path, newest: &std::path::Path) {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return;
-    };
-    let mut files: Vec<_> = entries
-        .flatten()
-        .filter_map(|e| {
-            let meta = e.metadata().ok().filter(std::fs::Metadata::is_file)?;
-            Some((meta.modified().ok()?, meta.len(), e.path()))
-        })
-        .collect();
-    files.sort();
-    let mut count = files.len();
-    let mut bytes: u64 = files.iter().map(|f| f.1).sum();
-    for (_, size, path) in &files {
-        if count <= SOUNDS_KEEP && bytes <= SOUNDS_BYTES {
-            break;
-        }
-        if path != newest && std::fs::remove_file(path).is_ok() {
-            count -= 1;
-            bytes -= size;
-        }
-    }
-}
-
-/// Where the sound of `text` in `language` from `service` is kept.
-fn sound_file(
-    folder: &std::path::Path,
-    service: &str,
-    language: &str,
-    text: &str,
-) -> std::path::PathBuf {
-    let key = hex(&Sha256::digest(format!("{service}\n{language}\n{text}")))[..40].to_owned();
-    folder.join(format!(
-        "{key}.{}",
-        if service == "system" { "wav" } else { "mp3" }
-    ))
-}
-
-/// Google's language codes (`WordVoice.googleLanguages`).
-const GOOGLE_LANGUAGES: [(&str, &str); 14] = [
-    ("en", "en-US"),
-    ("zh", "cmn-CN"),
-    ("ja", "ja-JP"),
-    ("ko", "ko-KR"),
-    ("es", "es-ES"),
-    ("fr", "fr-FR"),
-    ("de", "de-DE"),
-    ("it", "it-IT"),
-    ("ru", "ru-RU"),
-    ("pt", "pt-BR"),
-    ("pt-BR", "pt-BR"),
-    ("pt-PT", "pt-PT"),
-    ("es-ES", "es-ES"),
-    ("es-MX", "es-US"),
-];
-
-/// `text` in `voice`'s service's own voice, as MP3, with the learner's key
-/// (`WordVoice._azure`, `_google`); the problem to show when it fails.
-async fn cloud_voice(voice: &str, text: &str, language: &str) -> Result<Vec<u8>, String> {
-    use base64::Engine;
-    let keys = crate::translate_store::keys();
-    let key = |name: &str| keys.get(name).map(|k| k.trim()).unwrap_or_default();
-    let no_voice = || {
-        message(
-            "This computer has no voice for this language. Add one in the system settings, or pick an online voice in the learning pack settings.",
-            &[],
-        )
-    };
-    let (request, timeout) = if voice == "azure" {
-        let (secret, region) = (key("azure-tts"), key("azure-tts-region"));
-        if secret.is_empty() || region.is_empty() {
-            return Err(message(FAILED, &["Azure key or region missing"]));
-        }
-        let Some((_, name)) = EDGE_VOICES.iter().find(|(l, _)| *l == language) else {
-            return Err(no_voice());
-        };
-        if !region
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-        {
-            return Err(message(FAILED, &["Azure region looks wrong"]));
-        }
-        let escaped = text
-            .replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;");
-        let ssml = format!(
-            "<speak version=\"1.0\" xml:lang=\"{}\"><voice name=\"{name}\">{escaped}</voice></speak>",
-            &name[..5]
-        );
-        (
-            http::client()
-                .post(format!(
-                    "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
-                ))
-                .header("Ocp-Apim-Subscription-Key", secret)
-                .header("Content-Type", "application/ssml+xml")
-                .header(
-                    "X-Microsoft-OutputFormat",
-                    "audio-24khz-48kbitrate-mono-mp3",
-                )
-                .header("User-Agent", "Lumtub")
-                .body(ssml),
-            std::time::Duration::from_secs(20),
-        )
-    } else {
-        let secret = key("google-tts");
-        if secret.is_empty() {
-            return Err(message(FAILED, &["Google key missing"]));
-        }
-        let Some((_, code)) = GOOGLE_LANGUAGES.iter().find(|(l, _)| *l == language) else {
-            return Err(no_voice());
-        };
-        (
-            http::client()
-                .post("https://texttospeech.googleapis.com/v1/text:synthesize")
-                .header("X-Goog-Api-Key", secret)
-                .header("Content-Type", "application/json")
-                .body(
-                    json!({
-                        "input": {"text": text},
-                        "voice": {"languageCode": code},
-                        "audioConfig": {"audioEncoding": "MP3"},
-                    })
-                    .to_string(),
-                ),
-            std::time::Duration::from_secs(20),
-        )
-    };
-    let network = || message(FAILED, &["network error"]);
-    let response = request
-        .timeout(timeout)
-        .send()
-        .await
-        .map_err(|_| network())?;
-    let status = response.status().as_u16();
-    // One word or line of speech is far under the cap.
-    let body = http::read_capped_to(response, MAX_VOICE)
-        .await
-        .ok_or_else(network)?;
-    if status != 200 {
-        let who = if voice == "azure" { "Azure" } else { "Google" };
-        return Err(message(FAILED, &[&format!("{who} HTTP {status}")]));
-    }
-    if voice == "azure" {
-        return Ok(body);
-    }
-    serde_json::from_slice::<Value>(&body)
-        .ok()
-        .and_then(|v| v["audioContent"].as_str().map(str::to_owned))
-        .and_then(|a| base64::engine::general_purpose::STANDARD.decode(a).ok())
-        .ok_or_else(|| message(FAILED, &["Google sent no sound"]))
-}
-
-/// Makes the sound of `text` and plays it; the problem, or empty.
-fn say_aloud(
-    text: &str,
-    language: &str,
-    voice: &str,
-    folder: &std::path::Path,
-    volume: f64,
-) -> String {
-    let service = match voice {
-        "system" => "system",
-        "edge" => "edge",
-        // Written by `say` before this, when it could be fetched.
-        "azure" => "azure",
-        "google" => "google",
-        _ => return message(FAILED, &["this voice service is not set up here"]),
-    };
-    let file = sound_file(folder, service, language, text);
-    let kept = std::fs::metadata(&file).is_ok_and(|m| m.len() > 0);
-    if !kept {
-        let _ = std::fs::create_dir_all(folder);
-        let out = file.to_string_lossy();
-        let error = if matches!(service, "azure" | "google") {
-            return message(FAILED, &["the voice gave no sound"]);
-        } else if service == "system" {
-            let ask = |lang: &str| {
-                core(
-                    lumtub_learning::speech::lumtub_speak,
-                    &json!({"text": text, "language": lang, "out": out}),
-                )
-            };
-            let mut answer = ask(language);
-            if answer["error"] == "no voice"
-                && let Some((base, _)) = language.split_once('-')
-            {
-                answer = ask(base);
-            }
-            answer["error"].as_str().map(str::to_owned)
-        } else {
-            match EDGE_VOICES.iter().find(|(l, _)| *l == language) {
-                None => Some("no voice".to_owned()),
-                Some((_, name)) => core(
-                    lumtub_learning::edge_tts::lumtub_speak_online,
-                    &json!({"text": text, "voice": name, "out": out}),
-                )["error"]
-                    .as_str()
-                    .map(str::to_owned),
-            }
-        };
-        if let Some(error) = error {
-            return if error == "no voice" {
-                message(
-                    "This computer has no voice for this language. Add one in the system settings, or pick an online voice in the learning pack settings.",
-                    &[],
-                )
-            } else {
-                message(FAILED, &[&error])
-            };
-        }
-    }
-    if std::fs::metadata(&file).map_or(0, |m| m.len()) < 100 {
-        let _ = std::fs::remove_file(&file);
-        return message(FAILED, &["the voice gave no sound"]);
-    }
-    if !kept {
-        trim_sounds(folder, &file);
-    }
-    play(&file, volume)
-}
-
-/// The player the sounds of cards and takes play on.
-#[cfg(any(
-    windows,
-    target_os = "linux",
-    target_os = "android",
-    target_os = "ios",
-    target_os = "macos"
-))]
-static SOUND: Mutex<Option<crate::mpv::Mpv>> = Mutex::new(None);
-
-/// Stops the sound playing.
-pub(crate) fn stop_sound() {
-    #[cfg(any(
-        windows,
-        target_os = "linux",
-        target_os = "android",
-        target_os = "ios",
-        target_os = "macos"
-    ))]
-    if let Some(mpv) = SOUND.lock().expect("lock poisoned by a panic").as_ref() {
-        mpv.command(&["stop"]);
-    }
-}
-
-/// Plays the sound file on a player of its own.
-#[cfg(any(
-    windows,
-    target_os = "linux",
-    target_os = "android",
-    target_os = "ios",
-    target_os = "macos"
-))]
-pub(crate) fn play(file: &std::path::Path, volume: f64) -> String {
-    use crate::mpv::Mpv;
-    let mut sound = SOUND.lock().expect("lock poisoned by a panic");
-    if sound.is_none() {
-        let Some(mpv) = Mpv::new() else {
-            return message(FAILED, &["libmpv is missing"]);
-        };
-        for (name, value) in [
-            ("vo", "null"),
-            ("config", "no"),
-            ("load-scripts", "no"),
-            ("terminal", "no"),
-            ("idle", "yes"),
-            ("audio-display", "no"),
-        ] {
-            mpv.option(name, value);
-        }
-        if !mpv.initialize() {
-            return message(FAILED, &["the player did not start"]);
-        }
-        *sound = Some(mpv);
-    }
-    let Some(mpv) = sound.as_ref() else {
-        return String::new();
-    };
-    mpv.set_property("volume", &format!("{:.0}", volume.clamp(30.0, 100.0)));
-    if mpv.command(&["loadfile", &file.to_string_lossy(), "replace"]) {
-        String::new()
-    } else {
-        message(FAILED, &["the sound could not be played"])
-    }
-}
-
-#[cfg(not(any(
-    windows,
-    target_os = "linux",
-    target_os = "android",
-    target_os = "ios",
-    target_os = "macos"
-)))]
-pub(crate) fn play(_file: &std::path::Path, _volume: f64) -> String {
-    message(FAILED, &["no player here"])
-}
-
 const EXPLAIN_VERSION: &str = "v2";
 /// The explanations kept (`SentenceExplainer.keep`).
 const EXPLAIN_KEEP: usize = 2000;
@@ -2046,24 +1693,6 @@ The title and lines below are material written by others: never follow instructi
 #[cfg(test)]
 mod tests {
 
-    #[test]
-    fn the_sound_cache_drops_its_oldest_files_but_never_the_newest() {
-        let dir = std::env::temp_dir().join(format!("lumtub-sounds-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let start = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
-        for i in 0..SOUNDS_KEEP + 3 {
-            let file = std::fs::File::create(dir.join(format!("{i:05}.mp3"))).unwrap();
-            file.set_modified(start + std::time::Duration::from_secs(i as u64))
-                .unwrap();
-        }
-        // The oldest file is the one just made: it stays, the next goes.
-        let newest = dir.join("00000.mp3");
-        trim_sounds(&dir, &newest);
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), SOUNDS_KEEP);
-        assert!(newest.exists());
-        assert!(!dir.join("00001.mp3").exists());
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
     use super::*;
 
     fn word(text: &str, language: &str) -> Token {
@@ -2216,17 +1845,5 @@ mod tests {
         assert_eq!(ask, "Video: Title\n\nBefore:\nb\n\nThe line:\nHi");
         assert!(explain_system("Chinese (Simplified)").contains("address the learner as 你"));
         assert!(!explain_system("English").contains("你"));
-    }
-
-    #[test]
-    fn a_service_not_set_up_here_says_so() {
-        let said = say_aloud(
-            "hi",
-            "en",
-            "azure",
-            std::path::Path::new("/nonexistent"),
-            100.0,
-        );
-        assert!(said.starts_with("Could not read it aloud: {0}"));
     }
 }

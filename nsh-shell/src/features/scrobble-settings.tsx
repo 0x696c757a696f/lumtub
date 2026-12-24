@@ -63,6 +63,7 @@ function TokenDialog(props: {onConnected: () => void; onClose: () => void}) {
     <Modal
       open
       title={tr('Connect ListenBrainz')}
+      width={560}
       onClose={props.onClose}
       actions={
         <>
@@ -81,8 +82,11 @@ function TokenDialog(props: {onConnected: () => void; onClose: () => void}) {
         </>
       }
     >
-      <View style={{gap: space.sm, alignItems: 'flex-start'}}>
-        <Text class="text-popover-foreground" style={{fontSize: type.body}}>
+      <View style={{gap: space.xs, alignItems: 'flex-start'}}>
+        <Text
+          class="text-popover-foreground"
+          style={{fontSize: type.body, lineHeight: 20}}
+        >
           {tr(
             'Copy your user token from your ListenBrainz settings page and paste it here. It is stored encrypted on this device.',
           )}
@@ -91,12 +95,13 @@ function TokenDialog(props: {onConnected: () => void; onClose: () => void}) {
           label={tr('Open ListenBrainz settings')}
           icon="link"
           variant="ghost"
-          size="sm"
           onPress={() => openUrl(SETTINGS_URL)}
         />
         <View style={{alignSelf: 'stretch'}}>
           <TextField
+            bare
             label={tr('User token')}
+            placeholder={tr('User token')}
             value={token()}
             secret
             disabled={checking()}

@@ -187,6 +187,7 @@ import {
   SHADE,
 } from './player-bars';
 import {WaitingBars} from './waiting-bars';
+import {createFeedback} from './player-feedback';
 import {type TouchPlayer, TouchSurface} from './player-touch';
 import {bindShortcuts} from '../app/shortcuts';
 import {shortcutHelpOpen} from './shortcut-help';
@@ -288,6 +289,8 @@ const Player = nativeComponent<
     stats: PlayerFigures;
     aspect: {aspect: number; fps: number};
     secondText: {text: string};
+    /** The video waits for its translated subtitles, or no longer. */
+    held: {on: boolean};
     lineSound: {start: number; ok: boolean};
     button: {button: string};
     pip: {on: boolean};
@@ -309,6 +312,7 @@ const Player = nativeComponent<
     'stats',
     'aspect',
     'secondText',
+    'held',
     'lineSound',
     'button',
     'pip',
@@ -1268,6 +1272,7 @@ function Playing(props: {
    * (`noPictureOf`). */
   const soundOnly = () => panel().audioOnly || props.playable.soundOnly;
   const failure = signal('');
+  const feedback = createFeedback();
   const position = signal(0);
   const buffered = signal(0);
   const length = signal(props.playable.seconds ?? 0);
@@ -1395,7 +1400,8 @@ function Playing(props: {
   function toggleDanmaku() {
     const on = !danmaku().enabled;
     useDanmaku({enabled: on});
-    say(on ? tr('Bullet chat on') : tr('Bullet chat off'));
+    if (on) feedback.show('chats', tr('Bullet chat on'), true);
+    else feedback.show('chatCircleSlash', tr('Bullet chat off'));
   }
   // A replay's message pressed in the chat seeks there.
   effect(() => {
@@ -1431,6 +1437,29 @@ function Playing(props: {
   }
   const seek = (seconds: number) =>
     player?.command('seek', {seconds: Math.max(0, seconds)});
+  /** Goes [seconds] on from where it is, back when negative. */
+  function seekBy(seconds: number) {
+    player?.command('seekBy', {seconds});
+    if (seconds < 0) feedback.show('rewindFill', tr('Back {0} s', -seconds));
+    else feedback.show('fastForward', tr('Forward {0} s', seconds), true);
+  }
+  /** To the start, or to the [end]: a live stream's newest moment. */
+  function jumpTo(end: boolean) {
+    if (end && props.live) {
+      goLive();
+      return feedback.show('caretLineRight', tr('Live'));
+    }
+    seek(end ? length() - 1 : 0);
+    if (end) feedback.show('caretLineRight', tr('End'));
+    else feedback.show('caretLineLeft', tr('Start'));
+  }
+  /** One frame on or [back], only while paused, as on YouTube. */
+  function stepFrame(back: boolean) {
+    if (playing()) return;
+    player?.command('frame', {back});
+    if (back) feedback.show('skipBackFill', tr('Previous frame'));
+    else feedback.show('skipForward', tr('Next frame'), true);
+  }
 
   function showBars() {
     shown.set(true);
@@ -1462,10 +1491,7 @@ function Playing(props: {
         }
         showBars();
         if (direction === 'left' || direction === 'right')
-          seek(
-            untracked(position) +
-              (direction === 'left' ? -seekSeconds() : seekSeconds()),
-          );
+          seekBy(direction === 'left' ? -seekSeconds() : seekSeconds());
         else if (untracked(locked)) focusLock();
         else focusPlay();
         return true;
@@ -1493,8 +1519,7 @@ function Playing(props: {
       e.modifiers.control ||
       (platform.os === 'macos' && e.modifiers.platform)
     ) {
-      stepSpeed(up);
-      return say(`${untracked(speed)}X`);
+      return stepSpeed(up, 'X');
     }
     const mode = wheelGesture();
     if (mode === 'off' || e.delta.y === 0) return;
@@ -1504,14 +1529,26 @@ function Playing(props: {
     ) {
       const value = Math.max(-50, Math.min(50, picture()[0] + (up ? 5 : -5)));
       useAdjustment({index: 0, value});
-      return say(tr('Brightness {0}', value > 0 ? `+${value}` : `${value}`));
+      return feedback.show(
+        value < 0 ? 'sunDim' : 'sun',
+        tr('Brightness {0}', value > 0 ? `+${value}` : `${value}`),
+      );
     }
-    const value = Math.max(
-      0,
-      Math.min(volumeMax(), volume() + (up ? volumeStep() : -volumeStep())),
+    stepVolume(up);
+  }
+  /** One step of Settings' size louder or quieter. */
+  function stepVolume(up: boolean) {
+    const value = volume() + (up ? volumeStep() : -volumeStep());
+    setVolume(Math.max(0, Math.min(volumeMax(), value)));
+    showVolume();
+  }
+  function showVolume() {
+    const silent = muted() || volume() === 0;
+    feedback.show(
+      silent ? 'speakerSlash' : 'speakerHigh',
+      muted() ? tr('Mute') : `${volume()}%`,
+      !silent,
     );
-    setVolume(value);
-    say(`${value}%`);
   }
   /** A right click on the picture, as Settings' choice says. */
   function rightClicked() {
@@ -1529,7 +1566,7 @@ function Playing(props: {
       showBars();
     } else if (choice === 'mute') {
       setMuted(!muted());
-      say(muted() ? tr('Mute') : `${volume()}%`);
+      showVolume();
     } else if (choice === 'fillWindow') {
       fill();
     } else if (choice === 'pip') togglePip();
@@ -1538,15 +1575,19 @@ function Playing(props: {
     muted.set(on);
     player?.command('mute', {on});
   }
-  function setSubtitle(index: number) {
+  /** The video waits on its first picture for its translated subtitles. */
+  const waitsForSubtitles = signal(false);
+  /** Shows subtitle [index], or none; a video that just [opens] waits for
+   * a translation. */
+  function setSubtitle(index: number, opens = false) {
     subtitle.set(index);
     subtitleShownFor = props.playable.source;
-    player?.command('subtitle', {source: props.playable.source, index});
-    showSecond();
+    player?.command('subtitle', {source: props.playable.source, index, opens});
+    showSecond(opens);
   }
   /** The second subtitle above the first, in Settings' language for it;
    * none while the first is hidden or would say the same. */
-  function showSecond() {
+  function showSecond(opens = false) {
     const list = props.playable.subtitles;
     const want =
       secondLanguage() === 'interface' ? language() : secondLanguage();
@@ -1560,7 +1601,7 @@ function Playing(props: {
             want,
           );
     secondShown.set(index);
-    player?.command('second', {source: props.playable.source, index});
+    player?.command('second', {source: props.playable.source, index, opens});
   }
   /** The panel's choice for the second subtitle, kept until another. */
   function setSecond(index: number) {
@@ -1584,8 +1625,10 @@ function Playing(props: {
     if (subtitle() >= 0) {
       lastSubtitle = subtitle();
       setSubtitle(-1);
+      feedback.show('subtitlesSlash', tr('Subtitles off'));
     } else {
       setSubtitle(Math.min(lastSubtitle, props.playable.subtitles.length - 1));
+      feedback.show('closedCaptioning', tr('Subtitles on'), true);
     }
   }
   function setSpeed(value: number) {
@@ -1708,7 +1751,8 @@ function Playing(props: {
       const clearing = loopB !== null;
       change({loopA: clearing ? null : now, loopB: null});
       player?.command('abLoop', {});
-      say(
+      feedback.show(
+        'repeatOnce',
         clearing
           ? tr('A-B loop off')
           : tr('Point A {0}; press again to set point B', clock(now)),
@@ -1720,7 +1764,7 @@ function Playing(props: {
     change({loopA: a, loopB: b});
     player?.command('abLoop', {a, b});
     seek(a);
-    say(tr('Looping {0} – {1}', clock(a), clock(b)));
+    feedback.show('repeatOnce', tr('Looping {0} – {1}', clock(a), clock(b)));
   }
   /** The sleep timer (`setSleepTimer`): pauses after some minutes, or
    * when this video ends. */
@@ -1745,29 +1789,36 @@ function Playing(props: {
   /** Saves the frame without subtitles in Pictures/Lumtub and puts it on
    * the clipboard (`captureScreenshot`). */
   async function screenshot() {
+    const failed = () => {
+      feedback.show('warningCircle', tr('Screenshot failed'));
+      say(tr('Screenshot failed'));
+    };
     const path = Screenshots.path(
       props.title,
       position(),
       Date.now() - new Date().getTimezoneOffset() * 60_000,
     );
-    if (!path) return say(tr('Screenshot failed'));
+    if (!path) return failed();
     player?.command('screenshot', {path});
     for (let waited = 0; waited < SCREENSHOT_WAIT; waited += SCREENSHOT_POLL) {
       await new Promise(done => setTimeout(done, SCREENSHOT_POLL));
       const image = Screenshots.image(path);
       if (!image) continue;
       await Clipboard.writeImage(image).catch(() => undefined);
+      feedback.show('camera', tr('Screenshot saved and copied'), true);
       return say(tr('Screenshot saved: {0}', path), {
         label: tr('Open folder'),
         run: () => Downloads.reveal(path),
       });
     }
-    say(tr('Screenshot failed'));
+    failed();
   }
   function copySubtitle() {
     const text = panel().subtitleText;
     if (!text) return;
-    void Clipboard.writeText(text).then(() => say(tr('Subtitle copied')));
+    void Clipboard.writeText(text).then(() =>
+      feedback.show('copy', tr('Subtitle copied')),
+    );
   }
   function toggleListenOnly() {
     const on = !panel().audioOnly;
@@ -1842,7 +1893,10 @@ function Playing(props: {
   const fullscreenNow = () => isFullScreen(win.state()?.mode);
   function toggleLock() {
     locked.set(!locked());
-    say(locked() ? tr('Locked') : tr('Unlocked'));
+    feedback.show(
+      locked() ? 'lock' : 'lockOpen',
+      locked() ? tr('Locked') : tr('Unlocked'),
+    );
     showBars();
   }
   /** The way the screen is held (`SystemChrome.setPreferredOrientations`). */
@@ -1857,7 +1911,8 @@ function Playing(props: {
     rotationLocked.set(on);
     showBars();
     holdScreen(on ? (landscape ? 'landscape' : 'portrait') : '');
-    say(
+    feedback.show(
+      'deviceRotate',
       on
         ? landscape
           ? tr('Locked to landscape')
@@ -2004,16 +2059,20 @@ function Playing(props: {
     if (keyboardControls()) action();
   };
   /** The next speed of the list above or below the one now. */
-  const stepSpeed = (up: boolean) => {
+  const stepSpeed = (up: boolean, times = 'x') => {
     const list = speeds();
     const next = up
       ? list.find(s => s > speed() + 1e-9)
       : [...list].reverse().find(s => s < speed() - 1e-9);
-    if (next !== undefined) setSpeed(next);
+    if (next === undefined) return;
+    setSpeed(next);
+    feedback.show(up ? 'fastForward' : 'speedometer', `${next}${times}`, up);
   };
   const scaleSubtitles = (by: number) => {
     const scale = Math.round((subtitleLook().scale + by) * 10) / 10;
-    if (scale >= 0.5 && scale <= 3) useSubtitleLook({scale});
+    if (scale < 0.5 || scale > 3) return;
+    useSubtitleLook({scale});
+    feedback.show('closedCaptioning', `${scale.toFixed(1)}×`, true);
   };
   // Learning: studying the video, the drawer beside it and the second subtitle.
   const study = createStudy({
@@ -2060,6 +2119,10 @@ function Playing(props: {
       ),
     position,
     volume,
+    heard: () =>
+      [subtitle(), secondShown()].flatMap(
+        i => props.playable.subtitles[i]?.language ?? [],
+      ),
     playing,
     pause: on => player?.command('pause', {on}),
     lines: study.lines,
@@ -2102,7 +2165,10 @@ function Playing(props: {
       player?.command('abLoop', {a: line.start, b: line.end});
       seek(line.seek);
     }
-    say(off ? tr('Line loop off') : tr('Loop this line'));
+    feedback.show(
+      'repeatOnce',
+      off ? tr('Line loop off') : tr('Loop this line'),
+    );
   }
   /** Line by line through the subtitles, as Language Reactor's A and D;
    * 0 replays the line shown. */
@@ -2111,22 +2177,28 @@ function Playing(props: {
     const line = study.lineAt(skip);
     if (line) seek(line.seek);
     else player?.command('subSeek', {skip});
-    showBars();
-    say(
+    feedback.show(
+      skip < 0
+        ? 'skipBackFill'
+        : skip > 0
+          ? 'skipForward'
+          : 'arrowCounterClockwise',
       skip < 0
         ? tr('Previous line')
         : skip > 0
           ? tr('Next line')
           : tr('Replay this line'),
+      true,
     );
   }
   function stepChapter(forward: boolean) {
     const target = chapterStep(props.chapters, position(), forward);
     if (!target) return;
     seek(target.start);
-    showBars();
-    say(
+    feedback.show(
+      forward ? 'skipForward' : 'skipBackFill',
       target.title || (forward ? tr('Next chapter') : tr('Previous chapter')),
+      true,
     );
   }
   /** A note on the line being said, the video paused while it is written
@@ -2161,7 +2233,8 @@ function Playing(props: {
   /** Pausing after each line on or off. */
   function toggleLinePause() {
     pauseEachLine.set(!pauseEachLine());
-    say(
+    feedback.show(
+      pauseEachLine() ? 'pauseFill' : 'playFill',
       pauseEachLine()
         ? tr('Pause after each line on')
         : tr('Pause after each line off'),
@@ -2171,43 +2244,28 @@ function Playing(props: {
   bindShortcuts(
     {
       playPause: key(() => (toggle(), showBars())),
-      seekBack: key(() => (seek(position() - seekSeconds()), showBars())),
-      seekForward: key(() => (seek(position() + seekSeconds()), showBars())),
-      longSeekBack: key(
-        () => (seek(position() - longSeekSeconds()), showBars()),
-      ),
-      longSeekForward: key(
-        () => (seek(position() + longSeekSeconds()), showBars()),
-      ),
-      volumeUp: key(
-        () => (
-          setVolume(Math.min(volumeMax(), volume() + volumeStep())),
-          showBars()
-        ),
-      ),
-      volumeDown: key(
-        () => (setVolume(Math.max(0, volume() - volumeStep())), showBars()),
-      ),
-      mute: key(() => setMuted(!muted())),
-      slower: key(() => (stepSpeed(false), showBars())),
-      faster: key(() => (stepSpeed(true), showBars())),
+      seekBack: key(() => seekBy(-seekSeconds())),
+      seekForward: key(() => seekBy(seekSeconds())),
+      longSeekBack: key(() => seekBy(-longSeekSeconds())),
+      longSeekForward: key(() => seekBy(longSeekSeconds())),
+      volumeUp: key(() => stepVolume(true)),
+      volumeDown: key(() => stepVolume(false)),
+      mute: key(() => (setMuted(!muted()), showVolume())),
+      slower: key(() => stepSpeed(false)),
+      faster: key(() => stepSpeed(true)),
       fullscreen: key(fullScreen),
       next: key(() => props.onNext()),
       previous: key(openPrevious),
-      frameBack: key(() => player?.command('frame', {back: true})),
-      frameForward: key(() => player?.command('frame', {back: false})),
-      start: key(() => (seek(0), showBars())),
-      end: key(() =>
-        props.live ? goLive() : (seek(Math.max(0, length() - 1)), showBars()),
-      ),
+      frameBack: key(() => stepFrame(true)),
+      frameForward: key(() => stepFrame(false)),
+      start: key(() => jumpTo(false)),
+      end: key(() => jumpTo(true)),
       theater: key(() =>
         playerLayout.set(playerLayout() === 'theater' ? 'normal' : 'theater'),
       ),
       fillWindow: key(fill),
-      lightsOff: key(
-        () => !filling() && (lightsOff.set(!lightsOff()), showBars()),
-      ),
-      captions: key(() => (toggleSubtitles(), showBars())),
+      lightsOff: key(() => !filling() && lightsOff.set(!lightsOff())),
+      captions: key(toggleSubtitles),
       captionsBigger: key(() => scaleSubtitles(0.1)),
       captionsSmaller: key(() => scaleSubtitles(-0.1)),
       screenshot: key(() => void screenshot()),
@@ -2240,8 +2298,7 @@ function Playing(props: {
       key(() => {
         if (length() <= 0) return;
         seek((length() * tenth) / 10);
-        showBars();
-        say(`${tenth * 10}%`);
+        feedback.show('skipForward', `${tenth * 10}%`, true);
       }),
     ]),
   );
@@ -2287,6 +2344,7 @@ function Playing(props: {
     setFit: fit => panelActions.setFit(fit),
     fullScreen,
     leave: () => back(),
+    did: feedback.show,
   };
   /** The speed before the mouse was held on the picture; none while it is
    * not held. */
@@ -2301,7 +2359,7 @@ function Playing(props: {
     heldRate = speed();
     const rate = Phone.heldRate(heldRate);
     player?.command('speed', {value: rate});
-    say(tr('Playing at {0}x', `${rate}`));
+    feedback.show('fastForward', tr('Playing at {0}x', `${rate}`), true);
   }
   function holdEnd() {
     if (heldRate === undefined) return;
@@ -2546,6 +2604,7 @@ function Playing(props: {
         {() => (
           <SubtitlePanel
             subtitles={props.playable.subtitles}
+            source={props.playable.source}
             first={subtitle()}
             second={secondShown()}
             onFirst={setFirst}
@@ -2786,7 +2845,10 @@ function Playing(props: {
                       : secondLanguage(),
                     subtitleOriginal(),
                   );
-                  if (index >= 0) setSubtitle(index);
+                  // Out of sight a pause would let the system stop the app.
+                  const waits =
+                    autoPlay() && !props.live && lifecycle() !== 'background';
+                  if (index >= 0) setSubtitle(index, waits);
                 }
               }
               if (
@@ -2843,6 +2905,7 @@ function Playing(props: {
             }}
             onSecondText={e => secondText.set(e.text)}
             onLineSound={study.cut}
+            onHeld={e => waitsForSubtitles.set(e.on)}
             onStats={e => (
               figures.set(e),
               decoding.set(e),
@@ -2968,6 +3031,32 @@ function Playing(props: {
               </Delayed>
             </View>
           </If>
+          <If when={waitsForSubtitles()}>
+            <View
+              role="status"
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              <Text
+                style={{
+                  color: tint('on-video'),
+                  fontSize: type.body,
+                  textShadow: [{x: 0, y: 0, blur: 4, color: tint('video')}],
+                }}
+              >
+                {tr('Translating subtitles…')}
+              </Text>
+            </View>
+          </If>
+          <If when={!pip() && !props.mini}>{feedback.bubble()}</If>
           <If when={skipped()}>
             <View
               role="status"

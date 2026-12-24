@@ -1380,8 +1380,8 @@ async fn from_youtube(
     {
         return Ok(found);
     }
-    let info = match crate::account::info(id, settings, proxy).await {
-        Ok(info) => info,
+    let (info, note) = match crate::account::info(id, settings, proxy).await {
+        Ok(answer) => answer,
         // Its addresses may play this time; an error surely does not.
         Err(error) if ask == Ask::YtDlp => {
             return quick_start(id, settings).await.ok_or(error);
@@ -1389,7 +1389,12 @@ async fn from_youtube(
         Err(error) => return Err(error),
     };
     stream::log_range(id, &info, settings);
-    stream::pick(&info, settings).ok_or_else(|| message("This video isn't available", &[]))
+    let (mut playable, addresses) =
+        stream::pick(&info, settings).ok_or_else(|| message("This video isn't available", &[]))?;
+    if let Some(note) = note {
+        playable.note = note;
+    }
+    Ok((playable, addresses))
 }
 
 #[cfg(test)]

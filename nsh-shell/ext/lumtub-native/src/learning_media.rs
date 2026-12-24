@@ -138,7 +138,7 @@ impl WordMedia {
     pub async fn play(key: String, volume: f64) -> f64 {
         let work = move || {
             sound(&key)
-                .filter(|(file, _)| crate::learning_card::play(file, volume).is_empty())
+                .filter(|(file, _)| crate::learning_voice::play(file, volume).is_empty())
                 .map_or(0.0, |(_, seconds)| seconds)
         };
         http::runtime().spawn_blocking(work).await.unwrap_or(0.0)

@@ -457,6 +457,11 @@ pub(crate) fn scope() -> String {
     config_now().cache_scope()
 }
 
+/// The name of the service that translates subtitles.
+pub(crate) fn subtitle_service() -> String {
+    config_now().service.subtitle_name().to_owned()
+}
+
 /// Whether the chosen service leaves subtitles to Google's free endpoint.
 pub(crate) fn subtitles_on_google() -> bool {
     config_now().service.subtitles_on_google()

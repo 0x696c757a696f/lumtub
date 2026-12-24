@@ -265,7 +265,7 @@ export function NotificationsDialog() {
       open={listing() && bellAvailable()}
       title={tr('Notifications')}
       onClose={close}
-      width={520}
+      width={488}
       filled
       actions={
         <Button

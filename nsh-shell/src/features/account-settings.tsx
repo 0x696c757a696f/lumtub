@@ -820,16 +820,6 @@ function ClientSettings() {
   const secret = signal(account().customSecret);
   const open = signal(untracked(() => account().client === ''));
   const valid = () => id().trim().length > 0 && secret().trim().length > 0;
-  const field = (label: string, value: Signal<string>, secret?: boolean) => (
-    <TextField
-      bare
-      label={label}
-      placeholder={label}
-      secret={secret}
-      value={value()}
-      onChange={text => value.set(text)}
-    />
-  );
   return (
     <>
       <PlainRow
@@ -886,8 +876,18 @@ function ClientSettings() {
             />
           </View>
           <View style={{gap: space.sm, paddingBottom: space.md}}>
-            {field(tr('Client ID'), id)}
-            {field(tr('Client secret'), secret, true)}
+            <TextField
+              label={tr('Client ID')}
+              placeholder="…apps.googleusercontent.com"
+              value={id()}
+              onChange={id.set}
+            />
+            <TextField
+              label={tr('Client secret')}
+              secret
+              value={secret()}
+              onChange={secret.set}
+            />
           </View>
           <View style={{flexDirection: 'row', gap: space.sm}}>
             <Button

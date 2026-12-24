@@ -12,6 +12,7 @@ import {
   View,
   windowSize,
 } from 'nsh';
+import {grown} from '../app/form';
 import {tr} from '../app/l10n';
 import {scrollKeys} from '../app/page-scroll';
 import {tv} from '../app/tv';
@@ -82,7 +83,8 @@ export function RowsPane(props: {children?: JSX.Element}) {
 export function valueBeside(): () => boolean {
   const pane = PaneWidth();
   return () =>
-    (tv() ? pane() : Math.min(COLUMN, pane())) - 2 * gutter() >= VALUE_BESIDE;
+    (tv() ? pane() : Math.min(COLUMN, pane())) - 2 * gutter() >=
+    grown(VALUE_BESIDE, 2);
 }
 
 /** A column of sections: at the start of the page, or in its middle on a

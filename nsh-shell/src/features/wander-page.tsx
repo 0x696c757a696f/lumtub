@@ -1,6 +1,6 @@
 // What Wander's own pages share: the collections, and the pool and rules
 // (lib/ui/wander/wander_collections_page.dart).
-import {fontScale, type JSX, Scroll, signal, Text, View} from 'nsh';
+import {type JSX, Scroll, signal, Text, View} from 'nsh';
 import {isPhone} from '../app/form';
 import {scrollKeys} from '../app/page-scroll';
 import {tv} from '../app/tv';
@@ -10,15 +10,10 @@ import {PageBar, space, type} from '../ui';
 const PAGE_WIDTH = 960;
 /** Room under a page. */
 const FOOT = 48;
-/** Larger text needs more room, up to a point. */
-const GROWS = 1.35;
 
 /** Counts the changes to the collections: Wander's page asks for them
  * again. */
 export const changes = signal(0);
-
-/** [width] in points, more for larger text (`textGrowth`). */
-export const grown = (width: number) => width * Math.min(fontScale(), GROWS);
 
 /** A page of Wander's: a way back and a scrolling column, whose width its
  * [children] are told. */

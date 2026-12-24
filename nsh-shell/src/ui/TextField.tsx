@@ -14,6 +14,11 @@ const ICON_GAP = space.xs;
 /** A line of a field's text, and of what stands on or under its outline. */
 const LINE = 24;
 const SMALL_LINE = 16;
+/** A line of a PIN's large digits. */
+const DIGITS_LINE = 36;
+/** The room of a mark before the text, and of a button after it. */
+const LEAD_ROOM = 36;
+const END_ROOM = 48;
 /** How long the label takes to its other place. */
 const MOVES_MS = 167;
 
@@ -34,8 +39,8 @@ function Moved(props: {from: number; children?: JSX.Element}) {
 }
 
 /** A labelled text field of a dialog (Flutter's `TextField` with a
- * `labelText`, helper and error text): one line, or several for a code,
- * its characters hidden for a password. The label stands in the empty field
+ * `labelText`, helper and error text): one line, or several for a code or
+ * a note, its characters hidden for a password. The label stands in the empty field
  * and rises onto its outline once there is text or the keyboard is on it;
  * only then does the empty field show its [placeholder]. */
 export function TextField(props: {
@@ -48,10 +53,15 @@ export function TextField(props: {
   placeholder?: string;
   secret?: boolean;
   lines?: number;
+  /** Grows with its text from [lines] to so many, then scrolls. */
+  most?: number;
   disabled?: boolean;
   autoFocus?: boolean;
   /** What it is about, before the text. */
   icon?: IconName;
+  /** A small mark in the icon's place, and a button after the text. */
+  lead?: () => JSX.Element;
+  end?: () => JSX.Element;
   /** At most so many characters, counted under it. */
   limit?: number;
   /** At most so many digits, in large type wide apart: a PIN. */
@@ -67,12 +77,27 @@ export function TextField(props: {
   code?: boolean;
 }) {
   const focused = signal(false);
-  const lines = () => props.lines ?? 1;
+  /** The lines its text takes, as the field last measured them. */
+  const written = signal(1);
+  const several = () => (props.most ?? props.lines ?? 1) > 1;
+  const lines = () =>
+    Math.max(
+      props.lines ?? 1,
+      Math.min(props.value === '' ? 1 : written(), props.most ?? 1),
+    );
   const raised = () => focused() || props.value !== '';
-  const height = () => control.field + LINE * (lines() - 1);
-  const start = () => (props.icon ? ICON_ROOM + ICON_GAP : SIDE);
+  const height = () =>
+    control.field +
+    (props.digits ? DIGITS_LINE - LINE : 0) +
+    LINE * (lines() - 1);
+  const start = () =>
+    props.lead
+      ? LEAD_ROOM + ICON_GAP
+      : props.icon
+        ? ICON_ROOM + ICON_GAP
+        : SIDE;
   const stop = tvControl({
-    arrows: lines() > 1 ? 'none' : 'upDown',
+    arrows: several() ? 'none' : 'upDown',
     off: () => props.disabled,
   });
   const small = {fontSize: type.caption, lineHeight: SMALL_LINE};
@@ -85,7 +110,7 @@ export function TextField(props: {
           placeholder={props.bare || raised() ? props.placeholder : undefined}
           accessibilityLabel={props.label}
           masked={props.secret}
-          multiline={lines() > 1}
+          multiline={several()}
           disabled={props.disabled}
           autoFocus={props.autoFocus}
           autoCorrect={false}
@@ -107,15 +132,19 @@ export function TextField(props: {
           }}
           onChange={e => props.onChange(e.value)}
           onSubmit={() => props.onSubmit?.()}
+          onContentSizeChange={
+            props.most
+              ? e => written.set(Math.round(e.size.height / LINE))
+              : undefined
+          }
           class={`bg-field border rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring ${props.error ? 'border-destructive' : 'border-input'}`}
           style={{
             height: height(),
             paddingStart: start(),
-            paddingEnd: SIDE,
-            paddingVertical:
-              lines() > 1 ? (control.field - LINE) / 2 : undefined,
+            paddingEnd: props.end ? END_ROOM : SIDE,
+            paddingVertical: several() ? (control.field - LINE) / 2 : undefined,
             fontSize: props.digits ? display.sm : type.title,
-            lineHeight: lines() > 1 ? LINE : undefined,
+            lineHeight: several() ? LINE : undefined,
             letterSpacing: props.digits ? space.sm : undefined,
             fontFamily: props.code ? 'monospace' : undefined,
           }}
@@ -137,6 +166,37 @@ export function TextField(props: {
               <Icon name={name()} size={18} tone="muted-foreground" />
             </View>
           )}
+        </If>
+        <If when={props.lead}>
+          <View
+            style={{
+              pointerEvents: 'none',
+              position: 'absolute',
+              start: 0,
+              top: 0,
+              width: LEAD_ROOM,
+              height: control.field,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {props.lead?.()}
+          </View>
+        </If>
+        <If when={props.end}>
+          <View
+            style={{
+              position: 'absolute',
+              end: 0,
+              top: 0,
+              bottom: 0,
+              width: END_ROOM,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {props.end?.()}
+          </View>
         </If>
         <If when={!props.bare}>
           <View

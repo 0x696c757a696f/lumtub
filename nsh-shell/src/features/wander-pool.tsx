@@ -8,12 +8,13 @@ import {
   type WanderCollections,
   type WanderPool,
 } from 'lumtub-native';
+import {grown} from '../app/form';
 import {language, tr, trMessage} from '../app/l10n';
 import type {WanderChoices} from '../app/nav';
 import {say} from '../app/say';
 import {Meter, space, type} from '../ui';
 import {Card, today, topicLabel} from './wander-cards';
-import {grown, Heading, Small, WanderPage} from './wander-page';
+import {Heading, Small, WanderPage} from './wander-page';
 import {modeLabel, modeText} from './wander-rule';
 
 /** The least width of a figure's card, and the most side by side. */

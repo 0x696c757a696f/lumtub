@@ -82,7 +82,6 @@ export function CastDialogHost() {
             digits={8}
             confirm={tr('Pair')}
             onDone={text => {
-              if (text != null && !text.trim()) return;
               pinAsked.set(null);
               pin().answer(text?.trim());
             }}
@@ -156,7 +155,7 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
     <Modal
       as="panel"
       open
-      width={460}
+      width={428}
       title={tr('Cast')}
       onClose={props.onClose}
       actions={
@@ -451,7 +450,7 @@ function SpeakerVolumes(props: {onClose: () => void}) {
   return (
     <Modal
       open
-      width={340}
+      width={368}
       title={tr('Volume')}
       onClose={props.onClose}
       actions={

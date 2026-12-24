@@ -11,6 +11,8 @@ export interface LinePlayer {
   automatic: () => boolean;
   position: () => number;
   volume: () => number;
+  /** The language tags of the subtitles shown. */
+  heard: () => string[];
   playing: () => boolean;
   pause: (on: boolean) => void;
   lines: () => SubtitleLine[];

@@ -1,4 +1,4 @@
-import {openUrl, Text, View} from 'nsh';
+import {openUrl, platform, Text, View} from 'nsh';
 import type {} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
@@ -11,6 +11,9 @@ import {
 } from '../app/updates';
 import {Button, Icon, space, type} from '../ui';
 import {SettingRow} from './setting-tiles';
+
+/** Android's own installer takes over, with Lumtub open. */
+const ANDROID = platform.os === 'android';
 
 /** What the "Check for updates" row says (`_UpdateCheckRow._text`). */
 function checkText(): {title: string; subtitle: string} {
@@ -26,7 +29,9 @@ function checkText(): {title: string; subtitle: string} {
             "The installer didn't start: {0}. Click to try again",
             trMessage(u.installError),
           )
-        : tr('Installs when Lumtub closes; click to restart and update now'),
+        : ANDROID
+          ? tr('Tap to install it')
+          : tr('Installs when Lumtub closes; click to restart and update now'),
     };
   }
   if (u.progress >= 0) {
@@ -65,7 +70,9 @@ function checkText(): {title: string; subtitle: string} {
     }
     return {
       title,
-      subtitle: tr('Click to download; it installs when Lumtub closes'),
+      subtitle: ANDROID
+        ? tr('Tap to download and install')
+        : tr('Click to download; it installs when Lumtub closes'),
     };
   }
   return {

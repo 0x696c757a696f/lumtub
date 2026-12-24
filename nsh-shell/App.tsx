@@ -54,6 +54,7 @@ import {
 import {LineExplanationHost} from './src/features/line-explanation';
 import {SavedWordDialog} from './src/features/saved-word';
 import {NoteHost} from './src/features/video-notes';
+import {WordCardHost} from './src/features/word-card';
 import {ShortcutHelp, shortcutHelpOpen} from './src/features/shortcut-help';
 import {bare} from './src/app/page-motion';
 import {refreshPage, scrollPage} from './src/app/page-scroll';
@@ -655,6 +656,7 @@ function App() {
       <ShortcutHelp />
       <NoteHost />
       <SavedWordDialog />
+      <WordCardHost />
       <LineExplanationHost />
       <If when={tvSearchOpen()}>
         <TvSearch />

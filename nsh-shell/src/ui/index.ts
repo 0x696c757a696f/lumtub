@@ -119,7 +119,6 @@ export {
 } from './LineExplanation';
 export {CARD_CLASS, SideCard} from './SideCard';
 export {RubyLine, type RubyLineProps} from './RubyLine';
-export {WordCard, type WordCardProps} from './WordCard';
 export {TextField} from './TextField';
 export {Assurance, Feature, PitchDemo, PriceTag, TrialBar} from './PitchParts';
 export {
@@ -136,7 +135,14 @@ export {type ColorRole, tint} from './colors';
 export {TextInput, type TextInputLook} from './TextInput';
 export {Pressable, type PressableLook} from './Pressable';
 export {VideoSelect, VideoSlider} from './VideoSelect';
-export {ChipMenu, MenuItem, MenuSeparator, Popover} from './Menu';
+export {
+  ChipMenu,
+  LineMenu,
+  LineMenuItem,
+  MenuItem,
+  MenuSeparator,
+  Popover,
+} from './Menu';
 export {AlertDialog} from 'nsh/base';
 export {ProgressBar} from './ProgressBar';
 export {RippleButton} from './Ripple';

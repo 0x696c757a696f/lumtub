@@ -87,7 +87,7 @@ export const onPage: Ground = {
   grades: ['ink-forgot', 'ink-hard', 'ink-good', 'ink-learning'],
   wash: alpha => tint('foreground', alpha),
   main: 'primary',
-  other: 'secondary',
+  other: 'quiet',
 };
 
 /** A rounded dark pane that holds [children], for laying over a picture. */
@@ -132,7 +132,8 @@ export function StateChip(props: {label: string; color: string}) {
       <Text
         style={{
           color: props.color,
-          fontSize: type.caption - 1,
+          fontSize: type.caption,
+          lineHeight: 16,
           fontWeight: '600',
         }}
       >

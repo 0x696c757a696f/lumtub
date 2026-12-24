@@ -915,62 +915,69 @@ test('the player says what it cannot do, and a split live stream reopens at its 
   await app.waitFor('text:Connection lost, reconnecting from 0:12…');
 });
 
+/** The learning pack in its free trial's last card. */
+const learning = {
+  licensed: false,
+  unlocked: true,
+  inTrial: true,
+  trialTotalLeft: 0,
+  trialLeft: 0,
+  trialFree: 20,
+  anyDictionary: true,
+  hoverPause: false,
+  revision: 1,
+  levels: [],
+  packs: [],
+  shareCodes: [],
+  devices: [],
+  voice: '',
+  meanings: '',
+  englishLevel: -1,
+  wordsSaved: 0,
+  wordsWeek: 0,
+  lookedUp: true,
+  guideClosed: true,
+};
+/** The one word of every line, and its card. */
+const word = {
+  text: 'Hello',
+  reading: null,
+  isWord: true,
+  language: 'en',
+  hard: false,
+  known: false,
+  saved: false,
+  learning: false,
+  unknown: false,
+  hidden: false,
+};
+const card = {
+  blocked: '',
+  language: 'en',
+  text: 'Hello',
+  speak: 'Hello',
+  above: '',
+  phonetic: '',
+  level: '',
+  status: 'new',
+  marked: false,
+  kept: false,
+  canAdd: true,
+  entries: [],
+  phrases: [],
+  brief: null,
+  spellings: [],
+  formOf: '',
+  inflection: '',
+  parts: [],
+  source: '',
+  head: 'hello',
+  draftReading: '',
+  draftMeaning: '',
+  heard: 0,
+};
+
 test('the end of the trial is told once, when its last card closes', async () => {
-  const learning = {
-    licensed: false,
-    unlocked: true,
-    inTrial: true,
-    trialTotalLeft: 0,
-    trialLeft: 0,
-    trialFree: 20,
-    anyDictionary: true,
-    hoverPause: false,
-    revision: 1,
-    levels: [],
-    packs: [],
-    shareCodes: [],
-    devices: [],
-    voice: '',
-    meanings: '',
-    englishLevel: -1,
-    wordsSaved: 0,
-    wordsWeek: 0,
-    lookedUp: true,
-    guideClosed: true,
-  };
-  const word = {
-    text: 'Hello',
-    reading: null,
-    isWord: true,
-    language: 'en',
-    hard: false,
-    known: false,
-    learning: false,
-    unknown: false,
-    hidden: false,
-  };
-  const card = {
-    blocked: '',
-    language: 'en',
-    text: 'Hello',
-    speak: 'Hello',
-    above: '',
-    level: '',
-    status: 'new',
-    marked: false,
-    kept: false,
-    canAdd: true,
-    entries: [],
-    phrases: [],
-    formOf: '',
-    inflection: '',
-    parts: [],
-    source: '',
-    head: 'hello',
-    draftReading: '',
-    draftMeaning: '',
-    heard: 0,
-  };
   const app = await open('../App.tsx', {
     ...desktop,
     storage: {preferences: JSON.stringify({learningMode: true})},
@@ -1003,6 +1010,57 @@ test('the end of the trial is told once, when its last card closes', async () =>
   await app.press('label:Close');
   await app.waitFor('text:The free trial is over');
   expect(app.shows('text:From now on, 3 free word lookups a day.')).toBe(true);
+});
+
+test("the subtitle list's words open their card beside them, and a right click keeps the line", async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {preferences: JSON.stringify({learningMode: true})},
+    modules: {
+      'lumtub-native': {
+        'Learning.start': {...learning, trialTotalLeft: 20},
+        'Learning.state': {...learning, trialTotalLeft: 20},
+        'Learning.closeTrialCard': false,
+        'SubtitleList.lines': async () => [
+          {start: 0, end: 3, text: 'Hello', second: null},
+          {start: 61, end: 65, text: 'Hello there', second: null},
+        ],
+        'WordCards.line': [word],
+        'WordCards.open': {
+          ...card,
+          phonetic: '/həˈləʊ/',
+          brief: {
+            first: 'int. 喂',
+            more: ['n. 招呼'],
+            tags: ['CET-4'],
+            phrases: [],
+          },
+        },
+      },
+    },
+  });
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.press('label:Subtitle list');
+  await app.waitFor('text:01:01');
+  await app.press('role:button[Hello] >> nth=0');
+  await app.waitFor('text:int. 喂');
+  // Beside the word: under it here, with no room above, and not over it.
+  const [list, beside] = [
+    app.layout('role:button[Hello] >> nth=0')!,
+    app.layout('label:Read aloud')!,
+  ];
+  expect(beside.y).toBeGreaterThanOrEqual(list.y + list.height);
+  expect(app.shows('text:n. 招呼')).toBe(false);
+  await app.press('label:All meanings');
+  expect(app.shows('text:n. 招呼')).toBe(true);
+  await app.keyboard.press('escape');
+  await app.waitFor('text:int. 喂', {state: 'gone'});
+  expect(app.shows('label:Search subtitles')).toBe(true);
+  await app.hover('text:01:01');
+  await app.rightClick('text:01:01');
+  await app.press('text:Save as note');
+  await app.waitFor('text:Note at 01:01');
 });
 
 test("the system's Next and Previous follow what was played and act on it", async () => {

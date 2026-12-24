@@ -6,6 +6,9 @@ import {tv, TV, TvLayer} from '../app/tv';
 import {tint} from './colors';
 import {space} from './tokens';
 
+/** The grabber, and the room round it: a finger's 48 points high. */
+const GRABBER = {width: 32, height: 4, around: 22};
+
 /** The dimming of the page beside a sheet (`Colors.black26`). */
 const BESIDE = 0.26;
 
@@ -53,14 +56,13 @@ export function EdgeSheet(props: {
       grabber={props.bottom}
       grabberStyle={{
         alignSelf: 'center',
-        paddingTop: space.lg,
-        paddingBottom: space.md,
-        paddingHorizontal: space.xl,
+        paddingVertical: GRABBER.around,
+        paddingHorizontal: GRABBER.around,
       }}
       grabberContent={
         <View
           class="bg-muted-foreground rounded-full"
-          style={{width: 32, height: 4}}
+          style={{width: GRABBER.width, height: GRABBER.height}}
         />
       }
       grabberAccessibilityLabel={tr('Close')}

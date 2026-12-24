@@ -449,7 +449,7 @@ export function LineExplanation(props: {
                     accessibilityLabel={`${tr('Vocabulary book')}: ${w().word}`}
                     icon="plus"
                     size="sm"
-                    variant="tonal"
+                    variant="quiet"
                     onPress={() => props.onAdd?.(w())}
                   />
                 </If>

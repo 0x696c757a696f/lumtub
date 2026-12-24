@@ -30,7 +30,10 @@ import {RippleButton} from './Ripple';
 import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
- * `secondary` for the others, `tonal` a filled button in the chosen
+ * `secondary` for the others, `quiet` those of the learning pages, on a
+ * faint wash (`LearningStyle.soft`), `even` those in a row where none is the
+ * main one: outlined, or the skin's main button (`_besideButton`),
+ * `outline` one the skin never draws, `tonal` a filled button in the chosen
  * colour (`IconButton.filledTonal`), `ghost` inside toolbars and rows, `bar`
  * a ghost on the top bar in the skin's colour for it, `video`
  * over a playing video (white, named by a tooltip), `chip` and `chosen` a
@@ -43,6 +46,9 @@ import {tv, tvStop, TV} from '../app/tv';
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
+  | 'quiet'
+  | 'even'
+  | 'outline'
   | 'tonal'
   | 'ghost'
   | 'bar'
@@ -119,6 +125,8 @@ export interface ButtonProps {
   /** The colour of what it means (a grade): a faint ground and a line of
    * it, where the skin draws no button of its own. */
   hue?: ColorRole;
+  /** A `ghost` in the quiet colour (Show all under a fold). */
+  muted?: boolean;
   /** What a long press or a right click does. */
   onHold?: () => void;
   onPress?: () => void;
@@ -133,9 +141,14 @@ const INVERSE =
 const LEARN = 'bg-learn hover:bg-learn-hover active:bg-learn-active';
 const SOFT = 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25';
 
+const OUTLINED = `bg-transparent border border-border ${BUTTON_LAYER}`;
+
 const surface: Record<ButtonVariant, string> = {
   primary: `bg-primary ${BUTTON_LAYER}`,
-  secondary: `bg-transparent border border-border ${BUTTON_LAYER}`,
+  secondary: OUTLINED,
+  even: OUTLINED,
+  outline: OUTLINED,
+  quiet: `bg-foreground/8 ${BUTTON_LAYER}`,
   tonal: `bg-selected ${BUTTON_LAYER}`,
   ghost: `bg-transparent ${BUTTON_LAYER}`,
   bar: `bg-transparent ${BUTTON_LAYER}`,
@@ -170,11 +183,23 @@ const VIDEO_INK: {text: string; icon: IconTone} = {
   icon: 'on-video',
 };
 
+const PLAIN_INK: {text: string; icon: IconTone} = {
+  text: 'text-foreground',
+  icon: 'foreground',
+};
+const MUTED_INK: {text: string; icon: IconTone} = {
+  text: 'text-muted-foreground',
+  icon: 'muted-foreground',
+};
+
 const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   primary: {text: 'text-primary-foreground', icon: 'primary-foreground'},
   secondary: {text: 'text-secondary-foreground', icon: 'foreground'},
+  quiet: PLAIN_INK,
+  even: PLAIN_INK,
+  outline: PLAIN_INK,
   tonal: {text: 'text-selected-foreground', icon: 'selected-foreground'},
-  ghost: {text: 'text-foreground', icon: 'foreground'},
+  ghost: PLAIN_INK,
   bar: {text: 'text-topbar-foreground', icon: 'topbar-foreground'},
   video: VIDEO_INK,
   chip: {text: 'text-chip-foreground', icon: 'chip-foreground'},
@@ -195,6 +220,8 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
 const SKIN_PART: Partial<Record<ButtonVariant, string>> = {
   primary: 'primaryButton',
   secondary: 'button',
+  quiet: 'button',
+  even: 'primaryButton',
   sceneMain: 'primaryButton',
   scene: 'button',
 };
@@ -208,17 +235,28 @@ const DARK = new Set<ButtonVariant>([
   'stop',
 ]);
 
+/** The variants whose words keep their own colour where the skin draws no
+ * button. */
+const OWN_INK = new Set<ButtonVariant>([...SCENE, 'quiet', 'even']);
+
 /** The chosen chip's ground where a travelling mark is drawn under it. */
 const MARKED = `bg-transparent border border-transparent ${BUTTON_LAYER}`;
 
+const SKIN_BUTTON_INK: {text: string; icon: IconTone} = {
+  text: 'text-button-foreground',
+  icon: 'button-foreground',
+};
+const SKIN_MAIN_INK: {text: string; icon: IconTone} = {
+  text: 'text-primary-button-foreground',
+  icon: 'primary-button-foreground',
+};
 /** The words' colour on each skin surface a button is drawn as. */
 const SKIN_INK: Partial<Record<ButtonVariant, {text: string; icon: IconTone}>> =
   {
-    secondary: {text: 'text-button-foreground', icon: 'button-foreground'},
-    primary: {
-      text: 'text-primary-button-foreground',
-      icon: 'primary-button-foreground',
-    },
+    secondary: SKIN_BUTTON_INK,
+    quiet: SKIN_BUTTON_INK,
+    primary: SKIN_MAIN_INK,
+    even: SKIN_MAIN_INK,
     scene: {
       text: 'text-scene-button-foreground',
       icon: 'scene-button-foreground',
@@ -267,6 +305,8 @@ interface M3Kind {
 const M3_KINDS: Partial<Record<ButtonVariant, M3Kind>> = {
   primary: {variant: 'filled', tone: 'primary-foreground'},
   secondary: {variant: 'outlined', tone: 'primary'},
+  even: {variant: 'outlined', tone: 'primary'},
+  outline: {variant: 'outlined', tone: 'primary'},
   ghost: {variant: 'text', tone: 'muted-foreground'},
   bar: {variant: 'text', tone: 'topbar-foreground'},
 };
@@ -387,7 +427,9 @@ function SkinButton(props: ButtonProps) {
     if (lit()) return DARK.has(variant()) ? TV_LIT_DARK_INK : TV_LIT_INK;
     if (tvWorded() && (inverse() || chip())) return ink.ghost;
     if (inverse()) return INVERSE_INK;
-    const skinned = scene() && !look.has() ? undefined : SKIN_INK[variant()];
+    if (props.muted) return MUTED_INK;
+    const own = OWN_INK.has(variant()) && !look.has();
+    const skinned = own ? undefined : SKIN_INK[variant()];
     return skinned ?? ink[variant()];
   };
   const ground = () => {

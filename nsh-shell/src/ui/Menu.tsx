@@ -1,5 +1,6 @@
 import {type JSX, split, Text, View} from 'nsh';
 import {
+  ContextMenu,
   Menu,
   MenuItem as BaseMenuItem,
   type MenuItemProps,
@@ -8,6 +9,7 @@ import {
   type PopoverProps,
 } from 'nsh/base';
 import {touchFirst} from '../app/form';
+import {knock} from '../app/haptics';
 import {TV, tv, tvPopup, tvStop} from '../app/tv';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
@@ -38,6 +40,44 @@ export function MenuItem(props: Omit<MenuItemProps, 'class' | 'classList'>) {
 /** The line between groups of a menu's items. */
 export function MenuSeparator() {
   return <BaseMenuSeparator class="bg-border h-px my-1" />;
+}
+
+/** An item with an [icon] before its words. */
+export function LineMenuItem(props: {
+  icon: IconName;
+  label: string;
+  onSelect: () => void;
+}) {
+  return (
+    <MenuItem onSelect={props.onSelect}>
+      <Icon name={props.icon} size={18} />
+      <Text style={{fontSize: type.body}}>{props.label}</Text>
+    </MenuItem>
+  );
+}
+
+/** [children] with a menu of [items] at the pointer (a right click, a held
+ * finger, the Menu key). */
+export function LineMenu(props: {
+  items: () => JSX.Element;
+  children: JSX.Element;
+}) {
+  const popup = tvPopup();
+  return (
+    <ContextMenu
+      trigger={props.children}
+      style={{flex: 1}}
+      popupClass={menuPopup('origin-top-left')}
+      {...POPUP_MOTION}
+      onOpenChange={e => {
+        // A firmer knock as a held finger opens it (`Haptics.menu`).
+        if (e.open) knock();
+        popup(e.open);
+      }}
+    >
+      {props.items()}
+    </ContextMenu>
+  );
 }
 
 /** A chip with [icon] and [label] that opens a menu of [children] under

@@ -37,6 +37,7 @@ import {
   PictureHealth,
   Screenshots,
   Scrobble,
+  Shadow,
   SubtitleList,
   Subtitles,
   VideoWindow,
@@ -174,6 +175,7 @@ import {
   rememberChannel,
 } from '../app/channel-playback';
 import {lightsOff} from '../app/lights';
+import {type LinePlayer, linePlayer} from '../app/line-player';
 import {isPhone, touchFirst, watchesLikePhone} from '../app/form';
 import {tv, tvArrows} from '../app/tv';
 import {TvBars} from './player-tv';
@@ -2048,10 +2050,6 @@ function Playing(props: {
     untracked(() => (resumeStudy.set(null), study.start({resume: true})));
   });
   const drawerOpen = signal(false);
-  /** The word the drawer asks the card of. */
-  const asked = signal<{sentence: string; serial: number} | undefined>(
-    undefined,
-  );
   const secondText = signal('');
   /** The languages of the subtitles showing. */
   const lineLanguages = () => {
@@ -2059,16 +2057,28 @@ function Playing(props: {
       props.playable.subtitles[track]?.language ?? '';
     return {language: of(subtitle()), secondLanguage: of(secondShown())};
   };
-  /** The lines on either side of the one playing, for explaining it. */
-  const around = () => {
-    const at = study.lineAt(0)?.index ?? -1;
-    return at < 0
-      ? []
-      : [study.lines()[at - 1]?.text, study.lines()[at + 1]?.text].filter(
-          (t): t is string => Boolean(t),
-        );
+  // The word card, the subtitle list and the explanation of a line read the
+  // lines and play them here.
+  const lineReader: LinePlayer = {
+    id: () => props.id,
+    title: () => props.title,
+    automatic: () =>
+      ['automatic', 'speech'].includes(
+        props.playable.subtitles[subtitle()]?.kind ?? '',
+      ),
+    position,
+    volume,
+    playing,
+    pause: on => player?.command('pause', {on}),
+    lines: study.lines,
+    hear: study.hear,
+    taken: start => (study.takes(), Shadow.has(start)),
+    compare: start => void study.compare(start),
   };
-  let asking = 0;
+  linePlayer.set(lineReader);
+  cleanup(
+    () => untracked(linePlayer) === lineReader && linePlayer.set(undefined),
+  );
   const openDrawer = (on: boolean) => {
     drawerOpen.set(on);
     if (!on) return;
@@ -2922,19 +2932,9 @@ function Playing(props: {
                 words={learningLine()}
                 revealed={revealed()}
                 onRevealed={on => revealed.set(on)}
-                ask={asked()}
-                around={around}
-                id={props.id}
-                title={props.title}
-                width={pictureWidth() - givenUp()}
                 height={pictureHeight()}
-                automatic={['automatic', 'speech'].includes(
-                  props.playable.subtitles[subtitle()]?.kind ?? '',
-                )}
                 bars={shown()}
                 playing={playing()}
-                position={position()}
-                volume={volume()}
                 onToggle={toggle}
               />
             </If>
@@ -3266,9 +3266,6 @@ function Playing(props: {
                   player?.command('abLoop', {})
                 )}
                 onOpenList={() => (openDrawer(false), showList())}
-                onWord={sentence =>
-                  asked.set({sentence, serial: (asking += 1)})
-                }
                 onClose={() => openDrawer(false)}
               />
             </View>

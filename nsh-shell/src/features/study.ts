@@ -17,6 +17,7 @@ import {
   WordCards,
 } from 'lumtub-native';
 import {tr, trMessage, trFileMessage} from '../app/l10n';
+import {lineAround} from '../app/line-player';
 import {incognito, subtitleListMode} from '../app/preferences';
 import {learningState} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
@@ -148,6 +149,7 @@ export function createStudy(host: StudyHost) {
     video = now;
     untracked(() => {
       serial += 1;
+      once = undefined;
       stage.set('idle');
       void Shadow.forget();
       refresh();
@@ -179,6 +181,35 @@ export function createStudy(host: StudyHost) {
     );
     if (!move) return say(tr('Turn on a subtitle first'));
     apply(move);
+  }
+
+  /** The line [hear] plays, and whether playback has come to it yet. */
+  let once: {start: number; end: number; reached: boolean} | undefined;
+  const unhear = () => {
+    once = undefined;
+    host.command('progressEvery', {ms: view() ? WATCHING : 250});
+  };
+  /** Plays the line said at [at] seconds once and pauses as it ends
+   * (`playLineOnce`). */
+  function hear(at: number) {
+    const line = lines()[lineAround(lines(), at)];
+    if (!line) return;
+    const start = Math.max(0, line.start - REPLAY_EARLY);
+    once = {start, end: line.end, reached: false};
+    host.command('progressEvery', {ms: WATCHING});
+    host.seek(start);
+    if (!host.playing()) host.command('pause', {on: false});
+  }
+  /** Ends the line [hear] plays once playback is past it. */
+  function heardTo(position: number) {
+    if (!once) return;
+    // A position from before the seek landed says nothing about the line.
+    once.reached ||= position >= once.start - 1 && position < once.end;
+    if (!once.reached || position < once.end) return;
+    const past = position > once.end + 2;
+    unhear();
+    // Moved well past the line by other means: nothing to stop.
+    if (!past) host.command('pause', {on: true});
   }
 
   /** The line [skip] lines from where playback is: -1 the one before, 0
@@ -305,6 +336,7 @@ export function createStudy(host: StudyHost) {
     refresh,
     start,
     lineAt,
+    hear,
     shape,
     record,
     compare,
@@ -345,6 +377,7 @@ export function createStudy(host: StudyHost) {
     },
     /** Called with each position while playing. */
     tick(position: number) {
+      heardTo(position);
       if (view() && host.playing()) apply(Study.tick(position, host.speed()));
     },
   };

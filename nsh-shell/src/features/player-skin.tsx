@@ -15,7 +15,7 @@ import {
 import {Button, Slider} from 'nsh/base';
 import {type SkinPlayer, Skins} from 'lumtub-native';
 import {skin, warmNow} from '../app/appearance';
-import {clock} from '../app/clock';
+import {clock, clockAt} from '../app/clock';
 import {tr} from '../app/l10n';
 import {lowResource} from '../app/looks';
 import {Icon} from '../ui/Icon';
@@ -148,19 +148,13 @@ function GelButton(props: {
   );
 }
 
-/** `01:23`, or `1:02:03` (`formatClock`). */
-const padded = (seconds: number) => {
-  const text = clock(seconds);
-  return text.length === 4 ? `0${text}` : text;
-};
-
 /** The player body under the picture (lib/ui/skin_deck.dart). */
 function Deck(props: PlayingNow & {look: SkinPlayer}) {
   const width = signal(0);
   const groove = signal(0);
   const dragging = signal<number | null>(null);
   const at = () => dragging() ?? props.position;
-  const time = () => `${padded(at())} / ${padded(props.length)}`;
+  const time = () => `${clockAt(at())} / ${clockAt(props.length)}`;
   const share = () =>
     props.length > 0 ? Math.min(1, Math.max(0, at() / props.length)) : 0;
   const jump = (seconds: number) => {

@@ -3,11 +3,13 @@ import {
   cleanup,
   Clipboard,
   effect,
+  fontScale,
   List,
   type ListRef,
   resource,
   signal,
   Text,
+  token,
   View,
 } from 'nsh';
 import {
@@ -15,9 +17,12 @@ import {
   type SubtitleLine,
   SubtitleList,
   WordCards,
+  type WordView,
 } from 'lumtub-native';
-import {clock} from '../app/clock';
+import {clockAt} from '../app/clock';
+import {touchFirst} from '../app/form';
 import {learningState} from '../app/learning';
+import {beside, linePlayer} from '../app/line-player';
 import {navigate, playing} from '../app/nav';
 import {say} from '../app/say';
 import {tr, trMessage, trFileMessage} from '../app/l10n';
@@ -32,20 +37,28 @@ import {
 import {
   Button,
   Choice,
+  control,
+  fingers,
+  LineMenu,
+  LineMenuItem,
+  MenuSeparator,
   Notice,
+  onPage,
   Pressable,
+  RubyLine,
   SearchField,
   space,
-  STATE_LAYER,
   Spinner,
   StateChip,
+  tint,
+  tip,
   type,
-  WORD_COLORS,
 } from '../ui';
 import {explainLine} from './line-explanation';
 import {PlayerPanel} from './panel-parts';
 import {SpeechOffer} from './speech-offer';
 import {noteDraft} from './video-notes';
+import {openWord} from './word-card';
 import {felt} from '../app/haptics';
 
 /** The list's width beside the picture (`showSubtitleList`). */
@@ -54,6 +67,9 @@ const WIDTH = 430;
 const TYPING_PAUSE = 250;
 /** Where the playing line is kept: a third of the way down. */
 const READING_PLACE = 0.3;
+
+/** The icons beside the search box. */
+const headIcon = () => (tv() ? 22 : 20);
 
 /** Read by whole sentence: kept while the app runs (`_readBySentence`). */
 const bySentence = signal(false);
@@ -69,15 +85,10 @@ export interface SubtitleListSource {
 
 /** A line with exactly one new word among at least three: the easiest line
  * to learn something from (`oneNew`). */
-function oneNew(text: string): boolean {
-  const words = (WordCards.line(text) ?? []).filter(w => w.isWord);
+function oneNew(pieces: WordView[]): boolean {
+  const words = pieces.filter(w => w.isWord);
   return words.length >= 3 && words.filter(w => w.unknown).length === 1;
 }
-
-/** Whether lines are marked for new words: while learning, with a
- * dictionary to tell the words by. */
-const marksNew = () =>
-  learningMode() && learningState().unlocked && learningState().anyDictionary;
 
 /** The index of the line playing at [position], or -1 before the first
  * (`cueIndexAt`): the last line starting at or before it. */
@@ -186,15 +197,6 @@ export function SubtitleLines(props: {
       [line.text, line.second].filter(t => t).join('\n'),
     ).then(() => say(tr('Subtitle copied')));
   }
-  /** The lines on either side of line [i], for reading it in place. */
-  const around = (i: number) => [
-    ...all()
-      .slice(Math.max(0, i - 3), i)
-      .map(l => l.text),
-    ...all()
-      .slice(i + 1, i + 4)
-      .map(l => l.text),
-  ];
   const videoTitle = () => {
     const now = playing();
     return now && 'video' in now ? now.video.title : '';
@@ -204,7 +206,7 @@ export function SubtitleLines(props: {
     explainLine({
       text: part ?? all()[i].text,
       title: videoTitle(),
-      around: part ? [all()[i].text, ...around(i)] : around(i),
+      around: [...(part ? [all()[i].text] : []), ...beside(all(), i)],
       video: props.of.id,
       at: all()[i].start,
     });
@@ -227,6 +229,41 @@ export function SubtitleLines(props: {
       onDone: () => undefined,
     });
   }
+  /** The line the menu is for, and what is selected in the list. */
+  let pointed = 0;
+  const part = signal('');
+  const menu = () => (
+    <>
+      <If when={part()}>
+        <LineMenuItem
+          icon="lightbulb"
+          label={tr('Explain the selection with AI')}
+          onSelect={() => explain(pointed, part())}
+        />
+        <LineMenuItem
+          icon="notePencil"
+          label={tr('Save the selection as a note')}
+          onSelect={() => note(pointed, part())}
+        />
+        <MenuSeparator />
+      </If>
+      <LineMenuItem
+        icon="copy"
+        label={tr('Copy')}
+        onSelect={() => copy(all()[pointed])}
+      />
+      <LineMenuItem
+        icon="lightbulb"
+        label={tr('Explain with AI')}
+        onSelect={() => explain(pointed)}
+      />
+      <LineMenuItem
+        icon="notePencil"
+        label={tr('Save as note')}
+        onSelect={() => note(pointed)}
+      />
+    </>
+  );
   async function exportCsv() {
     try {
       const path = await SubtitleList.export(
@@ -251,8 +288,8 @@ export function SubtitleLines(props: {
         gap: space.xs,
       }}
     >
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}>
-        <View style={{flex: 1}}>
+      <View style={{flexDirection: 'row', alignItems: 'center'}}>
+        <View style={{flex: 1, marginEnd: space.xs}}>
           <SearchField
             value={typed()}
             placeholder={tr('Search subtitles')}
@@ -267,29 +304,34 @@ export function SubtitleLines(props: {
           }
           icon="bookOpenText"
           iconOnly
+          iconSize={headIcon()}
           variant="ghost"
           active={bySentence()}
           onPress={felt(() => (bySentence.set(!bySentence()), match.set(-1)))}
         />
+        <If when={both()}>
+          <Choice
+            label={tr('List shows')}
+            icon="rows"
+            iconSize={24}
+            bare
+            items={SUBTITLE_LIST_MODES.map(m => ({
+              value: m.id,
+              title: tr(m.name),
+            }))}
+            value={subtitleListMode()}
+            onChange={v => useSubtitleListMode(v as SubtitleListMode)}
+          />
+        </If>
         <Button
           label={tr('Export as CSV')}
           icon="downloadSimple"
           iconOnly
+          iconSize={headIcon()}
           variant="ghost"
           onPress={() => void exportCsv()}
         />
       </View>
-      <If when={both()}>
-        <Choice
-          label={tr('List shows')}
-          items={SUBTITLE_LIST_MODES.map(m => ({
-            value: m.id,
-            title: tr(m.name),
-          }))}
-          value={subtitleListMode()}
-          onChange={v => useSubtitleListMode(v as SubtitleListMode)}
-        />
-      </If>
       <If when={query()}>
         <View style={{flexDirection: 'row', alignItems: 'center'}}>
           <Text
@@ -371,31 +413,39 @@ export function SubtitleLines(props: {
               </If>
             }
           >
-            <List
-              ref={(r: ListRef) => (list = r)}
-              each={shown()}
-              keyExtractor={i => String(i)}
+            {/* With a mouse words are picked out of the lines, and the menu
+                then offers to explain or keep just those. */}
+            <View
+              selectable={!touchFirst}
+              onSelectionChange={e => part.set(e.text.trim())}
               style={{flex: 1}}
-              contentClass="pt-1 pb-16"
-              onWheel={() => follow.set(false)}
-              onTouchStart={() => follow.set(false)}
             >
-              {i => (
-                <Line
-                  line={all()[i()]}
-                  query={query()}
-                  playing={i() === current()}
-                  onPress={() => (
-                    follow.set(true),
-                    props.onSeek(all()[i()].start)
+              <LineMenu items={menu}>
+                <List
+                  ref={(r: ListRef) => (list = r)}
+                  each={shown()}
+                  keyExtractor={i => String(i)}
+                  style={{flex: 1}}
+                  contentClass="pt-1 pb-16"
+                  onWheel={() => follow.set(false)}
+                  onTouchStart={() => follow.set(false)}
+                >
+                  {i => (
+                    <Line
+                      line={all()[i()]}
+                      query={query()}
+                      playing={i() === current()}
+                      onPointed={() => (pointed = i())}
+                      onPress={() => (
+                        follow.set(true),
+                        props.onSeek(all()[i()].start)
+                      )}
+                      onCopy={() => copy(all()[i()])}
+                    />
                   )}
-                  onCopy={() => copy(all()[i()])}
-                  onExplain={part => explain(i(), part)}
-                  onNote={part => note(i(), part)}
-                  oneNew={marksNew() && oneNew(all()[i()].text)}
-                />
-              )}
-            </List>
+                </List>
+              </LineMenu>
+            </View>
             <If when={!follow()}>
               <View
                 style={{
@@ -409,7 +459,7 @@ export function SubtitleLines(props: {
                 <Button
                   label={tr('Back to the current line')}
                   icon="crosshair"
-                  variant="secondary"
+                  variant="primary"
                   onPress={felt(() => follow.set(true))}
                 />
               </View>
@@ -436,127 +486,226 @@ export function SubtitleListPanel(
   );
 }
 
-/** One line: its time, its words with the search marked, the second
- * subtitle's under them, and Copy (`_row`). */
+/** The room a line has: before its words, its time, and at its top. */
+const row = {
+  get time(): number {
+    return tv() ? 60 : 50;
+  },
+  get ends(): number {
+    return tv() ? space.md : space.sm;
+  },
+  get main(): number {
+    return tv() ? type.title : type.body;
+  },
+  get second(): number {
+    return tv() ? type.body : type.caption;
+  },
+};
+/** The time stands over the words in text this much larger. */
+const TIME_OVER = 1.55;
+/** How strong the second words of the line playing are. */
+const PLAYING_SECOND = 0.85;
+
+/** One line: its time, its words and the second subtitle's under them, its
+ * recording beside the original, and Copy (`_row`). */
 function Line(props: {
   line: SubtitleLine;
   query: string;
   playing: boolean;
+  /** The pointer or a finger is on it: its menu opens for this one. */
+  onPointed: () => void;
   onPress: () => void;
   onCopy: () => void;
-  /** The whole line, or the part of it selected. */
-  onExplain: (part?: string) => void;
-  onNote: (part?: string) => void;
-  /** One word of the line is new: the easiest line to learn from. */
-  oneNew: boolean;
 }) {
-  /** What is selected of the words, for the selection's own menu. */
-  let part = '';
+  const line = () => props.line;
+  const time = () => (
+    <Text
+      class={props.playing ? 'text-primary' : 'text-muted-foreground'}
+      style={{
+        fontSize: type.caption,
+        lineHeight: 16,
+        fontWeight: props.playing ? '700' : '500',
+        fontVariant: ['tabular-nums'],
+      }}
+    >
+      {clockAt(line().start)}
+    </Text>
+  );
+  const over = () => fontScale() > TIME_OVER;
+  const quiet = () =>
+    props.playing
+      ? tint('selected-foreground', PLAYING_SECOND)
+      : token('muted-foreground');
   return (
     <View
-      class={
-        props.playing
-          ? 'bg-selected rounded-(--radius)'
-          : `rounded-(--radius) ${STATE_LAYER}`
-      }
       style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        marginHorizontal: space.sm,
-        paddingLeft: space.md,
-        paddingVertical: space.sm,
-        gap: space.xs,
+        paddingHorizontal: tv() ? space.lg : space.md,
+        paddingVertical: 2,
       }}
     >
       <Pressable
-        look="plain"
-        accessibilityLabel={`${clock(props.line.start)}, ${props.line.text}`}
-        style={{flex: 1, flexDirection: 'row', gap: space.xs}}
+        accessibilityLabel={`${clockAt(line().start)}, ${line().text}`}
+        accessibilityState={{selected: props.playing}}
+        onMouseEnter={props.onPointed}
+        onPressDown={props.onPointed}
+        onFocusIn={props.onPointed}
         onPress={felt(props.onPress)}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          paddingStart: space.md,
+          paddingEnd: space.xs,
+          paddingVertical: row.ends,
+          borderWidth: 1,
+          borderColor: props.playing ? token('border') : 'transparent',
+          borderStartWidth: props.playing ? 3 : 1,
+          borderStartColor: props.playing ? token('primary') : 'transparent',
+        }}
       >
-        <Text
-          class="text-muted-foreground"
-          style={{
-            width: 50,
-            fontSize: type.caption,
-            fontVariant: ['tabular-nums'],
-            paddingTop: 2,
-          }}
-        >
-          {clock(props.line.start)}
-        </Text>
-        <View
-          selectable
-          selectionMenu={[
-            {
-              label: tr('Explain the selection with AI'),
-              onSelect: () => props.onExplain(part),
-            },
-            {
-              label: tr('Save the selection as a note'),
-              onSelect: () => props.onNote(part),
-            },
-          ]}
-          onSelectionChange={e => {
-            part = e.text.trim();
-          }}
-          style={{flex: 1, gap: 2}}
-        >
-          <Marked
-            text={props.line.text}
+        <If when={!over()}>
+          <View style={{width: row.time, paddingTop: 2, marginEnd: space.xs}}>
+            {time()}
+          </View>
+        </If>
+        <View style={{flex: 1, gap: space.xs}}>
+          <If when={over()}>{time()}</If>
+          <LineWords
+            line={line()}
+            text={line().text}
+            other={line().second ?? ''}
             query={props.query}
-            class={
-              props.playing ? 'text-selected-foreground' : 'text-foreground'
+            size={row.main}
+            bold={props.playing}
+            color={
+              props.playing ? token('selected-foreground') : token('foreground')
             }
-            size={type.body}
           />
-          <If when={props.line.second}>
-            <Marked
-              text={props.line.second ?? ''}
-              query={props.query}
-              class="text-muted-foreground"
-              size={type.caption}
-            />
+          <If when={line().second}>
+            {second => (
+              <LineWords
+                line={line()}
+                text={second()}
+                other={line().text}
+                query={props.query}
+                size={row.second}
+                color={quiet()}
+              />
+            )}
           </If>
         </View>
+        <If when={linePlayer()?.taken(line().start)}>
+          <Button
+            label={tr('Compare with the original')}
+            icon="userSound"
+            iconOnly
+            active
+            size={tv() ? undefined : 'sm'}
+            iconSize={tv() ? 20 : 16}
+            variant="ghost"
+            onPress={() => linePlayer()?.compare(line().start)}
+          />
+        </If>
+        <If when={!tv()}>
+          <Button
+            label={tr('Copy')}
+            icon="copy"
+            iconOnly
+            size="sm"
+            width={fingers() ? control.md : undefined}
+            height={fingers() ? control.md : undefined}
+            iconSize={16}
+            variant="ghost"
+            onPress={felt(props.onCopy)}
+          />
+        </If>
       </Pressable>
-      <If when={props.oneNew}>
-        <View
-          accessible
-          accessibilityLabel={tr(
-            'One new word in this line: the easiest line to learn from',
-          )}
-        >
-          <StateChip label="+1" color={WORD_COLORS.unknown} />
-        </View>
-      </If>
-      <Choice
-        label={tr('More')}
-        icon="dotsThreeVertical"
-        items={[
-          {value: 'copy', title: tr('Copy')},
-          {value: 'explain', title: tr('Explain with AI')},
-          {value: 'note', title: tr('Save as note')},
-        ]}
-        value=""
-        onChange={action =>
-          action === 'copy'
-            ? props.onCopy()
-            : action === 'explain'
-              ? props.onExplain()
-              : props.onNote()
-        }
-      />
     </View>
   );
 }
+
+/** One of a line's two texts: while learning its words, a press on one of
+ * which opens its card, with a mark where only one of them is new; else as
+ * it is, the search marked (`_line`). */
+function LineWords(props: {
+  line: SubtitleLine;
+  text: string;
+  /** The other text of the line. */
+  other: string;
+  query: string;
+  size: number;
+  color: string;
+  bold?: boolean;
+}) {
+  const words = () =>
+    props.query || !learningMode() || !learningState().anyDictionary
+      ? undefined
+      : (WordCards.line(props.text) ?? undefined);
+  return (
+    <If
+      when={words()}
+      else={
+        <Marked
+          text={props.text}
+          query={props.query}
+          color={props.color}
+          size={props.size}
+          bold={props.bold}
+        />
+      }
+    >
+      {pieces => (
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: space.xs,
+          }}
+        >
+          <View style={{flexShrink: 1}}>
+            <RubyLine
+              words={pieces()}
+              size={props.size}
+              color={props.color}
+              bold={!!props.bold}
+              ground={onPage}
+              onWords={(first, last, anchor) =>
+                openWord({
+                  sentence: props.text,
+                  first,
+                  last,
+                  translation: props.other,
+                  at: props.line.start,
+                  anchor,
+                })
+              }
+            />
+          </View>
+          <If when={learningState().unlocked && oneNew(pieces())}>
+            <View
+              accessible
+              accessibilityLabel={ONE_NEW()}
+              tooltip={tip(ONE_NEW())}
+            >
+              <StateChip label="+1" color={token('primary')} />
+            </View>
+          </If>
+        </View>
+      )}
+    </If>
+  );
+}
+
+const ONE_NEW = () =>
+  tr('One new word in this line: the easiest line to learn from');
 
 /** [text] with each place it has [query] marked (`_marked`). */
 function Marked(props: {
   text: string;
   query: string;
-  class: string;
+  color: string;
   size: number;
+  bold?: boolean;
 }) {
   const parts = () => {
     const q = props.query;
@@ -581,8 +730,12 @@ function Marked(props: {
   };
   return (
     <Text
-      class={`${props.class} select-text`}
-      style={{fontSize: props.size, lineHeight: props.size * 1.4}}
+      style={{
+        color: props.color,
+        fontSize: props.size,
+        lineHeight: props.size * 1.45,
+        fontWeight: props.bold ? '600' : '400',
+      }}
     >
       {parts().map(p =>
         p.hit ? (

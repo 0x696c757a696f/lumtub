@@ -17,7 +17,7 @@ import {
   type WatchDetails,
 } from 'lumtub-native';
 import {chaptersByAi, overviewText, summarize} from '../app/summary';
-import {clock} from '../app/clock';
+import {clockAt} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
@@ -51,7 +51,7 @@ function Moment(props: {
   return (
     <Pressable
       look="row"
-      accessibilityLabel={clock(props.at)}
+      accessibilityLabel={clockAt(props.at)}
       onPress={() => props.onSeek(props.at)}
       style={{flexDirection: 'row', gap: space.sm, paddingVertical: space.xs}}
     >
@@ -59,7 +59,7 @@ function Moment(props: {
         class="text-primary font-mono"
         style={{width: 64, fontSize: type.body, fontVariant: ['tabular-nums']}}
       >
-        {clock(props.at)}
+        {clockAt(props.at)}
       </Text>
       <View style={{flex: 1}}>{props.children}</View>
     </Pressable>

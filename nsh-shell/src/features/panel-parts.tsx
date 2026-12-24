@@ -39,7 +39,8 @@ import {
 const PANEL_WIDTH = 400;
 /** What a panel leaves of a narrow window beside it. */
 const LEFT_BESIDE = 24;
-/** A heading's least height, the same with and without buttons. */
+/** The least height of a side panel's heading, the same with and without
+ * buttons. */
 const HEADING = 52;
 /** A switch tile's width, and its corner (`PanelToggle`). */
 const TOGGLE = {width: 116, radius: 8};
@@ -133,7 +134,7 @@ export function PlayerPanel(props: {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          minHeight: HEADING,
+          minHeight: below() ? 0 : HEADING,
           gap: tv() ? space.sm : 0,
           paddingLeft: space.lg,
           paddingRight: space.sm,

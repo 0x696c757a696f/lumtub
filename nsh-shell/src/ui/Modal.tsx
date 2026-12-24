@@ -72,6 +72,8 @@ interface ModalProps {
   /** The content of a dialog says itself what it is: [title] is only read
    * out, and only the content is drawn, on a [Plate]. */
   bare?: boolean;
+  /** Stands in the place of a dialog's title, which is only read out. */
+  head?: JSX.Element;
   children?: JSX.Element;
   actions?: JSX.Element;
 }
@@ -415,12 +417,14 @@ function DialogModal(props: ModalProps) {
             else={
               <>
                 <View style={{paddingHorizontal: props.rows ? space.xl : 0}}>
-                  <Title
-                    text={props.title}
-                    icon={props.icon}
-                    badge={props.badge}
-                    size={display.sm}
-                  />
+                  {props.head ?? (
+                    <Title
+                      text={props.title}
+                      icon={props.icon}
+                      badge={props.badge}
+                      size={display.sm}
+                    />
+                  )}
                 </View>
                 <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
                 <Actions>{props.actions}</Actions>

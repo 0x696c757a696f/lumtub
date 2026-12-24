@@ -21,13 +21,15 @@ log="$data/logs/lumtub.log"
 # Runs the released app until it has shown itself [1] times, and a few
 # seconds more for its saves.
 old_app() {
-  XDG_DATA_HOME="$work/share" LIBGL_ALWAYS_SOFTWARE=1 dbus-run-session -- \
-    "$work/squashfs-root/AppRun" > "$work/old.log" 2>&1 &
+  # In a process group of its own, so that the app ends with its bus.
+  XDG_DATA_HOME="$work/share" LIBGL_ALWAYS_SOFTWARE=1 \
+    setsid dbus-run-session -- "$work/squashfs-root/AppRun" \
+    > "$work/old.log" 2>&1 &
   local app=$!
   for _ in $(seq 60); do
     if [ "$(grep -cs 'First frame shown' "$log")" = "$1" ]; then
       sleep 5
-      kill "$app"
+      kill -- "-$app"
       wait "$app" 2> /dev/null || true
       return
     fi

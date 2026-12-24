@@ -293,7 +293,8 @@ fn usual_rate(language: &str) -> f64 {
     }
 }
 
-/// How many videos the word `key` was heard in.
+/// How many videos the word `key` was heard in. Not to be asked with the
+/// learning state in hand, as the first to ask reads the file.
 pub(crate) fn heard_in(key: &str) -> usize {
     difficulty()
         .seen

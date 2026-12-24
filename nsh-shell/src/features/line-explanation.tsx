@@ -16,6 +16,7 @@ import {Reviews, WordCards} from 'lumtub-native';
 import {felt} from '../app/haptics';
 import {isPhone, touchFirst} from '../app/form';
 import {learningState, refreshLearning} from '../app/learning';
+import {lineAround, linePlayer} from '../app/line-player';
 import {showLocked} from '../app/learning-buy';
 import {language, tr, trMessage} from '../app/l10n';
 import {sendToAnki} from '../app/learning-anki';
@@ -58,7 +59,8 @@ interface Line {
   around: string[];
   video: string;
   at: number;
-  /** Plays the line's own sound; without it the voice reads it. */
+  /** Plays the line's own sound; without it the player of its video does,
+   * else the voice reads it. */
   onHear?: () => void;
 }
 
@@ -266,7 +268,7 @@ function SaveLine(props: {line: Line}) {
             label={tr('Save this line')}
             icon="plus"
             size="sm"
-            variant="tonal"
+            variant="quiet"
             onPress={felt(() => saveLine(props.line, found()))}
           />
         }
@@ -448,11 +450,16 @@ function Explained(props: {line: Line; close: () => void}) {
       y: top + (places[part] ?? 0),
       animated: !motionReduced(),
     });
-  const hear = () =>
-    props.line.onHear ??
-    (tongue()
-      ? () => void WordCards.say(props.line.text, tongue(), 100)
-      : undefined);
+  const hear = () => {
+    const {line} = props;
+    if (line.onHear) return line.onHear;
+    const player = linePlayer();
+    if (player?.id() === line.video && lineAround(player.lines(), line.at) >= 0)
+      return () => player.hear(line.at);
+    return tongue()
+      ? () => void WordCards.say(line.text, tongue(), 100)
+      : undefined;
+  };
   return (
     <>
       <View

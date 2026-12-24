@@ -50,6 +50,7 @@ import {
 import {Price} from './learning-buy';
 import {packName} from './learning-settings';
 import {studyClock, type LearningStudy} from './study';
+import {openVideoWord} from './word-card';
 import {felt, tick} from '../app/haptics';
 
 type Tab = 'study' | 'words' | 'lines';
@@ -103,8 +104,6 @@ export interface LearningDrawerProps {
   onMarkLoop: () => void;
   onClearLoop: () => void;
   onOpenList: () => void;
-  /** Opens the card of the word [text]. */
-  onWord: (text: string) => void;
   onClose: () => void;
 }
 
@@ -723,7 +722,10 @@ function StudyPreview(props: Inner) {
         >
           <Each of={words()}>
             {w => (
-              <LearnTap label={w().text} onPress={() => props.onWord(w().text)}>
+              <LearnTap
+                label={w().text}
+                onPress={() => openVideoWord(w().text)}
+              >
                 <View
                   style={{
                     flexDirection: 'row',
@@ -825,13 +827,7 @@ function WordsTab(props: Inner) {
           }
         >
           <If when={props.detail()}>
-            {d => (
-              <Understanding
-                detail={d()}
-                onSeek={props.onSeek}
-                onWord={props.onWord}
-              />
-            )}
+            {d => <Understanding detail={d()} onSeek={props.onSeek} />}
           </If>
         </If>
       </LearnSection>
@@ -890,7 +886,6 @@ function WordsTab(props: Inner) {
 function Understanding(props: {
   detail: VideoDetail;
   onSeek: (seconds: number) => void;
-  onWord: (text: string) => void;
 }) {
   const d = () => props.detail;
   const percent = () => Math.round(d().known * 100);
@@ -996,7 +991,7 @@ function Understanding(props: {
                 label={`${w().text} ×${w().count}`}
                 variant="soft"
                 size="sm"
-                onPress={() => props.onWord(w().text)}
+                onPress={() => openVideoWord(w().text)}
               />
             )}
           </Each>
@@ -1090,7 +1085,6 @@ function LinesTab(props: Inner) {
                 study={props.study}
                 onSeek={props.onSeek}
                 onLoop={line => props.onLoopLine(line)}
-                onWord={props.onWord}
               />
             )}
           </Each>
@@ -1138,7 +1132,6 @@ function KeyLine(props: {
   study: LearningStudy;
   onSeek: (seconds: number) => void;
   onLoop: (line: LineSpan) => void;
-  onWord: (text: string) => void;
 }) {
   const line = () => props.study.lines()[props.index];
   const text = () => line()?.text.replace(/\n/g, ' ') ?? '';

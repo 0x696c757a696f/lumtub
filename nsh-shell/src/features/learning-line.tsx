@@ -1,41 +1,26 @@
 // The subtitle line while learning: its words one by one with their
 // readings, a press on a word opening its card
-// (lib/ui/pages/watch_page.dart `subtitleViewFor`, lib/ui/learning/word_card.dart
-// `showWordCard`). Playback waits while the pointer rests on the line
-// (悬停暂停) and while a card is open.
+// (lib/ui/pages/watch_page.dart `subtitleViewFor`). Playback waits while the
+// pointer rests on the line (悬停暂停).
 import {cleanup, effect, signal, untracked, View} from 'nsh';
-import {
-  Learning,
-  SubtitleStyle,
-  type WordCard as Card,
-  WordCards,
-  type WordView,
-} from 'lumtub-native';
-import {tr, trMessage} from '../app/l10n';
-import {
-  learningDialog,
-  presaleDeadline,
-  showLocked,
-  trialPerDay,
-} from '../app/learning-buy';
+import {Learning, SubtitleStyle, WordCards, type WordView} from 'lumtub-native';
+import {tr} from '../app/l10n';
 import {learningState, refreshLearning} from '../app/learning';
-import {say} from '../app/say';
-import {explainLine} from './line-explanation';
 import {subtitleLook} from '../app/preferences';
-import {Pressable, RubyLine, WordCard} from '../ui';
+import type {Rect} from '../app/stage';
+import {onGlass, Pressable, RubyLine} from '../ui';
 import {
   LINE_WIDTH,
   subtitleColor,
   subtitleSizes,
   SubtitleText,
 } from './ui-subtitle';
+import {openedIn, openWord} from './word-card';
 
 /** How long playback waits after the pointer leaves the line, in ms. */
 const RESUME_AFTER = 350;
 /** How often the pack is asked whether a dictionary finished loading. */
 const POLL = 1000;
-/** The card's widest, in points. */
-const CARD_WIDTH = 460;
 
 export interface LearningLineProps {
   /** The subtitle line playing now. */
@@ -53,24 +38,11 @@ export interface LearningLineProps {
   /** The line is drawn with its words to press (a dictionary is ready),
    * else as plain text. */
   words: boolean;
-  /** A word the drawer asks the card of. */
-  ask?: {sentence: string; serial: number};
-  /** The lines on either side, for explaining. */
-  around: () => string[];
-  /** The video, for what a saved word remembers. */
-  id: string;
-  title: string;
-  /** The picture's size. */
-  width: number;
+  /** The picture's height. */
   height: number;
-  /** The first subtitle is one a machine heard (`mainSubtitleAutomatic`). */
-  automatic: boolean;
   /** The player's bars show. */
   bars: boolean;
   playing: boolean;
-  /** Seconds into the video. */
-  position: number;
-  volume: number;
   onToggle: () => void;
 }
 
@@ -89,28 +61,23 @@ const plain = (text: string): WordView[] => [
     learning: false,
     unknown: false,
     hidden: false,
+    saved: false,
   },
 ];
 
 export function LearningLine(props: LearningLineProps) {
   const revision = signal(0);
-  const chosen = signal<{first: number; last: number} | undefined>(undefined);
-  /** The sentence the card is of: the line, or one the drawer named. */
-  const sentence = signal('');
   /** The line the translation was pressed to show on. */
   let pressedOn = '';
-  const card = signal<Card | undefined>(undefined);
-  const problem = signal('');
   let waiting: ReturnType<typeof setTimeout> | undefined;
-  /** Playback was stopped by the pointer or a card, and goes on after. */
+  /** The pointer on the line stopped playback, which goes on after. */
   let held = false;
 
-  const sync = () => {
-    refreshLearning();
-    revision.set(Learning.state().revision);
-  };
   const timer = setInterval(() => {
-    if (Learning.state().revision !== untracked(revision)) sync();
+    const now = Learning.state().revision;
+    if (now === untracked(revision)) return;
+    refreshLearning();
+    revision.set(now);
   }, POLL);
   cleanup(() => {
     clearInterval(timer);
@@ -119,55 +86,43 @@ export function LearningLine(props: LearningLineProps) {
 
   const words = () => (
     revision(),
+    learningState().revision,
     WordCards.line(props.text) ?? plain(props.text)
   );
   const look = () => subtitleLook();
   const sizes = () => subtitleSizes(props.height, false, props.bars);
   const size = () => sizes().size;
-  const bottom = () => sizes().bottom;
 
-  const hold = () => {
-    if (held || !props.playing) return;
-    held = true;
-    props.onToggle();
-  };
-  const release = () => {
-    if (!held) return;
-    held = false;
-    if (!props.playing) props.onToggle();
-  };
   const hover = (over: boolean) => {
     if (waiting) clearTimeout(waiting);
-    if (card() || !learningState().hoverPause) return;
-    if (over) hold();
-    else waiting = setTimeout(release, RESUME_AFTER);
+    if (!learningState().hoverPause) return;
+    if (!over) {
+      waiting = setTimeout(() => {
+        if (!held) return;
+        held = false;
+        if (!props.playing) props.onToggle();
+      }, RESUME_AFTER);
+    } else if (!held && props.playing) {
+      held = true;
+      props.onToggle();
+    }
+  };
+  /** Opens the card of the words [first] to [last], which goes on with the
+   * playback the pointer stopped (`takeHoverPause`). */
+  const open = (first: number, last: number, anchor?: Rect) => {
+    if (waiting) clearTimeout(waiting);
+    const opening = openWord({
+      sentence: props.text,
+      first,
+      last,
+      translation: cleaned(props.second),
+      translationShown: true,
+      anchor,
+      resume: held,
+    });
+    if (opening) held = false;
   };
 
-  const close = () => {
-    chosen.set(undefined);
-    card.set(undefined);
-    problem.set('');
-    if (!Learning.closeTrialCard()) return release();
-    // Told once, as it happens, rather than at the next lookup; the video
-    // goes on when the dialog is closed.
-    refreshLearning();
-    told = true;
-    showLocked(
-      tr('The free trial is over'),
-      tr('From now on, {0} free word lookups a day.', trialPerDay()),
-    );
-  };
-  let told = false;
-  effect(() => {
-    if (learningDialog() || !told) return;
-    told = false;
-    untracked(release);
-  });
-  // A new line leaves the card of the old one, unless the drawer asked for it.
-  effect(() => {
-    const text = props.text;
-    untracked(() => card() && sentence() === text && close());
-  });
   // A new translation hides the one pressed to show (模糊翻译).
   effect(() => {
     const clean = cleaned(props.second);
@@ -184,80 +139,6 @@ export function LearningLine(props: LearningLineProps) {
     props.onRevealed(!props.revealed);
   };
 
-  /** Opens the card of the words [first] to [last] of [text]'s pieces. */
-  const open = (text: string, first: number, last = first) => {
-    const opened = WordCards.open(
-      text,
-      first,
-      last,
-      cleaned(props.second),
-      props.around(),
-    );
-    if (opened.blocked === 'trial') {
-      say(tr("Today's {0} free word lookups are used up", trialPerDay()));
-      return;
-    }
-    if (opened.blocked) return;
-    hold();
-    sentence.set(text);
-    chosen.set({first, last});
-    problem.set('');
-    card.set(opened);
-  };
-  effect(() => {
-    const asked = props.ask;
-    if (!asked) return;
-    untracked(() => {
-      const index = (WordCards.line(asked.sentence) ?? []).findIndex(
-        w => w.isWord,
-      );
-      if (index >= 0) open(asked.sentence, index);
-    });
-  });
-  const known = () => {
-    const c = card();
-    const range = chosen();
-    if (!c || !range) return;
-    WordCards.mark(sentence(), range.first, range.last, !c.marked);
-    card.set({...c, marked: !c.marked});
-    sync();
-  };
-  const add = () => {
-    const c = card();
-    if (
-      !c ||
-      !WordCards.add(
-        c.language,
-        c.head,
-        c.draftReading,
-        c.draftMeaning,
-        sentence(),
-        cleaned(props.second),
-        props.id,
-        props.title,
-        Math.round(props.position * 1000),
-      )
-    )
-      return;
-    card.set({...c, kept: true});
-    sync();
-  };
-  const speak = async (text: string, tongue: string) => {
-    const failed = await WordCards.say(text, tongue, props.volume);
-    problem.set(failed ? trMessage(failed) : '');
-  };
-  const explain = () =>
-    explainLine({
-      text: sentence(),
-      title: props.title,
-      around: props.around(),
-      video: props.id,
-      at: props.position,
-    });
-
-  const cardWidth = () => Math.min(CARD_WIDTH, props.width - 24);
-  const cardHeight = () =>
-    Math.max(160, props.height - bottom() - size() * 3 - 24);
   return (
     <View
       accessible={false}
@@ -265,31 +146,12 @@ export function LearningLine(props: LearningLineProps) {
         position: 'absolute',
         left: 0,
         right: 0,
-        bottom: bottom(),
+        bottom: sizes().bottom,
         alignItems: 'center',
         gap: sizes().gap,
         pointerEvents: 'box-none',
       }}
     >
-      <If when={card()}>
-        {c => (
-          <WordCard
-            card={c()}
-            width={cardWidth()}
-            maxHeight={cardHeight()}
-            note={trialNote()}
-            ending={trialEnding()}
-            automatic={props.automatic}
-            problem={problem()}
-            onClose={close}
-            onKnown={known}
-            onAdd={add}
-            onSay={() => void speak(c().speak, c().language)}
-            onHearLine={() => void speak(sentence(), c().language)}
-            onExplain={explain}
-          />
-        )}
-      </If>
       <If when={cleaned(props.second)}>
         {text => {
           const line = () => (
@@ -334,11 +196,11 @@ export function LearningLine(props: LearningLineProps) {
               color={subtitleColor(look().color)}
               bold={look().bold}
               font={SubtitleStyle.face(look().font, props.language)}
+              ground={onGlass}
               outline={sizes().outline}
               background={look().background}
-              chosen={sentence() === props.text ? chosen() : undefined}
-              onWord={i => open(props.text, i)}
-              onPhrase={(first, last) => open(props.text, first, last)}
+              chosen={openedIn(props.text)}
+              onWords={open}
               onHover={hover}
             />
           </View>
@@ -346,32 +208,4 @@ export function LearningLine(props: LearningLineProps) {
       </If>
     </View>
   );
-}
-
-/** The trial is near its end: its note says so plainly, with the pre-sale's
- * last day, while the learner is in the middle of using it. */
-const trialEnding = () => {
-  const s = learningState();
-  return !s.licensed && s.unlocked && s.trialTotalLeft <= 10;
-};
-
-/** Where the free trial stands, in a line; none once the pack is bought
- * (`_TrialNote`). */
-function trialNote(): string {
-  const s = learningState();
-  if (s.licensed) return '';
-  const left = !s.unlocked
-    ? tr(
-        '{0} free lookups left today · the learning pack has no limit',
-        s.trialLeft,
-      )
-    : s.trialTotalLeft === 0
-      ? tr('This is the last free trial lookup')
-      : tr(
-          'Free trial: {0} word lookups left with everything on',
-          s.trialTotalLeft,
-        );
-  return [left, trialEnding() ? presaleDeadline() : '']
-    .filter(part => part)
-    .join(' · ');
 }

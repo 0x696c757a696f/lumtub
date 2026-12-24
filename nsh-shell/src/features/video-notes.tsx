@@ -2,7 +2,7 @@
 // (lib/ui/video_notes.dart `VideoNotesList`, `showNoteEditor`).
 import {Clipboard, resource, signal, Text, View} from 'nsh';
 import {Notes, Summary, type VideoNote} from 'lumtub-native';
-import {clock} from '../app/clock';
+import {clockAt} from '../app/clock';
 import {language, tr, trMessage} from '../app/l10n';
 import {playingAt} from '../app/nav';
 import {say} from '../app/say';
@@ -19,7 +19,7 @@ import {
 
 /** [notes] on the video [title] as Markdown, for copying (`notesText`). */
 function notesText(title: string, notes: VideoNote[]): string {
-  const time = (note: VideoNote) => clock(note.at / 1000);
+  const time = (note: VideoNote) => clockAt(note.at / 1000);
   return [
     `# ${title}`,
     ...notes.map(note =>
@@ -137,7 +137,9 @@ function NoteEditor(props: {
   return (
     <Modal
       open
-      title={props.note ? tr('Edit note') : tr('Note at {0}', clock(props.at))}
+      title={
+        props.note ? tr('Edit note') : tr('Note at {0}', clockAt(props.at))
+      }
       width={480}
       onClose={() => props.onDone(false)}
       actions={
@@ -268,7 +270,7 @@ export function VideoNotesList(props: {
             <View style={{flex: 1, gap: space.xs}}>
               <Pressable
                 look="row"
-                accessibilityLabel={clock(note().at / 1000)}
+                accessibilityLabel={clockAt(note().at / 1000)}
                 onPress={() => props.onSeek(note().at / 1000)}
                 style={{
                   flexDirection: 'row',
@@ -280,7 +282,7 @@ export function VideoNotesList(props: {
                   class="text-primary font-mono"
                   style={{fontSize: type.body, fontVariant: ['tabular-nums']}}
                 >
-                  {clock(note().at / 1000)}
+                  {clockAt(note().at / 1000)}
                 </Text>
                 <Text
                   class="text-muted-foreground"

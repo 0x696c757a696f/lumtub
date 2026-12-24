@@ -523,9 +523,18 @@ pub struct WordView {
     pub unknown: bool,
     /// Left as a gap under "hard words only".
     pub hidden: bool,
+    /// In the vocabulary book.
+    pub saved: bool,
 }
 
-/// What an entry of a word card says.
+/// A form of a word, such as `went`, and the message that names it.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct WordForm {
+    pub name: String,
+    pub form: String,
+}
+
+/// What an entry of a word card says; its tags and note are messages.
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct CardEntry {
     /// The headword, when it is not the word itself.
@@ -539,7 +548,26 @@ pub struct CardEntry {
     pub lines: Vec<String>,
     /// Quieter lines under them.
     pub aside: Vec<String>,
-    pub forms: String,
+    pub forms: Vec<WordForm>,
+}
+
+/// The English meanings of a word in the few lines a card beside it has.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct BriefMeanings {
+    /// The first meanings, on one line.
+    pub first: String,
+    /// The rest of them.
+    pub more: Vec<String>,
+    pub tags: Vec<String>,
+    /// The phrases the word is part of, each with its first meanings.
+    pub phrases: Vec<BriefPhrase>,
+}
+
+/// A phrase and its first meanings, on one line.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct BriefPhrase {
+    pub head: String,
+    pub meaning: String,
 }
 
 /// A word card.
@@ -552,8 +580,10 @@ pub struct WordCard {
     pub text: String,
     /// What reading the word aloud and copying take.
     pub speak: String,
-    /// Above the word.
+    /// Its reading, above the word.
     pub above: String,
+    /// Its pronunciation, after the word where there is little room.
+    pub phonetic: String,
     /// A level chip, such as CEFR B1.
     pub level: String,
     /// `known`, `learning` or `new`; empty while the pack's features are off.
@@ -563,10 +593,15 @@ pub struct WordCard {
     pub can_add: bool,
     pub entries: Vec<CardEntry>,
     pub phrases: Vec<CardEntry>,
+    /// The meanings in a few lines; none but for English.
+    pub brief: Option<BriefMeanings>,
+    /// Words also written this way, a line each.
+    pub spellings: Vec<String>,
     pub form_of: String,
     pub inflection: String,
     /// The characters of a Chinese word, each with its readings.
     pub parts: Vec<CardEntry>,
+    /// The message that names the dictionary.
     pub source: String,
     /// The headword, reading and meaning saved with the word.
     pub head: String,
@@ -699,6 +734,7 @@ impl WordCards {
                 learning,
                 unknown,
                 hidden: hidden.contains(&i),
+                saved: t.is_word && saved(&s, t.language(), t.key()),
             });
         }
         Some(views)
@@ -767,9 +803,11 @@ impl WordCards {
                 }
             }
         }
-        card.heard = crate::learning_video::heard_in(&known_key(&token)) as f64;
         card.kept = saved(&s, &language, &card.head);
         card.can_add = s.unlocked() && (language == "zh" || !card.entries.is_empty());
+        // Reads its own file, whose place it asks the state for.
+        drop(s);
+        card.heard = crate::learning_video::heard_in(&known_key(&token)) as f64;
         card
     }
 
@@ -1002,6 +1040,16 @@ pub(crate) fn save_learner(s: &State) {
     });
 }
 
+/// The meanings `meanings` puts first: the chosen language's, or the other's
+/// when the word has none in it (`_firstMeanings`).
+fn main_meanings<'a>(meanings: &str, chinese: &'a [String], english: &'a [String]) -> &'a [String] {
+    if chinese.is_empty() || meanings == "english" && !english.is_empty() {
+        english
+    } else {
+        chinese
+    }
+}
+
 /// The meanings a card shows: the first of Chinese and English by the
 /// pack's choice, with a few of the other under Chinese-first.
 fn meaning_lines(
@@ -1010,19 +1058,19 @@ fn meaning_lines(
     english: &[String],
     chinese_note: &str,
 ) -> (String, Vec<String>, Vec<String>) {
-    let use_english = meanings == "english" && !english.is_empty() || chinese.is_empty();
-    let first = if use_english { english } else { chinese };
-    let note = if !use_english && !chinese.is_empty() {
-        chinese_note.to_owned()
+    let first = main_meanings(meanings, chinese, english);
+    let in_chinese = !chinese.is_empty() && std::ptr::eq(first, chinese);
+    let note = if in_chinese { chinese_note } else { "" };
+    let more = if in_chinese && meanings == "chineseFirst" {
+        &english[..english.len().min(3)]
     } else {
-        String::new()
+        &[]
     };
-    let more = if meanings == "chineseFirst" && !use_english {
-        english.iter().take(3).cloned().collect()
-    } else {
-        Vec::new()
-    };
-    (note, first.iter().take(8).cloned().collect(), more)
+    (
+        note.to_owned(),
+        first.iter().take(8).cloned().collect(),
+        more.to_vec(),
+    )
 }
 
 /// The meaning saved with a word: the first three of what the card shows.
@@ -1133,7 +1181,11 @@ fn make_card(
         language: language.clone(),
         text: token.text.clone(),
         speak: token.key().to_owned(),
-        above: token.reading.clone().unwrap_or_default(),
+        // A Chinese word's readings stand with its meanings.
+        above: match language.as_str() {
+            "zh" => String::new(),
+            _ => token.reading.clone().unwrap_or_default(),
+        },
         ..WordCard::default()
     };
     let mut texts: Vec<String> = vec![sentence.to_owned()];
@@ -1338,15 +1390,12 @@ fn ja_card(s: &State, token: &Token, meanings: &str, card: &mut WordCard) {
         } else {
             &e.senses
         };
-        card.phrases.push(CardEntry {
-            title: format!(
-                "{} {}",
-                e.headword(),
-                e.kana.first().map_or("", String::as_str)
-            ),
-            lines: first.first().cloned().into_iter().collect(),
-            ..CardEntry::default()
-        });
+        card.spellings.push(format!(
+            "{} {} · {}",
+            e.headword(),
+            e.kana.first().map_or("", String::as_str),
+            first.first().map_or("", String::as_str)
+        ));
     }
     card.source = if entries.iter().any(|e| !e.chinese.is_empty()) {
         "From JMdict (EDRDG) with Chinese from Wiktionary and WikDict, CC BY-SA"
@@ -1379,8 +1428,18 @@ fn en_card(
         .map(|e| e.cefr.clone())
         .find(|c| !c.is_empty())
         .unwrap_or_default();
+    card.phonetic = entries
+        .iter()
+        .find(|e| !e.phonetic.is_empty())
+        .map_or_else(String::new, |e| format!("/{}/", e.phonetic));
+    let mut brief = BriefMeanings::default();
     for (head, line) in phrases {
         let p = EnglishEntry::parse(line);
+        let first = main_meanings(meanings, &p.meanings, &p.english);
+        brief.phrases.push(BriefPhrase {
+            head: head.clone(),
+            meaning: first[..first.len().min(2)].join("；"),
+        });
         let (note, lines, aside) = meaning_lines(meanings, &p.meanings, &p.english, "");
         card.phrases.push(CardEntry {
             title: head.clone(),
@@ -1428,11 +1487,24 @@ fn en_card(
             aside,
             forms: e
                 .named_forms()
-                .iter()
-                .map(|(name, form)| format!("{name} {form}"))
-                .collect::<Vec<_>>()
-                .join(" · "),
+                .into_iter()
+                .map(|(name, form)| WordForm {
+                    name: name.to_owned(),
+                    form,
+                })
+                .collect(),
         });
+    }
+    if let Some(last) = card.entries.last() {
+        let mut every = entries.iter().flat_map(|e| {
+            main_meanings(meanings, &e.meanings, &e.english)
+                .iter()
+                .cloned()
+        });
+        brief.first = every.by_ref().take(3).collect::<Vec<_>>().join("；");
+        brief.more = every.collect();
+        brief.tags.clone_from(&last.tags);
+        card.brief = Some(brief);
     }
     card.head = entries
         .last()
@@ -2061,6 +2133,54 @@ mod tests {
             "to run; to flow; to operate"
         );
         assert_eq!(draft_meaning("chinese", &zh, &en), "跑");
+    }
+
+    #[test]
+    fn an_english_card_has_its_first_three_meanings_and_the_rest_apart() {
+        let entry = EnglishEntry::parse(
+            "give\tgɪv\tvt. 给\\nvi. 让步\\nn. 弹性\\n[计] 给出\tp:gave/d:given\tzk gk\t5\t98",
+        );
+        let phrase = "give up\t\t放弃\\n戒除\\n认输\t\t\t0\t0".to_owned();
+        let mut card = WordCard::default();
+        en_card(
+            &State::default(),
+            &word("give", "en"),
+            "",
+            vec![entry],
+            &[("give up".to_owned(), phrase)],
+            &mut card,
+        );
+        assert_eq!(card.phonetic, "/gɪv/");
+        let brief = card.brief.unwrap();
+        assert_eq!(brief.first, "vt. 给；vi. 让步；n. 弹性");
+        assert_eq!(brief.more, ["[计] 给出"]);
+        assert_eq!(brief.tags, card.entries[0].tags);
+        assert_eq!(brief.phrases[0].head, "give up");
+        assert_eq!(brief.phrases[0].meaning, "放弃；戒除");
+        let forms = card.entries[0].forms.iter();
+        let forms: Vec<_> = forms.map(|f| (f.name.as_str(), f.form.as_str())).collect();
+        assert_eq!(forms[0], ("Past", "gave"));
+    }
+
+    /// The first to ask in how many videos a word was heard reads a file,
+    /// whose place the learning state knows: with the state still in hand
+    /// the app stood still for good.
+    #[test]
+    fn the_first_card_opens_before_any_list_asked_how_hard_its_videos_are() {
+        let words = "看 看 [kan4] /to see/\n";
+        let words = crate::learning_text::ChineseDictionary::from_bytes(words.into());
+        {
+            let mut s = state();
+            // Another test may have given the state its folder already.
+            if s.root.as_os_str().is_empty() {
+                s.root = std::env::temp_dir().join(format!("lumtub-card-{}", std::process::id()));
+            }
+            let at = pack_at("zh").unwrap();
+            s.packs[at].dictionary = Some(crate::learning::Dictionary::Chinese(words.into()));
+            s.packs[at].state = PackState::Ready;
+        }
+        let card = WordCards::open("看".into(), 0.0, 0.0, String::new(), Vec::new());
+        assert_eq!((card.blocked.as_str(), card.text.as_str()), ("", "看"));
     }
 
     #[test]

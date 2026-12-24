@@ -1,10 +1,12 @@
 // A subtitle line as words, each with its reading above it
-// (lib/ui/learning/ruby_line.dart `ChineseRubyLine`); a press on a word
-// opens its card, and a drag across several opens them as one phrase.
-import {signal, View} from 'nsh';
+// (lib/ui/learning/ruby_line.dart `ChineseRubyLine`), over a picture or in a
+// list; a press on a word opens its card, and a drag across several opens
+// them as one phrase.
+import {signal, View, type ViewRef} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import type {WordView} from 'lumtub-native';
-import {WORD_COLORS} from './GlassCard';
+import {type Rect, rectOf} from '../app/stage';
+import type {Ground} from './GlassCard';
 import {tint} from './colors';
 import {OutlinedText} from './OutlinedText';
 
@@ -12,22 +14,48 @@ export interface RubyLineProps {
   words: WordView[];
   /** The words' size in points; the readings take half of it. */
   size: number;
-  /** The words' colour, `#rrggbb`, and the subtitle style's weight and face. */
+  /** The words' colour, weight and face. */
   color: string;
   bold: boolean;
-  font: string;
-  /** The outline round its letters, in points. */
-  outline: number;
+  font?: string;
+  /** What the line stands on, for the colours of a word's state. */
+  ground: Ground;
+  /** The outline round its letters, in points; without it the line is one of
+   * a list, from its start, with the saved words marked. */
+  outline?: number;
   /** A plate behind the line, instead of a shadow behind its letters. */
-  background: boolean;
+  background?: boolean;
   /** The words (first to last) whose card is open. */
   chosen?: {first: number; last: number};
-  onWord: (index: number) => void;
-  /** The pointer was dragged from the word [first] to [last]. */
-  onPhrase: (first: number, last: number) => void;
+  /** The words [first] to [last] were pressed, or dragged across; [anchor]
+   * is where they are in the window. */
+  onWords: (first: number, last: number, anchor?: Rect) => void;
   /** The pointer came onto the line or left it. */
-  onHover: (over: boolean) => void;
+  onHover?: (over: boolean) => void;
 }
+
+/** The box round [boxes]. */
+function around(boxes: Rect[]): Rect | undefined {
+  if (boxes.length === 0) return undefined;
+  const x = Math.min(...boxes.map(b => b.x));
+  const y = Math.min(...boxes.map(b => b.y));
+  return {
+    x,
+    y,
+    width: Math.max(...boxes.map(b => b.x + b.width)) - x,
+    height: Math.max(...boxes.map(b => b.y + b.height)) - y,
+  };
+}
+
+const clamp = (value: number, least: number, most: number) =>
+  Math.min(Math.max(value, least), most);
+
+/** The height a reading takes, of its size, and that of the box it is drawn
+ * in, which has room for what hangs under its letters. */
+const READING = {line: 1.08, box: 1.3};
+
+/** The line's height, of its size, in a list. */
+const LISTED = 1.45;
 
 /** Text between words wraps at its spaces: runs of words and the spaces
  * after them. */
@@ -53,27 +81,63 @@ export function RubyLine(props: RubyLineProps) {
       : props.chosen;
     return range !== undefined && i >= range.first && i <= range.last;
   };
+  const places = new Map<number, ViewRef>();
+  const choose = async (first: number, last: number) => {
+    const boxes = await Promise.all(
+      [...places]
+        .filter(([i]) => i >= first && i <= last)
+        .map(([, view]) => rectOf(view).catch(() => undefined)),
+    );
+    props.onWords(first, last, around(boxes.filter(box => box !== undefined)));
+  };
   const release = () => {
     const d = drag();
     drag.set(undefined);
     if (d && d.from !== d.to)
-      props.onPhrase(Math.min(d.from, d.to), Math.max(d.from, d.to));
+      void choose(Math.min(d.from, d.to), Math.max(d.from, d.to));
   };
+  const listed = () => props.outline === undefined;
+  const flat = () => listed() || props.background;
   const ruby = () => Math.max(9, props.size * 0.5);
+  /** The room beside word [i], next to what stands [by] places on: a
+   * hair and the outline's, unless a space is there. */
+  const beside = (i: number, by: 1 | -1) => {
+    const next = props.words[i + by];
+    if (next && !next.isWord && (by < 0 ? /\s$/ : /^\s/).test(next.text))
+      return 0;
+    const hair = props.words[i]?.language === 'ja' ? 0 : 1;
+    return hair + (props.outline ?? 0) / 2;
+  };
+  /** The room inside the ground of a word learnt or picked. */
+  const inside = (word: WordView, i: number) =>
+    (word.learning ? clamp(props.size * 0.12, 2, 4) : 0) +
+    (picked(i) ? clamp(props.size * 0.08, 1.5, 3) : 0);
   const base = () => ({
     fontSize: props.size,
-    fontWeight: props.bold ? ('700' as const) : ('400' as const),
+    lineHeight: listed() ? props.size * LISTED : undefined,
+    fontWeight: props.bold
+      ? listed()
+        ? ('600' as const)
+        : ('700' as const)
+      : ('400' as const),
     fontFamily: props.font || undefined,
     color: props.color,
   });
+  /** How a word is underlined: dotted while it is new, plainly where it is
+   * in the vocabulary book (told only in a list). */
+  const underline = (word: WordView) => {
+    if (word.learning) return undefined;
+    if (word.unknown) return 'dotted' as const;
+    return listed() && word.saved ? ('solid' as const) : undefined;
+  };
   return (
     <View
-      onMouseEnter={() => props.onHover(true)}
-      onMouseLeave={() => (drag.set(undefined), props.onHover(false))}
+      onMouseEnter={() => props.onHover?.(true)}
+      onMouseLeave={() => (drag.set(undefined), props.onHover?.(false))}
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
-        justifyContent: 'center',
+        justifyContent: listed() ? 'flex-start' : 'center',
         alignItems: 'flex-end',
         rowGap: Math.max(2, props.size * 0.14),
         paddingHorizontal: props.background
@@ -92,8 +156,8 @@ export function RubyLine(props: RubyLineProps) {
               <Each of={pieces(word().text)}>
                 {piece => (
                   <OutlinedText
-                    outline={props.outline}
-                    flat={props.background}
+                    outline={props.outline ?? 0}
+                    flat={flat()}
                     style={base()}
                   >
                     {piece().text}
@@ -103,8 +167,9 @@ export function RubyLine(props: RubyLineProps) {
             }
           >
             <BaseButton
+              ref={(view: ViewRef) => places.set(i(), view)}
               accessibilityLabel={word().text}
-              onPress={() => props.onWord(i())}
+              onPress={() => void choose(i(), i())}
               onPressDown={() => drag.set({from: i(), to: i()})}
               onMouseEnter={() =>
                 drag() && drag.set({from: drag()!.from, to: i()})
@@ -114,48 +179,53 @@ export function RubyLine(props: RubyLineProps) {
               style={{
                 alignItems: 'center',
                 borderRadius: Math.max(3, props.size * 0.18),
-                paddingHorizontal: Math.max(1, props.size * 0.04),
+                marginStart: beside(i(), -1),
+                marginEnd: beside(i(), 1),
+                paddingHorizontal: inside(word(), i()),
                 opacity: word().hidden ? 0 : 1,
                 borderWidth: picked(i()) ? 1.5 : 0,
                 borderColor: tint('reading', 0.9),
                 backgroundColor: picked(i())
                   ? tint('reading-fill', 0.36)
                   : word().learning
-                    ? tint('learn', 0.14)
+                    ? `${props.ground.learning.slice(0, 7)}24`
                     : 'transparent',
                 borderBottomWidth: word().learning ? 1.5 : undefined,
                 borderBottomColor: word().learning
-                  ? tint('learn', 0.62)
+                  ? `${props.ground.learning.slice(0, 7)}9e`
                   : undefined,
               }}
             >
               <If when={word().reading && !word().known}>
                 <OutlinedText
-                  outline={props.outline / 2}
-                  flat={props.background}
+                  outline={(props.outline ?? 0) / 2}
+                  flat={flat()}
                   style={{
                     ...base(),
                     fontSize: ruby(),
                     fontWeight: '500',
                     opacity: 0.92,
-                    lineHeight: ruby() * 1.1,
+                    lineHeight: ruby() * READING.box,
+                    marginBottom:
+                      clamp(props.size * 0.07, 1, 3) -
+                      ruby() * (READING.box - READING.line),
                   }}
                 >
                   {word().reading ?? ''}
                 </OutlinedText>
               </If>
               <OutlinedText
-                outline={props.outline}
-                flat={props.background}
+                outline={props.outline ?? 0}
+                flat={flat()}
                 style={{
                   ...base(),
                   color: word().learning
-                    ? WORD_COLORS.learning
+                    ? props.ground.learning
                     : word().hard
-                      ? WORD_COLORS.hard
+                      ? props.ground.hard
                       : props.color,
-                  textDecorationLine: word().unknown ? 'underline' : 'none',
-                  textDecorationStyle: 'dotted',
+                  textDecorationLine: underline(word()) ? 'underline' : 'none',
+                  textDecorationStyle: underline(word()),
                   textDecorationThickness: 1.8,
                 }}
               >

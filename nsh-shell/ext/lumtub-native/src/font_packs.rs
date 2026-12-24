@@ -10,7 +10,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use lumtub_net::http;
 use lumtub_subtitle::font_packs::{CJK, CjkPack, SCRIPTS, cjk_for};
-use lumtub_subtitle::{libass_layout, subtitle_fonts};
+use lumtub_subtitle::libass_layout;
 use nsh_core::prelude::*;
 
 use crate::{fonts, packs};
@@ -210,7 +210,7 @@ async fn ensure_scripts(text: &str) -> bool {
         return false;
     }
     let mut wanted = Vec::new();
-    for (script, sample) in subtitle_fonts::scripts_in(text) {
+    for (script, sample) in lumtub_subtitle::subtitle_fonts::scripts_in(text) {
         if asked().scripts.contains_key(script) {
             continue;
         }

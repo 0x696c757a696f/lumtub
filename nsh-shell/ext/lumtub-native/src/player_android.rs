@@ -71,9 +71,7 @@ fn video_options() -> Vec<(&'static str, String)> {
         ("opengl-es", "yes".to_owned()),
         ("force-window", "yes".to_owned()),
         ("gpu-context", "android".to_owned()),
-        ("sub-use-margins", "no".to_owned()),
         ("sub-font-provider", "none".to_owned()),
-        ("sub-scale-with-window", "yes".to_owned()),
         ("hwdec-codecs", HWDEC_CODECS.to_owned()),
     ];
     // libass has no font provider here: without these it draws nothing.

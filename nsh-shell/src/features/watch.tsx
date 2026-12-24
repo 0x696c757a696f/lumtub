@@ -2478,6 +2478,7 @@ function Playing(props: {
       width: bar() ? ((MINI_BAR - 2) * 16) / 9 : pictureWidth() - givenUp(),
       height: bar() ? MINI_BAR - 2 : pictureHeight(),
       aspect: Number.isFinite(aspect()) ? aspect() : 0,
+      stretched: panel().fit === 'fill',
       small: pip() || props.mini,
       mini: props.mini && !systemPip(),
     };

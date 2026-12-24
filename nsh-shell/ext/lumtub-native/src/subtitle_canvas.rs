@@ -1,21 +1,23 @@
-//! The geometry of the subtitles libmpv hands iOS as a picture of their own
-//! (`player_ios.rs`): the shape of the canvas they are drawn on, and where
-//! that picture goes in a video frame for picture in picture, which shows
-//! the frames alone.
+//! The geometry of the subtitles libmpv hands Apple's systems as a picture
+//! of their own (`player_ios.rs`, `player_macos.rs`): the canvas they are
+//! drawn on, and where that picture goes in a video frame for picture in
+//! picture, which shows the frames alone.
 
-/// The canvas aspect (width over height) to ask the video output for, when
-/// the view is [view] and the picture [picture] wide for its height: the
-/// view's when it is wider, so lines can use the bars beside a portrait
-/// picture, else 0 (the picture's own). A canvas taller than the picture
-/// would size subtitles by its height: several times too large while the
-/// view is tall for a moment, as on the way back from picture in picture.
-/// While picture in picture shows, the canvas is the picture's.
-pub(crate) fn canvas_aspect(view: f64, picture: f64, pip: bool) -> f64 {
-    if !pip && view.is_finite() && picture > 0.0 && view > picture {
-        view
-    } else {
-        0.0
+/// The most times a canvas is as tall as the screen's short side: a
+/// phone's height over its width.
+const TALLEST: f64 = 2.2;
+
+/// The canvas to ask the video output for when the view is [view] wide for
+/// its height: that shape, so lines can use the bars beside a picture and
+/// under it, and 0, the picture's own, before the view has a size and while
+/// the frames themselves carry the subtitles ([in_frames]). Then its height
+/// in pixels, which makes its shorter side the screen's, [short] pixels.
+pub(crate) fn canvas(view: f64, in_frames: bool, short: i64) -> (f64, i64) {
+    if in_frames || !view.is_finite() || view <= 0.0 {
+        return (0.0, short);
     }
+    let taller = (1.0 / view).clamp(1.0, TALLEST);
+    (view, (short as f64 * taller).round() as i64)
 }
 
 /// The affine transform `[a, b, c, d, tx, ty]` (Core Graphics' order) from
@@ -23,6 +25,7 @@ pub(crate) fn canvas_aspect(view: f64, picture: f64, pip: bool) -> f64 {
 /// the origin at the bottom left. [place] is the picture's
 /// `[x, y, width, height]` on a canvas [canvas] large, from the top left,
 /// whose middle holds the video as shown. None for empty sizes.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn overlay_transform(
     place: [f64; 4],
     canvas: (f64, f64),
@@ -42,6 +45,7 @@ pub(crate) fn overlay_transform(
 
 /// The size of the frame that shows a picture drawn [size] large turned
 /// [rotate] degrees: its sides change places for a quarter turn.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn turned_size(size: (f64, f64), rotate: i64) -> (f64, f64) {
     if rotate.rem_euclid(180) == 90 {
         (size.1, size.0)
@@ -54,6 +58,7 @@ pub(crate) fn turned_size(size: (f64, f64), rotate: i64) -> (f64, f64) {
 /// [buffer] pixels large to the frame that shows it: drawn [size] large,
 /// turned [rotate] degrees clockwise in quarters, then with [mirror]
 /// mirrored, and magnified [zoom] times about its middle.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn picture_transform(
     buffer: (f64, f64),
     size: (f64, f64),
@@ -87,12 +92,12 @@ mod tests {
     }
 
     #[test]
-    fn the_canvas_is_never_taller_than_the_picture() {
-        let wide = 16.0 / 9.0;
-        assert_eq!(canvas_aspect(2.2, wide, false), 2.2);
-        assert_eq!(canvas_aspect(0.46, wide, false), 0.0);
-        assert_eq!(canvas_aspect(2.2, wide, true), 0.0);
-        assert_eq!(canvas_aspect(f64::NAN, wide, false), 0.0);
+    fn the_canvas_has_the_view_s_shape_and_the_screen_s_sharpness() {
+        assert_eq!(canvas(2.2, false, 1000), (2.2, 1000));
+        assert_eq!(canvas(0.5, false, 1000), (0.5, 2000));
+        assert_eq!(canvas(0.1, false, 1000), (0.1, 2200));
+        assert_eq!(canvas(2.2, true, 1000), (0.0, 1000));
+        assert_eq!(canvas(f64::NAN, false, 1000), (0.0, 1000));
     }
 
     #[test]

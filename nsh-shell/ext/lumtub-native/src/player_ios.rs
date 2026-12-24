@@ -27,7 +27,7 @@
 
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
@@ -54,7 +54,7 @@ use lumtub_player::pip_return::{self, PipReturn};
 use crate::mpv::Mpv;
 use crate::pip_compose::Composer;
 use crate::player::{self, Controls, Emit, Running, Shown};
-use crate::subtitle_canvas::canvas_aspect;
+use crate::subtitle_canvas::canvas;
 
 /// "LUMTUBV1": the version of [VoHost] the video output takes.
 const VO_MAGIC: u64 = 0x4c55_4d54_5542_5631;
@@ -85,17 +85,16 @@ struct VoHost {
     frame: FrameFn,
     overlay: OverlayFn,
     clear: ClearFn,
-    /// The screen's short side in pixels: the tallest subtitles are drawn.
-    max_height: i64,
-    /// The subtitles' canvas's width over its height (a double's bits,
-    /// `canvas_aspect`); 0: the picture's own.
+    /// How tall the subtitles' canvas is in pixels, and its width over its
+    /// height (a double's bits); 0: the picture's own (`canvas`).
+    canvas_height: AtomicI64,
     canvas_aspect: AtomicU64,
 }
 
 const _: () = assert!(std::mem::size_of::<VoHost>() == 56);
 
 // SAFETY: the host is read by the video output's thread and written only
-// through its atomic; the sink it names is `Sync`.
+// through its atomics; the sink it names is `Sync`.
 unsafe impl Sync for VoHost {}
 
 /// A Core Foundation object retained here and released when dropped.
@@ -157,9 +156,10 @@ struct Look {
     fit: &'static str,
     /// The warm light's colour (0xRRGGBB); white for none.
     warm: u32,
-    /// The view's and the picture's width over height; 0 until known.
+    /// The view's width over its height; 0 until known.
     view_aspect: f64,
-    picture_aspect: f64,
+    /// The screen's short side in pixels.
+    screen: i64,
     /// Whether picture in picture shows.
     pip: Arc<AtomicBool>,
 }
@@ -167,11 +167,9 @@ struct Look {
 impl Look {
     /// Tells the video output the canvas to draw the subtitles on.
     fn store_canvas(&self, host: &VoHost) {
-        let aspect = canvas_aspect(
-            self.view_aspect,
-            self.picture_aspect,
-            self.pip.load(Ordering::SeqCst),
-        );
+        let pip = self.pip.load(Ordering::SeqCst);
+        let (aspect, height) = canvas(self.view_aspect, pip, self.screen);
+        host.canvas_height.store(height, Ordering::Relaxed);
         host.canvas_aspect
             .store(aspect.to_bits(), Ordering::Relaxed);
     }
@@ -470,24 +468,6 @@ impl Sink {
             let turned = look.rotate != rotate || (look.zoom - zoom).abs() > 1e-3;
             look.rotate = rotate;
             look.zoom = zoom;
-            if let Some(last) = &parts.last {
-                // SAFETY: a live CVPixelBuffer.
-                let (width, height) = unsafe {
-                    (
-                        CVPixelBufferGetWidth(last.0) as f64,
-                        CVPixelBufferGetHeight(last.0) as f64,
-                    )
-                };
-                let (width, height) = if rotate % 180 == 90 {
-                    (height, width)
-                } else {
-                    (width, height)
-                };
-                if width > 0.0 && height > 0.0 {
-                    look.picture_aspect = width / height;
-                    look.store_canvas(parts.host);
-                }
-            }
             turned
         };
         if turned {
@@ -797,6 +777,7 @@ impl Player {
             zoom: 1.0,
             fit: "contain",
             warm: apple_media::warm_now(),
+            screen: screen_short_side(),
             ..Look::default()
         }));
         let display: Option<Retained<AnyObject>> =
@@ -820,7 +801,7 @@ impl Player {
             frame: vo_frame,
             overlay: vo_overlay,
             clear: vo_clear,
-            max_height: screen_short_side(),
+            canvas_height: AtomicI64::new(0),
             canvas_aspect: AtomicU64::new(0),
         }));
         let (Some(display), Some(subtitles), Some(warm), Some(clock)) =

@@ -211,7 +211,7 @@ mod storyboard;
 mod stream;
 mod stream_relay;
 mod sub_style;
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "macos", test))]
 mod subtitle_canvas;
 #[cfg(any(
     windows,

@@ -196,15 +196,13 @@ pub(crate) fn set_main_track(language: &str, sample: &str) {
 /// its lines broken where they fit the player now; with libass off, as the
 /// track has them, for the app to lay out.
 pub(crate) fn main_copy(cues: &[(u64, u64, &str)]) -> String {
-    let view = *view().read().expect("lock poisoned by a panic");
+    let view = shown_view();
     let style = style();
     if !LIBASS.load(Ordering::Relaxed) {
         return libass_layout::wrapped_srt(cues, 0.0, |_| None);
     }
-    // As wide as the canvas: the player where it is wider than the picture
-    // (`_canvasAspect`).
-    let aspect = view.aspect.max(view.width / view.height);
-    let room = libass_layout::room_ems(style.look_now().em * style.scale, aspect).floor();
+    let em = style.look_now().em * style.scale;
+    let room = libass_layout::room_ems(em, view.canvas().wide).floor();
     let (language, font) = MAIN_TRACK.read().expect("lock poisoned by a panic").clone();
     libass_layout::wrapped_srt(cues, room, runs_of(&language, font))
 }
@@ -263,16 +261,15 @@ impl View {
         self.height.min(self.width / self.aspect)
     }
 
+    /// The canvas mpv draws subtitles on, the whole view.
+    fn canvas(&self) -> Canvas {
+        Canvas::of(self.width, self.height, self.aspect)
+    }
+
     /// How far, in percent of the canvas, subtitles go up to clear a bottom
     /// bar [bar] points tall (lib/ui/player_controls.dart `_updateLift`).
     fn lift(&self, bar: f64) -> u32 {
-        let picture = self.picture().max(1.0);
-        let covered = bar - (self.height - picture) / 2.0;
-        if bar <= 0.0 || covered <= 0.0 {
-            0
-        } else {
-            (covered / picture * 100.0).ceil().min(100.0) as u32
-        }
+        (bar.max(0.0) / self.height * 100.0).ceil().min(100.0) as u32
     }
 
     /// Whether [other] looks the same: within 2 points.
@@ -281,6 +278,26 @@ impl View {
             && (self.height - other.height).abs() < 2.0
             && (self.aspect - other.aspect).abs() < 0.01
             && self.small == other.small
+    }
+}
+
+/// What mpv draws subtitles on, bars round the picture included: its width
+/// and its height for each unit of the picture's height.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Canvas {
+    wide: f64,
+    tall: f64,
+}
+
+impl Canvas {
+    /// A canvas [width] by [height] with a picture [aspect] wide for its
+    /// height fitted into it.
+    pub(crate) fn of(width: f64, height: f64, aspect: f64) -> Self {
+        let shape = width / height;
+        Self {
+            wide: shape.max(aspect),
+            tall: (aspect / shape).max(1.0),
+        }
     }
 }
 
@@ -318,13 +335,10 @@ impl Style {
                 .sqrt()
         };
         let padding = view.padding();
-        // The view's bottom padding, less the band below the picture that
-        // mpv does not draw in.
-        let below = (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * padding
-            - ((view.height - picture) / 2.0).max(0.0);
+        let below = (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * padding;
         Look {
             em: 32.0 * scale * unit,
-            margin: (below.max(0.0) * unit).round() as u32,
+            margin: (below * unit).round() as u32,
             border: self.outline(view, scale) * unit,
             gap: 6.0 * scale * unit,
         }
@@ -361,7 +375,7 @@ impl Style {
     /// [Style::look] for the player now.
     fn look_now(&self) -> Look {
         self.look(
-            *view().read().expect("lock poisoned by a panic"),
+            shown_view(),
             cfg!(any(target_os = "android", target_os = "ios")),
             SystemSettings::access().caption_scale.clamp(0.5, 3.0),
         )
@@ -441,11 +455,13 @@ impl Style {
             // The position setting is the room below (`sub-margin-y`); this
             // only lifts above the player's bars.
             ("sub-pos", (100 - lift_now()).to_string()),
-            // As the Flutter app: over the whole player where it is the
-            // canvas, sized by its height.
+            // As the Flutter app: over the whole player, the bars round the
+            // picture included. Sized by the picture alone, or a player
+            // taller than it would make them that much too large.
             ("sub-use-margins", "yes".into()),
             ("sub-ass-force-margins", "yes".into()),
-            ("sub-ass-scale-with-window", "yes".into()),
+            ("sub-scale-with-window", "no".into()),
+            ("sub-ass-scale-with-window", "no".into()),
             ("sub-border-size", format!("{:.1}", look.border)),
             ("sub-margin-y", look.margin.to_string()),
             // The second one's copy carries its own style, which mpv's
@@ -454,22 +470,23 @@ impl Style {
             ("secondary-sub-scale", format!("{:.3}", look.em / SECOND_EM)),
             (
                 "secondary-sub-pos",
-                format!("{:.1}", self.second_position("", 16.0 / 9.0)),
+                format!("{:.1}", self.second_position("", shown_view().canvas())),
             ),
         ]
     }
 
-    /// `secondary-sub-pos` while the first subtitle shows [main] in a
-    /// picture [aspect] wide for its height: the second one's bottom just
-    /// above the first one's top, as a share of the room above the margin.
-    pub(crate) fn second_position(&self, main: &str, aspect: f64) -> f64 {
-        self.second_above(self.look_now(), main, aspect)
+    /// `secondary-sub-pos` while the first subtitle shows [main] on
+    /// [canvas]: the second one's bottom just above the first one's top, as
+    /// a share of the room above the margin.
+    pub(crate) fn second_position(&self, main: &str, canvas: Canvas) -> f64 {
+        self.second_above(self.look_now(), main, canvas)
     }
 
     /// [Style::second_position] with the sizes [look].
-    fn second_above(&self, look: Look, main: &str, aspect: f64) -> f64 {
-        let room = (CANVAS - f64::from(look.margin)).max(1.0);
-        let lines = libass_layout::line_count(main, look.em * self.scale, aspect).max(1) as f64;
+    fn second_above(&self, look: Look, main: &str, canvas: Canvas) -> f64 {
+        let room = (CANVAS * canvas.tall - f64::from(look.margin)).max(1.0);
+        let lines =
+            libass_layout::line_count(main, look.em * self.scale, canvas.wide).max(1) as f64;
         let height = look.em
             * line_ems(&font_for_system(
                 &self.font,
@@ -489,7 +506,7 @@ fn lift_now() -> u32 {
         1 => BAR_POINTER,
         _ => BAR_TOUCH,
     };
-    view().read().expect("lock poisoned by a panic").lift(bar)
+    shown_view().lift(bar)
 }
 
 /// The player's bars show ([up], with rows sized for fingers with [touch])
@@ -637,7 +654,7 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
 /// [SECOND_EM] units, which `secondary-sub-scale` sizes to the player; with
 /// a libmpv that has none (`scaled` false) they are sized here.
 pub(crate) fn second_ass(cues: &[(u64, u64, &str)], language: &str, scaled: bool) -> String {
-    let view = *view().read().expect("lock poisoned by a panic");
+    let view = shown_view();
     let style = style();
     style.second_copy(
         style.look_now(),
@@ -803,6 +820,11 @@ pub(crate) fn shift_ass(ass: &str, shift: impl Fn(i64) -> i64) -> String {
 fn view() -> &'static RwLock<View> {
     static VIEW: OnceLock<RwLock<View>> = OnceLock::new();
     VIEW.get_or_init(RwLock::default)
+}
+
+/// How the player is laid out now.
+fn shown_view() -> View {
+    *view().read().expect("lock poisoned by a panic")
 }
 
 /// The player is laid out as [to] now; false when that looks as before.
@@ -1065,11 +1087,21 @@ mod tests {
     fn the_second_subtitle_sits_above_the_first() {
         let style = Style::default();
         let look = style.look(View::default(), false, 1.0);
-        let one = style.second_above(look, "Hello there", 16.0 / 9.0);
-        let two = style.second_above(look, "Hello there\nand again", 16.0 / 9.0);
+        let canvas = View::default().canvas();
+        let one = style.second_above(look, "Hello there", canvas);
+        let two = style.second_above(look, "Hello there\nand again", canvas);
         assert!(one > two && two > 0.0, "{one} {two}");
         let long = "字".repeat(90);
-        assert!(style.second_above(look, &long, 16.0 / 9.0) < one);
+        assert!(style.second_above(look, &long, canvas) < one);
+        // As many points above it in a player twice as tall, which is half
+        // the share.
+        let tall = Canvas::of(1280.0, 1440.0, 16.0 / 9.0);
+        let room = |canvas: Canvas| CANVAS * canvas.tall - f64::from(look.margin);
+        let above = |canvas: Canvas| {
+            let share = style.second_above(look, "Hello there", canvas) / 100.0;
+            room(canvas) * (1.0 - share)
+        };
+        assert!((above(tall) - above(canvas)).abs() < 2.0);
     }
 
     #[test]
@@ -1094,7 +1126,8 @@ mod tests {
         // width allows.
         let points = |look: Look| look.em * 241.875 / 720.0;
         assert!(points(tall) < points(small) * 1.4, "{small:?} {tall:?}");
-        assert_eq!(tall.margin, 0);
+        // The room below is the same, under the bar below the picture.
+        assert_eq!(tall.margin, small.margin);
         assert!(View::new(0.0, 10.0, 1.0, false).is_none());
     }
 
@@ -1112,9 +1145,8 @@ mod tests {
         let view = View::new(400.0, 225.0, 16.0 / 9.0, false).expect("a view");
         assert_eq!(view.lift(0.0), 0);
         assert_eq!(view.lift(92.0), 41);
-        // A bar only over the black band below the picture covers nothing.
         let tall = View::new(400.0, 800.0, 16.0 / 9.0, false).expect("a view");
-        assert_eq!(tall.lift(60.0), 0);
+        assert_eq!(tall.lift(60.0), 8);
         assert_eq!(tall.lift(400.0), 50);
     }
 }

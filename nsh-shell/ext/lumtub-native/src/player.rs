@@ -811,8 +811,14 @@ impl Running {
                 {
                     self.show_subtitles(shown);
                 }
+                let stretched = args.get("stretched").and_then(JsonValue::as_bool) == Some(true);
                 let view = number("width").zip(number("height")).and_then(|(w, h)| {
-                    crate::sub_style::View::new(w, h, number("aspect").unwrap_or(0.0), small)
+                    let aspect = if stretched && STRETCHES_LINES {
+                        w / h
+                    } else {
+                        number("aspect").unwrap_or(0.0)
+                    };
+                    crate::sub_style::View::new(w, h, aspect, small)
                 });
                 if view.is_some_and(crate::sub_style::set_view) {
                     for (name, value) in crate::sub_style::style().options() {
@@ -1023,11 +1029,15 @@ pub(crate) fn place_second(mpv: &Mpv) {
         return;
     }
     let main = mpv.string("sub-text", 8 * 1024).unwrap_or_default();
-    let aspect = match (mpv.int64("osd-width"), mpv.int64("osd-height")) {
-        (Some(w), Some(h)) if w > 0 && h > 0 => w as f64 / h as f64,
-        _ => 16.0 / 9.0,
+    let aspect = shown_aspect(mpv).unwrap_or(16.0 / 9.0);
+    let (width, height) = match (mpv.int64("osd-width"), mpv.int64("osd-height")) {
+        (Some(w), Some(h)) if w > 0 && h > 0 => (w as f64, h as f64),
+        _ => (aspect, 1.0),
     };
-    let position = crate::sub_style::style().second_position(&main, aspect);
+    let stretched = STRETCHES_LINES && mpv.string("keepaspect", 8).as_deref() == Some("no");
+    let aspect = if stretched { width / height } else { aspect };
+    let canvas = crate::sub_style::Canvas::of(width, height, aspect);
+    let position = crate::sub_style::style().second_position(&main, canvas);
     mpv.set_property("secondary-sub-pos", &format!("{position:.1}"));
 }
 
@@ -1171,6 +1181,11 @@ struct Playing<'a> {
     skips: &'a Mutex<Vec<(f64, f64, String)>>,
     silence: &'a Mutex<crate::silence::Skipper>,
 }
+
+/// Whether mpv sizes the subtitles by the whole player when the picture is
+/// stretched over it; on Apple's systems the layer stretches the picture,
+/// which mpv does not know.
+const STRETCHES_LINES: bool = !cfg!(any(target_os = "ios", target_os = "macos"));
 
 /// The shape of the picture as shown, its sides changing places when the
 /// file or the viewer turns it a quarter; none before the first picture.

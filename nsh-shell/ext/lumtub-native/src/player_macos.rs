@@ -29,7 +29,7 @@
 
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use nsh_core::JsonValue;
@@ -49,6 +49,7 @@ use crate::apple_media::{
 };
 use crate::mpv::Mpv;
 use crate::player::{self, Controls, Emit, Running, Shown};
+use crate::subtitle_canvas::canvas;
 
 /// "LUMTUBV1": the version of [VoHost] the video output takes.
 const VO_MAGIC: u64 = 0x4c55_4d54_5542_5631;
@@ -76,18 +77,16 @@ struct VoHost {
     frame: FrameFn,
     overlay: OverlayFn,
     clear: ClearFn,
-    /// The largest screen's short side in pixels: the tallest subtitles are
-    /// drawn (a window may move there).
-    max_height: i64,
-    /// The view's width over its height (a double's bits), which the
-    /// subtitles' canvas takes; 0: the picture's own.
+    /// How tall the subtitles' canvas is in pixels, and its width over its
+    /// height (a double's bits); 0: the picture's own (`canvas`).
+    canvas_height: AtomicI64,
     canvas_aspect: AtomicU64,
 }
 
 const _: () = assert!(std::mem::size_of::<VoHost>() == 56);
 
 // SAFETY: the host is read by the video output's thread and written only
-// through its atomic; the sink it names is `Sync`.
+// through its atomics; the sink it names is `Sync`.
 unsafe impl Sync for VoHost {}
 
 /// A Core Foundation object retained here and released when dropped.
@@ -586,10 +585,12 @@ impl PlayerView {
         let bounds = self.bounds();
         let (width, height) = (bounds.size.width, bounds.size.height);
         if width > 0.0 && height > 0.0 {
+            let (aspect, height) = canvas(width / height, false, screen_short_side());
+            parts.host.canvas_height.store(height, Ordering::Relaxed);
             parts
                 .host
                 .canvas_aspect
-                .store((width / height).to_bits(), Ordering::Relaxed);
+                .store(aspect.to_bits(), Ordering::Relaxed);
         }
         let look = parts.look.lock().expect("lock poisoned by a panic");
         let Some(transaction) = apple_media::class(c"CATransaction") else {
@@ -783,7 +784,7 @@ impl Player {
             frame: vo_frame,
             overlay: vo_overlay,
             clear: vo_clear,
-            max_height: screen_short_side(),
+            canvas_height: AtomicI64::new(screen_short_side()),
             canvas_aspect: AtomicU64::new(0),
         }));
         let (Some(display), Some(subtitles), Some(warm), Some(clock)) =

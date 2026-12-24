@@ -36,6 +36,22 @@ pub struct SkipSegment {
     pub category: String,
 }
 
+/// A video's likes and dislikes as Return YouTube Dislike estimates them.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct VideoVotes {
+    pub likes: Option<f64>,
+    pub dislikes: f64,
+}
+
+/// The votes in answer [data]; none when it has no dislikes.
+fn read_votes(data: &Value) -> Option<VideoVotes> {
+    let count = |key: &str| data.get(key)?.as_f64().filter(|n| *n >= 0.0);
+    Some(VideoVotes {
+        likes: count("likes"),
+        dislikes: count("dislikes")?,
+    })
+}
+
 /// What DeArrow's users put in place of a video's title and thumbnail;
 /// empty keeps YouTube's.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
@@ -185,10 +201,8 @@ impl Extras {
             .unwrap_or_default()
     }
 
-    /// Video [id]'s estimated dislikes in short in [language] ("1.2K",
-    /// "1.2万"), for `Dislike {0}`; none when unknown.
-    pub async fn dislikes(id: String, language: String) -> Option<String> {
-        let language = crate::youtube::short_tag(language);
+    /// Video [id]'s estimated votes; none when unknown.
+    pub async fn votes(id: String) -> Option<VideoVotes> {
         if !crate::search::is_video_id(&id) {
             return None;
         }
@@ -205,17 +219,28 @@ impl Extras {
                 return None;
             }
             let body = http::read_capped(response).await?;
-            let data: Value = serde_json::from_slice(&body).ok()?;
-            data.get("dislikes")?.as_f64().filter(|d| *d >= 0.0)
+            read_votes(&serde_json::from_slice(&body).ok()?)
         };
-        let count = http::runtime().spawn(work).await.ok().flatten()?;
-        Some(crate::search::format_count(count, &language))
+        http::runtime().spawn(work).await.ok().flatten()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn votes_need_the_dislikes() {
+        let votes = read_votes(&serde_json::json!({"likes": 12, "dislikes": 3}));
+        assert_eq!(
+            votes,
+            Some(VideoVotes {
+                likes: Some(12.0),
+                dislikes: 3.0
+            })
+        );
+        assert_eq!(read_votes(&serde_json::json!({"likes": 12})), None);
+    }
 
     #[test]
     fn dearrow_answers_give_a_title_and_a_frame() {

@@ -20,6 +20,7 @@ if (-not $env:LUMTUB_VERSION) { throw 'LUMTUB_VERSION is not set.' }
 $packageArch = $Package -replace '^nsh-windows-', ''
 $installArch = if ($packageArch -eq 'arm64') { 'arm64' } else { 'x64' }
 $Folder = (Resolve-Path -LiteralPath $Folder).Path
+if (-not (Test-Path -LiteralPath (Join-Path $Folder 'nsh/icon.ico'))) { throw 'The app has no icon of its own.' }
 
 $flavor = @{ 'x64' = 'x86_64'; 'x64-v3' = 'x86_64-v3'; 'arm64' = 'aarch64' }[$packageArch]
 if (-not $Libmpv) {

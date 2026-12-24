@@ -45,6 +45,10 @@ const SIDE: f64 = 25.0;
 
 /// A letter of [second_ass] at `secondary-sub-scale` 1, in canvas units.
 const SECOND_EM: f64 = 20.0;
+/// The largest letters a small window (picture in picture, the mini
+/// player) gets to stay readable, in points at size 1; past it they follow
+/// the window's area as in any player.
+const SMALL_MOST: f64 = 18.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Style {
@@ -322,17 +326,20 @@ impl Style {
         let picture = view.picture();
         let unit = CANVAS / picture.max(1.0);
         let short = view.width.min(view.height);
+        let by_area = (view.width * view.height / (1920.0 * 1080.0))
+            .clamp(0.0, 1.0)
+            .sqrt();
         let scale = if by_height {
             let tall = view.height.min(view.width * 0.75);
             (tall * 0.0533 * caption).max(if view.small { 6.0 } else { 12.0 }) / 32.0
         } else if view.small {
             // The user's size counts before the least one does: a line kept
             // readable in a small window need not grow over its picture.
-            (short * 0.055 * self.scale).clamp(13.0, 32.0) / 32.0 / self.scale
+            // Pulled large, the window shows them as any player that size.
+            let readable = (short * 0.055 * self.scale).clamp(13.0, SMALL_MOST * self.scale);
+            by_area.max(readable / 32.0 / self.scale)
         } else {
-            (view.width * view.height / (1920.0 * 1080.0))
-                .clamp(0.0, 1.0)
-                .sqrt()
+            by_area
         };
         let padding = view.padding();
         let below = (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * padding;
@@ -1062,6 +1069,21 @@ mod tests {
         assert!(drawn[2] < 1.0, "{drawn:?}");
         let plain = Style::default().drawn_in(180.0, true, false, 1.0);
         assert!((plain[0] - 13.0).abs() < 0.01, "{plain:?}");
+    }
+
+    #[test]
+    fn a_small_window_pulled_large_shows_letters_as_any_player_that_size() {
+        let style = Style::default();
+        let letters = |height: f64, small: bool| style.drawn_in(height, small, false, 1.0)[0];
+        // Picture in picture as it opens: larger than its area gives.
+        assert!((letters(280.0, true) - 280.0 * 0.055).abs() < 0.01);
+        assert!(letters(280.0, true) > letters(280.0, false) * 1.5);
+        // Larger, the letters stop growing, then follow the area.
+        assert!((letters(562.0, true) - SMALL_MOST).abs() < 0.01);
+        assert!((letters(900.0, true) - letters(900.0, false)).abs() < 0.01);
+        for height in [100.0, 300.0, 500.0, 700.0, 1080.0] {
+            assert!(letters(height, true) >= letters(height, false));
+        }
     }
 
     #[test]

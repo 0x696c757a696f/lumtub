@@ -21,9 +21,9 @@ pub(crate) const FILTERS: [&str; 3] = [
 /// mpv's `--hwdec` decoders offered on this system (`hwdecChoicesFor`),
 /// software decoding first and the default second. A zero-copy decoder is
 /// listed only where mpv can hand its frames to the renderer in use
-/// (mpv's `ra_hwdec_drivers`): on Windows that is OpenGL through ANGLE,
-/// which only D3D11VA and DXVA2 frames reach (D3D12, AMF, Quick Sync have
-/// no interop, CUDA and Vulkan need desktop OpenGL or a Vulkan renderer),
+/// (mpv's `ra_hwdec_drivers`): on Windows that is Direct3D 11, which only
+/// D3D11VA and DXVA2 frames reach (D3D12, AMF, Quick Sync have no interop,
+/// CUDA and Vulkan need desktop OpenGL or a Vulkan renderer),
 /// and the libmpv has no CUDA `cuvid` decoders anywhere; mpv would skip
 /// the decoder and decode in software.
 #[cfg(windows)]
@@ -295,6 +295,16 @@ pub struct Playback;
 
 #[module]
 impl Playback {
+    /// The interface took a player's progress.
+    pub fn seen() {
+        crate::player::progress_taken();
+    }
+
+    /// Silences what plays at once, before it is closed or the app ends.
+    pub fn hush() {
+        crate::player::hush_all();
+    }
+
     /// Uses decoder [hwdec], [scale], [deband] and normalization [filter]
     /// from the next video on; false, and nothing changed, when one is not
     /// offered.

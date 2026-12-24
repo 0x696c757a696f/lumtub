@@ -11,6 +11,7 @@ export {
 } from './Button';
 export {EmojiButton} from './EmojiButton';
 export {EmojiText} from './EmojiText';
+export {FillIcon} from './FillIcon';
 export {Icon, type IconTone} from './Icon';
 export type {IconName} from './icons';
 export {Notice} from './Notice';

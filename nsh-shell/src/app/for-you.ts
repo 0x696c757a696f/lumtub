@@ -18,7 +18,13 @@ import {history} from './history';
 import {language, tr} from './l10n';
 import {notInterested} from './not-interested';
 import {FAVORITES, playlist} from './playlists';
-import {feedShorts, feedSource, homeFeed, incognito} from './preferences';
+import {
+  feedShorts,
+  feedSource,
+  homeAutoRefresh,
+  homeFeed,
+  incognito,
+} from './preferences';
 import {watched} from './progress';
 import {searches} from './searches';
 
@@ -69,10 +75,10 @@ export const forYou = signal<ForYou>({
 export const readingForYou = signal(false);
 let reading: Promise<void> | undefined;
 
-/** Keeps the feed shown for the next launch. */
-export function keepForYou() {
+/** Keeps the feed for the next launch. */
+export async function keepForYou(): Promise<void> {
   const saved = HomeFeed.saved();
-  if (saved) void Storage.setItem(KEPT_FEED, JSON.stringify(saved));
+  if (saved) await Storage.setItem(KEPT_FEED, JSON.stringify(saved));
 }
 
 /** Takes the feed the last launch kept, when none is shown. */
@@ -83,7 +89,15 @@ export async function restoreForYou(): Promise<void> {
       (await Storage.getItem(KEPT_FEED)) ?? 'null',
     ) as SavedFeed | null;
     if (kept?.videos.length)
-      HomeFeed.restore({...kept, shownAt: kept.shownAt ?? 0});
+      HomeFeed.restore(
+        {
+          ...kept,
+          shownAt: kept.shownAt ?? 0,
+          next: kept.next ?? [],
+          nextReasons: kept.nextReasons ?? [],
+        },
+        homeAutoRefresh(),
+      );
   } catch {
     // No feed kept, or an unreadable one: the sources are read.
   }
@@ -97,7 +111,7 @@ export function readForYou(how: string): Promise<void> {
   reading = (async () => {
     try {
       forYou.set(await HomeFeed.gather(forYouAsk(), how, language()));
-      keepForYou();
+      void keepForYou();
     } finally {
       reading = undefined;
       readingForYou.set(false);
@@ -130,7 +144,7 @@ export function forgetForYou() {
 export function startForYou() {
   forgetForYou();
   effect(() => {
-    if (lifecycle() === 'background') untracked(keepForYou);
+    if (lifecycle() === 'background') void untracked(keepForYou);
   });
   // The video just left steers what comes next.
   whenLeft(({id, position, duration}) => {

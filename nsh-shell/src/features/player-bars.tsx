@@ -6,7 +6,7 @@
 import {cleanup, type JSX, signal, Text, View} from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {type Chapter, type Playable, type VideoSummary} from 'lumtub-native';
-import {account, ratingOf} from '../app/account';
+import {account, ratedCount, ratingOf} from '../app/account';
 import {castSession} from '../app/cast';
 import {clock} from '../app/clock';
 import {isPhone, touchFirst} from '../app/form';
@@ -97,7 +97,7 @@ export function PlayerBars(props: {
   live: boolean;
   /** For the buttons of a phone's fullscreen; none for a local file. */
   video?: VideoSummary;
-  likes?: string | null;
+  likes?: number | null;
   boxWidth: number;
   /** What was resolved; none while it is fetched. */
   playable?: Playable;
@@ -367,7 +367,7 @@ export function PlayerBars(props: {
                   <CountButton
                     label={tr('Like')}
                     icon="thumbsUp"
-                    count={props.likes}
+                    count={ratedCount(video().id, 'like', props.likes)}
                     active={account().active && ratingOf(video().id) === 'like'}
                     onPress={() => (props.onShow(), likeFromPlayer(video()))}
                   />

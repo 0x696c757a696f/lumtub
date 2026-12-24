@@ -33,6 +33,8 @@ export const account = signal<AccountState>(Account.state());
 export const syncing = signal(false);
 /** How the account rated the videos asked about, by id (`ratingOf`). */
 const ratings = signal<Record<string, string>>({});
+/** The same as they were when their counts were read. */
+const loadedRatings = new Map<string, string>();
 /** Videos whose uploader turned rating off, learned when rating failed. */
 const ratingOffFor = signal<string[]>([]);
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -213,11 +215,29 @@ export function forgetSynced(): void {
 
 function clearRatings(): void {
   ratings.set({});
+  loadedRatings.clear();
 }
 
 /** How the account rated [id], once [loadRating] has asked; none before. */
 export function ratingOf(id: string): string | undefined {
   return ratings()[id];
+}
+
+/** [count] of video [id]'s [rating]s in short, with the one given here since
+ * it was read; empty when it is unknown. */
+export function ratedCount(
+  id: string,
+  rating: 'like' | 'dislike',
+  count: number | null | undefined,
+): string {
+  if (count == null) return '';
+  return Account.ratedCount(
+    count,
+    rating,
+    loadedRatings.get(id) ?? 'none',
+    ratings()[id] ?? 'none',
+    language(),
+  );
 }
 
 export function ratingOff(id: string): boolean {
@@ -228,6 +248,7 @@ export async function loadRating(id: string): Promise<void> {
   if (!account().canAct || id in ratings()) return;
   try {
     const rating = await Account.rating(id);
+    loadedRatings.set(id, rating);
     ratings.set({...ratings(), [id]: rating});
   } catch {
     // Not read: the buttons show it unrated.

@@ -4969,3 +4969,70 @@ test('a part of the window that fails is built anew, or says so', async () => {
   await app.press('label:Retry');
   await app.waitFor('text:Built 3');
 });
+
+test('the Logs page shows only what matters as much as the level picked', async () => {
+  const asked: string[] = [];
+  const record = (id: number, level: string) => ({
+    id,
+    time: '2026-12-24 10:02:45',
+    level,
+    text: `A line of ${level}`,
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'Logs.records': (level: string) => {
+          asked.push(level);
+          return level === 'error'
+            ? [record(1, 'error')]
+            : [record(2, 'info'), record(1, 'error')];
+        },
+      },
+    },
+  });
+  await app.press('label:Settings');
+  await app.press('text:About');
+  await app.press('text:Error log');
+  await app.waitFor('text:A line of info');
+  await app.press('role:button[Errors only]');
+  await app.waitUntil(() => !app.shows('text:A line of info'));
+  expect(app.shows('text:A line of error')).toBe(true);
+  expect(asked).toEqual(['debug', 'error']);
+});
+
+test('a launch on a desktop starts For you with the videos not shown last time', async () => {
+  const listed = (name: string, count: number) =>
+    Array.from({length: count}, (_, i) => ({
+      id: `${name}${String(i).padStart(11 - name.length, '0')}`,
+      kind: 'video',
+      title: `${name} ${i}`,
+      channel: 'A channel',
+      channelId: 'UCx',
+      seconds: 600,
+      views: null,
+      live: false,
+      length: '10:00',
+      count: '',
+      thumbnail: '',
+      members: false,
+    }));
+  const videos = listed('Shown', 24);
+  const next = listed('Next', 24);
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      preferences: JSON.stringify({titleTranslation: 'off'}),
+      history: JSON.stringify([{video: listed('Watched', 1)[0], at: 1}]),
+      forYou: JSON.stringify({
+        shownAt: Date.now() - 60_000,
+        videos,
+        reasons: videos.map(() => ''),
+        next,
+        nextReasons: next.map(() => ''),
+      }),
+    },
+  });
+  await app.waitFor('text:Next 0');
+  expect(app.shows('text:Shown 0')).toBe(false);
+});

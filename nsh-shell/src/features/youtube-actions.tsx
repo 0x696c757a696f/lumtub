@@ -7,6 +7,7 @@ import {
   account,
   loadRating,
   rate,
+  ratedCount,
   ratingOf,
   ratingOff,
   remotePlaylists,
@@ -17,7 +18,7 @@ import {say} from '../app/say';
 import {
   dismiss,
   Button,
-  Icon,
+  FillIcon,
   Modal,
   Pressable,
   Prompt,
@@ -42,7 +43,7 @@ export function likeFromPlayer(video: VideoSummary): void {
 export function RatingButton(props: {
   video: VideoSummary;
   rating: 'like' | 'dislike';
-  count?: string | null;
+  count?: number | null;
   note?: string;
   /** An icon over its count, as a phone's row of actions has it. */
   stacked?: boolean;
@@ -68,6 +69,8 @@ export function RatingButton(props: {
       .filter(line => line)
       .join('\n');
   effect(() => void loadRating(props.video.id));
+  const words = () =>
+    ratedCount(props.video.id, props.rating, props.count) || label();
   const press = () =>
     signedIn()
       ? void rate(props.video, props.rating)
@@ -75,7 +78,7 @@ export function RatingButton(props: {
   return props.stacked ? (
     <StackedAction
       icon={props.rating === 'like' ? 'thumbsUp' : 'thumbsDown'}
-      label={props.count ? props.count : label()}
+      label={words()}
       tooltip={tip()}
       selected={selected()}
       fill
@@ -98,16 +101,17 @@ export function RatingButton(props: {
       }}
       onPress={press}
     >
-      <Icon
+      <FillIcon
         name={props.rating === 'like' ? 'thumbsUp' : 'thumbsDown'}
         size={20}
+        selected={selected()}
         tone={selected() ? 'primary' : 'foreground'}
       />
       <Text
         class={selected() ? 'text-primary' : 'text-foreground'}
         style={{fontSize: type.body, fontWeight: '600'}}
       >
-        {props.count ? props.count : label()}
+        {words()}
       </Text>
     </Pressable>
   );

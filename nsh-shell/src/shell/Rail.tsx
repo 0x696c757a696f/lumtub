@@ -9,7 +9,7 @@ import {
 } from '../app/nav';
 import {
   Chips,
-  Icon,
+  FillIcon,
   type IconName,
   type IconTone,
   moving,
@@ -125,10 +125,10 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
     return tabs() && token('tabs-caps') === 1 ? word.toUpperCase() : word;
   };
   const icon = () => (
-    <Icon
+    <FillIcon
       name={props.entry.icon}
       size={props.bottom ? 24 : 22}
-      fill={selected()}
+      selected={selected()}
       tone={tone()}
     />
   );

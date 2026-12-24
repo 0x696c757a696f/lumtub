@@ -36,8 +36,8 @@ pub struct WatchDetails {
     /// the answer has none.
     pub title: String,
     pub description: String,
-    /// Likes in short ("1.2K"); empty when hidden.
-    pub likes: String,
+    /// Likes; none when hidden.
+    pub likes: Option<f64>,
     /// Views in short ("34M"); empty when not given.
     pub views: String,
     /// Seconds since 1970 of the day it was published; none when unsaid.
@@ -168,10 +168,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
     WatchDetails {
         title: cut(&title, MAX_TEXT),
         description: cut(&description, MAX_DESCRIPTION),
-        likes: likes
-            .filter(|l| *l >= 0)
-            .map(|l| format_count(l as f64, language))
-            .unwrap_or_default(),
+        likes: likes.filter(|l| *l >= 0).map(|l| l as f64),
         views: next
             .facts
             .views
@@ -189,19 +186,15 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
 /// cannot be reached: nothing to watch next.
 pub(crate) fn saved(info: &Map<String, Value>, language: &str) -> WatchDetails {
     let text = |key: &str| info.get(key).and_then(Value::as_str).unwrap_or_default();
-    let count = |key: &str| {
-        info.get(key)
-            .and_then(Value::as_f64)
-            .filter(|n| *n >= 0.0)
-            .map(|n| format_count(n, language))
-            .unwrap_or_default()
-    };
+    let count = |key: &str| info.get(key).and_then(Value::as_f64).filter(|n| *n >= 0.0);
     let channel_id = text("channel_id");
     WatchDetails {
         title: cut(text("title"), MAX_TEXT),
         description: cut(text("description"), MAX_DESCRIPTION),
         likes: count("like_count"),
-        views: count("view_count"),
+        views: count("view_count")
+            .map(|n| format_count(n, language))
+            .unwrap_or_default(),
         published: day(text("upload_date")),
         related: Vec::new(),
         channel: channel::is_channel_id(channel_id).then(|| ChannelSummary {
@@ -253,7 +246,7 @@ mod tests {
         let details = saved(info.as_object().unwrap(), "en");
         assert_eq!(details.title, "Saved");
         assert_eq!(details.views, "1.2K");
-        assert_eq!(details.likes, "");
+        assert_eq!(details.likes, None);
         assert_eq!(details.published, Some(1_735_862_400.0));
         assert_eq!(
             details.channel.map(|c| c.name).as_deref(),
@@ -339,7 +332,7 @@ mod tests {
     fn an_empty_answer_reads_as_nothing() {
         let details = read(&json!({}), "AAAAAAAAAAA", "en", 0);
         assert!(details.related.is_empty());
-        assert!(details.title.is_empty() && details.likes.is_empty());
+        assert!(details.title.is_empty() && details.likes.is_none());
         assert_eq!(details.published, None);
     }
 

@@ -1657,6 +1657,23 @@ impl Account {
         }
     }
 
+    /// [count] of a video's [rating]s in short ("1.2K", "1.2万"), with the
+    /// one given here since it was read: the account's was [loaded] then and
+    /// is [now] (`ratingChange`).
+    pub fn rated_count(
+        count: f64,
+        rating: String,
+        loaded: String,
+        now: String,
+        language: String,
+    ) -> String {
+        let change = f64::from(now == rating) - f64::from(loaded == rating);
+        crate::search::format_count(
+            (count + change).max(0.0),
+            &crate::youtube::short_tag(language),
+        )
+    }
+
     /// Whether the account's playlist [id] can be put in order from here:
     /// with the browser sign-in, and not Liked videos, whose order is the
     /// order of the likes (`canReorder`).
@@ -1961,6 +1978,19 @@ fn left(mut replacing: Vec<String>, channels: &[ChannelSummary]) -> Vec<String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_count_moves_with_the_rating_given_here() {
+        let count = |likes: f64, loaded: &str, now: &str| {
+            Account::rated_count(likes, "like".into(), loaded.into(), now.into(), "en".into())
+        };
+        assert_eq!(count(3.0, "none", "none"), "3");
+        assert_eq!(count(3.0, "none", "like"), "4");
+        assert_eq!(count(3.0, "like", "dislike"), "2");
+        assert_eq!(count(3.0, "like", "like"), "3");
+        assert_eq!(count(0.0, "like", "none"), "0");
+        assert_eq!(count(1234.0, "none", "like"), "1.2K");
+    }
 
     #[test]
     fn pages_add_only_what_is_new() {

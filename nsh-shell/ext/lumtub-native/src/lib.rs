@@ -177,6 +177,8 @@ mod power;
 mod preferences;
 mod proxy;
 mod queue;
+#[cfg(windows)]
+mod quit_guard;
 mod reconnect;
 mod recording;
 mod relay;

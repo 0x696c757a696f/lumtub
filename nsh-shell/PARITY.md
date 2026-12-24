@@ -92,7 +92,7 @@ Open items only; what is not named is done by the last audits
 | --- | --- | --- |
 | Shell, navigation | partial | Swipe back and page transitions draw both pages (headless tests); unverified on an iPhone, default transition vs Flutter's unchecked. Dialogs closed by Save or a chosen row do not draw back. Bottom sheets keep NSH's timing and drag thresholds (not settable); panels are dialogs where Flutter has a phone's bottom sheet or a wide window's side sheet. Content reveal fades (lists, images), the video description's expand and most learning switchers are not ported. Card-to-player and mini player morphs, the travelling mark (Material's bar and rail), tab label blending and reflow are in, unverified on a device. Pull-to-refresh keeps the platform's indicator motion; Logo wordmark has no stroke, and only its widest shadow. Page keys (top, bottom, page up/down) only on video grids. |
 | Pressables (all pages) | partial | Menu and select-list items draw no ripple (nsh reports no press on them); ripple, press, hover and focus timing and shape never compared with Flutter frame by frame. Card and primary-button "thickness" shadow lighter than Flutter. |
-| Home | partial | Reason wording differs from Flutter ("{0} you follow just posted", "Just watched X, up next"; unsure). Old installs keep Continue/Recent on from an earlier default. Possible first fetch before settings are read (seen in the shot script only). |
+| Home | partial | Old installs keep Continue/Recent on from an earlier default. Possible first fetch before settings are read (seen in the shot script only). |
 | Explore | partial | The mark of a chip strip passes behind the other chips, whose colours do not blend as it travels. |
 | Search | done | — |
 | Watch, player | partial | Android decodes straight into the screen's surface and shows HDR as HDR (`android_output.rs`), under the warm light too where Android 16's display hardware applies it (`WarmLayer.java`), and a window filled by its video takes the video's shape and moves with it (`video_window.rs`): neither seen on a device. HDR on Linux Wayland goes to the compositor as HDR (`linux_hdr.rs`), seen on a simulated HDR desktop only. Reconnect after a drop, stall, early end or long pause is built (`reconnect.rs`), not yet tried against a real outage; a lost curl transfer and repeated decoder errors trigger it too. YouTube streams and live HLS play through the loopback relay (tested against a stand-in upstream only; live playback never seen). Lock while loading. A key, the wheel or a gesture says over the picture what it did (`player-feedback.tsx`). On Windows a removed graphics device gets a new video output in place of Flutter's restart (type-checked only). The status and navigation bars leave a video in full screen, and iOS turns the screen with the video (`HeldScreen.tsx`): neither seen on a device. A latent read-before-declare of `seek` in `watch.tsx`. |
@@ -101,7 +101,7 @@ Open items only; what is not named is done by the last audits
 | Subtitles | partial | Both subtitles are loaded as copies with lines broken for libass (Thai, Lao, Khmer and Burmese between letters, not words) and in a font for the track's language; stretches of another script in a line name the font that draws them, downloaded ones included (unverified on a device). While learning the app draws both lines itself. A video started by itself waits at its beginning until its translated subtitles are there, at most a minute (`subtitle_hold.rs`). Lines go to the player's bottom, under the bar below a wide picture, and their size follows the picture alone (measured with libmpv: unchanged in a player 16:10, 4:3 or upright). Uploaded-only tracks: first one taken as original (Flutter: unknown). The black box behind lines seen on iPhone was not reproduced; fix is a guess. "Explain / save the selection" sits in the system's selection menu, not yet seen on a device. |
 | Comments, posts | partial | Likes, dislikes and poll votes with the browser sign-in are built and tested against stand-ins, not yet against YouTube. Verified on Linux at phone width only. |
 | Live chat | done | — |
-| Learning | partial | Trial lines on the word card (unsure). Reading aloud turns to Lumtub's server and then the computer's voice when Edge's voices are out of reach (tried against no real outage). The home page, the review, the word book, the word card (alone, beside a video and as a sheet), the subtitle list, the level test and the level videos are compared on every form (default skin). |
+| Learning | partial | Reading aloud turns to Lumtub's server and then the computer's voice when Edge's voices are out of reach (tried against no real outage). The home page, the review, the word book, the word card (alone, beside a video and as a sheet), the subtitle list, the level test and the level videos are compared on every form (default skin). |
 | Library, playlists, history | done | — |
 | Downloads | done | The subtitles are read together with the formats, so they need no waiting state of their own. |
 | Account, sync | partial | Library and learning sync over a folder, WebDAV, Google Drive, OneDrive and Dropbox, with the Flutter app's file (tested between two copies over WebDAV; the three services not yet signed in to). A change made in the last 30 s before a computer's app closes goes out at the next start. iOS signs in in the system's window (`ios_sign_in_sheet.rs`), unverified on a device. A video that only plays signed in says so once. |
@@ -144,10 +144,7 @@ pending.
 
 ### P2: remaining features
 
-1. Explore language-check state; manage hint.
-2. The "unsure" strings of the 12-21 audit: confirm each against Flutter,
-   port or strike.
-3. Pinned choco and Flatpak.
+1. Pinned choco and Flatpak.
 
 ### P3: clean-up
 

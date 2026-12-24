@@ -326,6 +326,9 @@ impl NativeComponent for Player {
         };
         // Asked again for another window or a new graphics device.
         self.mend_output();
+        if let Some(window) = crate::smtc::app_window() {
+            crate::quit_guard::watch(window);
+        }
         if let Some(swap) = &self.swap {
             // SAFETY: plain calls on live objects, on the UI thread.
             let _ = unsafe { visuals.inner.SetContent(swap) };

@@ -326,10 +326,12 @@ pub(crate) fn settings(width: u32, height: u32, chosen: u32) -> Settings {
         ..Settings::default()
     };
     crate::formats::apply(&mut settings, chosen);
-    settings.max_height = if chosen > 0 {
-        chosen
-    } else {
-        settings.display_height()
+    // A chosen cap gives way to the automatic one where the policy says so
+    // (on battery with the low resource strategy).
+    settings.max_height = chosen;
+    settings.max_height = match settings.display_height() {
+        0 => chosen,
+        cap => cap,
     };
     settings
 }
@@ -362,8 +364,10 @@ pub(crate) fn log_range(id: &str, info: &Value, settings: &Settings) {
         Hdr::Hdr => "hdr",
     };
     crate::app_info!(
-        "Range of {id}: picked {}; {offered} HDR versions offered; setting {setting}, height cap {}p",
+        "Range of {id}: picked {}; {offered} HDR versions offered; setting {setting}, strategy {}{}, height cap {}p",
         picked.as_deref().unwrap_or("no picture"),
+        crate::formats::strategy(),
+        if settings.battery { " on battery" } else { "" },
         settings.max_height
     );
 }

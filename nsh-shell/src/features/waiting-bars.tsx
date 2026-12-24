@@ -24,7 +24,7 @@ const IDLE = () => undefined;
 export function WaitingBars(props: {
   id: string;
   video?: VideoSummary;
-  likes?: string | null;
+  likes?: number | null;
   channelKey: string;
   boxWidth: number;
   title: string;

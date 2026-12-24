@@ -395,3 +395,11 @@ app keeps; the audit is in the project files
 - **Quote and tier bars**: a wander pick's note and a Super Chat keep a
   bar at their start edge (`border-s-3`), as the Flutter app and YouTube
   draw them; it marks a quotation, not a selection.
+- **Subtitles in a large picture-in-picture window** stop growing at 18
+  points and then follow the window's area as in any player
+  (`sub_style.rs` `SMALL_MOST`); Flutter keeps them at 5.5 % of the short
+  side up to 32 points, twice a normal player's of that size.
+- **"For you" at a launch** is filled once: it starts with the videos ranked
+  last time and never shown, and the new ones follow them
+  (`home_feed.rs`), where Flutter shows the last feed and replaces it some
+  seconds later.

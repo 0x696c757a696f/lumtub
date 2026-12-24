@@ -50,7 +50,7 @@
 //! most [STOP_WAIT]), then the media controls go, then libmpv is destroyed.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, Weak, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -74,6 +74,44 @@ static PROGRESS_EVERY: AtomicU64 = AtomicU64::new(250);
 /// bars are hidden, so `progress` comes once a second, as saving it needs,
 /// and the window is not drawn again four times a second for nothing.
 static PROGRESS_QUIET: AtomicBool = AtomicBool::new(false);
+/// When the first progress the interface has not taken yet was sent, ms
+/// since [since_start] counts from; 0 when it has taken them all.
+static UNTAKEN_SINCE: AtomicU64 = AtomicU64::new(0);
+static STALLED: AtomicBool = AtomicBool::new(false);
+/// How long progress may wait for the interface before the log says so.
+const STALL_MS: u64 = 10_000;
+
+fn since_start() -> u64 {
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_millis() as u64 + 1
+}
+
+/// The interface took a player's progress.
+pub(crate) fn progress_taken() {
+    UNTAKEN_SINCE.store(0, Ordering::Relaxed);
+    if STALLED.swap(false, Ordering::Relaxed) {
+        crate::app_warn!("player: the interface takes progress again");
+    }
+}
+
+/// A progress was sent: the log says once when the interface, busy or
+/// stuck, has taken none for [STALL_MS], so what came before can be found.
+fn progress_sent() {
+    let now = since_start();
+    let since = match UNTAKEN_SINCE.compare_exchange(0, now, Ordering::Relaxed, Ordering::Relaxed) {
+        Ok(_) => now,
+        Err(since) => since,
+    };
+    if now.saturating_sub(since) >= STALL_MS && !STALLED.swap(true, Ordering::Relaxed) {
+        crate::app_warn!(
+            "player: the interface has taken no progress for {} s",
+            (now - since) / 1000
+        );
+    }
+}
+
+/// The players not taken down yet.
+static LIVE: Mutex<Vec<Weak<Mpv>>> = Mutex::new(Vec::new());
 
 /// Volume balance as last asked for, and the loudness of the video playing.
 #[derive(Default)]
@@ -377,6 +415,9 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     mpv.observe(VID, "vid", mpv::FORMAT_NONE);
     mpv.log_messages("warn");
     let mpv = Arc::new(mpv);
+    LIVE.lock()
+        .expect("lock poisoned by a panic")
+        .push(Arc::downgrade(&mpv));
     PROGRESS_QUIET.store(false, Ordering::Relaxed);
     let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
@@ -430,6 +471,27 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
         stats_reading: Arc::new(AtomicBool::new(false)),
         held: Arc::default(),
     })
+}
+
+/// Silences every player at once, before the page or the app takes them
+/// down: a view is dropped only when the interface comes to it, and at the
+/// app's end that is after its engine has stopped.
+pub(crate) fn hush_all() {
+    for mpv in LIVE.lock().expect("lock poisoned by a panic").iter() {
+        if let Some(mpv) = mpv.upgrade() {
+            mpv.hush();
+            crate::app_info!("player: silenced before it closes");
+        }
+    }
+}
+
+/// Whether a player has not been taken down yet.
+#[cfg(windows)]
+pub(crate) fn any_live() -> bool {
+    LIVE.lock()
+        .expect("lock poisoned by a panic")
+        .iter()
+        .any(|mpv| mpv.strong_count() > 0)
 }
 
 /// Reports the state the player starts in when libmpv is missing.
@@ -1045,8 +1107,14 @@ impl Running {
         let _ = self.thread.join();
         // The controls' handlers hold libmpv: they go before it.
         self.media.lock().expect("lock poisoned by a panic").take();
+        LIVE.lock()
+            .expect("lock poisoned by a panic")
+            .retain(|live| live.strong_count() > 0 && !std::ptr::eq(live.as_ptr(), &*self.mpv));
         match Arc::try_unwrap(self.mpv) {
-            Ok(mpv) => mpv.destroy(),
+            Ok(mpv) => {
+                mpv.destroy();
+                crate::app_info!("player: closed");
+            }
             Err(_) => crate::app_warn!("player: libmpv still in use; left running"),
         }
     }
@@ -1134,26 +1202,30 @@ impl Lightening {
             return;
         }
         self.next = Instant::now() + DRAW_CHECK_EVERY;
-        let Some((draw, count)) = mpv
-            .string("vo-passes", crate::rendering::MAX_PASSES)
-            .as_deref()
-            .and_then(crate::rendering::draw_time)
-        else {
-            return;
+        // On battery at once, as the Flutter app; else once drawing is slow.
+        let why = if crate::power::saving() {
+            "On battery".to_owned()
+        } else {
+            let Some((draw, count)) = mpv
+                .string("vo-passes", crate::rendering::MAX_PASSES)
+                .as_deref()
+                .and_then(crate::rendering::draw_time)
+            else {
+                return;
+            };
+            let fps = mpv.double("container-fps").unwrap_or(0.0);
+            if !crate::rendering::busy(draw, count, fps) {
+                return;
+            }
+            format!("player: frames take {draw:.1} ms to draw")
         };
-        let fps = mpv.double("container-fps").unwrap_or(0.0);
-        if !crate::rendering::busy(draw, count, fps) {
-            return;
-        }
         self.allowed = false;
         for (name, value) in crate::rendering::FAST {
             if !mpv.set_property(name, value) {
                 crate::app_debug!("player: mpv refused {name}");
             }
         }
-        crate::app_info!(
-            "player: frames take {draw:.1} ms to draw; scaling switched to the fast kind"
-        );
+        crate::app_info!("{why}; scaling switched to the fast kind");
     }
 }
 
@@ -1178,8 +1250,12 @@ impl MpvLines {
         }
         self.count += 1;
         let line = format!("mpv [{prefix}] {level}: {text}");
+        // Composed by the window itself, the picture has no screen to ask.
+        let expected = cfg!(windows) && text == "Failed to query swap chain's output information";
         self.last = text;
-        if level == "warn" {
+        if expected {
+            crate::app_debug!("{line}");
+        } else if level == "warn" {
             crate::app_warn!("{line}");
         } else {
             crate::app_error!("{line}");
@@ -1287,7 +1363,12 @@ fn events(
     let mut crop = String::new();
     let mut light = Lightening {
         allowed: lighten,
-        next: Instant::now() + DRAW_CHECK_AFTER,
+        next: Instant::now()
+            + if crate::power::saving() {
+                Duration::ZERO
+            } else {
+                DRAW_CHECK_AFTER
+            },
     };
     while !stop.load(Ordering::SeqCst) {
         let playing = seen.last_state == "playing";
@@ -1465,6 +1546,13 @@ fn events(
                     }
                     ASPECT | ROTATE => {
                         if let Some(aspect) = shown_aspect(mpv) {
+                            if !seen.pictured {
+                                crate::app_info!(
+                                    "Decoding {} with {}",
+                                    mpv.string("video-codec", 64).unwrap_or_default(),
+                                    mpv.string("hwdec-current", 32).unwrap_or_default()
+                                );
+                            }
                             seen.pictured = true;
                             let fps = mpv.double("container-fps").unwrap_or(0.0);
                             emit("aspect", json!({"aspect": aspect, "fps": fps}));
@@ -1514,7 +1602,38 @@ fn events(
                     "length": clock(seen.duration),
                 }),
             );
+            progress_sent();
         }
     }
     screen.set(false, controls().as_deref());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hushing_pauses_every_player_without_taking_it_down() {
+        let Some(mpv) = Mpv::new() else {
+            return;
+        };
+        for (name, value) in [("vo", "null"), ("ao", "null"), ("idle", "yes")] {
+            mpv.option(name, value);
+        }
+        assert!(mpv.initialize());
+        assert_eq!(mpv.string("pause", 8).as_deref(), Some("no"));
+        let mpv = Arc::new(mpv);
+        LIVE.lock()
+            .expect("lock poisoned by a panic")
+            .push(Arc::downgrade(&mpv));
+        hush_all();
+        let asked = Instant::now();
+        while mpv.string("pause", 8).as_deref() != Some("yes") {
+            assert!(asked.elapsed() < Duration::from_secs(2));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if let Ok(mpv) = Arc::try_unwrap(mpv) {
+            mpv.destroy();
+        }
+    }
 }

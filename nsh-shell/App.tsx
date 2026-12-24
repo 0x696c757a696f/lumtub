@@ -14,7 +14,7 @@ import {
   untracked,
   View,
 } from 'nsh';
-import {currentWindow} from 'nsh/desktop';
+import {Application, currentWindow} from 'nsh/desktop';
 import {BackHandler} from 'nsh/mobile';
 import {
   AiFilter,
@@ -23,6 +23,7 @@ import {
   Formats,
   Logs,
   Phone,
+  Playback,
   Scrobble,
   Subtitles,
 } from 'lumtub-native';
@@ -98,7 +99,7 @@ import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
 import {startSync} from './src/app/sync';
 import {startNotInterested} from './src/app/not-interested';
-import {startForYou} from './src/app/for-you';
+import {keepForYou, startForYou} from './src/app/for-you';
 import {startSearches} from './src/app/searches';
 import {startSupportReminder} from './src/app/support-reminder';
 import {startProgress} from './src/app/progress';
@@ -301,6 +302,10 @@ function App() {
   );
   const win = currentWindow();
   if (win) useTray(win);
+  Application.on('quit', () => {
+    Playback.hush();
+    return keepForYou();
+  });
   const bench = Bench.video();
   if (bench) page.set({name: 'watch', playable: bench});
   // At the first start the Flutter app's settings come over, before any
@@ -413,6 +418,11 @@ function App() {
       : 'playable' in a &&
         'playable' in b &&
         a.playable.source === b.playable.source;
+  // The sound ends with the press; the player goes when its view does.
+  const close = () => {
+    Playback.hush();
+    playing.set(undefined);
+  };
   effect(() => {
     const target = watching();
     untracked(() => {
@@ -420,7 +430,7 @@ function App() {
       if (target) {
         if (!now || !sameVideo(now, target)) playing.set(target);
       } else {
-        if (!miniPlayer()) playing.set(undefined);
+        if (!miniPlayer()) close();
         // The page around the mini player stays lit.
         lightsOff.set(false);
         if (playerLayout() !== 'normal') playerLayout.set('normal');
@@ -621,7 +631,7 @@ function App() {
                           mini={!is('watch')}
                           onOpen={open}
                           onExpand={() => expand(target())}
-                          onClose={() => playing.set(undefined)}
+                          onClose={close}
                         />
                       )}
                     </If>

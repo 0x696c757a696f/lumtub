@@ -8,6 +8,7 @@
 // back too.
 import {effect, platform, signal} from 'nsh';
 import {Application, Tray, type WindowRef} from 'nsh/desktop';
+import {Playback} from 'lumtub-native';
 import {setBellVisible} from './account';
 import {tr} from './l10n';
 import {closeToTray, minimizeToTray} from './preferences';
@@ -38,6 +39,7 @@ export function useTray(win: WindowRef): void {
   effect(() => win.set({closeOnPress: !closeToTray()}));
   win.on('closePress', () => {
     if (closeToTray()) hide();
+    else Playback.hush();
   });
   win.on('modeChange', e => {
     if (e.minimized && minimizeToTray()) hide();

@@ -2,7 +2,7 @@ import {Text, View} from 'nsh';
 import type {CommentRating} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {rate, ratedNow} from '../app/ratings';
-import {Button, Icon, space, tip, type} from '../ui';
+import {Button, FillIcon, Icon, space, tip, type} from '../ui';
 
 /** The thumbs' size, in points: alone beside the count, and as buttons. */
 const THUMB = 14;
@@ -37,10 +37,10 @@ export function RatingButtons(props: {
         variant="ghost"
         iconSize={PRESSED_THUMB}
         glyph={size => (
-          <Icon
+          <FillIcon
             name={want === 'like' ? 'thumbsUp' : 'thumbsDown'}
             size={size}
-            fill={on()}
+            selected={on()}
             tone={on() ? 'primary' : 'muted-foreground'}
           />
         )}

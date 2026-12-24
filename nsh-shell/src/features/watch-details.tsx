@@ -9,7 +9,6 @@ import {
   type ScrollRef,
   type ListRef,
   openUrl,
-  resource,
   Scroll,
   signal,
   Text,
@@ -19,20 +18,18 @@ import {
 } from 'nsh';
 import {
   Church,
-  Extras,
   type Playable,
   type VideoSummary,
   type WatchDetails,
 } from 'lumtub-native';
 import {decodingLine} from '../app/decoding';
-import {language, tr} from '../app/l10n';
+import {tr} from '../app/l10n';
 import {
   expandDescription,
   PLAY_ORDERS,
   playOrder,
   usePlayOrder,
   showComments,
-  showDislikes,
   showRelated,
 } from '../app/preferences';
 import {
@@ -229,6 +226,9 @@ interface DetailsProps {
   title: string;
   channel: string;
   details?: WatchDetails;
+  likes?: number | null;
+  /** Return YouTube Dislike's estimate, with Settings' switch on. */
+  dislikes?: number;
   /** The details are still being read. */
   loading?: boolean;
   video?: VideoSummary;
@@ -276,11 +276,6 @@ function PlayOrderItems() {
  * shares the video. */
 function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
   const summaryOpen = signal(false);
-  // Return YouTube Dislike's estimate, asked only with Settings' switch on.
-  const dislikes = resource(
-    () => (showDislikes() ? `${props.video.id} ${language()}` : ''),
-    async key => (key ? Extras.dislikes(key.split(' ')[0], language()) : null),
-  );
   const link = () => watchUrl(props.video.id);
   const action = (
     label: string,
@@ -296,6 +291,7 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
       variant="ghost"
       iconSize={24}
       fill={on?.()}
+      fills={on !== undefined}
       active={on?.()}
       onPress={onPress}
     />
@@ -316,14 +312,14 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
         <RatingButton
           video={props.video}
           rating="like"
-          count={props.details.details?.likes}
+          count={props.details.likes}
         />
         <RatingButton
           video={props.video}
           rating="dislike"
-          count={dislikes()}
+          count={props.details.dislikes}
           note={
-            dislikes()
+            props.details.dislikes !== undefined
               ? tr("The dislike count is Return YouTube Dislike's estimate")
               : undefined
           }
@@ -513,11 +509,6 @@ function Slot(props: {children?: JSX.Element}) {
 function PhoneDetails(props: DetailsProps) {
   const open = signal(expandDescription());
   const summaryOpen = signal(false);
-  const dislikes = resource(
-    () =>
-      showDislikes() && props.video ? `${props.video.id} ${language()}` : '',
-    async key => (key ? Extras.dislikes(key.split(' ')[0], language()) : null),
-  );
   const title = () =>
     titleFor({
       id: props.video?.id ?? '',
@@ -617,7 +608,7 @@ function PhoneDetails(props: DetailsProps) {
               <RatingButton
                 video={video()}
                 rating="like"
-                count={props.details?.likes}
+                count={props.likes}
                 stacked
               />
             </Slot>
@@ -625,7 +616,7 @@ function PhoneDetails(props: DetailsProps) {
               <RatingButton
                 video={video()}
                 rating="dislike"
-                count={dislikes()}
+                count={props.dislikes}
                 stacked
               />
             </Slot>

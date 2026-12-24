@@ -4,7 +4,8 @@ import {
   IconButton as M3IconButton,
   type ButtonVariant as M3Variant,
 } from 'nsh-m3';
-import {Icon, type IconTone} from './Icon';
+import {FillIcon} from './FillIcon';
+import {Icon, type IconProps, type IconTone} from './Icon';
 import {Spinner} from './Spinner';
 import {M3_RING, m3Look} from './m3';
 import {skinHasState, skinSurface} from './Surface';
@@ -94,6 +95,9 @@ export interface ButtonProps {
   waiting?: boolean;
   /** Draws the icon filled (a selected state, a player control). */
   fill?: boolean;
+  /** [fill] says it is chosen: the icon fills in with a pop (a favourite's
+   * heart), rather than swapping. */
+  fills?: boolean;
   /** Marks it on, as a toggle (theater mode); an outlined one is drawn in
    * the chosen colour. */
   active?: boolean;
@@ -334,6 +338,15 @@ export function Button(props: ButtonProps) {
   );
 }
 
+/** A button's icon; one that [fills] pops as it is chosen. */
+function Glyph(props: IconProps & {fills?: boolean}) {
+  return props.fills ? (
+    <FillIcon {...props} selected={props.fill} />
+  ) : (
+    <Icon {...props} />
+  );
+}
+
 /** [props] as an nsh-m3 button of [kind]. */
 function M3Content(props: ButtonProps & {kind: M3Kind}) {
   // A finger's button is 48 points (Flutter's IconButton).
@@ -341,10 +354,11 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
   const icon = () => (
     <If when={props.icon}>
       {name => (
-        <Icon
+        <Glyph
           name={name() as IconName}
           size={props.iconSize ?? (bigIcon(props) ? 24 : 18)}
           fill={props.fill}
+          fills={props.fills}
           tone={props.kind.tone}
         />
       )}
@@ -595,10 +609,11 @@ function SkinButton(props: ButtonProps) {
       </If>
       <If when={!props.busy && !props.glyph && props.icon}>
         {name => (
-          <Icon
+          <Glyph
             name={name() as IconName}
             size={iconSize()}
             fill={props.fill}
+            fills={props.fills}
             tone={
               props.iconTone && !lit()
                 ? props.iconTone

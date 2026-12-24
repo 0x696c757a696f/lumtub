@@ -1,6 +1,6 @@
 import {type JSX, Text, View} from 'nsh';
 import {Menu} from 'nsh/base';
-import {Icon} from './Icon';
+import {FillIcon} from './FillIcon';
 import type {IconName} from './icons';
 import {MenuBody} from './Menu';
 import {menuLook} from './menu-look';
@@ -41,10 +41,10 @@ export function StackedAction(props: {
       <If when={props.children}>
         {ripple.layer(() => 'rounded-(--radius-lg)')}
       </If>
-      <Icon
+      <FillIcon
         name={props.icon}
         size={24}
-        fill={props.fill && props.selected}
+        selected={props.fill && props.selected}
         tone={props.selected ? 'primary' : 'muted-foreground'}
       />
       <Text

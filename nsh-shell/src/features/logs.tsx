@@ -109,7 +109,10 @@ export function LogsPage() {
   const level = signal('debug');
   /** Read again as it goes up. */
   const cleared = signal(0);
-  const read = resource(() => (cleared(), Logs.records(level())));
+  const read = resource(
+    () => [level(), cleared()] as const,
+    ([least]) => Logs.records(least),
+  );
   // The records before stay on screen while others are read.
   let before: LogRecord[] | undefined;
   const records = computed(() => (before = read() ?? before));

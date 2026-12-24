@@ -35,6 +35,7 @@ import {
   MiniPlayer,
   Phone,
   PictureHealth,
+  Playback,
   Screenshots,
   Scrobble,
   Shadow,
@@ -144,6 +145,7 @@ import {
   useDanmaku,
   incognito,
   matchFrameRate,
+  showDislikes,
 } from '../app/preferences';
 import {type ChatFeed, followChat} from '../app/chat';
 import {flyBullets} from '../app/danmaku';
@@ -613,6 +615,14 @@ export function WatchPage(props: {
     () => `${id()} ${language()}`,
     async () => (id() ? YouTube.details(id(), language()) : undefined),
   );
+  // Return YouTube Dislike's estimate, asked only with Settings' switch on.
+  const counted = resource(
+    () => (showDislikes() ? id() : ''),
+    async of => (of ? {of, votes: await Extras.votes(of)} : undefined),
+  );
+  const votes = () =>
+    showDislikes() && counted()?.of === id() ? counted()?.votes : undefined;
+  const likes = () => details()?.likes ?? votes()?.likes;
   // The video playing is Catholic or not, for the wording of what is
   // translated of it (`playingRite`).
   effect(() => {
@@ -685,6 +695,8 @@ export function WatchPage(props: {
         title={title()}
         channel={channel()}
         details={details()}
+        likes={likes()}
+        dislikes={votes()?.dislikes}
         loading={details.loading()}
         video={'video' in props.target ? props.target.video : undefined}
         playable={withSpeechOf(playable())}
@@ -837,7 +849,7 @@ export function WatchPage(props: {
                     mini={props.mini ?? false}
                     id={id()}
                     video={targetVideo()}
-                    likes={details()?.likes}
+                    likes={likes()}
                     channelKey={key()}
                     title={title()}
                     channel={channel()}
@@ -880,7 +892,7 @@ export function WatchPage(props: {
                       mini={props.mini ?? false}
                       id={id()}
                       video={targetVideo()}
-                      likes={details()?.likes}
+                      likes={likes()}
                       channelKey={key()}
                       title={title()}
                       channel={channel()}
@@ -925,7 +937,7 @@ export function WatchPage(props: {
                       chat={chat}
                       hasChat={details()?.chat ?? false}
                       video={targetVideo()}
-                      likes={details()?.likes}
+                      likes={likes()}
                       onQuality={chooseQuality}
                       onAudio={chooseAudio}
                       onProgress={playedTo}
@@ -1134,7 +1146,7 @@ function PlayerFrame(props: {
   /** The video, its id, likes and channel's key, for the bars. */
   id: string;
   video?: VideoSummary;
-  likes?: string | null;
+  likes?: number | null;
   channelKey: string;
   onNext?: () => void;
   picture: JSX.Element;
@@ -1260,8 +1272,8 @@ function Playing(props: {
   /** The video, for the like, favorite and share buttons of a phone's
    * fullscreen; none for a local file. */
   video?: VideoSummary;
-  /** Its likes, as the page writes them. */
-  likes?: string | null;
+  /** Its likes. */
+  likes?: number | null;
 }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
@@ -2385,6 +2397,13 @@ function Playing(props: {
       Math.hypot(g.dx, g.dy) > WINDOW_DRAG_SLOP,
     onPanResponderGrant: () => void VideoWindow.drag(),
   });
+  // The log says how the player was laid out when something went wrong.
+  effect(() =>
+    Logs.write(
+      'info',
+      `Player layout: ${props.mini ? 'mini' : playerLayout()}`,
+    ),
+  );
   useVideoShape(win, fillsWindow, aspect);
   usePipWindow(
     win,
@@ -2921,6 +2940,7 @@ function Playing(props: {
                 change({loopA: null, loopB: null});
             }}
             onProgress={e => {
+              Playback.seen();
               position.set(e.position);
               playingAt.set(e.position);
               buffered.set(e.buffered);

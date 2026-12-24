@@ -22,6 +22,8 @@ const KEPT: usize = PAGE * 2;
 const SEEN_KEPT: usize = PAGE * 2;
 /// How long a feed is shown again as it was (`HomeFeed.staleAfter`), ms.
 const STALE_MS: f64 = 30.0 * 60_000.0;
+/// How long the page ranked but not shown opens the next launch, ms.
+const NEXT_MS: f64 = 12.0 * 3_600_000.0;
 /// Rounds of suggestions one reach of the end asks for at most.
 const EXPAND_ROUNDS: usize = 3;
 /// Videos whose suggestions one round asks for, and how many at once.
@@ -29,6 +31,9 @@ const SEEDS: usize = 4;
 const AT_ONCE: usize = 3;
 /// How long reaching the end waits after a call that found nothing new.
 const DRY_PAUSE: Duration = Duration::from_secs(10);
+/// How long to wait before the one more try when every source failed: right
+/// after start-up or a network change the first requests can all fail.
+const RETRY_AFTER: Duration = Duration::from_secs(4);
 /// The most history entries seeds are taken from.
 const SEED_HISTORY: usize = 600;
 /// The most videos shown; the feed stops growing there.
@@ -91,6 +96,9 @@ pub struct SavedFeed {
     pub shown_at: f64,
     pub videos: Vec<VideoSummary>,
     pub reasons: Vec<String>,
+    /// The videos that would have come next, for a launch that starts anew.
+    pub next: Vec<VideoSummary>,
+    pub next_reasons: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,9 +108,13 @@ struct Item {
 }
 
 fn items_of(feed: ForYou) -> impl Iterator<Item = Item> {
-    feed.videos
+    paired(feed.videos, feed.reasons)
+}
+
+fn paired(videos: Vec<VideoSummary>, reasons: Vec<String>) -> impl Iterator<Item = Item> {
+    videos
         .into_iter()
-        .zip(feed.reasons)
+        .zip(reasons)
         .map(|(video, reason)| Item { video, reason })
 }
 
@@ -166,9 +178,8 @@ impl Feed {
     }
 
     /// What opening the home page reads: nothing while the feed shown is
-    /// recent. A phone restarted within half an hour shows the feed saved;
-    /// without Auto-refresh it is shown however old; an old one gathered
-    /// this run keeps its videos, the new ones after them.
+    /// recent, or without Auto-refresh. Else the new ones come after the
+    /// videos shown, which nobody asked to take away.
     /// Another choice of sources gathers anew.
     fn on_open(&self, source: &str, auto_refresh: bool, now: f64) -> Option<Gather> {
         if self.items.is_empty() || (self.gathered && self.source != source) {
@@ -177,40 +188,45 @@ impl Feed {
         if !self.stale(now) && (self.gathered || self.mobile) {
             return None;
         }
-        if !auto_refresh {
-            return None;
-        }
-        Some(if self.gathered {
-            Gather::Keep
-        } else {
-            Gather::Anew
-        })
+        auto_refresh.then_some(Gather::Keep)
     }
 
-    /// The feed saved by the last launch, when none is shown yet.
-    fn restore(&mut self, saved: SavedFeed) {
+    /// Fills the page from what the last launch kept, when none is shown
+    /// yet, so that a launch fills it once. A phone restarted within half
+    /// an hour shows the videos it showed, and so does every launch without
+    /// Auto-refresh; others start with those that would have come next.
+    /// With none of these left the page waits for the sources.
+    fn restore(&mut self, saved: SavedFeed, auto_refresh: bool, now: f64) {
         if !self.items.is_empty() {
             return;
         }
-        self.items = saved
-            .videos
-            .into_iter()
-            .zip(saved.reasons)
-            .take(KEPT)
-            .map(|(video, reason)| Item { video, reason })
-            .collect();
+        let age = now - saved.shown_at;
+        self.items = if !auto_refresh || (self.mobile && age <= STALE_MS) {
+            paired(saved.videos, saved.reasons).take(KEPT).collect()
+        } else if age <= NEXT_MS {
+            paired(saved.next, saved.next_reasons).take(KEPT).collect()
+        } else {
+            Vec::new()
+        };
         self.loaded_at = Some(saved.shown_at).filter(|at| at.is_finite());
     }
 
+    /// What to keep for the next launch. A desktop that has read nothing
+    /// yet has nothing newer than what is kept.
     fn saved(&self, now: f64) -> Option<SavedFeed> {
-        if self.items.is_empty() {
+        if self.items.is_empty() || !(self.gathered || self.mobile) {
             return None;
         }
-        let kept = &self.items[..self.items.len().min(KEPT)];
+        let shown = self.items.iter().take(KEPT);
+        // Less than a page would leave the launch with a few rows.
+        let next = if self.queue.len() < PAGE { 0 } else { KEPT };
+        let next = self.queue.iter().take(next);
         Some(SavedFeed {
             shown_at: now,
-            videos: kept.iter().map(|i| i.video.clone()).collect(),
-            reasons: kept.iter().map(|i| i.reason.clone()).collect(),
+            videos: shown.clone().map(|i| i.video.clone()).collect(),
+            reasons: shown.map(|i| i.reason.clone()).collect(),
+            next: next.clone().map(|i| i.video.clone()).collect(),
+            next_reasons: next.map(|i| i.reason.clone()).collect(),
         })
     }
 
@@ -503,22 +519,29 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
         feed.generation += 1;
         feed.generation
     };
-    let (mut candidates, jobs) = home::plan(&ask, &tastes.0, now_ms() / 1000.0);
-    let asked: Vec<String> = jobs
-        .iter()
-        .filter_map(|j| match &j.fetch {
-            Fetch::Related(id) => Some(id.clone()),
-            _ => None,
-        })
-        .collect();
-    let (found, failure) = read_jobs(jobs, &language).await;
-    candidates.extend(found);
-    if candidates.is_empty() {
-        if failure.is_some() {
-            crate::app_info!("Every recommendation source failed");
+    let mut tried = false;
+    let (candidates, asked) = loop {
+        let (mut candidates, jobs) = home::plan(&ask, &tastes.0, now_ms() / 1000.0);
+        let asked: Vec<String> = jobs
+            .iter()
+            .filter_map(|j| match &j.fetch {
+                Fetch::Related(id) => Some(id.clone()),
+                _ => None,
+            })
+            .collect();
+        let (found, failure) = read_jobs(jobs, &language).await;
+        candidates.extend(found);
+        if !candidates.is_empty() {
+            break (candidates, asked);
         }
-        return Err(failure.unwrap_or_else(|| message("Nothing found", &[])));
-    }
+        let failure = failure.ok_or_else(|| message("Nothing found", &[]))?;
+        if tried || feed().generation != generation {
+            return Err(failure);
+        }
+        crate::app_info!("Every recommendation source failed; trying once more");
+        tried = true;
+        tokio::time::sleep(RETRY_AFTER).await;
+    };
     let mut feed = feed();
     if feed.generation != generation {
         return Ok(feed.view(&ask));
@@ -674,8 +697,8 @@ impl HomeFeed {
     }
 
     /// Takes the feed the last launch kept, when none is shown yet.
-    pub fn restore(saved: SavedFeed) {
-        feed().restore(saved);
+    pub fn restore(saved: SavedFeed, auto_refresh: bool) {
+        feed().restore(saved, auto_refresh, now_ms());
     }
 
     /// The feed to keep for the next launch; none while nothing is shown.
@@ -791,6 +814,7 @@ mod tests {
             shown_at: at,
             videos: r.videos,
             reasons: r.reasons,
+            ..SavedFeed::default()
         }
     }
 
@@ -847,19 +871,45 @@ mod tests {
             ..Feed::default()
         };
         assert_eq!(phone.on_open("", true, NOW), Some(Gather::Anew));
-        phone.restore(saved(60, NOW - 29.0 * MINUTE));
+        phone.restore(saved(60, NOW - 29.0 * MINUTE), true, NOW);
         assert_eq!(phone.items.len(), KEPT);
         assert_eq!(phone.on_open("", true, NOW), None);
         assert!(phone.can_grow(&ForYouAsk::default()));
         assert_eq!(
             phone.on_open("", true, NOW + 2.0 * MINUTE),
-            Some(Gather::Anew)
+            Some(Gather::Keep)
         );
         assert_eq!(phone.on_open("", false, NOW + 2.0 * MINUTE), None);
+    }
+
+    #[test]
+    fn a_launch_fills_the_page_once() {
+        let last = gathered(100);
+        let kept = last.saved(NOW).expect("saved");
+        assert_eq!(kept.next.len(), KEPT);
         let mut desktop = Feed::default();
-        desktop.restore(saved(10, NOW - MINUTE));
-        assert_eq!(desktop.on_open("", true, NOW), Some(Gather::Anew));
-        assert_eq!(desktop.on_open("", false, NOW), None);
+        desktop.restore(kept.clone(), true, NOW + MINUTE);
+        let shown = ids(&desktop);
+        assert!(shown.iter().all(|id| !ids(&last).contains(id)));
+        // Nothing newer to keep until the sources were read.
+        assert_eq!(desktop.saved(NOW + MINUTE), None);
+        assert_eq!(desktop.on_open("", true, NOW + MINUTE), Some(Gather::Keep));
+        desktop.take_in(Gather::Keep, Vec::new(), ranking("b", 40), NOW + MINUTE);
+        assert_eq!(ids(&desktop)[..KEPT], shown);
+        // Too old, or with less than a page to come: the page waits.
+        for (kept, now) in [
+            (kept.clone(), NOW + NEXT_MS + MINUTE),
+            (gathered(PAGE * 2 - 1).saved(NOW).expect("saved"), NOW),
+        ] {
+            let mut late = Feed::default();
+            late.restore(kept, true, now);
+            assert!(late.items.is_empty());
+            assert_eq!(late.on_open("", true, now), Some(Gather::Anew));
+        }
+        let mut still = Feed::default();
+        still.restore(kept, false, NOW + NEXT_MS + MINUTE);
+        assert_eq!(ids(&still), ids(&last));
+        assert_eq!(still.on_open("", false, NOW + NEXT_MS + MINUTE), None);
     }
 
     #[test]
@@ -917,7 +967,7 @@ mod tests {
         assert_eq!(feed.shuffle(NOW, pool), Some(Gather::Keep));
         assert_eq!(feed.items.len(), PAGE);
         let mut kept = Feed::default();
-        kept.restore(saved(5, NOW));
+        kept.restore(saved(5, NOW), false, NOW);
         assert_eq!(kept.shuffle(NOW, pool), Some(Gather::Anew));
         assert_eq!(kept.items.len(), 5);
     }

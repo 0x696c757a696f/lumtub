@@ -220,8 +220,8 @@ export function SettingRow(props: {
   const narrow = () => windowSize().width < PHONE_BELOW;
   const chosen = () =>
     menu()?.items.find(item => item.value === menu()?.value)?.title ?? '';
-  const beside = () =>
-    !!menu() && props.subtitle === undefined && valueBeside();
+  const wide = valueBeside();
+  const beside = () => !!menu() && props.subtitle === undefined && wide();
   const subtitle = () => props.subtitle ?? (beside() ? '' : chosen());
   // A TV's row keeps its description to one line until the remote is on
   // it, so a page of rows is not a page of paragraphs (docs/TV.md,

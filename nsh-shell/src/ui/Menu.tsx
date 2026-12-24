@@ -8,7 +8,7 @@ import {
   type PopoverProps,
 } from 'nsh/base';
 import {touchFirst} from '../app/form';
-import {TV, tv, tvStop} from '../app/tv';
+import {TV, tv, tvPopup, tvStop} from '../app/tv';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {createRipple} from './Ripple';
@@ -51,6 +51,7 @@ export function ChipMenu(props: {
 }) {
   const ripple = createRipple();
   const stop = tv() ? tvStop({}) : null;
+  const popup = tvPopup();
   const lit = () => !!stop?.focused();
   const tall = stop ? TV.focusMin : props.iconOnly ? control.md : 32;
   const look = () =>
@@ -59,6 +60,7 @@ export function ChipMenu(props: {
       : `${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`;
   return (
     <Menu
+      onOpenChange={e => popup(e.open)}
       accessibilityLabel={props.label}
       placement="bottom"
       align="end"

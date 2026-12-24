@@ -5,11 +5,11 @@ import {
   Easing,
   effect,
   type JSX,
-  lifecycle,
   signal,
   View,
 } from 'nsh';
 import {tr} from '../app/l10n';
+import {unseen} from '../app/page-away';
 import {tv, TV} from '../app/tv';
 import {tint} from './colors';
 import {motionReduced, space} from './tokens';
@@ -62,11 +62,11 @@ function Entered(props: {children?: JSX.Element}) {
 export function Skeleton(props: {children?: JSX.Element}) {
   const width = signal(0);
   const x = createAnimatedValue(0);
-  // No sweep while nothing shows it: a hidden page's layout has no width,
-  // and the app may be out of sight (Flutter mutes the ticker).
+  const hidden = unseen();
+  // No sweep while nothing shows it (Flutter mutes the ticker).
   effect(() => {
     const w = width();
-    if (!w || lifecycle() === 'background') void x.stop();
+    if (!w || hidden()) void x.stop();
     else if (motionReduced()) x.set(w / 2);
     else
       void x.keyframes([-w / 2, w * 1.5], {

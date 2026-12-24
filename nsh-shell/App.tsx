@@ -137,13 +137,12 @@ import {bindShortcuts, recordingKey} from './src/app/shortcuts';
 import {followTitleSettings} from './src/app/titles';
 import {
   focusMenu,
-  focusPage,
+  focusWithin,
   inMenu,
   startTv,
   startTvKeys,
   tv,
   TV,
-  tvFocused,
 } from './src/app/tv';
 import {TvNav} from './src/shell/TvNav';
 import {
@@ -301,11 +300,6 @@ function App() {
   void languageKnown.then(startAppearance);
   void tvKnown.then(startPreferences);
   startTvKeys();
-  // Something must hold the remote's focus for its arrows to move it
-  // (`focusFirstOnTv`).
-  void tvKnown.then(
-    () => tv() && setTimeout(() => !tvFocused() && void focusPage(), 600),
-  );
   effect(() => Logs.setLevel(logLevel()));
   effect(() => void Formats.setDub(dubLanguage(language())));
   effect(() => Formats.setDescribed(audioDescription()));
@@ -453,11 +447,7 @@ function App() {
       playerLayout.set('normal');
       if (!tv()) return true;
     }
-    if (back()) {
-      // A TV's remote lands on the page it came back to.
-      if (tv()) setTimeout(() => !tvFocused() && void focusPage(), 300);
-      return true;
-    }
+    if (back()) return true;
     // A TV's Back goes to the side menu first, and leaves from there
     // (`_tvBackToMenu`).
     if (tv() && !inMenu() && !is('watch') && focusMenu()) return true;
@@ -514,6 +504,8 @@ function App() {
       class={platform.os === 'ios' ? 'bg-background' : ''}
       style={{flex: 1}}
       {...(touchFirst ? {} : menuBarKeys)}
+      onFocusIn={() => focusWithin(true)}
+      onFocusOut={() => focusWithin(false)}
       onTouchStartCapture={notePress}
       onLayout={e => windowWidth.set(e.bounds.size.width)}
     >

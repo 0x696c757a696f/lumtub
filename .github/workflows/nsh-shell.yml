@@ -946,13 +946,15 @@ jobs:
   # app built once for Apple silicon and Intel, with libmpv from the same
   # pinned lumtub-media-builds release and MPVKit libraries
   # (nsh-shell/ci/macos-libmpv.sh), thinned to each CPU, signed ad hoc and
-  # packed in a DMG apiece (nsh-shell/ci/macos-package.sh); then the Apple
-  # silicon one checked to start (nsh-shell/ci/macos-start.sh), and the
-  # headless app tests run here.
+  # packed in a DMG apiece (nsh-shell/ci/macos-package.sh); then the Intel
+  # one checked to start (nsh-shell/ci/macos-start.sh), and the headless app
+  # tests run here. On an Intel runner, as the iOS builds: about every
+  # second job for an Apple silicon one was given up after 15 minutes
+  # without a runner, and the prerelease went out without the Mac's packages.
   macos:
     name: macOS DMGs and start
     if: ${{ inputs.packages_run == '' }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 150
     env:
       APP_ID: io.github.lumtub.lumtub
@@ -982,7 +984,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -995,7 +997,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-arm64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Rust targets
         run: |
@@ -1065,7 +1067,7 @@ jobs:
 
       - name: Start
         working-directory: nsh-shell
-        run: ci/macos-start.sh dist/Lumtub_*_nsh-macos-arm64.dmg "$RUNNER_TEMP/start"
+        run: ci/macos-start.sh dist/Lumtub_*_nsh-macos-x64.dmg "$RUNNER_TEMP/start"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
@@ -1079,10 +1081,39 @@ jobs:
         working-directory: nsh-shell
         # The tests expect a machine without video decoding, whatever the
         # runner's graphics decode. Two parts at once: with three on its
-        # three cores a long test passes its 30 seconds.
+        # four cores a long test passes its time limit.
         env:
           LUMTUB_NSH_NO_HARDWARE: '1'
         run: ci/app-tests.sh App.test.tsx 2
+
+  # The Apple silicon DMG, started on such a Mac. Only a start that fails
+  # keeps the Mac's packages back (late-release), not a missing runner.
+  macos-start:
+    name: macOS start on Apple silicon
+    needs: macos
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: nsh-shell/ci/macos-start.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Lumtub-nsh-macos-arm64-dmg
+          path: dist
+
+      - name: Start
+        run: nsh-shell/ci/macos-start.sh dist/Lumtub_*_nsh-macos-arm64.dmg "$RUNNER_TEMP/start"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nsh-shell-macos-start-arm64
+          path: ${{ runner.temp }}/start
+          if-no-files-found: ignore
 
   # Each push whose Windows package built is published as a GitHub
   # prerelease, never the latest release, so the Flutter app's updater (which
@@ -1279,7 +1310,7 @@ jobs:
   # them: each, once built, adds its packages to the same prerelease.
   late-release:
     name: Add ${{ matrix.platform }} to the prerelease
-    needs: [ios, macos, tag]
+    needs: [ios, macos, macos-start, tag]
     if: ${{ !cancelled() && needs.tag.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1291,19 +1322,21 @@ jobs:
     steps:
       # The iOS job is two builds; the IPA is ready when its artifact is
       # there, whatever the simulator's build did. The Mac's packages wait
-      # for its whole job.
+      # for its whole job, and stay back if the Apple silicon one does not
+      # start.
       - name: Look for the packages
         id: packages
         env:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ matrix.platform }}
-          JOB_RESULT: ${{ needs[matrix.platform].result }}
+          MAC_RESULT: ${{ needs.macos.result }}
+          MAC_START: ${{ needs.macos-start.result }}
         run: |
           ready=false
           if [ "$PLATFORM" = ios ]; then
             count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=Lumtub-nsh-ios" --jq '.total_count')
             [ "$count" -ge 1 ] && ready=true
-          elif [ "$JOB_RESULT" = success ]; then
+          elif [ "$MAC_RESULT" = success ] && [ "$MAC_START" != failure ]; then
             ready=true
           fi
           echo "ready=$ready" >> "$GITHUB_OUTPUT"

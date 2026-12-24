@@ -2,6 +2,7 @@
 // column its cards stand in, the names over them, the notes between them.
 import {
   computed,
+  context,
   type JSX,
   List,
   signal,
@@ -53,20 +54,35 @@ const ROW_ESTIMATE = 57;
 /** The gap at the sides of a column of sections. */
 export const gutter = () => (windowSize().width >= 600 ? space.xl : space.lg);
 
-/** How wide the rows' side of a settings page is drawn. */
-const paneWidth = signal(0);
+/** How wide the page around draws its rows' side: each page has its own, as
+ * those under it stay laid out. */
+const PaneWidth = context<() => number>(() => windowSize().width);
 
-/** Notes the width a page's rows are laid out in; one out of sight has none
- * and leaves the shown page's. */
-export function layPane(width: number): void {
-  if (width > 0) paneWidth.set(width);
+/** The last width laid out, which the next page starts from. */
+let lastPane = 0;
+
+/** Holds the scrolling rows of a page, or of its rows' side. */
+export function RowsPane(props: {children?: JSX.Element}) {
+  const width = signal(lastPane);
+  return (
+    <View
+      style={{flex: 1}}
+      onLayout={e => {
+        lastPane = e.bounds.size.width;
+        width.set(lastPane);
+      }}
+    >
+      <PaneWidth.Provider value={width}>{props.children}</PaneWidth.Provider>
+    </View>
+  );
 }
 
-/** Whether a row of a page's cards is wide enough to show its choice beside
- * its name. */
-export function valueBeside(): boolean {
-  const column = tv() ? paneWidth() : Math.min(COLUMN, paneWidth());
-  return column - 2 * gutter() >= VALUE_BESIDE;
+/** Whether a row of the page's cards is wide enough to show its choice
+ * beside its name. Called in the row's body. */
+export function valueBeside(): () => boolean {
+  const pane = PaneWidth();
+  return () =>
+    (tv() ? pane() : Math.min(COLUMN, pane())) - 2 * gutter() >= VALUE_BESIDE;
 }
 
 /** A column of sections: at the start of the page, or in its middle on a
@@ -400,35 +416,36 @@ function CardPart(props: {
  * hundreds: only the ones on screen are built. */
 export function LongRows(props: {entries: Entry[]}) {
   return (
-    <List
-      each={lines(props.entries)}
-      keyExtractor={line => line.id}
-      estimatedItemSize={ROW_ESTIMATE}
-      style={{flex: 1}}
-      contentStyle={{paddingTop: space.md, paddingBottom: space.xxl}}
-      onLayout={e => layPane(e.bounds.size.width)}
-      {...scrollKeys()}
-    >
-      {line => {
-        // Built again only when the cell takes another entry, not each time
-        // the page's entries are made anew.
-        const id = computed(() => line().id);
-        const row = () => {
-          id();
-          return untracked(() => line().entry.row());
-        };
-        return (
-          <SettingsColumn centered gap={line().gap}>
-            <If when={line().card} else={row()}>
-              {card => (
-                <CardPart first={card().first} last={card().last}>
-                  {row()}
-                </CardPart>
-              )}
-            </If>
-          </SettingsColumn>
-        );
-      }}
-    </List>
+    <RowsPane>
+      <List
+        each={lines(props.entries)}
+        keyExtractor={line => line.id}
+        estimatedItemSize={ROW_ESTIMATE}
+        style={{flex: 1}}
+        contentStyle={{paddingTop: space.md, paddingBottom: space.xxl}}
+        {...scrollKeys()}
+      >
+        {line => {
+          // Built again only when the cell takes another entry, not each time
+          // the page's entries are made anew.
+          const id = computed(() => line().id);
+          const row = () => {
+            id();
+            return untracked(() => line().entry.row());
+          };
+          return (
+            <SettingsColumn centered gap={line().gap}>
+              <If when={line().card} else={row()}>
+                {card => (
+                  <CardPart first={card().first} last={card().last}>
+                    {row()}
+                  </CardPart>
+                )}
+              </If>
+            </SettingsColumn>
+          );
+        }}
+      </List>
+    </RowsPane>
   );
 }

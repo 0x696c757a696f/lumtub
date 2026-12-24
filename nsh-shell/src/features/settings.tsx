@@ -406,7 +406,7 @@ import {
   LinedRow,
   LongRows,
   type OpenedPage,
-  layPane,
+  RowsPane,
   RowCard,
   Rows,
   SectionHeading,
@@ -809,18 +809,19 @@ export function SettingsPage(props: {
     rows: () => Entry[],
     page: {named?: string; own?: OpenedPage} = {},
   ) => (
-    <Scroll
-      style={{flex: 1}}
-      contentStyle={{
-        paddingTop: page.own ? space.md : space.lg,
-        paddingBottom: page.own ? space.xxl : space.xl,
-      }}
-      onLayout={e => layPane(e.bounds.size.width)}
-      {...scrollKeys()}
-    >
-      <If when={page.named}>{id => <GroupTitle id={id()} />}</If>
-      <Rows entries={rows()} own={page.own} />
-    </Scroll>
+    <RowsPane>
+      <Scroll
+        style={{flex: 1}}
+        contentStyle={{
+          paddingTop: page.own ? space.md : space.lg,
+          paddingBottom: page.own ? space.xxl : space.xl,
+        }}
+        {...scrollKeys()}
+      >
+        <If when={page.named}>{id => <GroupTitle id={id()} />}</If>
+        <Rows entries={rows()} own={page.own} />
+      </Scroll>
+    </RowsPane>
   );
   const group = (id: string, page: {named?: string; own?: OpenedPage}) =>
     scrolled(() => entries(id), page);

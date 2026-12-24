@@ -1,13 +1,4 @@
-import {
-  cleanup,
-  Image,
-  lifecycle,
-  signal,
-  Text,
-  token,
-  View,
-  type ViewRef,
-} from 'nsh';
+import {cleanup, Image, signal, Text, token, View, type ViewRef} from 'nsh';
 import {RippleButton} from './Ripple';
 import {Prefetch, type VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
@@ -32,6 +23,7 @@ import {lowResource} from '../app/looks';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
+import {unseen} from '../app/page-away';
 import {openFrom} from '../app/stage';
 import {playing} from '../app/nav';
 import {savedLater, saveLater} from '../app/playlists';
@@ -137,6 +129,7 @@ export function VideoCard(props: {
    * (a quarter, half and three quarters of the way in); 0 for the
    * thumbnail. */
   const frame = signal(0);
+  const hidden = unseen();
   let resting: ReturnType<typeof setTimeout> | undefined;
   let stepping: ReturnType<typeof setInterval> | undefined;
   /** A pointer resting on the card previews the video (`_hover`); nothing
@@ -165,8 +158,7 @@ export function VideoCard(props: {
       if (!playing() && !still.members) void Prefetch.rest(still.id);
       if (motionReduced()) return;
       stepping = setInterval(() => {
-        // Nothing is drawn for a window that is hidden.
-        if (lifecycle() === 'background') return preview(false);
+        if (hidden()) return preview(false);
         frame.set((frame() % 3) + 1);
       }, PREVIEW_STEP);
     }, PREVIEW_AFTER);

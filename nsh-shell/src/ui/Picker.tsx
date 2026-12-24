@@ -13,7 +13,7 @@ import {
   slopFor,
 } from './tokens';
 import {pickLook} from './VideoMenu';
-import {tv, tvStop, TV} from '../app/tv';
+import {tv, tvPopup, tvStop, TV} from '../app/tv';
 
 export interface PickerItem {
   value: string;
@@ -34,8 +34,10 @@ export function PickMenu(props: {
   onChange: (value: string) => void;
   children: JSX.Element;
 }) {
+  const popup = tvPopup();
   return (
     <Select
+      onOpenChange={e => popup(e.open)}
       accessibilityLabel={props.label}
       items={props.items}
       value={props.value}
@@ -65,9 +67,11 @@ export function Picker(props: {
     props.items.find(item => item.value === props.value)?.title ?? props.value;
   const ripple = createRipple();
   const stop = tv() ? tvStop({off: () => props.disabled}) : null;
+  const popup = tvPopup();
   const tall = stop ? TV.focusMin : control.sm;
   return (
     <Select
+      onOpenChange={e => popup(e.open)}
       accessibilityLabel={props.label}
       items={props.items}
       value={props.value}

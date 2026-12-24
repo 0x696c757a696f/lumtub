@@ -21,6 +21,7 @@ import {
 } from 'nsh';
 import {type SliderRef} from 'nsh/base';
 import {Skins, Tv, type TvBox, type TvStop} from 'lumtub-native';
+import {PageAway} from './page-away';
 
 /** The TV's sizes, in points of its 960 × 540 page (`TvLayout`). */
 export const TV = {
@@ -82,11 +83,13 @@ export async function startTv(touch: boolean): Promise<void> {
  * keep left and right, a text of several lines keeps all. */
 export type TvArrows = 'all' | 'upDown' | 'none';
 
-const ARROWS = {
+type Direction = 'up' | 'down' | 'left' | 'right';
+
+const ARROWS: Record<TvArrows, readonly Direction[]> = {
   all: ['up', 'down', 'left', 'right'],
   upDown: ['up', 'down'],
   none: [],
-} as const;
+};
 
 /** What a stop asks of its view. */
 type StopView = Pick<ViewRef, 'focus' | 'measure' | 'reveal'>;
@@ -106,11 +109,16 @@ interface Stop {
   layer: string;
   /** Its page is kept out of sight, or it is disabled. */
   away: () => boolean;
+  /** The page it is on, by what says whether that is out of sight. */
+  page: () => boolean;
   /** What it stands for (a row's video), the same when it is made again. */
   key?: string;
 }
 
 const stops = new Set<Stop>();
+/** The stop each page's focus was on last: coming back to the page puts the
+ * remote there again, as Flutter's focus scopes do. */
+const lastOn = new WeakMap<Stop['page'], Stop>();
 /** The key of the stop left last in each group. */
 const lastIn = new Map<string, string>();
 /** The key of the stop that had the focus as it went away: made again (a
@@ -128,10 +136,6 @@ export const tvGroup = computed(() => at()?.group ?? null);
  * `none` inside dialogs, whose focus stays the platform's. */
 export const TvLayer = context('page');
 
-/** Whether the page the component is on is kept out of sight, under another
- * or at rest: the remote does not go there. */
-export const TvAway = context<() => boolean>(() => false);
-
 /** Marks a view as a stop of the remote: spread [props] on a view that
  * takes presses; [focused] says whether the remote is on it. [onFocused]
  * hears it take the focus. */
@@ -148,14 +152,15 @@ export function tvStop(options: {
   key?: string;
   onFocused?: () => void;
 }) {
-  const away = TvAway();
+  const page = PageAway();
   const stop: Stop = {
+    page,
     arrows: options.arrows ?? 'all',
     group: options.group,
     content: options.content,
     home: options.home,
     layer: options.layer ?? TvLayer(),
-    away: () => away() || !!options.off?.(),
+    away: () => page() || !!options.off?.(),
     key: options.key,
   };
   // In a dialog the arrows are the platform's: the control only says
@@ -176,16 +181,19 @@ export function tvStop(options: {
     };
   }
   stops.add(stop);
+  if (due || !untracked(within)) look();
   if (stop.key && stop.key === untracked(lost)) {
     lost.set('');
     setTimeout(() => stop.ref?.focus(), 0);
   }
   cleanup(() => {
-    stops.delete(stop);
     if (untracked(at) === stop) {
       lost.set(stop.key ?? '');
       at.set(null);
+      const beside = besides(stop);
+      if (beside) lastOn.set(stop.page, beside);
     }
+    stops.delete(stop);
   });
   return {
     focused: () => at() === stop,
@@ -194,9 +202,10 @@ export function tvStop(options: {
     props: {
       ref: (view: StopView) => (stop.ref = view),
       onFocus: () => {
-        released.set(false);
+        released.set(null);
         lost.set('');
         at.set(stop);
+        if (stop.group !== 'nav') lastOn.set(stop.page, stop);
         if (stop.group && stop.key) lastIn.set(stop.group, stop.key);
         if (given !== stop)
           stop.ref?.reveal({vertical: 'nearest', horizontal: 'nearest'});
@@ -231,6 +240,22 @@ export function tvControl(
     onFocusIn: onFocus,
     onFocusOut: onBlur,
   };
+}
+
+/** The menu or list open over the page, whose choices the arrows walk while
+ * the focus stays on what opened it. */
+const popup = signal<object | null>(null);
+
+/** Leaves the arrows to a menu or a list of choices while it is open: call
+ * the result with whether it is. */
+export function tvPopup(): (open: boolean) => void {
+  const mine = {};
+  const say = (open: boolean) => {
+    if (open) popup.set(mine);
+    else if (untracked(popup) === mine) popup.set(null);
+  };
+  cleanup(() => say(false));
+  return say;
 }
 
 /** The pressed look of one of the TV's own controls (`TvPress`): while OK
@@ -272,9 +297,9 @@ export function tvPress(to: number = TV.pressScale) {
  * over the pages. */
 export const tvLayer = signal('page');
 
-/** The arrows were left to the platform until the remote is on a stop
- * again. */
-const released = signal(false);
+/** The arrow left to the platform, which nothing of the TV's is towards,
+ * until the remote moves another way. */
+const released = signal<Direction | null>(null);
 
 const NOWHERE: TvBox = {x: 0, y: 0, width: 0, height: 0};
 
@@ -289,11 +314,21 @@ async function boxOf(stop: Stop): Promise<TvBox> {
   };
 }
 
-/** The stops of the layer shown, and each as the Rust side sees it. */
-async function shown(): Promise<{pool: Stop[]; seen: TvStop[]}> {
+/** The stop after [stop] on its page, else the one before it. */
+function besides(stop: Stop): Stop | undefined {
+  const page = [...stops].filter(
+    s => s.page === stop.page && s.group !== 'nav',
+  );
+  const index = page.indexOf(stop);
+  return page[index + 1] ?? page[index - 1];
+}
+
+/** The stops of the layer shown with the one the remote is [on], which may
+ * have been disabled by its own press, and each as the Rust side sees it. */
+async function shown(on?: Stop): Promise<{pool: Stop[]; seen: TvStop[]}> {
   const layer = untracked(tvLayer);
   const pool = [...stops].filter(
-    s => s.layer === layer && s.ref && !untracked(s.away),
+    s => s === on || (s.layer === layer && s.ref && !untracked(s.away)),
   );
   const boxes = await Promise.all(pool.map(boxOf));
   const seen = pool.map((s, i) => ({
@@ -307,13 +342,19 @@ async function shown(): Promise<{pool: Stop[]; seen: TvStop[]}> {
 }
 
 /** Moves the focus one stop [direction] from the stop it is on. */
-async function move(direction: 'up' | 'down' | 'left' | 'right') {
+async function move(direction: Direction) {
   // A stop drawn anew (its row came again) stands for the one it
   // replaced until it takes the focus.
   const from =
     untracked(at) ?? [...stops].find(s => s.key && s.key === untracked(lost));
-  if (!from) return;
-  const {pool, seen} = await shown();
+  released.set(null);
+  due = false;
+  if (!from) {
+    await focusPage();
+    if (due) focusMenu();
+    return;
+  }
+  const {pool, seen} = await shown(from);
   const index = pool.indexOf(from);
   if (index < 0) return;
   // The menu's panel runs from the screen's edge: its closed width ends
@@ -321,9 +362,9 @@ async function move(direction: 'up' | 'down' | 'left' | 'right') {
   const next = Tv.step(index, seen, direction, TV.safeX + TV.navClosed);
   // The menu's ends keep the focus where it is.
   if (next === index) return;
-  // Nothing of the TV's that way: the next arrow is the platform's, which
-  // finds the page's other controls.
-  if (next < 0) released.set(true);
+  // Nothing of the TV's that way: the next such arrow is the platform's,
+  // which finds the page's other controls.
+  if (next < 0) released.set(direction);
   else pool[next].ref?.focus();
 }
 
@@ -331,24 +372,31 @@ async function move(direction: 'up' | 'down' | 'left' | 'right') {
  * another is asked. */
 const TAKES_MS = 100;
 const TRIES = 10;
+/** How long a page's own code has to say where the focus goes. */
+const GONE_MS = 300;
 /** Counts the askings: a later one ends those before it. */
 let asked = 0;
 
 /** Puts the focus on the stop [find] names. A page still coming in, or one
  * its videos draw anew meanwhile, has views that take no focus: the remote
  * would be nowhere, so it is asked again until the focus is there or the
- * user has moved it. */
-async function land(find: () => Stop | Promise<Stop | undefined>) {
+ * user has moved it. False when there was nothing to put it on. */
+async function land(
+  find: () => Stop | Promise<Stop | undefined>,
+): Promise<boolean> {
   const before = untracked(at);
   const turn = ++asked;
   for (let i = 0; i < TRIES; i++) {
     const stop = await find();
-    if (turn !== asked) return;
-    stop?.ref?.focus();
+    if (turn !== asked) return true;
+    if (!stop) return false;
+    stop.ref?.focus();
     await new Promise(done => setTimeout(done, TAKES_MS));
     const now = untracked(at);
-    if (turn !== asked || (now && (now === stop || now !== before))) return;
+    if (turn !== asked || (now && (now === stop || now !== before)))
+      return true;
   }
+  return false;
 }
 
 /** The stop a page gives the focus to itself, not the user's arrows: what
@@ -361,12 +409,49 @@ async function give(stop: Stop) {
   if (given === stop) given = null;
 }
 
-/** Puts the focus on the first stop of the page (`focusFirstOnTv`). */
-export function focusPage(): Promise<void> {
-  return land(async () => {
-    const {pool, seen} = await shown();
-    return pool[Tv.first(seen)];
+/** Where the page shown takes the remote: the stop it was on last, else the
+ * page's first (`focusFirstOnTv`). */
+async function pageStop(): Promise<Stop | undefined> {
+  const {pool, seen} = await shown();
+  const last = pool.find(s => {
+    const on = lastOn.get(s.page);
+    return on === s || (!!s.key && on?.key === s.key && on.group === s.group);
   });
+  const first = pool[Tv.first(seen)];
+  return last ?? (first?.group === 'nav' ? undefined : first);
+}
+
+/** The page shown had nothing to put the remote on yet: it goes there as
+ * soon as there is. */
+let due = false;
+
+/** Gives the page shown the remote. */
+export async function focusPage(): Promise<void> {
+  due = !(await land(pageStop));
+}
+
+/** Whether the focus is anywhere in the app, its dialogs and menus too. */
+const within = signal(false);
+
+/** Says that the focus came into the app's window, or left all of it: heard
+ * by the view everything is in. */
+export function focusWithin(now: boolean): void {
+  within.set(now);
+  if (!now && tv()) look();
+}
+
+let looking: ReturnType<typeof setTimeout> | undefined;
+
+/** Gives the page shown the remote if a moment from now nothing has it, or
+ * only a page out of sight: a page opened or came back, or the control under
+ * the remote went. */
+function look(): void {
+  looking ??= setTimeout(() => {
+    looking = undefined;
+    const on = untracked(at);
+    if (due || !untracked(within) || (on && untracked(on.page)))
+      void focusPage();
+  }, GONE_MS);
 }
 
 /** Puts the focus on the side menu, on the page shown (Back on a page). */
@@ -377,11 +462,6 @@ export function focusMenu(): boolean {
   return true;
 }
 
-/** Whether the remote is on a stop of the TV. */
-export function tvFocused(): boolean {
-  return untracked(at) !== null;
-}
-
 /** Whether the remote is on the side menu. */
 export function inMenu(): boolean {
   return untracked(tvGroup) === 'nav';
@@ -389,25 +469,31 @@ export function inMenu(): boolean {
 
 /** Takes the arrows before they move the focus: the player's, which seek
  * and show its bars while they are hidden. True when it took the key. */
-export const tvArrows = signal<
-  ((direction: 'up' | 'down' | 'left' | 'right') => boolean) | null
->(null);
+export const tvArrows = signal<((direction: Direction) => boolean) | null>(
+  null,
+);
 
 /** Binds the arrows while the remote is on a stop of the TV; with the
  * focus elsewhere they are the platform's. */
 export function startTvKeys(): void {
+  effect(() => {
+    if (tv() && at()?.page()) look();
+  });
   const held = computed((): TvArrows => {
-    if (!tv() || released()) return 'none';
-    return at()?.arrows ?? (lost() ? 'all' : 'none');
+    if (!tv() || popup()) return 'none';
+    return at()?.arrows ?? (within() ? 'none' : 'all');
   });
   effect(() => {
-    const unbind = ARROWS[held()].map(direction =>
+    const ours = ARROWS[held()].filter(direction => direction !== released());
+    const unbind = ours.map(direction =>
       keymap.bind(
         direction,
         () => {
           if (!untracked(tvArrows)?.(direction)) void move(direction);
         },
-        {repeat: true},
+        // A menu's button and a line of text have a use of their own for
+        // some arrows: the remote opens and types with OK.
+        {repeat: true, overFocused: true, when: 'always'},
       ),
     );
     cleanup(() => unbind.forEach(u => u()));

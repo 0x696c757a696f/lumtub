@@ -5,7 +5,7 @@ import {fingers, moving, slopFor, STATE_LAYER} from './tokens';
 import {touchFirst} from '../app/form';
 import {knock} from '../app/haptics';
 import {tr} from '../app/l10n';
-import {tv} from '../app/tv';
+import {tv, tvPopup} from '../app/tv';
 import {Icon} from './Icon';
 import type {VideoSummary} from 'lumtub-native';
 
@@ -171,6 +171,7 @@ export function WithVideoMenu(
     children: JSX.Element;
   },
 ) {
+  const popup = tvPopup();
   return (
     <If when={props.disabled ? null : videoMenu()} else={props.children}>
       {menu => (
@@ -184,6 +185,7 @@ export function WithVideoMenu(
             // A firmer knock as a held finger opens it (`Haptics.menu`).
             if (e.open) knock();
             props.onOpenChange?.(e.open);
+            popup(e.open);
           }}
         >
           {menu()(props.video, props.onOpen, props)}

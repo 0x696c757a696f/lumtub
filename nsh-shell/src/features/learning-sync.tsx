@@ -1,9 +1,10 @@
 // Sync across devices (lib/ui/pages/learning_sync_settings.dart): the row in the
 // settings that sets up sync with a WebDAV folder of the learner's own, and
 // what it shows and offers once it is on.
-import {cleanup, effect, lifecycle, Scroll, signal, Text} from 'nsh';
+import {cleanup, effect, Scroll, signal, Text} from 'nsh';
 import {LearningSync, type SyncView} from 'lumtub-native';
 import {language, tr, trMessage} from '../app/l10n';
+import {unseen} from '../app/page-away';
 import {say} from '../app/say';
 import {connectCloud, connectSync, syncNow} from '../app/sync';
 import {dismiss, Button, Icon, Modal, space, TextField, type} from '../ui';
@@ -404,9 +405,10 @@ function Manage(props: {onClose: () => void}) {
 export function SyncRow() {
   const view = signal(LearningSync.view());
   const dialog = signal<'set' | 'manage' | undefined>(undefined);
-  // Not while the window is out of sight; it catches up on return.
+  const hidden = unseen();
+  // Not while it is out of sight; it catches up on return.
   effect(() => {
-    if (lifecycle() === 'background') return;
+    if (hidden()) return;
     view.set(LearningSync.view());
     const timer = setInterval(() => view.set(LearningSync.view()), 1000);
     cleanup(() => clearInterval(timer));

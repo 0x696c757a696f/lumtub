@@ -44,7 +44,7 @@ import {glassEntries, themeModeEntries} from './look-settings';
 import {
   type Entry,
   headerEntry,
-  layPane,
+  RowsPane,
   Rows,
   tipEntry,
 } from './setting-section';
@@ -410,13 +410,14 @@ export function SkinsPage() {
   return (
     <View style={{flex: 1}}>
       <PageBar title={tr('Skins')} />
-      <Scroll
-        style={{flex: 1}}
-        contentStyle={{paddingTop: space.md, paddingBottom: space.xxl}}
-        onLayout={e => layPane(e.bounds.size.width)}
-      >
-        <Rows own="sub" start entries={entries()} />
-      </Scroll>
+      <RowsPane>
+        <Scroll
+          style={{flex: 1}}
+          contentStyle={{paddingTop: space.md, paddingBottom: space.xxl}}
+        >
+          <Rows own="sub" start entries={entries()} />
+        </Scroll>
+      </RowsPane>
     </View>
   );
 }

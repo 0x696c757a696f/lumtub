@@ -21,6 +21,7 @@ import {
   type MotionSpec,
   signal,
   type Signal,
+  type Size,
   untracked,
   View,
   windowSize,
@@ -36,7 +37,7 @@ import {
   showPage,
 } from '../app/page-scroll';
 import {pageSwipe} from '../app/page-swipe';
-import {TvAway} from '../app/tv';
+import {PageAway} from '../app/page-away';
 
 /** How many sections rest besides the page shown and the one under it. */
 const RESTING = 2;
@@ -286,6 +287,7 @@ export function PageStack(props: {
   function LayerView(own: {layer: Layer}) {
     const m = moving(own.layer.move);
     const over = () => bare(own.layer.page());
+    const away = () => own.layer.behind() || props.hidden;
     const x = () =>
       own.layer.behind() && !over() && shellUnder()
         ? undefined
@@ -310,8 +312,10 @@ export function PageStack(props: {
           bottom: 0,
           left: 0,
           flexDirection: 'column',
-          display: own.layer.hidden() && !own.layer.rested() ? 'none' : 'flex',
-          visibility: own.layer.rested() ? 'hidden' : 'visible',
+          // Kept laid out: a page that lost its width would draw its narrow
+          // layout, and be built again as it comes back.
+          visibility:
+            own.layer.hidden() || own.layer.rested() ? 'hidden' : 'visible',
           pointerEvents: own.layer.behind() ? 'none' : 'auto',
           backgroundColor: own.layer.opaque()
             ? props.fill
@@ -323,9 +327,9 @@ export function PageStack(props: {
         }}
       >
         <OwnPage.Provider value={own.layer.lists}>
-          <TvAway.Provider value={() => own.layer.behind()}>
+          <PageAway.Provider value={away}>
             {props.render(() => own.layer.page())}
-          </TvAway.Provider>
+          </PageAway.Provider>
         </OwnPage.Provider>
       </View>
     );
@@ -336,6 +340,7 @@ export function PageStack(props: {
       {l => <LayerView layer={l()} />}
     </Each>
   );
+  let size: Size = {width: 0, height: 0};
   const m = moving(shellMove);
   const x = () => (shellUnder() ? swiped(true) : undefined);
   return (
@@ -355,7 +360,18 @@ export function PageStack(props: {
         }}
       >
         {props.shell(
-          <View style={{flex: 1, display: props.hidden ? 'none' : 'flex'}}>
+          <View
+            onLayout={e => {
+              if (!props.hidden) size = e.bounds.size;
+            }}
+            // Under a video the pages keep the size they had: the bars and
+            // the rail beside them may go.
+            style={
+              props.hidden
+                ? {position: 'absolute', visibility: 'hidden', ...size}
+                : {flex: 1}
+            }
+          >
             {drawn(false)}
           </View>,
         )}

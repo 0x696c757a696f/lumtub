@@ -16,7 +16,7 @@ import {
   type,
 } from './tokens';
 import {pickLook} from './VideoMenu';
-import {tv, tvStop, TV} from '../app/tv';
+import {tv, tvPopup, tvStop, TV} from '../app/tv';
 import {createRipple} from './Ripple';
 
 /** The words of a pick in the colour of its icons. */
@@ -67,6 +67,7 @@ export function Choice(props: {
   // On a TV a stop of the remote, as tall as one, whose choices come up as
   // a sheet (docs/TV.md sections 2 and 4).
   const stop = tv() ? tvStop({}) : null;
+  const popup = tvPopup();
   /** An `OptionChip`, whose icons and gaps are Material's chip's. */
   const option = !!props.lead && !props.height && !stop;
   const tall = stop
@@ -98,6 +99,7 @@ export function Choice(props: {
         : 'bg-chip border border-chip-border rounded-(--radius) hover:bg-chip/92 active:bg-chip/70';
   return (
     <Select
+      onOpenChange={e => popup(e.open)}
       accessibilityLabel={props.label}
       items={props.items}
       value={props.value}

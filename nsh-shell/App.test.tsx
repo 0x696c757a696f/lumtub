@@ -4241,6 +4241,42 @@ test("a TV's remote moves from the rows to the menu and back, rows keep the card
   );
 });
 
+test("a TV's remote passes a menu's button, walks its open list and comes back to the row it left", async () => {
+  forgetLevels();
+  const app = await open('./App.tsx', {
+    ...tvSet,
+    storage: {...onTv, preferences: JSON.stringify({learningMode: true})},
+  });
+  const keys = async (...names: string[]) => {
+    for (const name of names) {
+      await app.keyboard.press(name);
+      await app.wait(150);
+    }
+  };
+  await app.press('role:tab[Learning]');
+  await app.waitFor('label:Skip for now');
+  // The remote waits on the page's first control, its language: the arrows
+  // go past it, OK opens it, and then they walk the list.
+  await app.wait(700);
+  await keys('down', 'up');
+  expect(app.shows('role:option[Chinese]')).toBe(false);
+  await keys('enter');
+  await app.waitFor('role:option[Chinese]');
+  await keys('down', 'enter');
+  await app.waitFor('role:option[Chinese]', {state: 'gone'});
+  // A settings row opens a page; Back lands on the row again.
+  await app.press('role:tab[Settings]');
+  await app.waitFor('text:Speed settings');
+  await app.wait(700);
+  await keys('right', 'enter');
+  await app.waitFor('text:Speed list');
+  await app.back();
+  await app.waitFor('text:Speed list', {state: 'gone'});
+  await app.wait(700);
+  await keys('enter');
+  await app.waitFor('text:Speed list');
+});
+
 test("a TV's search types with the on-screen keyboard and searches", async () => {
   const app = await open('./App.tsx', {
     ...tvSet,

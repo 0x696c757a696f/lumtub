@@ -58,6 +58,8 @@ pub(crate) fn band(known: f64) -> f64 {
 struct Difficulty {
     opened: bool,
     known: Vec<(String, f64)>,
+    /// `known` by video: a card asks in one look, however many are kept.
+    shares: HashMap<String, f64>,
     seen: Vec<(String, Vec<String>)>,
 }
 
@@ -74,6 +76,7 @@ fn difficulty() -> std::sync::MutexGuard<'static, Difficulty> {
                     && is_id(id)
                 {
                     d.known.push((id.clone(), v));
+                    d.shares.insert(id.clone(), v);
                 }
             }
         }
@@ -101,6 +104,60 @@ fn file(name: &str) -> std::path::PathBuf {
 }
 
 impl Difficulty {
+    /// Keeps `known` as the share of video `id`; false when it is kept
+    /// already, which one look tells. Else one pass over the videos kept.
+    fn keep(&mut self, id: &str, known: f64) -> bool {
+        let value = (known.clamp(0.0, 1.0) * 1000.0).round() / 1000.0;
+        if self.shares.get(id) == Some(&value) {
+            return false;
+        }
+        if self.shares.insert(id.to_owned(), value).is_some() {
+            self.known.retain(|(v, _)| v != id);
+        }
+        self.known.push((id.to_owned(), value));
+        if self.known.len() > VIDEOS_KEPT {
+            let (gone, _) = self.known.remove(0);
+            self.shares.remove(&gone);
+        }
+        true
+    }
+
+    /// Notes that `video` says the words `keys`, which become the newest
+    /// in their order; false when every one was noted. O(words kept +
+    /// keys): one pass takes out the words to move, whatever their number.
+    fn hear(&mut self, video: &str, keys: &[String]) -> bool {
+        let mut left: HashMap<&str, Option<Vec<String>>> = keys
+            .iter()
+            .map(|k| (k.as_str(), Some(Vec::new())))
+            .collect();
+        self.seen.retain_mut(|(key, videos)| {
+            let Some(slot) = left.get_mut(key.as_str()) else {
+                return true;
+            };
+            if videos.iter().any(|v| v == video) {
+                *slot = None;
+                return true;
+            }
+            *slot = Some(std::mem::take(videos));
+            false
+        });
+        let mut changed = false;
+        for key in keys {
+            let Some(Some(mut videos)) = left.remove(key.as_str()) else {
+                continue;
+            };
+            videos.push(video.to_owned());
+            if videos.len() > VIDEOS_PER_WORD {
+                videos.remove(0);
+            }
+            self.seen.push((key.clone(), videos));
+            changed = true;
+        }
+        let over = self.seen.len().saturating_sub(WORDS_KEPT);
+        self.seen.drain(..over);
+        changed
+    }
+
     fn save(&self) {
         let videos: Map<String, Value> = self
             .known
@@ -141,6 +198,10 @@ const LINES_AT_ONCE: usize = 40;
 /// features are off or no line has a word of a language with a dictionary.
 /// Takes the learning state itself, a few lines at a time: not to be asked
 /// with it in hand.
+///
+/// O(words said): each word is one look in the dictionary and in hashed
+/// sets, a line cut before comes from the kept cuts, and the core counts
+/// the rows in one pass.
 fn count(lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Option<Counted> {
     let sentence_end = |t: &str| t.contains(['.', '!', '?', '…', '。', '！', '？']);
     let mut rows: Vec<Vec<String>> = Vec::new();
@@ -339,17 +400,10 @@ pub(crate) fn remember(id: &str, known: f64) {
     if !is_id(id) || !known.is_finite() {
         return;
     }
-    let value = (known.clamp(0.0, 1.0) * 1000.0).round() / 1000.0;
     let mut d = difficulty();
-    if d.known.iter().any(|(v, k)| v == id && *k == value) {
-        return;
+    if d.keep(id, known) {
+        d.save();
     }
-    d.known.retain(|(v, _)| v != id);
-    d.known.push((id.to_owned(), value));
-    if d.known.len() > VIDEOS_KEPT {
-        d.known.remove(0);
-    }
-    d.save();
 }
 
 /// What a video holds for the learner, and its difficulty.
@@ -379,38 +433,9 @@ impl VideoWords {
         let words = counted.json["words"].as_i64().unwrap_or(0);
         let mut d = difficulty();
         let mut changed = false;
-        if words >= LEAST_WORDS && is_id(video) && known.is_finite() {
-            let value = (known.clamp(0.0, 1.0) * 1000.0).round() / 1000.0;
-            if !d
-                .known
-                .iter()
-                .any(|(id, kept)| id == video && *kept == value)
-            {
-                d.known.retain(|(id, _)| id != video);
-                d.known.push((video.to_owned(), value));
-                if d.known.len() > VIDEOS_KEPT {
-                    d.known.remove(0);
-                }
-                changed = true;
-            }
-        }
         if is_id(video) {
-            for key in &counted.learning {
-                let at = d.seen.iter().position(|(k, _)| k == key);
-                if at.is_some_and(|i| d.seen[i].1.iter().any(|v| v == video)) {
-                    continue;
-                }
-                let mut videos = at.map(|i| d.seen.remove(i).1).unwrap_or_default();
-                videos.push(video.to_owned());
-                if videos.len() > VIDEO_LIMIT {
-                    videos.remove(0);
-                }
-                d.seen.push((key.clone(), videos));
-                changed = true;
-            }
-            while d.seen.len() > WORDS_KEPT {
-                d.seen.remove(0);
-            }
+            changed = words >= LEAST_WORDS && known.is_finite() && d.keep(video, known);
+            changed |= d.hear(video, &counted.learning);
         }
         if changed {
             d.save();
@@ -511,11 +536,7 @@ impl VideoWords {
     /// The share of video `id`'s words known when its subtitles were last
     /// read; none when never read.
     pub fn known_of(id: String) -> Option<f64> {
-        difficulty()
-            .known
-            .iter()
-            .find(|(k, _)| *k == id)
-            .map(|(_, v)| *v)
+        difficulty().shares.get(&id).copied()
     }
 
     /// How many videos the word `key` (`language:word`, lower case) was
@@ -529,8 +550,6 @@ impl VideoWords {
         band(known)
     }
 }
-
-const VIDEO_LIMIT: usize = VIDEOS_PER_WORD;
 
 /// One thing the learner brought in or sent out.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -661,6 +680,53 @@ mod tests {
         assert_eq!(band(0.92), 2.0);
         assert_eq!(band(0.85), 3.0);
         assert_eq!(band(0.5), 4.0);
+    }
+
+    #[test]
+    fn a_video_keeps_one_share_and_the_oldest_leave_first() {
+        let mut d = Difficulty::default();
+        assert!(d.keep("a", 0.91234));
+        assert!(!d.keep("a", 0.912));
+        assert!(d.keep("b", 0.5));
+        assert!(d.keep("a", 0.4));
+        assert_eq!(d.known, [("b".to_owned(), 0.5), ("a".to_owned(), 0.4)]);
+        for i in 0..VIDEOS_KEPT {
+            d.keep(&format!("v{i}"), 0.1);
+        }
+        assert_eq!(d.known.len(), VIDEOS_KEPT);
+        assert_eq!(d.shares.len(), VIDEOS_KEPT);
+        assert!(!d.shares.contains_key("a"));
+    }
+
+    #[test]
+    fn words_heard_again_become_the_newest_in_their_order() {
+        let keys = |words: &[&str]| words.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>();
+        let mut d = Difficulty::default();
+        assert!(d.hear("one", &keys(&["it:casa", "it:mare", "it:casa"])));
+        assert!(!d.hear("one", &keys(&["it:mare"])));
+        assert!(d.hear("two", &keys(&["it:sole", "it:casa"])));
+        let order: Vec<&str> = d.seen.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(order, ["it:mare", "it:sole", "it:casa"]);
+        assert_eq!(d.seen[2].1, ["one", "two"]);
+        for i in 0..=VIDEOS_PER_WORD {
+            d.hear(&format!("v{i}"), &keys(&["it:mare"]));
+        }
+        let mare = &d.seen.last().unwrap().1;
+        assert_eq!(mare.len(), VIDEOS_PER_WORD);
+        assert_eq!(mare[0], "v1");
+    }
+
+    #[test]
+    fn a_full_list_of_words_is_noted_in_one_pass() {
+        let keys: Vec<String> = (0..WORDS_KEPT).map(|i| format!("it:parola{i}")).collect();
+        let mut d = Difficulty::default();
+        d.hear("first", &keys);
+        let began = std::time::Instant::now();
+        assert!(d.hear("second", &keys));
+        assert!(d.hear("third", &keys[..WORDS_KEPT / 2]));
+        let took = began.elapsed();
+        assert_eq!(d.seen.len(), WORDS_KEPT);
+        assert!(took < std::time::Duration::from_millis(250), "{took:?}");
     }
 
     #[test]

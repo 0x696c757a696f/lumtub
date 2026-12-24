@@ -347,7 +347,7 @@ pub(crate) fn level_of_word(s: &State, token: &Token) -> Option<i64> {
     levels.of_parts(&token.text).map(i64::from)
 }
 
-fn is_hard(s: &State, token: &Token) -> bool {
+pub(crate) fn is_hard(s: &State, token: &Token) -> bool {
     if !s.unlocked() {
         return false;
     }
@@ -2079,6 +2079,18 @@ mod tests {
         assert_eq!(byte_at(text, &mut places, 3), Some(5));
         assert_eq!(byte_at(text, &mut places, 4), Some(6));
         assert_eq!(byte_at(text, &mut places, 9), None);
+    }
+
+    #[test]
+    fn a_word_is_hard_only_above_the_level_the_learner_set() {
+        let levels = crate::learning_text::WordLevels::parse("湿地\t4\n水\t1");
+        let mut s = State::default();
+        s.own_levels.insert("zh".into(), levels);
+        assert!(!is_hard(&s, &word("湿地", "zh")));
+        s.my_levels.insert("zh".into(), 2);
+        assert!(is_hard(&s, &word("湿地", "zh")));
+        assert!(!is_hard(&s, &word("水", "zh")));
+        assert!(!is_hard(&s, &word("无名", "zh")));
     }
 
     #[test]

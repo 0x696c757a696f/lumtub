@@ -183,7 +183,7 @@ modules, `crates/` 86.0k lines in 12 crates.
   Flutter's `settings_sections.dart` and `settings_subpages.dart`.
 - `features/watch.tsx`, 2896 lines: loading, playing, layout per form and
   shortcuts apart.
-- Over 1000 lines: `channel.tsx`, `explore.tsx`, `learning-drawer.tsx`,
+- Over 1000 lines: `channel.tsx`, `explore.tsx`,
   `watch-details.tsx`, `translation-settings.tsx`, `learning-buy.tsx`.
 - Rust ext over 1700 lines: `account.rs` 2179, `learning_card.rs` 2075,
   `learning.rs` 1789, `updater.rs` 1746.

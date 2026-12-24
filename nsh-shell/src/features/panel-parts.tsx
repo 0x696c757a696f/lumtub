@@ -147,6 +147,7 @@ export function PlayerPanel(props: {
           class="text-popover-foreground"
           style={{
             fontSize: type.title,
+            lineHeight: 24,
             fontWeight: '600',
             flex: 1,
             numberOfLines: 1,

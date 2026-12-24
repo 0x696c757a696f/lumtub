@@ -1,134 +1,164 @@
-// The study over the video (lib/ui/study_bar.dart): which part and step
-// it is at, what the step asks and the buttons to answer it.
-import {type JSX, Text, View} from 'nsh';
+// The study under the video (lib/ui/study_bar.dart): which part and step
+// it is at, what the step asks and the buttons to answer it; and the
+// buttons of the player's bar for learning a line.
+import {fontScale, type JSX, signal, Text, View} from 'nsh';
 import {Shadow, Study} from 'lumtub-native';
+import {watchesLikePhone} from '../app/form';
+import {felt} from '../app/haptics';
 import {tr} from '../app/l10n';
+import {learningState} from '../app/learning';
+import {tv} from '../app/tv';
 import {
   Button,
-  cardInk,
-  cardQuiet,
-  GlassCard,
+  Choice,
+  fingers,
   Icon,
   type IconName,
-  LearnChoices,
+  moving,
+  Panel,
+  Pressable,
   space,
-  StepCard,
   tint,
   type,
   VideoSelect,
-  WORD_COLORS,
 } from '../ui';
 import {studyClock, type LearningStudy} from './study';
-import {felt} from '../app/haptics';
 
 /** The lengths of a part, and the speeds of shadowing, the Flutter app's. */
 const PART_LENGTHS = [60, 90, 120, 150, 180];
 const SLOW_RATES = [0.75, 0.8, 0.85, 0.9, 1];
 const RATINGS = [30, 70, 90];
-const STEP_NAMES = () => [
+/** The widths from which the way back into a study stands beside its line,
+ * and the four steps in one row; more for larger text, up to a point. */
+const BESIDE = 580;
+const ONE_ROW = 420;
+const GROWS = 1.35;
+
+/** The four steps by name. */
+export const STEP_NAMES = () => [
   tr('Listen blind'),
   tr('With subtitles'),
   tr('Shadow'),
   tr('Listen again'),
 ];
 
+/** Where the study of a video stopped, in words. */
+export const stoppedAt = (at: {unitStart: number; step: number}) =>
+  tr(
+    'Study stopped at {0}, step {1} of 4: {2}',
+    studyClock(at.unitStart),
+    at.step + 1,
+    STEP_NAMES()[at.step],
+  );
+
+/** The height of the study's buttons: Material's under a finger. */
+const BUTTON = 38;
+const tall = () => (fingers() ? undefined : BUTTON);
+/** How far round a step a finger still meets it: half the gap between two
+ * rows of them, more where nothing is beside it. */
+const STEP_REACH = {near: 2, far: 10};
+
 export interface StudyBarProps {
   study: LearningStudy;
-  /** Seconds into the video, and whether the video is recording a take. */
+  /** Seconds into the video. */
   position: number;
-  width: number;
 }
 
+/** The bar under the player while a part of the video is studied; or, when
+ * the video's study stopped before, a line to go on with it. Nothing
+ * otherwise. */
 export function StudyBar(props: StudyBarProps) {
-  const {study} = props;
-  const run = study.view;
+  const width = signal(0);
+  const wide = (from: number) => width() >= from * Math.min(fontScale(), GROWS);
+  const resume = () =>
+    learningState().unlocked ? props.study.idle() : undefined;
   return (
-    <If when={run()}>
-      {r => (
-        <View
+    <If when={props.study.view() ?? resume()}>
+      <View style={{paddingTop: space.md}}>
+        <Panel pad={watchesLikePhone() ? space.md : space.lg}>
+          <View onLayout={e => width.set(e.bounds.size.width)}>
+            <If
+              when={props.study.view()}
+              else={
+                <If when={resume()}>
+                  {at => (
+                    <Resume
+                      study={props.study}
+                      text={stoppedAt(at())}
+                      beside={wide(BESIDE)}
+                    />
+                  )}
+                </If>
+              }
+            >
+              <Studying {...props} oneRow={wide(ONE_ROW)} />
+            </If>
+          </View>
+        </Panel>
+      </View>
+    </If>
+  );
+}
+
+const Cap = () => (
+  <Icon name="graduationCap" size={tv() ? 22 : 20} tone="primary" />
+);
+
+/** Where the study stopped, with the ways to go on. */
+function Resume(props: {study: LearningStudy; text: string; beside: boolean}) {
+  const {study} = props;
+  return (
+    <View
+      style={{
+        flexDirection: props.beside ? 'row' : 'column',
+        alignItems: props.beside ? 'center' : 'stretch',
+        gap: space.md,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: space.sm,
+          flex: props.beside ? 1 : undefined,
+        }}
+      >
+        <View style={{paddingTop: 2}}>
+          <Cap />
+        </View>
+        <Text
+          class="text-foreground"
           style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: space.md,
-            alignItems: 'center',
-            pointerEvents: 'box-none',
+            flex: 1,
+            fontSize: type.body,
+            lineHeight: 20,
+            numberOfLines: 3,
           }}
         >
-          <GlassCard width={Math.min(560, props.width - 24)}>
-            <View style={{gap: space.sm, padding: space.md}}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.sm,
-                }}
-              >
-                <Text
-                  role="header"
-                  style={{
-                    flex: 1,
-                    color: cardInk(),
-                    fontSize: type.body,
-                    fontWeight: '700',
-                  }}
-                >
-                  {tr(
-                    'Study · part {0} of {1} · {2}–{3}',
-                    r().unit + 1,
-                    r().units,
-                    studyClock(r().unitStart),
-                    studyClock(r().unitEnd),
-                  )}
-                </Text>
-                <LearnChoices
-                  label={tr('Part length')}
-                  items={PART_LENGTHS}
-                  text={s => tr('{0} s', s)}
-                  chosen={s => s === r().unitSeconds}
-                  onPick={study.setUnitLength}
-                />
-                <Button
-                  label={tr('Stop studying')}
-                  icon="x"
-                  iconOnly
-                  size="sm"
-                  variant="video"
-                  onPress={felt(study.stop)}
-                />
-              </View>
-              <View style={{flexDirection: 'row', gap: space.xs}}>
-                <Each of={STEP_NAMES()}>
-                  {(name, i) => (
-                    <View style={{flex: 1}}>
-                      <StepCard
-                        compact
-                        number={i() + 1}
-                        title={name()}
-                        detail=""
-                        state={
-                          r().done || i() < r().step
-                            ? 'done'
-                            : i() === r().step
-                              ? 'now'
-                              : 'later'
-                        }
-                        onPress={
-                          i() === r().step
-                            ? undefined
-                            : felt(() => study.goTo(i()))
-                        }
-                      />
-                    </View>
-                  )}
-                </Each>
-              </View>
-              <Body {...props} />
-            </View>
-          </GlassCard>
-        </View>
-      )}
-    </If>
+          {props.text}
+        </Text>
+      </View>
+      <Row>
+        <Button
+          label={tr('Go on')}
+          variant="primary"
+          height={tall()}
+          onPress={felt(() => study.start({resume: true}))}
+        />
+        <Button
+          label={tr('From the start')}
+          height={tall()}
+          onPress={felt(() => study.start({fromStart: true}))}
+        />
+        <Button
+          label={tr('Forget')}
+          icon="x"
+          iconOnly
+          iconSize={18}
+          variant="ghost"
+          onPress={felt(study.forget)}
+        />
+      </Row>
+    </View>
   );
 }
 
@@ -148,11 +178,160 @@ function Row(props: {children?: JSX.Element}) {
   );
 }
 
-function Hint(props: {text: string}) {
+function Studying(props: StudyBarProps & {oneRow: boolean}) {
+  const {study} = props;
+  const run = () => study.view()!;
   return (
-    <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-      {props.text}
-    </Text>
+    <View style={{gap: space.md}}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+        <Cap />
+        <Text
+          role="header"
+          class="text-foreground"
+          style={{
+            flex: 1,
+            fontSize: tv() ? type.title : type.body,
+            lineHeight: tv() ? 24 : 20,
+            fontWeight: '700',
+            numberOfLines: 2,
+          }}
+        >
+          {tr(
+            'Study · part {0} of {1} · {2}–{3}',
+            run().unit + 1,
+            run().units,
+            studyClock(run().unitStart),
+            studyClock(run().unitEnd),
+          )}
+        </Text>
+        <Choice
+          label={tr('Part length')}
+          sheet
+          says={tr('{0} s', run().unitSeconds)}
+          items={PART_LENGTHS.map(s => ({
+            value: String(s),
+            title: tr('Parts of about {0} s', s),
+          }))}
+          value={String(run().unitSeconds)}
+          onChange={s => study.setUnitLength(Number(s))}
+        />
+        <Button
+          label={tr('Stop studying')}
+          icon="x"
+          iconOnly
+          iconSize={18}
+          variant="ghost"
+          onPress={felt(study.stop)}
+        />
+      </View>
+      <Steps study={study} oneRow={props.oneRow} />
+      <Body {...props} />
+    </View>
+  );
+}
+
+/** The four steps in a row, or two by two where they would be cut short:
+ * those done in a faint green, the one now in green; a press goes there. */
+function Steps(props: {study: LearningStudy; oneRow: boolean}) {
+  const run = () => props.study.view()!;
+  const now = () => (run().done ? STEP_NAMES().length : run().step);
+  const reach = (beside: boolean) =>
+    beside && !props.oneRow ? STEP_REACH.near : STEP_REACH.far;
+  const step = (name: () => string, i: () => number) => {
+    const here = () => i() === now();
+    const line = () =>
+      here()
+        ? tint('ink-learning')
+        : i() < now()
+          ? tint('ink-learning', 0.45)
+          : tint('border');
+    return (
+      <Pressable
+        look={fingers() ? 'inline' : 'row'}
+        hitSlop={{top: reach(i() > 1), bottom: reach(i() < 2)}}
+        accessibilityLabel={tr('{0}. {1}', i() + 1, name())}
+        accessibilityState={{selected: here()}}
+        onPress={felt(() => props.study.goTo(i()))}
+        style={{
+          flexGrow: 1,
+          flexBasis: props.oneRow ? 0 : '40%',
+          alignItems: 'stretch',
+          gap: space.xs,
+          padding: space.xs,
+          backgroundColor: 'transparent',
+        }}
+      >
+        <View
+          class={moving('transition-colors')}
+          style={{
+            height: tv() ? 5 : 4,
+            borderRadius: 2,
+            backgroundColor: line(),
+          }}
+        />
+        <Text
+          class={here() ? 'text-foreground' : 'text-muted-foreground'}
+          style={{
+            fontSize: tv() ? type.body : type.caption,
+            lineHeight: tv() ? 20 : 16,
+            fontWeight: here() ? '700' : '500',
+            numberOfLines: 1,
+          }}
+        >
+          {tr('{0}. {1}', i() + 1, name())}
+        </Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: props.oneRow ? 'nowrap' : 'wrap',
+        columnGap: space.sm,
+        rowGap: space.xs,
+      }}
+    >
+      <Each of={STEP_NAMES()}>{step}</Each>
+    </View>
+  );
+}
+
+/** What a step asks, over its buttons. */
+function Ask(props: {text: string; children?: JSX.Element}) {
+  return (
+    <View style={{gap: space.sm}}>
+      <Text
+        class="text-foreground"
+        style={{fontSize: type.body, lineHeight: 20}}
+      >
+        {props.text}
+      </Text>
+      {props.children}
+    </View>
+  );
+}
+
+function Again(props: {study: LearningStudy}) {
+  return (
+    <Button
+      label={tr('Again')}
+      icon="arrowCounterClockwise"
+      iconSize={16}
+      height={tall()}
+      onPress={felt(props.study.replay)}
+    />
+  );
+}
+
+function Skip(props: {study: LearningStudy}) {
+  return (
+    <Button
+      label={tr('Skip this step')}
+      variant="ghost"
+      height={tall()}
+      onPress={felt(props.study.skip)}
+    />
   );
 }
 
@@ -160,136 +339,157 @@ function Hint(props: {text: string}) {
 function Body(props: StudyBarProps) {
   const {study} = props;
   const run = () => study.view()!;
-  const step = () =>
-    run().done ? 4 : run().step === 3 && run().rating ? 5 : run().step;
-  const hard = () => Study.hardAt(props.position) >= 0;
-  const again = () => (
-    <Button
-      label={tr('Again')}
-      icon="arrowCounterClockwise"
-      variant="soft"
-      onPress={felt(study.replay)}
-    />
-  );
-  const skip = () => (
-    <Button
-      label={tr('Skip this step')}
-      variant="soft"
-      onPress={felt(study.skip)}
-    />
-  );
   return (
-    <View style={{gap: space.sm}}>
-      <If when={step() === 4}>
-        <Hint
-          text={
-            run().rated < 0
-              ? tr('This part is done.')
-              : run().lastUnit
-                ? tr(
-                    'Every part is done. You understood about {0}% of the last one.',
-                    run().rated,
-                  )
-                : tr(
-                    'This part is done. You understood about {0}%.',
-                    run().rated,
-                  )
-          }
-        />
-        <Row>
-          <If when={!run().lastUnit}>
-            <Button
-              label={tr('Next part')}
-              variant="learn"
-              onPress={felt(study.nextUnit)}
-            />
-          </If>
-          <Button
-            label={tr('Study this part again')}
-            variant="soft"
-            onPress={felt(() => study.goTo(0))}
-          />
-          <Button
-            label={tr('Finish')}
-            variant="soft"
-            onPress={felt(study.stop)}
-          />
-        </Row>
-      </If>
-      <If when={step() === 0}>
-        <Hint
+    <If when={!run().done} else={<Finished study={study} />}>
+      <If when={run().step === 0}>
+        <Ask
           text={tr(
             'Listen to the first {0} s without subtitles, just for the gist. Then it goes on with subtitles.',
             Math.round(run().blindSeconds),
           )}
-        />
-        <Row>
-          <If when={!run().revealed}>
-            <Button
-              label={tr('Show subtitles')}
-              icon="eye"
-              variant="soft"
-              onPress={felt(study.reveal)}
-            />
-          </If>
-          {again()}
-          {skip()}
-        </Row>
+        >
+          <Row>
+            <If when={!run().revealed}>
+              <Button
+                label={tr('Show subtitles')}
+                icon="eye"
+                iconSize={16}
+                variant="primary"
+                height={tall()}
+                onPress={felt(study.reveal)}
+              />
+            </If>
+            <Again study={study} />
+            <Skip study={study} />
+          </Row>
+        </Ask>
       </If>
-      <If when={step() === 1}>
-        <Hint
+      <If when={run().step === 1}>
+        <Ask
           text={tr(
             'Line by line with subtitles: it pauses after each one. Play a line again when it is unclear; a line played twice is marked hard.',
           )}
-        />
-        <Row>
-          {again()}
+        >
+          <Row>
+            <Again study={study} />
+            <MarkHard {...props} />
+            <Text
+              class="text-muted-foreground"
+              style={{
+                fontSize: type.caption,
+                lineHeight: 16,
+                fontWeight: '600',
+              }}
+            >
+              {tr('{0} hard lines', run().hard)}
+            </Text>
+            <Skip study={study} />
+          </Row>
+        </Ask>
+      </If>
+      <If when={run().step === 2}>
+        <Shadowing study={study} />
+      </If>
+      <If when={run().step === 3}>
+        <Ask
+          text={
+            run().rating
+              ? tr('How much did you understand?')
+              : tr(
+                  'Now the whole part once more, without subtitles and at normal speed.',
+                )
+          }
+        >
+          <Row>
+            <Each of={run().rating ? RATINGS : []}>
+              {percent => (
+                <Button
+                  label={tr('About {0}%', percent())}
+                  variant="primary"
+                  height={tall()}
+                  onPress={felt(() => study.rate(percent()))}
+                />
+              )}
+            </Each>
+            <Again study={study} />
+            <If when={!run().rating}>
+              <Skip study={study} />
+            </If>
+          </Row>
+        </Ask>
+      </If>
+    </If>
+  );
+}
+
+/** What was understood of a part once it is done, and what to do next. */
+function Finished(props: {study: LearningStudy}) {
+  const {study} = props;
+  const run = () => study.view()!;
+  const text = () => {
+    if (run().rated < 0) return tr('This part is done.');
+    return run().lastUnit
+      ? tr(
+          'Every part is done. You understood about {0}% of the last one.',
+          run().rated,
+        )
+      : tr('This part is done. You understood about {0}%.', run().rated);
+  };
+  return (
+    <Ask text={text()}>
+      <Row>
+        <If when={!run().lastUnit}>
           <Button
-            label={hard() ? tr('Hard line') : tr('Mark as hard')}
-            variant={hard() ? 'stop' : 'soft'}
-            onPress={felt(study.toggleHard)}
+            label={tr('Next part')}
+            variant="primary"
+            height={tall()}
+            onPress={felt(study.nextUnit)}
           />
-          <Text style={{color: WORD_COLORS.hard, fontSize: type.caption}}>
-            {tr('{0} hard lines', run().hard)}
-          </Text>
-          {skip()}
-        </Row>
-      </If>
-      <If when={step() === 2}>
-        <Shadowing {...props} />
-      </If>
-      <If when={step() === 5}>
-        <Hint text={tr('How much did you understand?')} />
-        <Row>
-          <Each of={RATINGS}>
-            {p => (
-              <Button
-                label={tr('About {0}%', p())}
-                variant="soft"
-                onPress={felt(() => study.rate(p()))}
-              />
-            )}
-          </Each>
-          {again()}
-        </Row>
-      </If>
-      <If when={step() === 3}>
-        <Hint
-          text={tr(
-            'Now the whole part once more, without subtitles and at normal speed.',
-          )}
+        </If>
+        <Button
+          label={tr('Study this part again')}
+          height={tall()}
+          onPress={felt(() => study.goTo(0))}
         />
-        <Row>
-          {again()}
-          {skip()}
-        </Row>
-      </If>
-    </View>
+        <Button
+          label={tr('Finish')}
+          variant="ghost"
+          height={tall()}
+          onPress={felt(study.stop)}
+        />
+      </Row>
+    </Ask>
+  );
+}
+
+/** Marks the line now as hard, or no longer. */
+function MarkHard(props: StudyBarProps) {
+  // -1 between the part's lines, where there is nothing to mark.
+  const hard = () => Study.hardAt(props.position);
+  const marked = () => hard() === 1;
+  return (
+    <Button
+      label={marked() ? tr('Hard line') : tr('Mark as hard')}
+      glyph={size => (
+        <Icon
+          name="star"
+          size={size}
+          fill={marked()}
+          color={marked() ? tint('ink-hard') : undefined}
+          tone="foreground"
+        />
+      )}
+      iconSize={16}
+      hue={marked() ? 'ink-hard' : undefined}
+      height={tall()}
+      disabled={hard() < 0}
+      onPress={felt(props.study.toggleHard)}
+    />
   );
 }
 
 /** Shadowing: the line said from its end, a little more each time. */
-function Shadowing(props: StudyBarProps) {
+function Shadowing(props: {study: LearningStudy}) {
   const {study} = props;
   const run = () => study.view()!;
   const last = () => run().shadowAt + 1 >= run().shadowLines;
@@ -298,88 +498,112 @@ function Shadowing(props: StudyBarProps) {
     <If
       when={run().shadowLines > 0 && run().chunks > 0}
       else={
-        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-          {tr('No line to shadow.')}
-        </Text>
+        <Ask text={tr('No line to shadow.')}>
+          <Row>
+            <Skip study={study} />
+          </Row>
+        </Ask>
       }
     >
-      <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-        {run().fromHard
-          ? tr(
-              'Say the hard lines after the video, slower, from the end: first the last words, then a little more each time.',
-            )
-          : tr(
-              'No hard lines, so here is the longest one. Say it after the video, slower, from the end: first the last words, then a little more each time.',
+      <Ask
+        text={
+          run().fromHard
+            ? tr(
+                'Say the hard lines after the video, slower, from the end: first the last words, then a little more each time.',
+              )
+            : tr(
+                'No hard lines, so here is the longest one. Say it after the video, slower, from the end: first the last words, then a little more each time.',
+              )
+        }
+      >
+        <View
+          class="bg-muted border border-border rounded-(--radius)"
+          style={{
+            gap: space.xs,
+            paddingHorizontal: space.md,
+            paddingVertical: space.sm,
+          }}
+        >
+          <Text
+            class="text-foreground"
+            style={{
+              fontSize: tv() ? type.titleLarge : type.title,
+              lineHeight: tv() ? 28 : 24,
+              fontWeight: '700',
+            }}
+          >
+            <If when={run().chunkBefore}>
+              <Text class="text-muted-foreground" style={{fontWeight: '600'}}>
+                {`${run().chunkBefore} `}
+              </Text>
+            </If>
+            {run().chunkText}
+          </Text>
+          <Text
+            class="text-muted-foreground"
+            style={{
+              fontSize: type.caption,
+              lineHeight: 16,
+              fontWeight: '600',
+              fontVariant: ['tabular-nums'],
+            }}
+          >
+            {tr(
+              'Line {0} of {1} · part {2} of {3}',
+              run().shadowAt + 1,
+              run().shadowLines,
+              run().chunk + 1,
+              run().chunks,
             )}
-      </Text>
-      <View
-        style={{
-          padding: space.sm,
-          borderRadius: 8,
-          backgroundColor: tint('on-video', 0.06),
-        }}
-      >
-        <Text style={{color: cardInk(), fontSize: type.title}}>
-          <If when={run().chunkBefore}>
-            <Text style={{color: cardQuiet()}}>{`${run().chunkBefore} `}</Text>
+          </Text>
+        </View>
+        <Row>
+          <Again study={study} />
+          <If when={run().chunk + 1 < run().chunks}>
+            <Button
+              label={tr('A little more')}
+              icon="plus"
+              iconSize={16}
+              variant="primary"
+              height={tall()}
+              onPress={felt(study.longer)}
+            />
           </If>
-          <Text style={{fontWeight: '700'}}>{run().chunkText}</Text>
-        </Text>
-        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-          {tr(
-            'Line {0} of {1} · part {2} of {3}',
-            run().shadowAt + 1,
-            run().shadowLines,
-            run().chunk + 1,
-            run().chunks,
-          )}
-        </Text>
-      </View>
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          gap: space.sm,
-          alignItems: 'center',
-        }}
-      >
-        <Button
-          label={tr('Again')}
-          icon="arrowCounterClockwise"
-          variant="soft"
-          onPress={felt(study.replay)}
-        />
-        <If when={run().chunk + 1 < run().chunks}>
           <Button
-            label={tr('A little more')}
-            variant="soft"
-            onPress={felt(study.longer)}
+            label={last() ? tr('Done shadowing') : tr('Next line')}
+            variant="primary"
+            height={tall()}
+            onPress={felt(study.nextLine)}
           />
-        </If>
-        <Button
-          label={last() ? tr('Done shadowing') : tr('Next line')}
-          variant="learn"
-          onPress={felt(study.nextLine)}
-        />
-        <Button
-          label={recording() ? tr('Stop recording') : tr('Record yourself')}
-          icon={recording() ? 'stop' : 'microphoneStage'}
-          variant={recording() ? 'stop' : 'soft'}
-          onPress={() => void study.record()}
-        />
-        <Button
-          label={tr('Skip this step')}
-          variant="soft"
-          onPress={study.skip}
-        />
-      </View>
-      <LearnChoices
-        label={tr('Shadowing speed')}
-        items={SLOW_RATES}
-        text={r => `${r}x`}
-        chosen={r => Math.abs(r - run().slowRate) < 1e-6}
-        onPick={study.setSlowRate}
-      />
+          <Button
+            label={recording() ? tr('Stop recording') : tr('Record yourself')}
+            glyph={size => (
+              <Icon
+                name={recording() ? 'stop' : 'microphoneStage'}
+                size={size}
+                tone={recording() ? 'destructive' : 'foreground'}
+              />
+            )}
+            iconOnly={!tv()}
+            iconSize={tv() ? 18 : 20}
+            variant={tv() ? 'secondary' : 'ghost'}
+            onPress={() => void study.record()}
+          />
+          <Choice
+            label={tr('Shadowing speed')}
+            sheet
+            height={BUTTON}
+            says={`${run().slowRate}x`}
+            items={SLOW_RATES.map(rate => ({
+              value: String(rate),
+              title: `${rate}x`,
+            }))}
+            value={String(run().slowRate)}
+            onChange={rate => study.setSlowRate(Number(rate))}
+          />
+          <Skip study={study} />
+        </Row>
+      </Ask>
     </If>
   );
 }

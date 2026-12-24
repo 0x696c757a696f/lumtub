@@ -38,11 +38,10 @@ import {tv, tvStop, TV} from '../app/tv';
  * a ghost on the top bar in the skin's colour for it, `video`
  * over a playing video (white, named by a tooltip), `chip` and `chosen` a
  * choice chip and the one picked, `picked` that one filled in the text's
- * colour, as the learning pages do. On the learning pack's
- * dark glass: `learn` the one main action (green), `soft` the others
- * (a faint wash) and `stop` what ends a recording (red); `sceneMain` and
- * `scene` are the first two on a review's scene, drawn as the skin's own
- * buttons on its dark side (`sceneTheme`). */
+ * colour, as the learning pages do, `soft` a faint wash over a video and
+ * `stop` what ends a recording (red); `sceneMain` (the learning green) and
+ * `scene` are the main action and the others on a review's scene, drawn as
+ * the skin's own buttons on its dark side (`sceneTheme`). */
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
@@ -56,7 +55,6 @@ export type ButtonVariant =
   | 'chip'
   | 'chosen'
   | 'picked'
-  | 'learn'
   | 'soft'
   | 'stop'
   | 'sceneMain'
@@ -94,7 +92,8 @@ export interface ButtonProps {
   waiting?: boolean;
   /** Draws the icon filled (a selected state, a player control). */
   fill?: boolean;
-  /** Marks it on, as a toggle (theater mode). */
+  /** Marks it on, as a toggle (theater mode); an outlined one is drawn in
+   * the chosen colour. */
   active?: boolean;
   /** Its size in points, over the size's own (player controls). */
   width?: number;
@@ -157,7 +156,6 @@ const surface: Record<ButtonVariant, string> = {
   chosen:
     'bg-chip-selected hover:bg-chip-selected/92 active:bg-chip-selected/70 border border-chip-selected-border',
   picked: `${INVERSE} border border-foreground`,
-  learn: LEARN,
   soft: SOFT,
   stop: 'bg-stop hover:bg-stop-hover active:bg-stop-active',
   sceneMain: LEARN,
@@ -187,6 +185,10 @@ const PLAIN_INK: {text: string; icon: IconTone} = {
   text: 'text-foreground',
   icon: 'foreground',
 };
+const ACTIVE_INK: {text: string; icon: IconTone} = {
+  text: 'text-primary',
+  icon: 'primary',
+};
 const MUTED_INK: {text: string; icon: IconTone} = {
   text: 'text-muted-foreground',
   icon: 'muted-foreground',
@@ -208,7 +210,6 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
     icon: 'chip-selected-foreground',
   },
   picked: INVERSE_INK,
-  learn: LEARN_INK,
   soft: VIDEO_INK,
   stop: VIDEO_INK,
   sceneMain: LEARN_INK,
@@ -227,13 +228,7 @@ const SKIN_PART: Partial<Record<ButtonVariant, string>> = {
 };
 /** The variants on a review's scene, and those on dark glass or a video. */
 const SCENE = new Set<ButtonVariant>(['sceneMain', 'scene']);
-const DARK = new Set<ButtonVariant>([
-  ...SCENE,
-  'video',
-  'learn',
-  'soft',
-  'stop',
-]);
+const DARK = new Set<ButtonVariant>([...SCENE, 'video', 'soft', 'stop']);
 
 /** The variants whose words keep their own colour where the skin draws no
  * button. */
@@ -420,6 +415,7 @@ function SkinButton(props: ButtonProps) {
   const lit = () => tvWorded() && !!stop?.focused();
   const on = () => variant() === 'chosen' || variant() === 'picked';
   const chip = () => variant() === 'chip' || on();
+  const outlinedOn = () => !!props.active && variant() === 'secondary';
   /** A chip with an icon before its words, spaced as Material's. */
   const iconChip = () =>
     chip() && !stop && !props.height && !!(props.icon ?? props.glyph);
@@ -428,6 +424,7 @@ function SkinButton(props: ButtonProps) {
     if (tvWorded() && (inverse() || chip())) return ink.ghost;
     if (inverse()) return INVERSE_INK;
     if (props.muted) return MUTED_INK;
+    if (outlinedOn()) return ACTIVE_INK;
     const own = OWN_INK.has(variant()) && !look.has();
     const skinned = own ? undefined : SKIN_INK[variant()];
     return skinned ?? ink[variant()];
@@ -449,6 +446,8 @@ function SkinButton(props: ButtonProps) {
           ? 'bg-learn'
           : 'bg-primary'
         : 'bg-transparent';
+    if (outlinedOn())
+      return `bg-transparent border border-primary/60 ${BUTTON_LAYER}`;
     return inverse() ? INVERSE : surface[variant()];
   };
   /** What it means colours it, where the skin draws no button. */

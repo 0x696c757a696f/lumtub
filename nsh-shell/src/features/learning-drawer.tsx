@@ -1,90 +1,81 @@
-// The learning drawer (lib/ui/learning_drawer.dart, lib/ui/learning/learning_drawer_parts.dart,
-// lib/ui/learning/line_sound.dart): the learning pack's drawer over the
+// The learning drawer (lib/ui/learning_drawer.dart): the panel beside the
 // video, three tabs deep: the four steps of studying it with the line now
 // and its sound, the words it holds and the vocabulary book, and the key
 // lines and how the subtitles behave while watching.
-import {cleanup, resource, Scroll, signal, Text, untracked, View} from 'nsh';
 import {
-  Learning,
+  cleanup,
+  computed,
+  fontScale,
+  type JSX,
+  resource,
+  Scroll,
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
+import {
   type LineSpan,
-  Reviews,
   Shadow,
   type ShadowShape,
   Study,
-  type VideoDetail,
   VideoWords,
   WordCards,
 } from 'lumtub-native';
+import {felt, tick} from '../app/haptics';
 import {tr} from '../app/l10n';
-import {downloadPack, learningState, refreshLearning} from '../app/learning';
-import {askLearning, buyLearningPack, showLocked} from '../app/learning-buy';
-import {navigate} from '../app/nav';
-import {
-  blurSecondary,
-  learningLegend,
-  pauseEachLine,
-  useSwitch,
-} from '../app/preferences';
+import {learningState} from '../app/learning';
+import {unseen} from '../app/page-away';
+import {learningLegend, useSwitch} from '../app/preferences';
+import {tv} from '../app/tv';
 import {
   Button,
-  cardInk,
-  cardQuiet,
-  GlassCard,
   Icon,
-  LearnBox,
-  LearnOption,
-  LearnSection,
-  LearnTabs,
-  LearnTap,
   Meter,
-  onGlass,
+  moving,
+  onPage,
+  Pressable,
+  ProgressBar,
+  RippleButton,
   ShadowShapes,
   ShadowVerdict,
   space,
-  StateChip,
-  StepCard,
+  STATE_LAYER,
   tint,
   type,
-  WORD_COLORS,
 } from '../ui';
-import {Price} from './learning-buy';
-import {packName} from './learning-settings';
-import {studyClock, type LearningStudy} from './study';
-import {openVideoWord} from './word-card';
-import {felt, tick} from '../app/haptics';
+import {
+  Dictionary,
+  KeyLines,
+  Quiet,
+  StudyLocked,
+  StudyPreview,
+  Understanding,
+  Vocabulary,
+  WatchingOptions,
+} from './learning-drawer-words';
+import {PlayerPanel} from './panel-parts';
+import {type LearningStudy, studyClock} from './study';
+import {STEP_NAMES, stoppedAt} from './study-bar';
 
 type Tab = 'study' | 'words' | 'lines';
 /** The tab open last, for the next time the drawer opens. */
 const tab = signal<Tab>('study');
 
-/** The drawer's width, in points (`showLearningDrawer`). */
-export const DRAWER_WIDTH = 400;
+/** The panel's width (`showLearningDrawer`), and a TV's. */
+const WIDTH = 400;
+const TV_WIDTH = 460;
 /** How often the line under the playhead is looked at, in ms. */
 const WATCHING = 400;
 /** The lines a sample for the dictionary the subtitles need holds. */
 const SAMPLE = 40;
-/** The words and lines the study tab previews. */
-const PREVIEW_WORDS = 3;
-const PREVIEW_LINES = 2;
-/** The words of this video the vocabulary section lists. */
-const HERE = 6;
-/** The key lines the subtitles tab lists. */
-const KEY_LINES = 12;
-/** The colours of what a video's level says, as `LearningStyle.difficulty`. */
-const LEVELS = [
-  WORD_COLORS.learning,
-  tint('learnt'),
-  WORD_COLORS.hard,
-  tint('word-harder'),
-  tint('word-wrong'),
-];
-const LEVEL_NAMES = () => [
-  tr('Easy for you'),
-  tr('Just right for learning'),
-  tr('Challenging'),
-  tr('Difficult'),
-  tr('Very hard for now'),
-];
+/** The text size from which a step's count stands under its words. */
+const LARGE_TEXT = 1.3;
+/** The least room the words beside the record button have. */
+const LINE_TITLE = 150;
+/** The height of the main buttons of the study. */
+const START = 44;
+
 export interface LearningDrawerProps {
   study: LearningStudy;
   id: string;
@@ -95,9 +86,6 @@ export interface LearningDrawerProps {
   looping: boolean;
   loopA: number | null;
   loopB: number | null;
-  /** The video has a second subtitle. */
-  second: boolean;
-  maxHeight: number;
   onSeek: (seconds: number) => void;
   /** Loops [line], or the one now. */
   onLoopLine: (line?: LineSpan) => void;
@@ -107,17 +95,29 @@ export interface LearningDrawerProps {
   onClose: () => void;
 }
 
-/** What the tabs share: the video's words, read once the pack is bought. */
-interface Inner extends LearningDrawerProps {
-  detail: () => VideoDetail | null | undefined;
-}
-
 export function LearningDrawer(props: LearningDrawerProps) {
+  const {study} = props;
+  const side = () => (tv() ? space.lg : space.md);
+  const sample = computed(() =>
+    study
+      .lines()
+      .slice(0, SAMPLE)
+      .map(l => l.text)
+      .join('\n'),
+  );
+  /** The language whose dictionary the subtitles still need. */
+  const missing = computed(
+    () => (
+      learningState().revision,
+      sample() ? WordCards.missing(sample()) : null
+    ),
+  );
+  const readable = () => study.lines().length > 0 && !missing();
   const detail = resource(
     () =>
       [
         learningState().unlocked,
-        props.study.lines(),
+        study.lines(),
         learningState().revision,
       ] as const,
     async ([unlocked, lines]) =>
@@ -129,55 +129,26 @@ export function LearningDrawer(props: LearningDrawerProps) {
           )
         : null,
   );
-  const items = () => [
-    {value: 'study', label: tr('Four steps')},
-    {value: 'words', label: tr('Words in this video')},
-    {value: 'lines', label: tr('Subtitles')},
-  ];
-  const nothing = () => props.study.lines().length === 0 && tab() === 'lines';
+  const words = () => (readable() ? (detail() ?? undefined) : undefined);
+  const show = (next: Tab) => {
+    if (next !== tab()) tick();
+    tab.set(next);
+  };
   return (
-    <GlassCard width={DRAWER_WIDTH} maxHeight={props.maxHeight}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingLeft: space.lg,
-          paddingRight: space.xs,
-          paddingVertical: space.xs,
-        }}
-      >
-        <Text
-          role="header"
-          style={{
-            color: cardInk(),
-            fontSize: type.title,
-            fontWeight: '600',
-            flex: 1,
-          }}
-        >
-          {tr('Learning')}
-        </Text>
-        <Button
-          label={tr('Close')}
-          icon="x"
-          iconOnly
-          variant="video"
-          onPress={props.onClose}
-        />
+    <PlayerPanel
+      title={tr('Learning')}
+      width={tv() ? TV_WIDTH : WIDTH}
+      onClose={props.onClose}
+    >
+      <View style={{paddingHorizontal: side(), paddingBottom: space.sm}}>
+        <Tabs value={tab()} onChange={show} />
       </View>
-      <LearnTabs
-        items={items()}
-        value={tab()}
-        onChange={v => {
-          if (v !== tab()) tick();
-          tab.set(v as Tab);
-        }}
-      />
       <Scroll
-        style={{flexShrink: 1}}
+        style={{flex: 1}}
         contentStyle={{
           gap: space.lg,
-          padding: space.md,
+          paddingHorizontal: side(),
+          paddingTop: space.xs,
           paddingBottom: space.xl,
         }}
       >
@@ -185,34 +156,127 @@ export function LearningDrawer(props: LearningDrawerProps) {
           <If when={!props.live}>
             <StudySection {...props} />
           </If>
-          <LearnSection title={tr('This line')}>
-            <LineSection {...props} />
-          </LearnSection>
-          <StudyPreview {...props} detail={detail} />
+          <Section title={tr('This line')}>
+            <LineWave {...props} />
+            <LoopButtons {...props} />
+          </Section>
+          <StudyPreview
+            study={study}
+            position={props.position}
+            detail={words()}
+            onSeek={props.onSeek}
+            onLoop={props.onLoopLine}
+            onTab={show}
+          />
         </If>
         <If when={tab() === 'words'}>
-          <WordsTab {...props} detail={detail} />
+          <If when={readable()}>
+            <Section title={tr('How much you understand')}>
+              <Understanding detail={words()} />
+            </Section>
+          </If>
+          <Section title={tr('Vocabulary book')}>
+            <Vocabulary video={props.id} onSeek={props.onSeek} />
+          </Section>
+          <If when={missing()}>
+            {language => (
+              <Section title={tr('Dictionary')}>
+                <Dictionary language={language()} />
+              </Section>
+            )}
+          </If>
         </If>
         <If when={tab() === 'lines'}>
-          <LinesTab {...props} detail={detail} />
-          <If when={nothing()}>
-            <Text
-              style={{
-                color: cardQuiet(),
-                fontSize: type.caption,
-                textAlign: 'center',
-                paddingVertical: space.xl,
-              }}
-            >
-              {tr('Turn on a subtitle first')}
-            </Text>
+          <If when={study.lines().length > 0}>
+            <Section title={tr('Key lines of this video')}>
+              <KeyLines
+                study={study}
+                position={props.position}
+                detail={words()}
+                onSeek={props.onSeek}
+                onLoop={props.onLoopLine}
+                onAll={props.onOpenList}
+              />
+            </Section>
           </If>
+          <Section title={tr('While watching')}>
+            <WatchingOptions />
+          </Section>
         </If>
       </Scroll>
       <If when={learningLegend() && tab() !== 'study'}>
         <Legend />
       </If>
-    </GlassCard>
+    </PlayerPanel>
+  );
+}
+
+/** Three equal tabs with a line in the learning green under the chosen
+ * one. */
+function Tabs(props: {value: Tab; onChange: (value: Tab) => void}) {
+  const items = (): {value: Tab; label: string}[] => [
+    {value: 'study', label: tr('Four steps')},
+    {value: 'words', label: tr('Words in this video')},
+    {value: 'lines', label: tr('Subtitles')},
+  ];
+  return (
+    <View
+      role="tablist"
+      class="border-b border-border"
+      style={{flexDirection: 'row'}}
+    >
+      <Each of={items()} key={item => item.value}>
+        {item => {
+          const on = () => props.value === item().value;
+          return (
+            <Pressable
+              look="tab"
+              role="tab"
+              accessibilityLabel={item().label}
+              accessibilityState={{selected: on()}}
+              onPress={() => props.onChange(item().value)}
+              style={{
+                flex: 1,
+                minHeight: tv() ? 48 : 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: space.xs,
+                borderBottomWidth: 2.5,
+                borderBottomColor: on() ? tint('ink-learning') : 'transparent',
+              }}
+            >
+              <Text
+                class={on() ? 'text-foreground' : 'text-muted-foreground'}
+                style={{
+                  fontSize: type.body,
+                  lineHeight: 20,
+                  fontWeight: on() ? '700' : '500',
+                  numberOfLines: 1,
+                }}
+              >
+                {item().label}
+              </Text>
+            </Pressable>
+          );
+        }}
+      </Each>
+    </View>
+  );
+}
+
+/** A titled part of a tab. */
+function Section(props: {title: string; children?: JSX.Element}) {
+  return (
+    <View style={{gap: space.sm}}>
+      <Text
+        role="header"
+        class="text-muted-foreground"
+        style={{fontSize: type.caption, lineHeight: 16, fontWeight: '600'}}
+      >
+        {props.title}
+      </Text>
+      {props.children}
+    </View>
   );
 }
 
@@ -223,27 +287,25 @@ function Legend() {
       <View
         style={{
           width: 14,
-          height: dotted ? 0 : 3,
+          height: 3,
           borderRadius: 2,
-          backgroundColor: dotted ? 'transparent' : color,
+          backgroundColor: dotted ? undefined : color,
           borderBottomWidth: dotted ? 1.5 : 0,
           borderBottomColor: color,
-          borderStyle: dotted ? 'dotted' : 'solid',
         }}
       />
-      <Text style={{color: cardQuiet(), fontSize: type.caption}}>{label}</Text>
+      <Quiet text={label} />
     </View>
   );
   return (
     <View
+      class="border-t border-border"
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        paddingLeft: space.md,
-        paddingRight: space.xs,
+        paddingStart: space.md,
+        paddingEnd: space.xs,
         paddingVertical: space.xs,
-        borderTopWidth: 1,
-        borderTopColor: tint('on-video', 0.14),
       }}
     >
       <View
@@ -255,67 +317,23 @@ function Legend() {
           rowGap: space.xs,
         }}
       >
-        {item(tr('Being learnt'), WORD_COLORS.learning)}
-        {item(tr('Above your level'), WORD_COLORS.hard)}
-        {item(tr('New word'), WORD_COLORS.unknown, true)}
+        {item(tr('Being learnt'), tint('ink-learning'))}
+        {item(tr('Above your level'), tint('ink-hard'))}
+        {item(tr('New word'), tint('muted-foreground'), true)}
       </View>
       <Button
         label={tr('Close')}
         icon="x"
         iconOnly
+        iconSize={16}
         size="sm"
-        variant="video"
+        variant="ghost"
         onPress={() => useSwitch(learningLegend, false)}
       />
     </View>
   );
 }
 
-/** What the pack gives and costs, with the ways to buy it, where a part
- * of it is asked for without it. */
-function Locked(props: {text: string; buy?: boolean}) {
-  return (
-    <LearnBox>
-      <View
-        style={{flexDirection: 'row', alignItems: 'flex-start', gap: space.sm}}
-      >
-        <Icon name="lock" size={16} color={cardQuiet()} />
-        <Text
-          style={{
-            flex: 1,
-            color: props.buy ? cardInk() : cardQuiet(),
-            fontSize: type.body,
-            fontWeight: props.buy ? '600' : '400',
-          }}
-        >
-          {props.text}
-        </Text>
-      </View>
-      <If when={props.buy}>
-        <Price size={15} />
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
-          <Button
-            label={tr('Buy the learning pack')}
-            variant="learn"
-            onPress={() => void buyLearningPack()}
-          />
-          <Button
-            label={tr('I bought it: unlock')}
-            variant="soft"
-            onPress={() => askLearning({name: 'claim'})}
-          />
-        </View>
-      </If>
-    </LearnBox>
-  );
-}
-
-const STEP_NAMES = () => [
-  tr('Listen blind'),
-  tr('With subtitles'),
-  tr('Shadow'),
-  tr('Listen again'),
-];
 const STEP_DETAILS = () => [
   tr('No subtitles, for the gist'),
   tr('With subtitles, pausing after each line'),
@@ -323,8 +341,8 @@ const STEP_DETAILS = () => [
   tr('Once more without subtitles, then rate it'),
 ];
 
-/** The four study steps: the steps with how far each is, the progress through the
- * video and the way to start or go on. */
+/** The four steps with how far each is, the progress through the video and
+ * the way to start or go on. */
 function StudySection(props: LearningDrawerProps) {
   const {study} = props;
   const run = study.view;
@@ -338,153 +356,101 @@ function StudySection(props: LearningDrawerProps) {
   const share = () => {
     const now = step();
     if (now === undefined || units() === 0) return 0;
-    return Math.min(
-      1,
-      Math.max(0, (unit() * 4 + (finished() ? 4 : now)) / (units() * 4)),
-    );
+    const through = unit() * 4 + (finished() ? 4 : now);
+    return Math.min(1, Math.max(0, through / (units() * 4)));
   };
-  /** In this part: passes for the two blind listens, lines for close listening and shadowing. */
+  /** In this part: passes for the two blind listens, lines for close
+   * listening and shadowing. */
   const count = (s: number) => {
     const r = run();
-    if (!r) return undefined;
+    const passes = s === 0 || s === 3;
+    if (!r) return passes ? {done: 0, of: 1, passes} : undefined;
     const passed = r.done || s < r.step;
-    if (s === 0 || s === 3)
-      return {
-        text: tr('{0}/{1} passes', passed ? 1 : 0, 1),
-        value: passed ? 1 : 0,
-      };
-    const lines = s === 1 ? r.last - r.first + 1 : r.shadowLines;
-    const done = passed ? lines : s === 2 ? r.shadowTaken : 0;
-    return lines === 0
-      ? undefined
-      : {text: tr('{0}/{1} lines', done, lines), value: done / lines};
-  };
-  const live = (s: number) => {
-    const r = run();
-    if (!r || s !== r.step || r.done) return undefined;
-    if (s === 2)
-      return (
-        <Text
-          style={{
-            color: WORD_COLORS.learning,
-            fontSize: type.caption,
-            fontWeight: '600',
-          }}
-        >
-          {tr(
-            'Line {0} of {1}',
-            Math.min(r.shadowAt + 1, r.shadowLines),
-            r.shadowLines,
-          )}
-        </Text>
-      );
-    if (s === 1)
-      return (
-        <Text
-          style={{
-            color: WORD_COLORS.learning,
-            fontSize: type.caption,
-            fontWeight: '600',
-          }}
-        >
-          {tr(
-            '{0}/{1} lines',
-            Math.min(
-              r.last - r.first + 1,
-              Math.max(1, Study.lineInUnit(props.position) + 1),
-            ),
-            r.last - r.first + 1,
-          )}
-        </Text>
-      );
-    const length = r.unitEnd - r.unitStart;
-    const into = Math.max(0, props.position - r.unitStart);
-    return (
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <View style={{flex: 1}}>
-          <Meter
-            value={length === 0 ? 0 : into / length}
-            color={WORD_COLORS.learning}
-            height={3}
-          />
-        </View>
-        <Text
-          style={{
-            color: WORD_COLORS.learning,
-            fontSize: type.caption,
-            fontVariant: ['tabular-nums'],
-          }}
-        >{`${studyClock(into)} / ${studyClock(length)}`}</Text>
-      </View>
-    );
+    if (passes) return {done: passed ? 1 : 0, of: 1, passes};
+    const of = s === 1 ? r.last - r.first + 1 : r.shadowLines;
+    const done = passed ? of : s === 2 ? r.shadowTaken : 0;
+    return of === 0 ? undefined : {done, of, passes};
   };
   const state = (s: number) => {
     const now = step();
-    return now === undefined
-      ? 'later'
-      : finished() || s < now
-        ? 'done'
-        : s === now
-          ? 'now'
-          : 'later';
+    if (now === undefined) return 'later';
+    if (finished() || s < now) return 'done';
+    return s === now ? 'now' : 'later';
   };
+  const begin = (how: {resume?: boolean; fromStart?: boolean}) =>
+    felt(() => (props.onClose(), study.start(how)));
   return (
-    <View style={{gap: space.sm}}>
+    <View>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <Icon name="graduationCap" size={20} color={WORD_COLORS.learning} />
+        <Icon name="graduationCap" size={tv() ? 22 : 20} tone="primary" />
         <View style={{flex: 1}}>
           <Text
             role="header"
-            style={{color: cardInk(), fontSize: type.title, fontWeight: '700'}}
+            class="text-foreground"
+            style={{
+              fontSize: tv() ? type.title : type.body,
+              lineHeight: tv() ? 24 : 20,
+              fontWeight: '700',
+            }}
           >
             {tr('Study this video')}
           </Text>
-          <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-            {tr('Learn it through, step by step')}
-          </Text>
+          <Quiet text={tr('Learn it through, step by step')} lines={2} />
         </View>
         <If when={run()}>
           <Button
             label={tr('Stop studying')}
-            variant="soft"
-            size="sm"
+            variant="ghost"
             onPress={felt(study.stop)}
           />
         </If>
       </View>
-      <Each of={[0, 1, 2, 3]}>
-        {s => (
-          <StepCard
-            number={s() + 1}
-            title={STEP_NAMES()[s()]}
-            detail={STEP_DETAILS()[s()]}
-            state={state(s())}
-            count={count(s())}
-            live={live(s())}
-            // Every step can be gone to while studying: the order is only the one suggested.
-            onPress={
-              run() && !finished() && s() !== run()!.step
-                ? () => study.goTo(s())
-                : undefined
-            }
-          />
-        )}
-      </Each>
-      <View style={{gap: space.xs, marginTop: space.sm}}>
+      <View style={{gap: space.sm, marginTop: space.md}}>
+        <Each of={[0, 1, 2, 3]}>
+          {s => (
+            <StepCard
+              number={s() + 1}
+              title={STEP_NAMES()[s()]}
+              detail={STEP_DETAILS()[s()]}
+              state={state(s())}
+              count={count(s())}
+              live={
+                run() && !finished() && s() === run()!.step ? (
+                  <StepLive study={study} position={props.position} />
+                ) : undefined
+              }
+              // Every step can be gone to while studying: the order is only the one suggested.
+              onPress={
+                run() && !finished() && s() !== run()!.step
+                  ? () => study.goTo(s())
+                  : undefined
+              }
+            />
+          )}
+        </Each>
+      </View>
+      <View style={{gap: space.xs, marginVertical: space.lg}}>
         <View style={{flexDirection: 'row', gap: space.sm}}>
-          <Text style={{flex: 1, color: cardQuiet(), fontSize: type.caption}}>
-            {run()
-              ? tr(
-                  'This part: {0}–{1}',
-                  studyClock(run()!.unitStart),
-                  studyClock(run()!.unitEnd),
-                )
-              : tr('Progress in this video')}
-          </Text>
+          <View style={{flex: 1}}>
+            <Quiet
+              strong
+              lines={2}
+              text={
+                run()
+                  ? tr(
+                      'This part: {0}–{1}',
+                      studyClock(run()!.unitStart),
+                      studyClock(run()!.unitEnd),
+                    )
+                  : tr('Progress in this video')
+              }
+            />
+          </View>
           <Text
+            class="text-foreground"
             style={{
-              color: cardInk(),
               fontSize: type.caption,
+              lineHeight: 16,
               fontWeight: '600',
               fontVariant: ['tabular-nums'],
             }}
@@ -499,67 +465,265 @@ function StudySection(props: LearningDrawerProps) {
                 )}
           </Text>
         </View>
-        <Meter value={share()} color={WORD_COLORS.learning} height={6} />
+        <Meter value={share()} color={tint('ink-learning')} height={6} />
       </View>
-      <If when={!unlocked() && !run()}>
-        <Locked text={tr('Study mode is part of the learning pack')} buy />
-      </If>
-      <If when={unlocked() && !run()}>
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            gap: space.sm,
-            marginTop: space.xs,
-          }}
-        >
-          <Button
-            label={resume() ? tr('Go on') : tr('Start studying')}
-            variant="learn"
-            onPress={felt(
-              () => (
-                props.onClose(),
-                study.start({resume: resume() !== undefined})
-              ),
-            )}
-          />
+      <If when={!run()}>
+        <If when={unlocked()} else={<StudyLocked />}>
+          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+            <Button
+              label={resume() ? tr('Go on') : tr('Start studying')}
+              variant="primary"
+              height={START}
+              onPress={begin({resume: resume() !== undefined})}
+            />
+            <If when={resume()}>
+              <Button
+                label={tr('From the start')}
+                height={START}
+                onPress={begin({fromStart: true})}
+              />
+            </If>
+          </View>
           <If when={resume()}>
-            <Button
-              label={tr('From the start')}
-              variant="soft"
-              onPress={felt(
-                () => (props.onClose(), study.start({fromStart: true})),
-              )}
-            />
-            <Button
-              label={tr('Forget')}
-              variant="soft"
-              onPress={felt(study.forget)}
-            />
+            {r => (
+              <View style={{marginTop: space.sm}}>
+                <Quiet text={stoppedAt(r())} />
+              </View>
+            )}
           </If>
-        </View>
-        <If when={resume()}>
-          {r => (
-            <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-              {tr(
-                'Study stopped at {0}, step {1} of 4: {2}',
-                studyClock(r().unitStart),
-                r().step + 1,
-                STEP_NAMES()[r().step],
-              )}
-            </Text>
-          )}
         </If>
       </If>
     </View>
   );
 }
 
-/** The original line and recorded shadowing: the line under the playhead drawn as the video
- * says it, the learner's take below it once recorded, and how close it
- * came; and the line's loop. The line is read from the cache while the
- * video is paused or looping, not on every line that plays by. */
-function LineSection(props: LearningDrawerProps) {
+/** Inside the running step: line by line for close listening and shadowing,
+ * the time through the part for the two listens without subtitles. */
+function StepLive(props: {study: LearningStudy; position: number}) {
+  const run = () => props.study.view()!;
+  const lines = () => run().last - run().first + 1;
+  const length = () => run().unitEnd - run().unitStart;
+  const into = () => Math.max(0, props.position - run().unitStart);
+  const text = () => {
+    if (run().step === 2)
+      return tr(
+        'Line {0} of {1}',
+        Math.min(run().shadowAt + 1, run().shadowLines),
+        run().shadowLines,
+      );
+    if (run().step === 1)
+      return tr(
+        '{0}/{1} lines',
+        Math.min(lines(), Math.max(1, Study.lineInUnit(props.position) + 1)),
+        lines(),
+      );
+    return `${studyClock(into())} / ${studyClock(length())}`;
+  };
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        marginTop: 2,
+      }}
+    >
+      <If when={run().step === 0 || run().step === 3}>
+        <View style={{flex: 1}}>
+          <Meter value={length() > 0 ? into() / length() : 0} height={3} />
+        </View>
+      </If>
+      <Text
+        class="text-primary"
+        style={{
+          fontSize: type.caption,
+          lineHeight: 16,
+          fontWeight: '600',
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {text()}
+      </Text>
+    </View>
+  );
+}
+
+/** One of the four steps: its number, what it asks and how much of the
+ * part now is complete; pressed, it goes there. */
+function StepCard(props: {
+  number: number;
+  title: string;
+  detail: string;
+  state: 'done' | 'now' | 'later';
+  count?: {done: number; of: number; passes: boolean};
+  /** What the running step says of itself. */
+  live?: JSX.Element;
+  onPress?: () => void;
+}) {
+  const green = (alpha?: number) => tint('ink-learning', alpha);
+  const done = () => props.state === 'done';
+  const now = () => props.state === 'now';
+  const large = () => fontScale() > LARGE_TEXT;
+  const circle = tv() ? 30 : 26;
+  const progress = () => {
+    const c = props.count;
+    if (!c || done()) return null;
+    return (
+      <View style={{gap: space.xs}}>
+        <Text
+          class={now() ? 'text-foreground' : 'text-muted-foreground'}
+          style={{
+            fontSize: type.caption,
+            lineHeight: 16,
+            fontWeight: '600',
+            fontVariant: ['tabular-nums'],
+            textAlign: large() ? undefined : 'right',
+          }}
+        >
+          {c.passes
+            ? tr('{0}/{1} passes', c.done, c.of)
+            : tr('{0}/{1} lines', c.done, c.of)}
+        </Text>
+        <Meter value={c.done / c.of} color={green()} height={4} />
+      </View>
+    );
+  };
+  const name = () =>
+    [
+      `${props.number}. ${props.title}, ${props.detail}`,
+      ...(done() ? [tr('Done')] : now() ? [tr('In progress')] : []),
+    ].join(', ');
+  const body = () => (
+    <View
+      class={`${now() ? '' : 'bg-low'} rounded-(--radius-lg) ${moving('transition-colors')}`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: space.md,
+        paddingHorizontal: space.md,
+        paddingVertical: tv() ? space.md : 10,
+        borderWidth: now() ? 1.5 : 1,
+        borderColor: now() ? green() : done() ? green(0.35) : tint('border'),
+        backgroundColor: now() ? green(0.08) : undefined,
+      }}
+    >
+      <View
+        class={moving('transition-colors')}
+        style={{
+          width: circle,
+          height: circle,
+          marginTop: 2,
+          borderRadius: circle / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: props.state === 'later' ? 1 : 0,
+          borderColor: tint('border'),
+          backgroundColor: now() ? green() : done() ? green(0.14) : undefined,
+        }}
+      >
+        <Text
+          style={{
+            color: now()
+              ? tint('background')
+              : done()
+                ? green()
+                : tint('muted-foreground'),
+            fontSize: type.body,
+            lineHeight: 20,
+            fontWeight: '700',
+          }}
+        >
+          {String(props.number)}
+        </Text>
+      </View>
+      <View style={{flex: 1, gap: 2}}>
+        <Text
+          class="text-foreground"
+          style={{fontSize: type.body, lineHeight: 20, fontWeight: '700'}}
+        >
+          {props.title}
+        </Text>
+        <Quiet text={props.detail} />
+        {props.live}
+        <If when={large() && props.count && !done()}>
+          <View style={{marginTop: 6}}>{progress()}</View>
+        </If>
+      </View>
+      <If when={!large() && props.count && !done()}>
+        <View style={{width: 76}}>{progress()}</View>
+      </If>
+      <If when={props.state !== 'later'}>
+        <StepMark done={done()} turning={props.live !== undefined} />
+      </If>
+    </View>
+  );
+  return (
+    <If
+      when={props.onPress}
+      else={
+        <View accessible accessibilityLabel={name()}>
+          {body()}
+        </View>
+      }
+    >
+      <RippleButton
+        accessibilityLabel={name()}
+        accessibilityState={{selected: now()}}
+        onPress={props.onPress}
+        class={`rounded-(--radius-lg) ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
+        style={{alignItems: 'stretch'}}
+      >
+        {body()}
+      </RippleButton>
+    </If>
+  );
+}
+
+/** A tick once a step is done; while it is the one now a ring, which turns
+ * only while the step runs and somebody sees it. */
+function StepMark(props: {done: boolean; turning: boolean}) {
+  const green = tint('ink-learning');
+  const hidden = unseen();
+  return (
+    <View
+      accessible={false}
+      style={{
+        width: 22,
+        height: 22,
+        marginStart: -space.xs,
+        marginTop: 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 11,
+        backgroundColor: props.done ? green : undefined,
+      }}
+    >
+      <If
+        when={props.done}
+        else={
+          <View
+            class={`${props.turning && !hidden() ? 'animate-spin' : ''} motion-reduce:animate-none rounded-full`}
+            style={{
+              width: 18,
+              height: 18,
+              borderWidth: 2.5,
+              borderColor: green,
+              borderLeftColor: tint('ink-learning', 0.18),
+            }}
+          />
+        }
+      >
+        <Icon name="check" size={14} color={tint('background')} />
+      </If>
+    </View>
+  );
+}
+
+/** The line under the playhead drawn as the video says it, the learner's
+ * take below it once recorded, and how close it came. The line is read from
+ * the cache while the video is paused or looping, not on every line that
+ * plays by. */
+function LineWave(props: LearningDrawerProps) {
   const {study} = props;
   const shape = signal<ShadowShape | null>(null);
   const loading = signal(false);
@@ -593,597 +757,159 @@ function LineSection(props: LearningDrawerProps) {
     study.takes() >= 0 && line() !== undefined && Shadow.has(line()!.start);
   const comparing = () =>
     study.stage() === 'original' || study.stage() === 'mine';
-  const a = () => props.loopA;
+  const record = () => void study.record();
+  const title = () => (
+    <Text
+      class="text-foreground"
+      style={{fontSize: type.body, lineHeight: 20, fontWeight: '600'}}
+    >
+      {tr('This line as said')}
+    </Text>
+  );
+  const waiting = () => (
+    <If
+      when={loading()}
+      else={<Quiet text={tr('Pause on a line to see its sound')} lines={2} />}
+    >
+      <ProgressBar value={0} indeterminate label={tr('Loading…')} />
+    </If>
+  );
   return (
-    <View style={{gap: space.sm}}>
-      <LearnBox>
+    <View
+      class="bg-low border border-border rounded-(--radius-lg)"
+      style={{padding: space.md}}
+    >
+      <If
+        when={shape() || recording()}
+        else={
+          // The button goes under the words where they would be cut short.
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: space.sm,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm,
+                flexGrow: 1000,
+                flexShrink: 1,
+                flexBasis: LINE_TITLE * fontScale() + 16 + space.sm,
+              }}
+            >
+              <Icon name="waveform" size={16} tone="muted-foreground" />
+              <View style={{flex: 1, gap: 2}}>
+                {title()}
+                {waiting()}
+              </View>
+            </View>
+            <View style={{flexGrow: 1}}>
+              <Button
+                label={tr('Record yourself')}
+                icon="microphoneStage"
+                size="sm"
+                onPress={record}
+              />
+            </View>
+          </View>
+        }
+      >
         <View
           style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
         >
-          <Icon name="waveform" size={16} color={cardQuiet()} />
-          <Text
-            style={{
-              flex: 1,
-              color: cardInk(),
-              fontSize: type.body,
-              fontWeight: '600',
-            }}
-          >
-            {tr('This line as said')}
-          </Text>
-          <If when={shape()?.take.length}>
-            <ShadowVerdict shape={shape()!} ground={onGlass} />
+          <Icon name="waveform" size={16} tone="muted-foreground" />
+          <View style={{flex: 1}}>{title()}</View>
+          <If when={shape()?.take.length ? shape() : undefined}>
+            {s => <ShadowVerdict shape={s()!} ground={onPage} />}
           </If>
         </View>
-        <If
-          when={shape() || recording()}
-          else={
-            <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-              {loading()
-                ? tr('Loading…')
-                : tr('Pause on a line to see its sound')}
-            </Text>
-          }
-        >
-          <If when={text()}>
-            <Text
-              style={{
-                color: cardQuiet(),
-                fontSize: type.caption,
-                numberOfLines: 2,
-              }}
-            >
-              {text()}
-            </Text>
-          </If>
-          <If when={shape()}>
-            {s => <ShadowShapes shape={s()} ground={onGlass} />}
-          </If>
+        <If when={text()}>
+          <View style={{marginTop: space.xs}}>
+            <Quiet text={text()} lines={2} />
+          </View>
         </If>
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+        <View style={{gap: space.xs, marginVertical: space.sm}}>
+          <If when={shape()} else={waiting()}>
+            {s => <ShadowShapes shape={s()} ground={onPage} />}
+          </If>
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: space.sm,
+            marginTop: space.xs,
+          }}
+        >
           <Button
             label={recording() ? tr('Stop recording') : tr('Record yourself')}
             icon={recording() ? 'stop' : 'microphoneStage'}
-            variant={recording() ? 'stop' : 'soft'}
-            size="sm"
-            onPress={() => void study.record()}
+            iconSize={16}
+            variant={recording() ? 'stop' : 'quiet'}
+            onPress={record}
           />
           <If when={has() && !recording()}>
             <Button
               label={tr('Compare')}
               icon={comparing() ? 'stop' : 'playFill'}
-              fill={!comparing()}
-              variant="soft"
-              size="sm"
+              iconSize={16}
               onPress={() =>
-                comparing()
-                  ? void study.record()
-                  : void study.compare(line()!.start)
+                comparing() ? record() : void study.compare(line()!.start)
               }
             />
           </If>
         </View>
-      </LearnBox>
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: space.sm,
-        }}
-      >
-        <Button
-          label={tr('Loop this line')}
-          icon="repeatOnce"
-          variant="soft"
-          size="sm"
-          active={props.looping}
-          onPress={() => props.onLoopLine()}
-        />
-        <Button
-          label={
-            props.loopB !== null && a() !== null
-              ? tr('A–B {0}–{1}', studyClock(a()!), studyClock(props.loopB))
-              : a() !== null
-                ? tr('Set B')
-                : tr('A-B loop')
-          }
-          icon="repeat"
-          variant={a() !== null ? 'learn' : 'soft'}
-          size="sm"
-          onPress={props.onMarkLoop}
-        />
-        <If when={a() !== null}>
-          <Button
-            label={tr('Clear the loop')}
-            icon="x"
-            iconOnly
-            variant="video"
-            size="sm"
-            onPress={props.onClearLoop}
-          />
-        </If>
-      </View>
+      </If>
     </View>
   );
 }
 
-/** What a video's words hold at a glance on the study tab: its most said
- * words and its key lines, each with a way to the tab that lists them. */
-function StudyPreview(props: Inner) {
-  const {study} = props;
-  const words = () => props.detail()?.often.slice(0, PREVIEW_WORDS) ?? [];
-  const keys = () => (props.detail()?.keyLines ?? []).slice(0, PREVIEW_LINES);
-  return (
-    <>
-      <If when={words().length > 0}>
-        <LearnSection
-          title={tr('Words in this video ({0})', props.detail()!.words)}
-        >
-          <Each of={words()}>
-            {w => (
-              <LearnTap
-                label={w().text}
-                onPress={() => openVideoWord(w().text)}
-              >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.sm,
-                  }}
-                >
-                  <Text
-                    style={{
-                      flex: 1,
-                      color: cardInk(),
-                      fontSize: type.body,
-                      fontWeight: '600',
-                    }}
-                  >
-                    {w().text}
-                  </Text>
-                  <StateChip
-                    label={w().learning ? tr('Being learnt') : tr('New word')}
-                    color={
-                      w().learning ? WORD_COLORS.learning : WORD_COLORS.unknown
-                    }
-                  />
-                </View>
-              </LearnTap>
-            )}
-          </Each>
-          <Button
-            label={tr('See more')}
-            variant="soft"
-            size="sm"
-            onPress={() => tab.set('words')}
-          />
-        </LearnSection>
-      </If>
-      <If when={keys().length > 0}>
-        <LearnSection
-          title={tr('Key lines ({0})', props.detail()!.keyLines.length)}
-        >
-          <Each of={keys()}>
-            {i => (
-              <LearnTap
-                label={study.lines()[i()]?.text ?? ''}
-                onPress={() => props.onSeek(study.lines()[i()]?.start ?? 0)}
-              >
-                <Text
-                  style={{
-                    color: cardInk(),
-                    fontSize: type.body,
-                    numberOfLines: 2,
-                  }}
-                >
-                  {study.lines()[i()]?.text.replace(/\n/g, ' ') ?? ''}
-                </Text>
-              </LearnTap>
-            )}
-          </Each>
-          <Button
-            label={tr('See more')}
-            variant="soft"
-            size="sm"
-            onPress={() => tab.set('lines')}
-          />
-        </LearnSection>
-      </If>
-    </>
-  );
-}
-
-/** This video's words: how much of the video the learner understands, what to
- * learn first, the words kept from it, and the dictionary its subtitles need. */
-function WordsTab(props: Inner) {
-  const unlocked = () => learningState().unlocked;
-  const kept = () => (
-    learningState().wordsSaved,
-    Reviews.book().filter(c => c.video === props.id)
-  );
-  const sample = () =>
-    props.study
-      .lines()
-      .slice(0, SAMPLE)
-      .map(l => l.text);
-  const missing = () => (
-    learningState().revision,
-    WordCards.missing(sample().join('\n'))
-  );
-  return (
-    <>
-      <LearnSection title={tr('How much you understand')}>
-        <If
-          when={unlocked()}
-          else={
-            <Locked
-              text={tr(
-                'See how much of this video you understand, and its key new words, with the learning pack',
-              )}
-              buy
-            />
-          }
-        >
-          <If when={props.detail()}>
-            {d => <Understanding detail={d()} onSeek={props.onSeek} />}
-          </If>
-        </If>
-      </LearnSection>
-      <If when={kept().length > 0}>
-        <LearnSection title={tr('Vocabulary book')}>
-          <Each of={kept().slice(0, HERE)}>
-            {c => (
-              <LearnTap
-                label={c().word}
-                onPress={() => props.onSeek(Math.max(0, c().atMs / 1000 - 1))}
-              >
-                <View style={{flexDirection: 'row', gap: space.sm}}>
-                  <Text
-                    style={{
-                      color: cardInk(),
-                      fontSize: type.body,
-                      fontWeight: '600',
-                    }}
-                  >
-                    {c().word}
-                  </Text>
-                  <Text
-                    style={{
-                      flex: 1,
-                      color: cardQuiet(),
-                      fontSize: type.caption,
-                      numberOfLines: 1,
-                    }}
-                  >
-                    {c().meaning}
-                  </Text>
-                  <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-                    {studyClock(c().atMs / 1000)}
-                  </Text>
-                </View>
-              </LearnTap>
-            )}
-          </Each>
-          <Button
-            label={tr('See all {0} words', kept().length)}
-            variant="soft"
-            size="sm"
-            onPress={() => navigate({name: 'vocabulary'})}
-          />
-        </LearnSection>
-      </If>
-      <If when={missing()}>
-        {language => <Dictionary language={language()} />}
-      </If>
-    </>
-  );
-}
-
-/** The share of the video known, how hard that makes it, its words by
- * state and the new ones said most. */
-function Understanding(props: {
-  detail: VideoDetail;
-  onSeek: (seconds: number) => void;
-}) {
-  const d = () => props.detail;
-  const percent = () => Math.round(d().known * 100);
-  const parts = () => [
-    {label: tr('New word'), count: d().newWords, color: WORD_COLORS.unknown},
-    {
-      label: tr('Being learnt'),
-      count: d().learningWords,
-      color: WORD_COLORS.learning,
-    },
-    {
-      label: tr('Learnt'),
-      count: Math.max(0, d().words - d().newWords - d().learningWords),
-      color: tint('learnt'),
-    },
-  ];
-  return (
-    <LearnBox>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <Text
-          style={{color: cardInk(), fontSize: type.title, fontWeight: '700'}}
-        >{`${percent()}%`}</Text>
-        <Text style={{flex: 1, color: cardQuiet(), fontSize: type.caption}}>
-          {tr('of what is said you know')}
-        </Text>
-        <StateChip label={LEVEL_NAMES()[d().level]} color={LEVELS[d().level]} />
-      </View>
-      <Meter value={d().known} color={LEVELS[d().level]} height={6} />
-      <View
-        style={{
-          flexDirection: 'row',
-          height: 6,
-          borderRadius: 3,
-          overflow: 'hidden',
-        }}
-      >
-        <Each of={parts()}>
-          {p => (
-            <View
-              style={{
-                flex: Math.max(0.001, p().count),
-                backgroundColor: p().color,
-              }}
-            />
-          )}
-        </Each>
-      </View>
-      <View
-        style={{flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md}}
-      >
-        <Each of={parts()}>
-          {p => (
-            <Text
-              style={{color: p().color, fontSize: type.caption}}
-            >{`${p().label} ${p().count}`}</Text>
-          )}
-        </Each>
-      </View>
-      <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-        {tr(
-          '{0} different words, {1} new to you · {2} lines with just one new word',
-          d().words,
-          d().newWords,
-          d().oneNew,
-        )}
-      </Text>
-      <If when={d().perMinute >= 0}>
-        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-          {[
-            tr('About {0} new words a minute', Math.round(d().perMinute)),
-            ...(d().fast ? [tr('Fast speech')] : []),
-          ].join(' · ')}
-        </Text>
-      </If>
-      <If when={d().hardest >= 0}>
-        <Button
-          label={tr('Hardest from {0}', studyClock(d().hardest))}
-          variant="soft"
-          size="sm"
-          onPress={() => props.onSeek(d().hardest)}
-        />
-      </If>
-      <Button
-        label={tr('Set your level for a truer picture')}
-        variant="soft"
-        size="sm"
-        onPress={() => navigate({name: 'levelTest', language: d().language})}
-      />
-      <If when={d().often.some(w => !w.learning)}>
-        <Text
-          style={{color: cardInk(), fontSize: type.caption, fontWeight: '600'}}
-        >
-          {tr('Learn these first: the new words said most')}
-        </Text>
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
-          <Each
-            of={d()
-              .often.filter(w => !w.learning)
-              .slice(0, 8)}
-          >
-            {w => (
-              <Button
-                label={`${w().text} ×${w().count}`}
-                variant="soft"
-                size="sm"
-                onPress={() => openVideoWord(w().text)}
-              />
-            )}
-          </Each>
-        </View>
-      </If>
-    </LearnBox>
-  );
-}
-
-/** The dictionary the video's subtitles need: to download, downloading,
- * or what went wrong. */
-function Dictionary(props: {language: string}) {
-  const pack = () =>
-    learningState().packs.find(p => p.language === props.language);
-  const name = () => packName(props.language);
-  return (
-    <LearnSection title={tr('Dictionary')}>
-      <LearnBox>
-        <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-          {tr(
-            'These subtitles are in {0}. Download its dictionary to tap any word for its meaning, offline.',
-            name(),
-          )}
-        </Text>
-        <If
-          when={pack()?.state === 'downloading' || pack()?.state === 'loading'}
-        >
-          <Meter
-            value={Math.max(0, pack()?.progress ?? 0)}
-            color={WORD_COLORS.learning}
-            height={6}
-          />
-        </If>
-        <If when={pack()?.state === 'failed'}>
-          <Text style={{color: WORD_COLORS.hard, fontSize: type.caption}}>
-            {tr('Failed: {0}', pack()?.error ?? '')}
-          </Text>
-        </If>
-        <If
-          when={pack()?.state !== 'downloading' && pack()?.state !== 'loading'}
-        >
-          <Button
-            label={tr('Download the {0} dictionary', name())}
-            variant="learn"
-            onPress={() =>
-              learningState().unlocked
-                ? void downloadPack(props.language)
-                : showLocked()
-            }
-          />
-        </If>
-      </LearnBox>
-    </LearnSection>
-  );
-}
-
-/** This video's key subtitles and how the subtitles behave while watching. */
-function LinesTab(props: Inner) {
-  const s = () => learningState();
-  const keys = () => (props.detail()?.keyLines ?? []).slice(0, KEY_LINES);
-  const flag = (name: string, on: boolean, locked = false) => {
-    if (locked && !s().unlocked) return showLocked();
-    Learning.setFlag(name, on);
-    refreshLearning();
+/** Repeats the line now, or a stretch from A to B. */
+function LoopButtons(props: LearningDrawerProps) {
+  const marked = () => props.loopA !== null;
+  const label = () => {
+    if (props.loopA === null) return tr('A-B loop');
+    return props.loopB === null
+      ? tr('Set B')
+      : tr('A–B {0}–{1}', studyClock(props.loopA), studyClock(props.loopB));
   };
   return (
-    <>
-      <LearnSection title={tr('Key lines of this video')}>
-        <If
-          when={s().unlocked}
-          else={
-            <Locked
-              text={tr(
-                'The key lines of each video come with the learning pack',
-              )}
-              buy
-            />
-          }
-        >
-          <Text style={{color: cardQuiet(), fontSize: type.caption}}>
-            {keys().length > 0
-              ? tr(
-                  'Picked for you: one new word among words you know, in a line short enough to say along.',
-                )
-              : tr('No line stands out yet.')}
-          </Text>
-          <Each of={keys()}>
-            {i => (
-              <KeyLine
-                index={i()}
-                study={props.study}
-                onSeek={props.onSeek}
-                onLoop={line => props.onLoopLine(line)}
-              />
-            )}
-          </Each>
-          <Button
-            label={tr('All subtitle lines')}
-            icon="subtitles"
-            variant="soft"
-            size="sm"
-            onPress={props.onOpenList}
-          />
-        </If>
-      </LearnSection>
-      <LearnSection title={tr('While watching')}>
-        <LearnOption
-          label={tr('Pause after each line')}
-          checked={pauseEachLine()}
-          onChange={on => useSwitch(pauseEachLine, on)}
-        />
-        <If when={props.second}>
-          <LearnOption
-            label={tr('Blur the translation')}
-            checked={blurSecondary()}
-            onChange={on => useSwitch(blurSecondary, on)}
-          />
-        </If>
-        <LearnOption
-          label={tr('Pinyin and kana')}
-          checked={s().showPinyin}
-          onChange={on => flag('pinyin', on)}
-        />
-        <LearnOption
-          label={tr('Hard words only')}
-          checked={s().hardWordsOnly}
-          onChange={on => flag('hardWordsOnly', on, true)}
-        />
-      </LearnSection>
-    </>
-  );
-}
-
-/** A key line: when it is said, its words coloured by what is known, and a
- * way to loop it. */
-function KeyLine(props: {
-  index: number;
-  study: LearningStudy;
-  onSeek: (seconds: number) => void;
-  onLoop: (line: LineSpan) => void;
-}) {
-  const line = () => props.study.lines()[props.index];
-  const text = () => line()?.text.replace(/\n/g, ' ') ?? '';
-  const words = () => WordCards.line(text()) ?? [];
-  return (
-    <LearnTap label={text()} onPress={() => props.onSeek(line()?.start ?? 0)}>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <Text
-          style={{
-            color: cardQuiet(),
-            fontSize: type.caption,
-            fontVariant: ['tabular-nums'],
-          }}
-        >
-          {studyClock(line()?.start ?? 0)}
-        </Text>
-        <View style={{flex: 1, flexDirection: 'row', flexWrap: 'wrap'}}>
-          <Each of={words()}>
-            {w => (
-              <Text
-                style={{
-                  color: w().unknown
-                    ? WORD_COLORS.unknown
-                    : w().learning
-                      ? WORD_COLORS.learning
-                      : w().hard
-                        ? WORD_COLORS.hard
-                        : cardInk(),
-                  fontSize: type.body,
-                }}
-              >
-                {w().text}
-              </Text>
-            )}
-          </Each>
-        </View>
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: space.sm,
+      }}
+    >
+      <Button
+        label={tr('Loop this line')}
+        icon="repeatOnce"
+        iconSize={16}
+        onPress={() => props.onLoopLine()}
+      />
+      <Button
+        label={label()}
+        icon="repeat"
+        iconSize={16}
+        active={marked()}
+        onPress={props.onMarkLoop}
+      />
+      <If when={marked()}>
         <Button
-          label={tr('Loop this line')}
-          icon="repeatOnce"
+          label={tr('Clear the loop')}
+          icon="x"
           iconOnly
+          iconSize={18}
           size="sm"
-          variant="video"
-          onPress={() =>
-            props.onLoop({
-              index: props.index,
-              start: line()?.start ?? 0,
-              end: line()?.end ?? 0,
-              seek: line()?.start ?? 0,
-            })
-          }
+          variant="ghost"
+          onPress={props.onClearLoop}
         />
-      </View>
-    </LearnTap>
+      </If>
+    </View>
   );
 }

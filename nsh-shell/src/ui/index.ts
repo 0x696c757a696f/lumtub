@@ -121,15 +121,6 @@ export {CARD_CLASS, SideCard} from './SideCard';
 export {RubyLine, type RubyLineProps} from './RubyLine';
 export {TextField} from './TextField';
 export {Assurance, Feature, PitchDemo, PriceTag, TrialBar} from './PitchParts';
-export {
-  LearnBox,
-  LearnChoices,
-  LearnOption,
-  LearnSection,
-  LearnTabs,
-  LearnTap,
-  StepCard,
-} from './LearnParts';
 export {ShadowShapes, ShadowVerdict} from './ShadowParts';
 export {type ColorRole, tint} from './colors';
 export {TextInput, type TextInputLook} from './TextInput';

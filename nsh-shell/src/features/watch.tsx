@@ -1052,6 +1052,9 @@ const framedCorners = (framed: boolean) =>
   framed && !square() ? 'rounded-(--radius-lg)' : '';
 const miniRadius = () => (square() ? 0 : MINI_RADIUS);
 
+/** How wide the study's bar is over a TV's picture. */
+const STUDY_WIDTH = 640;
+
 /** The page's width, the side panel beside it included. */
 const pageWidth = signal(0);
 /** A window wide enough to keep the side panel beside the video. */
@@ -1388,7 +1391,6 @@ function Playing(props: {
     ready: startedFor,
     command: (name, args) => player?.command(name, args),
   });
-  const danmakuOpen = signal(false);
   /** Danmaku on or off (`PlayerShortcuts.danmaku`), said over the picture. */
   function toggleDanmaku() {
     const on = !danmaku().enabled;
@@ -1591,18 +1593,22 @@ function Playing(props: {
     rememberChannel(props.channelKey, {rate: value});
     player?.command('speed', {value});
   }
-  /** The More settings panel (lib/ui/player_controls_panel.dart) and what
-   * it shows. */
-  const panelOpen = signal(false);
-  /** The subtitle list beside the picture (`showSubtitleList`). */
-  const listOpen = signal(false);
+  /** The panel over the player: More settings (`showPlayerControlsPanel`),
+   * the subtitle list, danmaku, the subtitles, their style or the learning
+   * drawer. */
+  const beside = signal<
+    '' | 'more' | 'list' | 'danmaku' | 'subtitles' | 'style' | 'learning'
+  >('');
+  const closePanel = () => beside.set('');
+  const turnPanel = (which: 'more' | 'danmaku') =>
+    beside.set(beside() === which ? '' : which);
   /** The subtitle list: in the page's Subtitles tab where it has one, else
    * over the picture. */
   function showList() {
     if (props.listInTab && !props.mini && playerLayout() !== 'fill') {
       sideTab.set('subtitles');
     } else {
-      listOpen.set(true);
+      beside.set('list');
     }
   }
   // The Subtitles tab lists the video's subtitles while the player is here.
@@ -1622,20 +1628,10 @@ function Playing(props: {
     });
     cleanup(() => subtitlesTab.set(null));
   });
-  /** The subtitle panel (`showSubtitlePanel`) or the subtitle style
-   * (`showSubtitleStylePanel`), which close beside the other panels. */
-  const captionPanel = signal<'' | 'subtitles' | 'style'>('');
-  const showCaptionPanel = (which: 'subtitles' | 'style') => {
-    panelOpen.set(false);
-    listOpen.set(false);
-    danmakuOpen.set(false);
-    captionPanel.set(which);
+  const showPanel = (which: 'subtitles' | 'learning') => {
+    beside.set(which);
     showBars();
   };
-  effect(() => {
-    if (panelOpen() || listOpen() || danmakuOpen())
-      untracked(() => captionPanel.set(''));
-  });
   const panel = signal<PanelState>({
     pinned: false,
     audioOnly: false,
@@ -1799,7 +1795,7 @@ function Playing(props: {
     toggleStats,
     markLoop,
     enterMini: () => {
-      panelOpen.set(false);
+      closePanel();
       if (fullscreenNow()) fullScreen();
       back();
     },
@@ -1807,12 +1803,12 @@ function Playing(props: {
     setRotation: (rotation: number) => (change({rotation}), applyPicture()),
     setZoom: (zoom: number) => (change({zoom}), applyPicture()),
     openPictureSettings: () => (
-      panelOpen.set(false),
+      closePanel(),
       navigate({name: 'settings', category: 'picture'})
     ),
     setAudioTrack: (id: number) => player?.command('audioTrack', {id}),
     setAudioLanguage: (code: string) => {
-      panelOpen.set(false);
+      closePanel();
       props.onAudio(code, position());
     },
     setSleep,
@@ -1821,16 +1817,13 @@ function Playing(props: {
       warnOfQuality(height),
       props.onQuality(height, position())
     ),
-    openSubtitles: () => showCaptionPanel('subtitles'),
-    screenshot: () => (panelOpen.set(false), void screenshot()),
-    openSubtitleList: () => (panelOpen.set(false), showList()),
-    copySubtitle: () => (panelOpen.set(false), copySubtitle()),
-    reload: () => (
-      panelOpen.set(false),
-      props.onQuality(props.maxHeight, position())
-    ),
+    openSubtitles: () => showPanel('subtitles'),
+    screenshot: () => (closePanel(), void screenshot()),
+    openSubtitleList: () => (closePanel(), showList()),
+    copySubtitle: () => (closePanel(), copySubtitle()),
+    reload: () => (closePanel(), props.onQuality(props.maxHeight, position())),
     openShortcuts: () => shortcutHelpOpen.set(true),
-    close: () => panelOpen.set(false),
+    close: closePanel,
   };
   function fill() {
     playerLayout.set(playerLayout() === 'fill' ? 'normal' : 'fill');
@@ -2049,7 +2042,6 @@ function Playing(props: {
       return;
     untracked(() => (resumeStudy.set(null), study.start({resume: true})));
   });
-  const drawerOpen = signal(false);
   const secondText = signal('');
   /** The languages of the subtitles showing. */
   const lineLanguages = () => {
@@ -2071,6 +2063,7 @@ function Playing(props: {
     playing,
     pause: on => player?.command('pause', {on}),
     lines: study.lines,
+    hidden: () => hiding(),
     hear: study.hear,
     taken: start => (study.takes(), Shadow.has(start)),
     compare: start => void study.compare(start),
@@ -2079,15 +2072,10 @@ function Playing(props: {
   cleanup(
     () => untracked(linePlayer) === lineReader && linePlayer.set(undefined),
   );
-  const openDrawer = (on: boolean) => {
-    drawerOpen.set(on);
-    if (!on) return;
-    panelOpen.set(false);
-    listOpen.set(false);
-    danmakuOpen.set(false);
-  };
   const revealed = signal(false);
   const hiding = () => study.view()?.hidden ?? false;
+  const studying = () => learningMode() && !props.live && !props.mini && !pip();
+  const studyBar = () => <StudyBar study={study} position={position()} />;
   const blurring = () =>
     blurSecondary() &&
     secondShown() >= 0 &&
@@ -2351,8 +2339,7 @@ function Playing(props: {
       return player?.command('enterPip', {aspect: ratio});
     }
     if (pip()) return playerLayout.set('normal');
-    panelOpen.set(false);
-    listOpen.set(false);
+    closePanel();
     playerLayout.set('pip');
   }
   // Settings' "Subtitles in picture in picture" and "… in the mini player".
@@ -2538,7 +2525,7 @@ function Playing(props: {
   const roomy = () => !props.mini && !pip();
   const panels = (
     <>
-      <Panel when={listOpen() && roomy()}>
+      <Panel when={beside() === 'list' && roomy()}>
         {() => (
           <SubtitleListPanel
             of={{
@@ -2549,12 +2536,12 @@ function Playing(props: {
             }}
             position={position()}
             onSeek={s => seek(s)}
-            onClose={() => listOpen.set(false)}
+            onClose={closePanel}
             offer={offer()}
           />
         )}
       </Panel>
-      <Panel when={captionPanel() === 'subtitles' && roomy()}>
+      <Panel when={beside() === 'subtitles' && roomy()}>
         {() => (
           <SubtitlePanel
             subtitles={props.playable.subtitles}
@@ -2562,28 +2549,51 @@ function Playing(props: {
             second={secondShown()}
             onFirst={setFirst}
             onSecond={setSecond}
-            onList={() => (captionPanel.set(''), showList())}
-            onStyle={() => captionPanel.set('style')}
-            onClose={() => captionPanel.set('')}
+            onList={() => (closePanel(), showList())}
+            onStyle={() => beside.set('style')}
+            onClose={closePanel}
             offer={offer()}
           />
         )}
       </Panel>
-      <Panel when={captionPanel() === 'style' && roomy()}>
+      <Panel when={beside() === 'style' && roomy()}>
         {() => (
           <SubtitleStylePanel
             onAll={() => (
-              captionPanel.set(''),
+              closePanel(),
               navigate({name: 'settings', category: 'subtitles'})
             )}
-            onClose={() => captionPanel.set('')}
+            onClose={closePanel}
           />
         )}
       </Panel>
-      <Panel when={danmakuOpen() && roomy()}>
-        {() => <DanmakuPanel onClose={() => danmakuOpen.set(false)} />}
+      <Panel when={beside() === 'learning' && learningMode() && roomy()}>
+        {() => (
+          <LearningDrawer
+            study={study}
+            id={props.id}
+            live={Boolean(props.live)}
+            position={position()}
+            playing={playing()}
+            looping={panel().loopB !== null}
+            loopA={panel().loopA}
+            loopB={panel().loopB}
+            onSeek={seek}
+            onLoopLine={loopLine}
+            onMarkLoop={markLoop}
+            onClearLoop={() => (
+              change({loopA: null, loopB: null}),
+              player?.command('abLoop', {})
+            )}
+            onOpenList={() => (closePanel(), showList())}
+            onClose={closePanel}
+          />
+        )}
       </Panel>
-      <Panel when={panelOpen() && roomy()}>
+      <Panel when={beside() === 'danmaku' && roomy()}>
+        {() => <DanmakuPanel onClose={closePanel} />}
+      </Panel>
+      <Panel when={beside() === 'more' && roomy()}>
         {() => (
           <MorePanel
             state={panel()}
@@ -3101,15 +3111,12 @@ function Playing(props: {
                       props.onQuality(h, position())
                     ),
                   })}
-                  onSubtitles={() => showCaptionPanel('subtitles')}
+                  onSubtitles={() => showPanel('subtitles')}
                   onToggle={toggle}
                   onNext={props.onNext}
                   onSeek={s => (seek(s), showBars())}
                   onDanmaku={toggleDanmaku}
-                  onMore={() => (
-                    panelOpen.set(!panelOpen()),
-                    listOpen.set(false)
-                  )}
+                  onMore={() => turnPanel('more')}
                   onShow={showBars}
                   focusPlay={focus => (focusPlay = focus)}
                 />
@@ -3146,10 +3153,10 @@ function Playing(props: {
                 behind={liveBehind()}
                 subtitle={subtitle()}
                 second={secondShown()}
-                captionsOpen={captionPanel() !== ''}
-                listOpen={listOpen()}
-                danmakuOpen={danmakuOpen()}
-                moreOpen={panelOpen()}
+                captionsOpen={['subtitles', 'style'].includes(beside())}
+                listOpen={beside() === 'list'}
+                danmakuOpen={beside() === 'danmaku'}
+                moreOpen={beside() === 'more'}
                 pinned={panel().pinned}
                 audioOnly={panel().audioOnly}
                 sleeping={panel().sleep !== SLEEP_OFF}
@@ -3169,20 +3176,13 @@ function Playing(props: {
                 )}
                 onGoLive={goLive}
                 onCaptions={() =>
-                  captionPanel() === ''
-                    ? showCaptionPanel('subtitles')
-                    : captionPanel.set('')
+                  ['subtitles', 'style'].includes(beside())
+                    ? closePanel()
+                    : showPanel('subtitles')
                 }
                 onList={showList}
-                onDanmakuPanel={() => (
-                  danmakuOpen.set(!danmakuOpen()),
-                  panelOpen.set(false),
-                  listOpen.set(false)
-                )}
-                onMore={() => (
-                  panelOpen.set(!panelOpen()),
-                  listOpen.set(false)
-                )}
+                onDanmakuPanel={() => turnPanel('danmaku')}
+                onMore={() => turnPanel('more')}
                 onCast={cast}
                 onPip={togglePip}
                 onFill={fill}
@@ -3217,58 +3217,35 @@ function Playing(props: {
               }}
             />
           </If>
-          <If when={learningMode() && !props.mini && !pip() && !props.live}>
-            <StudyBar
-              study={study}
-              position={position()}
-              width={pictureWidth()}
-            />
+          {/* A TV's player has no page under it. */}
+          <If when={tv() && studying() && study.view()}>
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                alignItems: 'center',
+                pointerEvents: 'box-none',
+              }}
+            >
+              <View style={{width: STUDY_WIDTH, maxWidth: '100%'}}>
+                {studyBar()}
+              </View>
+            </View>
           </If>
           <If
             when={
               learningMode() &&
               !props.mini &&
               !pip() &&
-              !drawerOpen() &&
+              beside() !== 'learning' &&
               !locked()
             }
           >
             <LearningEdge
               shown={shown()}
-              onPress={() => (openDrawer(true), showBars())}
+              onPress={() => showPanel('learning')}
             />
-          </If>
-          <If when={drawerOpen() && learningMode() && !props.mini && !pip()}>
-            <View
-              style={{
-                position: 'absolute',
-                right: space.md,
-                top: space.md,
-                pointerEvents: 'box-none',
-              }}
-            >
-              <LearningDrawer
-                study={study}
-                id={props.id}
-                live={Boolean(props.live)}
-                position={position()}
-                playing={playing()}
-                looping={panel().loopB !== null}
-                loopA={panel().loopA}
-                loopB={panel().loopB}
-                second={secondShown() >= 0}
-                maxHeight={Math.max(240, pictureHeight() - space.md * 2)}
-                onSeek={seek}
-                onLoopLine={loopLine}
-                onMarkLoop={markLoop}
-                onClearLoop={() => (
-                  change({loopA: null, loopB: null}),
-                  player?.command('abLoop', {})
-                )}
-                onOpenList={() => (openDrawer(false), showList())}
-                onClose={() => openDrawer(false)}
-              />
-            </View>
           </If>
           <If when={panel().stats && !props.mini && !pip()}>
             <PlayerStats figures={figures()} top={filling() ? 64 : 52} />
@@ -3289,7 +3266,16 @@ function Playing(props: {
       </If>
       <If when={!filling() && !props.mini}>
         <View style={{flex: 1}}>
-          <CastBar seek={seek} />
+          <View
+            style={{paddingHorizontal: watchesLikePhone() ? 0 : PICTURE_MARGIN}}
+          >
+            <CastBar seek={seek} />
+          </View>
+          <If when={studying()}>
+            <View style={{paddingHorizontal: PICTURE_MARGIN}}>
+              {studyBar()}
+            </View>
+          </If>
           {props.below}
           <Dark />
         </View>

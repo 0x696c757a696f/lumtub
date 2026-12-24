@@ -23,6 +23,7 @@ import {createRipple} from './Ripple';
 const INK_TEXT: Partial<Record<IconTone, string>> = {
   'tv-focus-foreground': 'text-tv-focus-foreground',
   foreground: 'text-foreground',
+  'muted-foreground': 'text-muted-foreground',
   'chip-selected-foreground': 'text-chip-selected-foreground',
   'chip-foreground': 'text-chip-foreground',
 };
@@ -58,8 +59,12 @@ export function Choice(props: {
   bare?: boolean;
   /** Its choices come up as a sheet on a phone too (`pickFromSheet`). */
   sheet?: boolean;
+  /** What it says in place of its choice's title, on a quiet ground: small,
+   * unless it is as tall as the buttons beside it. */
+  says?: string;
 }) {
   const title = () => {
+    if (props.says) return props.says;
     const at = props.items.findIndex(item => item.value === props.value);
     return (
       (at > 0 || !props.any ? props.items[at]?.title : undefined) ?? props.label
@@ -87,18 +92,22 @@ export function Choice(props: {
       : stop && changed() && !props.bare
         ? 'bg-tv-chosen border-2 border-primary'
         : rest();
+  const small = () => !!props.says && !props.height && !stop;
   const ink = (): IconTone => {
     if (lit()) return 'tv-focus-foreground';
+    if (props.says) return small() ? 'muted-foreground' : 'foreground';
     if (stop) return 'foreground';
     return changed() ? 'chip-selected-foreground' : 'chip-foreground';
   };
   const rest = () =>
-    props.bare
-      ? // Words alone still have to look like a button from the sofa.
-        `rounded-(--radius) ${stop && !props.icon ? 'bg-foreground/10' : BUTTON_LAYER}`
-      : changed()
-        ? 'bg-chip-selected border border-chip-selected-border rounded-(--radius) hover:bg-chip-selected/92 active:bg-chip-selected/70'
-        : 'bg-chip border border-chip-border rounded-(--radius) hover:bg-chip/92 active:bg-chip/70';
+    props.says
+      ? `bg-muted border border-border rounded-(--radius) ${BUTTON_LAYER}`
+      : props.bare
+        ? // Words alone still have to look like a button from the sofa.
+          `rounded-(--radius) ${stop && !props.icon ? 'bg-foreground/10' : BUTTON_LAYER}`
+        : changed()
+          ? 'bg-chip-selected border border-chip-selected-border rounded-(--radius) hover:bg-chip-selected/92 active:bg-chip-selected/70'
+          : 'bg-chip border border-chip-border rounded-(--radius) hover:bg-chip/92 active:bg-chip/70';
   return (
     <Select
       onOpenChange={e => popup(e.open)}
@@ -140,7 +149,12 @@ export function Choice(props: {
                 : props.height
                   ? space.md
                   : space.sm,
-            paddingRight: stop || option || props.height ? space.md : space.xs,
+            paddingRight:
+              stop || option || props.height
+                ? space.md
+                : small()
+                  ? space.sm
+                  : space.xs,
             ...(stop ? {borderRadius: tvCorner()} : undefined),
             ...(props.icon
               ? {
@@ -170,8 +184,17 @@ export function Choice(props: {
               <Text
                 class={INK_TEXT[ink()]}
                 style={{
-                  fontSize: stop ? TV.buttonType : type.body,
-                  fontWeight: props.strong ? '600' : stop ? '500' : undefined,
+                  fontSize: stop
+                    ? TV.buttonType
+                    : small()
+                      ? type.caption
+                      : type.body,
+                  fontWeight:
+                    props.strong || props.says
+                      ? '600'
+                      : stop
+                        ? '500'
+                        : undefined,
                   marginStart: option
                     ? chipIcon.gap
                     : props.strong
@@ -187,7 +210,11 @@ export function Choice(props: {
             {icon => <Icon name={icon()} size={props.iconSize ?? 16} />}
           </If>
           <If when={!props.icon}>
-            <Icon name="caretDown" size={option ? 18 : 14} tone={ink()} />
+            <Icon
+              name="caretDown"
+              size={props.says ? 12 : option ? 18 : 14}
+              tone={props.says && !lit() ? 'muted-foreground' : ink()}
+            />
           </If>
         </View>
       }

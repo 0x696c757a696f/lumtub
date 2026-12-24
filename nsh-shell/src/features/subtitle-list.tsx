@@ -147,6 +147,10 @@ export function SubtitleLines(props: {
   const follow = signal(true);
   let list: ListRef | undefined;
 
+  /** A listen without subtitles is on, so they cannot be read here either
+   * (`StudyVeil`). */
+  const veiled = () => linePlayer()?.hidden() ?? false;
+
   const all = () => lines() ?? [];
   /** The places of the lines shown: those that match the search. */
   const shown = computed(() => {
@@ -418,7 +422,8 @@ export function SubtitleLines(props: {
             <View
               selectable={!touchFirst}
               onSelectionChange={e => part.set(e.text.trim())}
-              style={{flex: 1}}
+              class={veiled() ? 'blur-sm' : ''}
+              style={{flex: 1, pointerEvents: veiled() ? 'none' : 'auto'}}
             >
               <LineMenu items={menu}>
                 <List

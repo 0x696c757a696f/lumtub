@@ -13,7 +13,8 @@ use serde_json::{Map, Value, json};
 
 use crate::learning::{State, state};
 use crate::learning_card::{
-    chances, counts, is_learning, known_key, knows, level_of_word, looks_like_name, words_of,
+    chances, counts, is_hard, is_learning, known_key, knows, level_of_word, looks_like_name,
+    words_of,
 };
 use crate::learning_store::{now_ms, read_object, write_atomic, write_synced};
 use crate::learning_text::{Token, is_han};
@@ -124,8 +125,9 @@ impl Difficulty {
 struct Counted {
     json: Value,
     learning: Vec<String>,
-    /// The spelling of each word counted, by its key.
-    texts: HashMap<String, String>,
+    /// The spelling of each word counted and whether it is above the
+    /// learner's level, by its key.
+    texts: HashMap<String, (String, bool)>,
     /// The language most said.
     language: String,
 }
@@ -226,7 +228,13 @@ fn count(s: &mut State, lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Optio
         ask["spans"] = json!(spans);
     }
     let json = core(lumtub_learning::review::lumtub_word_coverage, &ask);
-    let texts = tokens.into_iter().map(|(k, t)| (k, t.text)).collect();
+    let texts = tokens
+        .into_iter()
+        .map(|(k, t)| {
+            let hard = is_hard(s, &t);
+            (k, (t.text, hard))
+        })
+        .collect();
     (!json.is_null()).then_some(Counted {
         json,
         learning,
@@ -254,6 +262,8 @@ pub struct OftenWord {
     pub count: f64,
     /// Being learnt already.
     pub learning: bool,
+    /// Above the learner's level.
+    pub hard: bool,
 }
 
 /// What a video's subtitles hold for the learner, in detail
@@ -439,10 +449,12 @@ impl VideoWords {
                 .flatten()
                 .filter_map(|pair| {
                     let key = pair[0].as_str()?;
+                    let (text, hard) = counted.texts.get(key)?;
                     Some(OftenWord {
-                        text: counted.texts.get(key)?.clone(),
+                        text: text.clone(),
                         count: pair[1].as_f64()?,
                         learning: counted.learning.iter().any(|k| k == key),
+                        hard: *hard,
                     })
                 })
                 .collect(),

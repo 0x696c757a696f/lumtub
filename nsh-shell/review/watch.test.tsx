@@ -435,21 +435,32 @@ test('a subtitle line is left to the player until a learning dictionary is ready
   expect(app.shows('text:你好世界')).toBe(false);
 });
 
-test("the learning drawer opens from the picture's edge, shows its tabs and closes", async () => {
+test('the learning drawer opens beside the picture from its edge, shows its tabs and closes', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');
   await app.press('id:picture >> label:Learning');
   await app.waitFor('role:tab[Four steps]');
+  // A panel as high as the window at its far edge, not a card in the picture.
+  const first = app.layout('role:tab[Four steps]');
+  const last = app.layout('role:tab[Subtitles]');
+  expect(first?.x).toBeGreaterThanOrEqual(desktop.width - 400);
+  expect((last?.x ?? 0) + (last?.width ?? 0)).toBe(desktop.width - 12);
   // The four steps are laid out, with the way to start.
   expect(app.shows('text:Start studying')).toBe(true);
   expect(app.shows('text:Listen blind')).toBe(true);
   await app.press('role:tab[Subtitles]');
-  expect(app.shows('text:Turn on a subtitle first')).toBe(true);
-  expect(app.shows('text:Pause after each line')).toBe(true);
+  // Without a subtitle there are no key lines, only how they behave.
+  expect(app.shows('text:Key lines of this video')).toBe(false);
+  const pauses = 'role:switch[Pause after each line]';
+  expect(app.accessibility(pauses)?.checked).toBe('false');
+  await app.press(pauses);
+  expect(app.accessibility(pauses)?.checked).toBe('true');
+  await app.press(pauses);
   await app.press('role:tab[Words in this video]');
-  expect(app.shows('text:How much you understand')).toBe(true);
+  expect(app.shows('text:How much you understand')).toBe(false);
+  expect(app.shows('text:Vocabulary book')).toBe(true);
   await app.press('role:dialog >> label:Close >> nth=0');
-  expect(app.shows('role:tab[Four steps]')).toBe(false);
+  await app.waitUntil(() => !app.shows('role:tab[Four steps]'));
 });
 
 test('the line buttons wait for a subtitle, and a line stepped with no list leaves the player alone', async () => {

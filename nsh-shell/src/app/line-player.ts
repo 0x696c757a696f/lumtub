@@ -14,6 +14,8 @@ export interface LinePlayer {
   playing: () => boolean;
   pause: (on: boolean) => void;
   lines: () => SubtitleLine[];
+  /** The study hides the subtitles now (`studyHidesSubtitles`). */
+  hidden: () => boolean;
   /** Plays the line said at a second once and pauses as it ends
    * (`playLineOnce`). */
   hear: (at: number) => void;

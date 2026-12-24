@@ -641,6 +641,18 @@ const MEANINGS = [
 
 /** The level in a language other than English: its names, easiest first. */
 function levelItems(code: string): PickerItem[] {
+  if (code === 'en')
+    return [
+      {value: '-1', title: tr("Don't mark hard words")},
+      ...ENGLISH_LEVELS.map((_, i) => ({
+        value: String(i),
+        title: englishName(i),
+        detail:
+          i === ENGLISH_LEVELS.length - 1
+            ? tr('Only rare words stand out')
+            : tr('Words from later lists stand out'),
+      })),
+    ];
   return [
     {value: '0', title: tr("Don't mark hard words")},
     ...Learning.levelNames(code).map((name, i, names) => ({
@@ -650,6 +662,27 @@ function levelItems(code: string): PickerItem[] {
         i === names.length - 1 ? tr('Only rare words stand out') : undefined,
     })),
   ];
+}
+
+/** The choice of the learner's level in [code] (`pickLanguageLevel`). */
+export function levelPick(code: string) {
+  const s = learningState();
+  return {
+    items: levelItems(code),
+    value: String(
+      code === 'en'
+        ? s.englishLevel
+        : (s.levels.find(l => l.language === code)?.level ?? 0),
+    ),
+    onChange: (value: string) => {
+      Learning.setLevel(code, Number(value));
+      refreshLearning();
+    },
+    below:
+      code === 'en'
+        ? undefined
+        : ((after => <OwnLevels language={code} after={after} />) as Below),
+  };
 }
 
 /** Settings › Learning (lib/ui/pages/settings_sections.dart): learning mode, the
@@ -861,22 +894,7 @@ export function learningEntries(): Entry[] {
                     englishName(s().englishLevel),
                   )
             }
-            items={[
-              {value: '-1', title: tr("Don't mark hard words")},
-              ...ENGLISH_LEVELS.map((_, i) => ({
-                value: String(i),
-                title: englishName(i),
-                detail:
-                  i === ENGLISH_LEVELS.length - 1
-                    ? tr('Only rare words stand out')
-                    : tr('Words from later lists stand out'),
-              })),
-            ]}
-            value={String(s().englishLevel)}
-            onChange={v => (
-              Learning.setLevel('en', Number(v)),
-              refreshLearning()
-            )}
+            {...levelPick('en')}
           />
         ),
         '英语水平 难词 CEFR level',
@@ -907,30 +925,20 @@ export function learningEntries(): Entry[] {
             key={(p: PackRow) => p.language}
           >
             {p => {
-              const set = () =>
-                s().levels.find(l => l.language === p().language)?.level ?? 0;
-              const names = () => levelItems(p().language);
+              const pick = () => levelPick(p().language);
               return (
                 <PickRow
                   icon="graduationCap"
                   title={tr('My level in {0}', packName(p().language))}
                   subtitle={
-                    set() < 1
+                    pick().value === '0'
                       ? tr('Not set: hard words are not marked')
                       : tr(
                           '{0}. Harder words stand out, easier ones count as known',
-                          names()[set()].title,
+                          ownLevel(p().language),
                         )
                   }
-                  items={names()}
-                  value={String(set())}
-                  onChange={v => (
-                    Learning.setLevel(p().language, Number(v)),
-                    refreshLearning()
-                  )}
-                  below={after => (
-                    <OwnLevels language={p().language} after={after} />
-                  )}
+                  {...pick()}
                 />
               );
             }}

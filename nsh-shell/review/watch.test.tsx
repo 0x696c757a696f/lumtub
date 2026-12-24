@@ -39,13 +39,23 @@ test('filling the window drops the frame and Escape brings it back', async () =>
   expect(app.shows('role:tab[Home]')).toBe(true);
 });
 
-test('theater mode hides the rail and keeps the top bar', async () => {
+test("theater mode hides the rail and the top bar, which the window's top edge brings back", async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Theater mode (T)');
+  const framed = app.layout('id:picture')!;
   await app.press('label:Theater mode (T)');
   expect(app.shows('role:tab[Home]')).toBe(false);
-  expect(app.shows('label:Search YouTube')).toBe(true);
   expect(app.shows('label:Exit theater mode (T)')).toBe(true);
+  expect(app.layout('id:top-bar')!.height).toBe(4);
+  expect(app.layout('id:picture')!.y).toBeLessThan(framed.y - 40);
+  await app.hover('id:top-bar');
+  await app.wait(300);
+  expect(app.layout('id:top-bar')!.height).toBeGreaterThanOrEqual(60);
+  await app.hover('label:Exit theater mode (T)');
+  await app.wait(300);
+  expect(app.layout('id:top-bar')!.height).toBe(4);
+  await app.press('label:Exit theater mode (T)');
+  expect(app.layout('id:top-bar')!.height).toBeGreaterThanOrEqual(60);
 });
 
 test("the speed menu offers the app's speeds", async () => {
@@ -78,6 +88,28 @@ test('keys changed in Settings drive the player, and lights off dims the page', 
   expect(app.shows('label:Lights on (B)')).toBe(true);
   await app.press('label:Lights on (B)');
   expect(app.shows('label:Lights off (B)')).toBe(true);
+});
+
+test('with the lights off the way back and the room beside the picture are dark too', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Lights off (B)');
+  expect(app.count('id:dark')).toBe(0);
+  await app.keyboard.press('b');
+  await app.waitFor('label:Lights on (B)');
+  const picture = app.layout('id:picture')!;
+  const back = app.layout('label:Back >> nth=0')!;
+  const darks = Array.from(
+    {length: app.count('id:dark')},
+    (_, nth) => app.layout(`id:dark >> nth=${nth}`)!,
+  );
+  const covers = (x: number, y: number) =>
+    darks.some(
+      d => x >= d.x && x < d.x + d.width && y >= d.y && y < d.y + d.height,
+    );
+  expect(covers(back.x + 4, back.y + 4)).toBe(true);
+  expect(covers(picture.x - 4, picture.y + 40)).toBe(true);
+  expect(covers(picture.x + picture.width + 4, picture.y + 40)).toBe(true);
+  expect(covers(picture.x + 40, picture.y + picture.height + 8)).toBe(true);
 });
 
 test('leaving the watch page keeps the video in the mini player', async () => {

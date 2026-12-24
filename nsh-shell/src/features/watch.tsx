@@ -13,6 +13,7 @@ import {
   PanResponder,
   platform,
   resource,
+  Scroll,
   screenReaderEnabled,
   signal,
   Text,
@@ -704,7 +705,7 @@ export function WatchPage(props: {
       />
     );
     return wide() || theaterSide() ? (
-      <View style={{flex: 1}}>{info}</View>
+      <Scroll style={{flex: 1}}>{info}</Scroll>
     ) : watchesLikePhone() ? (
       upNext(undefined, undefined, info)
     ) : (
@@ -1114,6 +1115,7 @@ function BackRow() {
         variant="ghost"
         onPress={() => back()}
       />
+      <Dark />
     </View>
   );
 }

@@ -11,6 +11,7 @@ export function Dark() {
   return (
     <If when={lightsOff()}>
       <View
+        testID="dark"
         accessible={false}
         focusable={false}
         class="transition-opacity duration-200"

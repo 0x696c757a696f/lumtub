@@ -395,6 +395,9 @@ app keeps; the audit is in the project files
 - **Quote and tier bars**: a wander pick's note and a Super Chat keep a
   bar at their start edge (`border-s-3`), as the Flutter app and YouTube
   draw them; it marks a quotation, not a selection.
+- **The watch page's player stays** while what is under it scrolls, also
+  beside the side panel and in theater mode; in the Flutter app's wide
+  layouts the player scrolls away with the page.
 - **Subtitles in a large picture-in-picture window** stop growing at 18
   points and then follow the window's area as in any player
   (`sub_style.rs` `SMALL_MOST`); Flutter keeps them at 5.5 % of the short

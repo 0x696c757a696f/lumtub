@@ -69,6 +69,7 @@ import {EdgeSwipe} from './src/shell/EdgeSwipe';
 import {PageStack} from './src/shell/PageStack';
 import {SaidSnack} from './src/shell/SaidSnack';
 import {StatusBar} from './src/shell/StatusBar';
+import {PeekingBar} from './src/shell/PeekingBar';
 import {TopBar} from './src/shell/TopBar';
 import {menuBarKeys, ResizeEdges, WindowBars} from './src/shell/WindowBars';
 import {HistoryPage} from './src/features/history';
@@ -448,6 +449,10 @@ function App() {
    * frame around it. */
   const filling = () =>
     is('watch') && (playerLayout() === 'fill' || playerLayout() === 'pip');
+  /** Theater mode gives the video the top bar's room too, where a mouse
+   * can bring it back at the window's top edge (`peekTopBar`). */
+  const peeks = () =>
+    !touchFirst && is('watch') && playerLayout() === 'theater';
   /** A phone's watch page starts with the player, as phone apps do: no
    * top bar, rail or bottom bar; back is the system's. */
   const watchingOnPhone = () => is('watch') && watchesLikePhone();
@@ -571,8 +576,10 @@ function App() {
             shell={pages => (
               <>
                 <If when={!filling() && !watchingOnPhone() && !tv()}>
-                  <View>
-                    <TopBar />
+                  <View style={{zIndex: peeks() ? 1 : 0}}>
+                    <PeekingBar peeks={peeks()}>
+                      <TopBar />
+                    </PeekingBar>
                     <If when={tabsOnTop()}>
                       <BottomBar />
                     </If>

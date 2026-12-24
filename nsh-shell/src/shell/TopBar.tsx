@@ -51,6 +51,8 @@ export const TOP_BAR_HEIGHT = 60;
 const WIDE = 720;
 
 let field: {focus(): void; blur(): void} | undefined;
+/** The search box has the keyboard. */
+export const searchFocused = signal(false);
 
 /** Puts the keyboard in the search box (File › Search or open a link…). */
 /** [category]'s settings: a page of its own in a narrow window, else
@@ -300,7 +302,7 @@ export function TopBar() {
     picked.set(-1);
     text.set(value);
   };
-  const focused = signal(false);
+  const focused = searchFocused;
   let box: ViewRef | undefined;
   /** The searches under the box: those made before and YouTube's
    * suggestions. */

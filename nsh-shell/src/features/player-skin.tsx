@@ -18,6 +18,7 @@ import {skin, warmNow} from '../app/appearance';
 import {clock, clockAt} from '../app/clock';
 import {tr} from '../app/l10n';
 import {lowResource} from '../app/looks';
+import {Dark} from '../ui/Dark';
 import {Icon} from '../ui/Icon';
 import {skinRevision, skinSurface} from '../ui/Surface';
 import {motionReduced} from '../ui/tokens';
@@ -529,15 +530,22 @@ export function SkinUnderPicture(
       ...surface.style(),
     };
   };
+  // The dark of lights off lies beside the picture and its frame, which
+  // are drawn after it and so stay lit (`lightsOffHole`).
   return (
-    <View
-      style={style()}
-      onLayout={e => surface.measure(e.bounds.size.width, e.bounds.size.height)}
-    >
-      {framed() && surface.layer()}
-      {props.children}
-      {look()?.style === 'lcd' && <Lcd {...props} look={look()!} />}
-      {look()?.style === 'deck' && <Deck {...props} look={look()!} />}
+    <View style={props.fill ? {flex: 1} : undefined}>
+      <Dark />
+      <View
+        style={style()}
+        onLayout={e =>
+          surface.measure(e.bounds.size.width, e.bounds.size.height)
+        }
+      >
+        {framed() && surface.layer()}
+        {props.children}
+        {look()?.style === 'lcd' && <Lcd {...props} look={look()!} />}
+        {look()?.style === 'deck' && <Deck {...props} look={look()!} />}
+      </View>
     </View>
   );
 }

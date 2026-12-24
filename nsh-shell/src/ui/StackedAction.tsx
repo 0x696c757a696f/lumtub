@@ -2,14 +2,12 @@ import {type JSX, Text, View} from 'nsh';
 import {Menu} from 'nsh/base';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
+import {MenuBody} from './Menu';
+import {menuLook} from './menu-look';
 import {Pressable} from './Pressable';
 import {createRipple} from './Ripple';
 import {tip} from './Tip';
 import {space, type} from './tokens';
-
-/** The sheet at the bottom of the screen the menu is in. */
-const SHEET =
-  'bg-dialog border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]';
 
 /** An icon over a short label, as a phone's row of actions has them
  * (lib/ui/pages/watch_page.dart `_StackedAction`). With [fill] the icon
@@ -58,14 +56,8 @@ export function StackedAction(props: {
     </View>
   );
   return props.children ? (
-    <Menu
-      accessibilityLabel={props.label}
-      presentation="sheet"
-      popupClass={SHEET}
-      backdropClass="bg-scrim/40"
-      trigger={face()}
-    >
-      {props.children}
+    <Menu accessibilityLabel={props.label} {...menuLook(true)} trigger={face()}>
+      <MenuBody sheet>{props.children}</MenuBody>
     </Menu>
   ) : (
     <Pressable

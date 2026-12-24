@@ -202,6 +202,7 @@ export function SettingRow(props: {
   children?: JSX.Element;
 }) {
   const open = signal(false);
+  const height = signal(0);
   const pick = () =>
     props.slide && tv()
       ? {
@@ -358,13 +359,18 @@ export function SettingRow(props: {
             value={picked().value}
             disabled={props.disabled}
             onChange={picked().onChange}
+            atEnd={beside()}
+            over={height()}
           >
             <View
               {...stop?.props}
               class={ripple.classes(look)}
               onPressDown={ripple.down}
               onPressUp={ripple.up}
-              onLayout={ripple.measure}
+              onLayout={e => {
+                ripple.measure(e);
+                height.set(e.bounds.size.height);
+              }}
               style={style()}
             >
               {ripple.layer(() => look)}

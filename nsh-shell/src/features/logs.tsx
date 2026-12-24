@@ -18,7 +18,15 @@ import {touchFirst} from '../app/form';
 import {tr, trFileMessage} from '../app/l10n';
 import {scrollKeys} from '../app/page-scroll';
 import {say} from '../app/say';
-import {ChipMenu, Chips, confirm, MenuItem, PageBar, space, type} from '../ui';
+import {
+  ChipMenu,
+  Chips,
+  confirm,
+  LineMenuItem,
+  PageBar,
+  space,
+  type,
+} from '../ui';
 
 const ISSUES = 'https://github.com/0x696c757a696f/lumtub/issues/new/choose';
 
@@ -122,23 +130,28 @@ export function LogsPage() {
         title={tr('Logs')}
         trailing={
           <ChipMenu label={tr('More')} icon="dotsThreeVertical" iconOnly>
-            <MenuItem onSelect={() => void copyLog()}>
-              <Text>{tr('Copy log')}</Text>
-            </MenuItem>
-            <MenuItem onSelect={() => void exportLog()}>
-              <Text>{tr('Export log')}</Text>
-            </MenuItem>
-            <MenuItem onSelect={() => void openUrl(ISSUES)}>
-              <Text>{tr('Bug reports')}</Text>
-            </MenuItem>
+            <LineMenuItem
+              label={tr('Copy log')}
+              onSelect={() => void copyLog()}
+            />
+            <LineMenuItem
+              label={tr('Export log')}
+              onSelect={() => void exportLog()}
+            />
+            <LineMenuItem
+              label={tr('Bug reports')}
+              onSelect={() => void openUrl(ISSUES)}
+            />
             <If when={!touchFirst && platform.os !== 'web'}>
-              <MenuItem onSelect={() => void Logs.reveal()}>
-                <Text>{tr('Open log folder')}</Text>
-              </MenuItem>
+              <LineMenuItem
+                label={tr('Open log folder')}
+                onSelect={() => void Logs.reveal()}
+              />
             </If>
-            <MenuItem onSelect={() => void clear()}>
-              <Text>{tr('Clear logs')}</Text>
-            </MenuItem>
+            <LineMenuItem
+              label={tr('Clear logs')}
+              onSelect={() => void clear()}
+            />
           </ChipMenu>
         }
       />

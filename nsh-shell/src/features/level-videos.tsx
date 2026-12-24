@@ -238,6 +238,7 @@ export function LevelVideosPage(props: {
           }}
         >
           <Choice
+            sheet
             label={tr('Learning language')}
             lead="translate"
             changed={false}
@@ -262,6 +263,7 @@ export function LevelVideosPage(props: {
           />
           <If when={kind() === 'lessons'}>
             <Choice
+              sheet
               label={tr('Explanation language')}
               lead="chatCenteredText"
               height={pills() ? PILL : undefined}

@@ -1,12 +1,13 @@
 import {type JSX, signal, View} from 'nsh';
 import {ContextMenu, Menu} from 'nsh/base';
-import {m3Look} from './m3';
-import {fingers, moving, slopFor, STATE_LAYER} from './tokens';
-import {touchFirst} from '../app/form';
+import {titleFor} from '../app/dearrow';
 import {knock} from '../app/haptics';
 import {tr} from '../app/l10n';
-import {tv, tvPopup} from '../app/tv';
+import {tvPopup} from '../app/tv';
 import {Icon} from './Icon';
+import {MenuBody} from './Menu';
+import {asSheet, menuLook} from './menu-look';
+import {fingers, slopFor, STATE_LAYER} from './tokens';
 import type {VideoSummary} from 'lumtub-native';
 
 /** What a card's list lets its menu do. */
@@ -28,88 +29,6 @@ export const videoMenu = signal<
   | null
 >(null);
 
-/** A menu's popup surface: nsh-m3's (its surface container, a 16-point
- * corner) in the Legacy look, else the app's; [size] its width and height
- * limits and shadow. */
-export function popupSurface(size: string): string {
-  const move = moving('transition-all duration-300 ease-out');
-  return m3Look()
-    ? `bg-m3-surface-container border border-border rounded-2xl ${move} ${size}`
-    : `bg-popover border border-border rounded-(--radius-lg) ${move} ${size}`;
-}
-
-/** A popup coming out of its anchor and going (`PopupMenuButton`: it
- * grows from the corner over its button as it fades in, and only fades
- * out, in two thirds of the time). The sheets of touch screens slide by
- * themselves and take neither. */
-export const POPUP_MOTION = {
-  popupStartingClass: 'opacity-0 scale-75',
-  popupEndingClass: 'opacity-0 duration-200',
-};
-
-/** The menu's popup, as the app's other menus. */
-export const menuPopup = (origin = 'origin-top-right') =>
-  popupSurface(`p-1 min-w-55 max-h-130 shadow-lg ${origin}`);
-
-/** An item of a menu: nsh-m3's in the Legacy look has a 12-point corner. */
-export const menuItem = () =>
-  `text-popover-foreground ${m3Look() ? 'rounded-xl' : 'rounded-(--radius)'} px-2 ${fingers() ? 'h-12' : 'h-8'} flex-row items-center gap-2 ${STATE_LAYER} focus:bg-foreground/8 disabled:opacity-38`;
-
-/** The class of a select's item, [pad] its padding. */
-const selectItem = (pad: string) =>
-  `text-popover-foreground ${m3Look() ? 'rounded-xl' : 'rounded-(--radius)'} px-3 ${pad} justify-center ${STATE_LAYER} focus:bg-foreground/8 disabled:opacity-38 selected:bg-selected selected:text-selected-foreground`;
-
-/** The look of every select's list: a popup at the trigger on the
- * desktops, a sheet at the bottom on touch screens, whose rows are tall
- * enough for a finger. Its classes follow the look as a page reads them. */
-export const SELECT_LOOK = {
-  get popupClass() {
-    return touchFirst
-      ? 'bg-dialog border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
-      : popupSurface('p-1 max-h-130 shadow-lg origin-top');
-  },
-  ...POPUP_MOTION,
-  backdropClass: 'bg-scrim/40',
-  popupStyle: touchFirst ? {} : {minWidth: 160},
-  get itemClass() {
-    return selectItem(touchFirst ? 'py-3 min-h-12' : 'py-1.5');
-  },
-  searchClass: `text-foreground bg-field border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
-};
-
-/** The list of a pick on a TV: a sheet of rows as tall as a remote's stop
- * (docs/TV.md: choices open as sheets, not small menus). */
-export const TV_SHEET_LOOK = {
-  presentation: 'sheet' as const,
-  get popupClass() {
-    return SELECT_LOOK.popupClass;
-  },
-  ...POPUP_MOTION,
-  backdropClass: SELECT_LOOK.backdropClass,
-  get itemClass() {
-    return selectItem('py-3 min-h-14');
-  },
-};
-
-/** The list of a pick: a popup at its trigger on a phone too, as Flutter's
- * `PopupMenuButton`, its rows as tall as a finger needs. */
-export const POPOVER_LOOK = {
-  presentation: 'popover' as const,
-  get popupClass() {
-    return popupSurface('p-1 max-h-130 shadow-lg origin-top');
-  },
-  ...POPUP_MOTION,
-  backdropClass: SELECT_LOOK.backdropClass,
-  popupStyle: {minWidth: 160, maxWidth: 360},
-  get itemClass() {
-    return SELECT_LOOK.itemClass;
-  },
-  searchClass: SELECT_LOOK.searchClass,
-};
-
-/** How a pick's list comes up: a TV's sheet, or the popup at its trigger. */
-export const pickLook = () => (tv() ? TV_SHEET_LOOK : POPOVER_LOOK);
-
 /** The ⋮ at a card's foot that opens its menu (`CardMenuDots`), wider
  * for a finger. */
 export function VideoMenuButton(
@@ -119,13 +38,13 @@ export function VideoMenuButton(
     <If when={videoMenu()}>
       {menu => (
         <Menu
-          accessibilityLabel={tr('More (Menu key)')}
           placement="bottom"
           align="end"
-          popupClass={menuPopup()}
-          {...POPUP_MOTION}
+          {...menuLook(asSheet())}
           trigger={
             <View
+              role="button"
+              accessibilityLabel={tr('More (Menu key)')}
               class={`rounded-full ${STATE_LAYER}`}
               hitSlop={{
                 top: slopFor(24),
@@ -148,7 +67,9 @@ export function VideoMenuButton(
             </View>
           }
         >
-          {menu()(props.video, props.onOpen, props)}
+          <MenuBody sheet={asSheet()} title={titleFor(props.video)}>
+            {menu()(props.video, props.onOpen, props)}
+          </MenuBody>
         </Menu>
       )}
     </If>
@@ -178,8 +99,7 @@ export function WithVideoMenu(
         <ContextMenu
           trigger={props.children}
           style={props.width ? {width: props.width} : undefined}
-          popupClass={menuPopup('origin-top-left')}
-          {...POPUP_MOTION}
+          {...menuLook(asSheet(), 'origin-top-left')}
           {...(props.onOpenChange ? {open: props.open ?? false} : {})}
           onOpenChange={e => {
             // A firmer knock as a held finger opens it (`Haptics.menu`).
@@ -188,7 +108,9 @@ export function WithVideoMenu(
             popup(e.open);
           }}
         >
-          {menu()(props.video, props.onOpen, props)}
+          <MenuBody sheet={asSheet()} title={titleFor(props.video)}>
+            {menu()(props.video, props.onOpen, props)}
+          </MenuBody>
         </ContextMenu>
       )}
     </If>

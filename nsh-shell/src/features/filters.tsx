@@ -19,7 +19,7 @@ import {
   Button,
   dismiss,
   Icon,
-  MenuItem,
+  LineMenuItem,
   Modal,
   Prompt,
   space,
@@ -33,16 +33,15 @@ import {PlainRow, SettingRow} from './setting-tiles';
 export function RecommendItem(props: {id: string; name: string}) {
   const unrecommended = () => isUnrecommended(props.id);
   return (
-    <MenuItem
-      onSelect={() => setRecommend(props.id, props.name, unrecommended())}
-    >
-      <Icon name={unrecommended() ? 'thumbsUp' : 'thumbsDown'} size={16} />
-      <Text style={{fontSize: type.body}}>
-        {unrecommended()
+    <LineMenuItem
+      icon={unrecommended() ? 'thumbsUp' : 'thumbsDown'}
+      label={
+        unrecommended()
           ? tr('Recommend this channel again')
-          : tr("Don't recommend this channel")}
-      </Text>
-    </MenuItem>
+          : tr("Don't recommend this channel")
+      }
+      onSelect={() => setRecommend(props.id, props.name, unrecommended())}
+    />
   );
 }
 
@@ -53,18 +52,18 @@ export function BlockItem(props: {video: VideoSummary}) {
   return (
     <If when={props.video.channelId}>
       <RecommendItem id={props.video.channelId} name={props.video.channel} />
-      <MenuItem
+      <LineMenuItem
+        icon="prohibit"
+        fill
+        label={
+          blocked() ? tr('Unblock this channel') : tr('Block this channel')
+        }
         onSelect={() =>
           blocked()
             ? unblock(props.video.channelId)
             : block(props.video.channelId, props.video.channel)
         }
-      >
-        <Icon name="prohibit" size={16} />
-        <Text style={{fontSize: type.body}}>
-          {blocked() ? tr('Unblock this channel') : tr('Block this channel')}
-        </Text>
-      </MenuItem>
+      />
     </If>
   );
 }

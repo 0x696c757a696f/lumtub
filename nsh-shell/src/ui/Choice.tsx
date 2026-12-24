@@ -15,7 +15,7 @@ import {
   tvCorner,
   type,
 } from './tokens';
-import {pickLook} from './VideoMenu';
+import {pickLook} from './menu-look';
 import {tv, tvPopup, tvStop, TV} from '../app/tv';
 import {createRipple} from './Ripple';
 
@@ -56,6 +56,8 @@ export function Choice(props: {
   iconSize?: number;
   /** An [icon] with no box round it, as Flutter's `IconButton`. */
   bare?: boolean;
+  /** Its choices come up as a sheet on a phone too (`pickFromSheet`). */
+  sheet?: boolean;
 }) {
   const title = () => {
     const at = props.items.findIndex(item => item.value === props.value);
@@ -101,25 +103,20 @@ export function Choice(props: {
     <Select
       onOpenChange={e => popup(e.open)}
       accessibilityLabel={props.label}
-      items={props.items}
       value={props.value}
       onChange={e => {
         if (!e.value) return;
         tick();
         props.onChange(e.value);
       }}
-      offset={4}
-      {...pickLook()}
-      renderItem={
-        props.items.some(item => item.detail)
-          ? entry => (
-              <Detailed
-                title={entry.title}
-                detail={props.items[entry.index]?.detail}
-              />
-            )
-          : undefined
-      }
+      // A chip's list opens under it, a button's over it.
+      offset={props.lead ? 4 : -(props.icon && fingers() ? pressTarget : tall)}
+      {...pickLook({
+        items: props.items,
+        label: props.label,
+        sheet: props.sheet,
+        kind: props.lead ? 'option' : 'menu',
+      })}
       trigger={
         <View
           {...stop?.props}
@@ -195,21 +192,5 @@ export function Choice(props: {
         </View>
       }
     />
-  );
-}
-
-/** An item of the list with what choosing it means under its title. */
-function Detailed(props: {title: string; detail?: string}) {
-  return (
-    <View style={{paddingVertical: space.xs, gap: 2, maxWidth: 320}}>
-      <Text style={{fontSize: type.body}}>{props.title}</Text>
-      <If when={props.detail}>
-        {detail => (
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {detail()}
-          </Text>
-        )}
-      </If>
-    </View>
   );
 }

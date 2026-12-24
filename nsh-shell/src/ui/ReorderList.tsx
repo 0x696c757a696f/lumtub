@@ -14,6 +14,7 @@ import {tr} from '../app/l10n';
 import {tv} from '../app/tv';
 import {Button} from './Button';
 import {Icon} from './Icon';
+import type {IconName} from './icons';
 import {moving, pressTarget, space} from './tokens';
 
 /** How near an edge of the list a row held there scrolls it, in points, and
@@ -23,8 +24,8 @@ const EDGE_STEP = 8;
 /** How often it scrolls while held there, in milliseconds. */
 const EDGE_EVERY = 16;
 
-/** Rows of one height put in order by the handle at their start (the
- * Flutter app's `ReorderableListView`): the row held follows the pointer and
+/** Rows of one height put in order by the handle at their start, or their
+ * end (the Flutter app's `ReorderableListView`): the row held follows the pointer and
  * the others make room. The arrow keys move the row whose handle has the
  * focus, and a TV has a button for each way. */
 export function ReorderList<T>(props: {
@@ -35,6 +36,8 @@ export function ReorderList<T>(props: {
   height: number;
   /** The item at the first place goes to the second. */
   onMove: (from: number, to: number) => void;
+  /** The handle stands after the row's own parts. */
+  atEnd?: boolean;
   row: (item: () => T, index: () => number) => JSX.Element;
 }) {
   let list: ListRef | undefined;
@@ -131,6 +134,25 @@ export function ReorderList<T>(props: {
       onPress={() => step(index(), by)}
     />
   );
+  const handle = (item: () => T, index: () => number) => (
+    <If
+      when={!tv()}
+      else={
+        <>
+          {stepButton(item, index, -1)}
+          {stepButton(item, index, 1)}
+        </>
+      }
+    >
+      <Handle
+        pan={grip(index).panHandlers}
+        label={props.labelOf(item())}
+        icon={props.atEnd ? 'equals' : 'dotsSixVertical'}
+        height={Math.min(props.rowHeight, pressTarget)}
+        onStep={by => step(index(), by)}
+      />
+    </If>
+  );
   return (
     <List
       ref={(view: ListRef) => (list = view)}
@@ -157,26 +179,12 @@ export function ReorderList<T>(props: {
             transform: [{translateY: shift(index())}],
             flexDirection: 'row',
             alignItems: 'center',
-            gap: space.sm,
+            gap: props.atEnd ? 0 : space.sm,
           }}
         >
-          <If
-            when={!tv()}
-            else={
-              <>
-                {stepButton(item, index, -1)}
-                {stepButton(item, index, 1)}
-              </>
-            }
-          >
-            <Handle
-              pan={grip(index).panHandlers}
-              label={props.labelOf(item())}
-              height={Math.min(props.rowHeight, pressTarget)}
-              onStep={by => step(index(), by)}
-            />
-          </If>
+          <If when={!props.atEnd}>{handle(item, index)}</If>
           {props.row(item, index)}
+          <If when={props.atEnd}>{handle(item, index)}</If>
         </View>
       )}
     </List>
@@ -188,6 +196,7 @@ export function ReorderList<T>(props: {
 function Handle(props: {
   pan: TouchProps;
   label: string;
+  icon: IconName;
   height: number;
   onStep: (by: -1 | 1) => void;
 }) {
@@ -224,7 +233,7 @@ function Handle(props: {
         justifyContent: 'center',
       }}
     >
-      <Icon name="dotsSixVertical" size={18} tone="muted-foreground" />
+      <Icon name={props.icon} size={18} tone="muted-foreground" />
     </View>
   );
 }

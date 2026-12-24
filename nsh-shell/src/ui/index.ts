@@ -73,9 +73,9 @@ export {
   VideoShelf,
   type VideoLayout,
 } from './VideoGrid';
-export {VideoRow} from './VideoRow';
+export {smallRowHeight, VideoRow} from './VideoRow';
 export {type SeekPreview, type SeekSegment, VideoSeekBar} from './VideoSeekBar';
-export {menuItem, menuPopup, videoMenu, WithVideoMenu} from './VideoMenu';
+export {videoMenu, WithVideoMenu} from './VideoMenu';
 export {Choice} from './Choice';
 export {Chips} from './Chips';
 export {ChipStrip, FittingSegments} from './ChipStrip';
@@ -136,12 +136,14 @@ export {TextInput, type TextInputLook} from './TextInput';
 export {Pressable, type PressableLook} from './Pressable';
 export {VideoSelect, VideoSlider} from './VideoSelect';
 export {
+  ButtonMenu,
   ChipMenu,
   LineMenu,
   LineMenuItem,
-  MenuItem,
+  MenuHeading,
   MenuSeparator,
   Popover,
+  TickMenuItem,
 } from './Menu';
 export {AlertDialog} from 'nsh/base';
 export {ProgressBar} from './ProgressBar';

@@ -53,7 +53,7 @@ import {
   TextMenu,
   display,
   Icon,
-  MenuItem,
+  LineMenuItem,
   Modal,
   Notice,
   Pressable,
@@ -99,36 +99,34 @@ export function ChannelMenu(props: {
   return (
     <ChipMenu label={tr('More')} icon="dotsThreeVertical" iconOnly>
       <If when={props.browser}>
-        <MenuItem onSelect={() => openInBrowser(props.channel.id)}>
-          <Icon name="arrowSquareOut" size={16} />
-          <Text style={{fontSize: type.body}}>{tr('Open in browser')}</Text>
-        </MenuItem>
+        <LineMenuItem
+          icon="arrowSquareOut"
+          label={tr('Open in browser')}
+          onSelect={() => openInBrowser(props.channel.id)}
+        />
       </If>
       <RecommendItem id={props.channel.id} name={props.channel.name} />
-      <MenuItem
+      <LineMenuItem
+        icon={blocked() ? 'user' : 'prohibit'}
+        fill={!blocked()}
+        label={
+          blocked() ? tr('Unblock this channel') : tr('Block this channel')
+        }
         onSelect={() =>
           blocked()
             ? unblock(props.channel.id)
             : block(props.channel.id, props.channel.name)
         }
-      >
-        <Icon name={blocked() ? 'user' : 'prohibit'} size={16} />
-        <Text style={{fontSize: type.body}}>
-          {blocked() ? tr('Unblock this channel') : tr('Block this channel')}
-        </Text>
-      </MenuItem>
-      <MenuItem
+      />
+      <LineMenuItem
+        icon="medal"
+        label={tr('Join as a member on YouTube in your browser')}
         onSelect={() =>
           void openUrl(
             `https://www.youtube.com/channel/${props.channel.id}/join`,
           )
         }
-      >
-        <Icon name="medal" size={16} />
-        <Text style={{fontSize: type.body}}>
-          {tr('Join as a member on YouTube in your browser')}
-        </Text>
-      </MenuItem>
+      />
     </ChipMenu>
   );
 }

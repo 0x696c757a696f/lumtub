@@ -3,6 +3,8 @@
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
 import {expect, open, test, type App} from 'nsh/test';
 import {between} from './src/app/glide';
+import {heldOk} from './src/ui/held-ok';
+import type {KeyEvent} from 'nsh';
 import {M3} from 'nsh-m3';
 import type {AccessibilityNode} from 'nsh/test';
 import {
@@ -2343,7 +2345,8 @@ test('the list styles show history as rows, text only without pictures', async (
   await app.press('role:tab[History]');
   await app.waitFor('text:Row one');
   expect(app.shows('text:Channel · 10:00')).toBe(true);
-  await app.press('label:Delete from history');
+  await app.rightClick('text:Row one');
+  await app.press('text:Delete from history');
   await app.waitUntil(() => !app.shows('text:Row one'));
 });
 
@@ -3332,6 +3335,31 @@ test("a TV's remote turns the review's card over and grades it with OK alone", a
     await app.keyboard.press('enter');
     await app.waitUntil(() => left() === before - done);
   }
+});
+
+test("a TV's OK opens a video when let go, and held or by the Menu key its menu", async () => {
+  let opened = 0;
+  const ok = heldOk(() => (opened += 1));
+  const key = (name: string, more: Partial<KeyEvent> = {}) =>
+    ({key: name, repeat: false, cancelled: false, ...more}) as KeyEvent;
+  ok.keys.onKeyDown(key('Enter'));
+  expect(ok.held()).toBe(true);
+  ok.keys.onKeyUp(key('Enter'));
+  expect([opened, ok.held(), ok.menu()]).toEqual([1, false, false]);
+  // Held, it repeats, and letting go of it then opens nothing.
+  ok.keys.onKeyDown(key('Enter'));
+  ok.keys.onKeyDown(key('Enter', {repeat: true}));
+  await new Promise(done => setTimeout(done, 700));
+  expect([ok.menu(), ok.held()]).toEqual([true, false]);
+  ok.keys.onKeyUp(key('Enter'));
+  expect(opened).toBe(1);
+  ok.menu.set(false);
+  // A press the system took back opens nothing either.
+  ok.keys.onKeyDown(key('Enter'));
+  ok.keys.onKeyUp(key('Enter', {cancelled: true}));
+  expect([opened, ok.menu()]).toEqual([1, false]);
+  ok.keys.onKeyDown(key('ContextMenu'));
+  expect(ok.menu()).toBe(true);
 });
 
 test("a TV's remote goes along a page's ordinary buttons with the arrows", async () => {

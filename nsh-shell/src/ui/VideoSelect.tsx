@@ -4,7 +4,7 @@ import {tip} from './Tip';
 import {fingers, pressTarget, space} from './tokens';
 import {tvControl} from '../app/tv';
 import {createRipple} from './Ripple';
-import {pickLook} from './VideoMenu';
+import {pickLook} from './menu-look';
 
 /** A choice among [items] from the player's bar (quality, subtitles,
  * speed, chapters): its trigger is [children], a white label or icon on
@@ -28,14 +28,18 @@ export function VideoSelect(props: {
       disabled={props.disabled}
       accessibilityLabel={props.label}
       tooltip={tip(props.label)}
-      items={props.items}
       value={props.value}
       onChange={e =>
         e.value !== undefined && e.value !== null && props.onChange(e.value)
       }
       offset={6}
       placement="top"
-      {...pickLook()}
+      {...pickLook({
+        items: props.items,
+        label: props.label,
+        sheet: true,
+        kind: 'video',
+      })}
       trigger={
         <View
           class="rounded-(--radius) hover:bg-on-video/15"

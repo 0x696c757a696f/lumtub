@@ -1,11 +1,11 @@
 // A video's context menu (lib/ui/video_card.dart `showVideoMenu`).
-import {openUrl, Text} from 'nsh';
+import {openUrl} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
 import {tr} from '../app/l10n';
 import {contains, FAVORITES, saveLater, WATCH_LATER} from '../app/playlists';
 import {queueLast, queueNext} from '../app/queue';
-import {Icon, MenuItem, MenuSeparator, type} from '../ui';
+import {LineMenuItem, MenuSeparator} from '../ui';
 import type {CardActions} from '../ui/VideoMenu';
 import {openChannel} from './channel';
 import {DownloadItems} from './download-dialog';
@@ -13,32 +13,6 @@ import {BlockItem} from './filters';
 import {favorite, openAddToPlaylist} from './playlists';
 import {copy, watchUrl} from './watch-details';
 import {openSaveToYouTube} from './youtube-actions';
-
-/** One row of the menu: an icon and its words. */
-function Row(props: {
-  icon:
-    | 'playFill'
-    | 'heart'
-    | 'clock'
-    | 'listPlus'
-    | 'playlist'
-    | 'queue'
-    | 'filmReel'
-    | 'userCircle'
-    | 'link'
-    | 'minusCircle'
-    | 'thumbsDown';
-  label: string;
-  fill?: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <MenuItem onSelect={props.onSelect}>
-      <Icon name={props.icon} size={16} fill={props.fill} />
-      <Text style={{fontSize: type.body}}>{props.label}</Text>
-    </MenuItem>
-  );
-}
 
 /** The items of [video]'s menu; [open] plays it as pressing its card does. */
 export function VideoMenuItems(props: {
@@ -63,9 +37,11 @@ export function VideoMenuItems(props: {
   return (
     <>
       <If when={props.open}>
-        {open => <Row icon="playFill" label={tr('Play')} onSelect={open()} />}
+        {open => (
+          <LineMenuItem icon="playFill" label={tr('Play')} onSelect={open()} />
+        )}
       </If>
-      <Row
+      <LineMenuItem
         icon="heart"
         fill={contains(FAVORITES, props.video.id)}
         label={
@@ -75,7 +51,7 @@ export function VideoMenuItems(props: {
         }
         onSelect={() => favorite(props.video)}
       />
-      <Row
+      <LineMenuItem
         icon="clock"
         fill={contains(WATCH_LATER, props.video.id)}
         label={
@@ -85,30 +61,30 @@ export function VideoMenuItems(props: {
         }
         onSelect={() => saveLater(props.video)}
       />
-      <Row
+      <LineMenuItem
         icon="listPlus"
         label={tr('Add to playlist…')}
         onSelect={() => openAddToPlaylist(props.video)}
       />
-      <Row
+      <LineMenuItem
         icon="playlist"
         label={tr('Play next')}
         onSelect={() => queueNext(props.video)}
       />
-      <Row
+      <LineMenuItem
         icon="queue"
         label={tr('Add to play queue')}
         onSelect={() => queueLast(props.video)}
       />
       <If when={account().active}>
-        <Row
+        <LineMenuItem
           icon="filmReel"
           label={tr('Save to YouTube playlist…')}
           onSelect={() => openSaveToYouTube(props.video)}
         />
       </If>
       <If when={props.video.channelId}>
-        <Row
+        <LineMenuItem
           icon="userCircle"
           label={tr('View channel')}
           onSelect={() =>
@@ -123,19 +99,22 @@ export function VideoMenuItems(props: {
       </If>
       <BlockItem video={props.video} />
       <If when={removal()}>
-        {r => <Row icon={r().icon} label={r().label} onSelect={r().run} />}
+        {r => (
+          <LineMenuItem icon={r().icon} label={r().label} onSelect={r().run} />
+        )}
       </If>
       <MenuSeparator />
       <DownloadItems video={props.video} />
-      <Row
+      <LineMenuItem
         icon="link"
         label={tr('Copy link')}
         onSelect={() => copy(watchUrl(props.video.id))}
       />
-      <MenuItem onSelect={() => void openUrl(watchUrl(props.video.id))}>
-        <Icon name="arrowSquareOut" size={16} />
-        <Text style={{fontSize: type.body}}>{tr('Open in browser')}</Text>
-      </MenuItem>
+      <LineMenuItem
+        icon="arrowSquareOut"
+        label={tr('Open in browser')}
+        onSelect={() => void openUrl(watchUrl(props.video.id))}
+      />
     </>
   );
 }

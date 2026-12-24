@@ -105,6 +105,7 @@ export function ChipStrip<T>(props: {
         <Choice
           icon="caretDown"
           bare
+          sheet
           label={tr('Show all')}
           items={props.items.map((item, i) => ({
             value: String(i),

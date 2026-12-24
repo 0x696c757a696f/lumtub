@@ -1,13 +1,11 @@
-import {type JSX, View, windowSize} from 'nsh';
+import {type JSX, windowSize} from 'nsh';
 import {Sheet} from 'nsh/base';
 import {rtl, tr} from '../app/l10n';
 
 import {tv, TV, TvLayer} from '../app/tv';
 import {tint} from './colors';
+import {GRABBER_LOOK, SHEET_SCRIM} from './menu-look';
 import {space} from './tokens';
-
-/** The grabber, and the room round it: a finger's 48 points high. */
-const GRABBER = {width: 32, height: 4, around: 22};
 
 /** The dimming of the page beside a sheet (`Colors.black26`). */
 const BESIDE = 0.26;
@@ -54,20 +52,13 @@ export function EdgeSheet(props: {
       side={props.bottom ? 'bottom' : rtl() ? 'left' : 'right'}
       closeOnSwipe
       grabber={props.bottom}
-      grabberStyle={{
-        alignSelf: 'center',
-        paddingVertical: GRABBER.around,
-        paddingHorizontal: GRABBER.around,
-      }}
-      grabberContent={
-        <View
-          class="bg-muted-foreground rounded-full"
-          style={{width: GRABBER.width, height: GRABBER.height}}
-        />
-      }
+      grabberStyle={GRABBER_LOOK.style}
+      grabberContent={<GRABBER_LOOK.bar />}
       grabberAccessibilityLabel={tr('Close')}
       accessibilityLabel={props.label}
-      backdropStyle={{backgroundColor: tint('video', BESIDE)}}
+      backdropStyle={{
+        backgroundColor: tint('video', props.bottom ? SHEET_SCRIM : BESIDE),
+      }}
       popupClass={
         props.bottom
           ? 'bg-dialog border-t border-border rounded-t-(--radius-lg)'

@@ -136,17 +136,17 @@ export function FittingTabs(props: {
       extrapolate: 'clamp',
     });
   };
-  const tab = (entry: TabItem) => (
+  const tab = (entry: () => TabItem) => (
     <View
       style={{flex: fills() ? 1 : undefined}}
-      onLayout={e => measured(entry.id, {x: e.bounds.origin.x})}
+      onLayout={e => measured(entry().id, {x: e.bounds.origin.x})}
     >
       <Pressable
         look="tab"
         role="tab"
-        accessibilityLabel={entry.label}
-        selected={props.value === entry.id}
-        onPress={() => props.onChange(entry.id)}
+        accessibilityLabel={entry().label}
+        selected={props.value === entry().id}
+        onPress={() => props.onChange(entry().id)}
         style={{
           height: height(),
           paddingHorizontal: padding(),
@@ -157,26 +157,26 @@ export function FittingTabs(props: {
         <View
           style={{height: '100%', justifyContent: 'center'}}
           onLayout={e =>
-            measured(entry.id, {
+            measured(entry().id, {
               label: [e.bounds.origin.x, e.bounds.size.width],
             })
           }
         >
           <Text
             class={
-              props.value === entry.id
+              props.value === entry().id
                 ? 'text-foreground'
                 : 'text-muted-foreground'
             }
             style={{
-              color: blend(entry.id),
+              color: blend(entry().id),
               fontSize: type.body,
               lineHeight: 20,
-              fontWeight: props.value === entry.id ? '600' : '400',
+              fontWeight: props.value === entry().id ? '600' : '400',
               numberOfLines: 1,
             }}
           >
-            {entry.label}
+            {entry().label}
           </Text>
           <View
             accessible={false}
@@ -187,7 +187,7 @@ export function FittingTabs(props: {
               right: 0,
               bottom: 0,
               height: 3,
-              opacity: !line() && props.value === entry.id ? 1 : 0,
+              opacity: !line() && props.value === entry().id ? 1 : 0,
             }}
           />
         </View>
@@ -210,7 +210,7 @@ export function FittingTabs(props: {
               <Scroll horizontal>
                 <View style={{flexDirection: 'row'}}>
                   <Each of={props.tabs} key={(t: TabItem) => t.id}>
-                    {entry => tab(entry())}
+                    {tab}
                   </Each>
                   {underline}
                 </View>
@@ -219,7 +219,7 @@ export function FittingTabs(props: {
           >
             <View style={{flexDirection: 'row'}}>
               <Each of={props.tabs} key={(t: TabItem) => t.id}>
-                {entry => tab(entry())}
+                {tab}
               </Each>
               {underline}
             </View>

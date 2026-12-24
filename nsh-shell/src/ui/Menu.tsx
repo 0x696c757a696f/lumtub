@@ -1,4 +1,4 @@
-import {type JSX, split, Text, View} from 'nsh';
+import {type JSX, Text, View} from 'nsh';
 import {
   ContextMenu,
   Menu,
@@ -14,7 +14,19 @@ import {TV, tv, tvPopup, tvStop} from '../app/tv';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {createRipple} from './Ripple';
-import {menuItem, menuPopup, POPUP_MOTION, popupSurface} from './VideoMenu';
+import {tip} from './Tip';
+import {
+  InSheet,
+  LEAD_SLOT,
+  menuLook,
+  PickRow,
+  POPUP_MOTION,
+  popupSurface,
+  rowClass,
+  rowStyle,
+  RowWords,
+  SheetTitle,
+} from './menu-look';
 import {
   control,
   fingerMargin,
@@ -28,31 +40,82 @@ import {
 
 /** An item of one of the app's menus, in their look; its children are its
  * icon and words. */
-export function MenuItem(props: Omit<MenuItemProps, 'class' | 'classList'>) {
-  const [own, rest] = split(props, ['children']);
+function MenuItem(props: Omit<MenuItemProps, 'class' | 'classList'>) {
+  const sheet = InSheet();
   return (
-    <BaseMenuItem {...rest} class={menuItem()}>
-      {own.children}
-    </BaseMenuItem>
+    <BaseMenuItem
+      {...props}
+      class={`${rowClass(sheet)} ${sheet ? 'checked:bg-selected' : ''}`}
+      style={rowStyle(sheet, props.checked != null)}
+    />
   );
 }
 
 /** The line between groups of a menu's items. */
 export function MenuSeparator() {
-  return <BaseMenuSeparator class="bg-border h-px my-1" />;
+  return (
+    <BaseMenuSeparator
+      class="bg-border h-px"
+      style={{marginVertical: InSheet() ? 3.5 : 7.5}}
+    />
+  );
 }
 
-/** An item with an [icon] before its words. */
+/** An item with an [icon] before its words, or words alone. */
 export function LineMenuItem(props: {
-  icon: IconName;
+  icon?: IconName;
+  iconSize?: number;
+  fill?: boolean;
   label: string;
+  disabled?: boolean;
+  onSelect?: () => void;
+}) {
+  return (
+    <MenuItem onSelect={props.onSelect} disabled={props.disabled}>
+      <If when={props.icon}>
+        {icon => (
+          <View style={LEAD_SLOT}>
+            <Icon
+              name={icon()}
+              size={props.iconSize ?? LEAD_SLOT.width}
+              fill={props.fill}
+              tone="muted-foreground"
+            />
+          </View>
+        )}
+      </If>
+      <RowWords text={props.label} dense={!!props.icon} />
+    </MenuItem>
+  );
+}
+
+/** One choice among a menu's items, the one [on] ticked. */
+export function TickMenuItem(props: {
+  label: string;
+  on: boolean;
   onSelect: () => void;
 }) {
   return (
-    <MenuItem onSelect={props.onSelect}>
-      <Icon name={props.icon} size={18} />
-      <Text style={{fontSize: type.body}}>{props.label}</Text>
+    <MenuItem role="menuitemradio" checked={props.on} onSelect={props.onSelect}>
+      <PickRow title={props.label} kind={InSheet() ? 'sheet' : 'menu'} />
     </MenuItem>
+  );
+}
+
+/** What a menu holds: its items, laid out for a [sheet] under its [title],
+ * or for a popup. */
+export function MenuBody(props: {
+  sheet: boolean;
+  title?: string;
+  children: JSX.Element;
+}) {
+  return (
+    <InSheet.Provider value={props.sheet}>
+      <If when={props.sheet ? props.title : undefined}>
+        {title => <SheetTitle title={title()} />}
+      </If>
+      {props.children}
+    </InSheet.Provider>
   );
 }
 
@@ -67,16 +130,55 @@ export function LineMenu(props: {
     <ContextMenu
       trigger={props.children}
       style={{flex: 1}}
-      popupClass={menuPopup('origin-top-left')}
-      {...POPUP_MOTION}
+      {...menuLook(tv(), 'origin-top-left')}
       onOpenChange={e => {
         // A firmer knock as a held finger opens it (`Haptics.menu`).
         if (e.open) knock();
         popup(e.open);
       }}
     >
-      {props.items()}
+      <MenuBody sheet={tv()}>{props.items()}</MenuBody>
     </ContextMenu>
+  );
+}
+
+/** Words over a menu's items, which nothing happens to. */
+export function MenuHeading(props: {text: string}) {
+  return (
+    <View style={{...rowStyle(InSheet()), justifyContent: 'center'}}>
+      <RowWords text={props.text} />
+    </View>
+  );
+}
+
+/** A button's menu of [children] (`PopupMenuButton`): over its [trigger],
+ * which is [height] tall, or a sheet on a TV. */
+export function ButtonMenu(props: {
+  label: string;
+  height: number;
+  align?: 'start' | 'end';
+  trigger: JSX.Element;
+  children: JSX.Element;
+}) {
+  const popup = tvPopup();
+  const align = () => props.align ?? 'end';
+  return (
+    <Menu
+      onOpenChange={e => popup(e.open)}
+      tooltip={tip(props.label)}
+      placement="bottom"
+      align={align()}
+      offset={-props.height}
+      {...menuLook(
+        tv(),
+        align() === 'end' ? 'origin-top-right' : 'origin-top-left',
+      )}
+      trigger={props.trigger}
+    >
+      <MenuBody sheet={tv()} title={props.label}>
+        {props.children}
+      </MenuBody>
+    </Menu>
   );
 }
 
@@ -91,7 +193,6 @@ export function ChipMenu(props: {
 }) {
   const ripple = createRipple();
   const stop = tv() ? tvStop({}) : null;
-  const popup = tvPopup();
   const lit = () => !!stop?.focused();
   const tall = stop ? TV.focusMin : props.iconOnly ? control.md : 32;
   const look = () =>
@@ -99,17 +200,14 @@ export function ChipMenu(props: {
       ? 'rounded-full bg-tv-focus'
       : `${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`;
   return (
-    <Menu
-      onOpenChange={e => popup(e.open)}
-      accessibilityLabel={props.label}
-      placement="bottom"
-      align="end"
-      offset={6}
-      popupClass={menuPopup()}
-      {...POPUP_MOTION}
+    <ButtonMenu
+      label={props.label}
+      height={tall}
       trigger={
         <View
           {...stop?.props}
+          role="button"
+          accessibilityLabel={props.label}
           class={ripple.classes(look())}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
@@ -159,7 +257,7 @@ export function ChipMenu(props: {
       }
     >
       {props.children}
-    </Menu>
+    </ButtonMenu>
   );
 }
 

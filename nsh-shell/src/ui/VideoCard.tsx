@@ -64,6 +64,14 @@ export function age(video: VideoSummary): string {
   return formatAgo(video.published * 1000);
 }
 
+/** What a video's line of details begins with (`MetaLine.lead`): when an
+ * upcoming live starts, and its channel. */
+export function lead(video: VideoSummary): string {
+  const at = video.starts;
+  const starts = at == null ? '' : tr('Starts {0}', startOf(at));
+  return [starts, video.channel].filter(part => part).join(' · ');
+}
+
 /** A card's text narrower than this puts the channel and the age on two
  * lines (`channelOwnLine`). */
 const OWN_LINE_BELOW = 220;
@@ -173,12 +181,7 @@ export function VideoCard(props: {
       return video().channel
         ? tr('{0} · Playlist', video().channel)
         : tr('Playlist');
-    const at = video().starts;
-    const starts = at == null ? '' : tr('Starts {0}', startOf(at));
-    return (
-      [starts, video().channel].filter(part => part).join(' · ') ||
-      tr('YouTube')
-    );
+    return lead(video()) || tr('YouTube');
   };
   const views = () => (playlist() ? '' : audience(video()));
   const badge = () => statusOf(video()) || video().length;

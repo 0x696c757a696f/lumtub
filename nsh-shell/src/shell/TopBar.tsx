@@ -19,8 +19,11 @@ import {navigate, page} from '../app/nav';
 import {
   Avatar,
   Button,
+  ButtonMenu,
   fingers,
   Icon,
+  LineMenuItem,
+  MenuHeading,
   Popover,
   Pressable,
   space,
@@ -70,46 +73,92 @@ const OPTIONS_MOST = 12;
 const SUGGEST_WAIT = 200;
 
 /** The account's round picture, its initial while signed in without one,
- * else a person (the Flutter app's `AccountButton`). */
-function AccountButton(props: {onPress: () => void}) {
+ * else a person. */
+function AccountPicture() {
   const name = () => (account().active && account().name) || '';
-  const label = () => name() || tr('Account');
   return (
-    <Pressable
-      look="round"
-      accessibilityLabel={label()}
-      tooltip={tip(label())}
-      onPress={props.onPress}
-      style={{
-        width: 40,
-        height: 40,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+    <If
+      when={name()}
+      else={
+        <View
+          class="bg-muted rounded-full"
+          style={{
+            width: 32,
+            height: 32,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="user" size={20} tone="muted-foreground" />
+        </View>
+      }
     >
-      <If
-        when={name()}
-        else={
+      <Avatar
+        channel={{name: name(), avatar: account().avatar ?? ''}}
+        size={32}
+        letter={type.title}
+      />
+    </If>
+  );
+}
+
+const ACCOUNT = {
+  width: 40,
+  height: 40,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
+/** The account in the bar (the Flutter app's `AccountButton`): its menu
+ * while signed in, else its settings. */
+function AccountButton() {
+  const settings = () => openSettingsGroup('account');
+  const busy = () => syncing() || account().syncing;
+  return (
+    <If
+      when={account().active}
+      else={
+        <Pressable
+          look="round"
+          accessibilityLabel={tr('Account')}
+          tooltip={tip(tr('Account'))}
+          onPress={settings}
+          style={ACCOUNT}
+        >
+          <AccountPicture />
+        </Pressable>
+      }
+    >
+      <ButtonMenu
+        label={account().name || tr('Account')}
+        height={ACCOUNT.height}
+        trigger={
           <View
-            class="bg-muted rounded-full"
-            style={{
-              width: 32,
-              height: 32,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            role="button"
+            accessibilityLabel={account().name || tr('Account')}
+            class={`rounded-full ${STATE_LAYER}`}
+            style={ACCOUNT}
           >
-            <Icon name="user" size={20} tone="muted-foreground" />
+            <AccountPicture />
           </View>
         }
       >
-        <Avatar
-          channel={{name: name(), avatar: account().avatar ?? ''}}
-          size={32}
-          letter={type.title}
+        <MenuHeading text={account().name || tr('YouTube account')} />
+        <LineMenuItem
+          icon="arrowsCounterClockwise"
+          label={
+            busy() ? tr('Syncing…') : tr('Sync subscriptions and playlists')
+          }
+          disabled={busy()}
+          onSelect={() => void syncAccount()}
         />
-      </If>
-    </Pressable>
+        <LineMenuItem
+          icon="userGear"
+          label={tr('Account settings')}
+          onSelect={settings}
+        />
+      </ButtonMenu>
+    </If>
   );
 }
 
@@ -253,8 +302,6 @@ export function TopBar() {
   };
   const focused = signal(false);
   let box: ViewRef | undefined;
-  let accountButton: ViewRef | undefined;
-  const menu = signal(false);
   /** The searches under the box: those made before and YouTube's
    * suggestions. */
   const options = useSearchOptions(
@@ -559,90 +606,7 @@ export function TopBar() {
             />
           </If>
         </View>
-        <View ref={node => (accountButton = node)}>
-          <AccountButton
-            onPress={() =>
-              account().active
-                ? menu.set(!menu())
-                : openSettingsGroup('account')
-            }
-          />
-        </View>
-        <Popover
-          open={menu()}
-          anchor={accountButton}
-          align="end"
-          offset={4}
-          onOpenChange={e => !e.open && menu.set(false)}
-          popupStyle={{minWidth: 260}}
-        >
-          <View accessibilityLabel={tr('Account')}>
-            <Text
-              class="text-popover-foreground"
-              style={{
-                fontSize: type.body,
-                fontWeight: '600',
-                paddingHorizontal: space.sm,
-                paddingVertical: space.sm,
-              }}
-            >
-              {account().name || tr('YouTube account')}
-            </Text>
-            <Pressable
-              look="row"
-              accessibilityLabel={
-                syncing() || account().syncing
-                  ? tr('Syncing…')
-                  : tr('Sync subscriptions and playlists')
-              }
-              disabled={syncing() || account().syncing}
-              onPress={() => {
-                menu.set(false);
-                void syncAccount();
-              }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                height: 36,
-                paddingHorizontal: space.sm,
-              }}
-            >
-              <Icon name="arrowsCounterClockwise" size={18} tone="foreground" />
-              <Text
-                class="text-popover-foreground"
-                style={{fontSize: type.body}}
-              >
-                {syncing() || account().syncing
-                  ? tr('Syncing…')
-                  : tr('Sync subscriptions and playlists')}
-              </Text>
-            </Pressable>
-            <Pressable
-              look="row"
-              accessibilityLabel={tr('Account settings')}
-              onPress={() => {
-                menu.set(false);
-                openSettingsGroup('account');
-              }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                height: 36,
-                paddingHorizontal: space.sm,
-              }}
-            >
-              <Icon name="userGear" size={18} tone="foreground" />
-              <Text
-                class="text-popover-foreground"
-                style={{fontSize: type.body}}
-              >
-                {tr('Account settings')}
-              </Text>
-            </Pressable>
-          </View>
-        </Popover>
+        <AccountButton />
       </View>
     </Surface>
   );

@@ -12,7 +12,7 @@ import {
   fingerMargin,
   slopFor,
 } from './tokens';
-import {pickLook} from './VideoMenu';
+import {pickLook} from './menu-look';
 import {tv, tvPopup, tvStop, TV} from '../app/tv';
 
 export interface PickerItem {
@@ -32,6 +32,10 @@ export function PickMenu(props: {
   value: string;
   disabled?: boolean;
   onChange: (value: string) => void;
+  /** Opens at the row's end, where its value stands, else under its name. */
+  atEnd?: boolean;
+  /** The height of the row, which the list opens over. */
+  over?: number;
   children: JSX.Element;
 }) {
   const popup = tvPopup();
@@ -39,14 +43,18 @@ export function PickMenu(props: {
     <Select
       onOpenChange={e => popup(e.open)}
       accessibilityLabel={props.label}
-      items={props.items}
       value={props.value}
       disabled={props.disabled}
       searchable={props.items.length > 12}
       searchPlaceholder={props.searchLabel}
       onChange={e => e.value && props.onChange(e.value)}
-      align="start"
-      {...pickLook()}
+      align={props.atEnd ? 'end' : 'start'}
+      offset={-Math.max(0, (props.over ?? 0) - 5)}
+      {...pickLook({
+        items: props.items,
+        label: props.label,
+        searchable: props.items.length > 12,
+      })}
       trigger={props.children}
     />
   );
@@ -73,14 +81,17 @@ export function Picker(props: {
     <Select
       onOpenChange={e => popup(e.open)}
       accessibilityLabel={props.label}
-      items={props.items}
       value={props.value}
       disabled={props.disabled}
       searchable
       searchPlaceholder={props.searchLabel}
       onChange={e => e.value && props.onChange(e.value)}
       offset={4}
-      {...pickLook()}
+      {...pickLook({
+        items: props.items,
+        label: props.label,
+        searchable: true,
+      })}
       trigger={
         <View
           {...stop?.props}

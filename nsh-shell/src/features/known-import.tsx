@@ -174,6 +174,7 @@ export function KnownImportDialog() {
         {row(
           tr('Language'),
           <Choice
+            sheet
             label={tr('Language')}
             items={learningState().packs.map(p => ({
               value: p.language,
@@ -209,6 +210,7 @@ export function KnownImportDialog() {
               {row(
                 tr('Deck'),
                 <Choice
+                  sheet
                   label={tr('Deck')}
                   items={(decks() ?? []).map(d => ({value: d, title: d}))}
                   value={deck()}
@@ -218,6 +220,7 @@ export function KnownImportDialog() {
               {row(
                 tr('Field with the word'),
                 <Choice
+                  sheet
                   label={tr('Field with the word')}
                   items={(fields() ?? []).map(f => ({value: f, title: f}))}
                   value={field()}

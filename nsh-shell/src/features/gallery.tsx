@@ -5,7 +5,7 @@ import {
   Chips,
   Choice,
   FittingTabs,
-  MenuItem,
+  LineMenuItem,
   OnOff,
   Picker,
   ChipMenu,
@@ -124,12 +124,8 @@ export function GalleryPage() {
             onChange={v => pick.set(v)}
           />
           <ChipMenu label="Menu" icon="plus">
-            <MenuItem>
-              <Text style={{fontSize: type.body}}>Item a</Text>
-            </MenuItem>
-            <MenuItem disabled>
-              <Text style={{fontSize: type.body}}>Disabled item</Text>
-            </MenuItem>
+            <LineMenuItem label="Item a" />
+            <LineMenuItem label="Disabled item" disabled />
           </ChipMenu>
         </ButtonRow>
       </Section>

@@ -1,8 +1,7 @@
 // The hand-made play queue on the watch page's Up next tab
 // (lib/ui/play_queue_panel.dart).
-import {Scroll, Text, View} from 'nsh';
-import type {VideoSummary} from 'lumtub-native';
-import {tr, trn} from '../app/l10n';
+import {Text, View} from 'nsh';
+import {tr} from '../app/l10n';
 import {
   clearQueue,
   moveQueued,
@@ -11,7 +10,18 @@ import {
   removeQueued,
 } from '../app/queue';
 import {say} from '../app/say';
-import {Button, space, type, VideoRow} from '../ui';
+import {
+  Button,
+  ReorderList,
+  smallRowHeight,
+  space,
+  type,
+  VideoRow,
+} from '../ui';
+
+/** A long queue scrolls inside its own box instead of lengthening the
+ * page. */
+const HEIGHT = 320;
 
 /** Takes [change] back: puts the queue as it was before it. */
 function undoable(done: string, change: () => void): void {
@@ -20,16 +30,19 @@ function undoable(done: string, change: () => void): void {
   say(done, {label: tr('Undo'), run: () => playQueue.set(before)});
 }
 
-/** The queued videos, each removed or moved up or down, and Clear all. */
+/** The queued videos, each removed or dragged to another place, and Clear
+ * all. */
 export function PlayQueuePanel() {
   return (
     <View style={{paddingBottom: space.lg}}>
       <View
         style={{
+          minHeight: 44,
           flexDirection: 'row',
           alignItems: 'center',
           gap: space.sm,
-          paddingHorizontal: space.sm,
+          paddingLeft: space.xs,
+          paddingBottom: space.xs,
         }}
       >
         <Text
@@ -39,10 +52,12 @@ export function PlayQueuePanel() {
         >
           {tr('Play queue')}
         </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {trn(playQueue().length, '{0} video', '{0} videos')}
+        <Text
+          class="text-muted-foreground"
+          style={{flex: 1, fontSize: type.caption}}
+        >
+          {String(playQueue().length)}
         </Text>
-        <View style={{flex: 1}} />
         <Button
           label={tr('Clear all')}
           variant="ghost"
@@ -50,50 +65,35 @@ export function PlayQueuePanel() {
           onPress={() => undoable(tr('Cleared the play queue'), clearQueue)}
         />
       </View>
-      <Scroll style={{maxHeight: 320}}>
-        <Each of={playQueue()} key={(v: VideoSummary) => v.id}>
-          {(video, i) => (
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
-              <View style={{flex: 1}}>
-                <VideoRow video={video()} onOpen={openQueued} />
-              </View>
-              <Button
-                label={tr('Remove from queue')}
-                accessibilityLabel={`${tr('Remove from queue')}: ${video().title}`}
-                icon="x"
-                iconOnly
-                variant="ghost"
-                size="sm"
-                onPress={() =>
-                  undoable(tr('Removed from the play queue'), () =>
-                    removeQueued(video().id),
-                  )
-                }
-              />
-              <Button
-                label={tr('Move up')}
-                accessibilityLabel={`${tr('Move up')}: ${video().title}`}
-                icon="caretUp"
-                iconOnly
-                variant="ghost"
-                size="sm"
-                disabled={i() === 0}
-                onPress={() => moveQueued(i(), i() - 1)}
-              />
-              <Button
-                label={tr('Move down')}
-                accessibilityLabel={`${tr('Move down')}: ${video().title}`}
-                icon="caretDown"
-                iconOnly
-                variant="ghost"
-                size="sm"
-                disabled={i() === playQueue().length - 1}
-                onPress={() => moveQueued(i(), i() + 1)}
-              />
+      <ReorderList
+        atEnd
+        items={playQueue()}
+        keyOf={video => video.id}
+        labelOf={video => video.title}
+        rowHeight={smallRowHeight()}
+        height={Math.min(HEIGHT, playQueue().length * smallRowHeight())}
+        onMove={moveQueued}
+        row={video => (
+          <>
+            <View style={{flex: 1}}>
+              <VideoRow small video={video()} onOpen={openQueued} />
             </View>
-          )}
-        </Each>
-      </Scroll>
+            <Button
+              label={tr('Remove from queue')}
+              accessibilityLabel={`${tr('Remove from queue')}: ${video().title}`}
+              icon="x"
+              iconOnly
+              variant="ghost"
+              size="sm"
+              onPress={() =>
+                undoable(tr('Removed from the play queue'), () =>
+                  removeQueued(video().id),
+                )
+              }
+            />
+          </>
+        )}
+      />
     </View>
   );
 }

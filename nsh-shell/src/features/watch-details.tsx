@@ -42,7 +42,8 @@ import {
   Icon,
   type IconName,
   LinkedText,
-  MenuItem,
+  LineMenuItem,
+  TickMenuItem,
   motionReduced,
   MenuSeparator,
   DENSE_CHIP,
@@ -259,14 +260,11 @@ function PlayOrderItems() {
   return (
     <Each of={PLAY_ORDERS}>
       {order => (
-        <MenuItem onSelect={() => usePlayOrder(order())}>
-          <View style={{width: 16}}>
-            <If when={order() === playOrder()}>
-              <Icon name="check" size={16} />
-            </If>
-          </View>
-          <Text style={{fontSize: type.body}}>{playOrderNames()[order()]}</Text>
-        </MenuItem>
+        <TickMenuItem
+          label={playOrderNames()[order()]}
+          on={order() === playOrder()}
+          onSelect={() => usePlayOrder(order())}
+        />
       )}
     </Each>
   );
@@ -660,53 +658,47 @@ function PhoneDetails(props: DetailsProps) {
             </Slot>
             <Slot>
               <StackedAction icon="dotsThreeVertical" label={tr('More')}>
-                <MenuItem onSelect={() => openAddToPlaylist(video())}>
-                  <Icon name="listPlus" size={16} />
-                  <Text style={{fontSize: type.body}}>
-                    {tr('Add to playlist')}
-                  </Text>
-                </MenuItem>
+                <LineMenuItem
+                  icon="listPlus"
+                  label={tr('Add to playlist')}
+                  onSelect={() => openAddToPlaylist(video())}
+                />
                 <If when={account().active}>
-                  <MenuItem onSelect={() => openSaveToYouTube(video())}>
-                    <Icon name="filmReel" size={16} />
-                    <Text style={{fontSize: type.body}}>
-                      {tr('Save to YouTube playlist')}
-                    </Text>
-                  </MenuItem>
+                  <LineMenuItem
+                    icon="filmReel"
+                    label={tr('Save to YouTube playlist')}
+                    onSelect={() => openSaveToYouTube(video())}
+                  />
                 </If>
                 <If when={!video().live}>
-                  <MenuItem onSelect={() => summaryOpen.set(true)}>
-                    <Icon name="sparkle" size={16} />
-                    <Text style={{fontSize: type.body}}>
-                      {tr('AI summary')}
-                    </Text>
-                  </MenuItem>
+                  <LineMenuItem
+                    icon="sparkle"
+                    label={tr('AI summary')}
+                    onSelect={() => summaryOpen.set(true)}
+                  />
                 </If>
-                <MenuItem onSelect={() => copy(watchUrl(video().id))}>
-                  <Icon name="link" size={16} />
-                  <Text style={{fontSize: type.body}}>{tr('Copy link')}</Text>
-                </MenuItem>
+                <LineMenuItem
+                  icon="link"
+                  label={tr('Copy link')}
+                  onSelect={() => copy(watchUrl(video().id))}
+                />
                 <If when={!video().live && playingAt() >= 1}>
-                  <MenuItem
+                  <LineMenuItem
+                    icon="timer"
+                    label={tr('Copy link at current time')}
                     onSelect={() =>
                       copy(
                         timestampLink(video().id, playingAt(), false) ??
                           watchUrl(video().id),
                       )
                     }
-                  >
-                    <Icon name="timer" size={16} />
-                    <Text style={{fontSize: type.body}}>
-                      {tr('Copy link at current time')}
-                    </Text>
-                  </MenuItem>
+                  />
                 </If>
-                <MenuItem onSelect={() => void openUrl(watchUrl(video().id))}>
-                  <Icon name="arrowSquareOut" size={16} />
-                  <Text style={{fontSize: type.body}}>
-                    {tr('Open in browser')}
-                  </Text>
-                </MenuItem>
+                <LineMenuItem
+                  icon="arrowSquareOut"
+                  label={tr('Open in browser')}
+                  onSelect={() => void openUrl(watchUrl(video().id))}
+                />
                 <MenuSeparator />
                 <PlayOrderItems />
               </StackedAction>

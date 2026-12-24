@@ -162,6 +162,8 @@ export function markedSection(): Section | null {
   for (let i = backStack.length - 1; p.name === 'watch' && i >= 0; i--) {
     p = backStack[i]!;
   }
+  // What a search found is Explore's.
+  if (p.name === 'search') return 'explore';
   return p.name === 'watch' ? 'home' : sectionOf(p);
 }
 

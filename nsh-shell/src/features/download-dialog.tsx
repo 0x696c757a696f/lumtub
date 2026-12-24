@@ -35,8 +35,7 @@ import {
   Button,
   Chips,
   Choice,
-  Icon,
-  MenuItem,
+  LineMenuItem,
   Modal,
   Pressable,
   space,
@@ -85,19 +84,13 @@ export function askDownload(video: VideoSummary): void {
  * a live, Record the live stream. */
 export function DownloadItems(props: {video: VideoSummary}) {
   return (
-    <MenuItem
+    <LineMenuItem
+      icon={props.video.live ? 'radioButton' : 'downloadSimple'}
+      label={props.video.live ? tr('Record the live stream') : tr('Downloads')}
       onSelect={() =>
         props.video.live ? recordLive(props.video) : askDownload(props.video)
       }
-    >
-      <Icon
-        name={props.video.live ? 'radioButton' : 'downloadSimple'}
-        size={16}
-      />
-      <Text style={{fontSize: type.body}}>
-        {props.video.live ? tr('Record the live stream') : tr('Downloads')}
-      </Text>
-    </MenuItem>
+    />
   );
 }
 

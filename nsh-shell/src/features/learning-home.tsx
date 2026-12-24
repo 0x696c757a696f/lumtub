@@ -303,6 +303,7 @@ function LevelStart(props: {language: string}) {
             )}
           />
           <Choice
+            sheet
             label={tr('Choose my level')}
             items={tiers.map((name, i) => ({
               value: String(i),
@@ -466,6 +467,7 @@ function Picks(props: {
         ))}
         <If when={hasLevel() && (choice() === 0 || kind() === 'native')}>
           <Choice
+            sheet
             label={tr('Difficulty')}
             lead="slidersHorizontal"
             changed={band() !== 1}
@@ -476,6 +478,7 @@ function Picks(props: {
           />
         </If>
         <Choice
+          sheet
           label={tr('Length')}
           lead="clock"
           height={FILTER}
@@ -1134,6 +1137,7 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
               }}
             >
               <Choice
+                sheet
                 label={tr('Learning language')}
                 lead="translate"
                 changed={false}

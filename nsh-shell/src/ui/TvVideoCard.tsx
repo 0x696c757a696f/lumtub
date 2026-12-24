@@ -1,6 +1,7 @@
 import {DurationBadge} from './DurationBadge';
 import {signal, Text, token, View, type ViewRef} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
+import {heldOk} from './held-ok';
 import {skinSurface} from './Surface';
 import {moving, space, type} from './tokens';
 import {Thumbnail} from './Thumbnail';
@@ -57,7 +58,6 @@ export function TvVideoCard(props: {
     key: `${props.group}|${video().id}`,
     onFocused: () => tvFocusedVideo.set(video()),
   });
-  const menu = signal(false);
   let thumbnail: ViewRef | undefined;
   const open = () => {
     returnTo = video().id;
@@ -67,10 +67,9 @@ export function TvVideoCard(props: {
     returnTo = '';
     setTimeout(stop.focus, 0);
   }
-  let hold: ReturnType<typeof setTimeout> | undefined;
-  /** OK is down on it; it counts only while the remote is still there. */
-  const held = signal(false);
-  const sunk = () => held() && stop.focused();
+  const ok = heldOk(open);
+  /** OK is down on it, while the remote is still there. */
+  const sunk = () => ok.held() && stop.focused();
   /** The skin's card surface, lit in its focused look. */
   const look = skinSurface(() => (stop.focused() ? 'card:focused' : 'card'));
   const pad = () => token('card-padding');
@@ -83,11 +82,12 @@ export function TvVideoCard(props: {
       onOpen={open}
       onRemove={props.onRemove}
       removeLabel={props.removeLabel}
-      open={menu()}
-      onOpenChange={open => menu.set(open)}
+      open={ok.menu()}
+      onOpenChange={open => ok.menu.set(open)}
     >
       <View
         {...stop.props}
+        {...ok.keys}
         role="button"
         accessibilityLabel={[
           spokenTitle(titleFor(video()), translation()),
@@ -101,26 +101,6 @@ export function TvVideoCard(props: {
           .filter(part => part)
           .join(', ')}
         onPress={open}
-        captureKeys={['enter']}
-        onKeyDown={e => {
-          if (e.key === 'ContextMenu') menu.set(true);
-          if (e.key !== 'Enter' || e.repeat) return;
-          held.set(true);
-          clearTimeout(hold);
-          hold = setTimeout(() => {
-            hold = undefined;
-            held.set(false);
-            menu.set(true);
-          }, TV.holdForMenu);
-        }}
-        onKeyUp={e => {
-          if (e.key !== 'Enter') return;
-          held.set(false);
-          if (hold === undefined) return;
-          clearTimeout(hold);
-          hold = undefined;
-          if (!e.cancelled) open();
-        }}
         onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
         class={moving('transition-transform duration-200')}
         style={{

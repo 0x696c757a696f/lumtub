@@ -41,7 +41,7 @@ export function DurationBadge(props: {
         class={`font-mono ${look.has() ? 'text-duration-foreground' : 'text-on-video'}`}
         style={{
           fontSize: type.caption,
-          fontWeight: bare() || props.strong ? '600' : '500',
+          fontWeight: '600',
           fontVariant: ['tabular-nums'],
           textShadow: bare() ? `0px 1px 2px ${tint('video', 0.5)}` : 'none',
         }}

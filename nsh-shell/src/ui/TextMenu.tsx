@@ -1,12 +1,10 @@
 import {Text, View} from 'nsh';
-import {Menu} from 'nsh/base';
 import {tv} from '../app/tv';
 import {Choice} from './Choice';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {MenuItem} from './Menu';
+import {ButtonMenu, TickMenuItem} from './Menu';
 import {createRipple} from './Ripple';
-import {menuPopup, POPUP_MOTION} from './VideoMenu';
 import {fingerMargin, slopFor, space, STATE_LAYER, type} from './tokens';
 
 /** A choice shown as words after their icon, with no frame, which opens a
@@ -37,15 +35,14 @@ export function TextMenu(props: {
     );
   const ripple = createRipple();
   return (
-    <Menu
-      accessibilityLabel={props.label}
-      placement="bottom"
+    <ButtonMenu
+      label={props.label}
+      height={32}
       align="start"
-      offset={4}
-      popupClass={menuPopup('origin-top-left')}
-      {...POPUP_MOTION}
       trigger={
         <View
+          role="button"
+          accessibilityLabel={`${props.label}, ${title()}`}
           class={ripple.classes(`${STATE_LAYER} rounded-full`)}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
@@ -77,16 +74,13 @@ export function TextMenu(props: {
     >
       <Each of={props.items}>
         {item => (
-          <MenuItem onSelect={() => props.onChange(item().value)}>
-            <View style={{width: 16}}>
-              <If when={item().value === props.value}>
-                <Icon name="check" size={16} />
-              </If>
-            </View>
-            <Text style={{fontSize: type.body}}>{item().title}</Text>
-          </MenuItem>
+          <TickMenuItem
+            label={item().title}
+            on={item().value === props.value}
+            onSelect={() => props.onChange(item().value)}
+          />
         )}
       </Each>
-    </Menu>
+    </ButtonMenu>
   );
 }

@@ -204,6 +204,7 @@ import {type PlayerFigures, PlayerStats} from './player-stats';
 import {contains, remove, WATCH_LATER} from '../app/playlists';
 import {
   expanding,
+  Guarded,
   Button,
   Dark,
   moving,
@@ -647,34 +648,36 @@ export function WatchPage(props: {
     trailing?: JSX.Element,
     intro?: JSX.Element,
   ) => (
-    <WatchPanel
-      id={id()}
-      related={related()}
-      loading={details.loading()}
-      error={details.error()}
-      onOpen={props.onOpen}
-      onRetry={() => details.refetch()}
-      header={header}
-      intro={intro}
-      chat={
-        details()?.chat
-          ? top => (
-              <ChatPanel
-                feed={chat}
-                video={id()}
-                live={live()}
-                header={top}
-                onSeek={s => chat.seek.set(s)}
-              />
-            )
-          : undefined
-      }
-      beside={wide() || theaterSide()}
-      chatFirst={live() || theaterSide()}
-      trailing={trailing}
-      creator={details()?.channel ?? undefined}
-      onSeek={s => chat.seek.set(s)}
-    />
+    <Guarded>
+      <WatchPanel
+        id={id()}
+        related={related()}
+        loading={details.loading()}
+        error={details.error()}
+        onOpen={props.onOpen}
+        onRetry={() => details.refetch()}
+        header={header}
+        intro={intro}
+        chat={
+          details()?.chat
+            ? top => (
+                <ChatPanel
+                  feed={chat}
+                  video={id()}
+                  live={live()}
+                  header={top}
+                  onSeek={s => chat.seek.set(s)}
+                />
+              )
+            : undefined
+        }
+        beside={wide() || theaterSide()}
+        chatFirst={live() || theaterSide()}
+        trailing={trailing}
+        creator={details()?.channel ?? undefined}
+        onSeek={s => chat.seek.set(s)}
+      />
+    </Guarded>
   );
   const below = () => {
     const info = (

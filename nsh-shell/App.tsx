@@ -132,6 +132,7 @@ import {VideoMenuItems} from './src/features/video-menu';
 import {
   Dark,
   glassThinning,
+  Guarded,
   SkinDecorations,
   Surface,
   videoMenu,
@@ -552,7 +553,11 @@ function App() {
             bottomTabs={() => !railed() && !tv()}
             fill={pageAt(1)}
             veil={veiled()}
-            render={shown => <PageBody page={shown} railed={railed} />}
+            render={shown => (
+              <Guarded>
+                <PageBody page={shown} railed={railed} />
+              </Guarded>
+            )}
             shell={pages => (
               <>
                 <If when={!filling() && !watchingOnPhone() && !tv()}>
@@ -657,17 +662,19 @@ function App() {
       <If when={settingUp()}>
         <ComponentSetup />
       </If>
-      <DownloadDialogHost />
-      <SaveToYouTubeDialogs />
-      <CastDialogHost />
-      <AddToPlaylistHost />
-      <LearningDialogHost />
-      <NotificationsDialog />
-      <ShortcutHelp />
-      <NoteHost />
-      <SavedWordDialog />
-      <WordCardHost />
-      <LineExplanationHost />
+      <Guarded>
+        <DownloadDialogHost />
+        <SaveToYouTubeDialogs />
+        <CastDialogHost />
+        <AddToPlaylistHost />
+        <LearningDialogHost />
+        <NotificationsDialog />
+        <ShortcutHelp />
+        <NoteHost />
+        <SavedWordDialog />
+        <WordCardHost />
+        <LineExplanationHost />
+      </Guarded>
       <If when={tvSearchOpen()}>
         <TvSearch />
       </If>

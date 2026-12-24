@@ -295,6 +295,12 @@ impl Logs {
         crate::crash_dump::install();
     }
 
+    /// Whether a failure in the interface stops the window, as in tests,
+    /// and is not only logged (`kDebugMode`).
+    pub fn strict() -> bool {
+        cfg!(debug_assertions)
+    }
+
     /// A line from the app's TypeScript (`console` has its own place).
     pub fn write(level: String, text: String) {
         let level = match level.as_str() {

@@ -4956,3 +4956,16 @@ test('the shortcuts, font, servers and libmpv pages show their rows', async () =
   await app.press('label:Advanced libmpv options');
   await app.waitFor('text:hwdec-codecs');
 });
+
+test('a part of the window that fails is built anew, or says so', async () => {
+  const app = await open('./review/broken-app.tsx', desktop);
+  await app.press('label:Break once');
+  await app.waitFor('text:Built 2');
+  await app.press('label:Break for good');
+  await app.waitFor(
+    'text:This part could not be shown; the details are in the error log',
+  );
+  await app.press('label:Mend');
+  await app.press('label:Retry');
+  await app.waitFor('text:Built 3');
+});

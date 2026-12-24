@@ -140,4 +140,5 @@ export {AlertDialog} from 'nsh/base';
 export {ProgressBar} from './ProgressBar';
 export {RippleButton} from './Ripple';
 export {ErrorBanner} from './ErrorBanner';
+export {Guarded} from './Guarded';
 export {LinkedText} from './LinkedText';

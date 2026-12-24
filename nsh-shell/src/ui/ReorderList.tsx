@@ -153,7 +153,7 @@ export function ReorderList<T>(props: {
         pan={grip(index).panHandlers}
         label={props.labelOf(item())}
         icon={props.atEnd ? 'equals' : 'dotsSixVertical'}
-        iconSize={props.atEnd ? 18 : 24}
+        end={props.atEnd}
         height={Math.min(props.rowHeight, pressTarget)}
         onStep={by => step(index(), by)}
       />
@@ -219,7 +219,8 @@ function Handle(props: {
   pan: TouchProps;
   label: string;
   icon: IconName;
-  iconSize: number;
+  /** Stands after the row, narrower, at the page's edge. */
+  end?: boolean;
   height: number;
   onStep: (by: -1 | 1) => void;
 }) {
@@ -249,14 +250,19 @@ function Handle(props: {
       }}
       onBlur={letGo}
       class="rounded-(--radius) focus-visible:ring-2 focus-visible:ring-ring"
+      hitSlop={props.end ? {right: space.xl} : undefined}
       style={{
-        width: 32,
+        width: props.end ? 24 : 32,
         height: props.height,
-        alignItems: 'center',
+        alignItems: props.end ? 'flex-start' : 'center',
         justifyContent: 'center',
       }}
     >
-      <Icon name={props.icon} size={props.iconSize} tone="muted-foreground" />
+      <Icon
+        name={props.icon}
+        size={props.end ? 20 : 24}
+        tone={props.end ? 'foreground' : 'muted-foreground'}
+      />
     </View>
   );
 }

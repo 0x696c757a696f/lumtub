@@ -69,7 +69,7 @@ export type ButtonSize = 'sm' | 'md' | 'inline';
 const MIN_WIDTH = 64;
 
 /** The drawn height of an `inline` button. */
-const INLINE_HEIGHT = 28;
+const INLINE_HEIGHT = 32;
 
 export interface ButtonProps {
   /** The words on it; for an icon-only button, its accessibility label. */

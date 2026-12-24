@@ -17,7 +17,8 @@ import {tv, tvStop, TV} from '../app/tv';
 import {RippleButton} from './Ripple';
 
 /** A wrapping row of choice chips, the chosen one filled (the Flutter app's
- * `ChoiceChip` rows), with [trailing] after them; [segmented] joins them
+ * `ChoiceChip` rows), with
+ * [leading] and [trailing] before and after them; [segmented] joins them
  * into one control (its `SegmentedButton`). */
 export function Chips<T>(props: {
   items: T[];
@@ -29,6 +30,7 @@ export function Chips<T>(props: {
   fill?: (item: T) => boolean;
   /** Chips that cannot be picked now. */
   disabled?: (item: T) => boolean;
+  leading?: JSX.Element;
   trailing?: JSX.Element;
   segmented?: boolean;
   /** The lines as close as a finger can still tell apart
@@ -51,6 +53,7 @@ export function Chips<T>(props: {
         maxWidth: '100%',
       }}
     >
+      {props.leading}
       <Each of={props.items}>
         {item => (
           <Button

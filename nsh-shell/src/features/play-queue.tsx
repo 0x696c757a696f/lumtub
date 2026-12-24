@@ -12,6 +12,7 @@ import {
 import {say} from '../app/say';
 import {
   Button,
+  fingers,
   ReorderList,
   smallRowHeight,
   space,
@@ -22,6 +23,8 @@ import {
 /** A long queue scrolls inside its own box instead of lengthening the
  * page. */
 const HEIGHT = 320;
+/** How large the button that takes a video out is under a finger. */
+const REMOVE = 40;
 
 /** Takes [change] back: puts the queue as it was before it. */
 function undoable(done: string, change: () => void): void {
@@ -83,6 +86,9 @@ export function PlayQueuePanel() {
               accessibilityLabel={`${tr('Remove from queue')}: ${video().title}`}
               icon="x"
               iconOnly
+              iconSize={18}
+              width={fingers() ? REMOVE : undefined}
+              height={fingers() ? REMOVE : undefined}
               variant="ghost"
               size="sm"
               onPress={() =>

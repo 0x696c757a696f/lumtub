@@ -543,7 +543,7 @@ function PhoneDetails(props: DetailsProps) {
     <View
       style={{
         paddingHorizontal: space.xl,
-        paddingTop: space.xs + 1,
+        paddingTop: space.xs + 2,
         gap: space.sm,
       }}
     >
@@ -561,9 +561,8 @@ function PhoneDetails(props: DetailsProps) {
           marginTop: 1,
         }}
       >
-        <View style={{flex: 1, gap: space.sm}}>
+        <View style={{flex: 1, gap: space.xs}}>
           <Translatable
-            gap={2}
             text={title()}
             rite={() => Church.playing()}
             render={(text, look) => (
@@ -583,7 +582,7 @@ function PhoneDetails(props: DetailsProps) {
           <If when={meta()}>
             <Text
               class="text-muted-foreground"
-              style={{fontSize: type.caption}}
+              style={{fontSize: type.caption, lineHeight: 17}}
             >
               {meta()}
             </Text>
@@ -612,7 +611,7 @@ function PhoneDetails(props: DetailsProps) {
       </If>
       <If when={props.video}>
         {video => (
-          <View style={{flexDirection: 'row', paddingTop: space.md - 3}}>
+          <View style={{flexDirection: 'row', paddingTop: space.xs}}>
             <Slot>
               <RatingButton
                 video={video()}
@@ -1292,8 +1291,7 @@ export function WatchPanel(props: {
           class="bg-border"
           style={{
             height: 1,
-            marginTop: space.lg - 1,
-            marginBottom: space.md + 1,
+            marginVertical: space.md,
             marginHorizontal: space.xl,
           }}
         />

@@ -5,7 +5,7 @@ import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {ButtonMenu, LineMenuItem, MenuSeparator, TickMenuItem} from './Menu';
 import {createRipple} from './Ripple';
-import {fingerMargin, slopFor, space, STATE_LAYER, type} from './tokens';
+import {slopFor, space, STATE_LAYER, type} from './tokens';
 
 /** One line of a [TextMenu]. */
 interface TextMenuItem {
@@ -72,7 +72,6 @@ export function TextMenu(props: {
             gap: 6,
             paddingHorizontal: space.sm,
             height: 32,
-            marginVertical: fingerMargin(32),
           }}
         >
           {ripple.layer(() => `${STATE_LAYER} rounded-full`)}

@@ -26,15 +26,15 @@ export function StackedAction(props: {
   const ripple = createRipple();
   const face = () => (
     <View
+      role={props.children ? 'button' : undefined}
+      accessibilityLabel={props.children ? props.label : undefined}
       onPressDown={props.children ? ripple.down : undefined}
       onPressUp={props.children ? ripple.up : undefined}
       onLayout={props.children ? ripple.measure : undefined}
       style={{
         alignItems: 'center',
-        gap: space.xs + 2,
-        minWidth: 56,
-        paddingHorizontal: space.xs,
-        paddingVertical: space.xs,
+        gap: space.xs,
+        paddingVertical: 6,
         opacity: props.disabled ? 0.38 : 1,
       }}
     >
@@ -43,13 +43,13 @@ export function StackedAction(props: {
       </If>
       <Icon
         name={props.icon}
-        size={22}
+        size={24}
         fill={props.fill && props.selected}
-        tone={props.selected ? 'primary' : 'foreground'}
+        tone={props.selected ? 'primary' : 'muted-foreground'}
       />
       <Text
         class={props.selected ? 'text-primary' : 'text-muted-foreground'}
-        style={{fontSize: type.caption, numberOfLines: 1}}
+        style={{fontSize: type.caption, lineHeight: 17, numberOfLines: 1}}
       >
         {props.label}
       </Text>

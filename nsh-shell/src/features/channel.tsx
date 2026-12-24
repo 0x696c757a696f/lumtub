@@ -5,10 +5,12 @@ import {
   type JSX,
   openUrl,
   Scroll,
+  type ScrollRef,
   signal,
   Text,
   untracked,
   View,
+  windowSize,
 } from 'nsh';
 import {
   Church,
@@ -256,8 +258,13 @@ const READ_POLL = 400;
 const tabsByChannel = new Map<string, ChannelTab[]>();
 const TABS_KEPT = 200;
 
-/** The search field's width beside the tabs, in points. */
+/** The search field beside the tabs: its width in points, and the most of
+ * the window it takes. */
 const SEARCH_WIDTH = 240;
+const SEARCH_SHARE = 0.4;
+
+/** The height of a phone's row of tabs (`_PinnedRow`). */
+const PHONE_TABS = 52;
 
 /** A channel's page (lib/ui/pages/channel_page.dart): its picture, name and
  * subscribers, Follow, its tabs (only those it has) with their orders, and
@@ -435,26 +442,83 @@ export function ChannelView(props: {
     );
   };
   const narrow = () => width() > 0 && width() < NARROW_HEADER;
-  // One row that scrolls sideways: `Chips` wraps.
-  const tabChips = () => (
+  const pick = (t: ChannelTab) => {
+    // The tab shown, pressed again, goes to its top.
+    if (t === tab()) return void toTop();
+    tick();
+    pickTab(t);
+  };
+  const tabButton = (t: () => ChannelTab) => (
+    <Button
+      label={tr(TAB_LABELS[t()])}
+      variant={t() === tab() ? 'chosen' : 'chip'}
+      active={t() === tab()}
+      onPress={() => pick(t())}
+    />
+  );
+  /** A phone's tabs, one row from edge to edge; the row pinned at the top
+   * goes on where the one in the page was. */
+  let tabsMoved = 0;
+  let tabsRow: ScrollRef | undefined;
+  const tabRow = (own: boolean) => (
+    <Scroll
+      ref={(view: ScrollRef) => {
+        if (own) tabsRow = view;
+      }}
+      horizontal
+      contentOffset={{x: tabsMoved}}
+      class="bg-background"
+      style={{height: PHONE_TABS}}
+      contentStyle={{paddingHorizontal: space.xl}}
+      onScroll={e => {
+        tabsMoved = e.offset.x;
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          height: PHONE_TABS,
+          gap: space.sm,
+        }}
+      >
+        <Each of={shownTabs()}>{tabButton}</Each>
+      </View>
+    </Scroll>
+  );
+  effect(() => {
+    if (!pinned()) tabsRow?.scrollTo({x: tabsMoved, animated: false});
+  });
+  const lengthMenu = () => (
+    <If when={byLength()}>
+      <TextMenu
+        label={tr('Duration')}
+        icon="timer"
+        items={DURATIONS.map(d => ({value: d.value, title: tr(d.label)}))}
+        value={length()}
+        onChange={v => length.set(v)}
+      />
+    </If>
+  );
+  /** A TV's tabs and orders in one line, so the videos start higher. */
+  const tvRow = () => (
     <Scroll horizontal>
       <View style={{flexDirection: 'row', gap: space.sm}}>
-        <Each of={shownTabs()}>
-          {t => (
-            <Button
-              label={tr(TAB_LABELS[t()])}
-              size="sm"
-              variant={t() === tab() ? 'chosen' : 'chip'}
-              active={t() === tab()}
-              onPress={() => {
-                // The tab shown, pressed again, goes to its top.
-                if (t() === tab()) return void toTop();
-                tick();
-                pickTab(t());
-              }}
-            />
-          )}
-        </Each>
+        <Each of={shownTabs()}>{tabButton}</Each>
+        <If when={sorts().length > 1}>
+          <View style={{width: space.sm}} />
+          <Each of={sorts()}>
+            {s => (
+              <Button
+                label={tr(s())}
+                variant={s() === sort() ? 'chosen' : 'chip'}
+                active={s() === sort()}
+                onPress={() => pickSort(s())}
+              />
+            )}
+          </Each>
+          {lengthMenu()}
+        </If>
       </View>
     </Scroll>
   );
@@ -465,6 +529,7 @@ export function ChannelView(props: {
         class={`${look() || 'text-foreground'} font-display`}
         style={{
           fontSize: narrow() ? type.heading : display.sm,
+          lineHeight: narrow() ? 28 : 32,
           fontWeight: '700',
           numberOfLines: narrow() ? 2 : 1,
         }}
@@ -477,7 +542,7 @@ export function ChannelView(props: {
         <If
           when={known().name}
           else={nameText(
-            () => tr('YouTube'),
+            () => tr('YouTube channels'),
             () => '',
           )}
         >
@@ -494,7 +559,7 @@ export function ChannelView(props: {
         </If>
         <Text
           class="text-muted-foreground"
-          style={{fontSize: type.body, numberOfLines: 1}}
+          style={{fontSize: type.body, lineHeight: 20, numberOfLines: 1}}
         >
           {known().subscribers
             ? tr('{0} subscribers', known().subscribers)
@@ -503,135 +568,160 @@ export function ChannelView(props: {
       </View>
     );
     const searched = (q: string) => (
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: space.sm,
+      <Chips<ChannelTab | null>
+        items={[null, ...shownTabs()]}
+        label={t => (t ? tr(TAB_LABELS[t]) : tr('All'))}
+        selected={t => t === within()}
+        onPick={t => search(q, t)}
+        leading={
+          <Text
+            class="text-foreground"
+            style={{fontSize: type.title, lineHeight: 24, fontWeight: '600'}}
+          >
+            {tr('Search "{0}"', q)}
+          </Text>
+        }
+      />
+    );
+    const field = () => (
+      <SearchField
+        value={typed()}
+        placeholder={
+          tab() === 'posts'
+            ? tr("Search this channel's posts")
+            : tr('Search videos in this channel')
+        }
+        onChange={text => {
+          typed.set(text);
+          if (!text) search('', null);
         }}
-      >
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.title, fontWeight: '600'}}
-        >
-          {tr('Search "{0}"', q)}
-        </Text>
-        <Chips<ChannelTab | null>
-          items={[null, ...shownTabs()]}
-          label={t => (t ? tr(TAB_LABELS[t]) : tr('All'))}
-          selected={t => t === within()}
-          onPick={t => search(q, t)}
-        />
-      </View>
+        onSubmit={text => search(text, tab() === 'posts' ? 'posts' : null)}
+      />
+    );
+    const backButton = () => (
+      <Button
+        label={tr('Back')}
+        icon="arrowLeft"
+        iconOnly
+        variant="ghost"
+        onPress={() => back()}
+      />
     );
     return (
-      <View
-        style={{paddingTop: space.sm, paddingBottom: space.lg, gap: space.lg}}
-        onLayout={e => width.set(e.bounds.size.width)}
-      >
+      <View onLayout={e => width.set(e.bounds.size.width)}>
         <View
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: narrow() ? space.xs : space.sm,
+            paddingTop: space.sm,
+            paddingBottom: space.lg,
             // The arrow's ink, not its button, stands at the page's edge.
             marginStart: -space.sm,
           }}
         >
-          <Button
-            label={tr('Back')}
-            icon="arrowLeft"
-            iconOnly
-            variant="ghost"
-            onPress={() => back()}
-          />
-          <View style={{marginEnd: space.sm}}>
-            <Avatar
-              channel={known()}
-              size={narrow() ? AVATAR_NARROW : AVATAR}
-            />
-          </View>
-          {names()}
-          <If when={!narrow()}>
-            <FollowButton channel={known()} groups />
-            <Button
-              label={tr('Open in browser')}
-              icon="arrowSquareOut"
-              iconOnly
-              variant="ghost"
-              onPress={() => openInBrowser(id)}
-            />
+          <If
+            when={narrow()}
+            else={
+              <View style={{flexDirection: 'row', alignItems: 'center'}}>
+                {backButton()}
+                <View style={{marginStart: space.sm, marginEnd: space.lg}}>
+                  <Avatar channel={known()} size={AVATAR} />
+                </View>
+                {names()}
+                <View style={{marginHorizontal: space.sm}}>
+                  <FollowButton channel={known()} groups />
+                </View>
+                <Button
+                  label={tr('Open in browser')}
+                  icon="arrowSquareOut"
+                  iconOnly
+                  variant="ghost"
+                  onPress={() => openInBrowser(id)}
+                />
+                <ChannelMenu channel={known()} />
+              </View>
+            }
+          >
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+              {backButton()}
+              <View style={{marginStart: space.xs, marginEnd: space.md}}>
+                <Avatar channel={known()} size={AVATAR_NARROW} />
+              </View>
+              {names()}
+              <ChannelMenu channel={known()} browser />
+            </View>
+            <View style={{paddingStart: space.sm, paddingTop: space.sm}}>
+              <FollowButton channel={known()} groups />
+            </View>
           </If>
-          <View style={{marginStart: -space.sm}}>
-            <ChannelMenu channel={known()} browser={narrow()} />
-          </View>
         </View>
-        <If when={narrow()}>
-          <FollowButton channel={known()} groups />
-        </If>
-        <View
-          onLayout={e => tabsAt.set(e.bounds.origin.y)}
-          style={
-            narrow()
-              ? {gap: space.sm}
-              : {flexDirection: 'row', alignItems: 'center', gap: space.md}
+        <If
+          when={isPhone() && query() === null}
+          else={
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingBottom: space.lg,
+              }}
+            >
+              <View style={{flex: 1, minWidth: 0}}>
+                <If
+                  when={query()}
+                  else={
+                    tv() ? (
+                      tvRow()
+                    ) : (
+                      <Chips
+                        items={shownTabs()}
+                        label={t => tr(TAB_LABELS[t])}
+                        selected={t => t === tab()}
+                        onPick={pick}
+                      />
+                    )
+                  }
+                >
+                  {q => searched(q())}
+                </If>
+              </View>
+              <View
+                style={{
+                  width: Math.min(
+                    SEARCH_WIDTH,
+                    windowSize().width * SEARCH_SHARE,
+                  ),
+                }}
+              >
+                {field()}
+              </View>
+            </View>
           }
         >
-          <View style={narrow() ? {} : {flex: 1, minWidth: 0}}>
-            <If when={query()} else={tabChips()}>
-              {q => searched(q())}
-            </If>
-          </View>
-          <View style={narrow() ? {} : {width: SEARCH_WIDTH}}>
-            <SearchField
-              value={typed()}
-              placeholder={
-                tab() === 'posts'
-                  ? tr("Search this channel's posts")
-                  : tr('Search videos in this channel')
-              }
-              onChange={text => {
-                typed.set(text);
-                if (!text) search('', null);
-              }}
-              onSubmit={text =>
-                search(text, tab() === 'posts' ? 'posts' : null)
-              }
-            />
-          </View>
-        </View>
-        <If when={sorts().length > 1}>
           <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: space.sm,
-            }}
+            style={{marginHorizontal: -space.xl}}
+            onLayout={e => tabsAt.set(e.bounds.origin.y)}
           >
+            {tabRow(true)}
+          </View>
+          <View style={{paddingTop: space.xs, paddingBottom: space.md}}>
+            {field()}
+          </View>
+        </If>
+        <If when={!tv() && sorts().length > 1}>
+          <View style={{paddingBottom: space.lg}}>
             <Chips
               items={sorts()}
               label={s => tr(s)}
               selected={s => s === sort()}
               onPick={pickSort}
+              trailing={lengthMenu()}
             />
-            <If when={byLength()}>
-              <TextMenu
-                label={tr('Duration')}
-                icon="timer"
-                items={DURATIONS.map(d => ({
-                  value: d.value,
-                  title: tr(d.label),
-                }))}
-                value={length()}
-                onChange={v => length.set(v)}
-              />
-            </If>
           </View>
         </If>
         <If when={ordered() && loading() && shown().length === 0 && read() > 0}>
-          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.body, paddingBottom: space.lg}}
+          >
             {BY_LENGTH.includes(sort())
               ? tr(
                   'Reading all videos to sort them by length: {0} so far',
@@ -739,17 +829,9 @@ export function ChannelView(props: {
       <If when={pinned()}>
         <View
           testID="pinned-tabs"
-          class="bg-background"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            paddingHorizontal: space.xl,
-            paddingVertical: space.sm,
-          }}
+          style={{position: 'absolute', left: 0, right: 0, top: 0}}
         >
-          {tabChips()}
+          {tabRow(false)}
         </View>
       </If>
     </View>

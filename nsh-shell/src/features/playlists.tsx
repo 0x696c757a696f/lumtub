@@ -26,7 +26,7 @@ import {
 import {orderPlaylists, orderVideos} from '../app/list-order';
 import {language, tr, trn} from '../app/l10n';
 import {tv, TV} from '../app/tv';
-import {navigate} from '../app/nav';
+import {back, navigate} from '../app/nav';
 import {openList} from '../app/queue';
 import {
   add,
@@ -63,6 +63,7 @@ import {Feed} from './feed';
 import {SettingRow} from './setting-tiles';
 import {
   Arrange,
+  BackHeading,
   Button,
   confirm,
   Icon,
@@ -590,7 +591,7 @@ export function PlaylistView(props: {
     );
     if (sure) {
       deleteList(props.id);
-      navigate({name: 'playlists'});
+      back();
     }
   };
   const clearLater = async () => {
@@ -620,17 +621,18 @@ export function PlaylistView(props: {
   const play = (l: Playlist, start?: VideoSummary) =>
     openList({id: props.id, title: listName(l), items: shown(l)}, start);
   const header = (l: Playlist): JSX.Element => (
-    <HeadingLine alone>
-      <PageHeading
-        title={listName(l)}
-        subtitle={[
-          trn(l.items.length, '{0} video', '{0} videos'),
-          lengthText(l.items),
-        ]
-          .filter(part => part)
-          .join(' · ')}
-        minWidth={160}
-      />
+    <BackHeading
+      title={listName(l)}
+      about={
+        remote() === undefined
+          ? tr('{0} videos · Saved on this device only', l.items.length)
+          : tr(
+              '{0} videos · From your YouTube account, updated on sync',
+              l.items.length,
+            )
+      }
+      note={lengthText(l.items)}
+    >
       <If when={l.items.length > 1}>
         <SortMenu
           label={tr('Video order')}
@@ -642,14 +644,13 @@ export function PlaylistView(props: {
           onArrange={arrangeable() ? () => arranging.set(true) : undefined}
         />
       </If>
-      <If when={l.items.length > 0}>
-        <Button
-          label={tr('Play all')}
-          icon="playFill"
-          variant="primary"
-          onPress={() => play(l)}
-        />
-      </If>
+      <Button
+        label={tr('Play all')}
+        icon="playFill"
+        variant="primary"
+        disabled={l.items.length === 0}
+        onPress={() => play(l)}
+      />
       <If when={props.id === WATCH_LATER && l.items.length > 0}>
         <Button
           label={tr('Clear all')}
@@ -681,18 +682,24 @@ export function PlaylistView(props: {
         />
         <Button
           label={tr('Delete playlist')}
-          icon="trashSimple"
+          icon="trash"
           iconOnly
           variant="ghost"
           onPress={() => void drop(l)}
         />
       </If>
-    </HeadingLine>
+    </BackHeading>
   );
   return (
     <If
       when={list()}
-      else={<Notice icon="playlist" title={tr('Playlist deleted')} />}
+      else={
+        <Notice
+          icon="musicNotesMinus"
+          title={tr('Playlist deleted')}
+          action={{label: tr('Back'), onPress: () => back()}}
+        />
+      }
     >
       {l => (
         <>
@@ -819,76 +826,53 @@ export function YouTubePlaylistView(props: {
   const play = (items: VideoSummary[], start?: VideoSummary) =>
     openList({id: listId(), title: props.playlist.title, items}, start);
   const header = (shown: () => VideoSummary[], loading: () => boolean) => (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: space.md,
-        paddingTop: space.lg,
-        paddingBottom: space.lg,
-      }}
-    >
-      <View style={{flex: 1, minWidth: 160, gap: 2}}>
+    <>
+      <BackHeading
+        title={props.playlist.title}
+        about={about()}
+        note={lengthText(shown(), partial())}
+      >
+        <Button
+          label={reversed() ? tr('Reversed') : tr('In order')}
+          icon={reversed() ? 'sortDescending' : 'sortAscending'}
+          variant="ghost"
+          onPress={() => {
+            YouTube.playlistStop();
+            useReversed(listId(), !reversed());
+          }}
+        />
+        <Button
+          label={tr('Play all')}
+          icon="playFill"
+          variant="primary"
+          disabled={shown().length === 0}
+          onPress={() => play(shown())}
+        />
+        <Button
+          label={tr('Open in browser')}
+          icon="arrowSquareOut"
+          iconOnly
+          variant="ghost"
+          onPress={() =>
+            void openUrl(
+              `https://www.youtube.com/playlist?list=${props.playlist.id}`,
+            )
+          }
+        />
+      </BackHeading>
+      <If when={reversed() && loading() && !account()}>
         <Text
-          role="header"
-          class="text-foreground font-display"
-          style={{fontSize: type.heading, fontWeight: '700', numberOfLines: 2}}
-        >
-          {props.playlist.title}
-        </Text>
-        <Text
+          role="status"
           class="text-muted-foreground"
-          style={{fontSize: type.caption, numberOfLines: 2}}
+          style={{fontSize: type.body, lineHeight: 20}}
         >
-          {about()}
+          {tr(
+            'Reading the whole playlist to show it in reverse ({0} read so far)…',
+            read(),
+          )}
         </Text>
-        <If when={lengthText(shown(), partial())}>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {lengthText(shown(), partial())}
-          </Text>
-        </If>
-        <If when={reversed() && loading() && !account()}>
-          <Text
-            role="status"
-            class="text-muted-foreground"
-            style={{fontSize: type.caption}}
-          >
-            {tr(
-              'Reading the whole playlist to show it in reverse ({0} read so far)…',
-              read(),
-            )}
-          </Text>
-        </If>
-      </View>
-      <Button
-        label={reversed() ? tr('Reversed') : tr('In order')}
-        icon={reversed() ? 'sortDescending' : 'sortAscending'}
-        variant="ghost"
-        onPress={() => {
-          YouTube.playlistStop();
-          useReversed(listId(), !reversed());
-        }}
-      />
-      <Button
-        label={tr('Play all')}
-        icon="playFill"
-        variant="primary"
-        disabled={shown().length === 0}
-        onPress={() => play(shown())}
-      />
-      <Button
-        label={tr('Open in browser')}
-        icon="arrowSquareOut"
-        iconOnly
-        variant="ghost"
-        onPress={() =>
-          void openUrl(
-            `https://www.youtube.com/playlist?list=${props.playlist.id}`,
-          )
-        }
-      />
-    </View>
+      </If>
+    </>
   );
   return (
     <Feed

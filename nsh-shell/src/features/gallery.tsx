@@ -7,7 +7,6 @@ import {
   FittingTabs,
   LineMenuItem,
   OnOff,
-  Picker,
   ChipMenu,
   Tick,
   ValueSlider,
@@ -115,10 +114,9 @@ export function GalleryPage() {
             value={pick()}
             onChange={v => pick.set(v)}
           />
-          <Picker
-            label="Picker"
-            searchLabel="Search"
-            icon="clock"
+          <Choice
+            lead="clock"
+            label="Chip"
             items={items}
             value={pick()}
             onChange={v => pick.set(v)}

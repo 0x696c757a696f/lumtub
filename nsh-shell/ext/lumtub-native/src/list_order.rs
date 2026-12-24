@@ -146,17 +146,25 @@ impl ListOrder {
         answer(places)
     }
 
-    /// The videos called `titles`, `seconds` long, in `order`: `duration`
-    /// (longest first, unknown lengths last) or `title`; any other keeps
-    /// the list as it is.
-    pub fn videos(titles: Vec<String>, seconds: Vec<Option<f64>>, order: String) -> Vec<f64> {
+    /// The videos called `titles`, `seconds` long and uploaded at
+    /// `published` (epoch seconds), in `order`: `published` (newest first),
+    /// `duration` (longest first), both with the unknown last, or `title`;
+    /// any other keeps the list as it is.
+    pub fn videos(
+        titles: Vec<String>,
+        seconds: Vec<Option<f64>>,
+        published: Vec<Option<f64>>,
+        order: String,
+    ) -> Vec<f64> {
         let mut places: Vec<usize> = (0..titles.len()).collect();
+        let most_first = |of: &[Option<f64>], at: usize| {
+            let value = of.get(at).copied().flatten()?;
+            Some(std::cmp::Reverse(value as i64))
+        };
         match order.as_str() {
             "title" => sort_by_name(&mut places, &titles),
-            "duration" => sort_by_key(&mut places, |at| {
-                let length = seconds.get(at).copied().flatten()?;
-                Some(std::cmp::Reverse(length as i64))
-            }),
+            "duration" => sort_by_key(&mut places, |at| most_first(&seconds, at)),
+            "published" => sort_by_key(&mut places, |at| most_first(&published, at)),
             _ => {}
         }
         answer(places)
@@ -392,10 +400,19 @@ mod tests {
     }
 
     #[test]
-    fn videos_go_by_length_or_title() {
+    fn videos_go_by_upload_length_or_title() {
         let titles = list(&["b", "A", "c"]);
         let seconds = vec![None, Some(10.0), Some(20.0)];
-        let order = |order: &str| ListOrder::videos(titles.clone(), seconds.clone(), order.into());
+        let published = vec![Some(5.0), Some(9.0), None];
+        let order = |order: &str| {
+            ListOrder::videos(
+                titles.clone(),
+                seconds.clone(),
+                published.clone(),
+                order.into(),
+            )
+        };
+        assert_eq!(order("published"), [1.0, 0.0, 2.0]);
         assert_eq!(order("duration"), [2.0, 1.0, 0.0]);
         assert_eq!(order("title"), [1.0, 0.0, 2.0]);
         assert_eq!(order("added"), [0.0, 1.0, 2.0]);

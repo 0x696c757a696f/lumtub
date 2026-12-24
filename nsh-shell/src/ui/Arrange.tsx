@@ -3,11 +3,15 @@ import {tr} from '../app/l10n';
 import {Button} from './Button';
 import {dismiss, Modal} from './Modal';
 import {ReorderList} from './ReorderList';
-import {type} from './tokens';
+import {space, type} from './tokens';
 
-/** A dialog listing [items] to put in order, each dragged to its
- * place or moved to the top (`showArrangeDialog`); [onDone] gets the new order when saved,
- * nothing when cancelled. */
+/** How tall the list of a dialog that arranges is (Flutter's 480 less the
+ * line over it). */
+export const ARRANGED = 456;
+
+/** A dialog listing [items] to put in order, each dragged to its place or
+ * moved to the top (`showArrangeDialog`); [onDone] gets the new order when
+ * saved, nothing when cancelled. */
 export function Arrange<T>(props: {
   title: string;
   items: T[];
@@ -26,7 +30,8 @@ export function Arrange<T>(props: {
     <Modal
       open
       title={props.title}
-      width={460}
+      width={508}
+      filled
       onClose={() => props.onDone()}
       actions={
         <>
@@ -43,22 +48,29 @@ export function Arrange<T>(props: {
         </>
       }
     >
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+      <Text
+        class="text-muted-foreground"
+        style={{
+          fontSize: type.caption,
+          lineHeight: 16,
+          marginBottom: space.sm,
+        }}
+      >
         {tr('Drag to reorder, pin to move to the top.')}
       </Text>
       <ReorderList
         items={order()}
         keyOf={props.keyOf}
         labelOf={props.labelOf}
-        rowHeight={props.detailOf ? 56 : 48}
-        height={420}
+        rowHeight={props.detailOf ? 64 : 48}
+        height={ARRANGED}
         onMove={move}
         row={(item, index) => (
           <>
-            <View style={{flex: 1}}>
+            <View style={{flex: 1, marginEnd: space.lg}}>
               <Text
                 class="text-foreground"
-                style={{fontSize: type.body, numberOfLines: 1}}
+                style={{fontSize: 13, lineHeight: 20, numberOfLines: 1}}
               >
                 {props.labelOf(item())}
               </Text>
@@ -66,7 +78,11 @@ export function Arrange<T>(props: {
                 {detail => (
                   <Text
                     class="text-muted-foreground"
-                    style={{fontSize: type.caption, numberOfLines: 1}}
+                    style={{
+                      fontSize: type.caption,
+                      lineHeight: 17,
+                      numberOfLines: 1,
+                    }}
                   >
                     {detail()(item())}
                   </Text>
@@ -79,7 +95,6 @@ export function Arrange<T>(props: {
               icon="alignTop"
               iconOnly
               variant="ghost"
-              size="sm"
               disabled={index() === 0}
               onPress={() => move(index(), 0)}
             />

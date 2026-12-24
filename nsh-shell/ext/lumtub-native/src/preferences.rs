@@ -48,7 +48,7 @@ const SPONSORS: &[&str] = &[
     "filler",
 ];
 const LEVELS: &[&str] = &["off", "reduce", "drop"];
-const VIDEO_ORDERS: &[&str] = &["duration", "title"];
+const VIDEO_ORDERS: &[&str] = &["published", "duration", "title"];
 const CAST_FORMATS: &[&str] = &["ts", "hls", "mp4", "mkv"];
 
 /// The read-ahead memory in MiB (`defaultBufferMb`): less on phones, where

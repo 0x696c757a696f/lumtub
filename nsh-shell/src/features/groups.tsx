@@ -30,19 +30,20 @@ import {
 } from '../app/preferences';
 import {
   dismiss,
-  Arrange,
   Button,
   Chips,
+  Icon,
   LIST,
   Modal,
   Prompt,
+  ReorderList,
   SearchField,
   SortMenu,
   space,
   TextMenu,
-  Tick,
   type,
 } from '../ui';
+import {PlainRow, PlainTick} from './setting-tiles';
 
 /** The groups in the order chosen for them (`orderedGroups`); by newest
  * video, a channel is placed by its first video in the feed. */
@@ -54,13 +55,20 @@ export function orderedGroups(): Group[] {
   );
 }
 
+/** No room round a row but its own height's. */
+const BARE = {start: 0, end: 0, y: 0};
+/** How tall a group's row is: its name over how many channels it has. */
+const GROUP_ROW = 72;
+
 /** The dialog that asks a group's name. */
 function GroupName(props: {initial?: string; onDone: (name?: string) => void}) {
   return (
     <Prompt
       title={props.initial ? tr('Rename group') : tr('New group')}
       label={tr('Group name')}
+      labelled
       confirm={tr('Confirm')}
+      plain
       initial={props.initial}
       onDone={props.onDone}
     />
@@ -131,7 +139,7 @@ function GroupChannels(props: {id: number; onClose: () => void}) {
       as="sheet"
       open
       title={tr('Channels in “{0}”', group()?.name ?? '')}
-      width={420}
+      width={468}
       filled
       onClose={props.onClose}
       actions={
@@ -147,21 +155,16 @@ function GroupChannels(props: {id: number; onClose: () => void}) {
         placeholder={tr('Filter channels')}
         onChange={filter.set}
       />
-      <Scroll style={LIST}>
+      <Scroll style={{...LIST, marginTop: space.sm}}>
         <Each of={shown()} key={(c: ChannelSummary) => c.id}>
           {channel => (
-            <Tick
-              label={channel().name || channel().id}
+            <PlainTick
+              look="dense"
+              pad={BARE}
+              title={channel().name || channel().id}
               checked={group()?.channels.includes(channel().id) ?? false}
               onChange={on => setInGroup(props.id, channel().id, on)}
-            >
-              <Text
-                class="text-foreground"
-                style={{fontSize: type.body, numberOfLines: 1, flexShrink: 1}}
-              >
-                {channel().name || channel().id}
-              </Text>
-            </Tick>
+            />
           )}
         </Each>
       </Scroll>
@@ -175,14 +178,20 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
   /** What is asked: a new group, or the one renamed. */
   const naming = signal<{id?: number; name: string} | undefined>(undefined);
   const picking = signal<number | undefined>(props.first);
-  const arranging = signal(false);
   const all = () => orderedGroups();
+  const move = (from: number, to: number) => {
+    const ids = all().map(g => g.id);
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    arrangeGroups(ids);
+    useChoice(groupOrder, GROUP_ORDERS, 'manual');
+  };
   return (
     <Modal
       as="sheet"
       open
       title={tr('Subscription groups')}
-      width={420}
+      width={468}
+      filled
       onClose={props.onClose}
       actions={
         <>
@@ -203,7 +212,10 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
       <If
         when={all().length > 0}
         else={
-          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.body, lineHeight: 21}}
+          >
             {tr(
               "Sort the channels you follow into groups, such as “Learning” or “Music”, and see one group's new videos at a time on the Subscriptions page.",
             )}
@@ -217,49 +229,44 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
               orders={GROUP_ORDERS}
               value={groupOrder()}
               onChange={order => useChoice(groupOrder, GROUP_ORDERS, order)}
-              onArrange={() => arranging.set(true)}
             />
           </View>
         </If>
-        <View>
-          <Each of={all()} key={(g: Group) => g.id}>
-            {group => (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.xs,
-                }}
-              >
-                <Button
-                  label={`${group().name}, ${tr('{0} channels', group().channels.length)}`}
-                  icon="folder"
-                  variant="ghost"
+        <ReorderList
+          items={all()}
+          keyOf={g => String(g.id)}
+          labelOf={g => g.name}
+          rowHeight={GROUP_ROW}
+          alone="folder"
+          onMove={move}
+          row={group => (
+            <>
+              <View style={{flex: 1}}>
+                <PlainRow
+                  look="loose"
+                  pad={BARE}
+                  title={group().name}
+                  subtitle={tr('{0} channels', group().channels.length)}
                   onPress={() => picking.set(group().id)}
                 />
-                <View style={{flex: 1}} />
-                <Button
-                  label={tr('Rename')}
-                  icon="pencilLine"
-                  iconOnly
-                  variant="ghost"
-                  size="sm"
-                  onPress={() =>
-                    naming.set({id: group().id, name: group().name})
-                  }
-                />
-                <Button
-                  label={tr('Delete group')}
-                  icon="trash"
-                  iconOnly
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => removeGroup(group().id)}
-                />
               </View>
-            )}
-          </Each>
-        </View>
+              <Button
+                label={tr('Rename')}
+                icon="pencilLine"
+                iconOnly
+                variant="ghost"
+                onPress={() => naming.set({id: group().id, name: group().name})}
+              />
+              <Button
+                label={tr('Delete group')}
+                icon="trash"
+                iconOnly
+                variant="ghost"
+                onPress={() => removeGroup(group().id)}
+              />
+            </>
+          )}
+        />
       </If>
       <If when={naming()}>
         {ask => (
@@ -278,21 +285,6 @@ export function ManageGroups(props: {first?: number; onClose: () => void}) {
       <If when={picking() !== undefined}>
         <GroupChannels id={picking()!} onClose={() => picking.set(undefined)} />
       </If>
-      <If when={arranging()}>
-        <Arrange
-          title={tr('Subscription groups')}
-          items={all()}
-          keyOf={g => String(g.id)}
-          labelOf={g => g.name}
-          detailOf={g => tr('{0} channels', g.channels.length)}
-          onDone={order => {
-            arranging.set(false);
-            if (!order) return;
-            arrangeGroups(order.map(g => g.id));
-            useChoice(groupOrder, GROUP_ORDERS, 'manual');
-          }}
-        />
-      </If>
     </Modal>
   );
 }
@@ -307,7 +299,8 @@ export function ChannelGroups(props: {
     <Modal
       open
       title={tr('Subscription groups')}
-      width={360}
+      width={408}
+      filled
       onClose={props.onClose}
       actions={
         <Button
@@ -317,32 +310,31 @@ export function ChannelGroups(props: {
         />
       }
     >
-      <Scroll style={{flexShrink: 1, maxHeight: 360}}>
+      <Scroll style={{flexShrink: 1}}>
         <Each of={orderedGroups()} key={(g: Group) => g.id}>
           {group => (
-            <Tick
-              label={group().name}
+            <PlainTick
+              look="dense"
+              pad={BARE}
+              title={group().name}
               checked={group().channels.includes(props.channel.id)}
               onChange={on => setInGroup(group().id, props.channel.id, on)}
-            >
-              <Text
-                class="text-foreground"
-                style={{fontSize: type.body, numberOfLines: 1, flexShrink: 1}}
-              >
-                {group().name}
-              </Text>
-            </Tick>
+            />
           )}
         </Each>
       </Scroll>
-      <Button
-        label={tr('New group')}
-        icon="plus"
-        variant="ghost"
+      <PlainRow
+        look="dense"
+        pad={BARE}
+        leading={<Icon name="plus" size={24} tone="muted-foreground" />}
+        title={tr('New group')}
         onPress={() => naming.set(true)}
       />
       <If when={naming()}>
-        <GroupName
+        <Prompt
+          title={tr('New group')}
+          label={tr('Group name')}
+          confirm={tr('Confirm')}
           onDone={name => {
             naming.set(false);
             if (name?.trim()) addGroup(name, [props.channel.id]);

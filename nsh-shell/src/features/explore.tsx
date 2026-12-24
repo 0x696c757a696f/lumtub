@@ -42,26 +42,27 @@ import {knock} from '../app/haptics';
 import {navigate} from '../app/nav';
 import {tv} from '../app/tv';
 import {
-  dismiss,
+  ARRANGED,
   Button,
-  Choice,
-  FittingSegments,
-  OnOff,
-  ReorderList,
   Chips,
   ChipStrip,
+  Choice,
   confirm,
+  dismiss,
+  FittingSegments,
+  HeadingLine,
   Icon,
   Modal,
   Notice,
+  OnOff,
+  PageHeading,
   Pressable,
+  ReorderList,
   SideRail,
   space,
-  TextInput,
-  type,
-  HeadingLine,
-  PageHeading,
+  TextField,
   tip,
+  type,
 } from '../ui';
 import {Feed} from './feed';
 import {WanderView} from './wander';
@@ -473,6 +474,7 @@ function AddZone(props: {
   return (
     <Modal
       open
+      width={428}
       title={tr('Add category')}
       onClose={() => props.onClose()}
       actions={
@@ -491,23 +493,28 @@ function AddZone(props: {
         </>
       }
     >
-      <TextInput
-        value={name()}
-        accessibilityLabel={tr('Name')}
-        placeholder={tr('e.g. Catholic music')}
-        maxLength={MAX_ZONE_NAME}
-        autoFocus
-        onChange={e => name.set(e.value)}
-        onSubmit={add}
-      />
-      <TextInput
-        value={words()}
-        accessibilityLabel={tr('Search terms (optional)')}
-        placeholder={tr('Leave empty to search by name, e.g. Gregorian chant')}
-        onChange={e => words.set(e.value)}
-        onSubmit={add}
-      />
+      <View style={{gap: space.xs}}>
+        <TextField
+          label={tr('Name')}
+          placeholder={tr('e.g. Catholic music')}
+          value={name()}
+          limit={MAX_ZONE_NAME}
+          autoFocus
+          onChange={name.set}
+          onSubmit={add}
+        />
+        <TextField
+          label={tr('Search terms (optional)')}
+          placeholder={tr(
+            'Leave empty to search by name, e.g. Gregorian chant',
+          )}
+          value={words()}
+          onChange={words.set}
+          onSubmit={add}
+        />
+      </View>
       <Chips
+        segmented
         items={tabs}
         label={s => tr(sectionLabel(s))}
         selected={s => s === into()}
@@ -549,7 +556,8 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
   return (
     <Modal
       open
-      width={480}
+      width={468}
+      filled
       title={tr('Manage {0} categories', tr(sectionLabel(props.section)))}
       onClose={props.onClose}
       actions={
@@ -571,7 +579,14 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
         </>
       }
     >
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+      <Text
+        class="text-muted-foreground"
+        style={{
+          fontSize: type.caption,
+          lineHeight: 16,
+          marginBottom: space.sm,
+        }}
+      >
         {tr(
           'Drag to reorder, pin to move to the top, turn off the switch to hide.',
         )}
@@ -581,7 +596,7 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
         keyOf={z => z.key}
         labelOf={nameOf}
         rowHeight={48}
-        height={360}
+        height={ARRANGED}
         onMove={move}
         row={(item, index) => {
           const on = () => !hidden().has(item().key);
@@ -591,11 +606,17 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
                 name={item().icon}
                 size={20}
                 fill={item().fill}
-                tone={on() ? 'foreground' : 'muted-foreground'}
+                tone="muted-foreground"
               />
               <Text
                 class={on() ? 'text-foreground' : 'text-muted-foreground'}
-                style={{flex: 1, fontSize: type.body, numberOfLines: 1}}
+                style={{
+                  flex: 1,
+                  marginHorizontal: space.sm,
+                  fontSize: 13,
+                  lineHeight: 20,
+                  numberOfLines: 1,
+                }}
               >
                 {nameOf(item())}
               </Text>
@@ -605,7 +626,6 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
                 icon="alignTop"
                 iconOnly
                 variant="ghost"
-                size="sm"
                 disabled={index() === 0}
                 onPress={() => move(index(), 0)}
               />

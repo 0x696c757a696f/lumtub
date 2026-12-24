@@ -79,6 +79,8 @@ import {LevelVideosPage} from './src/features/level-videos';
 import {LearningDialogHost} from './src/features/learning-buy';
 import {ReviewPage} from './src/features/review';
 import {VocabularyPage} from './src/features/vocabulary';
+import {CollectionsPage} from './src/features/wander-collections';
+import {PoolPage} from './src/features/wander-pool';
 import {WatchStatsPage} from './src/features/watch-stats';
 import {LogsPage} from './src/features/logs';
 import {SupportPage} from './src/features/support';
@@ -181,6 +183,10 @@ function PageBody(props: {page: () => Page; railed: () => boolean}) {
     const current = props.page();
     return current.name === 'review' ? {video: current.video} : undefined;
   };
+  const wanderPool = () => {
+    const current = props.page();
+    return current.name === 'wanderPool' ? current : undefined;
+  };
   const levelTest = () => {
     const current = props.page();
     return current.name === 'levelTest'
@@ -270,6 +276,10 @@ function PageBody(props: {page: () => Page; railed: () => boolean}) {
       <If when={is('levelVideos')}>
         <LevelVideosPage onOpen={openVideo} />
       </If>
+      <If when={is('wanderCollections')}>
+        <CollectionsPage />
+      </If>
+      <If when={wanderPool()}>{p => <PoolPage choices={p().choices} />}</If>
     </>
   );
 }

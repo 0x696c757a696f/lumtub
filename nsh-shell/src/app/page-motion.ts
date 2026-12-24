@@ -30,6 +30,8 @@ const PUSHED: Page['name'][] = [
   'review',
   'levelTest',
   'levelVideos',
+  'wanderCollections',
+  'wanderPool',
 ];
 
 export function pushed(p: Page): boolean {

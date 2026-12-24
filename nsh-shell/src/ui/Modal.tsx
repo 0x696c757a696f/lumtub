@@ -64,7 +64,8 @@ interface ModalProps {
    * slide in from its end edge, and on a phone a `panel` rises from the
    * bottom, up to the player (`showPanel`, `showSheet`). */
   as?: 'panel' | 'sheet';
-  /** The content scrolls a list of its own ([LIST]). */
+  /** The content scrolls a list of its own ([LIST]), and what is over the
+   * list stays. */
   filled?: boolean;
   /** The content of a dialog is rows that go from edge to edge: it is as
    * wide as the widest needs, and has less room around them. */
@@ -90,10 +91,11 @@ const SIDE_WIDTH = {share: 0.4, least: 360, most: 560};
 /** What a dialog leaves free of the window at least (Flutter's
  * `insetPadding`). */
 const AROUND = {sides: 40, ends: 24};
+/** How far a field's label rises over the top of a dialog's or a sheet's
+ * content. */
+const OVER = space.sm;
 /** The width of a dialog of rows, at least and at most (Material's). */
 const ROWS = {least: 280, most: 560};
-/** A sheet's title (`titleLarge`). */
-const SHEET_TITLE = 22;
 
 /** Something over the page with a title, the content and the actions at
  * its end: a dialog, or the sheet that [ModalProps.as] says. Escape, a
@@ -121,7 +123,8 @@ function Title(props: {
   text: string;
   icon?: IconName;
   badge?: string;
-  size: number;
+  /** A sheet's, smaller and heavier than a dialog's (`titleLarge`). */
+  sheet?: boolean;
 }) {
   return (
     <View
@@ -138,7 +141,12 @@ function Title(props: {
       <Text
         role="header"
         class="text-popover-foreground"
-        style={{fontSize: props.size, flexShrink: 1}}
+        style={{
+          flexShrink: 1,
+          ...(props.sheet
+            ? {fontSize: type.titleLarge, lineHeight: 28, fontWeight: '600'}
+            : {fontSize: display.sm}),
+        }}
       >
         {props.text}
       </Text>
@@ -233,12 +241,7 @@ function SheetModal(props: ModalProps & {bottom: boolean}) {
           paddingBottom: props.bottom ? space.md : space.sm,
         }}
       >
-        <Title
-          text={props.title}
-          icon={props.icon}
-          badge={props.badge}
-          size={SHEET_TITLE}
-        />
+        <Title sheet text={props.title} icon={props.icon} badge={props.badge} />
         <If when={!props.bottom}>
           <Button
             label={tr('Close')}
@@ -253,8 +256,9 @@ function SheetModal(props: ModalProps & {bottom: boolean}) {
         when={props.filled}
         else={
           <Scroll
-            style={room()}
+            style={{...room(), marginTop: -OVER}}
             contentStyle={{
+              paddingTop: OVER,
               paddingHorizontal: space.xl,
               paddingBottom: space.sm,
             }}
@@ -410,7 +414,7 @@ function DialogModal(props: ModalProps) {
         transform: grow.transform,
       }}
     >
-      <View style={{gap: space.md, flexShrink: 1}} onLayout={placed}>
+      <View style={{flexShrink: 1}} onLayout={placed}>
         <TvLayer.Provider value="none">
           <If
             when={props.bare}
@@ -422,12 +426,37 @@ function DialogModal(props: ModalProps) {
                       text={props.title}
                       icon={props.icon}
                       badge={props.badge}
-                      size={display.sm}
                     />
                   )}
                 </View>
-                <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
-                <Actions>{props.actions}</Actions>
+                <If
+                  when={props.filled}
+                  else={
+                    <Scroll
+                      style={{
+                        flexShrink: 1,
+                        marginTop: (props.rows ? space.md : space.lg) - OVER,
+                      }}
+                      contentStyle={{paddingTop: OVER}}
+                    >
+                      {props.children}
+                    </Scroll>
+                  }
+                >
+                  <View style={{flexShrink: 1, marginTop: space.lg}}>
+                    {props.children}
+                  </View>
+                </If>
+                <If when={props.actions}>
+                  <View
+                    style={{
+                      paddingTop: props.rows ? space.md : space.xl,
+                      paddingHorizontal: props.rows ? space.xl : 0,
+                    }}
+                  >
+                    <Actions>{props.actions}</Actions>
+                  </View>
+                </If>
               </>
             }
           >

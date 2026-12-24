@@ -40,13 +40,18 @@ import {
 
 /** An item of one of the app's menus, in their look; its children are its
  * icon and words. */
-function MenuItem(props: Omit<MenuItemProps, 'class' | 'classList'>) {
+function MenuItem(
+  props: Omit<MenuItemProps, 'class' | 'classList'> & {
+    /** As tall as the ones with a tick. */
+    tall?: boolean;
+  },
+) {
   const sheet = InSheet();
   return (
     <BaseMenuItem
       {...props}
       class={`${rowClass(sheet)} ${sheet ? 'checked:bg-selected' : ''}`}
-      style={rowStyle(sheet, props.checked != null)}
+      style={rowStyle(sheet, props.tall || props.checked != null)}
     />
   );
 }
@@ -67,11 +72,17 @@ export function LineMenuItem(props: {
   iconSize?: number;
   fill?: boolean;
   label: string;
+  /** It stands among ones with a tick. */
+  tall?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
 }) {
   return (
-    <MenuItem onSelect={props.onSelect} disabled={props.disabled}>
+    <MenuItem
+      onSelect={props.onSelect}
+      disabled={props.disabled}
+      tall={props.tall}
+    >
       <If when={props.icon}>
         {icon => (
           <View style={LEAD_SLOT}>

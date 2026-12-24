@@ -522,18 +522,46 @@ export function FactRow(props: {icon: IconName; title?: string; text: string}) {
 }
 
 /** How a plain row draws its name and the words under it, the least height
- * it has with both, and the room over and under them: a row of a section,
+ * it has with one and with both, and the room over and under them: a row of a section,
  * one of a long list (`dense`), and outside a section one with Material's
  * own height (`loose`) and the heading of what folds away under it. */
 const PLAIN = {
-  row: {name: [type.title, 24], words: [type.body, 20], both: 56, pad: 12},
-  dense: {name: [13, 20], words: [type.caption, 17], both: 56, pad: 12},
-  loose: {name: [type.title, 24], words: [type.body, 20], both: 72, pad: 8},
-  heading: {name: [type.body, 20], words: [type.caption, 17], both: 72, pad: 8},
+  row: {
+    name: [type.title, 24],
+    words: [type.body, 20],
+    one: 56,
+    both: 56,
+    pad: 12,
+  },
+  dense: {
+    name: [13, 20],
+    words: [type.caption, 17],
+    one: 48,
+    both: 56,
+    pad: 12,
+  },
+  loose: {
+    name: [type.title, 24],
+    words: [type.body, 20],
+    one: 56,
+    both: 72,
+    pad: 8,
+  },
+  heading: {
+    name: [type.body, 20],
+    words: [type.caption, 17],
+    one: 56,
+    both: 72,
+    pad: 8,
+  },
 } as const;
 
-/** The least height of a plain row with only a name. */
-const ONE_LINE = 56;
+/** The room at the sides of a plain row, and over and under it. */
+interface RowPad {
+  start: number;
+  end: number;
+  y: number;
+}
 
 /** A row that is no setting: a sign-in, a server, a channel (Material's
  * `ListTile`). With [onPress] all of it is a button. */
@@ -555,6 +583,9 @@ export function PlainRow(props: {
   /** Its icon and control stand beside its name, not in its middle
    * (`isThreeLine`). */
   top?: boolean;
+  /** The room round it (`contentPadding`), over its look's own; then it
+   * stands alone, with no hairline after it. */
+  pad?: RowPad;
   disabled?: boolean;
   role?: 'button' | 'switch' | 'radio' | 'checkbox';
   /** A switch or a choice, on or off. */
@@ -566,16 +597,17 @@ export function PlainRow(props: {
 }) {
   const look = () => PLAIN[props.look ?? 'row'];
   const words = () => (props.faint ? PLAIN.dense.words : look().words);
+  const hairline = () => (props.pad ? 0 : 1);
   const style = () =>
     ({
       flexDirection: 'row',
       alignItems: props.top ? 'flex-start' : 'center',
       gap: space.lg,
-      minHeight: (props.subtitle ? look().both : ONE_LINE) + 1,
-      paddingTop: look().pad,
-      paddingBottom: look().pad + 1,
-      paddingStart: space.lg,
-      paddingEnd: space.xl,
+      minHeight: (props.subtitle ? look().both : look().one) + hairline(),
+      paddingTop: props.pad?.y ?? look().pad,
+      paddingBottom: (props.pad?.y ?? look().pad) + hairline(),
+      paddingStart: props.pad?.start ?? space.lg,
+      paddingEnd: props.pad?.end ?? space.xl,
     }) as const;
   const faded = () => (props.disabled ? OFF : 1);
   const body = () => (
@@ -624,7 +656,7 @@ export function PlainRow(props: {
     <If when={props.onPress} else={<View style={style()}>{body()}</View>}>
       {onPress => (
         <Pressable
-          look="band"
+          look={props.pad ? 'row' : 'band'}
           role={props.role ?? 'button'}
           accessibilityLabel={props.title}
           accessibilityState={{
@@ -676,6 +708,7 @@ export function SlideRow(props: {icon: IconName; title: string; slide: Slide}) {
 /** A plain row that is ticked, its box at the end (`CheckboxListTile`). */
 export function PlainTick(props: {
   look?: keyof typeof PLAIN;
+  pad?: RowPad;
   title: string;
   subtitle?: string;
   checked: boolean;
@@ -687,6 +720,7 @@ export function PlainTick(props: {
       faint
       role="checkbox"
       look={props.look}
+      pad={props.pad}
       title={props.title}
       subtitle={props.subtitle}
       checked={props.checked}
@@ -705,6 +739,7 @@ export function PlainSwitch(props: {
   subtitle: string;
   look?: keyof typeof PLAIN;
   top?: boolean;
+  pad?: RowPad;
   checked: boolean;
   disabled?: boolean;
   onChange: (on: boolean) => void;
@@ -712,6 +747,7 @@ export function PlainSwitch(props: {
   return (
     <PlainRow
       role="switch"
+      pad={props.pad}
       look={props.look}
       leading={props.leading}
       title={props.title}

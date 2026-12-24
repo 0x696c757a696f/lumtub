@@ -3337,6 +3337,20 @@ test("a TV's remote turns the review's card over and grades it with OK alone", a
   }
 });
 
+test("a TV's remote goes from the wander's button to the video it meets", async () => {
+  const app = await open('./App.tsx', {...tvSet, storage: onTv});
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  await app.waitFor('role:button[Take me somewhere]');
+  // The page gives the remote to its main button once it is laid out.
+  await app.wait(700);
+  await app.keyboard.press('enter');
+  await app.waitFor('role:button[Play]');
+  await app.wait(200);
+  await app.keyboard.press('enter');
+  await app.waitFor('role:button[Subtitles]');
+});
+
 test("a TV's OK opens a video when let go, and held or by the Menu key its menu", async () => {
   let opened = 0;
   const ok = heldOk(() => (opened += 1));
@@ -3833,7 +3847,7 @@ test('the playlists are arranged by hand and the choice of order is kept', async
     },
   });
   await app.press('role:tab[Playlist]');
-  await app.press('label:Playlist order');
+  await app.press('label:Playlist order, Custom order');
   await app.press('text:Arrange by dragging…');
   await app.waitFor('text:Arrange playlists');
   await app.press('label:Move to top: Beta');
@@ -3861,7 +3875,7 @@ test('a playlist is dragged to its place, by pointer and by keyboard', async () 
     },
   });
   await app.press('role:tab[Playlist]');
-  await app.press('label:Playlist order');
+  await app.press('label:Playlist order, Custom order');
   await app.press('text:Arrange by dragging…');
   await app.waitFor('text:Arrange playlists');
   // Two rows of 56 down, then Gamma, second by now, one up.

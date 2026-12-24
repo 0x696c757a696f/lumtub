@@ -729,6 +729,7 @@ export const playlistOrder = kept<string>('playlistOrder');
 /** How the videos of one list are ordered (`VideoOrder`). */
 export const VIDEO_ORDERS = [
   {id: 'added', name: 'Order added'},
+  {id: 'published', name: 'Upload date'},
   {id: 'duration', name: 'Length'},
   {id: 'title', name: 'Title'},
 ] as const;

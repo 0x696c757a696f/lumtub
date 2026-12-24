@@ -33,15 +33,20 @@ export function ReorderList<T>(props: {
   keyOf: (item: T) => string;
   labelOf: (item: T) => string;
   rowHeight: number;
-  height: number;
+  /** Its height where there is room, over its rows' own. */
+  height?: number;
   /** The item at the first place goes to the second. */
   onMove: (from: number, to: number) => void;
   /** The handle stands after the row's own parts. */
   atEnd?: boolean;
+  /** Stands for the handle while there is only one row. */
+  alone?: IconName;
   row: (item: () => T, index: () => number) => JSX.Element;
 }) {
   let list: ListRef | undefined;
   let offset = 0;
+  /** The height it was laid out with. */
+  let tall = 0;
   let edges = {top: 0, bottom: 0};
   let scrolling: ReturnType<typeof setInterval> | undefined;
   /** The row held, how far it was dragged, and the scroll it began at. */
@@ -73,7 +78,7 @@ export function ReorderList<T>(props: {
     let moved = 0;
     const place = () => held.set({at: index(), by: moved + offset - from});
     const scrollBy = (step: number) => {
-      const end = props.items.length * props.rowHeight - props.height;
+      const end = props.items.length * props.rowHeight - tall;
       const next = Math.max(0, Math.min(end, offset + step));
       if (next === offset) return;
       offset = next;
@@ -148,6 +153,7 @@ export function ReorderList<T>(props: {
         pan={grip(index).panHandlers}
         label={props.labelOf(item())}
         icon={props.atEnd ? 'equals' : 'dotsSixVertical'}
+        iconSize={props.atEnd ? 18 : 24}
         height={Math.min(props.rowHeight, pressTarget)}
         onStep={by => step(index(), by)}
       />
@@ -162,7 +168,13 @@ export function ReorderList<T>(props: {
       onScroll={e => {
         offset = e.offset.y;
       }}
-      style={{height: props.height}}
+      onLayout={e => {
+        tall = e.bounds.size.height;
+      }}
+      style={{
+        height: props.height ?? props.items.length * props.rowHeight,
+        flexShrink: 1,
+      }}
     >
       {(item, index) => (
         <View
@@ -179,10 +191,20 @@ export function ReorderList<T>(props: {
             transform: [{translateY: shift(index())}],
             flexDirection: 'row',
             alignItems: 'center',
-            gap: props.atEnd ? 0 : space.sm,
           }}
         >
-          <If when={!props.atEnd}>{handle(item, index)}</If>
+          <If when={!props.atEnd}>
+            <View style={{flexDirection: 'row', marginEnd: space.lg}}>
+              <If
+                when={last() === 0 ? props.alone : undefined}
+                else={handle(item, index)}
+              >
+                {icon => (
+                  <Icon name={icon()} size={24} tone="muted-foreground" />
+                )}
+              </If>
+            </View>
+          </If>
           {props.row(item, index)}
           <If when={props.atEnd}>{handle(item, index)}</If>
         </View>
@@ -197,6 +219,7 @@ function Handle(props: {
   pan: TouchProps;
   label: string;
   icon: IconName;
+  iconSize: number;
   height: number;
   onStep: (by: -1 | 1) => void;
 }) {
@@ -233,7 +256,7 @@ function Handle(props: {
         justifyContent: 'center',
       }}
     >
-      <Icon name={props.icon} size={18} tone="muted-foreground" />
+      <Icon name={props.icon} size={props.iconSize} tone="muted-foreground" />
     </View>
   );
 }

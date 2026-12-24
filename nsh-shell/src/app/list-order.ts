@@ -23,7 +23,8 @@ export function orderPlaylists(lists: Playlist[], order: string): Playlist[] {
   );
 }
 
-/** [items] in [order] (`orderVideos`): longest first, or by title. */
+/** [items] in [order] (`orderVideos`): newest upload first, longest
+ * first, or by title. */
 export function orderVideos(
   items: VideoSummary[],
   order: string,
@@ -33,6 +34,7 @@ export function orderVideos(
     ListOrder.videos(
       items.map(v => v.title),
       items.map(v => v.seconds ?? null),
+      items.map(v => v.published ?? null),
       order,
     ),
   );

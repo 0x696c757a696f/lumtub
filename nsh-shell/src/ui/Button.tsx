@@ -104,9 +104,16 @@ export interface ButtonProps {
   /** What its page is there for: a TV's page opens with the remote on the
    * first of these, as on its first video. */
   content?: boolean;
+  /** What it stands for on a TV: what is drawn in its place under the same
+   * name takes over the remote (another video's Play). */
+  place?: string;
   /** Gives the caller its focus on a TV. */
   focus?: (focus: () => void) => void;
   iconSize?: number;
+  /** The room at its sides, over its look's own. */
+  pad?: number;
+  /** Its colour, where it says more than the words (a favourite's heart). */
+  iconTone?: IconTone;
   /** Draws what stands in the place of an icon, at the icon's size. */
   glyph?: (size: number) => JSX.Element;
   /** The mark that travels between the chips of a strip (`createGlide`):
@@ -402,6 +409,7 @@ function SkinButton(props: ButtonProps) {
   const stop = tv()
     ? tvStop({
         content: props.content,
+        key: props.place,
         off: () => props.disabled || props.waiting,
       })
     : null;
@@ -500,6 +508,7 @@ function SkinButton(props: ButtonProps) {
   };
   const padding = () => {
     if (props.iconOnly) return 0;
+    if (props.pad !== undefined) return props.pad;
     if (stop) return chip() ? TV.chipPadding : TV.buttonPadding;
     if (inline()) return space.xs;
     return props.size === 'sm' || chip() || variant() === 'ghost'
@@ -589,9 +598,12 @@ function SkinButton(props: ButtonProps) {
             size={iconSize()}
             fill={props.fill}
             tone={
-              props.active && (variant() === 'video' || variant() === 'ghost')
-                ? 'primary'
-                : words().icon
+              props.iconTone && !lit()
+                ? props.iconTone
+                : props.active &&
+                    (variant() === 'video' || variant() === 'ghost')
+                  ? 'primary'
+                  : words().icon
             }
           />
         )}

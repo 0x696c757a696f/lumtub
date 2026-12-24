@@ -103,7 +103,10 @@ function SpeedHeading() {
         <Prompt
           title={tr('Add speed')}
           label={tr('Custom speed')}
+          labelled
+          decimal
           confirm={tr('Confirm')}
+          plain
           help={() => tr('Between 0.1 and 5')}
           onDone={add}
         />

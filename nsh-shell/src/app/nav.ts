@@ -60,6 +60,14 @@ export type SettingsSub =
   | 'components'
   | 'servers';
 
+/** What Wander's page narrows its picks to; empty for any. */
+export interface WanderChoices {
+  way: string;
+  topic: string;
+  language: string;
+  source: string;
+}
+
 export type Page =
   | {name: Section}
   | {name: 'search'; query: string}
@@ -91,7 +99,10 @@ export type Page =
   | {name: 'vocabulary'}
   | {name: 'review'; video?: string}
   | {name: 'levelTest'; language?: string}
-  | {name: 'levelVideos'};
+  | {name: 'levelVideos'}
+  | {name: 'wanderCollections'}
+  // The pool as the choices on Wander's page narrow it.
+  | {name: 'wanderPool'; choices: WanderChoices};
 
 /** The longest way back kept. */
 const MAX_BACK = 50;
@@ -150,6 +161,9 @@ export function sectionOf(p: Page): Section | null {
     case 'levelTest':
     case 'levelVideos':
       return 'learning';
+    case 'wanderCollections':
+    case 'wanderPool':
+      return 'explore';
     default:
       return null;
   }

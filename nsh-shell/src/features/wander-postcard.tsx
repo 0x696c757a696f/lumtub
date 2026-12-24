@@ -7,6 +7,7 @@ import {say} from '../app/say';
 import {
   dismiss,
   Button,
+  ErrorBanner,
   Icon,
   Modal,
   space,
@@ -14,14 +15,84 @@ import {
   tint,
   type,
 } from '../ui';
-
-/** The width of the postcard's picture, in points. */
-const PICTURE_WIDTH = 440;
+import {Small} from './wander-page';
 
 /** The most characters of the words and of the signature the form takes
  * (`maxLength` 280 and 120). */
 const MAX_WORDS = 280;
 const MAX_SIGNED = 120;
+
+/** [id]'s picture, a film slate until it is there. */
+function Still(props: {id: string; slate: number}) {
+  return (
+    <View
+      class="bg-raised"
+      style={{width: '100%', aspectRatio: 16 / 9, overflow: 'hidden'}}
+    >
+      <View style={{...FILLED, alignItems: 'center', justifyContent: 'center'}}>
+        <Icon name="filmSlate" size={props.slate} tone="muted-foreground" />
+      </View>
+      <Image
+        src={`https://i.ytimg.com/vi/${props.id}/mqdefault.jpg`}
+        accessible={false}
+        style={{...FILLED, objectFit: 'cover'}}
+      />
+    </View>
+  );
+}
+const FILLED = {
+  position: 'absolute',
+  left: 0,
+  top: 0,
+  right: 0,
+  bottom: 0,
+} as const;
+
+/** Which video the postcard is about (`_PostcardVideoStamp`). */
+function Stamp(props: {video: {id: string; title: string; channel: string}}) {
+  return (
+    <View
+      class="bg-low border border-border rounded-(--radius)"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        padding: space.sm,
+      }}
+    >
+      <View class="rounded-sm" style={{width: 88, overflow: 'hidden'}}>
+        <Still id={props.video.id} slate={18} />
+      </View>
+      <View style={{flex: 1, gap: space.xs}}>
+        <Text
+          class="text-foreground"
+          style={{
+            fontSize: type.body,
+            lineHeight: 20,
+            fontWeight: '600',
+            numberOfLines: 2,
+          }}
+        >
+          {props.video.title}
+        </Text>
+        <If when={props.video.channel}>
+          {channel => (
+            <Text
+              class="text-muted-foreground"
+              style={{
+                fontSize: type.caption,
+                lineHeight: 16,
+                numberOfLines: 1,
+              }}
+            >
+              {channel()}
+            </Text>
+          )}
+        </If>
+      </View>
+    </View>
+  );
+}
 
 /** Writes a postcard for [video] (lib/ui/wander/wander_postcard.dart
  * `writePostcard`): a moment, a few words and an optional signature, all
@@ -77,66 +148,57 @@ export function PostcardWriter(props: {
         </>
       }
     >
-      <View style={{gap: space.md, alignItems: 'stretch'}}>
-        <View
-          class="bg-low border border-border rounded-(--radius)"
-          style={{flexDirection: 'row', gap: space.md, padding: space.sm}}
-        >
-          <Image
-            src={`https://i.ytimg.com/vi/${props.video.id}/mqdefault.jpg`}
-            accessible={false}
-            class="bg-raised rounded-(--radius-thumbnail)"
-            style={{width: 88, aspectRatio: 16 / 9, objectFit: 'cover'}}
-          />
-          <View style={{flex: 1, gap: space.xs}}>
-            <Text
-              class="text-foreground"
-              style={{fontSize: type.body, fontWeight: '600'}}
-            >
-              {props.video.title}
-            </Text>
-            <If when={props.video.channel}>
-              <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.caption}}
-              >
-                {props.video.channel}
-              </Text>
-            </If>
-          </View>
-        </View>
+      <Stamp video={props.video} />
+      <View style={{paddingTop: space.lg, gap: space.md}}>
         <TextField
           label={tr('From the moment')}
+          icon="clock"
           value={moment()}
           onChange={moment.set}
-          error={error()}
         />
         <TextField
           label={tr('A few words')}
           value={words()}
-          onChange={v => words.set(v.slice(0, MAX_WORDS))}
+          onChange={words.set}
+          limit={MAX_WORDS}
           lines={3}
         />
+      </View>
+      <View style={{paddingVertical: space.xs}}>
         <TextField
           label={tr('Signed (optional)')}
           value={signed()}
-          onChange={v => signed.set(v.slice(0, MAX_SIGNED))}
+          onChange={signed.set}
+          limit={MAX_SIGNED}
         />
-        <View
-          class="bg-low border border-border rounded-(--radius)"
-          style={{flexDirection: 'row', gap: space.sm, padding: space.md}}
-        >
+      </View>
+      <View
+        class="bg-low border border-border rounded-(--radius)"
+        style={{
+          flexDirection: 'row',
+          gap: space.sm,
+          marginTop: space.xs,
+          padding: space.md,
+        }}
+      >
+        <View style={{paddingTop: space.xs / 2}}>
           <Icon name="lockSimple" size={16} tone="muted-foreground" />
-          <Text
-            class="text-muted-foreground"
-            style={{flex: 1, fontSize: type.caption}}
-          >
-            {tr(
+        </View>
+        <View style={{flex: 1}}>
+          <Small
+            text={tr(
               'The words travel inside the link itself. No server keeps them, and anyone with the link can read them.',
             )}
-          </Text>
+          />
         </View>
       </View>
+      <If when={error()}>
+        {text => (
+          <View style={{paddingTop: space.md}}>
+            <ErrorBanner text={text()} />
+          </View>
+        )}
+      </If>
     </Modal>
   );
 }
@@ -203,8 +265,8 @@ export function PostcardOpener(props: {
               <Button
                 label={tr('Paste')}
                 icon="copy"
+                iconSize={16}
                 variant="ghost"
-                size="sm"
                 onPress={() => void paste()}
               />
             </View>
@@ -256,32 +318,23 @@ function Postcard(props: {
         </>
       }
     >
-      <View style={{gap: space.md}}>
-        <View
-          class="bg-low border border-border rounded-(--radius-lg)"
-          style={{padding: space.lg, gap: space.md}}
-        >
-          <If when={props.card.id}>
+      <View
+        class="bg-low border border-border rounded-(--radius-lg)"
+        style={{padding: space.lg}}
+      >
+        <If when={props.card.id}>
+          {id => (
             <View
-              class="bg-raised rounded-(--radius-thumbnail)"
-              style={{
-                width: '100%',
-                maxWidth: PICTURE_WIDTH,
-                aspectRatio: 16 / 9,
-                overflow: 'hidden',
-              }}
+              class="rounded-(--radius-thumbnail)"
+              style={{marginBottom: space.lg, overflow: 'hidden'}}
             >
-              <Image
-                src={`https://i.ytimg.com/vi/${props.card.id}/mqdefault.jpg`}
-                accessible={false}
-                style={{width: '100%', height: '100%', objectFit: 'cover'}}
-              />
+              <Still id={id()} slate={32} />
               <If when={props.card.moment}>
                 <View
                   class="rounded-(--radius)"
                   style={{
                     position: 'absolute',
-                    right: space.sm,
+                    end: space.sm,
                     bottom: space.sm,
                     backgroundColor: tint('video', 0.8),
                     paddingHorizontal: space.sm,
@@ -292,6 +345,8 @@ function Postcard(props: {
                     style={{
                       color: tint('on-video'),
                       fontSize: type.caption,
+                      lineHeight: 16,
+                      fontWeight: '600',
                       fontVariant: ['tabular-nums'],
                     }}
                   >
@@ -300,57 +355,56 @@ function Postcard(props: {
                 </View>
               </If>
             </View>
-          </If>
-          <If when={props.card.message}>
-            <Text
-              class="text-foreground select-text"
-              style={{fontSize: type.title, fontStyle: 'italic'}}
-            >
-              {props.card.message}
-            </Text>
-          </If>
-          <If when={props.card.from}>
-            <Text
-              class="text-muted-foreground"
-              style={{
-                fontSize: type.body,
-                fontWeight: '600',
-                textAlign: 'right',
-              }}
-            >
-              {`— ${props.card.from}`}
-            </Text>
-          </If>
-          <View class="border-t border-border" style={{paddingTop: space.sm}}>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              {tr(
-                '{0}, from {1}',
-                props.card.title || tr('A video'),
-                props.card.moment,
-              )}
-            </Text>
-          </View>
-        </View>
-        <If when={props.card.hidden}>
-          <View
-            role="alert"
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-          >
-            <Icon name="warningCircle" size={18} tone="destructive" />
-            <Text
-              class="text-destructive"
-              style={{flex: 1, fontSize: type.caption}}
-            >
-              {tr(
-                'Your block rules or filters hide this video, so it is not played here.',
-              )}
-            </Text>
-          </View>
+          )}
         </If>
+        <If when={props.card.message}>
+          <Text
+            class="text-foreground select-text"
+            style={{
+              fontSize: type.title,
+              lineHeight: 24,
+              fontStyle: 'italic',
+              paddingBottom: space.md,
+            }}
+          >
+            {props.card.message}
+          </Text>
+        </If>
+        <If when={props.card.from}>
+          <Text
+            class="text-muted-foreground"
+            style={{
+              fontSize: type.body,
+              lineHeight: 20,
+              fontWeight: '600',
+              textAlign: 'right',
+            }}
+          >
+            {`— ${props.card.from}`}
+          </Text>
+        </If>
+        <View
+          class="border-t border-border"
+          style={{marginTop: space.md, paddingTop: space.sm}}
+        >
+          <Small
+            text={tr(
+              '{0}, from {1}',
+              props.card.title || tr('A video'),
+              props.card.moment,
+            )}
+          />
+        </View>
       </View>
+      <If when={props.card.hidden}>
+        <View style={{paddingTop: space.md}}>
+          <ErrorBanner
+            text={tr(
+              'Your block rules or filters hide this video, so it is not played here.',
+            )}
+          />
+        </View>
+      </If>
     </Modal>
   );
 }

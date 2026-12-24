@@ -1,126 +1,95 @@
+// The collections Wander picks from
+// (lib/ui/wander/wander_collections_page.dart).
 import {
-  type JSX,
   openUrl,
   Picker as FilePicker,
-  resource,
-  Scroll,
   signal,
   Text,
+  untracked,
   View,
 } from 'nsh';
 import {
-  Languages,
   type WanderAdded,
   type WanderCollections,
-  type WanderPool,
   type WanderPreview,
   Wander,
 } from 'lumtub-native';
-import {language, tr, trMessage, trn} from '../app/l10n';
+import {isPhone} from '../app/form';
+import {tr, trMessage, trn} from '../app/l10n';
 import {FAVORITES, playlists} from '../app/playlists';
 import {say} from '../app/say';
+import {tv} from '../app/tv';
 import {
   dismiss,
   Button,
+  ErrorBanner,
   Icon,
-  type IconName,
-  Meter,
   Modal,
-  OnOff,
-  PageBar,
-  Panel,
-  Prompt,
   space,
-  Spinner,
   TextField,
   type,
 } from '../ui';
-import {topicLabel, today} from './wander';
-import {modeLabel, modeText} from './wander-rule';
+import {PlainRow, PlainSwitch} from './setting-tiles';
+import {Card, today} from './wander-cards';
+import {changes, grown, Heading, Small, WanderPage} from './wander-page';
 
 const SUGGEST =
   'https://github.com/0x696c757a696f/lumtub/blob/main/wander/README.md';
 /** The largest file read as a collection. */
 const MAX_FILE = 1024 * 1024;
-/** The widest the pages read. */
-const PAGE_WIDTH = 960;
+/** The narrowest column with the built-in collections side by side (`_OfficialGrid`). */
+const TWO_COLUMNS = 680;
+/** The width of what the page asks (Material adds 24 at each side). */
+const ASK_WIDTH = 508;
+/** The heights of the first card's buttons on a phone and elsewhere. */
+const TALL = {phone: 46, plain: 42};
 
-/** The rule picks follow (`WanderMode`): its name and what it does. */
-const modeRule = (kind: string) => `${modeLabel(kind)}: ${modeText(kind)}`;
-
-/** A page of Wander's: a way back and a scrolling column. */
-function Page(props: {
-  title: string;
-  onBack: () => void;
-  children?: JSX.Element;
-}) {
-  return (
-    <View style={{flex: 1}}>
-      <PageBar title={props.title} onBack={props.onBack} />
-      <Scroll
-        style={{flex: 1}}
-        contentStyle={{
-          paddingHorizontal: space.xl,
-          paddingBottom: space.xxl,
-          alignItems: 'center',
-        }}
-      >
-        <View style={{width: '100%', maxWidth: PAGE_WIDTH, gap: space.md}}>
-          {props.children}
-        </View>
-      </Scroll>
-    </View>
-  );
-}
-
-function Heading(props: {icon: IconName; title: string; subtitle: string}) {
-  return (
-    <View style={{gap: space.xs, paddingTop: space.lg}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <Icon name={props.icon} size={18} tone="primary" />
-        <Text
-          role="header"
-          class="text-foreground"
-          style={{fontSize: type.title, fontWeight: '700'}}
-        >
-          {props.title}
-        </Text>
-      </View>
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-        {props.subtitle}
-      </Text>
-    </View>
-  );
-}
-
-/** A collection's name and what it holds, with a switch. */
+/** A collection's name and what it holds, turned on and off as a whole
+ * (`SwitchListTile`). */
 function Switched(props: {
   title: string;
   detail: string;
   enabled: boolean;
+  /** Fills the card it is in, else inside one's margins. */
+  card?: boolean;
   onChange: (on: boolean) => void;
 }) {
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
-      <View style={{flex: 1, gap: space.xs}}>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '600'}}
-        >
-          {props.title}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {props.detail}
-        </Text>
-      </View>
-      <OnOff
-        label={props.title}
-        checked={props.enabled}
-        onChange={props.onChange}
-      />
-    </View>
+    <PlainSwitch
+      look="heading"
+      pad={props.card ? CARD_PAD : FLUSH}
+      title={props.title}
+      subtitle={props.detail}
+      checked={props.enabled}
+      onChange={props.onChange}
+    />
   );
 }
+/** The room round such a row; its switch keeps 4 points beside it. */
+const CARD_PAD = {start: space.lg, end: space.lg + space.xs, y: space.sm};
+const FLUSH = {start: 0, end: space.xs, y: space.sm};
+
+/** Words of a card. */
+function Quiet(props: {text: string}) {
+  return (
+    <Text
+      class="text-muted-foreground"
+      style={
+        tv()
+          ? {fontSize: type.title, lineHeight: 24}
+          : {fontSize: type.body, lineHeight: 20}
+      }
+    >
+      {props.text}
+    </Text>
+  );
+}
+
+const ROW_OF_BUTTONS = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: space.sm,
+} as const;
 
 /** What the page asks the user, one at a time. */
 type Dialog =
@@ -132,27 +101,26 @@ type Dialog =
 /** My collections (`_CollectionsPage`): the built-in collections and the
  * ones the user subscribed to or imported, each of which can be turned off,
  * updated or removed, and the favourites written out as one to share. */
-export function CollectionsPage(props: {onBack: () => void}) {
+export function CollectionsPage() {
   const view = signal<WanderCollections | undefined>(undefined);
   const dialog = signal<Dialog | undefined>(undefined);
-  const loaded = resource(
-    () => 'collections',
-    async () => view.set(await Wander.collections().catch(() => undefined)),
-  );
+  Wander.collections().then(view.set, error => say(trMessage(error)));
   /** Takes in the answer to a change, saying why when it was refused. */
+  const show = (now: WanderCollections) => {
+    view.set(now);
+    changes.set(untracked(changes) + 1);
+  };
   const taken = async (change: Promise<WanderCollections>) => {
     try {
-      view.set(await change);
-      return true;
+      show(await change);
     } catch (error) {
       say(trMessage(error));
-      return false;
     }
   };
   const refreshed = async (ids: string[], done: string) => {
     try {
       const answer = await Wander.refresh(ids);
-      view.set(answer.collections);
+      show(answer.collections);
       say(answer.failed.length === 0 ? done : answer.failed.join('\n'));
     } catch (error) {
       say(trMessage(error));
@@ -222,8 +190,23 @@ export function CollectionsPage(props: {onBack: () => void}) {
     dialog.set({name: 'share'});
   };
 
+  const update = async (id: string) => {
+    try {
+      const answer = await Wander.refresh([id]);
+      show(answer.collections);
+      say(
+        answer.failed.length === 0
+          ? tr('Updated')
+          : tr('Kept the last version: {0}', answer.failed.join('\n')),
+      );
+    } catch (error) {
+      say(tr('Kept the last version: {0}', trMessage(error)));
+    }
+  };
+
+  /** A collection the user added (`_SourceCard`). */
   const Source = (props: {source: WanderAdded}) => (
-    <Panel>
+    <Card style={{padding: space.lg}}>
       <Switched
         title={props.source.title}
         detail={tr(
@@ -235,220 +218,208 @@ export function CollectionsPage(props: {onBack: () => void}) {
         enabled={props.source.enabled}
         onChange={on => void taken(Wander.enable(props.source.id, on))}
       />
-      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          columnGap: space.sm,
+          rowGap: space.xs,
+          paddingTop: space.xs,
+        }}
+      >
         <If when={props.source.url}>
           <Button
             label={tr('Update')}
             icon="arrowsClockwise"
-            size="sm"
-            onPress={() =>
-              void (async () => {
-                try {
-                  const answer = await Wander.refresh([props.source.id]);
-                  view.set(answer.collections);
-                  say(
-                    answer.failed.length === 0
-                      ? tr('Updated')
-                      : tr(
-                          'Kept the last version: {0}',
-                          answer.failed.join('\n'),
-                        ),
-                  );
-                } catch (error) {
-                  say(tr('Kept the last version: {0}', trMessage(error)));
-                }
-              })()
-            }
+            iconSize={16}
+            onPress={() => void update(props.source.id)}
           />
         </If>
         <Button
           label={tr('Remove')}
           icon="trash"
+          iconSize={16}
           variant="ghost"
-          size="sm"
           onPress={() => void taken(Wander.remove(props.source.id))}
         />
       </View>
       <If when={props.source.related.length > 0}>
         <View
           class="border-t border-border"
-          style={{gap: space.sm, paddingTop: space.md}}
+          style={{marginTop: space.md, paddingTop: space.md}}
         >
           <Text
             class="text-foreground"
-            style={{fontSize: type.body, fontWeight: '600'}}
+            style={{fontSize: type.body, lineHeight: 20, fontWeight: '600'}}
           >
             {tr('This curator also recommends:')}
           </Text>
           <Each of={props.source.related}>
             {related => (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.sm,
-                }}
+              <PlainRow
+                look="dense"
+                pad={{start: 0, end: 0, y: space.sm}}
+                leading={<Icon name="link" size={18} tone="muted-foreground" />}
+                title={related().title}
+                subtitle={related().detail}
               >
-                <Icon name="link" size={18} tone="muted-foreground" />
-                <View style={{flex: 1}}>
-                  <Text class="text-foreground" style={{fontSize: type.body}}>
-                    {related().title}
-                  </Text>
-                  <Text
-                    class="text-muted-foreground"
-                    style={{fontSize: type.caption}}
-                  >
-                    {related().detail}
-                  </Text>
-                </View>
                 <Button
                   label={tr('Look')}
-                  size="sm"
                   onPress={() => void look(Wander.look(related().url))}
                 />
-              </View>
+              </PlainRow>
             )}
           </Each>
         </View>
       </If>
-    </Panel>
+    </Card>
   );
 
+  /** What a collection is and the ways to get one
+   * (`_CollectionsIntroCard`). */
+  const intro = () => {
+    const height = isPhone() ? TALL.phone : TALL.plain;
+    return (
+      <Card style={{padding: isPhone() ? space.lg : space.xl, gap: space.lg}}>
+        <Quiet
+          text={tr(
+            'Anyone can make a collection: a small JSON file of videos and why they are worth watching, published on their own website or GitHub. Lumtub has no accounts and no server; you choose whose collections to follow.',
+          )}
+        />
+        <View style={ROW_OF_BUTTONS}>
+          <Button
+            label={tr('Subscribe by address')}
+            icon="link"
+            variant="primary"
+            height={height}
+            content
+            onPress={() => dialog.set({name: 'address'})}
+          />
+          <Button
+            label={tr('Import a file')}
+            icon="fileArrowUp"
+            height={height}
+            onPress={() => void importFile()}
+          />
+          <Button
+            label={tr('Share my favorites as a collection')}
+            icon="share"
+            height={height}
+            onPress={shareFavorites}
+          />
+        </View>
+      </Card>
+    );
+  };
+
+  /** The built-in collections, in two columns where they fit
+   * (`_OfficialGrid`). */
+  const builtIn = (now: WanderCollections, width: () => number) => {
+    const two = () => !tv() && width() >= grown(TWO_COLUMNS);
+    return (
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: two() ? space.md : space.sm,
+        }}
+      >
+        <Each of={now.builtIn} key={item => item.id}>
+          {item => (
+            <Card
+              style={{
+                width: two() ? (width() - space.md) / 2 : '100%',
+                justifyContent: 'center',
+                paddingVertical: space.xs,
+              }}
+            >
+              <Switched
+                card
+                title={item().title}
+                detail={tr('{0} videos · {1}', item().videos, item().author)}
+                enabled={item().enabled}
+                onChange={on => void taken(Wander.enable(item().id, on))}
+              />
+            </Card>
+          )}
+        </Each>
+      </View>
+    );
+  };
+
   return (
-    <Page title={tr('My collections')} onBack={props.onBack}>
-      <If when={!loaded.loading()} else={<Spinner label={tr('Loading…')} />}>
-        <If when={view()}>
-          {now => (
-            <>
-              <Panel>
-                <Text
-                  class="text-muted-foreground"
-                  style={{fontSize: type.body}}
+    <>
+      <WanderPage title={tr('My collections')}>
+        {width => (
+          <If when={view()}>
+            {now => (
+              <>
+                {intro()}
+                <If when={now().problems.length > 0}>
+                  <View style={{paddingTop: space.lg}}>
+                    <ErrorBanner text={now().problems.join('\n')} />
+                  </View>
+                </If>
+                <Heading
+                  mark={<Icon name="link" size={18} tone="primary" />}
+                  title={tr('Added by you')}
+                  subtitle={tr('Not reviewed by Lumtub')}
+                />
+                <If
+                  when={now().sources.length > 0}
+                  else={
+                    <Card style={{padding: space.lg}}>
+                      <Text
+                        class="text-muted-foreground"
+                        style={{fontSize: type.body, lineHeight: 20}}
+                      >
+                        {tr('None yet.')}
+                      </Text>
+                    </Card>
+                  }
                 >
-                  {tr(
-                    'Anyone can make a collection: a small JSON file of videos and why they are worth watching, published on their own website or GitHub. Lumtub has no accounts and no server; you choose whose collections to follow.',
+                  <View style={{gap: space.md}}>
+                    <Each of={now().sources} key={source => source.id}>
+                      {source => <Source source={source()} />}
+                    </Each>
+                  </View>
+                </If>
+                <Heading
+                  mark={<Icon name="sealCheck" size={18} tone="primary" />}
+                  title={tr('Built into Lumtub')}
+                  subtitle={tr(
+                    'Chosen by people and reviewed in Lumtub’s GitHub repository',
                   )}
-                </Text>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    gap: space.sm,
-                  }}
-                >
+                />
+                {builtIn(now(), width)}
+                <View style={{...ROW_OF_BUTTONS, paddingTop: space.lg}}>
                   <Button
-                    label={tr('Subscribe by address')}
-                    icon="link"
-                    variant="primary"
-                    onPress={() => dialog.set({name: 'address'})}
+                    label={tr('Check GitHub for newer built-in collections')}
+                    icon="arrowsClockwise"
+                    onPress={() =>
+                      void refreshed(
+                        now().builtIn.map(b => b.id),
+                        tr('The built-in collections are up to date'),
+                      )
+                    }
                   />
                   <Button
-                    label={tr('Import a file')}
-                    icon="fileArrowUp"
-                    onPress={() => void importFile()}
-                  />
-                  <Button
-                    label={tr('Share my favorites as a collection')}
-                    icon="share"
-                    onPress={shareFavorites}
+                    label={tr('Suggest a video for the built-in collections')}
+                    icon="plusCircle"
+                    variant="ghost"
+                    onPress={() => openUrl(SUGGEST)}
                   />
                 </View>
-              </Panel>
-              <If when={now().problems.length > 0}>
-                <Text
-                  role="alert"
-                  class="text-destructive"
-                  style={{fontSize: type.body}}
-                >
-                  {now().problems.join('\n')}
-                </Text>
-              </If>
-              <Heading
-                icon="link"
-                title={tr('Added by you')}
-                subtitle={tr('Not reviewed by Lumtub')}
-              />
-              <If
-                when={now().sources.length > 0}
-                else={
-                  <Panel>
-                    <Text
-                      class="text-muted-foreground"
-                      style={{fontSize: type.body}}
-                    >
-                      {tr('None yet.')}
-                    </Text>
-                  </Panel>
-                }
-              >
-                <Each of={now().sources}>
-                  {source => <Source source={source()} />}
-                </Each>
-              </If>
-              <Heading
-                icon="sealCheck"
-                title={tr('Built into Lumtub')}
-                subtitle={tr(
-                  'Chosen by people and reviewed in Lumtub’s GitHub repository',
-                )}
-              />
-              <View
-                style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.md}}
-              >
-                <Each of={now().builtIn}>
-                  {item => (
-                    <Panel width={(PAGE_WIDTH - space.md) / 2}>
-                      <Switched
-                        title={item().title}
-                        detail={tr(
-                          '{0} videos · {1}',
-                          item().videos,
-                          item().author,
-                        )}
-                        enabled={item().enabled}
-                        onChange={on =>
-                          void taken(Wander.enable(item().id, on))
-                        }
-                      />
-                    </Panel>
-                  )}
-                </Each>
-              </View>
-              <View
-                style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}
-              >
-                <Button
-                  label={tr('Check GitHub for newer built-in collections')}
-                  icon="arrowsClockwise"
-                  onPress={() =>
-                    void refreshed(
-                      now().builtIn.map(b => b.id),
-                      tr('The built-in collections are up to date'),
-                    )
-                  }
-                />
-                <Button
-                  label={tr('Suggest a video for the built-in collections')}
-                  icon="plusCircle"
-                  variant="ghost"
-                  onPress={() => openUrl(SUGGEST)}
-                />
-              </View>
-            </>
-          )}
-        </If>
-      </If>
+              </>
+            )}
+          </If>
+        )}
+      </WanderPage>
       <If when={dialog()?.name === 'address'}>
-        <Prompt
-          title={tr('Subscribe to a collection')}
-          label={tr('Address')}
-          confirm={tr('Look')}
-          help={() =>
-            tr('Only https addresses on the public internet, without a query.')
-          }
+        <AddressDialog
           onDone={url => {
             dialog.set(undefined);
-            if (url != null) void look(Wander.look(url));
+            if (url !== undefined) void look(Wander.look(url));
           }}
         />
       </If>
@@ -465,7 +436,64 @@ export function CollectionsPage(props: {onBack: () => void}) {
         onAdd={preview => void add(preview)}
         onClose={() => dialog.set(undefined)}
       />
-    </Page>
+    </>
+  );
+}
+
+/** Asks for a collection's address (`_AddressDialog`); [onDone] gets it,
+ * nothing when cancelled. */
+function AddressDialog(props: {onDone: (url?: string) => void}) {
+  const url = signal('');
+  const done = (answer?: string) => dismiss(() => props.onDone(answer));
+  return (
+    <Modal
+      open
+      width={ASK_WIDTH}
+      title={tr('Subscribe to a collection')}
+      onClose={() => props.onDone()}
+      actions={
+        <>
+          <Button label={tr('Cancel')} variant="ghost" onPress={() => done()} />
+          <Button
+            label={tr('Look')}
+            variant="primary"
+            onPress={() => done(url())}
+          />
+        </>
+      }
+    >
+      <View style={{gap: space.sm}}>
+        <TextField
+          label={tr('Address')}
+          placeholder="https://example.org/lumtub/collection.json"
+          value={url()}
+          onChange={url.set}
+          onSubmit={() => done(url())}
+          autoFocus
+        />
+        <Small
+          text={tr(
+            'Only https addresses on the public internet, without a query.',
+          )}
+        />
+      </View>
+    </Modal>
+  );
+}
+
+/** A paragraph of a dialog. */
+function Said(props: {text: string; strong?: boolean}) {
+  return (
+    <Text
+      class="text-popover-foreground"
+      style={{
+        fontSize: type.body,
+        lineHeight: 20,
+        fontWeight: props.strong ? '600' : undefined,
+      }}
+    >
+      {props.text}
+    </Text>
   );
 }
 
@@ -501,19 +529,14 @@ function Preview(props: {
                 />
               }
             >
-              <Text
-                class="text-popover-foreground"
-                style={{fontSize: type.body}}
-              >
-                {item().reason}
-              </Text>
+              <Said text={item().reason!} />
             </Modal>
           }
         >
           {preview => (
             <Modal
               open
-              width={460}
+              width={ASK_WIDTH}
               title={preview().title}
               onClose={props.onClose}
               actions={
@@ -531,37 +554,35 @@ function Preview(props: {
                 </>
               }
             >
-              <View style={{gap: space.sm}}>
-                <Text class="text-popover-foreground">
-                  {tr('By {0} (as they call themselves)', preview().author)}
-                </Text>
-                <If when={preview().description}>
-                  <Text class="text-popover-foreground">
-                    {preview().description}
-                  </Text>
-                </If>
-                <Text
-                  class="text-popover-foreground"
-                  style={{fontWeight: '600'}}
-                >
-                  {trn(preview().videos, '{0} video', '{0} videos')}
-                </Text>
+              <View style={{gap: space.md}}>
+                <View style={{gap: space.sm}}>
+                  <Said
+                    text={tr(
+                      'By {0} (as they call themselves)',
+                      preview().author,
+                    )}
+                  />
+                  <If when={preview().description}>
+                    <Said text={preview().description} />
+                  </If>
+                </View>
+                <Said
+                  strong
+                  text={trn(preview().videos, '{0} video', '{0} videos')}
+                />
                 <If when={preview().host}>
-                  <Text class="text-popover-foreground">
-                    {tr(
+                  <Said
+                    text={tr(
                       'From {0}. Each update asks this website, which sees your IP address. Videos still play from YouTube as usual.',
                       preview().host,
                     )}
-                  </Text>
+                  />
                 </If>
-                <Text
-                  class="text-muted-foreground"
-                  style={{fontSize: type.caption}}
-                >
-                  {tr(
+                <Small
+                  text={tr(
                     'Lumtub has not reviewed it. Only add collections from people you trust.',
                   )}
-                </Text>
+                />
               </View>
             </Modal>
           )}
@@ -584,7 +605,7 @@ function ShareDialog(props: {
   return (
     <Modal
       open
-      width={460}
+      width={ASK_WIDTH}
       title={tr('Share my favorites as a collection')}
       onClose={() => props.onDone()}
       actions={
@@ -621,244 +642,12 @@ function ShareDialog(props: {
           onChange={about.set}
           lines={3}
         />
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr(
+        <Small
+          text={tr(
             'The file holds only the videos, their titles and what you write here: no history, account or device. Publish it anywhere, and others can subscribe to it.',
           )}
-        </Text>
+        />
       </View>
     </Modal>
-  );
-}
-
-/** The wander page's choices, which the pool is worked out under. */
-export interface PoolChoices {
-  way: string;
-  topic: string;
-  language: string;
-  source: string;
-}
-
-/** What a group of a dimension is called. */
-function groupName(
-  kind: string,
-  key: string,
-  collections: WanderCollections,
-  languageNames: Map<string, string>,
-): string {
-  switch (kind) {
-    case 'languages':
-      return key === 'und' ? tr('Not known') : (languageNames.get(key) ?? key);
-    case 'topics':
-      return topicLabel(key);
-    case 'regions':
-      return key === 'ZZ' ? tr('Not known') : key;
-    case 'decades':
-      return key === 'unknown' ? tr('Not known') : key;
-    case 'sources':
-      return (
-        collections.builtIn.find(b => b.id === key)?.title ??
-        collections.sources.find(s => s.id === key)?.title ??
-        key
-      );
-    default:
-      return key === 'hot'
-        ? tr('Popular of all time')
-        : key === 'cold'
-          ? tr('Little known')
-          : tr('Everything else');
-  }
-}
-
-/** The titles of the groups listed, by dimension. */
-const GROUP_TITLES = (): Record<string, string> => ({
-  languages: tr('Language'),
-  topics: tr('Topic'),
-  regions: tr('Region'),
-  decades: tr('Decade'),
-  sources: tr('Collection'),
-  heats: tr('Popularity'),
-});
-
-/** Pool and rules (`_PoolPage`): what the pool holds and the exact chance
- * of each group at the next pick, all worked out on this device. */
-export function PoolPage(props: {choices: PoolChoices; onBack: () => void}) {
-  const pool = resource(
-    () => 'pool',
-    async (): Promise<
-      {pool: WanderPool; collections: WanderCollections} | undefined
-    > => {
-      try {
-        const [spread, collections] = await Promise.all([
-          Wander.pool(
-            props.choices.way,
-            props.choices.topic,
-            props.choices.language,
-            props.choices.source,
-            today(),
-          ),
-          Wander.collections(),
-        ]);
-        return {pool: spread, collections};
-      } catch (error) {
-        say(trMessage(error));
-        return undefined;
-      }
-    },
-  );
-  const figures = (spread: WanderPool): [number, string][] => [
-    [spread.videos, tr('Videos')],
-    [spread.languages, tr('Languages')],
-    [spread.channels, tr('Channels')],
-    [spread.collections, tr('Collections')],
-  ];
-  const facts = (mode: string): [string, string][] => [
-    [tr('Behaviour profile'), tr('None')],
-    [tr('Paid placement'), tr('None')],
-    [
-      tr('Where picks are made'),
-      tr('On this device, with the system’s secure random numbers'),
-    ],
-    [tr('Rule in use'), modeRule(mode)],
-  ];
-  return (
-    <Page title={tr('Pool and rules')} onBack={props.onBack}>
-      <If when={pool()} else={<Spinner label={tr('Loading…')} />}>
-        {data => {
-          const tags = data().pool.groups.find(g => g.kind === 'languages');
-          const names = Languages.names(
-            language(),
-            tags?.shares.map(s => s.key) ?? [],
-          );
-          const languageNames = new Map(
-            (tags?.shares ?? []).map((s, i) => [s.key, names[i] ?? s.key]),
-          );
-          return (
-            <>
-              <View
-                style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.md}}
-              >
-                <Each of={figures(data().pool)}>
-                  {figure => (
-                    <Panel width={168}>
-                      <Text
-                        class="text-foreground"
-                        style={{
-                          fontSize: type.heading,
-                          fontWeight: '700',
-                          fontVariant: ['tabular-nums'],
-                        }}
-                      >
-                        {String(figure()[0])}
-                      </Text>
-                      <Text
-                        class="text-muted-foreground"
-                        style={{fontSize: type.caption}}
-                      >
-                        {figure()[1]}
-                      </Text>
-                    </Panel>
-                  )}
-                </Each>
-              </View>
-              <Panel>
-                <Each of={facts(data().collections.mode)}>
-                  {fact => (
-                    <View style={{flexDirection: 'row', gap: space.lg}}>
-                      <Text
-                        class="text-foreground"
-                        style={{
-                          width: 200,
-                          fontSize: type.body,
-                          fontWeight: '600',
-                        }}
-                      >
-                        {fact()[0]}
-                      </Text>
-                      <Text
-                        class="text-muted-foreground"
-                        style={{flex: 1, fontSize: type.body}}
-                      >
-                        {fact()[1]}
-                      </Text>
-                    </View>
-                  )}
-                </Each>
-              </Panel>
-              <Text
-                role="header"
-                class="text-foreground"
-                style={{
-                  fontSize: type.title,
-                  fontWeight: '700',
-                  paddingTop: space.lg,
-                }}
-              >
-                {tr('Chance that the next video is in each group')}
-              </Text>
-              <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.caption}}
-              >
-                {tr(
-                  'Worked out exactly from the rule and the pool as filtered now.',
-                )}
-              </Text>
-              <Each of={data().pool.groups}>
-                {group => (
-                  <Panel title={GROUP_TITLES()[group().kind]}>
-                    <Each of={group().shares}>
-                      {share => (
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: space.md,
-                          }}
-                        >
-                          <Text
-                            class="text-foreground"
-                            style={{
-                              width: 176,
-                              fontSize: type.body,
-                              numberOfLines: 1,
-                            }}
-                          >
-                            {groupName(
-                              group().kind,
-                              share().key,
-                              data().collections,
-                              languageNames,
-                            )}
-                          </Text>
-                          <View style={{flex: 1}}>
-                            <Meter value={share().chance} />
-                          </View>
-                          <Text
-                            class="text-muted-foreground"
-                            style={{
-                              width: 136,
-                              fontSize: type.caption,
-                              textAlign: 'right',
-                              fontVariant: ['tabular-nums'],
-                            }}
-                          >
-                            {tr(
-                              '{0}% · {1} videos',
-                              (share().chance * 100).toFixed(1),
-                              share().count,
-                            )}
-                          </Text>
-                        </View>
-                      )}
-                    </Each>
-                  </Panel>
-                )}
-              </Each>
-            </>
-          );
-        }}
-      </If>
-    </Page>
   );
 }

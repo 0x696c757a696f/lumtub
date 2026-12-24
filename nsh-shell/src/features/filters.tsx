@@ -84,6 +84,7 @@ export function AddBlocked() {
         <Prompt
           title={tr('Blocked channels')}
           label={tr('Channel link or full name')}
+          labelled
           confirm={tr('Block')}
           help={() =>
             tr(

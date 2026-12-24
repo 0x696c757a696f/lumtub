@@ -5,14 +5,17 @@ import {
   dismiss,
   Button,
   Chips,
-  Icon,
   Modal,
-  OnOff,
+  RadioMark,
   space,
-  Tap,
   type,
   ValueSlider,
 } from '../ui';
+import {PlainRow, PlainSwitch} from './setting-tiles';
+import {Small} from './wander-page';
+
+/** The room at each side of a rule's ring (Material's 40-point button). */
+const RADIO_ROOM = 10;
 
 /** The rules picks follow (lib/wander/wander_models.dart `WanderMode`). */
 export const MODES = ['pure', 'diverse', 'free'];
@@ -58,6 +61,19 @@ const DIMENSIONS: [string, string][] = [
   ['heat', 'Popularity'],
 ];
 
+/** What a part of the panel is about. */
+function Heading(props: {text: string}) {
+  return (
+    <Text
+      role="header"
+      class="text-foreground"
+      style={{fontSize: type.body, lineHeight: 20, fontWeight: '600'}}
+    >
+      {props.text}
+    </Text>
+  );
+}
+
 /** A kind of video and how likely it is, as a slider and its words. */
 function Weight(props: {
   label: string;
@@ -67,20 +83,29 @@ function Weight(props: {
   onChange: (value: number) => void;
 }) {
   return (
-    <View style={{gap: space.xs}}>
+    <View style={{paddingBottom: space.sm}}>
       <View style={{flexDirection: 'row', alignItems: 'center'}}>
-        <Text class="text-foreground" style={{flex: 1, fontSize: type.body}}>
+        <Text
+          class="text-foreground"
+          style={{flex: 1, fontSize: type.body, lineHeight: 20}}
+        >
           {props.label}
         </Text>
         <Text
           class="text-foreground"
-          style={{fontSize: type.body, fontVariant: ['tabular-nums']}}
+          style={{
+            fontSize: type.body,
+            lineHeight: 20,
+            fontWeight: '600',
+            fontVariant: ['tabular-nums'],
+          }}
         >
           {String(props.value)}
         </Text>
       </View>
       <View style={{flexDirection: 'row'}}>
         <ValueSlider
+          tight
           label={props.label}
           value={props.value}
           min={0}
@@ -90,9 +115,31 @@ function Weight(props: {
           onChangeEnd={props.onChange}
         />
       </View>
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-        {props.help}
-      </Text>
+      <Small text={props.help} />
+    </View>
+  );
+}
+
+/** One of the rules: its name and what it does, in a box. */
+function Rule(props: {kind: string; on: boolean; onPick: () => void}) {
+  return (
+    <View
+      class={`rounded-(--radius) border ${props.on ? 'border-muted-foreground bg-muted' : 'border-border'}`}
+    >
+      <PlainRow
+        role="radio"
+        pad={{start: space.lg, end: space.xl, y: space.sm}}
+        look="loose"
+        leading={
+          <View style={{paddingHorizontal: RADIO_ROOM}}>
+            <RadioMark on={props.on} />
+          </View>
+        }
+        title={modeLabel(props.kind)}
+        subtitle={modeText(props.kind)}
+        checked={props.on}
+        onPress={props.onPick}
+      />
     </View>
   );
 }
@@ -148,57 +195,21 @@ export function RulePanel(props: {
         </>
       }
     >
-      <View style={{gap: space.md}}>
+      <View>
         <View role="radiogroup" style={{gap: space.xs}}>
           <Each of={MODES}>
             {kind => (
-              <Tap
-                label={modeLabel(kind())}
-                selected={mode() === kind()}
-                onPress={() => mode.set(kind())}
-              >
-                <View
-                  class={`border rounded-(--radius) ${mode() === kind() ? 'bg-low border-primary' : 'border-border'}`}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.sm,
-                    padding: space.sm,
-                  }}
-                >
-                  <Icon
-                    name={mode() === kind() ? 'checkCircle' : 'circle'}
-                    size={18}
-                    fill={mode() === kind()}
-                    tone={mode() === kind() ? 'primary' : 'muted-foreground'}
-                  />
-                  <View style={{flex: 1, gap: space.xs}}>
-                    <Text
-                      class="text-foreground"
-                      style={{fontSize: type.body, fontWeight: '600'}}
-                    >
-                      {modeLabel(kind())}
-                    </Text>
-                    <Text
-                      class="text-muted-foreground"
-                      style={{fontSize: type.caption}}
-                    >
-                      {modeText(kind())}
-                    </Text>
-                  </View>
-                </View>
-              </Tap>
+              <Rule
+                kind={kind()}
+                on={mode() === kind()}
+                onPick={() => mode.set(kind())}
+              />
             )}
           </Each>
         </View>
         <If when={mode() === 'free'}>
-          <View style={{gap: space.sm}}>
-            <Text
-              class="text-foreground"
-              style={{fontSize: type.body, fontWeight: '600'}}
-            >
-              {tr('Balance, in this order:')}
-            </Text>
+          <View style={{gap: space.sm, paddingTop: space.lg}}>
+            <Heading text={tr('Balance, in this order:')} />
             <Chips
               items={DIMENSIONS}
               label={([key, name]) =>
@@ -217,17 +228,20 @@ export function RulePanel(props: {
             />
           </View>
         </If>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '600'}}
+        <View
+          style={{
+            gap: space.xs,
+            paddingTop: space.lg + space.xs,
+            paddingBottom: space.sm,
+          }}
         >
-          {tr('Popularity')}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr(
-            'How likely each kind is at every pick. Equal weights pick as if there were none; 0 leaves a kind out.',
-          )}
-        </Text>
+          <Heading text={tr('Popularity')} />
+          <Small
+            text={tr(
+              'How likely each kind is at every pick. Equal weights pick as if there were none; 0 leaves a kind out.',
+            )}
+          />
+        </View>
         <Weight
           label={tr('Popular of all time')}
           help={tr(
@@ -259,39 +273,29 @@ export function RulePanel(props: {
           <Text
             role="alert"
             class="text-destructive"
-            style={{fontSize: type.caption}}
+            style={{fontSize: type.caption, lineHeight: 16}}
           >
             {tr('At least one kind needs a weight above 0.')}
           </Text>
         </If>
-        <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}
-        >
-          <View style={{flex: 1, gap: space.xs}}>
-            <Text class="text-foreground" style={{fontSize: type.body}}>
-              {tr('Only from before generative AI')}
-            </Text>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              {tr(
-                'Only videos published before 30 November 2022, when ChatGPT came out. Live cameras are not affected.',
-              )}
-            </Text>
-          </View>
-          <OnOff
-            label={tr('Only from before generative AI')}
+        <View style={{paddingVertical: space.sm}}>
+          <PlainSwitch
+            pad={{start: 0, end: space.xs, y: space.sm}}
+            look="loose"
+            title={tr('Only from before generative AI')}
+            subtitle={tr(
+              'Only videos published before 30 November 2022, when ChatGPT came out. Live cameras are not affected.',
+            )}
             checked={beforeAi()}
             onChange={beforeAi.set}
           />
         </View>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr(
+        <Small
+          text={tr(
             'Videos Wander showed lately wait while others are left, so a wander rarely repeats. Only their IDs are kept, on this device.',
           )}
-        </Text>
-        <View style={{alignItems: 'flex-start'}}>
+        />
+        <View style={{alignItems: 'flex-start', paddingBottom: space.lg}}>
           <Button
             label={
               forgot()
@@ -310,11 +314,11 @@ export function RulePanel(props: {
           class="bg-low border border-border rounded-(--radius)"
           style={{padding: space.md}}
         >
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr(
+          <Small
+            text={tr(
               'Picks use your system’s secure random numbers, on this device. Nothing you watched and no paid placement change the chances; view counts count only through the weights above.',
             )}
-          </Text>
+          />
         </View>
       </View>
     </Modal>

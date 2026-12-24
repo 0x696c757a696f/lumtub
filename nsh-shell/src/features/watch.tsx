@@ -2460,19 +2460,17 @@ function Playing(props: {
     if (!learningMode()) sleepLearning();
   });
   // A moment after the lines are read, how much of the video the learner
-  // knows, for its card in every list (`_rememberDifficulty`).
+  // knows, for its card in every list (`_rememberDifficulty`): once for a
+  // video's lines, whatever else of the learning state changes meanwhile.
+  const counts = computed(
+    () =>
+      !props.live && !props.mini && learningMode() && learningState().unlocked,
+  );
   effect(() => {
     const [video, first] = [props.id, subtitle()];
-    if (
-      !video ||
-      first < 0 ||
-      props.live ||
-      props.mini ||
-      !learningMode() ||
-      !learningState().unlocked
-    )
-      return;
+    if (!video || first < 0 || !counts()) return;
     const source = props.playable.source;
+    let wanted = true;
     const timer = setTimeout(async () => {
       const lines = await SubtitleList.lines(
         source,
@@ -2481,16 +2479,17 @@ function Playing(props: {
         'first',
         false,
       ).catch(() => []);
-      if (
-        lines.length > 0 &&
-        VideoWords.read(
-          video,
-          lines.map(l => l.text),
-        )
-      )
-        difficultyRevision.set(difficultyRevision() + 1);
+      if (!wanted || lines.length === 0) return;
+      const read = await VideoWords.read(
+        video,
+        lines.map(l => l.text),
+      ).catch(() => null);
+      if (wanted && read) difficultyRevision.set(difficultyRevision() + 1);
     }, READ_AFTER);
-    cleanup(() => clearTimeout(timer));
+    cleanup(() => {
+      wanted = false;
+      clearTimeout(timer);
+    });
   });
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */

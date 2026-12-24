@@ -11,7 +11,7 @@ use std::sync::{LazyLock, Mutex};
 use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 
-use crate::learning::{State, state};
+use crate::learning::state;
 use crate::learning_card::{
     chances, counts, is_hard, is_learning, known_key, knows, level_of_word, looks_like_name,
     words_of,
@@ -132,48 +132,66 @@ struct Counted {
     language: String,
 }
 
-fn count(s: &mut State, lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Option<Counted> {
+/// The lines cut with the learning state in hand at one go. The interface
+/// asks it about the line playing meanwhile and waits for these, not for a
+/// whole video.
+const LINES_AT_ONCE: usize = 40;
+
+/// Counts what `lines` hold for the learner; none while the pack's
+/// features are off or no line has a word of a language with a dictionary.
+/// Takes the learning state itself, a few lines at a time: not to be asked
+/// with it in hand.
+fn count(lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Option<Counted> {
     let sentence_end = |t: &str| t.contains(['.', '!', '?', '…', '。', '！', '？']);
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut tokens: HashMap<String, Token> = HashMap::new();
     let mut order: Vec<String> = Vec::new();
     let mut languages: HashMap<String, usize> = HashMap::new();
-    for line in lines {
-        let Some(words) = words_of(s, line) else {
-            rows.push(Vec::new());
-            continue;
-        };
-        let mut row = Vec::new();
-        let mut start = true;
-        for t in words {
-            if !t.is_word {
-                if sentence_end(&t.text) {
-                    start = true;
-                }
-                continue;
-            }
-            let first = start;
-            start = false;
-            if !counts(&t) {
-                continue;
-            }
-            if !first && looks_like_name(&t) && !knows(s, &t) {
-                continue;
-            }
-            let key = known_key(&t);
-            row.push(key.clone());
-            *languages.entry(t.language().to_owned()).or_default() += 1;
-            if let std::collections::hash_map::Entry::Vacant(e) = tokens.entry(key.clone()) {
-                order.push(key);
-                e.insert(t);
-            }
+    for some in lines.chunks(LINES_AT_ONCE) {
+        let mut guard = state();
+        let s = &mut *guard;
+        if !s.unlocked() {
+            return None;
         }
-        rows.push(row);
+        for line in some {
+            let Some(words) = words_of(s, line) else {
+                rows.push(Vec::new());
+                continue;
+            };
+            let mut row = Vec::new();
+            let mut start = true;
+            for t in words {
+                if !t.is_word {
+                    if sentence_end(&t.text) {
+                        start = true;
+                    }
+                    continue;
+                }
+                let first = start;
+                start = false;
+                if !counts(&t) {
+                    continue;
+                }
+                if !first && looks_like_name(&t) && !knows(s, &t) {
+                    continue;
+                }
+                let key = known_key(&t);
+                row.push(key.clone());
+                *languages.entry(t.language().to_owned()).or_default() += 1;
+                if let std::collections::hash_map::Entry::Vacant(e) = tokens.entry(key.clone()) {
+                    order.push(key);
+                    e.insert(t);
+                }
+            }
+            rows.push(row);
+        }
     }
     if tokens.is_empty() {
         return None;
     }
     let distinct: Vec<Token> = order.iter().map(|k| tokens[k].clone()).collect();
+    let mut guard = state();
+    let s = &mut *guard;
     let chance = chances(s, &distinct, false);
     let mut characters: HashMap<&str, HashSet<char>> = ["zh", "ja"]
         .into_iter()
@@ -227,11 +245,13 @@ fn count(s: &mut State, lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Optio
     if let Some(spans) = spans.filter(|s| s.len() == lines.len()) {
         ask["spans"] = json!(spans);
     }
+    drop(guard);
     let json = core(lumtub_learning::review::lumtub_word_coverage, &ask);
+    let s = state();
     let texts = tokens
         .into_iter()
         .map(|(k, t)| {
-            let hard = is_hard(s, &t);
+            let hard = is_hard(&s, &t);
             (k, (t.text, hard))
         })
         .collect();
@@ -342,44 +362,60 @@ impl VideoWords {
     /// keeps the video's difficulty for its card in every list and the
     /// words being learnt it says, for "heard in N videos"; none without a
     /// dictionary for its language or the pack's features.
-    pub fn read(video: String, lines: Vec<String>) -> Option<VideoWordsView> {
-        let counted = {
-            let mut s = state();
-            if !s.unlocked() {
-                return None;
-            }
-            count(&mut s, &lines, None)?
-        };
+    ///
+    /// Counted off the interface's thread, and kept only when it differs
+    /// from what is kept: the learning state is not touched, so nothing
+    /// that follows it asks again.
+    pub async fn read(video: String, lines: Vec<String>) -> Option<VideoWordsView> {
+        lumtub_net::http::runtime()
+            .spawn_blocking(move || Self::read_now(&video, &lines))
+            .await
+            .ok()?
+    }
+
+    fn read_now(video: &str, lines: &[String]) -> Option<VideoWordsView> {
+        let counted = count(lines, None)?;
         let known = counted.json["known"].as_f64().unwrap_or(0.0);
         let words = counted.json["words"].as_i64().unwrap_or(0);
         let mut d = difficulty();
-        if words >= LEAST_WORDS && is_id(&video) && known.is_finite() {
+        let mut changed = false;
+        if words >= LEAST_WORDS && is_id(video) && known.is_finite() {
             let value = (known.clamp(0.0, 1.0) * 1000.0).round() / 1000.0;
-            d.known.retain(|(id, _)| *id != video);
-            d.known.push((video.clone(), value));
-            if d.known.len() > VIDEOS_KEPT {
-                d.known.remove(0);
+            if !d
+                .known
+                .iter()
+                .any(|(id, kept)| id == video && *kept == value)
+            {
+                d.known.retain(|(id, _)| id != video);
+                d.known.push((video.to_owned(), value));
+                if d.known.len() > VIDEOS_KEPT {
+                    d.known.remove(0);
+                }
+                changed = true;
             }
         }
-        if is_id(&video) {
+        if is_id(video) {
             for key in &counted.learning {
                 let at = d.seen.iter().position(|(k, _)| k == key);
+                if at.is_some_and(|i| d.seen[i].1.iter().any(|v| v == video)) {
+                    continue;
+                }
                 let mut videos = at.map(|i| d.seen.remove(i).1).unwrap_or_default();
-                if !videos.contains(&video) {
-                    videos.push(video.clone());
-                    if videos.len() > VIDEO_LIMIT {
-                        videos.remove(0);
-                    }
+                videos.push(video.to_owned());
+                if videos.len() > VIDEO_LIMIT {
+                    videos.remove(0);
                 }
                 d.seen.push((key.clone(), videos));
+                changed = true;
             }
             while d.seen.len() > WORDS_KEPT {
                 d.seen.remove(0);
             }
         }
-        d.save();
+        if changed {
+            d.save();
+        }
         drop(d);
-        state().changed();
         Some(VideoWordsView {
             known,
             words: words as f64,
@@ -409,13 +445,7 @@ impl VideoWords {
             .zip(&ends)
             .map(|(a, b)| [(a * 1000.0).round() as i64, (b * 1000.0).round() as i64])
             .collect();
-        let counted = {
-            let mut s = state();
-            if !s.unlocked() {
-                return None;
-            }
-            count(&mut s, &lines, Some(spans))?
-        };
+        let counted = count(&lines, Some(spans))?;
         let j = &counted.json;
         let language = counted.language.clone();
         let number = |v: &Value, key: &str| v[key].as_f64().unwrap_or(0.0);

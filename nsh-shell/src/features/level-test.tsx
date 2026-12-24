@@ -65,7 +65,12 @@ function LevelBar(props: {label: string; known: number; reached: boolean}) {
     >
       <Text
         class="text-foreground"
-        style={{width: 128, fontSize: type.body, numberOfLines: 1}}
+        style={{
+          width: 128,
+          fontSize: type.body,
+          lineHeight: 20,
+          numberOfLines: 1,
+        }}
       >
         {props.label}
       </Text>
@@ -299,13 +304,10 @@ function Asking(props: {
       : size();
   return (
     <View style={{flex: 1, gap: space.lg}}>
-      <View
-        class="bg-calm rounded-(--radius-lg) border border-border"
+      <Plate
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: space.md,
-          paddingHorizontal: space.lg,
           paddingVertical: tv() ? space.md : space.sm,
         }}
       >
@@ -325,19 +327,14 @@ function Asking(props: {
           disabled={props.view.answered === 0}
           onPress={felt(props.onUndo)}
         />
-      </View>
-      <View
-        class="bg-calm rounded-(--radius-lg) border border-border"
-        role="alert"
-        accessibilityLabel={shown()}
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: tv() ? space.xxl : space.xl,
-        }}
+      </Plate>
+      <Plate
+        pad={tv() ? space.xxl : space.xl}
+        style={{flex: 1, alignItems: 'center', justifyContent: 'center'}}
       >
         <View
+          role="alert"
+          accessibilityLabel={shown()}
           style={{width: '100%', alignItems: 'center'}}
           onLayout={e => width.set(e.bounds.size.width)}
         >
@@ -364,7 +361,7 @@ function Asking(props: {
             </View>
           </View>
         </View>
-      </View>
+      </Plate>
       <Plate pad={tv() ? space.lg : space.md}>
         <View style={{flexDirection: 'row', gap: tv() ? space.lg : space.md}}>
           <View style={{flex: 1}}>
@@ -648,23 +645,20 @@ export function LevelTestPage(props: {language?: string}) {
           </View>
         );
       case 'done':
-        return scrolled(
-          () => (
-            <If when={view()}>
-              {v => (
-                <Result
-                  language={picked()}
-                  view={v()}
-                  kept={applied() || levelIn(picked()) === level()}
-                  main={main}
-                  onKeep={apply}
-                  onAgain={start}
-                />
-              )}
-            </If>
-          ),
-          true,
-        );
+        return scrolled(() => (
+          <If when={view()}>
+            {v => (
+              <Result
+                language={picked()}
+                view={v()}
+                kept={applied() || levelIn(picked()) === level()}
+                main={main}
+                onKeep={apply}
+                onAgain={start}
+              />
+            )}
+          </If>
+        ));
     }
   };
   return (
@@ -682,7 +676,8 @@ export function LevelTestPage(props: {language?: string}) {
           style={{
             flex: 1,
             width: '100%',
-            maxWidth: stage() === 'done' ? WIDTH.done : WIDTH.page,
+            maxWidth:
+              (stage() === 'done' ? WIDTH.done : WIDTH.page) - 2 * around(),
           }}
         >
           {body()}

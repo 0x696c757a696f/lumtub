@@ -96,6 +96,9 @@ export interface ButtonProps {
    * finger's margin (the player's bars, a row of filters); the press target
    * still grows. */
   height?: number;
+  /** What its page is there for: a TV's page opens with the remote on the
+   * first of these, as on its first video. */
+  content?: boolean;
   /** Gives the caller its focus on a TV. */
   focus?: (focus: () => void) => void;
   iconSize?: number;
@@ -362,7 +365,10 @@ function SkinButton(props: ButtonProps) {
   const inverse = () => variant() === 'primary' && !look.has();
   // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
   const stop = tv()
-    ? tvStop({off: () => props.disabled || props.waiting})
+    ? tvStop({
+        content: props.content,
+        off: () => props.disabled || props.waiting,
+      })
     : null;
   if (stop) props.focus?.(stop.focus);
   const place = (view: ViewRef) => {

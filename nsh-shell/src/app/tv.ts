@@ -341,6 +341,36 @@ async function shown(on?: Stop): Promise<{pool: Stop[]; seen: TvStop[]}> {
   return {pool, seen};
 }
 
+const BACK: Record<Direction, Direction> = {
+  up: 'down',
+  down: 'up',
+  left: 'right',
+  right: 'left',
+};
+
+/** The way the remote came while it kept to one direction: turned round, it
+ * goes back along it, not to whatever is nearest that way (Flutter's
+ * `_popPolicyDataIfNeeded`). The latest [WAY] moves. */
+let way: {from: Stop; to: Stop; direction: Direction}[] = [];
+const WAY = 64;
+
+/** The stop before [from] on the way the remote came, when [direction]
+ * leads back there; a row is left for the next one by its nearest card. */
+function cameFrom(from: Stop, direction: Direction): Stop | undefined {
+  const last = way[way.length - 1];
+  if (last?.to === from && last.direction === direction) return undefined;
+  if (
+    last?.to === from &&
+    last.direction === BACK[direction] &&
+    last.from.group === from.group
+  ) {
+    way.pop();
+    return last.from;
+  }
+  way = [];
+  return undefined;
+}
+
 /** Moves the focus one stop [direction] from the stop it is on. */
 async function move(direction: Direction) {
   // A stop drawn anew (its row came again) stands for the one it
@@ -357,6 +387,8 @@ async function move(direction: Direction) {
   const {pool, seen} = await shown(from);
   const index = pool.indexOf(from);
   if (index < 0) return;
+  const before = cameFrom(from, direction);
+  if (before && pool.includes(before)) return before.ref?.focus();
   // The menu's panel runs from the screen's edge: its closed width ends
   // past the safe area.
   const next = Tv.step(index, seen, direction, TV.safeX + TV.navClosed);
@@ -364,8 +396,9 @@ async function move(direction: Direction) {
   if (next === index) return;
   // Nothing of the TV's that way: the next such arrow is the platform's,
   // which finds the page's other controls.
-  if (next < 0) released.set(direction);
-  else pool[next].ref?.focus();
+  if (next < 0) return released.set(direction);
+  way = [...way.slice(1 - WAY), {from, to: pool[next], direction}];
+  pool[next].ref?.focus();
 }
 
 /** How long a stop has to take the focus it was given, and how often
@@ -405,6 +438,8 @@ let given: Stop | null = null;
 
 async function give(stop: Stop) {
   given = stop;
+  // Asked again meanwhile, the page still starts there.
+  lastOn.set(stop.page, stop);
   await land(() => stop);
   if (given === stop) given = null;
 }

@@ -1,4 +1,4 @@
-import {type JSX, resource, Scroll, signal, Text, View} from 'nsh';
+import {fontScale, type JSX, resource, Scroll, signal, Text, View} from 'nsh';
 import {
   type BookCard,
   Learning,
@@ -22,7 +22,6 @@ import {
   keep,
   kept,
   levelIn,
-  levelName,
   refreshReview,
   resumeStudy,
   reviewToday,
@@ -58,11 +57,12 @@ import {
   Tap,
   type,
   SkeletonGrid,
+  Thumbnail,
 } from '../ui';
 import {PackCard} from './learning-buy';
 import {PickTile} from './pick-tile';
 import {showSavedWord} from './saved-word';
-import {packName, packSample, stopped} from './learning-settings';
+import {ownLevel, packName, packSample, stopped} from './learning-settings';
 import {Dictionaries} from './dictionaries';
 
 /** Between the home's sections. */
@@ -122,79 +122,125 @@ function whenLabel(at: number): string {
       : `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
+/** The steps of a study (`studyStepName`). */
+const STEPS = ['Listen blind', 'With subtitles', 'Shadow', 'Listen again'];
+
 /** The video studied last, how far it got across its four steps, and a
- * button back into it (`_ContinueStudyCard`); nothing until one was. */
-function ContinueCard(props: {onOpen: (video: VideoSummary) => void}) {
-  const steps = ['Listen blind', 'With subtitles', 'Shadow', 'Listen again'];
+ * button back into it (`_ContinueStudyCard`); nothing until one was. A card
+ * [width] too narrow for it all in a row has the button under the rest. */
+function ContinueCard(props: {
+  width: number;
+  onOpen: (video: VideoSummary) => void;
+}) {
+  const pad = () => (tv() ? space.xl : space.lg);
+  const narrow = () =>
+    props.width - 2 * pad() < 580 * Math.min(fontScale(), 1.35);
   return (
     <If when={LearningLog.study()}>
       {study => (
-        <Panel>
+        <Panel pad={pad()}>
           <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.xl}}
+            style={{
+              flexDirection: narrow() ? 'column' : 'row',
+              alignItems: narrow() ? 'stretch' : 'center',
+              gap: narrow() ? space.md : space.xl,
+            }}
           >
-            <View style={{flex: 1, gap: space.xs}}>
+            <View
+              style={{
+                flex: narrow() ? undefined : 1,
+                flexDirection: 'row',
+                alignItems: narrow() ? 'flex-start' : 'center',
+                gap: narrow() ? space.md : space.xl,
+              }}
+            >
               <View
+                class="bg-raised rounded-(--radius-thumbnail)"
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.xs,
+                  width: tv() ? 240 : narrow() ? 124 : 204,
+                  aspectRatio: 16 / 9,
+                  overflow: 'hidden',
                 }}
               >
-                <Icon name="graduationCap" size={15} tone="primary" />
-                <Text
-                  class="text-primary"
-                  style={{fontSize: type.caption, fontWeight: '600'}}
-                >
-                  {tr('Continue where you left off')}
-                </Text>
+                <Thumbnail video={videoOf(study().video, study().title)} />
               </View>
-              <Text
-                role="header"
-                class="text-foreground"
-                style={{
-                  fontSize: type.title,
-                  fontWeight: '700',
-                  numberOfLines: 2,
-                }}
-              >
-                {study().title}
-              </Text>
-              <View style={{gap: space.xs, paddingTop: space.sm}}>
+              <View style={{flex: 1}}>
                 <View
                   style={{
                     flexDirection: 'row',
-                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: space.xs,
                   }}
                 >
+                  <Icon
+                    name="graduationCap"
+                    size={tv() ? 18 : 15}
+                    tone="primary"
+                  />
+                  <Text
+                    class="text-primary"
+                    style={{
+                      flexShrink: 1,
+                      fontSize: tv() ? type.body : type.caption,
+                      fontWeight: '600',
+                      numberOfLines: 1,
+                    }}
+                  >
+                    {tr('Continue where you left off')}
+                  </Text>
+                </View>
+                <Text
+                  role="header"
+                  class="text-foreground"
+                  style={{
+                    fontSize: tv() ? type.titleLarge : type.title,
+                    fontWeight: '700',
+                    numberOfLines: 2,
+                    marginTop: space.xs,
+                    marginBottom: space.md,
+                  }}
+                >
+                  {study().title}
+                </Text>
+                <View style={{flexDirection: 'row', gap: space.sm}}>
                   <Text
                     class="text-muted-foreground"
-                    style={{fontSize: type.caption}}
+                    style={{
+                      flex: 1,
+                      fontSize: type.caption,
+                      numberOfLines: 2,
+                    }}
                   >
                     {tr(
                       'Step {0} of 4 · {1}',
                       study().step + 1,
-                      tr(steps[study().step] ?? steps[0]),
+                      tr(STEPS[study().step] ?? STEPS[0]),
                     )}
                   </Text>
                   <Text
                     class="text-muted-foreground"
-                    style={{fontSize: type.caption}}
-                  >{`${Math.round((study().step * 100) / 4)}%`}</Text>
+                    style={{
+                      fontSize: type.caption,
+                      fontVariant: ['tabular-nums'],
+                    }}
+                  >{`${study().step * 25}%`}</Text>
                 </View>
-                <Meter value={study().step / 4} />
+                <View style={{marginVertical: space.xs}}>
+                  <Meter value={study().step / 4} />
+                </View>
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: tv() ? type.body : type.caption}}
+                >
+                  {tr('Last studied {0}', whenLabel(study().at))}
+                </Text>
               </View>
-              <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.caption}}
-              >
-                {tr('Last studied {0}', whenLabel(study().at))}
-              </Text>
             </View>
             <Button
               label={tr('Continue studying')}
               icon="playCircle"
               variant="primary"
+              content
               onPress={() => (
                 resumeStudy.set(study().video),
                 props.onOpen(videoOf(study().video, study().title))
@@ -558,6 +604,7 @@ function ReviewCard() {
       label={due() > 0 ? tr('Start review') : tr('Open')}
       icon={learningState().unlocked ? 'playCircle' : 'lock'}
       variant="primary"
+      content={due() > 0}
       onPress={open}
     />
   );
@@ -1001,7 +1048,7 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
     return Math.min(3, Math.max(1, fit));
   };
   const label = (l: string) =>
-    levelName(l) ? `${packName(l)} · ${levelName(l)}` : packName(l);
+    [packName(l), ownLevel(l)].filter(part => part).join(' · ');
   const languages = () => LevelTest.languages();
   const test = '\u0000test';
   const hasBook = () =>
@@ -1137,7 +1184,7 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
                   </Text>
                 </Panel>
               </If>
-              <ContinueCard onOpen={props.onOpen} />
+              <ContinueCard width={videos()} onOpen={props.onOpen} />
               <If when={hasBook() && reviewFirst()}>
                 <ReviewCard />
               </If>

@@ -8,9 +8,7 @@ use std::collections::BTreeMap;
 use nsh_core::prelude::*;
 
 use crate::learning::{PackState, pack_at, state};
-use crate::learning_entries::{BEYOND, ENGLISH_LEVELS};
 use crate::learning_test::LevelTest;
-use crate::learning_text::level_scale;
 use crate::search::VideoSummary;
 
 /// The first language of `languages`, those the test is made for, in which
@@ -37,17 +35,6 @@ fn level(english: Option<i64>, levels: &BTreeMap<String, i64>, language: &str) -
         english.filter(|&at| at >= 0)
     } else {
         levels.get(language).copied().filter(|&level| level >= 1)
-    }
-}
-
-/// The name of a level: the CEFR step in English, else its place on the
-/// language's scale (`EnglishLevel.cefr`).
-fn named(language: &str, level: i64) -> Option<&'static str> {
-    let level = usize::try_from(level).ok()?;
-    if language == "en" {
-        ENGLISH_LEVELS[..BEYOND].get(level).map(|l| l.2)
-    } else {
-        level_scale(language)?.0.get(level.checked_sub(1)?).copied()
     }
 }
 
@@ -81,16 +68,6 @@ impl LearningHome {
     pub fn level_in(language: String) -> f64 {
         let s = state();
         level(s.english_level, &s.my_levels, &language).map_or(-1.0, |at| at as f64)
-    }
-
-    /// The name of the learner's level as the language button shows it
-    /// ("B1+", "HSK 3"); empty for none.
-    pub fn level_name(language: String) -> String {
-        let s = state();
-        level(s.english_level, &s.my_levels, &language)
-            .and_then(|at| named(&language, at))
-            .unwrap_or_default()
-            .to_owned()
     }
 
     /// `ms` milliseconds as the grade buttons say it.
@@ -153,10 +130,6 @@ mod tests {
         let levels = BTreeMap::from([("ja".to_owned(), 1), ("es".to_owned(), 0)]);
         assert_eq!(level(Some(2), &levels, "en"), Some(2));
         assert_eq!(level(None, &levels, "es"), None);
-        assert_eq!(named("en", 2), Some("B1+"));
-        assert_eq!(named("en", 7), None);
-        assert_eq!(named("ja", 1), Some("N5"));
-        assert_eq!(named("ja", 0), None);
     }
 
     #[test]

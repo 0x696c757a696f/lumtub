@@ -4243,6 +4243,7 @@ test("a TV's remote moves from the rows to the menu and back, rows keep the card
 
 test("a TV's remote passes a menu's button, walks its open list and comes back to the row it left", async () => {
   forgetLevels();
+  clearReview();
   const app = await open('./App.tsx', {
     ...tvSet,
     storage: {...onTv, preferences: JSON.stringify({learningMode: true})},

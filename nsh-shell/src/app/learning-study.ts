@@ -46,13 +46,6 @@ export function levelIn(language: string): number {
   return LearningHome.levelIn(language);
 }
 
-/** The name of the learner's level in [language] as the language button
- * shows it ("B1+", "HSK 3"); empty for none. */
-export function levelName(language: string): string {
-  learningState();
-  return LearningHome.levelName(language);
-}
-
 /** How long until a card comes back, as the grade buttons say it
  * (`reviewIntervalLabel`). */
 export function intervalLabel(ms: number): string {

@@ -633,6 +633,8 @@ jobs:
       # its own: NSH compiles against API 35 (its targetSdk), and the
       # NDK is r28c, which aligns libraries for 16 KB pages.
       ANDROID_PLATFORM: platforms;android-35
+      # What the app's own Java is compiled against.
+      ANDROID_JAVA_PLATFORM: platforms;android-36
       ANDROID_BUILD_TOOLS: build-tools;35.0.0
       ANDROID_NDK: ndk;28.2.13676358
       APP_ID: io.github.lumtub.lumtub
@@ -694,7 +696,7 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null || true
           # A download cut short leaves a broken archive; ask again.
           for try in 1 2 3; do
-            "$sdkmanager" "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK" > /dev/null && break
+            "$sdkmanager" "$ANDROID_PLATFORM" "$ANDROID_JAVA_PLATFORM" "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK" > /dev/null && break
             [ "$try" = 3 ] && exit 1
             sleep 20
           done
@@ -727,7 +729,7 @@ jobs:
       # The media notification, its service, picture in picture and
       # Python's setup (nsh-shell/android/java).
       - name: Java for Android
-        run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_PLATFORM#platforms;}/android.jar"
+        run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_JAVA_PLATFORM#platforms;}/android.jar"
 
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
@@ -820,11 +822,14 @@ jobs:
         part: [package, start]
     runs-on: macos-15-intel
     timeout-minutes: 150
-    env:
+    outputs:
+      # Set by the package's build alone: the last value that is not empty.
+      ipa: ${{ steps.ipa.outputs.artifact-id }}
+    env: &ios-env
       APP_ID: io.github.lumtub.lumtub
       CARGO_INCREMENTAL: '0'
       IPHONEOS_DEPLOYMENT_TARGET: '15.0'
-    steps:
+    steps: &ios-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -919,6 +924,7 @@ jobs:
             "$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-ios-trollstore.tipa"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: ipa
         if: matrix.part == 'package'
         with:
           name: Lumtub-nsh-ios
@@ -951,15 +957,30 @@ jobs:
   # tests run here. On an Intel runner, as the iOS builds: about every
   # second job for an Apple silicon one was given up after 15 minutes
   # without a runner, and the prerelease went out without the Mac's packages.
+  # GitHub gives a job up ("cancelled") when no Mac is free for it within 15
+  # minutes. The packages are asked for once more, so that a prerelease does
+  # not go without them; the starts are not.
+  ios-again:
+    name: iOS IPA, second try
+    needs: ios
+    if: ${{ !cancelled() && inputs.packages_run == '' && needs.ios.result == 'cancelled' && needs.ios.outputs.ipa == '' }}
+    strategy:
+      matrix:
+        part: [package]
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env: *ios-env
+    steps: *ios-steps
+
   macos:
     name: macOS DMGs and start
     if: ${{ inputs.packages_run == '' }}
     runs-on: macos-15-intel
     timeout-minutes: 150
-    env:
+    env: &macos-env
       APP_ID: io.github.lumtub.lumtub
       CARGO_INCREMENTAL: '0'
-    steps:
+    steps: &macos-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1086,11 +1107,21 @@ jobs:
           LUMTUB_NSH_NO_HARDWARE: '1'
         run: ci/app-tests.sh App.test.tsx 2
 
+  macos-again:
+    name: macOS DMGs and start, second try
+    needs: macos
+    if: ${{ !cancelled() && inputs.packages_run == '' && needs.macos.result == 'cancelled' }}
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env: *macos-env
+    steps: *macos-steps
+
   # The Apple silicon DMG, started on such a Mac. Only a start that fails
   # keeps the Mac's packages back (late-release), not a missing runner.
   macos-start:
     name: macOS start on Apple silicon
-    needs: macos
+    needs: [macos, macos-again]
+    if: ${{ !cancelled() && (needs.macos.result == 'success' || needs.macos-again.result == 'success') }}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -1310,7 +1341,7 @@ jobs:
   # them: each, once built, adds its packages to the same prerelease.
   late-release:
     name: Add ${{ matrix.platform }} to the prerelease
-    needs: [ios, macos, macos-start, tag]
+    needs: [ios, ios-again, macos, macos-again, macos-start, tag]
     if: ${{ !cancelled() && needs.tag.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1329,7 +1360,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ matrix.platform }}
-          MAC_RESULT: ${{ needs.macos.result }}
+          MAC_RESULT: ${{ needs.macos-again.result == 'success' && 'success' || needs.macos.result }}
           MAC_START: ${{ needs.macos-start.result }}
         run: |
           ready=false

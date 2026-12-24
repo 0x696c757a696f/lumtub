@@ -33,16 +33,14 @@ use nsh_android::{ComponentContext, Components, NativeComponent};
 use nsh_core::JsonValue;
 use serde_json::json;
 
-use crate::android_java::class;
 use crate::android_media::{self, MediaControls};
 use crate::android_output::Output;
+use crate::android_picture::PictureBox;
 use crate::mpv::Mpv;
 use crate::player::{self, Controls, Emit, Running, Shown};
 
 /// The decoders media_kit lists for MediaCodec on Android.
 const HWDEC_CODECS: &str = "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1";
-/// The app's Java view that holds the picture's surface.
-const PICTURE_BOX: &str = "io.github.lumtub.nsh.PictureBox";
 /// `SurfaceHolder.Callback`.
 const CALLBACK: &str = "android.view.SurfaceHolder$Callback";
 
@@ -104,37 +102,6 @@ fn surface_of(env: &mut JNIEnv<'_>, args: &JObjectArray<'_>) -> Option<GlobalRef
     env.new_global_ref(surface).ok()
 }
 
-/// The view the picture shows in, and the surface's in it.
-fn picture_box(
-    env: &mut JNIEnv<'_>,
-    context: &ComponentContext,
-) -> jni::errors::Result<(GlobalRef, GlobalRef)> {
-    let class = class(env, PICTURE_BOX)?;
-    let view = env.new_object(
-        &class,
-        "(Landroid/content/Context;)V",
-        &[JValue::Object(context.android_context().as_obj())],
-    )?;
-    let surface = env
-        .call_method(&view, "surface", "()Landroid/view/SurfaceView;", &[])?
-        .l()?;
-    Ok((env.new_global_ref(view)?, env.new_global_ref(surface)?))
-}
-
-/// Gives the surface in [view] the picture's shape, from any thread.
-fn shaper(view: GlobalRef) -> Box<dyn Fn(f64, bool) + Send> {
-    Box::new(move |aspect, covers| {
-        let shaped = nsh_android::with_env(|env| {
-            let arguments = [JValue::Double(aspect), JValue::Bool(covers.into())];
-            env.call_method(view.as_obj(), "shape", "(DZ)V", &arguments)
-                .map(|_| ())
-        });
-        if let Err(err) = shaped {
-            crate::app_warn!("player: the picture keeps its box's shape: {err}");
-        }
-    })
-}
-
 /// Calls [method] of [surface]'s holder with [callback].
 fn hear(
     env: &mut JNIEnv<'_>,
@@ -178,17 +145,15 @@ impl Player {
             let context = context.clone();
             Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
         };
-        let (view, surface) = match context.with_env(|env| picture_box(env, &context)) {
-            Ok((view, surface)) => (view, Some(surface)),
+        let (picture, surface) = match context.with_env(|env| PictureBox::new(env, &context)) {
+            Ok((picture, surface)) => (picture, Some(surface)),
             Err(err) => {
                 crate::app_warn!("player: no view for the picture: {err}");
-                (context.android_context().clone(), None)
+                (PictureBox(context.android_context().clone()), None)
             }
         };
-        let output = Arc::new(Mutex::new(Output::new(
-            shaper(view.clone()),
-            Arc::clone(&emit),
-        )));
+        let view = picture.0.clone();
+        let output = Arc::new(Mutex::new(Output::new(picture, Arc::clone(&emit))));
         let told = {
             let output = Arc::clone(&output);
             Box::new(move |mpv: &Mpv, moment| {

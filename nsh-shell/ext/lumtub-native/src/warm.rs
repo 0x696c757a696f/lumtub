@@ -74,6 +74,15 @@ pub(crate) fn tint(warmth: f64) -> Color {
     }
 }
 
+/// What white becomes at [warmth] as Android's colours are written,
+/// 0xAARRGGBB.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn lamp(warmth: f64) -> i32 {
+    let light = tint(warmth);
+    let byte = |channel: f64| (channel * 255.0).round() as u8;
+    i32::from_be_bytes([u8::MAX, byte(light.r), byte(light.g), byte(light.b)])
+}
+
 /// [color] under the warm light of [warmth] (`warmColor`): moved toward a
 /// grey as bright as it, lit by the lamp, so text keeps its contrast.
 pub(crate) fn warm_color(color: Color, warmth: f64) -> Color {
@@ -267,6 +276,14 @@ impl WarmLight {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_lamp_is_white_when_off_and_keeps_its_red() {
+        assert_eq!(lamp(0.0), -1);
+        let [alpha, red, green, blue] = lamp(0.6).to_be_bytes();
+        assert_eq!((alpha, red), (u8::MAX, u8::MAX));
+        assert!(blue < green && green < red);
+    }
 
     #[test]
     fn a_colour_temperature_gives_its_warmth_back() {

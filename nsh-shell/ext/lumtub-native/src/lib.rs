@@ -27,6 +27,8 @@ mod android_output;
 #[cfg(target_os = "android")]
 mod android_phone;
 #[cfg(target_os = "android")]
+mod android_picture;
+#[cfg(target_os = "android")]
 mod android_python;
 mod app_icon;
 mod app_log;

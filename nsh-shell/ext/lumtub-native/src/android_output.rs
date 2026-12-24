@@ -6,6 +6,11 @@
 //! is made on the event thread as a picture is configured, and again when
 //! something changed that only libmpv can draw.
 //!
+//! The warm light over a picture that goes straight there is the display
+//! hardware's own, on a layer of its own, where the hardware has one
+//! (Android 16); elsewhere it keeps a standard-range picture with libmpv,
+//! and an HDR picture goes without it.
+//!
 //! MediaCodec is set up with the surface it decodes into, so the video
 //! track is closed while the output changes. libmpv draws nothing on such a
 //! surface: the page draws the subtitles then (event `direct`).
@@ -21,6 +26,7 @@ use nsh_android::jni::objects::{GlobalRef, JClass, JString, JValue};
 use serde_json::json;
 
 use crate::android_java::{app_context, class};
+use crate::android_picture::PictureBox;
 use crate::mpv::Mpv;
 use crate::player::{Emit, Moment};
 
@@ -37,6 +43,8 @@ const ZERO_COPY: &str = "mediacodec";
 const COPY_BACK: &str = "mediacodec-copy";
 /// How long a screenshot waits for libmpv to draw the picture.
 const SHOT_WAIT: Duration = Duration::from_secs(3);
+/// The warm light is on from this much on.
+const WARM: f64 = 0.001;
 
 /// A screenshot asked for while the picture goes straight to the screen,
 /// where libmpv has none to save.
@@ -49,9 +57,11 @@ struct Shot {
 pub(crate) struct Output {
     surface: Option<GlobalRef>,
     size: (i32, i32),
-    /// Gives the surface the picture's shape: its width over its height (0:
-    /// the player's box), and whether it covers the box.
-    shape: Box<dyn Fn(f64, bool) + Send>,
+    picture: PictureBox,
+    /// Whether the screen's hardware warms a layer; none before it was asked.
+    warms: Option<bool>,
+    /// That layer's surface, while the picture goes there.
+    warmed: Option<GlobalRef>,
     emit: Emit,
     straight: bool,
     /// libmpv draws the rest of this video.
@@ -71,11 +81,13 @@ pub(crate) struct Output {
 }
 
 impl Output {
-    pub(crate) fn new(shape: Box<dyn Fn(f64, bool) + Send>, emit: Emit) -> Self {
+    pub(crate) fn new(picture: PictureBox, emit: Emit) -> Self {
         Self {
             surface: None,
             size: (1, 1),
-            shape,
+            picture,
+            warms: None,
+            warmed: None,
             emit,
             straight: false,
             stays: false,
@@ -111,6 +123,7 @@ impl Output {
         mpv.set_property("vo", "null");
         mpv.set_property("wid", "0");
         self.surface = None;
+        self.cool();
     }
 
     /// The surface is [size] pixels now.
@@ -131,9 +144,12 @@ impl Output {
     /// output off, then the size, the surface and the output again, the
     /// closed video [track] after them, then a seek to where it is so a
     /// paused picture shows.
-    fn show(&self, mpv: &Mpv, track: bool) {
-        if let Some(surface) = &self.surface {
+    fn show(&mut self, mpv: &Mpv, track: bool) {
+        if self.surface.is_some() {
             mpv.set_property("vo", "null");
+            self.warm();
+        }
+        if let Some(surface) = self.warmed.as_ref().or(self.surface.as_ref()) {
             self.set_size(mpv);
             mpv.set_property("wid", &(surface.as_obj().as_raw() as i64).to_string());
             mpv.set_property("vo", if self.straight { STRAIGHT } else { DRAWN });
@@ -146,6 +162,34 @@ impl Output {
         }
         if let Some(at) = mpv.double("time-pos") {
             mpv.command(&["seek", &format!("{at:.3}"), "absolute"]);
+        }
+    }
+
+    /// Whether the picture is to go to the layer the hardware warms.
+    fn warming(&mut self) -> bool {
+        self.straight && crate::warm::warmth() > WARM && self.hardware_warms()
+    }
+
+    fn hardware_warms(&mut self) -> bool {
+        *self.warms.get_or_insert_with(|| self.picture.warms())
+    }
+
+    /// Readies the layer a warm picture goes to, or takes away the one it
+    /// left. A layer refused is not asked for again.
+    fn warm(&mut self) {
+        if !self.warming() {
+            return self.cool();
+        }
+        self.warmed = self.picture.warm(crate::warm::lamp(crate::warm::warmth()));
+        if self.warmed.is_none() {
+            self.warms = Some(false);
+            self.changed = true;
+        }
+    }
+
+    fn cool(&mut self) {
+        if self.warmed.take().is_some() {
+            self.picture.unwarm();
         }
     }
 
@@ -211,7 +255,7 @@ impl Output {
             return;
         }
         self.reopened |= again;
-        if !self.stays && goes_straight(&transfer, self.drawn(mpv)) {
+        if !self.stays && self.goes_straight(mpv, &transfer) {
             crate::app_info!("player: MediaCodec decodes into the screen's surface ({transfer})");
             self.go(mpv, true, ZERO_COPY);
         } else if again || (decoder == ZERO_COPY && is_hdr_transfer(&transfer)) {
@@ -224,8 +268,14 @@ impl Output {
     /// Gives a picture going straight to the screen its shape, or back to
     /// libmpv where that has to draw it now.
     fn review(&mut self, mpv: &Mpv, transfer: &str) {
-        if goes_straight(transfer, self.drawn(mpv)) {
+        if self.goes_straight(mpv, transfer) {
             self.reshape(mpv);
+            if self.warmed.is_some() {
+                // White again too: leaving the layer costs a decoder restart.
+                self.picture.warm(crate::warm::lamp(crate::warm::warmth()));
+            } else if self.surface.is_some() && self.warming() {
+                self.go(mpv, true, ZERO_COPY);
+            }
             return;
         }
         crate::app_info!("player: libmpv draws the picture again");
@@ -262,6 +312,11 @@ impl Output {
         }
     }
 
+    fn goes_straight(&mut self, mpv: &Mpv, transfer: &str) -> bool {
+        let unlit = crate::warm::warmth() <= WARM || self.hardware_warms();
+        goes_straight(transfer, self.drawn(mpv), unlit)
+    }
+
     /// Whether something only libmpv can do is on.
     fn drawn(&self, mpv: &Mpv) -> bool {
         self.bullets
@@ -296,7 +351,7 @@ impl Output {
         let stretched = mpv.string("keepaspect", 8).as_deref() == Some("no");
         let aspect = crate::player::shown_aspect(mpv).filter(|_| self.straight && !stretched);
         let covers = mpv.double("panscan").unwrap_or(0.0) > 0.5;
-        (self.shape)(aspect.unwrap_or(0.0), covers);
+        self.picture.shape(aspect.unwrap_or(0.0), covers);
     }
 }
 
@@ -318,7 +373,10 @@ fn in_hardware(mpv: &Mpv) -> bool {
         .is_some_and(|codec| crate::formats::in_hardware(&codec))
 }
 
-fn goes_straight(transfer: &str, drawn: bool) -> bool {
+/// Whether a picture of [transfer] goes straight to the screen: nothing on
+/// that only libmpv draws ([drawn]), the warm light off or the hardware's
+/// own ([unlit]).
+fn goes_straight(transfer: &str, drawn: bool, unlit: bool) -> bool {
     // Between two videos there is no picture to judge by.
     if transfer.is_empty() {
         return !drawn;
@@ -332,7 +390,7 @@ fn goes_straight(transfer: &str, drawn: bool) -> bool {
             || (chosen.upscaling != crate::upscale::TIERS[0]
                 && crate::formats::upscaling_allowed())
             || crate::tuning::tuning().needs_drawing()
-            || crate::warm::warmth() > 0.001,
+            || !unlit,
     };
     let kinds = if is_hdr_transfer(transfer) {
         hdr_kinds()

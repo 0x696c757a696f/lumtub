@@ -2,6 +2,8 @@ package io.github.lumtub.nsh;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.Build;
+import android.view.Surface;
 import android.view.SurfaceView;
 import android.widget.FrameLayout;
 
@@ -14,6 +16,7 @@ public final class PictureBox extends FrameLayout {
     private final SurfaceView surface;
     private double aspect;
     private boolean covers;
+    private WarmLayer warm;
 
     public PictureBox(Context context) {
         super(context);
@@ -33,6 +36,31 @@ public final class PictureBox extends FrameLayout {
             covers = cover;
             place();
         });
+    }
+
+    /** Whether the screen's hardware lays the warm light over a layer of its own. */
+    public boolean warms() {
+        return Build.VERSION.SDK_INT >= 36 && WarmLayer.tableSize(getContext()) > 0;
+    }
+
+    /**
+     * The surface of a layer over the picture's own that shows its picture times {@code argb}, made once; null where
+     * there cannot be one. Any thread, while the picture's surface is there.
+     */
+    public synchronized Surface warm(int argb) {
+        if (Build.VERSION.SDK_INT < 36) return null;
+        if (warm == null) {
+            warm = WarmLayer.over(surface, argb);
+        } else {
+            warm.warm(argb);
+        }
+        return warm == null ? null : warm.surface();
+    }
+
+    /** Takes that layer away, once nothing draws into it. */
+    public synchronized void unwarm() {
+        if (warm != null) warm.close();
+        warm = null;
     }
 
     @Override
@@ -56,5 +84,11 @@ public final class PictureBox extends FrameLayout {
         int left = (getWidth() - width) / 2;
         int top = (getHeight() - height) / 2;
         surface.layout(left, top, left + width, top + height);
+        fitWarm(width, height);
+    }
+
+    /** Apart from the layout, which calls back into the player: the player asks for the layer under its own lock. */
+    private synchronized void fitWarm(int width, int height) {
+        if (warm != null) warm.resize(width, height);
     }
 }

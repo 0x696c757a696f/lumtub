@@ -20,12 +20,13 @@ use crate::search::{self, CLIENT_VERSION, VideoSummary, format_count};
 /// (`ChannelTab`), each with its `/browse` `params`
 /// (lib/youtube_listing.dart, lib/community_posts.dart); `search` is the
 /// channel's own search.
-const TABS: [(&str, &str); 7] = [
+const TABS: [(&str, &str); 8] = [
     ("videos", "EgZ2aWRlb3PyBgQKAjoA"),
     ("shorts", "EgZzaG9ydHPyBgUKA5oBAA=="),
     ("live", "EgdzdHJlYW1z8gYECgJ6AA=="),
     ("releases", "EghyZWxlYXNlc_IGBQoDsgEA"),
     ("playlists", "EglwbGF5bGlzdHPyBgQKAkIA"),
+    ("podcasts", "Eghwb2RjYXN0c_IGBQoDugEA"),
     ("posts", "EgVwb3N0c_IGBAoCSgA="),
     ("search", "EgZzZWFyY2jyBgQKAloA"),
 ];

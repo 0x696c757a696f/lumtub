@@ -195,7 +195,7 @@ export function GalleryPage() {
       </Section>
       <Section title="Notice">
         <View
-          class="bg-card border border-border rounded-(--radius-lg)"
+          class="bg-low border border-border rounded-(--radius-lg)"
           style={{height: 260}}
         >
           <Notice

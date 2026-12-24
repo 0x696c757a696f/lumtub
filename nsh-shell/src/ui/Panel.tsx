@@ -1,22 +1,65 @@
 import {type JSX, Text, View} from 'nsh';
-import {Surface} from './Surface';
-import {space, type} from './tokens';
+import {Icon} from './Icon';
+import type {IconName} from './icons';
+import {RippleButton} from './Ripple';
+import {space, STATE_LAYER, type} from './tokens';
 import {type ColorRole, tint} from './colors';
+import {tv} from '../app/tv';
 
-/** A card of the learning pages (`LearningSurface`): a skin card holding
- * [children], with a [title] and what goes [trailing] it above. */
+/** A card of the learning pages (`LearningSurface`): calm, with a hairline
+ * and no shadow, holding [children], with a [title] and what goes
+ * [trailing] it above (`_CardTitle`). */
 export function Panel(props: {
   title?: string;
+  /** A line under the title. */
+  subtitle?: string;
+  /** A quiet icon before the title. */
+  icon?: IconName;
   trailing?: JSX.Element;
+  /** Opens what the card is about, from its title. */
+  onTitle?: () => void;
   width?: number;
   /** Fills the height its parent gives (a card holding a scroll). */
   fill?: boolean;
   children?: JSX.Element;
 }) {
+  const head = (title: string) => (
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
+      <If when={props.icon}>
+        {icon => <Icon name={icon()} size={18} tone="muted-foreground" />}
+      </If>
+      <View style={{flex: 1}}>
+        <Text
+          role="header"
+          class="text-foreground"
+          style={{
+            fontSize: tv() ? type.titleLarge : type.title,
+            fontWeight: '700',
+            numberOfLines: 1,
+          }}
+        >
+          {title}
+        </Text>
+        <If when={props.subtitle}>
+          {line => (
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption, numberOfLines: 2}}
+            >
+              {line()}
+            </Text>
+          )}
+        </If>
+      </View>
+      {props.trailing}
+      <If when={props.onTitle}>
+        <Icon name="caretRight" size={16} tone="muted-foreground" />
+      </If>
+    </View>
+  );
   return (
-    <Surface
-      part="card"
-      class="rounded-(--radius-lg) border border-border"
+    <View
+      class="bg-calm rounded-(--radius-lg) border border-border"
       style={{
         width: props.width,
         flex: props.fill ? 1 : undefined,
@@ -26,27 +69,20 @@ export function Panel(props: {
     >
       <If when={props.title}>
         {title => (
-          <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-          >
-            <Text
-              role="header"
-              class="text-foreground"
-              style={{
-                flex: 1,
-                fontSize: type.title,
-                fontWeight: '600',
-                numberOfLines: 1,
-              }}
+          <If when={props.onTitle} else={head(title())}>
+            <RippleButton
+              accessibilityLabel={title()}
+              onPress={props.onTitle}
+              class={`rounded-(--radius) ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
+              style={{alignItems: 'stretch', paddingVertical: 2}}
             >
-              {title()}
-            </Text>
-            {props.trailing}
-          </View>
+              {head(title())}
+            </RippleButton>
+          </If>
         )}
       </If>
       {props.children}
-    </Surface>
+    </View>
   );
 }
 
@@ -90,7 +126,7 @@ export function Meter(props: {
     <View
       role="progressbar"
       accessibilityLabel={props.label}
-      class="bg-muted"
+      class="bg-foreground/8"
       style={{height: height(), borderRadius: height() / 2, overflow: 'hidden'}}
     >
       <View

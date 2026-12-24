@@ -9,6 +9,8 @@ export interface NoticeProps {
   title: string;
   /** A sentence under the title. */
   detail?: string;
+  /** Whether something went wrong. */
+  failed?: boolean;
   /** The one thing to do about it. */
   action?: {label: string; icon?: IconName; onPress: () => void};
   /** More content after [action], such as chips. */
@@ -25,11 +27,11 @@ export function Notice(props: NoticeProps) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.md,
-        padding: space.xl,
+        padding: space.xxl,
       }}
     >
       <View
-        class="bg-selected rounded-full"
+        class={`${props.failed ? 'bg-danger-wash' : 'bg-selected'} rounded-full`}
         style={{
           width: 72,
           height: 72,
@@ -37,7 +39,11 @@ export function Notice(props: NoticeProps) {
           justifyContent: 'center',
         }}
       >
-        <Icon name={props.icon} size={34} tone="selected-foreground" />
+        <Icon
+          name={props.icon}
+          size={34}
+          tone={props.failed ? 'danger-wash-foreground' : 'selected-foreground'}
+        />
       </View>
       <Text
         class="text-foreground"
@@ -53,7 +59,13 @@ export function Notice(props: NoticeProps) {
       <If when={props.detail}>
         <Text
           class="text-muted-foreground"
-          style={{fontSize: type.body, textAlign: 'center', maxWidth: 420}}
+          style={{
+            marginTop: -space.xs,
+            maxWidth: 460,
+            fontSize: type.body,
+            lineHeight: 21,
+            textAlign: 'center',
+          }}
         >
           {props.detail}
         </Text>

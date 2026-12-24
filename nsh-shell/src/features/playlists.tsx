@@ -60,7 +60,7 @@ import {say} from '../app/say';
 import {watched} from '../app/progress';
 import {watchDuration} from './watch-stats';
 import {Feed} from './feed';
-import {SettingRow} from './settings';
+import {SettingRow} from './setting-tiles';
 import {
   Arrange,
   Button,
@@ -79,6 +79,7 @@ import {
   type,
   VideoGrid,
   videoLayout,
+  HeadingLine,
   PageHeading,
 } from '../ui';
 
@@ -235,17 +236,7 @@ export function PlaylistsPage() {
     return out;
   };
   const header = (
-    <View
-      style={{
-        flexDirection: 'row',
-        // Bottoms lined up beside the heading (`HeadingLine`).
-        alignItems: isPhone() ? 'center' : 'flex-end',
-        gap: space.md,
-        paddingTop: space.lg,
-        paddingBottom: space.lg,
-        flexWrap: 'wrap',
-      }}
-    >
+    <HeadingLine alone>
       <PageHeading
         title={tr('Playlist')}
         subtitle={tr('Saved on this device only')}
@@ -266,7 +257,7 @@ export function PlaylistsPage() {
         variant="primary"
         onPress={() => naming.set(true)}
       />
-    </View>
+    </HeadingLine>
   );
   return (
     <View
@@ -455,6 +446,7 @@ function ListCard(props: {
 }) {
   /** The picture's width inside the frame's 1-point line. */
   const inner = () => Math.max(0, props.width - 2);
+  const shade = () => Math.min(SIDE_SHADE, inner() * 0.4);
   return (
     <Pressable
       look="card"
@@ -463,11 +455,11 @@ function ListCard(props: {
       style={{width: props.width}}
     >
       <View
-        class="bg-card border border-border rounded-(--radius-lg)"
+        class="bg-panel border border-border rounded-(--radius-lg)"
         style={{overflow: 'hidden'}}
       >
         <View
-          class="bg-muted rounded-(--radius-thumbnail)"
+          class="bg-raised rounded-(--radius-thumbnail)"
           style={{
             width: inner(),
             height: (inner() * 9) / 16,
@@ -478,7 +470,11 @@ function ListCard(props: {
         >
           <If
             when={props.thumbnail}
-            else={<Icon name={props.icon} size={40} />}
+            else={
+              <View style={{marginEnd: shade()}}>
+                <Icon name={props.icon} size={40} tone="muted-foreground" />
+              </View>
+            }
           >
             {src => (
               <Image
@@ -494,14 +490,19 @@ function ListCard(props: {
               right: 0,
               top: 0,
               bottom: 0,
-              width: Math.min(SIDE_SHADE, inner() * 0.4),
+              width: shade(),
               alignItems: 'center',
               justifyContent: 'center',
               gap: space.xs,
               backgroundColor: tint('video', 0.62),
             }}
           >
-            <Icon name={props.icon} size={24} fill tone="on-video" />
+            <Icon
+              name={props.icon}
+              size={24}
+              fill={props.icon !== 'playlist'}
+              tone="on-video"
+            />
             <Text
               style={{
                 color: tint('on-video'),
@@ -619,16 +620,7 @@ export function PlaylistView(props: {
   const play = (l: Playlist, start?: VideoSummary) =>
     openList({id: props.id, title: listName(l), items: shown(l)}, start);
   const header = (l: Playlist): JSX.Element => (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: space.md,
-        paddingTop: space.lg,
-        paddingBottom: space.lg,
-      }}
-    >
+    <HeadingLine alone>
       <PageHeading
         title={listName(l)}
         subtitle={[
@@ -695,7 +687,7 @@ export function PlaylistView(props: {
           onPress={() => void drop(l)}
         />
       </If>
-    </View>
+    </HeadingLine>
   );
   return (
     <If

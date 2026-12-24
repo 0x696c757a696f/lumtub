@@ -279,6 +279,7 @@
   "You often watch {0}": "{0} ብተደጋጋሚ ትርኢ",
   "You recently searched \"{0}\"": "ኣብ ቀረባ ግዜ \"{0}\" ድሊኻ",
   "A third-party YouTube client built with Flutter and mpv": "ሳልሳይ ወገን YouTube ክላይንት ብ Flutter ን mpv ን ዝተሰርሐ",
+  "A third-party YouTube client built with NSH and mpv": "ሳልሳይ ወገን YouTube ክላይንት ብ NSH ን mpv ን ዝተሰርሐ",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "ንኣብነት 127.0.0.1:7890 ወይ socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "ንኣብነት https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "ንኣብነት loudnorm=I=-14:LRA=7:TP=-2",

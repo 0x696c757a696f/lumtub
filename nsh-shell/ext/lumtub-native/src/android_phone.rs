@@ -294,6 +294,58 @@ fn set_orientation(env: &mut JNIEnv<'_>, activity: &JObject<'_>, wanted: i32) ->
     Ok(())
 }
 
+/// Hides the navigation bar, a swipe from the edge showing it for a moment,
+/// or shows it again. Before Android 11 it stays.
+pub(crate) fn hide_navigation(hidden: bool) {
+    /// `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`.
+    const BY_SWIPE: i32 = 2;
+    let done = nsh_android::with_env(|env| {
+        let system = env
+            .get_static_field("android/os/Build$VERSION", "SDK_INT", "I")?
+            .i()?;
+        let Some(activity) = nsh_android::presenting_activity(env)?.filter(|_| system >= 30) else {
+            return Ok(());
+        };
+        let window = env
+            .call_method(
+                activity.as_obj(),
+                "getWindow",
+                "()Landroid/view/Window;",
+                &[],
+            )?
+            .l()?;
+        let bars = env
+            .call_method(
+                &window,
+                "getInsetsController",
+                "()Landroid/view/WindowInsetsController;",
+                &[],
+            )?
+            .l()?;
+        if bars.is_null() {
+            return Ok(());
+        }
+        let navigation = env
+            .call_static_method(
+                "android/view/WindowInsets$Type",
+                "navigationBars",
+                "()I",
+                &[],
+            )?
+            .i()?;
+        if hidden {
+            let how = [JValue::Int(BY_SWIPE)];
+            env.call_method(&bars, "setSystemBarsBehavior", "(I)V", &how)?;
+        }
+        let change = if hidden { "hide" } else { "show" };
+        env.call_method(&bars, change, "(I)V", &[JValue::Int(navigation)])?;
+        Ok::<_, Error>(())
+    });
+    if let Err(e) = done {
+        crate::app_warn!("the navigation bar did not change: {e}");
+    }
+}
+
 /// Runs the async function body [script] in the hidden BotGuard page
 /// (`io.github.lumtub.nsh.BotGuardPage`) and answers
 /// the string it returns. Blocks until the page answers, at most about 30 s:

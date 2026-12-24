@@ -45,7 +45,7 @@ import {
   MenuItem,
   motionReduced,
   MenuSeparator,
-  control,
+  DENSE_CHIP,
   createPager,
   fingerMargin,
   fingers,
@@ -1092,12 +1092,13 @@ export function UpNext(props: {
             style={{
               paddingHorizontal: space.xs,
               paddingBottom: space.sm,
-              marginVertical: -fingerMargin(control.sm),
+              marginVertical: -fingerMargin(DENSE_CHIP),
             }}
           >
             <Scroll horizontal>
               <View style={{flexDirection: 'row'}}>
                 <Chips
+                  compact
                   items={choices()}
                   label={c => c.label}
                   selected={c => c.id === picked()}

@@ -358,7 +358,7 @@ export function TopBar() {
           testID="top-search"
           // A filled field: the theme's surface, its low container in the
           // dark (`inputDecorationTheme`).
-          class={`${colorScheme() === 'dark' ? 'bg-card' : 'bg-background'} border border-border rounded-(--radius) focus-within:border-ring`}
+          class={`${colorScheme() === 'dark' ? 'bg-low' : 'bg-background'} border border-border rounded-(--radius) focus-within:border-ring`}
           style={{
             width: '100%',
             maxWidth: 640,

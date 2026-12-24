@@ -22,10 +22,12 @@ import {
   space,
   Spinner,
   TextInput,
+  type PickerItem,
   type,
 } from '../ui';
 import {pickWordList} from './known-import';
-import {type Entry, SettingRow, SwitchRow} from './settings';
+import {type Entry} from './setting-section';
+import {type Below, DialogNote, SettingRow, SwitchRow} from './setting-tiles';
 import {KeyRow} from './translation-settings';
 
 /** The devices a code works on (`Learning.maxDevices`). */
@@ -58,6 +60,9 @@ const ENGLISH_LEVELS: [string, string][] = [
 ];
 
 export const packName = (code: string) => tr(PACK_NAMES[code]?.[0] ?? code);
+
+/** The language's own sample, so its tile reads at a glance. */
+export const packSample = (code: string) => PACK_NAMES[code]?.[1] ?? '';
 
 /** A level of English as the learner reads it (`englishLearnerLevel`). */
 export const englishName = (index: number) =>
@@ -121,45 +126,30 @@ export function stopped(reason: string): string {
   }
 }
 
-/** A dictionary's tile: its language, how it stands and what to do with it. */
-function PackLine(props: {pack: PackRow}) {
+/** How a dictionary stands, in words. */
+export function packStatus(pack: PackRow): string {
+  switch (pack.state) {
+    case 'missing':
+      return tr('Not downloaded');
+    case 'downloading':
+      return pack.progress < 0
+        ? tr('Downloading…')
+        : tr('Downloading… {0}%', Math.round(pack.progress * 100));
+    case 'loading':
+      return tr('Loading…');
+    case 'failed':
+      return tr('Failed: {0}', trMessage(pack.error));
+    default:
+      return tr('Ready');
+  }
+}
+
+/** What can be done with a dictionary: got, thrown away, or waited for. */
+export function PackAction(props: {pack: PackRow}) {
   const p = () => props.pack;
-  const status = () => {
-    switch (p().state) {
-      case 'missing':
-        return tr('Not downloaded');
-      case 'downloading':
-        return p().progress < 0
-          ? tr('Downloading…')
-          : tr('Downloading… {0}%', Math.round(p().progress * 100));
-      case 'loading':
-        return tr('Loading…');
-      case 'failed':
-        return tr('Failed: {0}', trMessage(p().error));
-      default:
-        return tr('Ready');
-    }
-  };
   const busy = () => p().state === 'downloading' || p().state === 'loading';
   return (
-    <SettingRow
-      icon="translate"
-      leading={
-        <Text
-          class="text-foreground"
-          style={{
-            fontSize: type.title,
-            fontWeight: '600',
-            width: 24,
-            textAlign: 'center',
-          }}
-        >
-          {PACK_NAMES[p().language]?.[1] ?? ''}
-        </Text>
-      }
-      title={packName(p().language)}
-      subtitle={status()}
-    >
+    <>
       <If when={busy()}>
         <Spinner size={20} />
       </If>
@@ -187,6 +177,33 @@ function PackLine(props: {pack: PackRow}) {
           }
         />
       </If>
+    </>
+  );
+}
+
+/** A dictionary's row: its language, how it stands and what to do with it. */
+function PackLine(props: {pack: PackRow}) {
+  const p = () => props.pack;
+  return (
+    <SettingRow
+      icon="translate"
+      leading={
+        <Text
+          class="text-foreground"
+          style={{
+            fontSize: type.title,
+            fontWeight: '600',
+            width: 24,
+            textAlign: 'center',
+          }}
+        >
+          {packSample(p().language)}
+        </Text>
+      }
+      title={packName(p().language)}
+      subtitle={packStatus(p())}
+    >
+      <PackAction pack={p()} />
     </SettingRow>
   );
 }
@@ -469,12 +486,57 @@ function NoticeRow(props: {
   );
 }
 
-/** A line explaining the choice above it. */
-function Note(props: {text: string}) {
+/** Under the levels of a language without an official list: where they come
+ * from, and the learner's own list in their place (`pickLanguageLevel`). */
+function OwnLevels(props: {
+  language: string;
+  after: (then: () => void) => void;
+}) {
+  const own = () => KnownImport.ownLevels(props.language);
   return (
-    <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-      {props.text}
-    </Text>
+    <>
+      <If when={own() >= 0}>
+        <DialogNote
+          text={
+            own() > 0
+              ? tr(
+                  'Levels come from your own list ({0} words) first, then the estimate.',
+                  own(),
+                )
+              : tr(
+                  'Estimated from how often words are used: a guide, not an official CEFR list.',
+                )
+          }
+        />
+        <SettingRow
+          icon="fileArrowUp"
+          title={tr('Use my own exam word list…')}
+          subtitle={tr(
+            'A text or CSV file: the word, then its level (A1 to C2)',
+          )}
+          onPress={() => props.after(() => void ownList(props.language))}
+        />
+        <If when={own() > 0}>
+          <SettingRow
+            icon="trash"
+            title={tr('Remove my word list')}
+            onPress={() =>
+              props.after(() => {
+                KnownImport.forgetLevels(props.language);
+                refreshLearning();
+              })
+            }
+          />
+        </If>
+      </If>
+      <If when={!Learning.hasLevels(props.language)}>
+        <DialogNote
+          text={tr(
+            'The word levels are still downloading; words are marked once they are here.',
+          )}
+        />
+      </If>
+    </>
   );
 }
 
@@ -483,16 +545,22 @@ function PickRow(props: {
   icon: 'speakerHigh' | 'translate' | 'graduationCap';
   title: string;
   subtitle: string;
-  items: {value: string; title: string}[];
+  items: PickerItem[];
   value: string;
   onChange: (value: string) => void;
+  below?: Below;
 }) {
   return (
     <SettingRow
       icon={props.icon}
       title={props.title}
       subtitle={props.subtitle}
-      pick={{items: props.items, value: props.value, onChange: props.onChange}}
+      pick={{
+        items: props.items,
+        value: props.value,
+        onChange: props.onChange,
+        below: props.below,
+      }}
     />
   );
 }
@@ -553,12 +621,14 @@ const MEANINGS = [
 ];
 
 /** The level in a language other than English: its names, easiest first. */
-function levelItems(code: string): {value: string; title: string}[] {
+function levelItems(code: string): PickerItem[] {
   return [
     {value: '0', title: tr("Don't mark hard words")},
-    ...Learning.levelNames(code).map((name, i) => ({
+    ...Learning.levelNames(code).map((name, i, names) => ({
       value: String(i + 1),
       title: code === 'ko' ? tr(name) : name,
+      detail:
+        i === names.length - 1 ? tr('Only rare words stand out') : undefined,
     })),
   ];
 }
@@ -707,17 +777,14 @@ export function learningEntries(): Entry[] {
               items={VOICES.map(v => ({value: v.value, title: v.title()}))}
               value={s().voice}
               onChange={v => (Learning.setVoice(v), refreshLearning())}
+              below={() => (
+                <DialogNote
+                  text={tr(
+                    'Azure and Google sound like a person and have a free monthly allowance; you make the key in their consoles. The words go to them to be read.',
+                  )}
+                />
+              )}
             />
-            <If when={s().voice === 'azure' || s().voice === 'google'}>
-              <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.caption}}
-              >
-                {tr(
-                  'Azure and Google sound like a person and have a free monthly allowance; you make the key in their consoles. The words go to them to be read.',
-                )}
-              </Text>
-            </If>
             <If when={s().voice === 'azure'}>
               <KeyRow name="azure-tts" label="Azure" title={tr('Azure key')} />
               <KeyRow
@@ -741,64 +808,57 @@ export function learningEntries(): Entry[] {
       entry(
         tr('Meanings in'),
         () => (
-          <>
-            <PickRow
-              icon="translate"
-              title={tr('Meanings in')}
-              subtitle={
-                MEANINGS.find(m => m.value === s().meanings)?.title() ?? ''
-              }
-              items={MEANINGS.map(m => ({value: m.value, title: m.title()}))}
-              value={s().meanings}
-              onChange={v => (Learning.setMeanings(v), refreshLearning())}
-            />
-            <Note
-              text={tr(
-                "A word with no meaning in the chosen language shows the other's.",
-              )}
-            />
-          </>
+          <PickRow
+            icon="translate"
+            title={tr('Meanings in')}
+            subtitle={
+              MEANINGS.find(m => m.value === s().meanings)?.title() ?? ''
+            }
+            items={MEANINGS.map(m => ({value: m.value, title: m.title()}))}
+            value={s().meanings}
+            onChange={v => (Learning.setMeanings(v), refreshLearning())}
+            below={() => (
+              <DialogNote
+                text={tr(
+                  "A word with no meaning in the chosen language shows the other's.",
+                )}
+              />
+            )}
+          />
         ),
         '释义 语言 meanings',
       ),
       entry(
         tr('My English level'),
         () => (
-          <>
-            <PickRow
-              icon="graduationCap"
-              title={tr('My English level')}
-              subtitle={
-                s().englishLevel < 0
-                  ? tr('Hard words are not marked')
-                  : tr(
-                      '{0}. Harder words stand out in color',
-                      englishName(s().englishLevel),
-                    )
-              }
-              items={[
-                {value: '-1', title: tr("Don't mark hard words")},
-                ...ENGLISH_LEVELS.map((_, i) => ({
-                  value: String(i),
-                  title: englishName(i),
-                })),
-              ]}
-              value={String(s().englishLevel)}
-              onChange={v => (
-                Learning.setLevel('en', Number(v)),
-                refreshLearning()
-              )}
-            />
-            <If when={s().englishLevel >= 0}>
-              <Note
-                text={
-                  s().englishLevel === ENGLISH_LEVELS.length - 1
+          <PickRow
+            icon="graduationCap"
+            title={tr('My English level')}
+            subtitle={
+              s().englishLevel < 0
+                ? tr('Hard words are not marked')
+                : tr(
+                    '{0}. Harder words stand out in color',
+                    englishName(s().englishLevel),
+                  )
+            }
+            items={[
+              {value: '-1', title: tr("Don't mark hard words")},
+              ...ENGLISH_LEVELS.map((_, i) => ({
+                value: String(i),
+                title: englishName(i),
+                detail:
+                  i === ENGLISH_LEVELS.length - 1
                     ? tr('Only rare words stand out')
-                    : tr('Words from later lists stand out')
-                }
-              />
-            </If>
-          </>
+                    : tr('Words from later lists stand out'),
+              })),
+            ]}
+            value={String(s().englishLevel)}
+            onChange={v => (
+              Learning.setLevel('en', Number(v)),
+              refreshLearning()
+            )}
+          />
         ),
         '英语水平 难词 CEFR level',
       ),
@@ -832,70 +892,27 @@ export function learningEntries(): Entry[] {
                 s().levels.find(l => l.language === p().language)?.level ?? 0;
               const names = () => levelItems(p().language);
               return (
-                <>
-                  <PickRow
-                    icon="graduationCap"
-                    title={tr('My level in {0}', packName(p().language))}
-                    subtitle={
-                      set() < 1
-                        ? tr('Not set: hard words are not marked')
-                        : tr(
-                            '{0}. Harder words stand out, easier ones count as known',
-                            names()[set()].title,
-                          )
-                    }
-                    items={names()}
-                    value={String(set())}
-                    onChange={v => (
-                      Learning.setLevel(p().language, Number(v)),
-                      refreshLearning()
-                    )}
-                  />
-                  <If
-                    when={(learningState(), !Learning.hasLevels(p().language))}
-                  >
-                    <Note
-                      text={tr(
-                        'The word levels are still downloading; words are marked once they are here.',
-                      )}
-                    />
-                  </If>
-                  <If
-                    when={
-                      (learningState(), KnownImport.ownLevels(p().language)) >=
-                      0
-                    }
-                  >
-                    <SettingRow
-                      icon="fileArrowUp"
-                      title={tr('Use my own exam word list…')}
-                      subtitle={
-                        KnownImport.ownLevels(p().language) > 0
-                          ? tr(
-                              'Levels come from your own list ({0} words) first, then the estimate.',
-                              KnownImport.ownLevels(p().language),
-                            )
-                          : `${tr(
-                              'Estimated from how often words are used: a guide, not an official CEFR list.',
-                            )}\n${tr(
-                              'A text or CSV file: the word, then its level (A1 to C2)',
-                            )}`
-                      }
-                      onPress={() => void ownList(p().language)}
-                    />
-                    <If when={KnownImport.ownLevels(p().language) > 0}>
-                      <SettingRow
-                        icon="trash"
-                        title={tr('Remove my word list')}
-                        subtitle=""
-                        onPress={() => (
-                          KnownImport.forgetLevels(p().language),
-                          refreshLearning()
-                        )}
-                      />
-                    </If>
-                  </If>
-                </>
+                <PickRow
+                  icon="graduationCap"
+                  title={tr('My level in {0}', packName(p().language))}
+                  subtitle={
+                    set() < 1
+                      ? tr('Not set: hard words are not marked')
+                      : tr(
+                          '{0}. Harder words stand out, easier ones count as known',
+                          names()[set()].title,
+                        )
+                  }
+                  items={names()}
+                  value={String(set())}
+                  onChange={v => (
+                    Learning.setLevel(p().language, Number(v)),
+                    refreshLearning()
+                  )}
+                  below={after => (
+                    <OwnLevels language={p().language} after={after} />
+                  )}
+                />
               );
             }}
           </Each>

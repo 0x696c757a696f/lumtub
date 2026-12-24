@@ -1,4 +1,4 @@
-import {resource, Scroll, signal, Text, View} from 'nsh';
+import {type JSX, resource, Scroll, signal, Text, View} from 'nsh';
 import {
   type BookCard,
   Learning,
@@ -36,16 +36,16 @@ import {
   explainedIn,
   findVideos,
   type Kind,
-  readingLine,
   refreshPicks,
 } from '../app/level-videos';
 import {say} from '../app/say';
 import {navigate} from '../app/nav';
 import {videoOf} from '../app/queue';
+import {tick} from '../app/haptics';
+import {isPhone} from '../app/form';
 import {tv} from '../app/tv';
 import {
   Button,
-  Chips,
   Choice,
   display,
   Icon,
@@ -53,19 +53,25 @@ import {
   inkOf,
   Meter,
   Modal,
+  PageHeading,
   Panel,
   space,
   Tap,
   type,
-  VideoCard,
   SkeletonGrid,
 } from '../ui';
 import {PackCard} from './learning-buy';
+import {PickTile} from './pick-tile';
 import {clock, WordFace} from './review';
-import {packName, stopped} from './learning-settings';
+import {packName, packSample, stopped} from './learning-settings';
+import {Dictionaries} from './dictionaries';
 
 /** Between the home's sections. */
 const GAP = space.xl;
+/** The height of the picks' filters (`_LearningFilterPill`). */
+const FILTER = 36;
+/** The widest the page's content gets. */
+const WIDEST = 1200;
 
 /** The kinds of video the picks come in: what suits the learner (`null`),
  * or one kind as the full page has them. */
@@ -385,37 +391,54 @@ function Picks(props: {
           <Button
             label={tr('See more')}
             icon="caretRight"
+            iconAfter
+            iconSize={14}
             variant="ghost"
             onPress={() => navigate({name: 'levelVideos'})}
           />
         </If>
       </View>
-      <Chips
-        items={PICK_KINDS.map((_, i) => i)}
-        label={i => tr(PICK_KINDS[i].label)}
-        selected={i => choice() === i}
-        onPick={i => choice.set(i)}
-        trailing={
-          <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-          >
-            <If when={hasLevel() && (choice() === 0 || kind() === 'native')}>
-              <Choice
-                label={tr('Difficulty')}
-                items={bands.map(b => ({value: String(b), title: bandName(b)}))}
-                value={String(band())}
-                onChange={v => band.set(Number(v))}
-              />
-            </If>
-            <Choice
-              label={tr('Length')}
-              items={LENGTHS.map(l => ({value: l.value, title: tr(l.title)}))}
-              value={length()}
-              onChange={v => length.set(v)}
-            />
-          </View>
-        }
-      />
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: space.sm,
+          paddingBottom: space.xs,
+        }}
+      >
+        {PICK_KINDS.map((entry, i) => (
+          <Button
+            label={tr(entry.label)}
+            variant={choice() === i ? 'picked' : 'chip'}
+            active={choice() === i}
+            size="sm"
+            height={FILTER}
+            onPress={() => {
+              tick();
+              choice.set(i);
+            }}
+          />
+        ))}
+        <If when={hasLevel() && (choice() === 0 || kind() === 'native')}>
+          <Choice
+            label={tr('Difficulty')}
+            lead="slidersHorizontal"
+            changed={band() !== 1}
+            height={FILTER}
+            items={bands.map(b => ({value: String(b), title: bandName(b)}))}
+            value={String(band())}
+            onChange={v => band.set(Number(v))}
+          />
+        </If>
+        <Choice
+          label={tr('Length')}
+          lead="clock"
+          height={FILTER}
+          items={LENGTHS.map(l => ({value: l.value, title: tr(l.title)}))}
+          value={length()}
+          onChange={v => length.set(v)}
+        />
+      </View>
       <If
         when={!loading() || items().length > 0}
         else={<SkeletonGrid rows={1} columns={props.columns} flush />}
@@ -476,19 +499,17 @@ function Picks(props: {
               <View
                 style={{
                   flexDirection: 'row',
+                  alignItems: 'flex-start',
                   gap: between(),
-                  paddingBottom: space.md,
+                  paddingBottom: (tv() ? space.xxl : space.xl) - space.md,
                 }}
               >
                 <Each of={row()} key={(v: LevelVideo) => v.video.id}>
                   {found => (
-                    <VideoCard
-                      video={found().video}
+                    <PickTile
+                      found={found()}
                       width={card()}
                       onOpen={props.onOpen}
-                      reason={
-                        found().known != null ? readingLine(found()) : undefined
-                      }
                       onFelt={tooHard => felt(found().video, tooHard)}
                     />
                   )}
@@ -506,6 +527,7 @@ function Picks(props: {
  * reviewed, what is due soon or overdue, the day's progress and the
  * button. */
 function ReviewCard() {
+  const open = () => navigate({name: 'review'});
   const today = reviewToday;
   const due = () => today().queue.length;
   const total = () => today().reviewed + due();
@@ -518,11 +540,54 @@ function ReviewCard() {
             'All done · the next words come back in {0}',
             intervalLabel(today().nextIn),
           );
+  const progress = () => (
+    <View style={{gap: space.xs}}>
+      <View style={{flexDirection: 'row', justifyContent: 'space-between'}}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {tr('Reviewed today')}
+        </Text>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.caption}}
+        >{`${today().reviewed} / ${total()}`}</Text>
+      </View>
+      <Meter value={total() === 0 ? 0 : today().reviewed / total()} />
+    </View>
+  );
+  const start = () => (
+    <Button
+      label={due() > 0 ? tr('Start review') : tr('Open')}
+      icon={learningState().unlocked ? 'playCircle' : 'lock'}
+      variant="primary"
+      onPress={open}
+    />
+  );
+  // On a TV one line across the page, its button beside the words.
+  if (tv())
+    return (
+      <Panel>
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.xl}}
+        >
+          <View style={{flex: 1, gap: space.sm}}>
+            <Text
+              role="header"
+              class="text-foreground"
+              style={{fontSize: type.titleLarge, fontWeight: '700'}}
+            >
+              {tr('Today’s review')}
+            </Text>
+            <Text class="text-muted-foreground" style={{fontSize: type.title}}>
+              {`${due()} ${tr('To review')} · ${summary()}`}
+            </Text>
+            {progress()}
+          </View>
+          {start()}
+        </View>
+      </Panel>
+    );
   return (
-    <Panel title={tr('Today’s review')}>
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-        {summary()}
-      </Text>
+    <Panel title={tr('Today’s review')} subtitle={summary()} onTitle={open}>
       <View
         style={{flexDirection: 'row', alignItems: 'flex-end', gap: space.sm}}
       >
@@ -553,27 +618,8 @@ function ReviewCard() {
           </If>
         </View>
       </If>
-      <View style={{gap: space.xs}}>
-        <View style={{flexDirection: 'row', justifyContent: 'space-between'}}>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr('Reviewed today')}
-          </Text>
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption}}
-          >{`${today().reviewed} / ${total()}`}</Text>
-        </View>
-        <Meter
-          value={total() === 0 ? 0 : today().reviewed / total()}
-          height={8}
-        />
-      </View>
-      <Button
-        label={due() > 0 ? tr('Start review') : tr('Open')}
-        icon={learningState().unlocked ? 'playCircle' : 'lock'}
-        variant="primary"
-        onPress={() => navigate({name: 'review'})}
-      />
+      {progress()}
+      {start()}
       <If when={today().streak > 0}>
         <Text
           class="text-muted-foreground"
@@ -596,17 +642,22 @@ function ToolRow(props: {
   return (
     <Tap label={props.title} onPress={props.onPress}>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
-        <Icon name={props.icon} size={20} tone="primary" />
+        <Icon name={props.icon} size={tv() ? 22 : 18} tone="muted-foreground" />
         <View style={{flex: 1}}>
           <Text
             class="text-foreground"
-            style={{fontSize: type.body, fontWeight: '600', numberOfLines: 1}}
+            style={{
+              fontSize: type.body,
+              lineHeight: 20,
+              fontWeight: '600',
+              numberOfLines: 1,
+            }}
           >
             {props.title}
           </Text>
           <Text
             class="text-muted-foreground"
-            style={{fontSize: type.caption, numberOfLines: 2}}
+            style={{fontSize: type.caption, lineHeight: 17, numberOfLines: 2}}
           >
             {props.detail}
           </Text>
@@ -619,6 +670,7 @@ function ToolRow(props: {
 
 /** My learning (`_ToolsCard`): the vocabulary book and the dictionaries. */
 function ToolsCard() {
+  const dictionaries = signal(false);
   const ready = () =>
     learningState().packs.filter(
       p =>
@@ -628,36 +680,44 @@ function ToolsCard() {
     );
   return (
     <Panel title={tr('My learning')}>
-      <ToolRow
-        icon="bookOpenText"
-        title={tr('Vocabulary book')}
-        detail={
-          learningState().wordsSaved === 0
-            ? tr("Tap a word in a video's subtitles to save it.")
-            : tr('{0} words', learningState().wordsSaved)
-        }
-        onPress={() => navigate({name: 'vocabulary'})}
-      />
-      <ToolRow
-        icon="fileArrowUp"
-        title={tr('Import known words')}
-        detail={tr('Anki, a word list or an exam level')}
-        onPress={() =>
-          learningState().unlocked ? askLearning({name: 'known'}) : showLocked()
-        }
-      />
-      <ToolRow
-        icon="translate"
-        title={tr('Offline dictionaries')}
-        detail={
-          ready().length === 0
-            ? tr('None downloaded yet.')
-            : `${ready()
-                .slice(0, 3)
-                .map(p => packName(p.language))
-                .join(' · ')} · ${tr('Installed')}`
-        }
-        onPress={() => navigate({name: 'settings', category: 'learning'})}
+      <View>
+        <ToolRow
+          icon="bookOpenText"
+          title={tr('Vocabulary book')}
+          detail={
+            learningState().wordsSaved === 0
+              ? tr("Tap a word in a video's subtitles to save it.")
+              : tr('{0} words', learningState().wordsSaved)
+          }
+          onPress={() => navigate({name: 'vocabulary'})}
+        />
+        <ToolRow
+          icon="fileArrowUp"
+          title={tr('Import known words')}
+          detail={tr('Anki, a word list or an exam level')}
+          onPress={() =>
+            learningState().unlocked
+              ? askLearning({name: 'known'})
+              : showLocked()
+          }
+        />
+        <ToolRow
+          icon="translate"
+          title={tr('Offline dictionaries')}
+          detail={
+            ready().length === 0
+              ? tr('None downloaded yet.')
+              : `${ready()
+                  .slice(0, 3)
+                  .map(p => packName(p.language))
+                  .join(' · ')} · ${tr('Installed')}`
+          }
+          onPress={() => dictionaries.set(true)}
+        />
+      </View>
+      <Dictionaries
+        open={dictionaries()}
+        onClose={() => dictionaries.set(false)}
       />
     </Panel>
   );
@@ -676,6 +736,8 @@ function RecentWords() {
   return (
     <Panel
       title={tr('Recently saved')}
+      subtitle={tr('{0} words', learningState().wordsSaved)}
+      icon="bookOpenText"
       trailing={
         <Button
           label={tr('See all')}
@@ -684,12 +746,10 @@ function RecentWords() {
         />
       }
     >
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-        {tr('{0} words', learningState().wordsSaved)}
-      </Text>
       <Each of={cards()} key={(c: BookCard) => c.key}>
-        {card => (
+        {(card, index) => (
           <View
+            class={index() > 0 ? 'border-t border-border' : undefined}
             style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
           >
             <View style={{flex: 1, minHeight: 52, justifyContent: 'center'}}>
@@ -858,6 +918,21 @@ function QuickDownload() {
                 : packName(p().language)
             }
             size="sm"
+            variant="chip"
+            height={30}
+            glyph={() => (
+              <Text
+                class="text-primary"
+                style={{
+                  fontSize: type.body,
+                  fontWeight: '700',
+                  minWidth: 24,
+                  textAlign: 'center',
+                }}
+              >
+                {packSample(p().language)}
+              </Text>
+            )}
             busy={p().state === 'downloading' || p().state === 'loading'}
             onPress={() =>
               learningState().unlocked
@@ -871,60 +946,66 @@ function QuickDownload() {
   );
 }
 
+/** The first steps, each with whether it is done. */
+function firstSteps() {
+  const s = learningState();
+  return [
+    [
+      s.packs.some(
+        p =>
+          p.state === 'ready' ||
+          p.state === 'downloaded' ||
+          p.state === 'loading',
+      ),
+      tr('Install a dictionary'),
+    ],
+    [s.lookedUp, tr('Tap a word in the subtitles')],
+    [s.wordsSaved > 0, tr('Save a word')],
+  ] as const;
+}
+
+/** Whether the first steps are still shown. */
+const firstStepsLeft = () =>
+  !learningState().guideClosed && firstSteps().some(step => !step[0]);
+
 /** The first steps (`_GettingStarted`): a dictionary, a word looked up, a
  * word saved; closed for good once done or dismissed. */
 function FirstSteps() {
-  const s = () => learningState();
-  const steps = () =>
-    [
-      [
-        s().packs.some(
-          p =>
-            p.state === 'ready' ||
-            p.state === 'downloaded' ||
-            p.state === 'loading',
-        ),
-        tr('Install a dictionary'),
-      ],
-      [s().lookedUp, tr('Tap a word in the subtitles')],
-      [s().wordsSaved > 0, tr('Save a word')],
-    ] as const;
-  const next = () => steps().findIndex(step => !step[0]);
-  const done = () => steps().filter(step => step[0]).length;
+  const next = () => firstSteps().findIndex(step => !step[0]);
+  const done = () => firstSteps().filter(step => step[0]).length;
   return (
-    <If when={!s().guideClosed && done() < 3}>
-      <Panel
-        title={tr('First steps')}
-        trailing={
-          <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
-          >
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >{`${done()}/3`}</Text>
-            <Button
-              label={tr('Close')}
-              icon="x"
-              iconOnly
-              variant="ghost"
-              size="sm"
-              onPress={() => (Learning.closeGuide(), refreshLearning())}
-            />
-          </View>
-        }
-      >
-        <Meter value={done() / 3} height={4} color={inkOf('learning')} />
-        <If when={next() >= 0}>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr('Next: {0}', steps()[next()][1])}
-          </Text>
-          <If when={next() === 0}>
-            <QuickDownload />
-          </If>
+    <Panel
+      title={tr('First steps')}
+      trailing={
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
+        >
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption}}
+          >{`${done()}/3`}</Text>
+          <Button
+            label={tr('Close')}
+            icon="x"
+            iconOnly
+            iconSize={16}
+            variant="ghost"
+            size="sm"
+            onPress={() => (Learning.closeGuide(), refreshLearning())}
+          />
+        </View>
+      }
+    >
+      <Meter value={done() / 3} height={4} color={inkOf('learning')} />
+      <If when={next() >= 0}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {tr('Next: {0}', firstSteps()[next()][1])}
+        </Text>
+        <If when={next() === 0}>
+          <QuickDownload />
         </If>
-      </Panel>
-    </If>
+      </If>
+    </Panel>
   );
 }
 
@@ -939,9 +1020,13 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
   const s = () => learningState();
   const askLevel = () =>
     levelIn(language()) < 0 && !kept().asked.includes(language());
-  const inner = () => Math.max(240, Math.min(1200, width() - space.xl * 2));
+  /** The page's margin: a phone's is narrower, a TV's the TV pages'. */
+  const edge = () => (tv() ? space.xxl : isPhone() ? space.lg : space.xl);
+  const inner = () => Math.max(240, Math.min(WIDEST, width() - edge() * 2));
+  /** The learner's tools stand beside the videos on a desktop and a wide
+   * tablet; a phone and a TV have one column. */
   const bench = () =>
-    width() >= 920 + space.xl * 2
+    !tv() && !isPhone() && inner() >= 920
       ? Math.min(320, Math.max(284, inner() * 0.28))
       : 0;
   const videos = () => inner() - (bench() > 0 ? bench() + GAP : 0);
@@ -954,22 +1039,46 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
     levelName(l) ? `${packName(l)} · ${levelName(l)}` : packName(l);
   const languages = () => LevelTest.languages();
   const test = '\u0000test';
+  const hasBook = () =>
+    s().wordsSaved > 0 ||
+    reviewToday().queue.length > 0 ||
+    reviewToday().reviewed > 0;
+  /** On a phone and a TV the day's review stands over the picks, reached
+   * without scrolling past the videos. */
+  const reviewFirst = () => tv() || isPhone();
+  /** The cards side by side under the picks, where there is room. */
+  const pairs = () => !bench() && !tv() && inner() >= 640;
+  const tile = (card: () => JSX.Element) => (
+    <View style={{width: pairs() ? (inner() - space.lg) / 2 : '100%'}}>
+      {card()}
+    </View>
+  );
   const workbench = () => (
-    <View style={{gap: space.lg}}>
-      <If
-        when={
-          s().wordsSaved > 0 ||
-          reviewToday().queue.length > 0 ||
-          reviewToday().reviewed > 0
-        }
-      >
-        <ReviewCard />
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: space.lg,
+      }}
+    >
+      <If when={hasBook() && !reviewFirst()}>
+        {tile(() => (
+          <ReviewCard />
+        ))}
       </If>
-      <ToolsCard />
+      {tile(() => (
+        <ToolsCard />
+      ))}
       <If when={LearningLog.entries().length > 0}>
-        <RecentLog entries={LearningLog.entries()} />
+        {tile(() => (
+          <RecentLog entries={LearningLog.entries()} />
+        ))}
       </If>
-      <FirstSteps />
+      <If when={firstStepsLeft()}>
+        {tile(() => (
+          <FirstSteps />
+        ))}
+      </If>
     </View>
   );
   return (
@@ -982,50 +1091,70 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
         onLayout={e => width.set(e.bounds.size.width)}
         style={{width: '100%', alignItems: 'center'}}
       >
-        <View style={{width: inner(), gap: GAP, paddingTop: space.lg}}>
+        <View style={{width: inner(), gap: GAP}}>
           <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: isPhone() ? 'center' : 'flex-end',
+              columnGap: space.xs,
+              rowGap: space.xs,
+              paddingTop: tv() ? 0 : space.sm,
+              // Level with the other pages' headings.
+              paddingHorizontal: isPhone() ? space.xl - space.lg : 0,
+              marginBottom: (tv() ? space.sm : space.lg) - GAP,
+            }}
           >
-            <View style={{flex: 1}}>
-              <Text
-                role="header"
-                class="text-foreground font-display"
-                style={{fontSize: display.sm, fontWeight: '700'}}
-              >
-                {tr('Learning')}
-              </Text>
-              <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-                {s().licensed
+            <PageHeading
+              title={tr('Learning')}
+              subtitle={
+                s().licensed
                   ? tr('{0} words in your vocabulary book', s().wordsSaved)
-                  : tr('Watch videos, learn languages')}
-              </Text>
-            </View>
-            <Choice
-              label={tr('Learning language')}
-              items={[
-                ...languages().map(l => ({value: l, title: label(l)})),
-                {
-                  value: test,
-                  title:
-                    levelIn(language()) < 0
-                      ? tr('Start the test')
-                      : tr('Test again'),
-                },
-              ]}
-              value={language()}
-              onChange={l =>
-                l === test
-                  ? navigate({name: 'levelTest', language: language()})
-                  : keep({language: l})
+                  : tr('Watch videos, learn languages')
               }
             />
-            <Button
-              label={tr('Learning settings')}
-              icon="gear"
-              iconOnly
-              variant="ghost"
-              onPress={() => navigate({name: 'settings', category: 'learning'})}
-            />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.xs,
+                flexShrink: 1,
+              }}
+            >
+              <Choice
+                label={tr('Learning language')}
+                lead="translate"
+                changed={false}
+                strong
+                height={40}
+                items={[
+                  ...languages().map(l => ({value: l, title: label(l)})),
+                  {
+                    value: test,
+                    title:
+                      levelIn(language()) < 0
+                        ? tr('Start the test')
+                        : tr('Test again'),
+                  },
+                ]}
+                value={language()}
+                onChange={l =>
+                  l === test
+                    ? navigate({name: 'levelTest', language: language()})
+                    : keep({language: l})
+                }
+              />
+              <Button
+                label={tr('Learning settings')}
+                icon="gear"
+                iconOnly
+                iconSize={tv() ? 24 : 20}
+                variant="ghost"
+                onPress={() =>
+                  navigate({name: 'settings', category: 'learning'})
+                }
+              />
+            </View>
           </View>
           <View
             style={{flexDirection: 'row', alignItems: 'flex-start', gap: GAP}}
@@ -1044,6 +1173,9 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
                 </Panel>
               </If>
               <ContinueCard onOpen={props.onOpen} />
+              <If when={hasBook() && reviewFirst()}>
+                <ReviewCard />
+              </If>
               <If when={askLevel()}>
                 <LevelStart language={language()} />
               </If>
@@ -1054,16 +1186,16 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
                 onOpen={props.onOpen}
               />
               <If when={bench() === 0}>{workbench()}</If>
-              <If when={s().wordsSaved > 0}>
-                <RecentWords />
-              </If>
-              <PackCard width={inner()} />
-              <AboutCard />
             </View>
             <If when={bench() > 0}>
               <View style={{width: bench()}}>{workbench()}</View>
             </If>
           </View>
+          <If when={s().wordsSaved > 0}>
+            <RecentWords />
+          </If>
+          <PackCard width={inner()} />
+          <AboutCard />
         </View>
       </View>
     </Scroll>

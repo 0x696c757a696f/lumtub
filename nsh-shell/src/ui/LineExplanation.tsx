@@ -103,7 +103,7 @@ const quiet = {
 function Tile(props: {width?: number; children: JSX.Element}) {
   return (
     <View
-      class="bg-card border border-border rounded-(--radius-lg)"
+      class="bg-low border border-border rounded-(--radius-lg)"
       style={{width: props.width, padding: space.md}}
     >
       {props.children}
@@ -167,7 +167,7 @@ function Section(props: {
     >
       <If when={props.wide} else={heading()}>
         <View
-          class="bg-card rounded-(--radius)"
+          class="bg-low rounded-(--radius)"
           style={{
             width: HEADING_WIDTH,
             alignSelf: 'flex-start',
@@ -355,7 +355,7 @@ export function LineExplanation(props: {
     ),
     why: () => (
       <View
-        class="bg-card rounded-(--radius)"
+        class="bg-low rounded-(--radius)"
         style={{
           padding: space.md,
           borderStartWidth: REASON_LINE,

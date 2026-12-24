@@ -1,201 +1,185 @@
-import {Clipboard, openUrl, platform, Scroll, signal, Text, View} from 'nsh';
-import {Logs} from 'lumtub-native';
+// Logs (lib/ui/pages/settings_subpages.dart `_LogsPage`): Lumtub's own log,
+// the newest first, by how much it matters.
+import {
+  Clipboard,
+  computed,
+  List,
+  openUrl,
+  platform,
+  resource,
+  signal,
+  Text,
+  View,
+} from 'nsh';
 import {pickSavePath} from 'nsh/desktop';
 import {Share} from 'nsh-extra';
+import {type LogRecord, Logs} from 'lumtub-native';
 import {touchFirst} from '../app/form';
 import {tr, trFileMessage} from '../app/l10n';
+import {scrollKeys} from '../app/page-scroll';
 import {say} from '../app/say';
-import {AlertDialog, Button, Chips, PageBar, space, type} from '../ui';
+import {ChipMenu, Chips, confirm, MenuItem, PageBar, space, type} from '../ui';
 
-const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG'] as const;
-type Shown = (typeof LEVELS)[number];
+const ISSUES = 'https://github.com/0x696c757a696f/lumtub/issues/new/choose';
 
-interface Entry {
-  time: string;
-  level: Shown;
-  text: string;
-}
+/** How much is shown, each with what matters more. */
+const LEVELS = [
+  ['debug', 'All'],
+  ['info', 'Info and above'],
+  ['warn', 'Warnings and above'],
+  ['error', 'Errors only'],
+] as const;
 
-/** The log's lines as entries: a line starting with a time begins one,
- * the lines after it (a panic's) belong to it (`_parseLog`). */
-function entriesOf(raw: string): Entry[] {
-  const out: Entry[] = [];
-  for (const line of raw.split('\n')) {
-    if (line === '') continue;
-    const [time, level, ...rest] = line.split(' ');
-    const at = Date.parse(time);
-    const found = LEVELS.find(l => l === level);
-    if (Number.isNaN(at) || !found) {
-      const last = out.at(-1);
-      if (last) last.text += `\n${line}`;
-      continue;
+const TONES: Record<string, string> = {
+  error: 'text-destructive',
+  warn: 'text-primary',
+  debug: 'text-muted-foreground',
+};
+
+/** How tall a record of one line is, before it is measured. */
+const RECORD = 50;
+
+/** Saves the logs as a text file (`_export`): the share sheet on phones
+ * (Save to Files and the rest), the save dialog on desktops, the download
+ * folder where that cannot open. */
+async function exportLog(): Promise<void> {
+  try {
+    if (touchFirst) {
+      await Share.show({files: [await Logs.exportToShare()]});
+      return;
     }
-    out.push({
-      time: new Date(at).toLocaleString(),
-      level: found,
-      text: rest.join(' ').trimStart(),
-    });
+    const path = await pickSavePath({
+      fileName: Logs.exportName(),
+      filters: [{name: 'TXT', extensions: ['txt']}],
+      title: tr('Export log'),
+    }).catch(() => undefined);
+    if (path === null) return;
+    const saved = await (path ? Logs.exportTo(path) : Logs.export());
+    say(`${tr('Log exported')}\n${saved}`);
+  } catch (error) {
+    say(tr('Export failed: {0}', trFileMessage(error)));
   }
-  return out;
 }
 
-/** 日志 (lib/ui/pages/settings_subpages.dart `_LogsPage`): Lumtub's log,
- * newest first, filtered by level, with copy, the folder and clear. */
+async function copyLog(): Promise<void> {
+  await Clipboard.writeText(await Logs.read());
+  say(tr('Copied'));
+}
+
+function Record(props: {record: LogRecord; last: boolean}) {
+  return (
+    <View
+      class={props.last ? '' : 'border-b border-border'}
+      style={{
+        paddingVertical: space.sm,
+        marginHorizontal: space.lg,
+      }}
+    >
+      <If when={props.record.time}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.caption, lineHeight: 17}}
+        >
+          {props.record.time}
+        </Text>
+      </If>
+      <Text
+        class={`select-text ${TONES[props.record.level] ?? 'text-foreground'}`}
+        style={{
+          fontSize: type.caption,
+          lineHeight: 16,
+          fontFamily: 'monospace',
+        }}
+      >
+        {props.record.text}
+      </Text>
+    </View>
+  );
+}
+
 export function LogsPage() {
-  const text = signal<string | null>(null);
-  const shown = signal<Shown>('DEBUG');
-  const load = async () => text.set(await Logs.read());
-  void load();
-  const entries = () =>
-    entriesOf(text() ?? '')
-      .filter(e => LEVELS.indexOf(e.level) <= LEVELS.indexOf(shown()))
-      .reverse();
-  /** Saves the logs as a text file (`_export`): the share sheet on phones
-   * (Save to Files and the rest), the save dialog on desktops, the
-   * download folder where that cannot open. */
-  const exportLog = async () => {
-    try {
-      if (platform.os === 'ios' || platform.os === 'android') {
-        await Share.show({files: [await Logs.exportToShare()]});
-        return;
-      }
-      const path = await pickSavePath({
-        fileName: Logs.exportName(),
-        filters: [{name: 'TXT', extensions: ['txt']}],
-        title: tr('Export log'),
-      }).catch(() => undefined);
-      if (path === null) return;
-      const saved = await (path ? Logs.exportTo(path) : Logs.export());
-      say(`${tr('Log exported')}\n${saved}`);
-    } catch (error) {
-      say(tr('Export failed: {0}', trFileMessage(error)));
-    }
-  };
+  const level = signal('debug');
+  /** Read again as it goes up. */
+  const cleared = signal(0);
+  const read = resource(() => (cleared(), Logs.records(level())));
+  // The records before stay on screen while others are read.
+  let before: LogRecord[] | undefined;
+  const records = computed(() => (before = read() ?? before));
   const clear = async () => {
-    const answer = await AlertDialog.show({
-      title: tr('Clear logs?'),
-      description: tr('Deletes Lumtub logs saved on this device.'),
-      actions: [
-        {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
-        {id: 'clear', label: tr('Clear all'), role: 'destructive'},
-      ],
-      closeOnEscape: true,
-    });
-    if (answer.action !== 'clear') return;
+    const sure = await confirm(
+      tr('Clear logs?'),
+      tr('Deletes Lumtub logs saved on this device.'),
+      tr('Clear all'),
+    );
+    if (!sure) return;
     Logs.clear();
-    await load();
+    cleared.set(cleared() + 1);
+    say(tr('Cleared'));
   };
-  const tone = (level: Shown) =>
-    level === 'ERROR'
-      ? 'text-destructive'
-      : level === 'WARN'
-        ? 'text-primary'
-        : level === 'DEBUG'
-          ? 'text-muted-foreground'
-          : 'text-foreground';
   return (
     <View style={{flex: 1}}>
       <PageBar
         title={tr('Logs')}
         trailing={
-          <View style={{flexDirection: 'row', gap: space.xs}}>
-            <Button
-              label={tr('Copy log')}
-              icon="copy"
-              iconOnly
-              variant="ghost"
-              onPress={() => void Clipboard.writeText(text() ?? '')}
-            />
-            <Button
-              label={tr('Export log')}
-              icon="downloadSimple"
-              iconOnly
-              variant="ghost"
-              onPress={() => void exportLog()}
-            />
+          <ChipMenu label={tr('More')} icon="dotsThreeVertical" iconOnly>
+            <MenuItem onSelect={() => void copyLog()}>
+              <Text>{tr('Copy log')}</Text>
+            </MenuItem>
+            <MenuItem onSelect={() => void exportLog()}>
+              <Text>{tr('Export log')}</Text>
+            </MenuItem>
+            <MenuItem onSelect={() => void openUrl(ISSUES)}>
+              <Text>{tr('Bug reports')}</Text>
+            </MenuItem>
             <If when={!touchFirst && platform.os !== 'web'}>
-              <Button
-                label={tr('Open log folder')}
-                icon="folderOpen"
-                iconOnly
-                variant="ghost"
-                onPress={() => Logs.reveal()}
-              />
+              <MenuItem onSelect={() => void Logs.reveal()}>
+                <Text>{tr('Open log folder')}</Text>
+              </MenuItem>
             </If>
-            <Button
-              label={tr('Bug reports')}
-              icon="bug"
-              iconOnly
-              variant="ghost"
-              onPress={() =>
-                void openUrl(
-                  'https://github.com/0x696c757a696f/lumtub/issues/new/choose',
-                )
-              }
-            />
-            <Button
-              label={tr('Clear logs')}
-              icon="trash"
-              iconOnly
-              variant="ghost"
-              onPress={() => void clear()}
-            />
-          </View>
+            <MenuItem onSelect={() => void clear()}>
+              <Text>{tr('Clear logs')}</Text>
+            </MenuItem>
+          </ChipMenu>
         }
       />
-      <View style={{paddingHorizontal: space.lg, paddingBottom: space.xs}}>
+      <View style={{paddingHorizontal: space.lg, paddingVertical: space.xs}}>
         <Chips
-          items={['DEBUG', 'INFO', 'WARN', 'ERROR'] as Shown[]}
-          label={level =>
-            ({
-              DEBUG: tr('All'),
-              INFO: tr('Info and above'),
-              WARN: tr('Warnings and above'),
-              ERROR: tr('Errors only'),
-            })[level]
-          }
-          selected={level => level === shown()}
-          onPick={level => shown.set(level)}
+          items={[...LEVELS]}
+          label={([, name]) => tr(name)}
+          selected={([id]) => id === level()}
+          onPick={([id]) => level.set(id)}
         />
       </View>
       <If
-        when={entries().length > 0}
+        when={records()?.length !== 0}
         else={
-          <Text
-            class="text-muted-foreground"
-            style={{padding: space.xl, textAlign: 'center'}}
+          <View
+            style={{flex: 1, alignItems: 'center', justifyContent: 'center'}}
           >
-            {text() === null ? '' : tr('No logs yet')}
-          </Text>
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.body, lineHeight: 20}}
+            >
+              {tr('No logs yet')}
+            </Text>
+          </View>
         }
       >
-        <Scroll
+        <List
+          each={records() ?? []}
+          keyExtractor={record => String(record.id)}
+          estimatedItemSize={RECORD}
           style={{flex: 1}}
-          contentStyle={{
-            paddingHorizontal: space.lg,
-            paddingTop: space.sm,
-            paddingBottom: 40,
-          }}
+          contentStyle={{paddingTop: space.sm, paddingBottom: 40}}
+          {...scrollKeys()}
         >
-          <Each of={entries()}>
-            {entry => (
-              <View
-                class="border-b border-border"
-                style={{paddingVertical: space.sm, gap: 2}}
-              >
-                <Text
-                  class="text-muted-foreground"
-                  style={{fontSize: type.caption}}
-                >
-                  {entry().time}
-                </Text>
-                <Text class={tone(entry().level)} style={{fontSize: type.body}}>
-                  {entry().text}
-                </Text>
-              </View>
-            )}
-          </Each>
-        </Scroll>
+          {(record, index) => (
+            <Record
+              record={record()}
+              last={index() === (records()?.length ?? 0) - 1}
+            />
+          )}
+        </List>
       </If>
     </View>
   );

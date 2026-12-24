@@ -279,6 +279,7 @@
   "You often watch {0}": "Gyakran nézed: {0}",
   "You recently searched \"{0}\"": "Nemrég rákerestél: „{0}”",
   "A third-party YouTube client built with Flutter and mpv": "Harmadik féltől származó YouTube-kliens, Flutterrel és mpv-vel készítve",
+  "A third-party YouTube client built with NSH and mpv": "Harmadik féltől származó YouTube-kliens, NSHrel és mpv-vel készítve",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "pl. 127.0.0.1:7890 vagy socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "pl. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "pl. loudnorm=I=-14:LRA=7:TP=-2",

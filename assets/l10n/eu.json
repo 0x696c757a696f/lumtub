@@ -279,6 +279,7 @@
   "You often watch {0}": "{0} maiz ikusten duzu",
   "You recently searched \"{0}\"": "Berriki \"{0}\" bilatu duzu",
   "A third-party YouTube client built with Flutter and mpv": "Flutter eta mpv erabiliz garatutako YouTuberen hirugarrenen bezeroa",
+  "A third-party YouTube client built with NSH and mpv": "NSH eta mpv erabiliz garatutako YouTuberen hirugarrenen bezeroa",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "Adibidez, 127.0.0.1:7890 edo socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "Adibidez, https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "Adibidez, loudnorm=I=-14:LRA=7:TP=-2",

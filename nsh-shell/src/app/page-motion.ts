@@ -5,7 +5,6 @@
 // drawn while it lasts (`shell/PageStack.tsx`).
 import {type MotionSpec, platform, untracked, windowSize} from 'nsh';
 import {motion, motionReduced} from '../ui';
-import {PHONE_BELOW} from './form';
 import {rtl} from './l10n';
 import {lowResource, pageTransition, type PageTransition} from './looks';
 import {
@@ -39,15 +38,9 @@ export function pushed(p: Page): boolean {
 }
 
 /** Whether [p] lies over the whole window, the bars too, as the pages
- * Flutter pushes on its root navigator: a settings page's own pages, and
- * on a phone the ones named here. A TV keeps its side menu. */
+ * Flutter pushes on its root navigator. A TV keeps its side menu. */
 export function bare(p: Page): boolean {
-  if (tv()) return false;
-  if (p.name === 'settings') return pushed(p);
-  return (
-    windowSize().width < PHONE_BELOW &&
-    ['skins', 'watchStats', 'logs'].includes(p.name)
-  );
+  return !tv() && pushed(p);
 }
 
 /** The bottom bar's tab [p] is on, none for a page not in it

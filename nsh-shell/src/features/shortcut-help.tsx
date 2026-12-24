@@ -237,7 +237,7 @@ export function ShortcutHelp() {
                 {row()[1]}
               </Text>
               <View
-                class="bg-muted"
+                class="bg-raised"
                 style={{
                   flexShrink: 1,
                   maxWidth: '50%',

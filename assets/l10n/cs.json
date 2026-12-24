@@ -279,6 +279,7 @@
   "You often watch {0}": "Často sledujete: {0}",
   "You recently searched \"{0}\"": "Nedávno jste hledali „{0}“",
   "A third-party YouTube client built with Flutter and mpv": "Klient YouTube třetí strany vytvořený pomocí Flutteru a mpv",
+  "A third-party YouTube client built with NSH and mpv": "Klient YouTube třetí strany vytvořený pomocí NSHu a mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "např. 127.0.0.1:7890 nebo socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "např. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "např. loudnorm=I=-14:LRA=7:TP=-2",

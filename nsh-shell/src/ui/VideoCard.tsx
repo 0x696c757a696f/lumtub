@@ -11,7 +11,6 @@ import {
 import {RippleButton} from './Ripple';
 import {Prefetch, type VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
-import {Choice} from './Choice';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {DifficultyBadge} from './DifficultyBadge';
@@ -27,6 +26,7 @@ import {
   space,
   type,
 } from './tokens';
+import {Thumbnail} from './Thumbnail';
 import {tip} from './Tip';
 import {lowResource} from '../app/looks';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
@@ -41,7 +41,7 @@ import {tr, trMessage, trn} from '../app/l10n';
 import {formatAgo} from '../app/ago';
 import {isPhone, touchFirst} from '../app/form';
 import {startOf} from '../app/schedule';
-import {thumbnailFor, titleFor} from '../app/dearrow';
+import {titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {withFacts} from '../app/video-facts';
 import {spokenTitle, TitleText} from './TitleText';
@@ -125,9 +125,6 @@ export function VideoCard(props: {
   /** When it was watched ("3 days ago"), on a line of its own
    * (`WatchedLine`), in the watch history. */
   watched?: string;
-  /** Hears that the learner found the video too hard (true) or too easy,
-   * from a menu over the picture's corner. */
-  onFelt?: (tooHard: boolean) => void;
 }) {
   const video = withFacts(() => props.video);
   const translation = translatedTitle(
@@ -203,8 +200,6 @@ export function VideoCard(props: {
   const open = () => {
     openFrom(thumbnail, () => props.onOpen(video()));
   };
-  /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
-  const missing = signal(false);
   const inner = () => Math.max(0, props.width - pad() * 2);
   const ownLine = () => inner() - 4 < OWN_LINE_BELOW;
   const metaHeight = () => (ownLine() ? 44 : 24);
@@ -249,27 +244,16 @@ export function VideoCard(props: {
         >
           <View
             ref={(view: ViewRef) => (thumbnail = view)}
-            class="bg-muted rounded-(--radius-thumbnail)"
+            class="bg-raised rounded-(--radius-thumbnail)"
             style={{
               width: inner(),
               height: (inner() * 9) / 16,
               overflow: 'hidden',
             }}
           >
-            <Image
-              src={
-                missing()
-                  ? thumbnailFor(video()).replace(
-                      /\/(maxres|sd)default\.jpg$/,
-                      '/hqdefault.jpg',
-                    )
-                  : thumbnailFor(video())
-              }
-              onError={() => missing.set(true)}
-              accessible={false}
-              fadeDuration={duration('normal')}
+            <Thumbnail
+              video={video()}
               class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
-              style={{width: '100%', height: '100%', objectFit: 'cover'}}
             />
             <If when={frame() > 0}>
               <Image
@@ -457,7 +441,10 @@ export function VideoCard(props: {
               position: 'absolute',
               right: pad(),
               bottom:
-                pad() + 4 + (props.watched ? 18 : 0) + (metaHeight() - 24) / 2,
+                pad() +
+                4 +
+                (props.watched ? WATCHED_HEIGHT : 0) +
+                (metaHeight() - 24) / 2,
             }}
           >
             <VideoMenuButton
@@ -474,7 +461,7 @@ export function VideoCard(props: {
             style={{
               position: 'absolute',
               top: pad() + 8,
-              right: pad() + 8 + (props.onRemove || props.onFelt ? 36 : 0),
+              right: pad() + 8 + (props.onRemove ? 36 : 0),
               flexDirection: 'row',
               gap: 4,
             }}
@@ -517,25 +504,6 @@ export function VideoCard(props: {
                 variant="video"
                 size="sm"
                 onPress={() => remove()(video())}
-              />
-            </View>
-          )}
-        </If>
-        <If when={props.onFelt}>
-          {felt => (
-            <View
-              class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
-              style={{position: 'absolute', top: 6, right: 6}}
-            >
-              <Choice
-                icon="dotsThreeVertical"
-                label={tr('Too hard or too easy?')}
-                items={[
-                  {value: 'hard', title: tr('Too hard for me')},
-                  {value: 'easy', title: tr('Too easy for me')},
-                ]}
-                value=""
-                onChange={value => felt()(value === 'hard')}
               />
             </View>
           )}
@@ -593,10 +561,20 @@ export function ReasonTag(props: {label: string; wide?: boolean}) {
   );
 }
 
+/** The height of the line that says when a video was watched. */
+const WATCHED_HEIGHT = 20;
+
 /** When a video was watched, on a line of its own (`WatchedLine`). */
 export function WatchedLine(props: {when: string}) {
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}>
+    <View
+      style={{
+        height: WATCHED_HEIGHT,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.xs,
+      }}
+    >
       <Icon name="clockCounterClockwise" size={12} tone="muted-foreground" />
       <Text
         class="text-muted-foreground"

@@ -26,7 +26,7 @@ import {
   StackedAction,
   type,
 } from '../ui';
-import {SettingRow} from './settings';
+import {SettingRow} from './setting-tiles';
 
 /** Like from a control that has no button of its own to disable: what is
  * needed when signed out or when the uploader turned likes off, else the

@@ -314,17 +314,25 @@ export function BottomBar() {
 export function LibraryTabs() {
   return (
     <If when={isLibrary(sectionOf(page()))}>
-      <View style={{paddingHorizontal: space.lg, paddingTop: space.sm}}>
-        <Chips
-          items={LIBRARY}
-          segmented
-          label={s => tr(RAIL_ENTRIES.find(e => e.section === s)!.label)}
-          selected={s => sectionOf(page()) === s}
-          onPick={s => {
-            lastLibrary = s;
-            navigate({name: s});
-          }}
-        />
+      <View
+        style={{
+          alignItems: 'center',
+          paddingHorizontal: space.lg,
+          paddingTop: space.sm,
+        }}
+      >
+        <View>
+          <Chips
+            items={LIBRARY}
+            segmented
+            label={s => tr(RAIL_ENTRIES.find(e => e.section === s)!.label)}
+            selected={s => sectionOf(page()) === s}
+            onPick={s => {
+              lastLibrary = s;
+              navigate({name: s});
+            }}
+          />
+        </View>
       </View>
     </If>
   );

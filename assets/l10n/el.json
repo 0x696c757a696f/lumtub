@@ -279,6 +279,7 @@
   "You often watch {0}": "Συχνά παρακολουθείτε {0}",
   "You recently searched \"{0}\"": "Πρόσφατα αναζητήσατε «{0}»",
   "A third-party YouTube client built with Flutter and mpv": "Μια εφαρμογή-πελάτης τρίτου μέρους για το YouTube, φτιαγμένη με Flutter και mpv",
+  "A third-party YouTube client built with NSH and mpv": "Μια εφαρμογή-πελάτης τρίτου μέρους για το YouTube, φτιαγμένη με NSH και mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "π.χ. 127.0.0.1:7890 ή socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "π.χ. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "π.χ. loudnorm=I=-14:LRA=7:TP=-2",

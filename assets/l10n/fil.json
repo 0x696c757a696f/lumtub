@@ -279,6 +279,7 @@
   "You often watch {0}": "Madalas mong panoorin ang {0}",
   "You recently searched \"{0}\"": "Kamakailan mong hinanap ang \"{0}\"",
   "A third-party YouTube client built with Flutter and mpv": "Third-party na YouTube client na ginawa gamit ang Flutter at mpv",
+  "A third-party YouTube client built with NSH and mpv": "Third-party na YouTube client na ginawa gamit ang NSH at mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "hal. 127.0.0.1:7890 o socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "hal. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "hal. loudnorm=I=-14:LRA=7:TP=-2",

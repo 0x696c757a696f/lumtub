@@ -1,15 +1,11 @@
 import {Text} from 'nsh';
-import {Button, Snack, space, Surface, type} from '../ui';
-import type {SaidAction} from '../app/say';
+import {componentStatus} from '../app/components';
+import {tr} from '../app/l10n';
+import {space, Surface, type} from '../ui';
 
-/** The line along the window's bottom, as the Flutter app's: what the app
- * last did, in a word. */
-export function StatusBar(props: {
-  text: string;
-  action?: SaidAction | null;
-  /** Swiping the message away, a snack bar's, when there is one. */
-  onDismiss?: () => void;
-}) {
+/** The line along the window's bottom, as the Flutter app's: the libmpv in
+ * use and how the app is doing. */
+export function StatusBar() {
   return (
     <Surface
       part="statusBar"
@@ -21,38 +17,12 @@ export function StatusBar(props: {
         paddingHorizontal: space.lg,
       }}
     >
-      <If
-        when={props.onDismiss}
-        else={
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, numberOfLines: 1}}
-          >
-            {props.text}
-          </Text>
-        }
+      <Text
+        class="text-statusbar-foreground font-mono"
+        style={{fontSize: type.caption, numberOfLines: 1}}
       >
-        {dismiss => (
-          <Snack onDismiss={dismiss()}>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption, numberOfLines: 1}}
-            >
-              {props.text}
-            </Text>
-          </Snack>
-        )}
-      </If>
-      <If when={props.action}>
-        {action => (
-          <Button
-            label={action().label}
-            size="sm"
-            variant="ghost"
-            onPress={action().run}
-          />
-        )}
-      </If>
+        {`${componentStatus().libmpv ?? 'libmpv'}  ·  ${tr('Ready')}`}
+      </Text>
     </Surface>
   );
 }

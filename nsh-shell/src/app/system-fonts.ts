@@ -6,6 +6,8 @@ import {SystemFonts} from 'lumtub-native';
 
 /** The installed families, A to Z; empty until read, and on phones. */
 export const installedFonts = signal<string[]>([]);
+/** Whether they were read. */
+export const fontsRead = signal(false);
 
 let asked = false;
 
@@ -14,7 +16,10 @@ export function loadInstalledFonts(): void {
   if (asked) return;
   asked = true;
   SystemFonts.installed().then(
-    names => installedFonts.set(names),
+    names => {
+      installedFonts.set(names);
+      fontsRead.set(true);
+    },
     () => {
       asked = false;
     },

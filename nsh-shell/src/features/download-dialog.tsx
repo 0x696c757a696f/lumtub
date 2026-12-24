@@ -43,7 +43,7 @@ import {
   Spinner,
   type,
 } from '../ui';
-import {SwitchRow} from './settings';
+import {SwitchRow} from './setting-tiles';
 import {download, QUALITIES, recordLive} from './downloads';
 import {formatBytes} from '../app/local-data';
 

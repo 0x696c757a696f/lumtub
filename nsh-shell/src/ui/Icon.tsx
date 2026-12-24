@@ -10,6 +10,7 @@ export type IconTone =
   | 'primary-foreground'
   | 'primary-wash-foreground'
   | 'destructive'
+  | 'danger-wash-foreground'
   | 'titlebar-foreground'
   | 'topbar-foreground'
   | 'button-foreground'

@@ -21,8 +21,9 @@ import {downloadsRunning, watchDownloads} from '../app/download-toast';
 import {page} from '../app/nav';
 import {videoOf} from '../app/queue';
 import {say} from '../app/say';
+import {tv} from '../app/tv';
 import {clock} from '../app/clock';
-import {isPhone, touchFirst} from '../app/form';
+import {touchFirst} from '../app/form';
 import {formatBytes} from '../app/local-data';
 import {
   AlertDialog,
@@ -33,6 +34,7 @@ import {
   space,
   STATE_LAYER,
   type,
+  HeadingLine,
   PageHeading,
 } from '../ui';
 
@@ -157,17 +159,12 @@ export function DownloadsPage(props: {onOpen: (video: VideoSummary) => void}) {
   };
   const header = () => (
     <View
-      style={{paddingTop: space.lg, paddingBottom: space.lg, gap: space.xs}}
+      style={{
+        paddingTop: tv() ? 0 : space.sm,
+        gap: tv() ? space.sm : space.lg,
+      }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          // Bottoms lined up beside the heading (`HeadingLine`).
-          alignItems: isPhone() ? 'center' : 'flex-end',
-          gap: space.md,
-        }}
-      >
+      <HeadingLine gap={space.sm}>
         <PageHeading
           title={tr('Downloads')}
           subtitle={tr(
@@ -195,10 +192,10 @@ export function DownloadsPage(props: {onOpen: (video: VideoSummary) => void}) {
             onPress={() => Downloads.reveal(null)}
           />
         </If>
-      </View>
+      </HeadingLine>
       <Text
-        class="text-muted-foreground select-text"
-        style={{fontSize: type.caption}}
+        class="text-foreground select-text"
+        style={{fontSize: type.caption, lineHeight: 16}}
       >
         {tr('Saved in: {0}', list().directory)}
       </Text>
@@ -258,7 +255,7 @@ function DownloadRow(props: {
   const facts = () => (
     <>
       <View
-        class="bg-muted rounded-(--radius-thumbnail)"
+        class="bg-raised rounded-(--radius-thumbnail)"
         style={{width: 160, height: 90, overflow: 'hidden'}}
       >
         <Image

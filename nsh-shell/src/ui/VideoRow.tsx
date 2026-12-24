@@ -1,9 +1,9 @@
-import {Image, Text, View, type ViewRef} from 'nsh';
+import {Text, View, type ViewRef} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {Button} from './Button';
 import {DurationBadge} from './DurationBadge';
 import {pressScale} from './press-scale';
-import {duration, pressMotion, space, STATE_LAYER, type} from './tokens';
+import {pressMotion, space, STATE_LAYER, type} from './tokens';
 import {RippleButton} from './Ripple';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
@@ -11,7 +11,8 @@ import {WatchedBar} from './WatchedBar';
 import {openFrom} from '../app/stage';
 import {tr} from '../app/l10n';
 import {age, audience, readReason, ReasonTag, WatchedLine} from './VideoCard';
-import {thumbnailFor, titleFor} from '../app/dearrow';
+import {titleFor} from '../app/dearrow';
+import {Thumbnail} from './Thumbnail';
 import {translatedTitle} from '../app/titles';
 import {withFacts} from '../app/video-facts';
 import {spokenTitle, TitleText} from './TitleText';
@@ -118,19 +119,14 @@ export function VideoRow(props: {
           <If when={!props.text}>
             <View
               ref={(view: ViewRef) => (thumbnail = view)}
-              class="bg-muted rounded-(--radius-thumbnail)"
+              class="bg-raised rounded-(--radius-thumbnail)"
               style={{
                 width: picture(),
                 height: (picture() * 9) / 16,
                 overflow: 'hidden',
               }}
             >
-              <Image
-                src={thumbnailFor(video())}
-                accessible={false}
-                fadeDuration={duration('normal')}
-                style={{width: '100%', height: '100%', objectFit: 'cover'}}
-              />
+              <Thumbnail video={video()} />
               <If when={status() || video().length}>
                 <DurationBadge
                   label={status() || video().length}

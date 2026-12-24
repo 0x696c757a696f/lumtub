@@ -10,7 +10,9 @@ import {M3_RING, m3Look} from './m3';
 import {skinHasState, skinSurface} from './Surface';
 import type {IconName} from './icons';
 import {
+  chipIcon,
   control,
+  DENSE_CHIP,
   fingerMargin,
   fingers,
   fingerSize,
@@ -31,7 +33,8 @@ import {tv, tvStop, TV} from '../app/tv';
  * colour (`IconButton.filledTonal`), `ghost` inside toolbars and rows, `bar`
  * a ghost on the top bar in the skin's colour for it, `video`
  * over a playing video (white, named by a tooltip), `chip` and `chosen` a
- * choice chip and the one picked. On the learning pack's
+ * choice chip and the one picked, `picked` that one filled in the text's
+ * colour, as the learning pages do. On the learning pack's
  * dark glass: `learn` the one main action (green), `soft` the others
  * (a faint wash) and `stop` what ends a recording (red). */
 export type ButtonVariant =
@@ -43,6 +46,7 @@ export type ButtonVariant =
   | 'video'
   | 'chip'
   | 'chosen'
+  | 'picked'
   | 'learn'
   | 'soft'
   | 'stop';
@@ -65,6 +69,8 @@ export interface ButtonProps {
    * one it is ("Reset: Mute"); it starts with [label]. */
   accessibilityLabel?: string;
   icon?: IconName;
+  /** The icon stands after the words, as a caret that leads on. */
+  iconAfter?: boolean;
   /** Shows the icon alone (`label` is still read out). */
   iconOnly?: boolean;
   variant?: ButtonVariant;
@@ -81,13 +87,14 @@ export interface ButtonProps {
   active?: boolean;
   /** Its size in points, over the size's own (player controls). */
   width?: number;
-  /** Drawn exactly this tall and [width] wide, with no finger's margin
-   * (the player's bars); the press target still grows. */
+  /** Drawn exactly this tall (and [width] wide, where given), with no
+   * finger's margin (the player's bars, a row of filters); the press target
+   * still grows. */
   height?: number;
   /** Gives the caller its focus on a TV. */
   focus?: (focus: () => void) => void;
   iconSize?: number;
-  /** Draws what stands in the place of [icon], at the icon's size. */
+  /** Draws what stands in the place of an icon, at the icon's size. */
   glyph?: (size: number) => JSX.Element;
   /** The mark that travels between the chips of a strip (`createGlide`):
    * once it is drawn the chosen chip leaves its ground to it. */
@@ -101,6 +108,12 @@ export interface ButtonProps {
   onPress?: () => void;
 }
 
+/** The filled button of a skin that draws none: the text colour filled, the
+ * page's colour over it at 14% on hover and twice 26% pressed
+ * (`FilledButtonTheme`). */
+const INVERSE =
+  'bg-foreground hover:bg-foreground/86 active:bg-foreground/55 disabled:bg-foreground/12';
+
 const surface: Record<ButtonVariant, string> = {
   primary: `bg-primary ${BUTTON_LAYER}`,
   secondary: `bg-transparent border border-border ${BUTTON_LAYER}`,
@@ -111,9 +124,16 @@ const surface: Record<ButtonVariant, string> = {
   chip: 'bg-chip hover:bg-chip/92 active:bg-chip/70 border border-chip-border',
   chosen:
     'bg-chip-selected hover:bg-chip-selected/92 active:bg-chip-selected/70 border border-chip-selected-border',
+  picked: `${INVERSE} border border-foreground`,
   learn: 'bg-learn hover:bg-learn-hover active:bg-learn-active',
   soft: 'bg-on-video/10 hover:bg-on-video/20 active:bg-on-video/25',
   stop: 'bg-stop hover:bg-stop-hover active:bg-stop-active',
+};
+
+/** The words on it. */
+const INVERSE_INK: {text: string; icon: IconTone} = {
+  text: 'text-background',
+  icon: 'background',
 };
 
 const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
@@ -128,6 +148,7 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
     text: 'text-chip-selected-foreground',
     icon: 'chip-selected-foreground',
   },
+  picked: INVERSE_INK,
   learn: {text: 'text-learn-foreground', icon: 'learn-foreground'},
   soft: {text: 'text-on-video', icon: 'on-video'},
   stop: {text: 'text-on-video', icon: 'on-video'},
@@ -143,16 +164,6 @@ const SKIN_INK: Record<string, {text: string; icon: IconTone}> = {
     text: 'text-primary-button-foreground',
     icon: 'primary-button-foreground',
   },
-};
-
-/** The filled button of a skin that draws none: the text colour filled, the
- * page's colour over it at 14% on hover and twice 26% pressed
- * (`FilledButtonTheme`). */
-const INVERSE =
-  'bg-foreground hover:bg-foreground/86 active:bg-foreground/55 disabled:bg-foreground/12';
-const INVERSE_INK: {text: string; icon: IconTone} = {
-  text: 'text-background',
-  icon: 'background',
 };
 
 /** A TV's worded button under the remote: the text colour filled, dimmed
@@ -292,7 +303,11 @@ function SkinButton(props: ButtonProps) {
   /** A TV's worded button, which has the four states of its own. */
   const tvWorded = () => !!stop && !props.iconOnly;
   const lit = () => tvWorded() && !!stop?.focused();
-  const chip = () => variant() === 'chip' || variant() === 'chosen';
+  const on = () => variant() === 'chosen' || variant() === 'picked';
+  const chip = () => variant() === 'chip' || on();
+  /** A chip with an icon before its words, spaced as Material's. */
+  const iconChip = () =>
+    chip() && !stop && !props.height && !!(props.icon ?? props.glyph);
   const words = () => {
     if (lit()) return TV_LIT_INK;
     if (tvWorded() && (inverse() || chip())) return ink.ghost;
@@ -301,7 +316,7 @@ function SkinButton(props: ButtonProps) {
   const ground = () => {
     if (lit()) return TV_LIT;
     if (tvWorded()) {
-      if (variant() === 'chosen') return TV_REST.chosen;
+      if (on()) return TV_REST.chosen;
       if (inverse()) return TV_REST.filled;
       if (variant() === 'ghost') return TV_REST.ghost;
     }
@@ -331,6 +346,7 @@ function SkinButton(props: ButtonProps) {
     if (stop) return TV.focusMin;
     if (props.size === 'inline') return INLINE_HEIGHT;
     if (props.height) return props.height;
+    if (chip()) return props.size === 'sm' ? DENSE_CHIP : control.chip;
     const drawn = control[props.size ?? 'md'];
     if (!props.iconOnly || !fingers()) return drawn;
     return filled()
@@ -339,8 +355,7 @@ function SkinButton(props: ButtonProps) {
   };
   const width = () => {
     const worded = !props.iconOnly && !inline() && !props.width;
-    const chip = variant() === 'chip' || variant() === 'chosen';
-    const drawn = props.width ?? (worded && !chip ? MIN_WIDTH : height());
+    const drawn = props.width ?? (worded && !chip() ? MIN_WIDTH : height());
     if (props.height || !fingers() || inline()) return drawn;
     if (props.iconOnly && filled()) return drawn;
     return Math.max(drawn, pressTarget);
@@ -349,13 +364,16 @@ function SkinButton(props: ButtonProps) {
     if (props.iconSize !== undefined) return props.iconSize;
     if (bigIcon(props)) return 24;
     if (props.size === 'inline') return 14;
+    if (chip()) return 18;
     return props.size === 'sm' ? 16 : 18;
   };
   const padding = () => {
     if (props.iconOnly) return 0;
     if (stop) return chip() ? TV.chipPadding : TV.buttonPadding;
     if (inline()) return space.xs;
-    return props.size === 'sm' || variant() === 'ghost' ? space.md : space.lg;
+    return props.size === 'sm' || chip() || variant() === 'ghost'
+      ? space.md
+      : space.lg;
   };
   return (
     <RippleButton
@@ -389,10 +407,11 @@ function SkinButton(props: ButtonProps) {
         minWidth: width(),
         marginVertical: inline() || props.height ? 0 : fingerMargin(height()),
         paddingHorizontal: padding(),
-        flexDirection: 'row',
+        paddingStart: iconChip() ? chipIcon.start : undefined,
+        flexDirection: props.iconAfter ? 'row-reverse' : 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: space.sm,
+        gap: iconChip() ? chipIcon.gap : space.sm,
         ...(skinned() ? look.style() : undefined),
       }}
     >
@@ -430,28 +449,21 @@ function SkinButton(props: ButtonProps) {
       <If when={props.busy}>
         <Spinner size={iconSize()} onPrimary={variant() === 'primary'} />
       </If>
-      <If when={!props.busy && props.icon}>
+      <If when={!props.busy && !props.glyph && props.icon}>
         {name => (
-          <If
-            when={props.glyph}
-            else={
-              <Icon
-                name={name() as IconName}
-                size={iconSize()}
-                fill={props.fill}
-                tone={
-                  props.active &&
-                  (variant() === 'video' || variant() === 'ghost')
-                    ? 'primary'
-                    : words().icon
-                }
-              />
+          <Icon
+            name={name() as IconName}
+            size={iconSize()}
+            fill={props.fill}
+            tone={
+              props.active && (variant() === 'video' || variant() === 'ghost')
+                ? 'primary'
+                : words().icon
             }
-          >
-            {props.glyph?.(iconSize())}
-          </If>
+          />
         )}
       </If>
+      <If when={!props.busy && props.glyph}>{props.glyph?.(iconSize())}</If>
       <If when={!props.iconOnly}>
         <Text
           class={off() && inverse() ? 'text-foreground/38' : words().text}

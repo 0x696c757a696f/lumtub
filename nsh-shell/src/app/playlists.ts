@@ -93,10 +93,13 @@ export function saveLater(video: VideoSummary): void {
   say(added ? tr('Added to Watch later') : tr('Removed from Watch later'));
 }
 
-/** Makes a list of the user's own; none when the name is empty or there
- * are too many already. */
+/** Makes a list of the user's own, "Untitled playlist" without a name;
+ * none when there are too many already. */
 export function create(name: string): Playlist | undefined {
-  const made = Playlists.create(name, playlists().length - 2);
+  const made = Playlists.create(
+    name.trim() || tr('Untitled playlist'),
+    playlists().length - 2,
+  );
   if (!made) return undefined;
   const list = {...made, items: []};
   playlists.set([...playlists(), list]);

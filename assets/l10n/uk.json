@@ -279,6 +279,7 @@
   "You often watch {0}": "Ви часто дивитеся {0}",
   "You recently searched \"{0}\"": "Ви нещодавно шукали «{0}»",
   "A third-party YouTube client built with Flutter and mpv": "Сторонній клієнт YouTube, створений за допомогою Flutter і mpv",
+  "A third-party YouTube client built with NSH and mpv": "Сторонній клієнт YouTube, створений за допомогою NSH і mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "Наприклад, 127.0.0.1:7890 або socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "Наприклад, https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "Наприклад, loudnorm=I=-14:LRA=7:TP=-2",

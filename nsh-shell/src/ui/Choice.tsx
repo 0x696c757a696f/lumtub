@@ -4,6 +4,7 @@ import {Select} from 'nsh/base';
 import {Icon, type IconTone} from './Icon';
 import type {IconName} from './icons';
 import {
+  chipIcon,
   control,
   fingerMargin,
   slopFor,
@@ -40,19 +41,36 @@ export function Choice(props: {
    * first item is the "any" one, and the chip is filled while another is
    * chosen. */
   lead?: IconName;
+  /** Says its [label] instead of the first item's name while that one is
+   * chosen. */
+  any?: boolean;
   /** Fills a [lead] chip or not, where the first item is not the "any"
    * one. */
   changed?: boolean;
+  /** Drawn this tall, with no finger's margin (a row of filters); the
+   * press target still grows. */
+  height?: number;
+  /** The [lead] in the accent's colour and the words semibold
+   * (`_LanguageButton`). */
+  strong?: boolean;
   /** An [icon] with no box round it, as Flutter's `IconButton`. */
   bare?: boolean;
 }) {
-  const title = () =>
-    props.items.find(item => item.value === props.value)?.title ?? props.label;
+  const title = () => {
+    const at = props.items.findIndex(item => item.value === props.value);
+    return (
+      (at > 0 || !props.any ? props.items[at]?.title : undefined) ?? props.label
+    );
+  };
   const ripple = createRipple();
   // On a TV a stop of the remote, as tall as one, whose choices come up as
   // a sheet (docs/TV.md sections 2 and 4).
   const stop = tv() ? tvStop({}) : null;
-  const tall = stop ? TV.focusMin : control.sm;
+  /** An `OptionChip`, whose icons and gaps are Material's chip's. */
+  const option = !!props.lead && !props.height && !stop;
+  const tall = stop
+    ? TV.focusMin
+    : (props.height ?? (option ? control.chip : control.sm));
   const changed = () =>
     props.changed ??
     (props.lead !== undefined && props.value !== props.items[0]?.value);
@@ -111,12 +129,18 @@ export function Choice(props: {
           onLayout={ripple.measure}
           style={{
             height: tall,
-            marginVertical: fingerMargin(tall),
+            marginVertical: props.height ? 0 : fingerMargin(tall),
             flexDirection: 'row',
             alignItems: 'center',
-            gap: space.xs,
-            paddingLeft: stop ? TV.chipPadding : space.sm,
-            paddingRight: stop ? space.md : space.xs,
+            gap: option ? 0 : space.xs,
+            paddingLeft: stop
+              ? TV.chipPadding
+              : option
+                ? chipIcon.start
+                : props.height
+                  ? space.md
+                  : space.sm,
+            paddingRight: stop || option || props.height ? space.md : space.xs,
             ...(stop ? {borderRadius: tvCorner()} : undefined),
             ...(props.icon
               ? {
@@ -132,7 +156,13 @@ export function Choice(props: {
         >
           {ripple.layer(look)}
           <If when={props.lead}>
-            {lead => <Icon name={lead()} size={16} tone={ink()} />}
+            {lead => (
+              <Icon
+                name={lead()}
+                size={props.strong || option ? 18 : 16}
+                tone={props.strong && !lit() ? 'primary' : ink()}
+              />
+            )}
           </If>
           <If
             when={props.icon}
@@ -141,7 +171,12 @@ export function Choice(props: {
                 class={INK_TEXT[ink()]}
                 style={{
                   fontSize: stop ? TV.buttonType : type.body,
-                  fontWeight: stop ? '500' : undefined,
+                  fontWeight: props.strong ? '600' : stop ? '500' : undefined,
+                  marginStart: option
+                    ? chipIcon.gap
+                    : props.strong
+                      ? space.xs
+                      : undefined,
                   numberOfLines: 1,
                 }}
               >
@@ -152,7 +187,7 @@ export function Choice(props: {
             {icon => <Icon name={icon()} size={16} />}
           </If>
           <If when={!props.icon}>
-            <Icon name="caretDown" size={14} tone={ink()} />
+            <Icon name="caretDown" size={option ? 18 : 14} tone={ink()} />
           </If>
         </View>
       }

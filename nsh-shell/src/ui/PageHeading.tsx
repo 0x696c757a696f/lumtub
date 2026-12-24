@@ -1,7 +1,7 @@
-import {Text, View} from 'nsh';
+import {type JSX, Text, View} from 'nsh';
 import {isPhone} from '../app/form';
 import {tv} from '../app/tv';
-import {type} from './tokens';
+import {space, type} from './tokens';
 
 /** A page's title with a line about it under it (the Flutter app's
  * `PageHeader` heading). A TV leaves the line out, so its height goes to
@@ -43,6 +43,31 @@ export function PageHeading(props: {
           {props.subtitle}
         </Text>
       </If>
+    </View>
+  );
+}
+
+/** A page's heading with its buttons: beside it with their bottoms lined
+ * up, or under it on a phone (`PageHeader`, `HeadingLine`). [alone] when
+ * the page's rows follow it at once. */
+export function HeadingLine(props: {
+  gap?: number;
+  alone?: boolean;
+  children: JSX.Element;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: isPhone() ? 'center' : 'flex-end',
+        columnGap: props.gap ?? space.md,
+        rowGap: space.xs,
+        paddingTop: props.alone && !tv() ? space.sm : 0,
+        paddingBottom: props.alone ? (tv() ? space.sm : space.lg) : 0,
+      }}
+    >
+      {props.children}
     </View>
   );
 }

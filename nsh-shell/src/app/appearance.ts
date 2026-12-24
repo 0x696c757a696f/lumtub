@@ -22,7 +22,7 @@ import {
 import {language, tr} from './l10n';
 import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
 import {m3Scheme} from './m3';
-import {installedFonts, loadInstalledFonts} from './system-fonts';
+import {} from './system-fonts';
 import {pureBlack, useLookSwitch} from './looks';
 import {keep} from './keep';
 
@@ -287,10 +287,10 @@ export function usePreset(index: number): void {
   useLookSwitch(pureBlack, preset.black);
 }
 
-/** The fonts Settings offers (lib/appearance_settings.dart `fontChoices`). */
-export function fontChoices(): {value: string; title: string}[] {
-  loadInstalledFonts();
-  const offered = [
+/** The fonts Settings offers (lib/appearance_settings.dart `fontChoices`),
+ * beside the ones installed on the computer. */
+export function offeredFonts(): {value: string; title: string}[] {
+  return [
     {
       value: 'auto',
       title: tr(
@@ -302,14 +302,6 @@ export function fontChoices(): {value: string; title: string}[] {
     {value: 'system', title: tr('System default')},
     {value: 'Microsoft YaHei UI', title: tr('Microsoft YaHei')},
     {value: 'DengXian', title: tr('DengXian')},
-  ];
-  // "Installed system fonts": the rest of what the computer has.
-  const taken = new Set(offered.map(f => f.value));
-  return [
-    ...offered,
-    ...installedFonts()
-      .filter(name => !taken.has(name))
-      .map(name => ({value: name, title: name})),
   ];
 }
 

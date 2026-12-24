@@ -2,8 +2,8 @@ import {openUrl, signal, Text, View} from 'nsh';
 import {Scrobble, type ScrobbleStatus} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {say} from '../app/say';
-import {dismiss, Button, Modal, OnOff, space, TextField, type} from '../ui';
-import {SettingRow} from './settings';
+import {dismiss, Button, Modal, space, TextField, type} from '../ui';
+import {SettingRow, SplitSwitchRow} from './setting-tiles';
 
 const SETTINGS_URL = 'https://listenbrainz.org/settings/';
 
@@ -122,20 +122,26 @@ export function ScrobbleSettings() {
   };
   return (
     <>
-      <SettingRow
-        icon="musicNotes"
-        title={tr('Scrobble songs to ListenBrainz')}
-        subtitle={statusText(status())}
-        onPress={open}
-      >
-        <If when={status().connected && !status().tokenRefused}>
-          <OnOff
-            label={tr('Scrobble songs to ListenBrainz')}
-            checked={!status().paused}
-            onChange={on => status.set(Scrobble.setPaused(!on))}
+      <If
+        when={status().connected && !status().tokenRefused}
+        else={
+          <SettingRow
+            icon="musicNotes"
+            title={tr('Scrobble songs to ListenBrainz')}
+            subtitle={statusText(status())}
+            onPress={open}
           />
-        </If>
-      </SettingRow>
+        }
+      >
+        <SplitSwitchRow
+          icon="musicNotes"
+          title={tr('Scrobble songs to ListenBrainz')}
+          subtitle={statusText(status())}
+          checked={!status().paused}
+          onChange={on => status.set(Scrobble.setPaused(!on))}
+          onPress={open}
+        />
+      </If>
       <If when={dialog() === 'token'}>
         <TokenDialog
           onConnected={() => status.set(Scrobble.status())}

@@ -279,6 +279,7 @@
   "You often watch {0}": "ხშირად უყურებთ: {0}",
   "You recently searched \"{0}\"": "ახლახან მოძებნეთ „{0}“",
   "A third-party YouTube client built with Flutter and mpv": "YouTube-ის მესამე მხარის კლიენტი, შექმნილი Flutter-ისა და mpv-ის გამოყენებით",
+  "A third-party YouTube client built with NSH and mpv": "YouTube-ის მესამე მხარის კლიენტი, შექმნილი NSH-ისა და mpv-ის გამოყენებით",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "მაგალითად, 127.0.0.1:7890 ან socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "მაგალითად, https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "მაგალითად, loudnorm=I=-14:LRA=7:TP=-2",

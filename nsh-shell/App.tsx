@@ -42,7 +42,7 @@ import {
 } from './src/app/preferences';
 import {lightsOff} from './src/app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from './src/app/form';
-import {language, startLanguage, tr} from './src/app/l10n';
+import {language, startLanguage} from './src/app/l10n';
 import {
   back,
   navigate,
@@ -54,6 +54,7 @@ import {
 import {LineExplanationHost} from './src/features/line-explanation';
 import {NoteHost} from './src/features/video-notes';
 import {ShortcutHelp, shortcutHelpOpen} from './src/features/shortcut-help';
+import {bare} from './src/app/page-motion';
 import {refreshPage, scrollPage} from './src/app/page-scroll';
 import {GalleryPage} from './src/features/gallery';
 import {heroReasons, HomePage} from './src/features/home';
@@ -63,6 +64,7 @@ import {MINI_BAR, WatchPage, type WatchTarget} from './src/features/watch';
 import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
 import {EdgeSwipe} from './src/shell/EdgeSwipe';
 import {PageStack} from './src/shell/PageStack';
+import {SaidSnack} from './src/shell/SaidSnack';
 import {StatusBar} from './src/shell/StatusBar';
 import {TopBar} from './src/shell/TopBar';
 import {menuBarKeys, ResizeEdges, WindowBars} from './src/shell/WindowBars';
@@ -100,7 +102,6 @@ import {startChannelPlayback} from './src/app/channel-playback';
 import {startChannelSorts} from './src/app/channel-sorts';
 import {startExploreFilters} from './src/app/explore-filters';
 import {startExploreZones} from './src/app/explore-zones';
-import {dismissSaid, said, saidAction} from './src/app/say';
 import {
   darkWatchPage,
   navigationStyle,
@@ -488,6 +489,10 @@ function App() {
     (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
   /** A skin's tabs under the top bar take the bottom bar's place. */
   const tabsOnTop = () => !railed() && !tv() && token('tabs-top') === 1;
+  const tabsUnder = () =>
+    !railed() && !tv() && !filling() && !watchingOnPhone() && !tabsOnTop();
+  /** The bottom bar's height with the gesture bar under it. */
+  const tabsHeight = signal(0);
   effect(() => {
     if (is('watch')) return;
     untracked(() => {
@@ -616,16 +621,19 @@ function App() {
                     <TvNav onSearch={openTvSearch} />
                   </If>
                 </View>
-                <If
-                  when={
-                    !railed() &&
-                    !tv() &&
-                    !filling() &&
-                    !watchingOnPhone() &&
-                    !tabsOnTop()
-                  }
-                >
-                  <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
+                <If when={!filling() && showStatusBar() && !touchFirst}>
+                  <View>
+                    <StatusBar />
+                    <If when={is('watch')}>
+                      <Dark />
+                    </If>
+                  </View>
+                </If>
+                <If when={tabsUnder()}>
+                  <View
+                    onLayout={e => tabsHeight.set(e.bounds.size.height)}
+                    style={{paddingBottom: 'env(safe-area-inset-bottom)'}}
+                  >
                     <BottomBar />
                     <If when={is('watch')}>
                       <Dark />
@@ -635,18 +643,9 @@ function App() {
               </>
             )}
           />
-          <If when={!filling() && showStatusBar() && !touchFirst}>
-            <View>
-              <StatusBar
-                text={said() || tr('Ready')}
-                action={saidAction()}
-                onDismiss={said() ? dismissSaid : undefined}
-              />
-              <If when={is('watch')}>
-                <Dark />
-              </If>
-            </View>
-          </If>
+          <SaidSnack
+            above={tabsUnder() && !bare(page()) ? tabsHeight() : undefined}
+          />
         </Surface>
       </EdgeSwipe>
       <SkinDecorations above />

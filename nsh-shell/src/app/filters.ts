@@ -213,17 +213,8 @@ export function blockTyped(text: string): string | undefined {
   return typed.blocked;
 }
 
-/** Adds keyword [word]; false when it is empty, too long or there already. */
-export function addKeyword(word: string): boolean {
-  const next = Filters.addKeyword(blockedKeywords(), word);
-  if (!next) return false;
-  blockedKeywords.set(next);
-  apply();
-  return true;
-}
-
-export function removeKeyword(word: string): void {
-  blockedKeywords.set(Filters.toggled(blockedKeywords(), word, false));
+export function useKeywords(words: string[]): void {
+  blockedKeywords.set(words);
   apply();
 }
 

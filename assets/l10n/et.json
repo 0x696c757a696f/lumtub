@@ -279,6 +279,7 @@
   "You often watch {0}": "Vaatate tihti: {0}",
   "You recently searched \"{0}\"": "Otsisite hiljuti: „{0}“",
   "A third-party YouTube client built with Flutter and mpv": "Flutteri ja mpv-ga loodud kolmanda osapoole YouTube'i klient",
+  "A third-party YouTube client built with NSH and mpv": "NSHi ja mpv-ga loodud kolmanda osapoole YouTube'i klient",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "nt 127.0.0.1:7890 või socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "nt https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "nt loudnorm=I=-14:LRA=7:TP=-2",

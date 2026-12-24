@@ -4,7 +4,7 @@ import {Button} from './Button';
 import {Icon, type IconTone} from './Icon';
 import type {IconName} from './icons';
 import {
-  control,
+  DENSE_CHIP,
   fingerMargin,
   BUTTON_LAYER,
   pressMotion,
@@ -25,6 +25,8 @@ export function Chips<T>(props: {
   selected: (item: T) => boolean;
   onPick: (item: T) => void;
   icon?: (item: T) => IconName | undefined;
+  /** Whether a segment's icon is drawn filled. */
+  fill?: (item: T) => boolean;
   /** Chips that cannot be picked now. */
   disabled?: (item: T) => boolean;
   trailing?: JSX.Element;
@@ -44,7 +46,7 @@ export function Chips<T>(props: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         columnGap: space.sm,
-        rowGap: props.compact && fingerMargin(control.sm) > 0 ? 0 : space.sm,
+        rowGap: props.compact && fingerMargin(DENSE_CHIP) > 0 ? 0 : space.sm,
         alignItems: 'center',
         maxWidth: '100%',
       }}
@@ -54,7 +56,7 @@ export function Chips<T>(props: {
           <Button
             label={props.label(item())}
             icon={props.icon?.(item())}
-            size="sm"
+            size={props.compact ? 'sm' : undefined}
             variant={props.selected(item()) ? 'chosen' : 'chip'}
             active={props.selected(item())}
             disabled={props.disabled?.(item())}
@@ -69,10 +71,13 @@ export function Chips<T>(props: {
     <View
       class="border border-border rounded-(--radius)"
       style={{
-        flexDirection: 'row',
+        // Each as wide as the widest, as Material's.
+        display: 'grid',
+        gridAutoFlow: 'column',
+        gridAutoColumns: 'minmax(0, 1fr)',
         alignSelf: 'flex-start',
         maxWidth: '100%',
-        marginVertical: fingerMargin(tv() ? TV.focusMin : control.sm),
+        marginVertical: fingerMargin(tv() ? TV.focusMin : SEGMENTS),
         ...(tv() ? {borderRadius: tvCorner()} : undefined),
       }}
     >
@@ -81,6 +86,7 @@ export function Chips<T>(props: {
           <Segment
             label={props.label(item())}
             icon={props.icon?.(item())}
+            fill={props.fill?.(item())}
             selected={props.selected(item())}
             disabled={props.disabled?.(item())}
             first={index() === 0}
@@ -106,12 +112,17 @@ const SEGMENT_TEXT: Partial<Record<IconTone, string>> = {
   'muted-foreground': 'text-muted-foreground',
 };
 
+/** How tall a joined control is, its line included: Material's 40 made
+ * compact, whatever the app's density. */
+const SEGMENTS = 32;
+
 /** One part of a joined control. On a TV a stop of the remote with the
  * TV's states: the one that is on takes the accent's tint, the one under
  * the remote the fill (docs/TV.md section 2). */
 function Segment(props: {
   label: string;
   icon?: IconName;
+  fill?: boolean;
   selected: boolean;
   disabled?: boolean;
   first: boolean;
@@ -120,7 +131,7 @@ function Segment(props: {
 }) {
   const stop = tv() ? tvStop({}) : null;
   const lit = () => !!stop?.focused();
-  const tall = stop ? TV.focusMin : control.sm;
+  const tall = stop ? TV.focusMin : SEGMENTS;
   /** The first and last segments' own corners follow the outline's. */
   const corners = (): ViewStyle => {
     const radius = stop ? tvCorner() : parseFloat(String(token('radius')));
@@ -154,17 +165,23 @@ function Segment(props: {
       class={`${ground()} ${props.first ? '' : 'border-l border-border'} ${pressMotion()} disabled:opacity-38 ${stop ? '' : 'focus-visible:ring-2 focus-visible:ring-ring'}`}
       style={{
         ...corners(),
-        height: tall,
-        flexShrink: 1,
+        height: stop ? tall : tall - 2,
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
         gap: space.sm,
-        paddingHorizontal: stop ? TV.chipPadding : space.md,
+        paddingStart: stop ? TV.chipPadding : space.md - (props.first ? 0 : 1),
+        paddingEnd: stop ? TV.chipPadding : props.icon ? space.lg : space.md,
       }}
     >
       <If when={props.icon}>
         {name => (
-          <Icon name={name() as IconName} size={stop ? 20 : 16} tone={tone()} />
+          <Icon
+            name={name() as IconName}
+            fill={props.fill}
+            size={stop ? 20 : 18}
+            tone={tone()}
+          />
         )}
       </If>
       <Text

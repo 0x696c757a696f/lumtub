@@ -12,15 +12,15 @@ export {SearchField} from './SearchField';
 export {SeekBar} from './SeekBar';
 export {ValueSlider} from './ValueSlider';
 export {PickMenu, Picker, type PickerItem} from './Picker';
-export {Snack} from './Snack';
 export {Spinner} from './Spinner';
 export {OutlinedText} from './OutlinedText';
 export {Delayed, Skeleton, SkeletonBox, SkeletonGrid} from './Skeleton';
 export {m3Look} from './m3';
 export {OnOff} from './OnOff';
-export {PageHeading} from './PageHeading';
+export {HeadingLine, PageHeading} from './PageHeading';
 export {Swatch} from './Swatch';
-export {Tick} from './Tick';
+export {RadioMark, Tick, TickBox} from './Tick';
+export {Thumbnail} from './Thumbnail';
 export {tip} from './Tip';
 export {spokenTitle, TitleText} from './TitleText';
 export {translationText, TranslationView} from './TranslationView';
@@ -42,6 +42,7 @@ export {
   control,
   display,
   duration,
+  DENSE_CHIP,
   fingerMargin,
   fingers,
   fingerSize,
@@ -80,6 +81,7 @@ export {StackedAction} from './StackedAction';
 export {PageBar} from './PageBar';
 export {Dark} from './Dark';
 export {Arrange} from './Arrange';
+export {LookCard} from './LookCard';
 export {PlayMark} from './PlayMark';
 export {ReorderList} from './ReorderList';
 export {EdgeSheet, safeBeside} from './EdgeSheet';

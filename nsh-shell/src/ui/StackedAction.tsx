@@ -9,7 +9,7 @@ import {space, type} from './tokens';
 
 /** The sheet at the bottom of the screen the menu is in. */
 const SHEET =
-  'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]';
+  'bg-dialog border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]';
 
 /** An icon over a short label, as a phone's row of actions has them
  * (lib/ui/pages/watch_page.dart `_StackedAction`). With [fill] the icon

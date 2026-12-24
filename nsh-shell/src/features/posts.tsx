@@ -126,7 +126,7 @@ function PostCard(props: {
 }) {
   return (
     <View
-      class={`bg-card border rounded-(--radius-lg) ${props.selected ? 'border-primary' : 'border-border'}`}
+      class={`bg-panel border rounded-(--radius-lg) ${props.selected ? 'border-primary' : 'border-border'}`}
       style={{
         maxWidth: POST_WIDTH,
         padding: space.lg,
@@ -176,7 +176,7 @@ function PostCard(props: {
                 <Image
                   src={src()}
                   accessible={false}
-                  class="bg-muted rounded-(--radius-thumbnail)"
+                  class="bg-raised rounded-(--radius-thumbnail)"
                   style={{height: PICTURE, width: PICTURE, objectFit: 'cover'}}
                 />
               )}

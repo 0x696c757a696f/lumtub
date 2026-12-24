@@ -1,15 +1,8 @@
-import {openUrl, Scroll, signal, Text, View} from 'nsh';
-import type {PackInfo} from 'lumtub-native';
-import {formatBytes} from '../app/local-data';
+import {openUrl, Text, View} from 'nsh';
+import type {} from 'lumtub-native';
+import {} from '../app/local-data';
 import {tr, trMessage} from '../app/l10n';
-import {
-  installPack,
-  kindLabel,
-  packList,
-  readPacks,
-  refreshPacks,
-  removePack,
-} from '../app/packs';
+import {} from '../app/packs';
 import {say} from '../app/say';
 import {
   checkAppUpdate,
@@ -18,9 +11,9 @@ import {
   restartToUpdate,
   updateStatus,
 } from '../app/updates';
-import {confirm} from '../ui/confirm';
-import {dismiss, Button, Icon, Modal, Spinner, space, type} from '../ui';
-import {SettingRow} from './settings';
+import {} from '../ui/confirm';
+import {Button, Icon, space, type} from '../ui';
+import {SettingRow} from './setting-tiles';
 
 /** What the "Check for updates" row says (`_UpdateCheckRow._text`). */
 function checkText(): {title: string; subtitle: string} {
@@ -169,168 +162,5 @@ export function UpdateNotice() {
         />
       </View>
     </If>
-  );
-}
-
-/** What a pack is, said in lines (`PacksSection._details`). */
-function details(pack: PackInfo): string {
-  return [
-    pack.description,
-    tr('Version: {0}', pack.version),
-    tr('Size: {0}', formatBytes(pack.size)),
-    tr('License: {0}', pack.license),
-    pack.source ? tr('Source: {0}', pack.source) : '',
-    pack.notice,
-  ]
-    .filter(line => line !== '')
-    .join('\n\n');
-}
-
-/** What a pack's row says under its title. */
-const summary = (pack: PackInfo) =>
-  `${kindLabel(pack.kind)} · ${pack.version} · ${formatBytes(pack.size)} · ${pack.license}`;
-
-async function install(pack: PackInfo): Promise<void> {
-  const ok = await confirm(
-    tr('Download {0}?', pack.title),
-    tr(
-      '{0} will be downloaded from {1} and checked against the signed list. License: {2}',
-      formatBytes(pack.size),
-      pack.host,
-      pack.license,
-    ),
-    tr('Download'),
-    false,
-  );
-  if (ok) await installPack(pack);
-}
-
-async function remove(pack: PackInfo): Promise<void> {
-  const ok = await confirm(
-    tr('Delete {0}?', pack.title),
-    tr('Frees {0}. You can download it again later.', formatBytes(pack.size)),
-    tr('Delete'),
-  );
-  if (ok) await removePack(pack);
-}
-
-/** Settings › Components & data packs › Data packs: models, language data
- * and shaders downloaded only when wanted, with their size, license and a
- * delete button (`PacksSection`). */
-export function PacksSection() {
-  readPacks();
-  const shown = signal<PackInfo | undefined>(undefined);
-  const list = () => packList();
-  return (
-    <View>
-      <Text
-        class="text-muted-foreground"
-        style={{
-          fontSize: type.caption,
-          fontWeight: '600',
-          paddingHorizontal: space.lg,
-          paddingTop: space.md,
-        }}
-      >
-        {tr('Data packs')}
-      </Text>
-      <Each of={list().installed} key={(p: PackInfo) => p.id}>
-        {p => (
-          <SettingRow
-            icon="archive"
-            title={p().title}
-            subtitle={summary(p())}
-            onPress={() => shown.set(p())}
-          >
-            <Button
-              label={tr('Delete')}
-              icon="trash"
-              iconOnly
-              variant="ghost"
-              disabled={list().busy}
-              onPress={() => void remove(p())}
-            />
-          </SettingRow>
-        )}
-      </Each>
-      <Each of={list().offered} key={(p: PackInfo) => p.id}>
-        {p => (
-          <SettingRow
-            icon="archive"
-            title={p().title}
-            subtitle={[
-              summary(p()),
-              p().progress >= 0
-                ? tr('Downloading… {0}%', Math.floor(p().progress * 100))
-                : '',
-              p().installed ? tr('Update available') : '',
-            ]
-              .filter(line => line !== '')
-              .join('\n')}
-            onPress={() => shown.set(p())}
-          >
-            <If
-              when={p().progress >= 0}
-              else={
-                <Button
-                  label={tr('Download')}
-                  disabled={list().busy}
-                  onPress={() => void install(p())}
-                />
-              }
-            >
-              <Spinner size={20} />
-            </If>
-          </SettingRow>
-        )}
-      </Each>
-      <If when={list().installed.length === 0 && list().offered.length === 0}>
-        <SettingRow
-          icon="archive"
-          title={tr('No data packs yet')}
-          subtitle={tr(
-            'Offline subtitles, summaries and upscaling will download their models here when you turn them on.',
-          )}
-        />
-      </If>
-      <SettingRow
-        icon="arrowsClockwise"
-        title={
-          list().refreshing
-            ? tr('Checking the data pack list…')
-            : tr('Check the data pack list')
-        }
-        subtitle={
-          list().error
-            ? trMessage(list().error)
-            : tr(
-                "Nothing is downloaded until you choose. Every file is checked against a list signed like Lumtub's updates",
-              )
-        }
-        disabled={list().refreshing}
-        onPress={() => void refreshPacks()}
-      />
-      <Modal
-        open={shown() !== undefined}
-        title={shown()?.title ?? ''}
-        onClose={() => shown.set(undefined)}
-        actions={
-          <Button
-            label={tr('Close')}
-            variant="ghost"
-            onPress={() => dismiss(() => shown.set(undefined))}
-          />
-        }
-      >
-        <Scroll style={{flexShrink: 1}}>
-          <Text
-            class="text-foreground select-text"
-            style={{fontSize: type.body}}
-          >
-            {shown() ? details(shown() as PackInfo) : ''}
-          </Text>
-        </Scroll>
-      </Modal>
-    </View>
   );
 }

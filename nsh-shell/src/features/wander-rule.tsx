@@ -158,7 +158,7 @@ export function RulePanel(props: {
                 onPress={() => mode.set(kind())}
               >
                 <View
-                  class={`border rounded-(--radius) ${mode() === kind() ? 'bg-card border-primary' : 'border-border'}`}
+                  class={`border rounded-(--radius) ${mode() === kind() ? 'bg-low border-primary' : 'border-border'}`}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -307,7 +307,7 @@ export function RulePanel(props: {
           />
         </View>
         <View
-          class="bg-card border border-border rounded-(--radius)"
+          class="bg-low border border-border rounded-(--radius)"
           style={{padding: space.md}}
         >
           <Text class="text-muted-foreground" style={{fontSize: type.caption}}>

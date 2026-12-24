@@ -1,10 +1,10 @@
 import {Scroll, signal, Text, View} from 'nsh';
 import {type WatchStats, WatchTime} from 'lumtub-native';
 import {tr} from '../app/l10n';
-import {back, navigate} from '../app/nav';
+import {navigate} from '../app/nav';
 import {recordHistory} from '../app/preferences';
 import {flushWatchTime} from '../app/watch-time';
-import {AlertDialog, Button, Pressable, space, tip, type} from '../ui';
+import {Button, confirm, PageBar, Pressable, space, tip, type} from '../ui';
 
 /** The days the statistics look back over. */
 const SPAN = 30;
@@ -29,15 +29,18 @@ function today(): string {
 function Tile(props: {label: string; value: string}) {
   return (
     <View
-      class="bg-muted rounded-(--radius-lg)"
+      class="bg-raised rounded-(--radius-lg)"
       style={{width: 160, padding: space.md, gap: space.xs}}
     >
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+      <Text
+        class="text-muted-foreground"
+        style={{fontSize: type.caption, lineHeight: 16}}
+      >
         {props.label}
       </Text>
       <Text
         class="text-foreground"
-        style={{fontSize: type.large, fontWeight: '600'}}
+        style={{fontSize: type.large, lineHeight: 24, fontWeight: '600'}}
       >
         {props.value}
       </Text>
@@ -45,72 +48,73 @@ function Tile(props: {label: string; value: string}) {
   );
 }
 
-/** 观看统计 (lib/ui/pages/watch_stats_page.dart): how long videos played
+/** The name over a part of the page. */
+function Heading(props: {text: string}) {
+  return (
+    <Text
+      role="header"
+      class="text-foreground"
+      style={{
+        fontSize: type.body,
+        lineHeight: 20,
+        fontWeight: '600',
+        marginTop: space.xl,
+        marginBottom: space.xs,
+      }}
+    >
+      {props.text}
+    </Text>
+  );
+}
+
+/** Watch statistics (lib/ui/pages/watch_stats_page.dart): how long videos played
  * today, in the last week and month, each day as a bar, and the channels
  * watched most. */
 export function WatchStatsPage() {
   flushWatchTime();
   const stats = signal<WatchStats>(WatchTime.stats(today(), SPAN));
   const clear = async () => {
-    const answer = await AlertDialog.show({
-      title: tr('Clear watch statistics?'),
-      description: tr(
-        'The daily watch time kept on this computer will be deleted.',
-      ),
-      actions: [
-        {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
-        {id: 'clear', label: tr('Clear'), role: 'destructive'},
-      ],
-      closeOnEscape: true,
-    });
-    if (answer.action !== 'clear') return;
+    const sure = await confirm(
+      tr('Clear watch statistics?'),
+      tr('The daily watch time kept on this computer will be deleted.'),
+      tr('Clear'),
+    );
+    if (!sure) return;
     WatchTime.clear();
     stats.set(WatchTime.stats(today(), SPAN));
   };
   const most = () => Math.max(0, ...stats().days.map(d => d.seconds));
   return (
     <View style={{flex: 1}}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          padding: space.sm,
-        }}
-      >
-        <Button
-          label={tr('Back')}
-          icon="arrowLeft"
-          iconOnly
-          variant="ghost"
-          onPress={() => back()}
-        />
-        <Text
-          role="header"
-          class="text-foreground"
-          style={{flex: 1, fontSize: type.title, fontWeight: '600'}}
-        >
-          {tr('Watch statistics')}
-        </Text>
-        <Button
-          label={tr('Clear watch statistics')}
-          icon="trash"
-          iconOnly
-          variant="ghost"
-          onPress={() => void clear()}
-        />
-      </View>
+      <PageBar
+        title={tr('Watch statistics')}
+        trailing={
+          <Button
+            label={tr('Clear watch statistics')}
+            icon="trash"
+            iconOnly
+            variant="bar"
+            onPress={() => void clear()}
+          />
+        }
+      />
       <Scroll
         style={{flex: 1}}
         contentStyle={{
           paddingHorizontal: space.lg,
           paddingTop: space.sm,
           paddingBottom: 40,
-          gap: space.md,
         }}
       >
         <If when={!recordHistory()}>
-          <Text class="text-muted-foreground">
+          <Text
+            class="text-muted-foreground"
+            style={{
+              fontSize: type.body,
+              lineHeight: 20,
+              marginBottom: space.md,
+            }}
+          >
             {tr(
               'Record watch history is off, so new watch time is not counted.',
             )}
@@ -128,15 +132,14 @@ export function WatchStatsPage() {
             value={watchDuration(stats().average)}
           />
         </View>
-        <Text
-          role="header"
-          class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '600', paddingTop: space.md}}
-        >
-          {tr('Each day, last 30 days')}
-        </Text>
+        <Heading text={tr('Each day, last 30 days')} />
         <View
-          style={{height: 140, flexDirection: 'row', alignItems: 'flex-end'}}
+          style={{
+            marginTop: space.xs,
+            height: 140,
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+          }}
         >
           <Each of={stats().days}>
             {day => (
@@ -153,7 +156,7 @@ export function WatchStatsPage() {
                 }}
               >
                 <View
-                  class={day().seconds === 0 ? 'bg-muted' : 'bg-primary'}
+                  class={day().seconds === 0 ? 'bg-raised' : 'bg-primary'}
                   style={{
                     height: `${(most() === 0 ? 0.02 : Math.max(0.02, day().seconds / most())) * 100}%`,
                     borderTopLeftRadius: 2,
@@ -164,17 +167,15 @@ export function WatchStatsPage() {
             )}
           </Each>
         </View>
-        <Text
-          role="header"
-          class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '600', paddingTop: space.md}}
-        >
-          {tr('Most watched channels, last 30 days')}
-        </Text>
+        <Heading text={tr('Most watched channels, last 30 days')} />
         <If when={stats().top.length === 0}>
           <Text
             class="text-muted-foreground"
-            style={{paddingVertical: space.lg}}
+            style={{
+              fontSize: type.body,
+              lineHeight: 20,
+              paddingVertical: space.lg,
+            }}
           >
             {tr('Nothing recorded yet')}
           </Text>
@@ -201,7 +202,12 @@ export function WatchStatsPage() {
               <View style={{flexDirection: 'row'}}>
                 <Text
                   class="text-foreground"
-                  style={{flex: 1, numberOfLines: 1}}
+                  style={{
+                    flex: 1,
+                    fontSize: type.body,
+                    lineHeight: 20,
+                    numberOfLines: 1,
+                  }}
                 >
                   {channel().name || tr('Unknown channel')}
                 </Text>
@@ -213,7 +219,7 @@ export function WatchStatsPage() {
                 </Text>
               </View>
               <View
-                class="bg-muted"
+                class="bg-raised"
                 style={{height: 4, borderRadius: 2, overflow: 'hidden'}}
               >
                 <View

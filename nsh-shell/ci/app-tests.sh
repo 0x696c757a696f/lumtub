@@ -1,38 +1,81 @@
 #!/usr/bin/env bash
-# Runs a file of app tests. A test that failed is run once more by itself:
-# the step fails if it fails again, and a test that passed the second time
-# is named in a warning, so that it is seen and made steady. More than
-# MOST failures are a broken build, not chance, and nothing is run again.
+# Runs a file of app tests. They mostly wait for the app, so the file is run
+# in parts side by side, each with data of its own. A test that failed is run
+# once more by itself: the step fails if it fails again, and a test that
+# passed the second time is named in a warning, so that it is seen and made
+# steady. More than MOST failures are a broken build, not chance, and nothing
+# is run again.
 #
-#   app-tests.sh <test file>      from nsh-shell, with nsh on the PATH
+#   app-tests.sh <test file> [parts]      from nsh-shell, with nsh on the PATH
 set -uo pipefail
 
 file=${1:?the test file}
+parts=${2:-3}
 most=3
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+logs=$(mktemp -d)
+name=${file%.test.tsx}
+trap 'rm -rf "$logs" "$name".part[0-9].test.tsx' EXIT
 
-nsh test "$file" 2>&1 | tee "$log"
-status=${PIPESTATUS[0]}
+# Runs nsh test over a data folder of its own.
+run() {
+  local home
+  home=$(mktemp -d "$logs/home.XXXXXX")
+  if command -v cygpath > /dev/null; then home=$(cygpath -m "$home"); fi
+  LUMTUB_HOME=$home nsh test "$@"
+}
+
+# Part [1] of the file: every [parts]th test, from the [1]th on.
+part() {
+  sed "s|^import {expect, open, test, type App} from 'nsh/test';|import {expect, open, test as each, type App} from 'nsh/test';\\
+let nth = 0;\\
+const test = (name: string, run: Parameters<typeof each>[1]) => {\\
+  if (nth++ % $parts === $1) each(name, run);\\
+};|" "$file" > "$name.part$1.test.tsx"
+  grep -q "test as each" "$name.part$1.test.tsx" ||
+    { echo "::error::$file imports nsh/test another way than this script expects"; return 1; }
+  run "$name.part$1.test.tsx"
+}
+
+pids=()
+for ((i = 0; i < parts; i++)); do
+  part "$i" > "$logs/$i.log" 2>&1 &
+  pids+=($!)
+  # The first one builds the app; the others find it built.
+  while [ "$i" -eq 0 ] && kill -0 "${pids[0]}" 2> /dev/null && ! grep -q Bundled "$logs/0.log"; do
+    sleep 1
+  done
+done
+status=0
+for ((i = 0; i < parts; i++)); do
+  wait "${pids[$i]}" || status=1
+  echo "::group::Part $((i + 1)) of $parts"
+  cat "$logs/$i.log"
+  echo "::endgroup::"
+done
 if [ "$status" -eq 0 ]; then
   exit 0
 fi
 
-# "✗ App.test.tsx › the name (6.3s)", colours taken off.
-mapfile -t failed < <(
-  sed -e 's/\x1b\[[0-9;]*m//g' "$log" |
+# "✗ App.part0.test.tsx › the name (6.3s)", colours taken off.
+# macOS has bash 3.2, which knows no mapfile.
+failed=()
+while IFS= read -r test; do
+  failed+=("$test")
+done < <(
+  cat "$logs"/*.log | sed -e 's/\x1b\[[0-9;]*m//g' |
     sed -n 's/^.*✗ [^›]*› \(.*\) ([^()]*)[[:space:]]*$/\1/p' |
     sort -u
 )
 if [ "${#failed[@]}" -eq 0 ] || [ "${#failed[@]}" -gt "$most" ]; then
+  echo "::error::${#failed[@]} app tests failed"
   exit "$status"
 fi
 
-for name in "${failed[@]}"; do
-  echo "Running again: $name"
-  if ! nsh test "$file" --filter "$name"; then
-    echo "::error::Failed twice: $name"
+for test in "${failed[@]}"; do
+  echo "Running again: $test"
+  if ! run "$file" --filter "$test"; then
+    echo "::error::Failed twice: $test"
     exit 1
   fi
-  echo "::warning::Passed only the second time: $name"
+  echo "::warning::Passed only the second time: $test"
 done

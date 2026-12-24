@@ -1,35 +1,29 @@
-import {
-  computed,
-  Image,
-  List,
-  openUrl,
-  resource,
-  signal,
-  Text,
-  View,
-} from 'nsh';
+import {computed, List, openUrl, resource, signal, Text, View} from 'nsh';
 import {scrollKeys} from '../app/page-scroll';
 import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
-import {isPhone} from '../app/form';
+import {} from '../app/form';
 import {formatAgo} from '../app/ago';
-import {thumbnailFor, titleFor} from '../app/dearrow';
+import {titleFor} from '../app/dearrow';
 import {forget, forgetAll, history, HISTORY_LIMIT} from '../app/history';
 import {tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
+import {tv} from '../app/tv';
 import {
   AlertDialog,
   Button,
-  Choice,
+  Chips,
   Notice,
   SearchField,
   space,
   Tick,
   type,
   VideoGrid,
+  HeadingLine,
   PageHeading,
   SkeletonGrid,
+  Thumbnail,
 } from '../ui';
 
 /** About how tall a watched video is before it is measured, in points: a list
@@ -47,15 +41,12 @@ const youtube = signal(false);
 /** The two places the history is read from, when the browser sign-in can read YouTube's. */
 function Sources() {
   return (
-    <View style={{flexDirection: 'row'}}>
-      <Choice
-        label={tr('Watch history')}
-        items={[
-          {value: 'local', title: tr('This computer')},
-          {value: 'youtube', title: tr('YouTube account')},
-        ]}
-        value={youtube() ? 'youtube' : 'local'}
-        onChange={v => youtube.set(v === 'youtube')}
+    <View style={{marginBottom: space.md - space.lg}}>
+      <Chips
+        items={[false, true]}
+        label={theirs => tr(theirs ? 'YouTube account' : 'This computer')}
+        selected={theirs => theirs === youtube()}
+        onPick={theirs => youtube.set(theirs)}
       />
     </View>
   );
@@ -70,17 +61,13 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
   );
   const header = (
     <View
-      style={{paddingTop: space.lg, paddingBottom: space.lg, gap: space.md}}
+      style={{
+        paddingTop: tv() ? 0 : space.sm,
+        paddingBottom: space.lg,
+        gap: tv() ? space.sm : space.lg,
+      }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          // Bottoms lined up beside the heading (`HeadingLine`).
-          alignItems: isPhone() ? 'center' : 'flex-end',
-          gap: space.md,
-          flexWrap: 'wrap',
-        }}
-      >
+      <HeadingLine>
         <PageHeading
           title={tr('Watch history')}
           subtitle={tr('Watch history in your YouTube account')}
@@ -98,7 +85,7 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
           variant="ghost"
           onPress={() => videos.refetch()}
         />
-      </View>
+      </HeadingLine>
       <Sources />
     </View>
   );
@@ -213,17 +200,13 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
   };
   const header = (
     <View
-      style={{paddingTop: space.lg, paddingBottom: space.lg, gap: space.md}}
+      style={{
+        paddingTop: tv() ? 0 : space.sm,
+        paddingBottom: space.lg,
+        gap: tv() ? space.sm : space.lg,
+      }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          // Bottoms lined up beside the heading (`HeadingLine`).
-          alignItems: isPhone() ? 'center' : 'flex-end',
-          gap: space.md,
-          flexWrap: 'wrap',
-        }}
-      >
+      <HeadingLine>
         <PageHeading
           title={tr('Watch history')}
           subtitle={
@@ -284,7 +267,7 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
             />
           </View>
         </If>
-      </View>
+      </HeadingLine>
       <If when={account().webSignedIn}>
         <Sources />
       </If>
@@ -372,7 +355,7 @@ function SelectRow(props: {
       onChange={props.onToggle}
     >
       <View
-        class="bg-muted"
+        class="bg-raised"
         style={{
           width: PICTURE,
           height: (PICTURE * 9) / 16,
@@ -380,11 +363,7 @@ function SelectRow(props: {
           overflow: 'hidden',
         }}
       >
-        <Image
-          src={thumbnailFor(props.video)}
-          accessible={false}
-          style={{width: '100%', height: '100%', objectFit: 'cover'}}
-        />
+        <Thumbnail video={props.video} />
       </View>
       <View style={{flex: 1, gap: space.xs}}>
         <Text

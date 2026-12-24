@@ -65,7 +65,7 @@ const selectItem = (pad: string) =>
 export const SELECT_LOOK = {
   get popupClass() {
     return touchFirst
-      ? 'bg-popover border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
+      ? 'bg-dialog border border-border rounded-t-(--radius-lg) px-2 pt-2 pb-8 max-h-[70%]'
       : popupSurface('p-1 max-h-130 shadow-lg origin-top');
   },
   ...POPUP_MOTION,
@@ -74,7 +74,7 @@ export const SELECT_LOOK = {
   get itemClass() {
     return selectItem(touchFirst ? 'py-3 min-h-12' : 'py-1.5');
   },
-  searchClass: `text-foreground bg-card border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
+  searchClass: `text-foreground bg-field border border-input rounded-(--radius) px-3 ${touchFirst ? 'h-11 mb-2' : 'h-8 mb-1'}`,
 };
 
 /** The list of a pick on a TV: a sheet of rows as tall as a remote's stop

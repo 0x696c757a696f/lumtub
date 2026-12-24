@@ -279,6 +279,7 @@
   "You often watch {0}": "သင် {0} ကို မကြာခဏ ကြည့်သည်",
   "You recently searched \"{0}\"": "သင် မကြာသေးမီက “{0}” ကို ရှာခဲ့သည်",
   "A third-party YouTube client built with Flutter and mpv": "Flutter နှင့် mpv ဖြင့် ဖန်တီးထားသော YouTube ကိုယ်ပိုင်ဆော့ဖ်ဝဲ (ပြင်ပကုမ္ပဏီ)",
+  "A third-party YouTube client built with NSH and mpv": "NSH နှင့် mpv ဖြင့် ဖန်တီးထားသော YouTube ကိုယ်ပိုင်ဆော့ဖ်ဝဲ (ပြင်ပကုမ္ပဏီ)",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "ဥပမာ 127.0.0.1:7890 သို့မဟုတ် socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "ဥပမာ https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "ဥပမာ loudnorm=I=-14:LRA=7:TP=-2",

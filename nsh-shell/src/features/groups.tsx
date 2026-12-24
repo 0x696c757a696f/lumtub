@@ -97,7 +97,6 @@ export function GroupChips(props: {
         label={all().length === 0 ? tr('New group') : tr('Manage groups')}
         icon={all().length === 0 ? 'folderPlus' : 'pencilSimple'}
         variant="ghost"
-        size="sm"
         onPress={props.onManage}
       />
       <TextMenu

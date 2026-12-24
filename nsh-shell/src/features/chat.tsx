@@ -144,7 +144,7 @@ export function ChatPanel(props: {
         </If>
         <If when={modes().length > 0}>
           <View
-            class="bg-muted rounded-(--radius)"
+            class="bg-raised rounded-(--radius)"
             style={{
               gap: space.xs,
               paddingHorizontal: space.md,

@@ -279,6 +279,7 @@
   "You often watch {0}": "तपाईं प्रायः {0} हेर्नुहुन्छ",
   "You recently searched \"{0}\"": "तपाईंले हालै \"{0}\" खोज्नुभएको थियो",
   "A third-party YouTube client built with Flutter and mpv": "Flutter र mpv बाट बनेको तेस्रो पक्षको YouTube क्लाइन्ट",
+  "A third-party YouTube client built with NSH and mpv": "NSH र mpv बाट बनेको तेस्रो पक्षको YouTube क्लाइन्ट",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "जस्तै 127.0.0.1:7890 वा socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "जस्तै https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "जस्तै loudnorm=I=-14:LRA=7:TP=-2",

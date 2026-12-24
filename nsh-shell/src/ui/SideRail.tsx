@@ -1,8 +1,8 @@
-import {type JSX} from 'nsh';
+import {type JSX, View} from 'nsh';
 import {ResizablePanel, ResizablePanelGroup} from 'nsh/base';
 
 /** A column down the left of a wide page beside its content, as the
- * Flutter app's Explore and Subscriptions have: dragging the line between
+ * Flutter app's Explore and Subscriptions have: dragging the gap between
  * them resizes the column between [min] and [max]; [onResize] hears the
  * width to keep. */
 export function SideRail(props: {
@@ -16,7 +16,6 @@ export function SideRail(props: {
 }) {
   return (
     <ResizablePanelGroup
-      handleClass="bg-border"
       handleAccessibilityLabel={props.label}
       style={{flex: 1}}
     >
@@ -29,7 +28,10 @@ export function SideRail(props: {
       >
         {props.rail}
       </ResizablePanel>
-      <ResizablePanel minSize={240}>{props.children}</ResizablePanel>
+      <ResizablePanel minSize={240}>
+        {/* With the handle's own point, the gap Flutter drags. */}
+        <View style={{flex: 1, paddingStart: 7}}>{props.children}</View>
+      </ResizablePanel>
     </ResizablePanelGroup>
   );
 }

@@ -34,8 +34,7 @@ test('a ripple skin keeps a checkbox ticking and a menu trigger opening', async 
   await app.press('role:checkbox[Intro]');
   await app.press('role:button[Back]');
   await app.waitFor('text:On · Skipping 4 segment types, click to configure');
-  await app.press('role:tab[Appearance]');
-  await app.press('label:App font');
-  await app.press('role:combobox[Font]');
-  await app.waitFor('role:option[System default]');
+  await app.press('role:tab[Explore]');
+  await app.press('role:combobox[Region]');
+  await app.waitFor('role:option[Japan]');
 });

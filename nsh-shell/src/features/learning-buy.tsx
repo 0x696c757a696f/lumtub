@@ -88,7 +88,7 @@ function FreeExtras() {
       <Each of={names}>
         {name => (
           <View
-            class="bg-card border border-border rounded-(--radius)"
+            class="bg-low border border-border rounded-(--radius)"
             style={{paddingHorizontal: space.sm, paddingVertical: 2}}
           >
             <Text
@@ -383,7 +383,7 @@ function ShareCodes(props: {codes: string[]}) {
       <Each of={props.codes}>
         {code => (
           <View
-            class="bg-card border border-border rounded-(--radius)"
+            class="bg-low border border-border rounded-(--radius)"
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -675,7 +675,7 @@ function ClaimDialog() {
         />
         <TextField
           label={label()}
-          help={help()}
+          help={!needsEmail() && error() ? undefined : help()}
           value={order()}
           error={needsEmail() ? undefined : error()}
           disabled={busy()}
@@ -815,7 +815,7 @@ function ConfirmDialog(props: {
             : tr('Keep this confirmation of your purchase:')}
         </Text>
         <View
-          class="bg-card border border-border rounded-(--radius)"
+          class="bg-low border border-border rounded-(--radius)"
           style={{padding: space.md}}
         >
           <Text
@@ -923,7 +923,7 @@ function DevicesDialog(props: {code: string}) {
             <Each of={s().devices}>
               {d => (
                 <View
-                  class="bg-card border border-border rounded-(--radius)"
+                  class="bg-low border border-border rounded-(--radius)"
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',

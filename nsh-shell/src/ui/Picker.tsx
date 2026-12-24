@@ -18,6 +18,8 @@ import {tv, tvStop, TV} from '../app/tv';
 export interface PickerItem {
   value: string;
   title: string;
+  /** What choosing it means, under it in a dialog. */
+  detail?: string;
 }
 
 /** [children] as the trigger of a list of [items], the way a settings row
@@ -80,7 +82,7 @@ export function Picker(props: {
           {...stop?.props}
           hitSlop={{top: slopFor(tall), bottom: slopFor(tall)}}
           class={ripple.classes(
-            `bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38 ${stop ? 'focus:bg-foreground/20' : ''}`,
+            `bg-field border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38 ${stop ? 'focus:bg-foreground/20' : ''}`,
           )}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
@@ -101,7 +103,7 @@ export function Picker(props: {
         >
           {ripple.layer(
             () =>
-              `bg-card border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`,
+              `bg-field border border-input rounded-(--radius) ${STATE_LAYER} disabled:opacity-38`,
           )}
           <Icon name={props.icon} size={16} tone="muted-foreground" />
           <Text

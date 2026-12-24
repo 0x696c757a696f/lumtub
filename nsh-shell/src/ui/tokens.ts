@@ -48,10 +48,21 @@ export const control = {
   get sm(): number {
     return compact() ? 28 : 32;
   },
+  /** A chip: Material's, 2 points lower where it is compact. */
+  get chip(): number {
+    return compact() ? 32 : 34;
+  },
   get md(): number {
     return compact() ? 32 : 40;
   },
 };
+
+/** A chip with `VisualDensity.compact`, in points. */
+export const DENSE_CHIP = 32;
+
+/** The room before a chip's icon and between the icon and the words, in
+ * points. */
+export const chipIcon = {start: 14, gap: 11} as const;
 
 /** A list row's least height (a settings row's), in points: Material's
  * `ListTile`, 56 with a line, 72 with a second one (48 and 64 dense). */

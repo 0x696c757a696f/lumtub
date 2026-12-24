@@ -1,7 +1,6 @@
 import {
   computed,
   effect,
-  Image,
   type JSX,
   Scroll,
   signal,
@@ -48,10 +47,11 @@ import {
   type,
   VideoGrid,
   VideoShelf,
+  Thumbnail,
 } from '../ui';
 import {tvFocusedVideo} from '../ui/TvVideoCard';
 import {age, audience, readReason, ReasonTag} from '../ui/VideoCard';
-import {thumbnailFor, titleFor} from '../app/dearrow';
+import {titleFor} from '../app/dearrow';
 import {tv, TV} from '../app/tv';
 import {Feed, PagedList} from './feed';
 
@@ -204,11 +204,7 @@ function TvHero(props: {first: VideoSummary}) {
           width: picture,
         }}
       >
-        <Image
-          src={thumbnailFor(video())}
-          accessible={false}
-          style={{width: '100%', height: '100%', objectFit: 'cover'}}
-        />
+        <Thumbnail video={video()} />
         <View
           style={{
             position: 'absolute',
@@ -230,17 +226,17 @@ function TvHero(props: {first: VideoSummary}) {
       >
         <Text
           class="text-muted-foreground"
-          style={{fontSize: type.title, numberOfLines: 1}}
+          style={{fontSize: type.body, fontWeight: '600', numberOfLines: 1}}
         >
           {video().channel}
         </Text>
         <Text
           class="text-foreground font-display"
           style={{
-            fontSize: display.md,
-            fontWeight: '700',
+            fontSize: display.sm,
+            fontWeight: '600',
             lineHeight: 32,
-            marginBottom: space.xs + 2,
+            marginBottom: space.xs,
             numberOfLines: 2,
           }}
         >

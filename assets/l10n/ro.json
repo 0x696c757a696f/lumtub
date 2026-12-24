@@ -279,6 +279,7 @@
   "You often watch {0}": "Urmărești des {0}",
   "You recently searched \"{0}\"": "Ai căutat recent „{0}”",
   "A third-party YouTube client built with Flutter and mpv": "Un client YouTube independent, creat cu Flutter și mpv",
+  "A third-party YouTube client built with NSH and mpv": "Un client YouTube independent, creat cu NSH și mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "de ex. 127.0.0.1:7890 sau socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "de ex. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "de ex. loudnorm=I=-14:LRA=7:TP=-2",

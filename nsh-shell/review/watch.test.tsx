@@ -720,13 +720,24 @@ test('a tablet shows the lock only once the picture was touched', async () => {
   await app.waitFor('label:Lock');
 });
 
-test('turning a phone sideways plays full screen, upright leaves it, and the mini player swipes up and down', async () => {
-  const app = await open('../App.tsx', phone);
+test("turning a phone sideways plays full screen without the system's bars, upright leaves it, and the mini player swipes up and down", async () => {
+  let bare = false;
+  const app = await open('../App.tsx', {
+    ...phone,
+    modules: {
+      'lumtub-native': {
+        'Phone.hideBars': async (hidden: boolean) => void (bare = hidden),
+      },
+    },
+  });
   await app.waitFor('id:touch-surface');
+  expect(bare).toBe(false);
   await app.setViewport(740, 360);
   await app.waitUntil(() => app.layout('id:picture')?.height === 360);
+  expect(bare).toBe(true);
   await app.setViewport(360, 740);
   await app.waitUntil(() => (app.layout('id:picture')?.height ?? 360) < 300);
+  expect(bare).toBe(false);
   await app.back();
   await app.waitFor('role:tab[Home]');
   const close = 'label:Close the mini player and stop playback';

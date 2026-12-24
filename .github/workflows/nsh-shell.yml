@@ -204,6 +204,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
+          # The sound libraries the AppImage takes from the system.
+          sudo apt-get install -y --no-install-recommends libasound2t64 libpulse0
           gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_linux-x64.AppImage' \
             --output "$RUNNER_TEMP/released.AppImage"
           xvfb-run -a -s "-screen 0 1600x1000x24" \
@@ -1076,10 +1078,11 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: nsh-shell
         # The tests expect a machine without video decoding, whatever the
-        # runner's graphics decode.
+        # runner's graphics decode. Two parts at once: with three on its
+        # three cores a long test passes its 30 seconds.
         env:
           LUMTUB_NSH_NO_HARDWARE: '1'
-        run: ci/app-tests.sh App.test.tsx
+        run: ci/app-tests.sh App.test.tsx 2
 
   # Each push whose Windows package built is published as a GitHub
   # prerelease, never the latest release, so the Flutter app's updater (which

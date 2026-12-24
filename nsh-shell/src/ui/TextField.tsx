@@ -19,12 +19,18 @@ export function TextField(props: {
   autoFocus?: boolean;
   /** At most so many digits, in large type wide apart: a PIN. */
   digits?: number;
+  /** No [label] above the field: its placeholder says what it is for. */
+  bare?: boolean;
+  /** In the system's monospace face. */
+  code?: boolean;
 }) {
   return (
     <View style={{gap: space.xs}}>
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-        {props.label}
-      </Text>
+      <If when={!props.bare}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {props.label}
+        </Text>
+      </If>
       <Input
         value={props.value}
         placeholder={props.placeholder}
@@ -38,14 +44,21 @@ export function TextField(props: {
         maxLength={props.digits}
         onChange={e => props.onChange(e.value)}
         onSubmit={() => props.onSubmit?.()}
-        class={`bg-card border rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring ${props.error ? 'border-destructive' : 'border-input'}`}
+        class={`bg-field border rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring ${props.error ? 'border-destructive' : 'border-input'}`}
         style={{
           height: control.field + 24 * ((props.lines ?? 1) - 1),
           paddingHorizontal: space.md,
+          paddingVertical: (props.lines ?? 1) > 1 ? space.sm : undefined,
           fontSize: props.digits ? display.sm : type.title,
           letterSpacing: props.digits ? space.sm : undefined,
+          fontFamily: props.code ? 'monospace' : undefined,
         }}
       />
+      <If when={props.help}>
+        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+          {props.help}
+        </Text>
+      </If>
       <If when={props.error}>
         <Text
           role="alert"
@@ -53,11 +66,6 @@ export function TextField(props: {
           style={{fontSize: type.caption}}
         >
           {props.error}
-        </Text>
-      </If>
-      <If when={!props.error && props.help}>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {props.help}
         </Text>
       </If>
     </View>

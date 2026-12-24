@@ -10,9 +10,9 @@ test('pictures of settings', async () => {
   await app.wait(500);
   await app.screenshot('shots/settings-appearance.png');
   await app.press('role:tab[Picture]');
-  await app.press('role:button[Edit]');
+  await app.press('role:button[Custom mpv options]');
   await app.type(
-    'label:Custom mpv options',
+    'label:Custom mpv options >> nth=1',
     'demuxer-readahead-secs=20\nscript=x.lua',
   );
   await app.press('role:button[Save]');
@@ -22,9 +22,9 @@ test('pictures of settings', async () => {
   await app.wait(500);
   await app.screenshot('shots/settings-sound.png');
   await app.press('role:tab[Network]');
-  await app.press('role:combobox[Network proxy]');
-  await app.waitFor('role:option[Enter manually]');
-  await app.press('role:option[Enter manually]');
+  await app.press('role:button[Network proxy]');
+  await app.waitFor('role:radio[Enter manually]');
+  await app.press('role:radio[Enter manually]');
   await app.wait(300);
   await app.screenshot('shots/settings-network.png');
   await app.press('role:tab[Subtitles & translation]');

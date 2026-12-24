@@ -33,6 +33,8 @@ export function ChipStrip<T>(props: {
   icon?: (item: T) => IconName | undefined;
   /** What a long press or a right click on a chip does, if anything. */
   onHold?: (item: T) => (() => void) | undefined;
+  /** Lower chips (`VisualDensity.compact`). */
+  compact?: boolean;
   trailing?: JSX.Element;
 }) {
   let scroll: ScrollRef | undefined;
@@ -84,7 +86,7 @@ export function ChipStrip<T>(props: {
               <Button
                 label={props.label(item())}
                 icon={props.icon?.(item())}
-                size="sm"
+                size={props.compact ? 'sm' : undefined}
                 variant={props.selected(item()) ? 'chosen' : 'chip'}
                 active={props.selected(item())}
                 mark={{

@@ -279,6 +279,7 @@
   "You often watch {0}": "Mires sovint {0}",
   "You recently searched \"{0}\"": "Has cercat «{0}» recentment",
   "A third-party YouTube client built with Flutter and mpv": "Un client de YouTube de tercers fet amb Flutter i mpv",
+  "A third-party YouTube client built with NSH and mpv": "Un client de YouTube de tercers fet amb NSH i mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "p. ex. 127.0.0.1:7890 o socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "p. ex. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "p. ex. loudnorm=I=-14:LRA=7:TP=-2",

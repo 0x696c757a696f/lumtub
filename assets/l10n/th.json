@@ -279,6 +279,7 @@
   "You often watch {0}": "คุณดู {0} บ่อย",
   "You recently searched \"{0}\"": "คุณค้นหา \"{0}\" เมื่อเร็วๆ นี้",
   "A third-party YouTube client built with Flutter and mpv": "ไคลเอ็นต์ YouTube จากบุคคลที่สามที่พัฒนาด้วย Flutter และ mpv",
+  "A third-party YouTube client built with NSH and mpv": "ไคลเอ็นต์ YouTube จากบุคคลที่สามที่พัฒนาด้วย NSH และ mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "เช่น 127.0.0.1:7890 หรือ socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "เช่น https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "เช่น loudnorm=I=-14:LRA=7:TP=-2",

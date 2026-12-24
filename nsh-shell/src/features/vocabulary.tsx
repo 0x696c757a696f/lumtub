@@ -53,7 +53,7 @@ const bookLanguage = (code: string) =>
 function VideoPicture(props: {video: string; width: number}) {
   return (
     <View
-      class="bg-muted rounded-(--radius-lg)"
+      class="bg-raised rounded-(--radius-lg)"
       style={{
         width: props.width,
         height: (props.width * 9) / 16,

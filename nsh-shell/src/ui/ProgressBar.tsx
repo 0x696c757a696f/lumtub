@@ -17,7 +17,7 @@ export function ProgressBar(props: {
           value={props.value}
           indeterminate={props.indeterminate}
           accessibilityLabel={props.label}
-          trackClass="bg-muted rounded-full h-1"
+          trackClass="bg-raised rounded-full h-1"
           indicatorClass="bg-primary rounded-full h-1"
         />
       }

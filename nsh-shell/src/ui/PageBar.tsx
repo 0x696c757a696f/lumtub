@@ -1,8 +1,18 @@
-import {type JSX, Text, View} from 'nsh';
-import {tr} from '../app/l10n';
+import {type JSX, platform, Text} from 'nsh';
+import {rtl, tr} from '../app/l10n';
 import {back} from '../app/nav';
 import {Button} from './Button';
+import {Surface} from './Surface';
 import {space, type} from './tokens';
+
+/** Its height, in points (Material's `AppBar`), and where its title starts:
+ * after the back button's own 56. */
+const HEIGHT = 56;
+const TITLE_START = 72;
+const BACK = 40;
+/** Apple's systems go back by a chevron, the others by an arrow
+ * (Material's `BackButtonIcon`). */
+const APPLE = platform.os === 'ios' || platform.os === 'macos';
 
 /** The top of a page reached from another: a way back (the page before, or
  * [onBack]), the page's [title] and what goes [trailing] it. */
@@ -12,26 +22,28 @@ export function PageBar(props: {
   onBack?: () => void;
 }) {
   return (
-    <View
+    <Surface
+      part="topBar"
       style={{
+        height: HEIGHT,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.sm,
-        padding: space.sm,
+        paddingHorizontal: space.sm,
       }}
     >
       <Button
         label={tr('Back')}
-        icon="arrowLeft"
+        icon={APPLE ? (rtl() ? 'caretRight' : 'caretLeft') : 'arrowLeft'}
         iconOnly
-        variant="ghost"
+        variant="bar"
         onPress={() => (props.onBack ?? back)()}
       />
       <Text
         role="header"
-        class="text-foreground"
+        class="text-topbar-foreground"
         style={{
           flex: 1,
+          marginStart: TITLE_START - BACK - space.sm,
           fontSize: type.titleLarge,
           fontWeight: '600',
           numberOfLines: 1,
@@ -40,6 +52,6 @@ export function PageBar(props: {
         {props.title}
       </Text>
       {props.trailing}
-    </View>
+    </Surface>
   );
 }

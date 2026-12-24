@@ -140,7 +140,8 @@ fn length(points: f64) -> String {
 
 /// Contrast text needs against what it is drawn on (WCAG 1.4.3).
 const TEXT_CONTRAST: f64 = 4.5;
-/// Contrast a field's outline needs against what is around it (WCAG 1.4.11).
+/// Contrast a mark or a focus ring needs against what is around it
+/// (WCAG 1.4.11).
 const BORDER_CONTRAST: f64 = 3.0;
 
 /// `start`, moved towards `toward` in small steps until it stands out
@@ -281,8 +282,16 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             Color::BLACK
         }
     });
-    let raised = |strength: f64| card.lerp(text, strength);
+    // What stands on the page: a little of the text over a card's colour,
+    // and as much of the accent as the skin glows with (`colors.tint`).
+    let glow = side
+        .pointer("/colors/tint")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0)
+        .clamp(0.0, 0.3);
+    let raised = |strength: f64| card.lerp(text, strength).lerp(accent, glow);
     let muted = raised(if dark { 0.06 } else { 0.04 });
+    let low = raised(if dark { 0.03 } else { 0.02 });
     let muted_text = readable(
         color(side, "muted").unwrap_or_else(|| over(if strong { 0.85 } else { 0.74 })),
         over(1.0),
@@ -323,13 +332,30 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     put("foreground", text);
     put("card", card);
     put("card-foreground", text);
-    put("popover", card);
+    // Menus and messages, and dialogs and sheets: the page's colour, a card's
+    // lifted a little where it is dark (`popupMenuTheme`, `dialogTheme`).
+    put("popover", if dark { raised(0.06) } else { page });
     put("popover-foreground", text);
+    put("dialog", if dark { low } else { page });
+    // A quiet block on the page (`surfaceContainerLow`).
+    put("low", low);
+    // A card of rows or words (`cardTheme`): the skin's panel colour, else
+    // the page's; a learning one stands out a little without a skin's
+    // (`LearningSurface`).
+    let panel = side
+        .pointer("/cards/panel/fill")
+        .and_then(fill_color)
+        .map(|c| c.over(1.0, page));
+    put("panel", panel.unwrap_or(page));
+    put("calm", panel.unwrap_or(low));
     put("primary", accent);
     put("primary-foreground", on_accent);
     put("secondary", raised(if dark { 0.08 } else { 0.05 }));
     put("secondary-foreground", text);
     put("muted", muted);
+    // A picture's stand-in, a bar's track, a figure's tile
+    // (`surfaceContainerHighest`).
+    put("raised", raised(if dark { 0.12 } else { 0.09 }));
     put("muted-foreground", muted_text);
     put("accent", over(if dark { 0.10 } else { 0.06 }));
     put("accent-foreground", text);
@@ -351,21 +377,10 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         },
     );
     put("border", hairline);
-    put(
-        "input",
-        readable(
-            over(if strong {
-                0.75
-            } else if dark {
-                0.45
-            } else {
-                0.52
-            }),
-            over(1.0),
-            BORDER_CONTRAST,
-            &[page, card],
-        ),
-    );
+    // A field to type in: the page's colour, a quiet block's where it is
+    // dark, inside the hairline (`inputDecorationTheme`).
+    put("input", hairline);
+    put("field", if dark { low } else { page });
     // Where the keyboard or the remote is, and a focused field's line:
     // the text colour, soft where that is enough (`focusRingColor`).
     let ring = [0.55, 0.7, 0.85]
@@ -418,6 +433,32 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             0.5
         }),
     );
+    // The track of a switch that is off: the same grey on every skin
+    // (`switchTheme`).
+    out.insert(
+        "switch-off".into(),
+        json!(if dark { "#3f3f46" } else { "#e4e4e7" }),
+    );
+    // Behind a warning: the same on every skin (`errorContainer`).
+    out.insert(
+        "danger-wash".into(),
+        json!(if dark { "#93000a" } else { "#ffdad6" }),
+    );
+    out.insert(
+        "danger-wash-foreground".into(),
+        json!(if dark { "#ffdad6" } else { "#93000a" }),
+    );
+    // How much of the hairline's colour is round the group.
+    out.insert(
+        "group-line".into(),
+        json!(if strong {
+            1.0
+        } else if dark {
+            0.7
+        } else {
+            0.9
+        }),
+    );
     // A settings card is a large shape: the skin's own corner where that is
     // all but square, else no less than 12 and no more than 24 (the Flutter
     // app's `settingsCardRadius`).
@@ -430,7 +471,13 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             card_radius.clamp(12.0, 24.0)
         }),
     );
-    window_bars(side, &mut out, card, text, selected, on_selected);
+    window_bars(
+        side,
+        &mut out,
+        (page, card),
+        (text, muted_text),
+        (selected, on_selected),
+    );
     tab_bar(side, &mut out, page, card, [text, accent, muted_text]);
     // The skin's own rail (`Skin.drawsRail`) is wider than Material's.
     let draws_rail = ["/window/sideBar", "/controls/navSelected"]
@@ -741,7 +788,8 @@ fn reading_veil(side: &Value, page: Color, texts: &[Color]) -> f64 {
 pub(crate) fn fill_color(fill: &Value) -> Option<Color> {
     match fill {
         Value::String(text) => Color::parse(text),
-        Value::Array(layers) => layers.iter().find_map(fill_color),
+        // The topmost layer that colours the whole (`SkinSurface.baseColor`).
+        Value::Array(layers) => layers.iter().rev().find_map(fill_color),
         Value::Object(layer) => {
             let gradient = layer.get("linear").or_else(|| layer.get("radial"))?;
             let colors: Vec<Color> = gradient
@@ -831,10 +879,9 @@ fn tab_bar(
 fn window_bars(
     side: &Value,
     out: &mut Map<String, Value>,
-    card: Color,
-    text: Color,
-    selected: Color,
-    on_selected: Color,
+    (page, card): (Color, Color),
+    (text, muted): (Color, Color),
+    (selected, on_selected): (Color, Color),
 ) {
     let window = side.get("window");
     let bar = |key: &str| {
@@ -901,6 +948,17 @@ fn window_bars(
         .and_then(Color::parse)
         .unwrap_or(text);
     let top_text = readable(top_text, text, BORDER_CONTRAST, &[top_fill]);
+    // The status line's words, on the bar the skin draws or the page's.
+    let status_fill = window
+        .and_then(|w| w.pointer("/statusBar/fill"))
+        .and_then(fill_color)
+        .map_or(card, |c| c.over(1.0, card));
+    let status_text = readable(
+        color_of(window, "statusBarText").unwrap_or(muted),
+        text,
+        TEXT_CONTRAST,
+        &[status_fill],
+    );
     let menu_text = readable(
         color_of(menu, "text").unwrap_or(text),
         text,
@@ -931,6 +989,7 @@ fn window_bars(
         ("menubar", menu_fill),
         ("topbar", top_fill),
         ("topbar-foreground", top_text),
+        ("statusbar-foreground", status_text),
         ("menubar-foreground", menu_text),
         ("menubar-highlight", highlight),
         ("menubar-highlight-foreground", highlight_text),
@@ -952,13 +1011,13 @@ fn window_bars(
     );
     out.insert("menubar-top".into(), flag(menu, "/position", "top"));
     // The menus the bar opens (`SkinMenuBarView`): the skin's menu colour
-    // or the popover's, black or white words by its brightness, its border
+    // or the page's, black or white words by its brightness, its border
     // and corners (square at the top, where they hang from the bar).
     let menu_surface = menu.and_then(|b| b.get("menu")).filter(|m| m.is_object());
     let menu_popup = menu_surface
         .and_then(|m| m.get("fill"))
         .and_then(fill_color)
-        .map_or(card, |c| c.over(1.0, card));
+        .map_or(page, |c| c.over(1.0, page));
     let menu_words = if contrast(Color::WHITE, menu_popup) >= contrast(Color::BLACK, menu_popup) {
         Color::WHITE
     } else {
@@ -1368,6 +1427,11 @@ mod tests {
                     ("foreground", "background", TEXT_CONTRAST),
                     ("card-foreground", "card", TEXT_CONTRAST),
                     ("popover-foreground", "popover", TEXT_CONTRAST),
+                    ("popover-foreground", "dialog", TEXT_CONTRAST),
+                    ("muted-foreground", "dialog", TEXT_CONTRAST),
+                    ("muted-foreground", "low", TEXT_CONTRAST),
+                    ("muted-foreground", "panel", TEXT_CONTRAST),
+                    ("muted-foreground", "calm", TEXT_CONTRAST),
                     ("primary-foreground", "primary", TEXT_CONTRAST),
                     ("secondary-foreground", "secondary", TEXT_CONTRAST),
                     ("accent-foreground", "accent", TEXT_CONTRAST),
@@ -1385,8 +1449,8 @@ mod tests {
                         "menubar-highlight",
                         TEXT_CONTRAST,
                     ),
-                    ("input", "background", BORDER_CONTRAST),
-                    ("input", "card", BORDER_CONTRAST),
+                    ("foreground", "field", TEXT_CONTRAST),
+                    ("muted-foreground", "field", TEXT_CONTRAST),
                     ("nav-foreground", "background", TEXT_CONTRAST),
                     ("nav-focus", "background", BORDER_CONTRAST),
                     ("nav-focus-foreground", "nav-focus", TEXT_CONTRAST),
@@ -1420,11 +1484,16 @@ mod tests {
             "card-foreground",
             "popover",
             "popover-foreground",
+            "dialog",
+            "low",
+            "panel",
+            "calm",
             "primary",
             "primary-foreground",
             "secondary",
             "secondary-foreground",
             "muted",
+            "raised",
             "muted-foreground",
             "accent",
             "accent-foreground",
@@ -1434,6 +1503,10 @@ mod tests {
             "primary-wash-foreground",
             "border",
             "input",
+            "field",
+            "switch-off",
+            "danger-wash",
+            "danger-wash-foreground",
             "ring",
             "progress",
             "progress",
@@ -1473,6 +1546,7 @@ mod tests {
             "menubar-app-menu",
             "topbar",
             "topbar-foreground",
+            "statusbar-foreground",
             "reason",
             "veil",
             "card-padding",
@@ -1511,6 +1585,7 @@ mod tests {
             "tv-focus-pressed",
             "tv-chosen",
             "group-fill",
+            "group-line",
             "group-radius",
             "icon-shadow",
             "icon-shadow-x",

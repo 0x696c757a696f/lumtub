@@ -79,13 +79,13 @@ export function PostcardWriter(props: {
     >
       <View style={{gap: space.md, alignItems: 'stretch'}}>
         <View
-          class="bg-card border border-border rounded-(--radius)"
+          class="bg-low border border-border rounded-(--radius)"
           style={{flexDirection: 'row', gap: space.md, padding: space.sm}}
         >
           <Image
             src={`https://i.ytimg.com/vi/${props.video.id}/mqdefault.jpg`}
             accessible={false}
-            class="bg-muted rounded-(--radius-thumbnail)"
+            class="bg-raised rounded-(--radius-thumbnail)"
             style={{width: 88, aspectRatio: 16 / 9, objectFit: 'cover'}}
           />
           <View style={{flex: 1, gap: space.xs}}>
@@ -123,7 +123,7 @@ export function PostcardWriter(props: {
           onChange={v => signed.set(v.slice(0, MAX_SIGNED))}
         />
         <View
-          class="bg-card border border-border rounded-(--radius)"
+          class="bg-low border border-border rounded-(--radius)"
           style={{flexDirection: 'row', gap: space.sm, padding: space.md}}
         >
           <Icon name="lockSimple" size={16} tone="muted-foreground" />
@@ -258,12 +258,12 @@ function Postcard(props: {
     >
       <View style={{gap: space.md}}>
         <View
-          class="bg-card border border-border rounded-(--radius-lg)"
+          class="bg-low border border-border rounded-(--radius-lg)"
           style={{padding: space.lg, gap: space.md}}
         >
           <If when={props.card.id}>
             <View
-              class="bg-muted rounded-(--radius-thumbnail)"
+              class="bg-raised rounded-(--radius-thumbnail)"
               style={{
                 width: '100%',
                 maxWidth: PICTURE_WIDTH,

@@ -1,5 +1,6 @@
-// A checkbox (Flutter's Checkbox / CheckboxListTile): the box alone, or a
-// row whose whole width ticks it when it has children.
+// A checkbox (Flutter's Checkbox): the box alone, or a row whose whole
+// width ticks it when it has children; and the marks of a row that is one
+// itself.
 import {type JSX, View} from 'nsh';
 import {Checkbox as M3Checkbox} from 'nsh-m3';
 import {Icon} from './Icon';
@@ -7,27 +8,58 @@ import {RippleButton} from './Ripple';
 import {M3_RING, m3Look} from './m3';
 import {BUTTON_LAYER, fingerSize, space} from './tokens';
 
+/** The ring of a choice of one, full when it is the one (Material's
+ * `Radio`), in a row that says itself which is chosen. */
+export function RadioMark(props: {on: boolean}) {
+  const ink = () => (m3Look() ? 'primary' : 'foreground');
+  return (
+    <View
+      class={`rounded-full border-2 ${props.on ? `border-${ink()}` : 'border-muted-foreground'}`}
+      style={{
+        width: 20,
+        height: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <If when={props.on}>
+        <View
+          class={`bg-${ink()} rounded-full`}
+          style={{width: 10, height: 10}}
+        />
+      </If>
+    </View>
+  );
+}
+
+/** The box alone, in a row that says itself what is ticked. */
+export function TickBox(props: {checked: boolean; disabled?: boolean}) {
+  const ink = () => (m3Look() ? 'primary' : 'foreground');
+  return (
+    <View
+      class={`w-4.5 h-4.5 rounded-sm border-[1.5px] items-center justify-center ${props.checked ? `bg-${ink()} border-${ink()}` : 'border-muted-foreground'} ${props.disabled ? 'opacity-38' : ''}`}
+    >
+      <If when={props.checked}>
+        <Icon
+          name="check"
+          size={14}
+          tone={m3Look() ? 'primary-foreground' : 'background'}
+        />
+      </If>
+    </View>
+  );
+}
+
 export function Tick(props: {
   checked: boolean;
   label: string;
   disabled?: boolean;
-  /** The box after the words, as a `CheckboxListTile`'s. */
-  trailing?: boolean;
   onChange: (checked: boolean) => void;
   children?: JSX.Element;
 }) {
-  const box = () => (
-    <View
-      class={`w-4.5 h-4.5 rounded-sm border-[1.5px] items-center justify-center ${props.checked ? 'bg-foreground border-foreground' : 'border-muted-foreground'}`}
-    >
-      <If when={props.checked}>
-        <Icon name="check" size={14} tone="background" />
-      </If>
-    </View>
-  );
   return (
     <If
-      when={m3Look() && !props.trailing}
+      when={m3Look()}
       else={
         <RippleButton
           role="checkbox"
@@ -45,9 +77,8 @@ export function Tick(props: {
             flexShrink: 1,
           }}
         >
-          <If when={!props.trailing}>{box()}</If>
+          <TickBox checked={props.checked} />
           {props.children}
-          <If when={props.trailing}>{box()}</If>
         </RippleButton>
       }
     >

@@ -7,7 +7,7 @@ import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
 import {connectCloud, connectSync, syncNow} from '../app/sync';
 import {dismiss, Button, Icon, Modal, space, TextField, type} from '../ui';
-import {SettingRow} from './settings';
+import {SettingRow} from './setting-tiles';
 
 /** A service the sync folder can be on: its id, whether it is signed in to
  * on its own page, the address it is at when fixed, a hint for the address,

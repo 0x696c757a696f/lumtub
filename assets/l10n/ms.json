@@ -279,6 +279,7 @@
   "You often watch {0}": "Anda kerap menonton {0}",
   "You recently searched \"{0}\"": "Anda baru-baru ini mencari “{0}”",
   "A third-party YouTube client built with Flutter and mpv": "Klien YouTube pihak ketiga yang dibina dengan Flutter dan mpv",
+  "A third-party YouTube client built with NSH and mpv": "Klien YouTube pihak ketiga yang dibina dengan NSH dan mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "cth. 127.0.0.1:7890 atau socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "cth. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "cth. loudnorm=I=-14:LRA=7:TP=-2",

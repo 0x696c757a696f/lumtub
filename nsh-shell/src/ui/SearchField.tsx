@@ -2,7 +2,7 @@ import {View} from 'nsh';
 import {Input} from 'nsh/base';
 import {Button} from './Button';
 import {Icon} from './Icon';
-import {control, space, type} from './tokens';
+import {control, type} from './tokens';
 import {tr} from '../app/l10n';
 
 export interface SearchFieldProps {
@@ -13,9 +13,10 @@ export interface SearchFieldProps {
   autoFocus?: boolean;
   /** A rounded, filled box with no line round it (a settings list's). */
   pill?: boolean;
-  /** Filled with the page's colour (the settings search). */
-  page?: boolean;
 }
+
+/** The room before the icon and between it and the words, in points. */
+const PREFIX = {start: 13, gap: 19} as const;
 
 /** A one-line search box with its icon and a clear button. */
 export function SearchField(props: SearchFieldProps) {
@@ -25,16 +26,16 @@ export function SearchField(props: SearchFieldProps) {
       class={
         props.pill
           ? 'bg-muted rounded-full focus-within:ring-2 focus-within:ring-ring'
-          : `${props.page ? 'bg-background border-border' : 'bg-card border-input'} border rounded-(--radius) focus-within:border-ring`
+          : 'bg-field border border-input rounded-(--radius) focus-within:border-ring'
       }
       style={{
         height: control.field,
         flexDirection: 'row',
         alignItems: 'center',
-        // The settings search's icon and words stand where Flutter's
-        // `prefixIcon` puts them.
-        paddingLeft: props.page ? space.md + 1 : space.md,
-        gap: props.page ? space.lg + 3 : space.sm,
+        // The icon in the middle of the 48 points Flutter's `prefixIcon`
+        // has, the words after them.
+        paddingLeft: PREFIX.start,
+        gap: PREFIX.gap,
       }}
     >
       <Icon name="magnifyingGlass" size={20} tone="muted-foreground" />

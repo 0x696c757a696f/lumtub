@@ -279,6 +279,7 @@
   "You often watch {0}": "{0} をよく見ています",
   "You recently searched \"{0}\"": "最近「{0}」を検索しました",
   "A third-party YouTube client built with Flutter and mpv": "Flutter と mpv で開発された YouTube のサードパーティクライアント",
+  "A third-party YouTube client built with NSH and mpv": "NSH と mpv で開発された YouTube のサードパーティクライアント",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "例：127.0.0.1:7890 または socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "例：https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "例：loudnorm=I=-14:LRA=7:TP=-2",

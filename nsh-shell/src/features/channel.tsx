@@ -36,8 +36,6 @@ import {
   feedLength,
   syncFollowToYoutube,
 } from '../app/preferences';
-import {Menu} from 'nsh/base';
-import {createRipple} from '../ui/Ripple';
 import {
   feedError,
   feedLoading,
@@ -48,10 +46,11 @@ import {
 import {stillListed, block, isBlocked, unblock} from '../app/filters';
 import {say} from '../app/say';
 import {
+  ChipMenu,
   Avatar,
   Button,
   Chips,
-  Choice,
+  TextMenu,
   display,
   Icon,
   MenuItem,
@@ -61,16 +60,13 @@ import {
   SearchField,
   SideRail,
   space,
-  STATE_LAYER,
   type,
   VideoGrid,
-  slopFor,
+  HeadingLine,
   PageHeading,
-  fingers,
   SkeletonGrid,
   tip,
 } from '../ui';
-import {menuPopup, POPUP_MOTION} from '../ui/VideoMenu';
 import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
@@ -100,34 +96,8 @@ export function ChannelMenu(props: {
   browser?: boolean;
 }) {
   const blocked = () => isBlocked(props.channel.id);
-  const ripple = createRipple();
   return (
-    <Menu
-      accessibilityLabel={tr('More')}
-      placement="bottom"
-      align="end"
-      offset={6}
-      popupClass={menuPopup()}
-      {...POPUP_MOTION}
-      trigger={
-        <View
-          class={ripple.classes(`${STATE_LAYER} rounded-full`)}
-          onPressDown={ripple.down}
-          onPressUp={ripple.up}
-          onLayout={ripple.measure}
-          hitSlop={slopFor(40)}
-          style={{
-            width: fingers() ? 48 : 40,
-            height: 40,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {ripple.layer(() => `${STATE_LAYER} rounded-full`)}
-          <Icon name="dotsThreeVertical" size={24} />
-        </View>
-      }
-    >
+    <ChipMenu label={tr('More')} icon="dotsThreeVertical" iconOnly>
       <If when={props.browser}>
         <MenuItem onSelect={() => openInBrowser(props.channel.id)}>
           <Icon name="arrowSquareOut" size={16} />
@@ -159,7 +129,7 @@ export function ChannelMenu(props: {
           {tr('Join as a member on YouTube in your browser')}
         </Text>
       </MenuItem>
-    </Menu>
+    </ChipMenu>
   );
 }
 
@@ -250,13 +220,14 @@ export function openChannel(channel: ChannelSummary): void {
 }
 
 /** The tabs of a channel page in the Flutter app's order (`ChannelTab`)
- * with their names; Podcasts, which it cannot list, left out. */
+ * with their names. */
 const TAB_LABELS = {
   videos: 'Videos',
   shorts: 'Shorts',
   live: 'Live',
   releases: 'Releases',
   playlists: 'Playlist',
+  podcasts: 'Podcasts',
   posts: 'Community',
 } as const;
 type ChannelTab = keyof typeof TAB_LABELS;
@@ -288,7 +259,7 @@ const tabsByChannel = new Map<string, ChannelTab[]>();
 const TABS_KEPT = 200;
 
 /** The search field's width beside the tabs, in points. */
-const SEARCH_WIDTH = 280;
+const SEARCH_WIDTH = 240;
 
 /** A channel's page (lib/ui/pages/channel_page.dart): its picture, name and
  * subscribers, Follow, its tabs (only those it has) with their orders, and
@@ -558,11 +529,17 @@ export function ChannelView(props: {
     );
     return (
       <View
-        style={{paddingTop: space.sm, paddingBottom: space.md, gap: space.md}}
+        style={{paddingTop: space.sm, paddingBottom: space.lg, gap: space.lg}}
         onLayout={e => width.set(e.bounds.size.width)}
       >
         <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: narrow() ? space.xs : space.sm,
+            // The arrow's ink, not its button, stands at the page's edge.
+            marginStart: -space.sm,
+          }}
         >
           <Button
             label={tr('Back')}
@@ -571,7 +548,12 @@ export function ChannelView(props: {
             variant="ghost"
             onPress={() => back()}
           />
-          <Avatar channel={known()} size={narrow() ? AVATAR_NARROW : AVATAR} />
+          <View style={{marginEnd: space.sm}}>
+            <Avatar
+              channel={known()}
+              size={narrow() ? AVATAR_NARROW : AVATAR}
+            />
+          </View>
           {names()}
           <If when={!narrow()}>
             <FollowButton channel={known()} groups />
@@ -583,7 +565,9 @@ export function ChannelView(props: {
               onPress={() => openInBrowser(id)}
             />
           </If>
-          <ChannelMenu channel={known()} browser={narrow()} />
+          <View style={{marginStart: -space.sm}}>
+            <ChannelMenu channel={known()} browser={narrow()} />
+          </View>
         </View>
         <If when={narrow()}>
           <FollowButton channel={known()} groups />
@@ -635,8 +619,9 @@ export function ChannelView(props: {
               onPick={pickSort}
             />
             <If when={byLength()}>
-              <Choice
+              <TextMenu
                 label={tr('Duration')}
+                icon="timer"
                 items={DURATIONS.map(d => ({
                   value: d.value,
                   title: tr(d.label),
@@ -664,13 +649,13 @@ export function ChannelView(props: {
     if (query() !== null) {
       return posts() ? (
         <Notice
-          icon="chats"
+          icon="magnifyingGlassMinus"
           title={tr('No community posts found')}
           detail={tr('Only recent posts were searched. Try other keywords.')}
         />
       ) : (
         <Notice
-          icon="magnifyingGlass"
+          icon="magnifyingGlassMinus"
           title={tr('Nothing found in this channel')}
           detail={tr('Try other keywords.')}
         />
@@ -805,7 +790,7 @@ export function ChannelRow(props: {result: VideoSummary}) {
       .join(' · ');
   return (
     <View
-      class="bg-card border border-border rounded-(--radius-lg)"
+      class="bg-panel border border-border rounded-(--radius-lg)"
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -888,10 +873,10 @@ function StripItem(props: {
             class="bg-primary border-2 border-background rounded-full"
             style={{
               position: 'absolute',
-              right: 0,
+              end: 0,
               top: 0,
-              width: 12,
-              height: 12,
+              width: 10,
+              height: 10,
             }}
           />
         </If>
@@ -913,6 +898,7 @@ function StripItem(props: {
         class={props.selected ? 'text-primary' : 'text-muted-foreground'}
         style={{
           fontSize: type.caption,
+          lineHeight: 17,
           fontWeight: props.selected ? '600' : '400',
           textAlign: 'center',
           paddingHorizontal: 4,
@@ -1010,7 +996,17 @@ function ChannelStrip(props: {
         <Scroll style={{flex: 1, paddingTop: space.sm, paddingHorizontal: 6}}>
           {items}
         </Scroll>
-        <View class="border-t border-border" style={{paddingHorizontal: 6}}>
+        <View
+          class="bg-border"
+          style={{height: 1, marginHorizontal: space.lg}}
+        />
+        <View
+          style={{
+            height: 88,
+            justifyContent: 'center',
+            paddingHorizontal: 6,
+          }}
+        >
           {showAll}
         </View>
       </View>
@@ -1175,17 +1171,13 @@ export function SubscriptionsPage(props: {
   );
   const header = () => (
     <View
-      style={{paddingTop: space.lg, paddingBottom: space.lg, gap: space.md}}
+      style={{
+        paddingTop: tv() ? 0 : space.sm,
+        paddingBottom: space.sm,
+        gap: tv() ? space.sm : space.lg,
+      }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          // Bottoms lined up beside the heading (`HeadingLine`).
-          alignItems: isPhone() ? 'center' : 'flex-end',
-          gap: space.sm,
-        }}
-      >
+      <HeadingLine gap={space.sm}>
         <PageHeading
           title={tr('Subscriptions')}
           subtitle={tr(
@@ -1217,7 +1209,7 @@ export function SubscriptionsPage(props: {
           disabled={feedLoading()}
           onPress={() => void refreshFeed()}
         />
-      </View>
+      </HeadingLine>
       <GroupChips
         selected={groupId()}
         onSelect={id => (groupId.set(id), narrowed.set(null))}
@@ -1315,6 +1307,7 @@ export function SubscriptionsPage(props: {
           }
         >
           <Notice
+            failed
             icon="warningCircle"
             title={trMessage(feedError())}
             action={{

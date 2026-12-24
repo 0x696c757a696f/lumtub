@@ -15,9 +15,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 mkdir -p "$work"
 
+# This runs after an hour of building: a runner whose network is gone for a
+# few minutes must not lose it.
+fetch() { curl -fsSL --retry 20 --retry-delay 15 --retry-all-errors -o "$1" "$2"; }
+
 read -r tag sum url < <(grep -v '^#' "$here/python.lock" | grep .)
 archive="$work/python-$tag.tar.gz"
-curl -fsSL --retry 5 --retry-all-errors -o "$archive" "$url"
+fetch "$archive" "$url"
 echo "$sum  $archive" | shasum -a 256 -c -
 rm -rf "$work/python"
 mkdir -p "$work/python"
@@ -58,9 +62,9 @@ rm -rf "$app/Frameworks/Python.framework/Headers"
 cp "$root/crates/lumtub-net/roots/chrome.pem" "$app/python/cacert.pem"
 
 base=https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download
-curl -fsSL --retry 5 --retry-all-errors -o "$work/yt-dlp" "$base/yt-dlp"
-curl -fsSL --retry 5 --retry-all-errors -o "$work/SHA2-256SUMS" "$base/SHA2-256SUMS"
-curl -fsSL --retry 5 --retry-all-errors -o "$work/SHA2-256SUMS.sig" "$base/SHA2-256SUMS.sig"
+fetch "$work/yt-dlp" "$base/yt-dlp"
+fetch "$work/SHA2-256SUMS" "$base/SHA2-256SUMS"
+fetch "$work/SHA2-256SUMS.sig" "$base/SHA2-256SUMS.sig"
 # The sums count only with yt-dlp's signature (the key the core pins).
 python3 -I "$root/.github/scripts/ytdlp_sums_verify.py" "$work/SHA2-256SUMS" "$work/SHA2-256SUMS.sig"
 expected=$(awk '$2 == "yt-dlp" { print $1 }' "$work/SHA2-256SUMS")

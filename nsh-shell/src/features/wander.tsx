@@ -189,7 +189,7 @@ function Card(props: {
   return (
     <View
       role={props.role}
-      class="bg-card border border-border rounded-(--radius-lg)"
+      class="bg-low border border-border rounded-(--radius-lg)"
       onLayout={e => props.onWidth?.(e.bounds.size.width)}
       style={props.style}
     >
@@ -210,7 +210,7 @@ function Picture(props: {pick: WanderPick; onPlay: () => void}) {
     >
       <View
         testID="wander-picture"
-        class="bg-muted rounded-(--radius-thumbnail)"
+        class="bg-raised rounded-(--radius-thumbnail)"
         style={{width: '100%', aspectRatio: 16 / 9, overflow: 'hidden'}}
       >
         <Image
@@ -1192,7 +1192,7 @@ export function WanderView(props: {
             <View
               role="tablist"
               accessibilityLabel={tr('Ways to wander')}
-              class="bg-card border border-border rounded-(--radius-lg)"
+              class="bg-low border border-border rounded-(--radius-lg)"
               style={{
                 width: Math.min(
                   276,

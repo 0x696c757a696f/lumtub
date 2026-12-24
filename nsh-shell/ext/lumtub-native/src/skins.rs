@@ -35,6 +35,14 @@ fn side_of(id: &str, dark: bool) -> Option<Value> {
 
 /// The light or the dark side of skin `id`, read anew.
 fn read_side(id: &str, dark: bool) -> Option<Value> {
+    let (mut side, dark) = own_side(id, dark)?;
+    crate::accent::apply(&mut side, dark);
+    Some(side)
+}
+
+/// The side of skin `id` for `dark` in the colours the skin gives itself,
+/// and whether it is the dark one: a skin with one side has only that.
+fn own_side(id: &str, dark: bool) -> Option<(Value, bool)> {
     let skin = skin_tsx::read(&source(id)?).ok()?;
     let mode = match skin.get("brightness").and_then(Value::as_str) {
         Some("light") => "light",
@@ -42,9 +50,7 @@ fn read_side(id: &str, dark: bool) -> Option<Value> {
         _ if dark => "dark",
         _ => "light",
     };
-    let mut side = skin_tsx::side(&skin, device(), mode);
-    crate::accent::apply(&mut side, mode == "dark");
-    Some(side)
+    Some((skin_tsx::side(&skin, device(), mode), mode == "dark"))
 }
 
 /// A picture skin `id` keeps in its folder: a user's skin's from its
@@ -693,10 +699,14 @@ impl Skins {
 
     /// Skin `id` drawn as a tiny window `width` × `height` points (its
     /// background, bars, a card and two buttons: `SkinCard`), in the light
-    /// or the dark appearance, as an SVG document.
+    /// or the dark appearance, as an SVG document. It keeps the skin's own
+    /// colours whatever accent is chosen.
     pub fn preview(id: String, dark: bool, width: f64, height: f64) -> String {
-        read_side(&id, dark)
-            .and_then(|side| {
+        if id.is_empty() {
+            return skin_paint::legacy_preview(width, height);
+        }
+        own_side(&id, dark)
+            .and_then(|(side, dark)| {
                 skin_paint::preview(&side, dark, width, height, &|name| picture(&id, name))
             })
             .unwrap_or_default()
@@ -962,6 +972,11 @@ mod tests {
         if dir.is_some() {
             eprintln!("{bytes} bytes in {:?}", started.elapsed());
         }
+        // The big button is in the skin's accent.
+        let plain = Skins::preview("high-contrast".to_owned(), false, 168.0, 104.0);
+        assert!(plain.contains("#0047cc"));
+        let legacy = Skins::preview(String::new(), false, 168.0, 104.0);
+        assert!(legacy.starts_with("<svg") && legacy.contains("#18181b"));
     }
 
     #[test]

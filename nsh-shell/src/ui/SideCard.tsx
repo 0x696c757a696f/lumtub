@@ -27,7 +27,7 @@ const TV_HEIGHT = 0.88;
 /** The surface of the card, also where it stands beside a video without a
  * dialog. */
 export const CARD_CLASS =
-  'bg-popover border border-border rounded-(--radius-lg)';
+  'bg-dialog border border-border rounded-(--radius-lg)';
 
 /** [children] in the card, over the page while mounted: a press beside it
  * and Escape draw it back, then [onClose] runs. [children] get the way out

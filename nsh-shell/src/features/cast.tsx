@@ -33,7 +33,7 @@ import {
   ValueSlider,
   ProgressBar,
 } from '../ui';
-import {SettingRow, SwitchRow} from './settings';
+import {SettingRow, SwitchRow} from './setting-tiles';
 
 /** How often what a search found is taken, in milliseconds. */
 const TAKE_EVERY = 500;

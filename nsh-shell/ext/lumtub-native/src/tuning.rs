@@ -215,6 +215,13 @@ pub(crate) fn parse(text: &str) -> (Vec<(String, String)>, Vec<Rejected>) {
 }
 
 /// Whether [filter] may go into libmpv's audio chain.
+/// The options of the mpv.conf lines [conf], and what became of each line.
+fn read(conf: &str) -> (Vec<(String, String)>, ConfCheck) {
+    let (custom, rejected) = parse(if conf.len() > CONF_MAX { "" } else { conf });
+    let options = u32::try_from(custom.len()).unwrap_or(u32::MAX);
+    (custom, ConfCheck { options, rejected })
+}
+
 fn usable_filter(filter: &str) -> bool {
     filter.len() <= FILTER_MAX
         && !filter.contains(['\r', '\n'])
@@ -377,8 +384,7 @@ impl PlayerTuning {
         direct: String,
         mix_with_others: bool,
     ) -> ConfCheck {
-        let text = if conf.len() > CONF_MAX { "" } else { &conf };
-        let (custom, rejected) = parse(text);
+        let (custom, check) = read(&conf);
         let mut kept = kept().write().expect("lock poisoned by a panic");
         if usable_filter(audio_filter.trim()) {
             kept.audio_filter = audio_filter.trim().to_owned();
@@ -390,9 +396,13 @@ impl PlayerTuning {
             kept.direct = d;
         }
         kept.mix_with_others = mix_with_others;
-        let options = u32::try_from(custom.len()).unwrap_or(u32::MAX);
         kept.custom = custom;
-        ConfCheck { options, rejected }
+        check
+    }
+
+    /// How many of the mpv.conf lines [conf] could be used, and which not.
+    pub fn check_conf(conf: String) -> ConfCheck {
+        read(&conf).1
     }
 
     /// Whether [filter] could be used as the custom audio filter.

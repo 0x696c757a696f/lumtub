@@ -279,6 +279,7 @@
   "You often watch {0}": "Mara nyingi unatazama {0}",
   "You recently searched \"{0}\"": "Hivi karibuni ulitafuta \"{0}\"",
   "A third-party YouTube client built with Flutter and mpv": "Programu ya mtu wa tatu ya YouTube iliyotengenezwa kwa Flutter na mpv",
+  "A third-party YouTube client built with NSH and mpv": "Programu ya mtu wa tatu ya YouTube iliyotengenezwa kwa NSH na mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "mf. 127.0.0.1:7890 au socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "mf. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "mf. loudnorm=I=-14:LRA=7:TP=-2",

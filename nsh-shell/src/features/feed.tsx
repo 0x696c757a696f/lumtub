@@ -65,7 +65,9 @@ export function FeedFailures() {
   };
   return (
     <If when={feedFailures().length > 0}>
-      <ErrorBanner text={text()} onRetry={() => void refreshFeed()} />
+      <View style={{paddingBottom: space.lg}}>
+        <ErrorBanner text={text()} onRetry={() => void refreshFeed()} />
+      </View>
     </If>
   );
 }
@@ -251,12 +253,15 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
         when={!first.error()}
         else={framed(
           props.failure ? (
-            <ErrorBanner
-              text={props.failure(trMessage(first.error()))}
-              onRetry={() => first.refetch()}
-            />
+            <View style={{paddingHorizontal: space.xl, paddingTop: space.lg}}>
+              <ErrorBanner
+                text={props.failure(trMessage(first.error()))}
+                onRetry={() => first.refetch()}
+              />
+            </View>
           ) : (
             <Notice
+              failed
               icon={props.failed ? 'cloudSlash' : 'warningCircle'}
               title={props.failed ?? trMessage(first.error())}
               detail={props.failed ? trMessage(first.error()) : undefined}
@@ -281,16 +286,18 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
                     <SkeletonGrid rows={1} flush />
                   </If>
                   <If when={moreError() !== null}>
-                    <ErrorBanner
-                      text={tr(
-                        "Couldn't load more: {0}",
-                        trMessage(moreError()),
-                      )}
-                      onRetry={() => {
-                        moreError.set(null);
-                        void loadMore();
-                      }}
-                    />
+                    <View style={{paddingTop: space.lg}}>
+                      <ErrorBanner
+                        text={tr(
+                          "Couldn't load more: {0}",
+                          trMessage(moreError()),
+                        )}
+                        onRetry={() => {
+                          moreError.set(null);
+                          void loadMore();
+                        }}
+                      />
+                    </View>
                   </If>
                   {props.rest?.(videos().length)}
                 </View>,

@@ -64,6 +64,9 @@ interface ModalProps {
   as?: 'panel' | 'sheet';
   /** The content scrolls a list of its own ([LIST]). */
   filled?: boolean;
+  /** The content of a dialog is rows that go from edge to edge: it is as
+   * wide as the widest needs, and has less room around them. */
+  rows?: boolean;
   children?: JSX.Element;
   actions?: JSX.Element;
 }
@@ -80,6 +83,8 @@ const SIDE_WIDTH = {share: 0.4, least: 360, most: 560};
 /** What a dialog leaves free of the window at least (Flutter's
  * `insetPadding`). */
 const AROUND = {sides: 40, ends: 24};
+/** The width of a dialog of rows, at least and at most (Material's). */
+const ROWS = {least: 280, most: 560};
 /** A sheet's title (`titleLarge`). */
 const SHEET_TITLE = 22;
 
@@ -372,25 +377,39 @@ function DialogModal(props: ModalProps) {
       closeOnBackdropPress={false}
       onCancel={() => leave(props.onClose)}
       backdropClass="bg-scrim/40"
-      class="bg-popover border border-border rounded-(--radius-lg)"
+      class="bg-dialog border border-border rounded-(--radius-lg)"
       style={{
         margin: 'auto',
         top: -keyboardFrame().height / 2,
-        width: props.width ?? 420,
-        maxWidth: windowSize().width - 2 * AROUND.sides,
+        ...(props.rows
+          ? {
+              minWidth: ROWS.least,
+              maxWidth: Math.min(
+                ROWS.most,
+                windowSize().width - 2 * AROUND.sides,
+              ),
+              paddingTop: space.xl,
+              paddingBottom: space.md,
+            }
+          : {
+              width: props.width ?? 420,
+              maxWidth: windowSize().width - 2 * AROUND.sides,
+              padding: space.xl,
+            }),
         maxHeight: room() - 2 * AROUND.ends,
-        padding: space.xl,
         opacity: grow.opacity,
         transform: grow.transform,
       }}
     >
       <View style={{gap: space.md, flexShrink: 1}} onLayout={placed}>
-        <Title
-          text={props.title}
-          icon={props.icon}
-          badge={props.badge}
-          size={display.sm}
-        />
+        <View style={{paddingHorizontal: props.rows ? space.xl : 0}}>
+          <Title
+            text={props.title}
+            icon={props.icon}
+            badge={props.badge}
+            size={display.sm}
+          />
+        </View>
         <TvLayer.Provider value="none">
           <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
           <Actions>{props.actions}</Actions>

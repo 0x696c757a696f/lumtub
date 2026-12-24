@@ -154,7 +154,7 @@ export function EdgeSwipe(props: {
             ],
           }}
         >
-          <View class="bg-muted shadow-lg" style={circle}>
+          <View class="bg-raised shadow-lg" style={circle}>
             <Icon name="arrowLeft" />
           </View>
           {/* Filled once letting go would go back. */}

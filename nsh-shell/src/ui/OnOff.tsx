@@ -1,5 +1,6 @@
 import {Switch} from 'nsh/base';
 import {Switch as M3Switch} from 'nsh-m3';
+import {rtl} from '../app/l10n';
 import {M3_RING, m3Look} from './m3';
 import {fingers, moving, slopFor} from './tokens';
 
@@ -12,8 +13,13 @@ export function OnOff(props: {
   /** It stands in a row that turns it, and has the name and the focus
    * for it. */
   inRow?: boolean;
+  /** Drawn at four fifths, held at its end (a settings row's). */
+  small?: boolean;
   onChange: (on: boolean) => void;
 }) {
+  const small = props.small
+    ? {transform: [{scale: 0.8}], transformOrigin: rtl() ? 'left' : 'right'}
+    : undefined;
   return (
     <If
       when={m3Look()}
@@ -27,7 +33,8 @@ export function OnOff(props: {
           disabled={props.disabled}
           accessibilityLabel={props.inRow ? undefined : props.label}
           onChange={e => props.onChange(e.checked)}
-          trackClass={`w-13 h-8 rounded-full bg-foreground/12 checked:bg-primary justify-center px-1 disabled:opacity-40 ${moving('transition-colors')}`}
+          trackClass={`w-13 h-8 rounded-full bg-switch-off checked:bg-primary justify-center px-1 disabled:opacity-40 ${moving('transition-colors')}`}
+          style={small}
           thumbClass={`w-6 h-6 rounded-full bg-on-video checked:translate-x-5 ${moving('transition-transform')}`}
         />
       }
@@ -35,6 +42,7 @@ export function OnOff(props: {
       <M3Switch
         focusable={!props.inRow}
         class={M3_RING}
+        style={small}
         checked={props.checked}
         disabled={props.disabled}
         accessibilityLabel={props.inRow ? undefined : props.label}

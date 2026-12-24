@@ -21,6 +21,8 @@ use crate::ytdlp::app_root;
 const MAX_BYTES: u64 = 1024 * 1024;
 /// The most bytes of the logs an export keeps, the newest.
 const MAX_EXPORT: usize = 4 << 20;
+/// The most records the page of the log is given.
+const MAX_RECORDS: usize = 5000;
 const NAMES: [&str; 2] = ["lumtub.old.log", "lumtub.log"];
 
 /// The least important level written: 0 off, 1 errors, 2 warnings, 3 info
@@ -210,6 +212,68 @@ fn write_new(folder: &std::path::Path, name: &str, text: &str) -> Result<PathBuf
     Err("Too many exports of this minute.".to_owned())
 }
 
+/// One record of the log, for the page that shows it.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct LogRecord {
+    /// Its place among those shown, the newest last: it stays the same as
+    /// others leave.
+    pub id: u32,
+    /// When it was written, to the second; empty when the log does not say.
+    pub time: String,
+    /// `error`, `warn`, `info` or `debug`.
+    pub level: String,
+    pub text: String,
+}
+
+/// The time a line of the log starts with, and what follows it.
+fn stamped(line: &str) -> Option<(&str, &str)> {
+    let (time, rest) = line.split_once(' ')?;
+    let digits = |from: usize, to: usize| {
+        time.get(from..to)
+            .is_some_and(|part| part.bytes().all(|b| b.is_ascii_digit()))
+    };
+    (digits(0, 4) && time.get(4..5) == Some("-") && digits(5, 7) && time.get(10..11) == Some("T"))
+        .then_some((time, rest))
+}
+
+/// The newest [most] records of the log [raw] up to [level], the newest
+/// first: a line starting with a time begins one, and the lines after it (a
+/// panic's) belong to it.
+fn records(raw: &str, level: Level, most: usize) -> Vec<LogRecord> {
+    let mut found: Vec<(LogRecord, Level)> = Vec::new();
+    for line in raw.lines().filter(|line| !line.is_empty()) {
+        let Some((time, rest)) = stamped(line) else {
+            if let Some((last, _)) = found.last_mut() {
+                last.text.push('\n');
+                last.text.push_str(line);
+            }
+            continue;
+        };
+        let (name, text) = rest.split_once(' ').unwrap_or((rest, ""));
+        let (at, text) = match name {
+            "ERROR" => (Level::Error, text),
+            "WARN" => (Level::Warn, text),
+            "INFO" => (Level::Info, text),
+            "DEBUG" => (Level::Debug, text),
+            _ => (Level::Info, rest),
+        };
+        let record = LogRecord {
+            id: u32::try_from(found.len()).unwrap_or(u32::MAX),
+            time: time.chars().take(19).collect::<String>().replace('T', " "),
+            level: at.as_str().to_ascii_lowercase(),
+            text: text.trim_start().to_owned(),
+        };
+        found.push((record, at));
+    }
+    found
+        .into_iter()
+        .rev()
+        .filter(|(_, at)| *at <= level)
+        .take(most)
+        .map(|(record, _)| record)
+        .collect()
+}
+
 /// The app log file in the data folder, shared by Rust and TSX.
 #[module]
 pub struct Logs;
@@ -254,6 +318,18 @@ impl Logs {
                     .filter_map(|name| std::fs::read_to_string(folder.join(name)).ok())
                     .collect()
             })
+            .await
+            .unwrap_or_default()
+    }
+
+    /// The newest records of both logs up to [level] (`error`, `warn`,
+    /// `info`, `debug`), the newest first, at most [MAX_RECORDS]; read and
+    /// taken apart off the UI thread.
+    pub async fn records(level: String) -> Vec<LogRecord> {
+        let raw = Self::read().await;
+        let level = level.parse().unwrap_or(Level::Debug);
+        lumtub_net::http::runtime()
+            .spawn_blocking(move || records(&raw, level, MAX_RECORDS))
             .await
             .unwrap_or_default()
     }
@@ -377,6 +453,30 @@ mod tests {
         assert_eq!(std::fs::read_to_string(first).unwrap(), "one");
         assert_eq!(std::fs::read_to_string(second).unwrap(), "two");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_log_is_shown_by_its_records_the_newest_first() {
+        let raw = "cut off\n\
+                   2026-12-24T00:21:41.042Z INFO  Lumtub started\n\
+                   2026-12-24T00:21:42.000Z ERROR panic: at\n  one\n  two\n\
+                   2026-12-24T00:21:43.000Z DEBUG a detail\n\
+                   2026-12-24T00:21:44 no level\n";
+        let all = records(raw, Level::Debug, 10);
+        assert_eq!(
+            all.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(),
+            [
+                "no level",
+                "a detail",
+                "panic: at\n  one\n  two",
+                "Lumtub started"
+            ]
+        );
+        assert_eq!(all[3].time, "2026-12-24 00:21:41");
+        let errors = records(raw, Level::Error, 10);
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].level, "error");
+        assert_eq!(records(raw, Level::Debug, 2).len(), 2);
     }
 
     #[test]

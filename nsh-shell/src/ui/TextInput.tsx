@@ -10,7 +10,7 @@ export type TextInputLook = 'field' | 'bare' | 'tv';
 
 const LOOK: Record<TextInputLook, string> = {
   field:
-    'bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring',
+    'bg-field border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring',
   bare: 'bg-transparent text-foreground placeholder:text-muted-foreground',
   tv: 'bg-secondary rounded-(--radius-lg) text-foreground placeholder:text-muted-foreground',
 };

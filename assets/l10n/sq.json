@@ -279,6 +279,7 @@
   "You often watch {0}": "Shpesh shikon {0}",
   "You recently searched \"{0}\"": "Kohët e fundit kërkove \"{0}\"",
   "A third-party YouTube client built with Flutter and mpv": "Klient i palës së tretë për YouTube, i ndërtuar me Flutter dhe mpv",
+  "A third-party YouTube client built with NSH and mpv": "Klient i palës së tretë për YouTube, i ndërtuar me NSH dhe mpv",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "p.sh. 127.0.0.1:7890 ose socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "p.sh. https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "p.sh. loudnorm=I=-14:LRA=7:TP=-2",

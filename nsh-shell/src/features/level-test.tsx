@@ -174,6 +174,7 @@ export function LevelTestPage(props: {language?: string}) {
           </If>
           <If when={stage() === 'missing'}>
             <Notice
+              failed
               icon="warningCircle"
               title={tr(
                 'The test could not be downloaded. Check the connection and try again.',

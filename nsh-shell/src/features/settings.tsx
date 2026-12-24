@@ -1,7 +1,5 @@
 import {
   resource,
-  computed,
-  cleanup,
   openUrl,
   type Signal,
   platform,
@@ -10,17 +8,15 @@ import {
   Image,
   token,
   type JSX,
-  type KeyEvent,
   keymap,
   locale,
   reduceMotion,
   Scroll,
+  type ScrollRef,
   signal,
   Text,
   untracked,
   View,
-  type ViewRef,
-  windowSize,
 } from 'nsh';
 import {scrollKeys} from '../app/page-scroll';
 import {Application} from 'nsh/desktop';
@@ -36,36 +32,18 @@ import {
   Network,
   Playback,
   Power,
-  type RelayList,
   type WindowsVideo,
-  Components,
-  Relays,
   Reminder,
-  Shortcuts,
   Languages,
   PlayerTuning,
-  type Rejected,
   Skins,
-  WarmLight,
   Upscale,
   X11Mode,
 } from 'lumtub-native';
-import {
-  EYE_CARE,
-  type EyeCare,
-  font,
-  fontChoices,
-  LEGACY_SKIN,
-  skin,
-  sunLabel,
-  useFont,
-  useWarm,
-  warmChoice,
-} from '../app/appearance';
+import {font, offeredFonts, LEGACY_SKIN, skin} from '../app/appearance';
 import {
   blockChoices,
   blockedChannels,
-  blockedKeywords,
   unrecommendedChannels,
   blockGroups,
   blockListVersion,
@@ -86,14 +64,8 @@ import {
 import {forgetAll, history} from '../app/history';
 import {forgetAllProgress} from '../app/progress';
 import {exportBackup, importBackup} from '../app/backup';
-import {REPOSITORY} from './support';
-import {
-  checkComponents,
-  componentsSaid,
-  componentStatus,
-  rollBackLibmpv,
-  rollBackYtDlp,
-} from '../app/components';
+import {HEART, REPOSITORY} from './support';
+import {componentStatus} from '../app/components';
 import {appVersion} from '../app/updates';
 import {
   cacheUsage,
@@ -123,7 +95,6 @@ import {
   feedAutoRefresh,
   feedRefreshMinutes,
   recordHistory,
-  searchSuggestions,
   useFeedRefreshMinutes,
   SUBTITLE_FONTS,
   subtitleLook,
@@ -238,9 +209,6 @@ import {
   showDislikes,
   showRelated,
   speeds,
-  addSpeed,
-  removeSpeed,
-  resetSpeeds,
   autoLightsOff,
   lightsOffDim,
   useLightsOffDim,
@@ -274,7 +242,6 @@ import {
   miniPlayerSubtitles,
   useSmallSubtitles,
   useDefaultQuality,
-  useDefaultSpeed,
   useControlsHide,
   useDefaultVolume,
   useKeyboardControls,
@@ -291,8 +258,6 @@ import {
   useSecondLanguage,
   longSeekSeconds,
   useLongSeekSeconds,
-  useShortcut,
-  useShortcutReset,
   useSecondLook,
   useSecondScale,
   useSubtitleLanguage,
@@ -329,41 +294,25 @@ import {
   Avatar,
   Button,
   compact,
-  confirm,
   Icon,
   type IconName,
   minCardWidth,
   Modal,
-  OnOff,
-  Picker,
   ValueSlider,
-  PickMenu,
-  type PickerItem,
   Pressable,
   pressTarget,
   Prompt,
-  rowHeight,
   SearchField,
   space,
-  STATE_LAYER,
   PageBar,
   Swatch,
-  Tap,
-  TextInput,
   Tick,
-  tint,
   type,
   VIDEO_LAYOUTS,
   videoLayout,
 } from '../ui';
 import {EASE_IN_POINTS, EXPAND} from '../app/motion';
-import {createRipple} from '../ui/Ripple';
-import {
-  AddBlocked,
-  BlockedChannelList,
-  KeywordEditor,
-  UnrecommendedList,
-} from './filters';
+import {AddBlocked, BlockedRow, KeywordRow, UnrecommendedRow} from './filters';
 import {
   colorLabel,
   SubtitleColorDialog,
@@ -373,6 +322,8 @@ import {
 import {exportFollows, importFollows} from './follow-import';
 import {updateBell} from '../app/account';
 import {AccountSettings, SignOutRow} from './account-settings';
+import {componentEntries, componentSummary} from './components';
+import {serverEntries} from './connected-servers';
 import {installedFonts, loadInstalledFonts} from '../app/system-fonts';
 import {KnownLanguagesRow, modeTitle, SubtitleModeRow} from './subtitle-auto';
 import {NetworkCheckRow, PlaybackTestRow} from './diagnostics';
@@ -380,11 +331,11 @@ import {
   BlockGroupActions,
   BlockGroupPage,
   blockGroupTitle,
-  BlockListPage,
+  blockListEntries,
   blockListTitle,
 } from './block-lists';
 import {ScrobbleSettings} from './scrobble-settings';
-import {disableCodecs} from '../app/codecs';
+import {disableCodecs, H264_NEEDED} from '../app/codecs';
 import {decoding, inspect, warnOfQuality} from '../app/decoding';
 import {navigate, playing, type SettingsSub} from '../app/nav';
 import type {PlayerFigures} from './player-stats';
@@ -393,21 +344,15 @@ import {
   showGestureHelp,
   showMouseHelp,
 } from './shortcut-help';
-import {
-  isTablet,
-  PHONE_BELOW,
-  SETTINGS_WIDE,
-  touchFirst,
-  windowFrame,
-} from '../app/form';
-import {tv, tvStop} from '../app/tv';
+import {isTablet, SETTINGS_WIDE, touchFirst, windowFrame} from '../app/form';
+import {tv} from '../app/tv';
 import {say} from '../app/say';
 import {account} from '../app/account';
 import {forgetChannels} from '../app/channel-playback';
 import {forgetBrandings} from '../app/dearrow';
 import {feedLoading, refreshFeed} from '../app/feed';
 import {follows} from '../app/follows';
-import {keysOf, recordingKey, shortcutKeys} from '../app/shortcuts';
+import {keysOf} from '../app/shortcuts';
 import {
   hideMenuBar,
   hideTitleBar,
@@ -429,8 +374,6 @@ import {
   useThumbnailQuality,
   useStartPage,
   useVideoLayout,
-  useTextScale,
-  TEXT_SCALES,
   textScale,
   useWatchHidesRail,
   useWindowBar,
@@ -445,23 +388,44 @@ import {
   useNavigationStyle,
 } from '../app/looks';
 import {APP_ICONS, appIcon, appIconImage, useAppIcon} from '../app/app-icon';
-import {
-  glassBlur,
-  glassClarity,
-  glassOn,
-  glassState,
-  glassWhole,
-  useGlass,
-} from '../app/glass';
+import {glassOn, useGlass} from '../app/glass';
 import {learningEntries} from './learning-settings';
-import {PacksSection, UpdateCheckRow} from './update-settings';
+import {relayEntries, RelayActions, RelayRow} from './relay-servers';
+import {UpdateCheckRow} from './update-settings';
 import {SyncRow} from './learning-sync';
+import {translationEntries, translationSummary} from './translation-settings';
+import {ShortcutsRow} from './shortcut-settings';
+import {colorEntries} from './accent';
+import {FontPage} from './fonts';
+import {speedEntries, SpeedReset} from './speeds';
+import {glassPossible, glassTitle, warmEntries} from './look-settings';
 import {
-  translationEntries,
-  translationServiceName,
-  translationSummary,
-} from './translation-settings';
-import {type Slide, SlideDialog, slideItems} from './slide-setting';
+  emptyEntry,
+  type Entry,
+  gutter,
+  headerEntry,
+  LinedRow,
+  LongRows,
+  type OpenedPage,
+  layPane,
+  RowCard,
+  Rows,
+  SectionHeading,
+  SettingsColumn,
+  SIDE_WIDTH,
+  tipEntry,
+} from './setting-section';
+import {
+  FactRow,
+  IconPatch,
+  PATCH_INSET,
+  PlainRow,
+  PlainTick,
+  SettingRow,
+  SplitSwitchRow,
+  SwitchRow,
+} from './setting-tiles';
+import type {Slide} from './slide-setting';
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -644,109 +608,10 @@ function diagnostics(): string {
   ].join('\n');
 }
 
-/** One setting: its name, for the search, and its row. */
-export interface Entry {
-  title: string;
-  /** Other words it is found by. */
-  words?: string;
-  /** The English its title is made from, where that is a pattern filled in
-   * (`Disable {0}`): what `SECTIONS` names it by. */
-  key?: string;
-  /** Where it stands among the cards: a `heading` over the next card, a
-   * `note` under the card before it, `own` on the page with no card around
-   * it (it draws its own), or a `gap`, which only ends the card. A row in
-   * a card has none. */
-  kind?: 'heading' | 'note' | 'own' | 'gap';
-  row: () => JSX.Element;
-}
-
-/** Window transparency, on the Skins page: the switch, then
- * while on, how clear, where, and whether to blur. */
-/** Whether the window can show what is behind it: a desktop's, or an
- * Android phone's wallpaper, not a TV's (Flutter's `WindowGlass.possible`). */
-function glassPossible(): boolean {
-  return windowFrame || (platform.os === 'android' && !tv());
-}
-
-export function GlassRows() {
-  const note = () =>
-    !glassOn()
-      ? tr(
-          'The desktop shows through the frame round the pages, as through Windows 7 glass, in the colors of any skin.',
-        )
-      : !glassState().shown
-        ? tr(
-            'This desktop cannot show what is behind a window: it needs a compositor.',
-          )
-        : glassBlur() && !glassState().blurred
-          ? tr(
-              'This desktop cannot blur what is behind; the window is only see-through.',
-            )
-          : tr('The desktop shows through the window.');
-  return (
-    <View>
-      <SwitchRow
-        icon="browsers"
-        title={tr('See the desktop through the window')}
-        subtitle={note()}
-        checked={glassOn()}
-        onChange={on => useGlass({on})}
-      />
-      <If when={glassOn()}>
-        <SettingRow
-          icon="drop"
-          title={tr('Transparency')}
-          pick={{
-            items: Array.from({length: 11}, (_, i) => ({
-              value: String(i * 10),
-              title: `${i * 10}%`,
-            })),
-            value: String(Math.round(glassClarity() * 10) * 10),
-            onChange: v => useGlass({clarity: Number(v) / 100}),
-          }}
-        />
-        <SettingRow
-          icon="frameCorners"
-          title={tr('Where it is see-through')}
-          pick={{
-            items: [
-              {value: 'frame', title: tr('Frame only')},
-              {value: 'whole', title: tr('Whole window')},
-            ],
-            value: glassWhole() ? 'whole' : 'frame',
-            onChange: v => useGlass({whole: v === 'whole'}),
-          }}
-        />
-        <SwitchRow
-          icon="sparkle"
-          title={tr('Blur what is behind')}
-          subtitle={tr(
-            'Frosted like Windows 7; where the desktop cannot blur, the window is only see-through.',
-          )}
-          checked={glassBlur()}
-          onChange={blur => useGlass({blur})}
-        />
-      </If>
-    </View>
-  );
-}
-
 /** Settings (lib/ui/pages/settings_page.dart): a search box and the groups
  * at the left, the chosen group's settings at the right; in a narrow
  * window the groups alone, a group opening as a page of its own ([own]),
  * over the list kept as it was. [sub] is a page inside a group. */
-/** How wide the settings page is drawn, and from it a row of its cards:
- * what a row shows beside its name depends on the room it has. */
-const pageWidth = signal(0);
-function rowWidth(): number {
-  const page = pageWidth();
-  const pane =
-    page < SETTINGS_WIDE ? page : tv() ? page * 0.7 : page - SIDE_WIDTH - 1;
-  return Math.min(PAGE_WIDTH, pane) - 2 * space.lg;
-}
-/** From this width a row shows the choice made at its end. */
-const VALUE_BESIDE = 480;
-
 export function SettingsPage(props: {
   category?: string;
   own?: boolean;
@@ -799,14 +664,36 @@ export function SettingsPage(props: {
   const title = (id: string) =>
     tr(CATEGORIES.find(c => c.id === id)?.title ?? '');
 
+  // Opened on a group, a window's list has that group in its middle.
+  let side: ScrollRef | undefined;
+  const room = signal(0);
+  const groups = signal<{y: number; height: number} | null>(null);
+  const picked = signal<{y: number; height: number} | null>(null);
+  let placed = !props.category;
+  effect(() => {
+    const [seen, all, row] = [room(), groups(), picked()];
+    if (placed || !seen || !all || !row) return;
+    placed = true;
+    const middle = all.y + row.y + (row.height - seen) / 2;
+    const end = all.y + all.height + space.xl - seen;
+    untracked(() =>
+      side?.scrollTo({y: Math.max(0, Math.min(end, middle)), animated: false}),
+    );
+  });
+
   const list = () => (
-    <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.xl}}>
+    <Scroll
+      ref={(view: ScrollRef) => (side = view)}
+      style={{flex: 1}}
+      contentStyle={{paddingBottom: space.xl}}
+      onLayout={e => room.set(e.bounds.size.height)}
+    >
       <If when={!tv()}>
         <View
           style={{
-            paddingHorizontal: space.lg,
+            paddingHorizontal: wide() ? space.md : gutter(),
             paddingTop: space.sm,
-            paddingBottom: space.md,
+            paddingBottom: space.lg,
           }}
         >
           <SearchField
@@ -814,7 +701,6 @@ export function SettingsPage(props: {
             placeholder={tr('Search settings')}
             onChange={v => query.set(v)}
             onSubmit={() => {}}
-            page={true}
           />
         </View>
       </If>
@@ -822,15 +708,22 @@ export function SettingsPage(props: {
         <View
           role="tablist"
           accessibilityLabel={tr('Settings')}
-          style={{paddingHorizontal: wide() ? space.sm : 0}}
+          onLayout={e =>
+            groups.set({
+              y: e.bounds.origin.y,
+              height: e.bounds.size.height,
+            })
+          }
         >
           <If when={!wide()}>
-            <RowCard>
-              <AccountTile onPress={() => choose('account')} />
-            </RowCard>
+            <Section>
+              <RowCard>
+                <AccountTile onPress={() => choose('account')} />
+              </RowCard>
+            </Section>
           </If>
           <Each of={CATEGORY_CARDS}>
-            {card => {
+            {(card, block) => {
               const tiles = () => (
                 <>
                   <Each of={card().groups}>
@@ -859,22 +752,46 @@ export function SettingsPage(props: {
                           icon={c().icon}
                           selected={!searching() && chosen() === c().id}
                           onPress={() => choose(c().id)}
+                          onPlace={(y, height) => {
+                            if (chosen() === c().id) picked.set({y, height});
+                          }}
                         />
                       </If>
                     )}
                   </Each>
                   <If when={card().heading === 'YouTube'}>
-                    <SignOutRow side={wide()} />
+                    <SignOutRow
+                      row={
+                        wide()
+                          ? onPress => (
+                              <SideRow
+                                title={tr('Sign out')}
+                                icon="signOut"
+                                selected={false}
+                                onPress={onPress}
+                              />
+                            )
+                          : undefined
+                      }
+                    />
                   </If>
                 </>
               );
               return (
-                <>
-                  <PageHeading text={tr(card().heading)} />
-                  <If when={wide()} else={<RowCard>{tiles()}</RowCard>}>
-                    {tiles()}
-                  </If>
-                </>
+                <If
+                  when={wide()}
+                  else={
+                    <Section heading={tr(card().heading)}>
+                      <RowCard>{tiles()}</RowCard>
+                    </Section>
+                  }
+                >
+                  <SideHeading
+                    text={tr(card().heading)}
+                    first={block() === 0}
+                  />
+                  {tiles()}
+                </If>
               );
             }}
           </Each>
@@ -887,29 +804,35 @@ export function SettingsPage(props: {
   );
 
   // A wide window names the group over its rows; a pushed page has its
-  // name in the bar.
-  const scrolled = (rows: Entry[], named?: string) => (
+  // name in the bar. The rows are asked for inside, so that a setting which
+  // brings or takes a row changes that row alone, not the whole page.
+  const scrolled = (
+    rows: () => Entry[],
+    page: {named?: string; own?: OpenedPage} = {},
+  ) => (
     <Scroll
       style={{flex: 1}}
       contentStyle={{
-        paddingVertical: space.sm,
-        paddingHorizontal: wide() ? space.sm : 0,
-        paddingBottom: space.xl,
+        paddingTop: page.own ? space.md : space.lg,
+        paddingBottom: page.own ? space.xxl : space.xl,
       }}
+      onLayout={e => layPane(e.bounds.size.width)}
       {...scrollKeys()}
     >
-      <If when={named}>{id => <GroupTitle id={id()} />}</If>
-      <Rows entries={rows} />
+      <If when={page.named}>{id => <GroupTitle id={id()} />}</If>
+      <Rows entries={rows()} own={page.own} />
     </Scroll>
   );
-  const group = (id: string) => scrolled(entries(id));
+  const group = (id: string, page: {named?: string; own?: OpenedPage}) =>
+    scrolled(() => entries(id), page);
+  const behindRow = (sub: SettingsSub) =>
+    scrolled(() => subEntries(sub), {own: 'sub'});
 
   return (
     <View
       style={{flex: 1}}
       onLayout={e => {
         width.set(e.bounds.size.width);
-        pageWidth.set(e.bounds.size.width);
       }}
     >
       <View
@@ -924,10 +847,8 @@ export function SettingsPage(props: {
             <View style={tv() ? {flex: 3} : {width: SIDE_WIDTH}}>{list()}</View>
             <View class="bg-border" style={{width: 1}} />
             <View style={{flex: tv() ? 7 : 1}}>
-              <If when={searching()}>{scrolled(matching())}</If>
-              <If when={!searching()}>
-                {scrolled(entries(chosen()), chosen())}
-              </If>
+              <If when={searching()}>{scrolled(matching)}</If>
+              <If when={!searching()}>{group(chosen(), {named: chosen()})}</If>
             </View>
           </View>
         </If>
@@ -936,7 +857,7 @@ export function SettingsPage(props: {
       <If when={props.own}>
         <View style={{...PUSHED, display: props.sub ? 'none' : 'flex'}}>
           <PageBar title={title(props.category ?? '')} />
-          {group(props.category ?? '')}
+          {group(props.category ?? '', {own: 'category'})}
         </View>
       </If>
       <If when={props.sub}>
@@ -945,16 +866,7 @@ export function SettingsPage(props: {
             title={subTitle(props.sub!, props.group)}
             trailing={subActions(props.sub!, props.group)}
           />
-          <If
-            when={props.sub === 'group' || props.sub === 'mediaGroup'}
-            else={scrolled(subEntries(props.sub!, props.group))}
-          >
-            {/* Its own list, which builds only the rows on screen. */}
-            <BlockGroupPage
-              media={props.sub === 'mediaGroup'}
-              id={props.group ?? ''}
-            />
-          </If>
+          {longPage(props.sub!, props.group) ?? behindRow(props.sub!)}
         </View>
       </If>
     </View>
@@ -987,6 +899,9 @@ function subActions(sub: SettingsSub, group?: string): JSX.Element {
       return <BlockGroupActions media={false} id={group ?? ''} />;
     case 'mediaGroup':
       return <BlockGroupActions media={true} id={group ?? ''} />;
+    case 'piped':
+    case 'invidious':
+      return <RelayActions kind={sub} />;
     default:
       return undefined;
   }
@@ -998,14 +913,14 @@ function subTitle(sub: SettingsSub, group?: string): string {
       return tr('Subtitle settings');
     case 'translation':
       return tr('Translation & AI');
-    case 'shortcuts':
-      return tr('Customize shortcuts');
     case 'sponsorblock':
       return tr('SponsorBlock');
     case 'speed':
       return tr('Speed settings');
     case 'font':
       return tr('App font');
+    case 'color':
+      return tr('Custom color');
     case 'picture':
       return tr('Video and A/V sync adjustments');
     case 'blocked':
@@ -1031,105 +946,49 @@ function subTitle(sub: SettingsSub, group?: string): string {
 
 /** The blocked channels and the ones not recommended
  * (`openBlockedChannels`); Add is in the page's heading. */
-function BlockedPage() {
-  return (
-    <View>
-      <PageHeading text={tr('Blocked channels')} />
-      <If when={blockedChannels().length === 0}>
-        <PageNote
-          text={tr(
-            'No channels blocked yet. Use “Add” at the top right, or choose “Block this channel” on a video card, channel page or the watch page.',
-          )}
-        />
-      </If>
-      <BlockedChannelList />
-      <PageTip
-        text={tr(
-          'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
-        )}
-      />
-      <PageHeading text={tr('Channels not recommended')} />
-      <If when={unrecommendedChannels().length === 0}>
-        <PageNote
-          text={tr(
-            "None yet. Choose “Don't recommend this channel” on a video card, channel page or the watch page.",
-          )}
-        />
-      </If>
-      <UnrecommendedList />
-      <PageTip
-        text={tr(
-          'Channels not recommended stay out of the home feed, Explore and related videos, but still show in searches and follows.',
-        )}
-      />
-    </View>
-  );
-}
-
-/** A heading over a card of a settings page (`SettingsSectionHeader`). */
-export function PageHeading(props: {text: string}) {
-  return (
-    <Text
-      role="header"
-      class="text-muted-foreground"
-      style={{
-        fontSize: type.body,
-        fontWeight: '600',
-        paddingHorizontal: space.lg + space.xs,
-        paddingTop: space.lg,
-        paddingBottom: space.xs,
-      }}
-    >
-      {props.text}
-    </Text>
-  );
-}
-
-/** A plain note inside a settings page (`_plainNote`). */
-function PageNote(props: {text: string}) {
-  return (
-    <Text
-      class="text-muted-foreground"
-      style={{
-        fontSize: type.body,
-        lineHeight: 22,
-        paddingHorizontal: space.lg,
-        paddingVertical: space.sm,
-      }}
-    >
-      {props.text}
-    </Text>
-  );
-}
-
-/** A note with its mark inside a settings page (`_tip`). */
-export function PageTip(props: {text: string}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        gap: space.sm,
-        paddingHorizontal: space.lg,
-        paddingVertical: space.md,
-      }}
-    >
-      <Icon name="info" size={16} tone="muted-foreground" />
-      <Text
-        class="text-muted-foreground"
-        style={{flex: 1, fontSize: type.caption, lineHeight: 18}}
-      >
-        {props.text}
-      </Text>
-    </View>
-  );
-}
-
-function headerEntry(title: string): Entry {
-  return {title, kind: 'heading', row: () => <PageHeading text={title} />};
-}
-
-function tipEntry(text: () => string): Entry {
-  return {title: '', kind: 'note', row: () => <PageTip text={text()} />};
+function blockedEntries(): Entry[] {
+  const blocked = blockedChannels();
+  const unrecommended = unrecommendedChannels();
+  return [
+    headerEntry(tr('Blocked channels')),
+    ...(blocked.length === 0
+      ? [
+          emptyEntry(
+            tr(
+              'No channels blocked yet. Use “Add” at the top right, or choose “Block this channel” on a video card, channel page or the watch page.',
+            ),
+          ),
+        ]
+      : blocked.map(channel => ({
+          title: channel.name,
+          id: `blocked ${channel.id || channel.name}`,
+          row: () => <BlockedRow channel={channel} />,
+        }))),
+    tipEntry(() =>
+      tr(
+        'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
+      ),
+    ),
+    headerEntry(tr('Channels not recommended')),
+    ...(unrecommended.length === 0
+      ? [
+          emptyEntry(
+            tr(
+              "None yet. Choose “Don't recommend this channel” on a video card, channel page or the watch page.",
+            ),
+          ),
+        ]
+      : unrecommended.map(channel => ({
+          title: channel.name,
+          id: `quiet ${channel.id}`,
+          row: () => <UnrecommendedRow channel={channel} />,
+        }))),
+    tipEntry(() =>
+      tr(
+        'Channels not recommended stay out of the home feed, Explore and related videos, but still show in searches and follows.',
+      ),
+    ),
+  ];
 }
 
 /** A row that opens the page [sub] of [category]. */
@@ -1139,21 +998,55 @@ function OpenRow(props: {
   subtitle?: string;
   category: string;
   sub: SettingsSub;
-  /** A control before the mark of a page that opens. */
-  children?: JSX.Element;
+  /** Without the mark of a page that opens. */
+  plain?: boolean;
+  /** Its icon filled. */
+  fill?: boolean;
 }) {
   return (
     <SettingRow
       icon={props.icon}
+      fill={props.fill}
       title={props.title}
       subtitle={props.subtitle}
-      opens
+      opens={!props.plain}
       onPress={() =>
         navigate({name: 'settings', category: props.category, sub: props.sub})
       }
+    />
+  );
+}
+
+/** A section of a narrow window's list of groups. */
+function Section(props: {heading?: string; children?: JSX.Element}) {
+  return (
+    <SettingsColumn>
+      <View style={{gap: space.sm, paddingBottom: space.xl}}>
+        <If when={props.heading}>{text => <SectionHeading text={text()} />}</If>
+        {props.children}
+      </View>
+    </SettingsColumn>
+  );
+}
+
+/** The name over some groups of the side list. */
+function SideHeading(props: {text: string; first: boolean}) {
+  return (
+    <Text
+      role="header"
+      class="text-muted-foreground"
+      style={{
+        fontSize: type.caption,
+        lineHeight: 16,
+        fontWeight: '600',
+        paddingStart: space.xl,
+        paddingEnd: space.lg,
+        paddingTop: !props.first ? space.lg : tv() ? space.md : 0,
+        paddingBottom: space.xs,
+      }}
     >
-      {props.children}
-    </SettingRow>
+      {props.text}
+    </Text>
   );
 }
 
@@ -1170,9 +1063,11 @@ function AccountTile(props: {onPress: () => void}) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.md,
+        gap: space.lg,
         paddingHorizontal: space.lg,
-        paddingVertical: space.md,
+        minHeight: 89,
+        paddingTop: space.sm,
+        paddingBottom: space.sm + 1,
       }}
     >
       <If
@@ -1187,7 +1082,7 @@ function AccountTile(props: {onPress: () => void}) {
               justifyContent: 'center',
             }}
           >
-            <Icon name="userCircle" size={26} tone="primary-wash-foreground" />
+            <Icon name="userCircle" size={26} />
           </View>
         }
       >
@@ -1196,11 +1091,11 @@ function AccountTile(props: {onPress: () => void}) {
           size={ACCOUNT_PICTURE}
         />
       </If>
-      <View style={{flex: 1, gap: 2}}>
+      <View style={{flex: 1}}>
         <Text
           class="text-foreground"
           style={{
-            fontSize: type.large,
+            fontSize: type.title,
             lineHeight: 24,
             fontWeight: '600',
             numberOfLines: 1,
@@ -1210,7 +1105,7 @@ function AccountTile(props: {onPress: () => void}) {
         </Text>
         <Text
           class="text-muted-foreground"
-          style={{fontSize: type.caption, lineHeight: 17, numberOfLines: 2}}
+          style={{fontSize: type.caption, lineHeight: 17}}
         >
           {signedIn()
             ? tr('YouTube account')
@@ -1233,7 +1128,7 @@ const ACCOUNT_PICTURE = 48;
 
 /** A group in a narrow window's list, a row of a card: its icon on a patch
  * washed with the skin's accent, its name, what it holds and the mark of a
- * page that opens. */
+ * page that opens (`_GroupTile`). */
 function CategoryTile(props: {
   title: string;
   subtitle: string;
@@ -1242,67 +1137,21 @@ function CategoryTile(props: {
   lined: boolean;
   onPress: () => void;
 }) {
-  return (
-    <Pressable
-      look="band"
-      role="tab"
-      accessibilityLabel={props.title}
+  const row = () => (
+    <SettingRow
+      icon={props.icon}
+      leading={<IconPatch icon={props.icon} />}
+      title={props.title}
+      subtitle={props.subtitle}
+      tab
+      opens
       onPress={props.onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
-        paddingHorizontal: space.lg,
-        paddingVertical: space.sm,
-        minHeight: rowHeight(props.subtitle.length > 0),
-      }}
-    >
-      <If when={props.lined}>
-        <View
-          class="bg-border"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: rtl() ? 0 : TILE_NAME_START,
-            right: rtl() ? TILE_NAME_START : 0,
-            height: 1,
-          }}
-        />
-      </If>
-      <View
-        class="bg-primary-wash"
-        style={{
-          width: ICON_PATCH,
-          height: ICON_PATCH,
-          borderRadius: ICON_PATCH / 3,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Icon name={props.icon} size={20} tone="primary-wash-foreground" />
-      </View>
-      <View style={{flex: 1, gap: 2}}>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.title, lineHeight: 22, fontWeight: '500'}}
-        >
-          {props.title}
-        </Text>
-        <If when={props.subtitle.length > 0}>
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, lineHeight: 16, numberOfLines: 2}}
-          >
-            {props.subtitle}
-          </Text>
-        </If>
-      </View>
-      <Icon
-        name={rtl() ? 'caretLeft' : 'caretRight'}
-        size={16}
-        tone="muted-foreground"
-      />
-    </Pressable>
+    />
+  );
+  return (
+    <If when={props.lined} else={row()}>
+      <LinedRow start={PATCH_INSET}>{row()}</LinedRow>
+    </If>
   );
 }
 
@@ -1315,6 +1164,8 @@ function SideRow(props: {
   icon: IconName;
   selected: boolean;
   onPress: () => void;
+  /** Told where it is among the groups. */
+  onPlace?: (y: number, height: number) => void;
 }) {
   const sizes = tv() ? TV_SIDE : SIDE;
   return (
@@ -1324,10 +1175,13 @@ function SideRow(props: {
       selected={props.selected}
       accessibilityLabel={props.title}
       onPress={props.onPress}
+      onLayout={e => props.onPlace?.(e.bounds.origin.y, e.bounds.size.height)}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.md,
+        gap: space.lg,
+        marginHorizontal: space.md,
+        marginVertical: 1,
         paddingHorizontal: space.md,
         minHeight: Math.max(sizes.row, pressTarget),
       }}
@@ -1335,14 +1189,14 @@ function SideRow(props: {
       <Icon
         name={props.icon}
         size={sizes.icon}
-        tone={props.selected ? 'selected-foreground' : 'foreground'}
+        tone={props.selected ? 'selected-foreground' : 'muted-foreground'}
       />
       <Text
         class={props.selected ? 'text-selected-foreground' : 'text-foreground'}
         style={{
           flex: 1,
           fontSize: sizes.name,
-          lineHeight: 22,
+          lineHeight: 20,
           fontWeight: props.selected ? '600' : '500',
           numberOfLines: 1,
         }}
@@ -1357,143 +1211,39 @@ function SideRow(props: {
 const SIDE = {row: 40, icon: 20, name: type.body} as const;
 const TV_SIDE = {row: 56, icon: 24, name: type.title} as const;
 
-/** The side of the patch a group's icon stands on in a card. */
-const ICON_PATCH = 36;
-/** Where a group's name starts from its card's edge: the row's padding,
- * the patch and the gap after it. */
-const TILE_NAME_START = space.lg + ICON_PATCH + space.md;
-/** The side list's width in a window. */
-const SIDE_WIDTH = 272;
-
-/** The widest a page of settings is drawn: its cards start at the page's
- * near side and are no wider. */
-const PAGE_WIDTH = 760;
-
-/** What a page shows from top to bottom: cards of rows, and between them
- * what stands on the page itself. */
-type Block = {rows: Entry[]} | {own: Entry};
-
-/** [entries] in the blocks they are shown in, read once from first to last:
- * rows that follow each other share a card, and a heading, a note, a gap or
- * a row with a card of its own ends it. */
-function blocks(entries: Entry[]): Block[] {
-  const found: Block[] = [];
-  let card: Entry[] | undefined;
-  for (const entry of entries) {
-    if (entry.kind) {
-      card = undefined;
-      if (entry.kind !== 'gap') found.push({own: entry});
-    } else {
-      if (!card) {
-        card = [];
-        found.push({rows: card});
-      }
-      card.push(entry);
-    }
-  }
-  return found;
-}
-
 /** A group's name and what it holds, over its rows on a wide window. */
 function GroupTitle(props: {id: string}) {
   const group = () => CATEGORIES.find(c => c.id === props.id);
   return (
-    <View
-      style={{
-        width: '100%',
-        maxWidth: PAGE_WIDTH,
-        paddingHorizontal: space.lg,
-        paddingTop: space.md,
-        paddingBottom: space.sm,
-        gap: 2,
-      }}
-    >
-      <Text
-        role="header"
-        class="text-foreground"
-        style={{fontSize: type.heading, fontWeight: '600'}}
-      >
-        {tr(group()?.title ?? '')}
-      </Text>
-      <If when={!tv() && props.id !== 'account' && props.id !== 'about'}>
-        <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-          {tr(group()?.subtitle ?? '')}
-        </Text>
-      </If>
-    </View>
-  );
-}
-
-/** The hairline over a card's row, from where its name starts to the far
- * edge. A row after the first holds it in its top point and stands one
- * point up, on the row before: a row that shows nothing then lays its line
- * on the line before it, and none is drawn twice. */
-const LINED = {marginTop: -1, paddingTop: 1} as const;
-const line = () =>
-  ({
-    position: 'absolute',
-    top: 0,
-    left: rtl() ? 0 : NAME_START,
-    right: rtl() ? NAME_START : 0,
-    height: 1,
-  }) as const;
-/** Where a row's name starts from the card's edge: the row's padding, its
- * icon and the gap after it. */
-const NAME_START = 56;
-
-/** A card of settings: a wash of the page's colour inside a hairline. The
- * skin's page shows through, so the card groups its rows without standing
- * on the page as a block of another colour; a skin made for contrast has
- * it solid. One translucent fill, no layer of its own. */
-export function RowCard(props: {children?: JSX.Element}) {
-  return (
-    <View
-      class="border border-border"
-      style={{
-        marginHorizontal: space.lg,
-        marginVertical: space.sm,
-        overflow: 'hidden',
-        borderRadius: token('group-radius'),
-        backgroundColor: tint('background', token('group-fill')),
-      }}
-    >
-      {props.children}
-    </View>
-  );
-}
-
-function Rows(props: {entries: Entry[]}) {
-  return (
-    <View style={{width: '100%', maxWidth: PAGE_WIDTH}}>
-      <If when={props.entries.length === 0}>
-        <View style={{padding: space.xl, alignItems: 'center'}}>
-          <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-            {tr('No matching settings')}
-          </Text>
-        </View>
-      </If>
-      <Each of={blocks(props.entries)}>
-        {block => {
-          const here = block();
-          return 'own' in here ? (
-            here.own.row()
-          ) : (
-            <RowCard>
-              <Each of={here.rows}>
-                {(e, at) => (
-                  <View style={at() > 0 ? LINED : undefined}>
-                    <If when={at() > 0}>
-                      <View class="bg-border" style={line()} />
-                    </If>
-                    {e().row()}
-                  </View>
-                )}
-              </Each>
-            </RowCard>
-          );
+    <SettingsColumn>
+      <View
+        style={{
+          paddingHorizontal: space.xs,
+          paddingBottom: space.lg,
+          gap: 2,
         }}
-      </Each>
-    </View>
+      >
+        <Text
+          role="header"
+          class="text-foreground"
+          style={{
+            fontSize: type.heading,
+            lineHeight: tv() ? 28 : 32,
+            fontWeight: tv() ? '600' : '700',
+          }}
+        >
+          {tr(group()?.title ?? '')}
+        </Text>
+        <If when={!tv()}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.body, lineHeight: 20}}
+          >
+            {tr(group()?.subtitle ?? '')}
+          </Text>
+        </If>
+      </View>
+    </SettingsColumn>
   );
 }
 
@@ -1504,6 +1254,12 @@ const CODEC_NAMES: Record<string, string> = {
   h264: 'H.264',
   vp8: 'VP8',
 };
+
+/** Whether [codec] is H.264 and no other is decoded in hardware here, so it
+ * has to stay on (`FormatPolicy.canDisableH264`). */
+const needed = (codec: string) =>
+  codec === 'h264' &&
+  Formats.refusal(formatStatus().disabled, [codec]) === codec;
 
 /** Turns codec [id] off or on again, or says why it has to stay
  * (`toggleCodec`). */
@@ -1531,7 +1287,7 @@ function formatRule(status: FormatStatus): string {
     : rule +
         tr(
           ', disabled: {0}',
-          status.disabled.map(c => CODEC_NAMES[c] ?? c).join(', '),
+          status.disabled.map(c => CODEC_NAMES[c] ?? c).join(tr(', ')),
         );
 }
 
@@ -1969,247 +1725,6 @@ function rangeLabels(
   return [video, screen, path, output];
 }
 
-/** Piped servers / Invidious instances (lib/ui/pages/relay_servers_page.dart):
- * the fastest server automatically or one, each server's last speed, and
- * the public list downloaded again. */
-function RelayServers(props: {kind: 'piped' | 'invidious'; page?: boolean}) {
-  const piped = props.kind === 'piped';
-  const list = signal<RelayList>(Relays.servers(props.kind));
-  const busy = signal('');
-  const typed = signal('');
-  const run = async (label: string, update: boolean) => {
-    if (busy() !== '') return;
-    busy.set(label);
-    try {
-      list.set(await Relays.measure(props.kind, update));
-    } finally {
-      busy.set('');
-    }
-  };
-  const custom = () =>
-    playbackSource() === `${props.kind}Custom`
-      ? piped
-        ? pipedServer()
-        : invidiousServer()
-      : '';
-  const automatic = () => playbackSource() === `${props.kind}Auto`;
-  // The page opens with the servers' speeds asked once.
-  effect(() => {
-    if (props.page)
-      untracked(() => {
-        if (!list().servers.some(server => server.tried))
-          void run(tr('Testing speed…'), false);
-      });
-  });
-  const typedServer = () => Relays.normalize(typed());
-  const updated = () => {
-    const at = list().updated;
-    if (at == null) return '';
-    const day = new Date(at);
-    return tr(
-      ' · list updated {0}/{1} at {2}',
-      day.getMonth() + 1,
-      day.getDate(),
-      `${String(day.getHours()).padStart(2, '0')}:${String(day.getMinutes()).padStart(2, '0')}`,
-    );
-  };
-  const title = piped ? tr('Piped servers') : tr('Invidious instance');
-  const option = (
-    selected: boolean,
-    label: string,
-    onPress: () => void,
-    note?: string,
-    timing?: JSX.Element,
-  ) => (
-    <SettingRow
-      icon="circle"
-      leading={
-        <Icon
-          name={selected ? 'radioButton' : 'circle'}
-          size={20}
-          tone={selected ? 'primary' : 'muted-foreground'}
-        />
-      }
-      title={label}
-      subtitle={note}
-      onPress={onPress}
-    >
-      {timing}
-    </SettingRow>
-  );
-  return (
-    <View>
-      <If when={!props.page}>
-        <SettingRow
-          icon="gauge"
-          title={title}
-          subtitle={
-            custom() !== ''
-              ? tr('Current: {0}', custom())
-              : piped
-                ? tr(
-                    'Current: automatically picks the fastest server. You can run a speed test or choose manually; the list updates daily',
-                  )
-                : tr(
-                    'Current: automatically selects the fastest instance. You can run speed tests or choose manually; the list updates daily.',
-                  )
-          }
-          opens
-          onPress={() =>
-            navigate({name: 'settings', category: 'network', sub: props.kind})
-          }
-        />
-      </If>
-      <If when={props.page}>
-        <View
-          style={{
-            paddingBottom: space.md,
-            gap: space.xs,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: space.sm,
-              paddingHorizontal: space.lg,
-            }}
-          >
-            <Button
-              label={tr('Speed test')}
-              icon="gauge"
-              onPress={() => void run(tr('Testing speed…'), false)}
-            />
-            <Button
-              label={tr('Update list')}
-              icon="arrowsClockwise"
-              onPress={() =>
-                void run(tr('Updating list and testing speed…'), true)
-              }
-            />
-          </View>
-          {option(
-            automatic(),
-            tr('Pick the fastest server automatically'),
-            () => useRelay(props.kind),
-            tr(
-              'Retest speed every 3 hours and switch to the next server on failure',
-            ),
-          )}
-          <If
-            when={
-              custom() !== '' &&
-              !list().servers.some(server => server.address === custom())
-            }
-          >
-            {option(
-              true,
-              custom(),
-              () => undefined,
-              tr('Manually entered address'),
-            )}
-          </If>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.sm,
-              paddingHorizontal: space.lg,
-            }}
-          >
-            <TextInput
-              value={typed()}
-              placeholder={
-                piped
-                  ? tr('e.g. https://pipedapi.kavin.rocks')
-                  : tr('For example https://yewtu.be')
-              }
-              accessibilityLabel={tr('Enter address manually…')}
-              onChange={e => typed.set(e.value)}
-              onSubmit={() => useRelay(props.kind, typed()) && typed.set('')}
-              style={{width: 280, flexShrink: 1}}
-            />
-            <Button
-              label={tr('Save')}
-              onPress={() => useRelay(props.kind, typed()) && typed.set('')}
-            />
-          </View>
-          <If when={typed().trim() !== ''}>
-            <Text
-              class={
-                typedServer() == null
-                  ? 'text-destructive'
-                  : 'text-muted-foreground'
-              }
-              style={{fontSize: type.caption, paddingHorizontal: space.lg}}
-            >
-              {typedServer() == null
-                ? piped
-                  ? tr('Enter the Piped API address (https://…)')
-                  : tr('Enter the Invidious instance address (https://…)')
-                : tr('Will use {0}', typedServer() ?? '')}
-            </Text>
-          </If>
-          <Text
-            class="text-primary"
-            style={{
-              fontSize: type.caption,
-              paddingTop: space.sm,
-              paddingHorizontal: space.lg,
-            }}
-          >
-            {`${busy() || tr('{0} in all, {1} reachable', list().servers.length, list().servers.filter(server => server.ms != null).length)}${updated()}`}
-          </Text>
-          <Each
-            of={list().servers}
-            key={(server: RelayServerRow) => server.address}
-          >
-            {server =>
-              option(
-                server().address === custom(),
-                server().host,
-                () => useRelay(props.kind, server().address),
-                server().address,
-                <Text
-                  class={
-                    server().ms == null
-                      ? server().tried
-                        ? 'text-destructive'
-                        : 'text-muted-foreground'
-                      : 'text-foreground'
-                  }
-                  style={{fontSize: type.caption}}
-                >
-                  {server().ms == null
-                    ? server().tried
-                      ? tr("Couldn't connect")
-                      : tr('Not tested')
-                    : `${server().ms} ms`}
-                </Text>,
-              )
-            }
-          </Each>
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, paddingHorizontal: space.lg}}
-          >
-            {piped
-              ? tr(
-                  "The list updates daily from the official Piped docs (public-instances) and piped-instances.kavin.rocks. Speed tests only hit each server's /healthcheck; connecting doesn't guarantee playback. YouTube often blocks public servers, in which case Lumtub falls back to connecting to YouTube directly.",
-                )
-              : tr(
-                  'The list is updated daily from api.invidious.io and keeps only https instances with the API enabled. Speed tests have the instance resolve a public short video; an instance counts as connectable only if it resolves. YouTube often blocks public instances, so on failure it automatically switches to direct YouTube connection.',
-                )}
-          </Text>
-        </View>
-      </If>
-    </View>
-  );
-}
-
-type RelayServerRow = RelayList['servers'][number];
-
-/** Whether each network's server list is open; the playback source opens one. */
-
 /** The playback source (`playbackSource`): a named-server choice opens that
  * network's list when no server is named yet. */
 function PlaybackSourceRow(props: {
@@ -2311,7 +1826,8 @@ function EncryptedDnsRow() {
       <If when={asking()}>
         <Prompt
           title={tr('Custom DoH address')}
-          label={tr('e.g. https://dns.example.com/dns-query')}
+          label={tr('Custom DoH address')}
+          hint={tr('e.g. https://dns.example.com/dns-query')}
           confirm={tr('Save')}
           initial={dnsCustomUrl()}
           help={text => {
@@ -2372,6 +1888,7 @@ function BlockListRow(props: {media: boolean}) {
   return (
     <SettingRow
       icon={props.media ? 'megaphone' : 'prohibit'}
+      fill={!props.media}
       title={blockListTitle(props.media)}
       subtitle={
         !master()
@@ -2455,222 +1972,6 @@ async function showKeyExchanges(): Promise<void> {
     actions: [{id: 'close', label: tr('Close'), role: 'cancel'}],
     closeOnEscape: true,
   });
-}
-
-/** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
- * icon, name and current value or help, and its control at the right;
- * with [onPress], the whole row is a button. */
-export function SettingRow(props: {
-  icon: IconName;
-  leading?: JSX.Element;
-  title: string;
-  subtitle?: string;
-  disabled?: boolean;
-  onPress?: () => void;
-  /** The row is a switch, on or off: said so to a screen reader. */
-  switched?: boolean;
-  /** It opens a page: the mark of one stands at its end. */
-  opens?: boolean;
-  /** A choice among [items]: the row opens their list and shows the one
-   * chosen, at its end where the row is wide enough and under its name
-   * where it is not. */
-  pick?: {
-    items: PickerItem[];
-    value: string;
-    onChange: (value: string) => void;
-    label?: string;
-  };
-  /** A number on a scale: the row opens a slider, on a TV a list. */
-  slide?: Slide;
-  children?: JSX.Element;
-}) {
-  const sliding = signal(false);
-  const pick = () =>
-    props.slide && tv()
-      ? {
-          items: slideItems(props.slide),
-          value: String(props.slide.value),
-          onChange: (v: string) => props.slide?.onChange(Number(v)),
-          label: props.slide.label,
-        }
-      : props.pick;
-  const press = () =>
-    props.slide && !tv() ? () => sliding.set(true) : props.onPress;
-  // A phone's row puts what does not fit beside the name under it.
-  const narrow = () => windowSize().width < PHONE_BELOW;
-  const chosen = () =>
-    pick()?.items.find(item => item.value === pick()?.value)?.title ?? '';
-  const beside = () => !!pick() && rowWidth() >= VALUE_BESIDE;
-  const subtitle = () => props.subtitle ?? (beside() ? '' : chosen());
-  // A TV's row keeps its description to one line until the remote is on
-  // it, so a page of rows is not a page of paragraphs (docs/TV.md,
-  // settings).
-  let remoteOn: () => boolean = () => false;
-  // A TV's remote stops on the row of a choice as on every other row.
-  const stop = pick() && tv() ? tvStop({}) : null;
-  const brief = () =>
-    tv() && !!(press() || pick()) && !remoteOn() && !stop?.focused();
-  const style = () =>
-    ({
-      flexDirection: 'row',
-      flexWrap: narrow() ? 'wrap' : 'nowrap',
-      alignItems: 'center',
-      gap: space.lg,
-      paddingHorizontal: space.lg,
-      paddingVertical: compact() ? space.xs : space.sm,
-      minHeight: rowHeight(false),
-      opacity: props.disabled ? 0.38 : 1,
-    }) as const;
-  const body = () => (
-    <>
-      {props.leading ?? (
-        <Icon name={props.icon} size={24} tone="muted-foreground" />
-      )}
-      <View style={{flex: 1, gap: 2, minWidth: narrow() ? 120 : undefined}}>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.title, lineHeight: 22, fontWeight: '500'}}
-        >
-          {props.title}
-        </Text>
-        <If when={subtitle().length > 0}>
-          <Text
-            class="text-muted-foreground"
-            style={{
-              fontSize: type.caption,
-              lineHeight: 17,
-              numberOfLines: brief() ? 1 : undefined,
-            }}
-          >
-            {subtitle()}
-          </Text>
-        </If>
-      </View>
-      {props.children}
-      <If when={pick()}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.xs,
-            maxWidth: '45%',
-          }}
-        >
-          <If when={beside()}>
-            <Text
-              class="text-muted-foreground"
-              style={{flexShrink: 1, fontSize: type.body, numberOfLines: 2}}
-            >
-              {chosen()}
-            </Text>
-          </If>
-          <Icon name="caretDown" size={16} tone="muted-foreground" />
-        </View>
-      </If>
-      <If when={props.opens}>
-        <Icon
-          name={rtl() ? 'caretLeft' : 'caretRight'}
-          size={16}
-          tone="muted-foreground"
-        />
-      </If>
-    </>
-  );
-  const ripple = createRipple();
-  const look = `${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`;
-  return (
-    <>
-      <If
-        when={pick()}
-        else={
-          <If when={press()} else={<View style={style()}>{body()}</View>}>
-            {onPress => (
-              <Pressable
-                look="band"
-                role={props.switched === undefined ? undefined : 'switch'}
-                accessibilityLabel={props.slide?.label ?? props.title}
-                accessibilityState={
-                  props.switched === undefined
-                    ? undefined
-                    : {checked: props.switched}
-                }
-                disabled={props.disabled}
-                remote={on => (remoteOn = on)}
-                onPress={onPress()}
-                style={style()}
-              >
-                {body()}
-              </Pressable>
-            )}
-          </If>
-        }
-      >
-        {picked => (
-          <PickMenu
-            label={picked().label ?? props.title}
-            searchLabel={tr('Search')}
-            items={picked().items}
-            value={picked().value}
-            disabled={props.disabled}
-            onChange={picked().onChange}
-          >
-            <View
-              {...stop?.props}
-              class={ripple.classes(look)}
-              onPressDown={ripple.down}
-              onPressUp={ripple.up}
-              onLayout={ripple.measure}
-              style={style()}
-            >
-              {ripple.layer(() => look)}
-              {body()}
-            </View>
-          </PickMenu>
-        )}
-      </If>
-      <If when={sliding() ? props.slide : undefined}>
-        {slide => (
-          <SlideDialog
-            title={props.title}
-            slide={slide()}
-            onDone={() => sliding.set(false)}
-          />
-        )}
-      </If>
-    </>
-  );
-}
-
-export function SwitchRow(props: {
-  icon: IconName;
-  title: string;
-  subtitle?: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  // The whole row turns it, one stop for a screen reader and a remote
-  // (`SwitchItem`); the switch in it is drawn and takes its own presses.
-  return (
-    <SettingRow
-      icon={props.icon}
-      title={props.title}
-      subtitle={props.subtitle}
-      disabled={props.disabled}
-      switched={props.checked}
-      onPress={() => props.onChange(!props.checked)}
-    >
-      <View importantForAccessibility="no-hide-descendants">
-        <OnOff
-          inRow
-          label={props.title}
-          checked={props.checked}
-          disabled={props.disabled}
-          onChange={props.onChange}
-        />
-      </View>
-    </SettingRow>
-  );
 }
 
 const qualityLabel = (h: number) =>
@@ -2937,12 +2238,11 @@ export function subtitleStyleEntries(): Entry[] {
         <SettingRow
           icon="arrowCounterClockwise"
           title={tr('Restore default style')}
-        >
-          <Button
-            label={tr('Restore default style')}
-            onPress={felt(restoreSubtitleStyle)}
-          />
-        </SettingRow>
+          subtitle={tr(
+            'Microsoft YaHei, a white first subtitle and a smaller light gold second one',
+          )}
+          onPress={felt(restoreSubtitleStyle)}
+        />
       ),
     },
   ];
@@ -2953,11 +2253,6 @@ const volumeLabel = (percent: number) =>
   percent === 100 ? tr('100% (no boost)') : `${percent}%`;
 /** How many videos may download at a time (`maxConcurrentLimit`). */
 const CONCURRENT = [1, 2, 3, 4, 5];
-/** What the last import of a follow list came to. */
-const imported = signal('');
-/** Where the last export of the follow list went. */
-const exported = signal('');
-
 /** An automatic feed refresh's interval by name (`_feedIntervals`). */
 function feedIntervalName(minutes: number): string {
   const names: Record<number, string> = {
@@ -3000,11 +2295,25 @@ const subtitleSummary = () =>
 const languageName = (tag: string) =>
   Languages.names(language(), [tag])[0] || tag;
 
-/** The rows of a page inside a group. */
-function subEntries(sub: SettingsSub, group?: string): Entry[] {
+/** A page inside a group that may have hundreds of rows, in a list which
+ * builds only the ones on screen. */
+function longPage(sub: SettingsSub, group?: string): JSX.Element | undefined {
   switch (sub) {
-    case 'shortcuts':
-      return shortcutEntries();
+    case 'font':
+      return <FontPage />;
+    case 'blocked':
+      return <LongRows entries={blockedEntries()} />;
+    case 'group':
+    case 'mediaGroup':
+      return <BlockGroupPage media={sub === 'mediaGroup'} id={group ?? ''} />;
+    default:
+      return undefined;
+  }
+}
+
+/** The rows of a page inside a group, but for a [longPage]. */
+function subEntries(sub: SettingsSub): Entry[] {
+  switch (sub) {
     case 'translation':
       return translationEntries();
     case 'sponsorblock':
@@ -3012,39 +2321,25 @@ function subEntries(sub: SettingsSub, group?: string): Entry[] {
     case 'subtitles':
       return subtitleEntries();
     case 'speed':
-      return [{title: '', row: () => <SpeedPage />}];
-    case 'font':
-      return [{title: '', row: () => <FontPage />}];
+      return speedEntries();
+    case 'color':
+      return colorEntries();
     case 'picture':
       return adjustmentEntries();
-    case 'blocked':
-      return [{title: '', row: () => <BlockedPage />}];
     case 'groups':
-      return [{title: '', row: () => <BlockListPage media={false} />}];
+      return blockListEntries(false);
     case 'media':
-      return [{title: '', row: () => <BlockListPage media={true} />}];
-    case 'group':
-      return [
-        {
-          title: '',
-          row: () => <BlockGroupPage media={false} id={group ?? ''} />,
-        },
-      ];
-    case 'mediaGroup':
-      return [
-        {
-          title: '',
-          row: () => <BlockGroupPage media={true} id={group ?? ''} />,
-        },
-      ];
+      return blockListEntries(true);
     case 'piped':
-      return [{title: '', row: () => <RelayServers kind="piped" page />}];
+      return relayEntries('piped');
     case 'invidious':
-      return [{title: '', row: () => <RelayServers kind="invidious" page />}];
+      return relayEntries('invidious');
     case 'components':
-      return [{title: '', row: () => <ComponentsRow page />}];
+      return componentEntries();
     case 'servers':
-      return [{title: '', row: () => <ConnectedServers page />}];
+      return serverEntries();
+    default:
+      return [];
   }
 }
 
@@ -3135,33 +2430,6 @@ function subtitleEntries(): Entry[] {
   ];
 }
 
-/** "Customize shortcuts" (`showShortcutSettings`). */
-function shortcutEntries(): Entry[] {
-  return [
-    {
-      title: tr('Reset all'),
-      row: () => (
-        <SettingRow
-          icon="keyboard"
-          title={tr('Customize shortcuts')}
-          subtitle={tr('0-9 and the media keys stay as they are.')}
-        >
-          <Button label={tr('Reset all')} onPress={() => useShortcutReset()} />
-        </SettingRow>
-      ),
-    },
-    ...[false, true].flatMap(page => [
-      headerEntry(page ? tr('Every page') : tr('Player')),
-      ...shortcutNames()
-        .filter(entry => entry.page === page)
-        .map(entry => ({
-          title: entry.title,
-          row: () => <ShortcutRow action={entry.action} title={entry.title} />,
-        })),
-    ]),
-  ];
-}
-
 /** "SponsorBlock" (`openSponsorBlock`). */
 function sponsorEntries(): Entry[] {
   const off = () => !sponsorBlock();
@@ -3211,28 +2479,13 @@ function sponsorEntries(): Entry[] {
     ...SPONSOR_CATEGORIES.map(category => ({
       title: tr(category.name),
       row: () => (
-        <View style={{paddingHorizontal: space.sm}}>
-          <Tick
-            trailing
-            label={tr(category.name)}
-            disabled={off()}
-            checked={sponsorCategories().includes(category.id)}
-            onChange={on => useSponsorCategory(category.id, on)}
-          >
-            <Icon name="scissors" size={24} tone="foreground" />
-            <View style={{flex: 1, gap: 2}}>
-              <Text
-                class="text-foreground"
-                style={{fontSize: type.title, fontWeight: '600'}}
-              >
-                {tr(category.name)}
-              </Text>
-              <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-                {tr(category.detail)}
-              </Text>
-            </View>
-          </Tick>
-        </View>
+        <PlainTick
+          title={tr(category.name)}
+          subtitle={tr(category.detail)}
+          checked={sponsorCategories().includes(category.id)}
+          disabled={off()}
+          onChange={on => useSponsorCategory(category.id, on)}
+        />
       ),
     })),
     tipEntry(() =>
@@ -3450,7 +2703,7 @@ const SECTIONS: Record<string, readonly (readonly string[])[]> = {
       'Compact mode',
       'Low resource mode',
     ],
-    ['Warm light', 'Warm light'],
+    ['Warm light', 'Warm light', 'Warm light hours', 'Color temperature'],
     [
       'Videos',
       'Video list style',
@@ -3611,6 +2864,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SwitchRow
               icon="clockCounterClockwise"
+              fill
               title={tr('Sync watch history to YouTube')}
               subtitle={tr(
                 'With the browser sign-in, videos watched in Lumtub are also added to your YouTube watch history, which YouTube uses for recommendations. Off by default; nothing is synced in incognito mode or when local history is off',
@@ -3699,6 +2953,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SwitchRow
               icon="clockCounterClockwise"
+              fill
               title={tr('Resume from last position')}
               subtitle={
                 recordProgress()
@@ -3917,7 +3172,7 @@ function groupEntries(id: string): Entry[] {
           title: tr('Expand video description by default'),
           row: () => (
             <SwitchRow
-              icon="textAlignLeft"
+              icon="notepad"
               title={tr('Expand video description by default')}
               checked={expandDescription()}
               onChange={on => useSwitch(expandDescription, on)}
@@ -3932,7 +3187,7 @@ function groupEntries(id: string): Entry[] {
           words: tr('audio bitrate data saver'),
           row: () => (
             <SettingRow
-              icon="musicNotes"
+              icon="musicNote"
               title={tr('Default audio quality')}
               subtitle={tr(
                 'Current: {0}',
@@ -4001,7 +3256,7 @@ function groupEntries(id: string): Entry[] {
           words: tr('Volume boost'),
           row: () => (
             <SettingRow
-              icon="speakerHigh"
+              icon="megaphone"
               title={tr('Max volume')}
               subtitle={tr(
                 'Current: {0}. Above 100% boosts quiet videos',
@@ -4049,7 +3304,7 @@ function groupEntries(id: string): Entry[] {
           words: tr('Silence skip silent pauses faster'),
           row: () => (
             <SwitchRow
-              icon="fastForward"
+              icon="gauge"
               title={tr('Skip silence')}
               subtitle={tr(
                 'Plays silent stretches of a video faster. Not used for livestreams; the speed menu may show 4X while it skips',
@@ -4152,6 +3407,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SwitchRow
               icon="spiral"
+              fill
               title={tr('Frame interpolation')}
               subtitle={tr(
                 'Makes motion smoother but increases GPU load. Takes effect on the next video. It needs video sync to the display, so with video sync set to audio it uses display-resample.',
@@ -4166,7 +3422,7 @@ function groupEntries(id: string): Entry[] {
           words: 'video-sync display-resample',
           row: () => (
             <SettingRow
-              icon="timer"
+              icon="arrowsLeftRight"
               title={tr('Video sync')}
               subtitle={tr(
                 "Current: {0}, {1} (this is mpv's --video-sync)",
@@ -4240,7 +3496,7 @@ function groupEntries(id: string): Entry[] {
           title: tr('SponsorBlock'),
           words: tr('SponsorBlock skip sponsor ads'),
           row: () => (
-            <OpenRow
+            <SplitSwitchRow
               icon="airplaneTakeoff"
               title={tr('SponsorBlock')}
               subtitle={
@@ -4251,15 +3507,16 @@ function groupEntries(id: string): Entry[] {
                     )
                   : tr('Tap to configure')
               }
-              category="enhance"
-              sub="sponsorblock"
-            >
-              <OnOff
-                label={tr('SponsorBlock')}
-                checked={sponsorBlock()}
-                onChange={on => useSwitch(sponsorBlock, on)}
-              />
-            </OpenRow>
+              checked={sponsorBlock()}
+              onChange={on => useSwitch(sponsorBlock, on)}
+              onPress={() =>
+                navigate({
+                  name: 'settings',
+                  category: 'enhance',
+                  sub: 'sponsorblock',
+                })
+              }
+            />
           ),
         },
         {
@@ -4333,6 +3590,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SwitchRow
               icon="clockCounterClockwise"
+              fill
               title={tr('Save watch history')}
               subtitle={tr(
                 "When off, newly watched videos won't appear in History or Home, and search terms aren't saved",
@@ -4378,21 +3636,17 @@ function groupEntries(id: string): Entry[] {
               icon="trashSimple"
               title={tr('Clear watch history')}
               subtitle={tr('{0} entries', history().length)}
-            >
-              <Button
-                label={tr('Clear')}
-                onPress={() =>
-                  void confirmClear(
-                    tr('Clear watch history?'),
-                    tr(
-                      'Only deletes records on this device. Your YouTube account is not affected.',
-                    ),
-                    forgetAll,
-                    tr('Watch history cleared.'),
-                  )
-                }
-              />
-            </SettingRow>
+              onPress={() =>
+                void confirmClear(
+                  tr('Clear watch history?'),
+                  tr(
+                    'Only deletes records on this device. Your YouTube account is not affected.',
+                  ),
+                  forgetAll,
+                  tr('Watch history cleared.'),
+                )
+              }
+            />
           ),
         },
         {
@@ -4402,19 +3656,15 @@ function groupEntries(id: string): Entry[] {
               icon="listMagnifyingGlass"
               title={tr('Clear search history')}
               subtitle={tr('Recent searches shown below the search box')}
-            >
-              <Button
-                label={tr('Clear')}
-                onPress={() =>
-                  void confirmClear(
-                    tr('Clear search history?'),
-                    tr('Only deletes search terms saved on this device.'),
-                    forgetSearches,
-                    tr('Search history cleared.'),
-                  )
-                }
-              />
-            </SettingRow>
+              onPress={() =>
+                void confirmClear(
+                  tr('Clear search history?'),
+                  tr('Only deletes search terms saved on this device.'),
+                  forgetSearches,
+                  tr('Search history cleared.'),
+                )
+              }
+            />
           ),
         },
         {
@@ -4424,21 +3674,17 @@ function groupEntries(id: string): Entry[] {
               icon="arrowCounterClockwise"
               title={tr('Clear playback progress')}
               subtitle={tr('Start all videos from the beginning')}
-            >
-              <Button
-                label={tr('Clear')}
-                onPress={() =>
-                  void confirmClear(
-                    tr('Clear playback progress?'),
-                    tr(
-                      '"Continue watching" and the progress bars on cards will also be cleared.',
-                    ),
-                    forgetAllProgress,
-                    tr('Playback progress cleared.'),
-                  )
-                }
-              />
-            </SettingRow>
+              onPress={() =>
+                void confirmClear(
+                  tr('Clear playback progress?'),
+                  tr(
+                    '"Continue watching" and the progress bars on cards will also be cleared.',
+                  ),
+                  forgetAllProgress,
+                  tr('Playback progress cleared.'),
+                )
+              }
+            />
           ),
         },
         {
@@ -4446,7 +3692,17 @@ function groupEntries(id: string): Entry[] {
           words: tr(
             'privacy servers network connections telemetry third party',
           ),
-          row: () => <ConnectedServers />,
+          row: () => (
+            <OpenRow
+              icon="network"
+              title={tr('Connected servers')}
+              subtitle={tr(
+                'Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here',
+              )}
+              category="privacy"
+              sub="servers"
+            />
+          ),
         },
         {
           title: tr('Clear local data'),
@@ -4858,17 +4114,7 @@ function groupEntries(id: string): Entry[] {
         {
           title: tr('Customize shortcuts'),
           words: tr('Keyboard shortcuts'),
-          row: () => (
-            <OpenRow
-              icon="keyboard"
-              title={tr('Customize shortcuts')}
-              subtitle={tr(
-                'Choose the keys for seeking, volume, fullscreen and more',
-              )}
-              category="controls"
-              sub="shortcuts"
-            />
-          ),
+          row: () => <ShortcutsRow />,
         },
         {
           title: tr('Right click on the video'),
@@ -4916,6 +4162,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <OpenRow
               icon="prohibit"
+              fill
               title={tr('Blocked channels')}
               subtitle={blockedSummary()}
               category="filters"
@@ -4981,20 +4228,7 @@ function groupEntries(id: string): Entry[] {
         {
           title: tr('Title keyword filter'),
           words: tr('Block keywords'),
-          row: () => (
-            <View>
-              <SettingRow
-                icon="funnelSimple"
-                title={tr('Title keyword filter')}
-                subtitle={
-                  blockedKeywords().length === 0
-                    ? tr('Tap to add')
-                    : tr('{0} keywords', blockedKeywords().length)
-                }
-              />
-              <KeywordEditor />
-            </View>
-          ),
+          row: () => <KeywordRow />,
         },
         {
           title: tr('Minimum video length'),
@@ -5103,13 +4337,9 @@ function groupEntries(id: string): Entry[] {
               icon="arrowsClockwise"
               title={tr('Refresh subscription feed now')}
               subtitle={tr('Following {0} channels', follows().length)}
-            >
-              <Button
-                label={tr('Refresh')}
-                disabled={feedLoading()}
-                onPress={() => void refreshFeed()}
-              />
-            </SettingRow>
+              disabled={feedLoading()}
+              onPress={() => void refreshFeed()}
+            />
           ),
         },
         // Nothing a remote cannot finish: a TV has no file picker to
@@ -5123,22 +4353,15 @@ function groupEntries(id: string): Entry[] {
                   <SettingRow
                     icon="downloadSimple"
                     title={tr('Import from file')}
-                    subtitle={
-                      imported() ||
-                      tr(
-                        'Import subscriptions from a NewPipe, FreeTube or Google Takeout file; nothing is uploaded',
-                      )
+                    subtitle={tr(
+                      'Import subscriptions from a NewPipe, FreeTube or Google Takeout file; nothing is uploaded',
+                    )}
+                    onPress={() =>
+                      void importFollows().then(said => {
+                        if (said) say(said);
+                      })
                     }
-                  >
-                    <Button
-                      label={tr('Import')}
-                      onPress={() =>
-                        void importFollows().then(said => {
-                          if (said) imported.set(said);
-                        })
-                      }
-                    />
-                  </SettingRow>
+                  />
                 ),
               },
               {
@@ -5148,20 +4371,11 @@ function groupEntries(id: string): Entry[] {
                   <SettingRow
                     icon="fileArrowUp"
                     title={tr('Export subscriptions')}
-                    subtitle={
-                      exported() ||
-                      tr(
-                        'Saves your followed channels as a NewPipe file, which NewPipe, FreeTube and Lumtub can import. Exporting settings also includes them',
-                      )
-                    }
-                  >
-                    <Button
-                      label={tr('Export')}
-                      onPress={() =>
-                        void exportFollows().then(said => exported.set(said))
-                      }
-                    />
-                  </SettingRow>
+                    subtitle={tr(
+                      'Saves your followed channels as a NewPipe file, which NewPipe, FreeTube and Lumtub can import. Exporting settings also includes them',
+                    )}
+                    onPress={() => void exportFollows().then(say)}
+                  />
                 ),
               },
             ]),
@@ -5199,7 +4413,15 @@ function groupEntries(id: string): Entry[] {
           words: tr(
             'libmpv yt-dlp Deno check for updates roll back data packs models shaders',
           ),
-          row: () => <ComponentsRow />,
+          row: () => (
+            <OpenRow
+              icon="puzzlePiece"
+              title={tr('Components & data packs')}
+              subtitle={componentSummary()}
+              category="storage"
+              sub="components"
+            />
+          ),
         },
         {
           title: tr('Cache location'),
@@ -5241,7 +4463,34 @@ function groupEntries(id: string): Entry[] {
         {
           title: tr('Export settings'),
           words: tr('Backup'),
-          row: () => <BackupRow />,
+          row: () => (
+            <SettingRow
+              icon="fileArrowUp"
+              title={tr('Export settings')}
+              subtitle={tr(
+                'Saves one backup file with your settings, subscriptions, favorites, Watch later, playlists and everything you learnt (vocabulary book with its pictures and sounds, reviews, known words, AI explanations), without accounts, watch history or local paths',
+              )}
+              onPress={() => void exportBackup().then(say)}
+            />
+          ),
+        },
+        {
+          title: tr('Import settings'),
+          words: tr('Restore'),
+          row: () => (
+            <SettingRow
+              icon="downloadSimple"
+              title={tr('Import settings')}
+              subtitle={tr(
+                'Restore from a backup file; it is merged with what is here, so nothing on this device is lost',
+              )}
+              onPress={() =>
+                void importBackup().then(said => {
+                  if (said) say(said);
+                })
+              }
+            />
+          ),
         },
         {
           title: tr('Sync across devices'),
@@ -5269,21 +4518,7 @@ function groupEntries(id: string): Entry[] {
         {
           title: tr('Current version'),
           words: tr('Current version update'),
-          row: () => {
-            const version = appVersion();
-            return (
-              <SettingRow
-                icon="gitCommit"
-                title={tr('Current version')}
-                subtitle={version}
-                onPress={() =>
-                  void Clipboard.writeText(version).then(() =>
-                    say(tr('Version number copied')),
-                  )
-                }
-              />
-            );
-          },
+          row: () => <VersionCard />,
         },
         {
           title: tr('Check for updates'),
@@ -5296,6 +4531,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SettingRow
               icon="heart"
+              leading={<Icon name="heart" fill size={24} color={HEART} />}
               title={tr('Support development')}
               subtitle={tr('Sponsor Lumtub on GitHub Sponsors or with crypto')}
               opens
@@ -5309,6 +4545,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SettingRow
               icon="star"
+              leading={<Icon name="star" size={24} color={STAR} />}
               title={tr('Star it on GitHub')}
               subtitle={tr('Helps more people find Lumtub')}
               onPress={() => void openUrl(REPOSITORY)}
@@ -5342,7 +4579,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SettingRow
               icon="code"
-              title={tr('Source code')}
+              title={tr('GitHub repository')}
               subtitle={REPOSITORY.replace('https://', '')}
               onPress={() => void openUrl(REPOSITORY)}
             />
@@ -5532,10 +4769,15 @@ function groupEntries(id: string): Entry[] {
               icon="prohibit"
               title={tr('Disable {0}', codec.name)}
               subtitle={
-                i === 0
-                  ? tr('Once disabled, no playback strategy picks that codec.')
-                  : undefined
+                needed(codec.id)
+                  ? tr(H264_NEEDED)
+                  : i === 0
+                    ? tr(
+                        'Once disabled, no playback strategy picks that codec.',
+                      )
+                    : undefined
               }
+              disabled={needed(codec.id)}
               checked={formatStatus().disabled.includes(codec.id)}
               onChange={on => toggleCodec(codec.id, on)}
             />
@@ -5545,21 +4787,17 @@ function groupEntries(id: string): Entry[] {
           title: tr('Current rule'),
           words: tr('Video format'),
           row: () => (
-            <SettingRow
-              icon="checkSquare"
-              title={tr('Current rule')}
-              subtitle={formatRule(formatStatus())}
-            />
+            <FactRow icon="checkSquare" text={formatRule(formatStatus())} />
           ),
         },
         {
           title: tr('AV1 on this device'),
           words: tr('AV1 hardware decoding'),
           row: () => (
-            <SettingRow
+            <FactRow
               icon="cpu"
               title={tr('AV1 on this device')}
-              subtitle={av1Note(formatStatus())}
+              text={av1Note(formatStatus())}
             />
           ),
         },
@@ -5640,8 +4878,8 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SettingRow
               icon="cpu"
+              fill
               title={tr('Decode directly to video memory (vd-lavc-dr)')}
-              subtitle={directLabel(directRendering())}
               pick={{
                 items: DIRECT_RENDERING.map(d => ({
                   value: d,
@@ -5861,6 +5099,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SwitchRow
               icon="key"
+              fill
               title={tr('Ask again with my account when blocked')}
               subtitle={tr(
                 "When YouTube takes this network for a bot, the video you open or download is asked for once more with the browser sign-in's account, and for the next 30 minutes videos are asked for with the account right away (at most 20 times an hour). YouTube then knows the account watched it, and an account used often from a shared address may be flagged too",
@@ -5913,12 +5152,12 @@ function groupEntries(id: string): Entry[] {
         {
           title: tr('Piped servers'),
           words: tr('Piped server speed test list update instance'),
-          row: () => <RelayServers kind="piped" />,
+          row: () => <RelayRow kind="piped" />,
         },
         {
           title: tr('Invidious instance'),
           words: tr('Invidious instance speed test list update instance'),
-          row: () => <RelayServers kind="invidious" />,
+          row: () => <RelayRow kind="invidious" />,
         },
         {
           title: tr('Buffering mode'),
@@ -5940,7 +5179,7 @@ function groupEntries(id: string): Entry[] {
           words: tr('Memory limit'),
           row: () => (
             <SettingRow
-              icon="database"
+              icon="hardDrive"
               title={tr('Buffer size')}
               subtitle={tr(
                 'Current: {0} MB, memory limit for read-ahead',
@@ -6017,7 +5256,6 @@ function groupEntries(id: string): Entry[] {
                   ? tr('Legacy')
                   : tr(Skins.name(skin(), language())),
               )}
-              opens
               onPress={() => navigate({name: 'skins'})}
             >
               <View
@@ -6037,11 +5275,7 @@ function groupEntries(id: string): Entry[] {
                 row: () => (
                   <SwitchRow
                     icon="browsers"
-                    title={
-                      platform.os === 'android'
-                        ? tr('See the wallpaper through the app')
-                        : tr('See the desktop through the window')
-                    }
+                    title={glassTitle()}
                     subtitle={tr(
                       'Glass like Windows 7 under any skin; how clear, where and blur are on the Skins page',
                     )}
@@ -6140,13 +5374,7 @@ function groupEntries(id: string): Entry[] {
               },
             ]
           : []),
-        {
-          title: tr('Warm light'),
-          words: tr(
-            'eye care warm blue light night mode night light color temperature',
-          ),
-          row: () => <WarmRows />,
-        },
+        ...warmEntries(),
         {
           title: tr('Low resource mode'),
           words: tr('battery performance low end memory smooth'),
@@ -6474,186 +5702,6 @@ function groupEntries(id: string): Entry[] {
   }
 }
 
-/** Asks [title] with [description], then runs [clear] on Clear. */
-/** Which servers Lumtub connects to and what each learns, opened in place
- * (`openPrivacyConnections`). */
-function ConnectedServers(props: {page?: boolean}) {
-  const notInUse = tr('Not in use');
-  const relay = () =>
-    PLAYBACK_SOURCES.find(p => p.id === playbackSource() && p.id !== 'youtube');
-  const dns = () => DNS_SERVERS.find(d => d.id === dnsServer() && d.id !== '');
-  const heading = (text: string) => (
-    <Text
-      role="header"
-      class="text-muted-foreground"
-      style={{
-        fontSize: type.caption,
-        fontWeight: '600',
-        paddingHorizontal: space.lg,
-        paddingTop: space.md,
-      }}
-    >
-      {text}
-    </Text>
-  );
-  const fixed = (
-    icon: IconName,
-    title: string,
-    hosts: string,
-    detail: string,
-    state: string,
-  ) => (
-    <SettingRow icon={icon} title={title} subtitle={`${hosts}\n${detail}`}>
-      <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-        {state}
-      </Text>
-    </SettingRow>
-  );
-  return (
-    <View>
-      <If when={!props.page}>
-        <SettingRow
-          icon="network"
-          title={tr('Connected servers')}
-          subtitle={tr(
-            'Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here',
-          )}
-          opens
-          onPress={() =>
-            navigate({name: 'settings', category: 'privacy', sub: 'servers'})
-          }
-        />
-      </If>
-      <If when={props.page}>
-        <View style={{paddingVertical: space.md}}>
-          <Text
-            class="text-muted-foreground"
-            style={{
-              fontSize: type.caption,
-              lineHeight: 17,
-              paddingHorizontal: space.lg,
-            }}
-          >
-            {tr(
-              'Lumtub has no analytics, telemetry or crash reporting, and never uploads watch history, cookies or account data. These are all the servers it connects to; with a proxy on, all go through it.',
-            )}
-          </Text>
-          {heading(tr('Required'))}
-          {fixed(
-            'monitorPlay',
-            'YouTube',
-            'www.youtube.com · *.googlevideo.com · i.ytimg.com · jnn-pa.googleapis.com',
-            tr(
-              'Search, lists, playback and thumbnails. YouTube sees your IP and what you watch, as in a browser',
-            ),
-            tr('Required'),
-          )}
-          {heading(tr('Can be turned off'))}
-          <SwitchRow
-            icon="arrowLineDown"
-            title={tr('Update checks')}
-            subtitle={`api.github.com · github.com\n${tr('Checks for and downloads new versions of Lumtub, libmpv, yt-dlp and other components; GitHub sees only your IP')}`}
-            checked={autoCheckUpdates()}
-            onChange={on => {
-              if (!on) autoUpdateApp.set(false);
-              useSwitch(autoCheckUpdates, on);
-            }}
-          />
-          <SwitchRow
-            icon="listMagnifyingGlass"
-            title={tr('YouTube search suggestions')}
-            subtitle={`suggestqueries-clients6.youtube.com\n${tr('While you type in the search box, the text so far is sent to YouTube for suggestions')}`}
-            checked={searchSuggestions()}
-            onChange={on => useSwitch(searchSuggestions, on)}
-          />
-          <SwitchRow
-            icon="fastForward"
-            title={tr('SponsorBlock')}
-            subtitle={`sponsor.ajay.app\n${tr("Sponsor segments are looked up by a prefix of the video ID's hash, so the server doesn't learn which video")}`}
-            checked={sponsorBlock()}
-            onChange={on => useSwitch(sponsorBlock, on)}
-          />
-          <SwitchRow
-            icon="textT"
-            title="DeArrow"
-            subtitle={`sponsor.ajay.app · dearrow-thumb.ajay.app\n${tr("Replaces clickbait with community titles and thumbnails; titles are looked up by a prefix of the video ID's hash, replacement thumbnails are downloaded by video ID")}`}
-            checked={deArrowTitles() || deArrowThumbnails()}
-            onChange={on => {
-              deArrowTitles.set(on);
-              useSwitch(deArrowThumbnails, on);
-            }}
-          />
-          <SwitchRow
-            icon="thumbsDown"
-            title="Return YouTube Dislike"
-            subtitle={`returnyoutubedislikeapi.com\n${tr('Shows estimated dislikes on the watch page; sends it the ID of the video you watch')}`}
-            checked={showDislikes()}
-            onChange={on => useSwitch(showDislikes, on)}
-          />
-          {fixed(
-            'graph',
-            tr('Piped / Invidious'),
-            relay() ? tr(relay()?.name ?? '') : notInUse,
-            tr(
-              'Fetch videos from YouTube for you; they learn which video you watch. Also tried briefly when YouTube answers 429',
-            ),
-            relay() ? tr('In use') : tr('Fallback only'),
-          )}
-          {fixed(
-            'hardDrives',
-            tr('Encrypted DNS'),
-            dns()?.name ?? notInUse,
-            tr(
-              'Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there',
-            ),
-            dns() ? tr('In use') : tr('Close'),
-          )}
-          <SettingRow
-            icon="translate"
-            title={tr('Translation')}
-            subtitle={`${translationServiceName()}\n${tr('Text is sent to the chosen service only when you click Translate, turn on subtitle translation or use AI summary')}`}
-            opens
-            onPress={() =>
-              navigate({
-                name: 'settings',
-                category: 'privacy',
-                sub: 'translation',
-              })
-            }
-          >
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption}}
-            >
-              {tr('When pressed')}
-            </Text>
-          </SettingRow>
-          {fixed(
-            'userCircle',
-            tr('Google account'),
-            'accounts.google.com · oauth2.googleapis.com · www.googleapis.com',
-            tr(
-              'Only after signing in, to sync subscriptions, playlists, likes and comments',
-            ),
-            account().googleState === 'signedIn'
-              ? tr('Signed in')
-              : tr('Signed out'),
-          )}
-          {fixed(
-            'globe',
-            tr('Browser sign-in'),
-            'www.youtube.com/youtubei',
-            tr(
-              'Only after signing in: your YouTube pages, likes, comments, subscriptions and playlists, requested as the YouTube website',
-            ),
-            account().webSignedIn ? tr('Signed in') : tr('Signed out'),
-          )}
-        </View>
-      </If>
-    </View>
-  );
-}
-
 /** Clear local data (`_ClearDataDialog`): what to remove, the kinds that
  * leave no settings to redo chosen to start with. */
 function ClearLocalDataRow() {
@@ -6736,103 +5784,6 @@ function ClearLocalDataRow() {
   );
 }
 
-/** yt-dlp and Deno in use, opened in place (`openComponents`). */
-function ComponentsRow(props: {page?: boolean}) {
-  const status = () => componentStatus();
-  /** libmpv's own name for itself, asked when the page opens. */
-  const libmpv = signal<string | undefined>(undefined);
-  if (props.page)
-    void Components.libmpv().then(
-      name => libmpv.set(name || tr('Unknown version')),
-      () => libmpv.set(tr('Unknown version')),
-    );
-  return (
-    <View>
-      <If when={!props.page}>
-        <SettingRow
-          icon="puzzlePiece"
-          title={tr('Components & data packs')}
-          subtitle={`yt-dlp ${status().ytDlp ?? tr('Not installed')}`}
-          opens
-          onPress={() =>
-            navigate({name: 'settings', category: 'storage', sub: 'components'})
-          }
-        />
-      </If>
-      <If when={props.page}>
-        <View style={{paddingBottom: space.md}}>
-          <SettingRow
-            icon="filmSlate"
-            title="libmpv"
-            subtitle={[
-              tr(
-                '{0}: {1}',
-                status().libmpvDownloaded ? tr('Updated') : tr('Built-in'),
-                status().libmpv ?? libmpv() ?? '…',
-              ),
-              ...(status().libmpvNext
-                ? [tr('Uses {0} after restart', status().libmpvNext!)]
-                : []),
-            ].join('\n')}
-          >
-            <If when={status().libmpvDownloaded || status().libmpvNext}>
-              <Button
-                label={tr('Revert to built-in')}
-                variant="ghost"
-                onPress={rollBackLibmpv}
-              />
-            </If>
-          </SettingRow>
-          <SettingRow
-            icon="terminal"
-            title="yt-dlp"
-            subtitle={status().ytDlp ?? tr('Not installed')}
-          >
-            <If when={status().canRollBack}>
-              <Button
-                label={tr('Roll back to previous version')}
-                variant="ghost"
-                onPress={rollBackYtDlp}
-              />
-            </If>
-          </SettingRow>
-          <SettingRow
-            icon="code"
-            title="Deno"
-            subtitle={status().deno ?? tr('Not installed')}
-          />
-          <SettingRow
-            icon="arrowLineDown"
-            title={
-              status().checking
-                ? tr('Checking for updates…')
-                : tr('Check for updates now')
-            }
-            subtitle={
-              componentsSaid() ||
-              tr(
-                'Downloads only from the official GitHub Release and verifies SHA-256. Takes effect after restart',
-              )
-            }
-            disabled={status().checking}
-            onPress={() => void checkComponents(true)}
-          />
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, paddingHorizontal: space.lg}}
-          >
-            {tr(
-              "New libmpv falls back to the built-in version automatically if it fails. If videos won't play after a yt-dlp update, you can roll back to the previous version.",
-            )}
-          </Text>
-          <PacksSection />
-        </View>
-      </If>
-    </View>
-  );
-}
-
-/** Clear cache, with what the cache holds now. */
 /** Where the cache is; a press moves it (`_changeCacheLocation`). Phones have
  * no folder to pick. */
 function CacheLocationRow() {
@@ -6869,69 +5820,75 @@ function DownloadLocationRow() {
   );
 }
 
+/** Clear cache, with what the cache holds now. */
 function ClearCacheRow() {
   const usage = signal('');
-  const said = signal('');
   const measure = () => void cacheUsage().then(u => usage.set(u));
   measure();
   return (
     <SettingRow
       icon="broom"
       title={tr('Clear cache')}
-      subtitle={
-        said() ||
-        tr(
-          'Using {0}. Only thumbnails and temporary files created by Lumtub are cleared',
-          usage(),
-        )
+      subtitle={tr(
+        'Using {0}. Only thumbnails and temporary files created by Lumtub are cleared',
+        usage(),
+      )}
+      onPress={() =>
+        void clearCache().then(said => {
+          say(said);
+          measure();
+        })
       }
-    >
-      <Button
-        label={tr('Clear')}
-        onPress={() =>
-          void clearCache().then(s => {
-            said.set(s);
-            measure();
-          })
-        }
-      />
-    </SettingRow>
+    />
   );
 }
 
-/** Export settings and Import settings, with what the last one did. */
-function BackupRow() {
-  const said = signal('');
+/** The star's own colour in About. */
+const STAR = '#e3b341';
+
+/** The app's mark, its name and what it is, and its version, which a press
+ * copies. */
+function VersionCard() {
+  const version = appVersion();
   return (
-    <>
-      <SettingRow
-        icon="fileArrowUp"
-        title={tr('Export settings')}
-        subtitle={
-          said() ||
-          tr(
-            'Saves one backup file with your settings, subscriptions, favorites, Watch later, playlists and everything you learnt (vocabulary book with its pictures and sounds, reviews, known words, AI explanations), without accounts, watch history or local paths',
+    <View style={{paddingVertical: space.lg}}>
+      <View style={{alignItems: 'center', paddingBottom: space.sm}}>
+        <Icon name="monitorPlay" fill size={72} tone="primary" />
+        <Text
+          class="text-foreground"
+          style={{
+            fontSize: type.title,
+            lineHeight: 32,
+            fontWeight: '600',
+            marginTop: space.xs,
+          }}
+        >
+          Lumtub
+        </Text>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, lineHeight: 20, textAlign: 'center'}}
+        >
+          {tr('A third-party YouTube client built with NSH and mpv')}
+        </Text>
+      </View>
+      <PlainRow
+        leading={<Icon name="gitCommit" size={24} tone="muted-foreground" />}
+        title={tr('Current version')}
+        onPress={() =>
+          void Clipboard.writeText(version).then(() =>
+            say(tr('Version number copied')),
           )
         }
       >
-        <Button
-          label={tr('Export')}
-          onPress={() => void exportBackup().then(s => said.set(s))}
-        />
-      </SettingRow>
-      <SettingRow
-        icon="downloadSimple"
-        title={tr('Import settings')}
-        subtitle={tr(
-          'Restore from a backup file; it is merged with what is here, so nothing on this device is lost',
-        )}
-      >
-        <Button
-          label={tr('Import')}
-          onPress={() => void importBackup().then(s => s && said.set(s))}
-        />
-      </SettingRow>
-    </>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, lineHeight: 20}}
+        >
+          {version}
+        </Text>
+      </PlainRow>
+    </View>
   );
 }
 
@@ -7009,263 +5966,14 @@ function SubtitleLanguageRow() {
     ];
   };
   const value = () => (subtitleOriginal() ? 'original' : subtitleLanguage());
-  const shown = () => items().find(i => i.value === value())?.title ?? value();
   return (
     <SettingRow
-      icon="subtitles"
+      icon="translate"
       title={tr('First subtitle language')}
-      subtitle={tr('Current: {0}', shown())}
       pick={{
         items: items(),
         value: value(),
         onChange: useSubtitleLanguage,
-      }}
-    />
-  );
-}
-
-/** The actions whose keys can be changed here, as the Flutter app names
- * them (lib/ui/player_shortcuts.dart `shortcutActionLabel`): those this
- * build does. */
-/** Every action, in the Flutter app's order, with where it works. */
-const ACTIONS = Shortcuts.keys('');
-
-export function shortcutNames(): {
-  action: string;
-  title: string;
-  page: boolean;
-}[] {
-  const names: Record<string, string> = {
-    playPause: tr('Play or pause'),
-    seekBack: tr('Back {0} s', seekSeconds()),
-    seekForward: tr('Forward {0} s', seekSeconds()),
-    longSeekBack: tr('Back {0} s', longSeekSeconds()),
-    longSeekForward: tr('Forward {0} s', longSeekSeconds()),
-    volumeUp: tr('Volume up {0}%', volumeStep()),
-    volumeDown: tr('Volume down {0}%', volumeStep()),
-    mute: tr('Mute'),
-    slower: tr('Slow down playback'),
-    faster: tr('Speed up playback'),
-    fullscreen: tr('Fullscreen'),
-    exitFullscreen: tr('Exit fullscreen'),
-    previous: tr('Previous video'),
-    next: tr('Next video'),
-    frameBack: tr('Previous frame'),
-    frameForward: tr('Next frame'),
-    start: tr('Start'),
-    end: tr('End'),
-    lineBack: tr('Previous line'),
-    lineNext: tr('Next line'),
-    lineReplay: tr('Replay this line'),
-    lineLoop: tr('Loop this line on or off'),
-    shadow: tr('Record yourself saying this line'),
-    linePause: tr('Pause after each line on or off'),
-    revealTranslation: tr('Show or hide the translation'),
-    copySubtitle: tr('Copy the current subtitle'),
-    saveNote: tr('Save a note at this moment'),
-    theater: tr('Theater mode'),
-    fillWindow: tr('Fill the window'),
-    lightsOff: tr('Lights off'),
-    screenshot: tr('Screenshot'),
-    stats: tr('Show or hide playback stats'),
-    captions: tr('Subtitles on or off'),
-    captionsBigger: tr('Larger subtitles'),
-    captionsSmaller: tr('Smaller subtitles'),
-    miniPlayer: tr('Mini player'),
-    danmaku: tr('Bullet chat on or off'),
-    chapterBack: tr('Previous chapter'),
-    chapterNext: tr('Next chapter'),
-    search: tr('Search'),
-    incognito: tr('Incognito mode'),
-    back: tr('Go back'),
-    top: tr('Scroll to the top'),
-    bottom: tr('Scroll to the bottom'),
-    pageDown: tr('Scroll down a page'),
-    pageUp: tr('Scroll up a page'),
-    help: tr('Keyboard shortcuts'),
-  };
-  return ACTIONS.map(a => ({
-    action: a.action,
-    title: names[a.action] ?? a.action,
-    page: a.page,
-  }));
-}
-
-/** One action's keys: each can be removed, a key pressed is added, and
- * the defaults come back with Reset (lib/ui/shortcut_settings.dart). */
-function ShortcutRow(props: {action: string; title: string}) {
-  const listening = signal(false);
-  const note = signal('');
-  let catcher: ViewRef | undefined;
-  const keys = () => keysOf(props.action);
-  const owner = (key: string) =>
-    shortcutKeys().find(
-      a =>
-        a.action !== props.action &&
-        a.keys.includes(key) &&
-        a.page === shortcutKeys().find(b => b.action === props.action)?.page,
-    );
-  const take = (e: KeyEvent) => {
-    const key = Shortcuts.pressed(
-      e.key,
-      e.code,
-      e.modifiers.control,
-      e.modifiers.alt,
-      e.modifiers.shift,
-      e.modifiers.platform,
-    );
-    if (!key) {
-      if (
-        !['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock'].includes(
-          e.key,
-        )
-      )
-        note.set(
-          tr('0-9 and the media keys stay as they are; press another key.'),
-        );
-      return;
-    }
-    const from = owner(key);
-    const name = from
-      ? (shortcutNames().find(n => n.action === from.action)?.title ??
-        from.action)
-      : '';
-    listening.set(false);
-    recordingKey.set(false);
-    if (!keys().includes(key)) useShortcut(props.action, [...keys(), key]);
-    note.set(
-      from ? tr('{0} was taken from "{1}"', keymap.label(key), name) : '',
-    );
-  };
-  const listen = () => {
-    note.set('');
-    listening.set(true);
-    recordingKey.set(true);
-    queueMicrotask(() => catcher?.focus());
-  };
-  const stop = () => {
-    listening.set(false);
-    recordingKey.set(false);
-  };
-  cleanup(stop);
-  return (
-    <View>
-      <SettingRow
-        icon="keyboard"
-        title={props.title}
-        subtitle={note() || undefined}
-      >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.xs,
-            flexWrap: 'wrap',
-            justifyContent: 'flex-end',
-            maxWidth: 420,
-          }}
-        >
-          <Each of={keys()} key={(k: string) => k}>
-            {key => (
-              <View
-                class="bg-muted rounded-(--radius)"
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingLeft: space.sm,
-                  height: 28,
-                }}
-              >
-                <Text class="text-foreground" style={{fontSize: type.caption}}>
-                  {keymap.label(key())}
-                </Text>
-                <Button
-                  label={`${tr('Remove')} ${keymap.label(key())}`}
-                  icon="x"
-                  iconOnly
-                  variant="ghost"
-                  size="sm"
-                  onPress={() =>
-                    useShortcut(
-                      props.action,
-                      keys().filter(k => k !== key()),
-                    )
-                  }
-                />
-              </View>
-            )}
-          </Each>
-          <If
-            when={listening()}
-            else={
-              <Button
-                label={tr('Add a key')}
-                accessibilityLabel={`${tr('Add a key')}: ${props.title}`}
-                size="sm"
-                onPress={listen}
-              />
-            }
-          >
-            <View
-              ref={node => (catcher = node)}
-              focusable
-              captureKeys="all"
-              role="button"
-              accessibilityLabel={`${tr('Press a key')}: ${props.title}`}
-              class="border border-ring rounded-(--radius)"
-              style={{
-                height: 28,
-                paddingHorizontal: space.sm,
-                justifyContent: 'center',
-              }}
-              onKeyDown={take}
-              onBlur={stop}
-              onPress={() => catcher?.focus()}
-            >
-              <Text class="text-foreground" style={{fontSize: type.caption}}>
-                {tr('Press a key')}
-              </Text>
-            </View>
-            <Button
-              label={tr('Cancel')}
-              size="sm"
-              variant="ghost"
-              onPress={stop}
-            />
-          </If>
-          <Button
-            label={tr('Reset')}
-            accessibilityLabel={`${tr('Reset')}: ${props.title}`}
-            size="sm"
-            variant="ghost"
-            onPress={() => (note.set(''), useShortcutReset(props.action))}
-          />
-        </View>
-      </SettingRow>
-    </View>
-  );
-}
-
-/** The speeds' row, which opens their list and the default one
- * (lib/ui/pages/settings_subpages.dart `openPlaySpeed`): a speed's button
- * asks to make it the default or delete it. The player's speed menu offers
- * this list. */
-/** Reset, in the speed page's heading. */
-function SpeedReset() {
-  return (
-    <Button
-      label={tr('Reset')}
-      variant="ghost"
-      onPress={async () => {
-        const sure = await confirm(
-          tr('Reset speed?'),
-          tr(
-            'Restores the default speed list and sets the default speed back to 1x.',
-          ),
-          tr('Reset'),
-          false,
-        );
-        if (sure) resetSpeeds();
       }}
     />
   );
@@ -7281,109 +5989,6 @@ const keysShown = (a: string, b: string): string =>
     )
     .filter(keys => keys)
     .join(' / ');
-
-function SpeedPage() {
-  const adding = signal(false);
-  /** The speed whose choices are asked, 0 for none. */
-  const chosen = signal(0);
-  const trimmed = (speed: number) => Number(speed.toFixed(2));
-  const label = (speed: number) => `${trimmed(speed)}x`;
-  const tip = (text: string) => (
-    <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-      {text}
-    </Text>
-  );
-  const add = (text?: string) => {
-    adding.set(false);
-    const value = text?.trim();
-    if (value && !addSpeed(Number(value)))
-      say(tr('Speed must be between 0.1 and 5'));
-  };
-  const removable = () => speeds().length > 1 && chosen() !== defaultSpeed();
-  return (
-    <>
-      <View
-        style={{
-          gap: space.md,
-          paddingHorizontal: space.lg,
-          paddingVertical: space.md,
-        }}
-      >
-        {tip(
-          tr(
-            'Tap the buttons below to set the default (preferred) speed or delete it',
-          ),
-        )}
-        <View>
-          <Text class="text-foreground" style={{fontSize: type.title}}>
-            {tr('Default speed')}
-          </Text>
-          {tip(label(defaultSpeed()))}
-        </View>
-        <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-        >
-          <Text
-            class="text-foreground"
-            style={{flex: 1, fontSize: type.title, fontWeight: '600'}}
-          >
-            {tr('Speed list')}
-          </Text>
-          <Button
-            label={tr('Add')}
-            variant="ghost"
-            onPress={() => adding.set(true)}
-          />
-        </View>
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.sm}}>
-          <Each of={speeds()} key={(s: number) => String(s)}>
-            {speed => (
-              <Button
-                label={label(speed())}
-                variant={speed() === defaultSpeed() ? 'primary' : 'secondary'}
-                onPress={() => chosen.set(speed())}
-              />
-            )}
-          </Each>
-        </View>
-        {tip(tr("The speed menu in the player's bottom bar uses this list."))}
-      </View>
-      <Modal
-        open={chosen() !== 0}
-        title={label(chosen())}
-        onClose={() => chosen.set(0)}
-        width={360}
-      >
-        <Tap
-          label={tr('Set as default speed')}
-          onPress={() => (useDefaultSpeed(chosen()), chosen.set(0))}
-        >
-          <Text class="text-popover-foreground" style={{fontSize: type.title}}>
-            {tr('Set as default speed')}
-          </Text>
-        </Tap>
-        <Tap
-          label={tr('Delete this item')}
-          disabled={!removable()}
-          onPress={() => (removeSpeed(chosen()), chosen.set(0))}
-        >
-          <Text class="text-popover-foreground" style={{fontSize: type.title}}>
-            {tr('Delete this item')}
-          </Text>
-        </Tap>
-      </Modal>
-      <If when={adding()}>
-        <Prompt
-          title={tr('Add speed')}
-          label={tr('Custom speed')}
-          confirm={tr('Confirm')}
-          help={() => tr('Between 0.1 and 5')}
-          onDone={add}
-        />
-      </If>
-    </>
-  );
-}
 
 /** The second subtitle's language (lib/ui/pages/settings_subpages.dart
  * `openSubtitleSettings`): never, the interface's, the language spoken,
@@ -7404,12 +6009,11 @@ function SecondLanguageRow() {
     ];
   };
   const value = () => secondLanguage() || 'never';
-  const shown = () => items().find(i => i.value === value())?.title ?? value();
   return (
     <SettingRow
       icon="closedCaptioning"
       title={tr('Second subtitle language')}
-      subtitle={tr('Current: {0}', shown())}
+      disabled={subtitleMode() === 'off'}
       pick={{
         items: items(),
         value: value(),
@@ -7419,23 +6023,10 @@ function SecondLanguageRow() {
   );
 }
 
-/** The proxy: follow the system, none, or an address typed in, checked
- * by the Rust side before it is used (lib/network_proxy.dart). */
+/** The proxy: follow the system, none, or an address typed in a dialog
+ * (`_editProxy`), checked by the Rust side as it is typed. */
 function ProxyRow() {
-  // Read once: a later change of the setting must not make the row anew.
-  const typed = signal(untracked(proxyAddress));
-  const editing = signal(untracked(() => proxyMode() === 'manual'));
-  const refused = signal(false);
-  const choose = (mode: string) => {
-    if (mode === 'manual') {
-      editing.set(true);
-      return;
-    }
-    editing.set(false);
-    refused.set(false);
-    useProxy(mode as ProxyMode);
-  };
-  const save = () => refused.set(!useProxy('manual', typed()));
+  const asking = signal(false);
   const inUse = resource(
     () => `${proxyMode()} ${proxyAddress()}`,
     () => Network.proxyInUse(),
@@ -7450,8 +6041,8 @@ function ProxyRow() {
         : tr('Currently connecting directly'),
     );
   };
-  const willUse = () => {
-    const address = Network.proxyAddress(typed());
+  const willUse = (text: string) => {
+    const address = Network.proxyAddress(text);
     if (!address) return '';
     const note = address.startsWith('http://')
       ? ''
@@ -7461,68 +6052,40 @@ function ProxyRow() {
     return tr('Will use {0}{1}', address, note);
   };
   return (
-    <View>
+    <>
       <SettingRow
         icon="lockKey"
         title={tr('Network proxy')}
         subtitle={now()}
         pick={{
           items: proxyModes(),
-          value: editing() ? 'manual' : proxyMode(),
-          onChange: choose,
+          value: proxyMode(),
+          onChange: mode =>
+            mode === 'manual' ? asking.set(true) : useProxy(mode as ProxyMode),
         }}
       />
-      <If when={editing()}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.sm,
-            paddingLeft: 64,
-            paddingRight: space.lg,
-            paddingBottom: space.sm,
+      <If when={asking()}>
+        <Prompt
+          title={tr('Proxy address')}
+          label={tr('Proxy address')}
+          hint={tr('e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891')}
+          confirm={tr('Save')}
+          initial={proxyAddress()}
+          help={willUse}
+          error={text =>
+            Network.proxyAddress(text)
+              ? ''
+              : tr(
+                  'Enter host:port, optionally prefixed with http:// or socks5://',
+                )
+          }
+          onDone={text => {
+            asking.set(false);
+            if (text !== undefined) useProxy('manual', text);
           }}
-        >
-          <TextInput
-            value={typed()}
-            placeholder={tr('e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891')}
-            accessibilityLabel={tr('Proxy address')}
-            maxLength={300}
-            onChange={e => typed.set(e.value)}
-            onSubmit={save}
-            style={{flex: 1}}
-          />
-          <Button label={tr('Save')} onPress={save} />
-        </View>
-        <If when={willUse()}>
-          <Text
-            class="text-muted-foreground"
-            style={{
-              fontSize: type.caption,
-              paddingLeft: 64,
-              paddingBottom: space.sm,
-            }}
-          >
-            {willUse()}
-          </Text>
-        </If>
-        <If when={refused()}>
-          <Text
-            role="alert"
-            class="text-destructive"
-            style={{
-              fontSize: type.caption,
-              paddingLeft: 64,
-              paddingBottom: space.sm,
-            }}
-          >
-            {tr(
-              'Enter host:port, optionally prefixed with http:// or socks5://',
-            )}
-          </Text>
-        </If>
+        />
       </If>
-    </View>
+    </>
   );
 }
 
@@ -7533,101 +6096,57 @@ const directLabel = (choice: DirectRendering) =>
 /** Marks a custom choice in a picker of presets. */
 const CUSTOM = '\u0000custom';
 
-/** Volume normalization: a preset, or the person's own audio filter. */
+/** Volume normalization: a preset, or the person's own audio filter, typed
+ * in a dialog (`_pickAudioFilter`). */
 function NormalizationRow() {
-  const editing = signal(false);
-  const typed = signal(customAudioFilter());
-  const refused = signal(false);
-  const current = () => {
-    if (customAudioFilter()) return tr('Custom: {0}', customAudioFilter());
-    return (
-      normalizationNames()[
-        NORMALIZATIONS.indexOf(
-          normalization() as (typeof NORMALIZATIONS)[number],
-        )
-      ] ?? ''
-    );
-  };
-  const choose = (value: string) => {
-    refused.set(false);
-    if (value === CUSTOM) {
-      typed.set(customAudioFilter());
-      editing.set(true);
-      return;
-    }
-    editing.set(false);
-    usePlayback({normalization: value});
-  };
-  const save = () => {
-    if (!PlayerTuning.filterUsable(typed())) {
-      refused.set(true);
-      return;
-    }
-    useTuning({customAudioFilter: typed()});
-    editing.set(false);
-  };
+  const asking = signal(false);
+  const own = () =>
+    customAudioFilter() ? tr('Custom: {0}', customAudioFilter()) : tr('Custom');
   const items = () => [
     ...NORMALIZATIONS.map((f, i) => ({
-      value: f,
+      value: f as string,
       title: normalizationNames()[i],
     })),
-    {
-      value: CUSTOM,
-      title: customAudioFilter()
-        ? tr('Custom: {0}', customAudioFilter())
-        : tr('Custom'),
-    },
+    {value: CUSTOM, title: own()},
   ];
+  const now = () => (customAudioFilter() ? CUSTOM : normalization());
   return (
-    <View>
+    <>
       <SettingRow
         icon="equalizer"
         title={tr('Volume normalization')}
-        subtitle={tr('Current: {0}', current())}
+        subtitle={tr(
+          'Current: {0}',
+          items().find(item => item.value === now())?.title ?? '',
+        )}
         pick={{
           items: items(),
-          value: editing() || customAudioFilter() ? CUSTOM : normalization(),
-          onChange: choose,
+          value: now(),
+          onChange: value =>
+            value === CUSTOM
+              ? asking.set(true)
+              : usePlayback({normalization: value}),
         }}
       />
-      <If when={editing()}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.sm,
-            paddingLeft: 64,
-            paddingRight: space.lg,
-            paddingBottom: space.sm,
+      <If when={asking()}>
+        <Prompt
+          title={tr('Custom audio filter')}
+          label={tr('Custom audio filter')}
+          hint={tr('e.g. loudnorm=I=-14:LRA=7:TP=-2')}
+          confirm={tr('Save')}
+          initial={customAudioFilter()}
+          code
+          error={text =>
+            PlayerTuning.filterUsable(text) ? '' : tr('Invalid option value')
+          }
+          onDone={text => {
+            asking.set(false);
+            if (text !== undefined && PlayerTuning.filterUsable(text))
+              useTuning({customAudioFilter: text});
           }}
-        >
-          <TextInput
-            code
-            value={typed()}
-            placeholder={tr('e.g. loudnorm=I=-14:LRA=7:TP=-2')}
-            accessibilityLabel={tr('Custom audio filter')}
-            maxLength={4000}
-            onChange={e => typed.set(e.value)}
-            onSubmit={save}
-            style={{flex: 1}}
-          />
-          <Button label={tr('Save')} onPress={save} />
-        </View>
-        <If when={refused()}>
-          <Text
-            role="alert"
-            class="text-destructive"
-            style={{
-              fontSize: type.caption,
-              paddingLeft: 64,
-              paddingBottom: space.sm,
-            }}
-          >
-            {tr('Invalid option value')}
-          </Text>
-        </If>
+        />
       </If>
-    </View>
+    </>
   );
 }
 
@@ -7664,7 +6183,10 @@ function AdjustmentRow(props: {title: string; slide: Slide}) {
           paddingVertical: space.xs,
         }}
       >
-        <Text class="text-foreground" style={{width: 72, fontSize: type.body}}>
+        <Text
+          class="text-foreground"
+          style={{width: 72, fontSize: type.body, lineHeight: 20}}
+        >
           {props.title}
         </Text>
         <ValueSlider
@@ -7688,6 +6210,7 @@ function AdjustmentRow(props: {title: string; slide: Slide}) {
           iconOnly
           variant="ghost"
           icon="arrowCounterClockwise"
+          iconSize={20}
           disabled={props.slide.value === 0}
           onPress={() => props.slide.onChange(0)}
         />
@@ -7747,81 +6270,61 @@ const problemText = (problem: string): string =>
     blocked: tr("Lumtub doesn't allow setting this option"),
   })[problem] ?? tr('Invalid option value');
 
-/** The person's own libmpv options in mpv.conf form, with the lines that
- * could not be used and why. */
+/** The person's own libmpv options in mpv.conf form, typed in a dialog that
+ * says which lines cannot be used and why (`_editMpvConf`). */
 function MpvConfRow() {
-  const editing = signal(false);
-  const typed = signal(mpvConf());
+  const asking = signal(false);
   const summary = () => {
-    const check = confCheck();
-    if (check.options === 0 && check.rejected.length === 0)
+    const {options, rejected} = confCheck();
+    if (options === 0)
       return tr('Use mpv.conf format, e.g. demuxer-readahead-secs=20');
     return tr(
       '{0} options set{1}',
-      check.options,
-      check.rejected.length === 0
+      options,
+      rejected.length === 0
         ? ''
-        : tr(", {0} lines couldn't be used", check.rejected.length),
+        : tr(", {0} lines couldn't be used", rejected.length),
     );
   };
-  const save = () => {
-    useTuning({mpvConf: typed()});
-    editing.set(false);
-  };
   return (
-    <View>
+    <>
       <SettingRow
         icon="code"
         title={tr('Custom mpv options')}
         subtitle={summary()}
-      >
-        <Button
-          label={editing() ? tr('Save') : tr('Edit')}
-          onPress={() => {
-            if (editing()) save();
-            else {
-              typed.set(mpvConf());
-              editing.set(true);
-            }
+        onPress={() => asking.set(true)}
+      />
+      <If when={asking()}>
+        <Prompt
+          title={tr('Custom mpv options')}
+          label={tr('Custom mpv options')}
+          hint={tr(
+            '# One per line, same as mpv.conf\ndemuxer-readahead-secs=20\nhwdec-codecs = h264,vc1,hevc,vp8,vp9,av1,prores,ffv1\nvd-lavc-dr = auto',
+          )}
+          confirm={tr('Save')}
+          initial={mpvConf()}
+          lines={8}
+          code
+          help={text =>
+            tr(
+              '{0} options available, applied after other settings. Some take effect on the next video or after restart.',
+              PlayerTuning.checkConf(text).options,
+            )
+          }
+          error={text =>
+            PlayerTuning.checkConf(text)
+              .rejected.map(r =>
+                tr("Won't apply: {0} ({1})", r.line, problemText(r.problem)),
+              )
+              .join('\n')
+          }
+          onDone={text => {
+            asking.set(false);
+            if (text !== undefined) useTuning({mpvConf: text});
           }}
         />
-      </SettingRow>
-      <If when={editing()}>
-        <View
-          style={{
-            paddingLeft: 64,
-            paddingRight: space.lg,
-            paddingBottom: space.sm,
-          }}
-        >
-          <TextInput
-            code
-            value={typed()}
-            multiline
-            placeholder="demuxer-readahead-secs=20"
-            accessibilityLabel={tr('Custom mpv options')}
-            maxLength={200000}
-            onChange={e => typed.set(e.value)}
-            style={{height: 160, padding: space.sm}}
-          />
-        </View>
       </If>
-      <Each of={confCheck().rejected} key={(r: Rejected) => r.line}>
-        {rejected => (
-          <Text
-            class="text-destructive"
-            style={{
-              fontSize: type.caption,
-              paddingLeft: 64,
-              paddingRight: space.lg,
-              paddingBottom: space.xs,
-            }}
-          >
-            {`${rejected().line}: ${problemText(rejected().problem)}`}
-          </Text>
-        )}
-      </Each>
-    </View>
+    </>
   );
 }
 
@@ -7834,10 +6337,10 @@ const restrictLevels = (): {value: string; title: string}[] => [
   {value: 'custom', title: tr('My own list')},
 ];
 
-/** The CA trust limit: a level, or the person's own list of countries. */
+/** The CA trust limit: a level, or the person's own list of countries, typed
+ * in a dialog. */
 function RestrictRow() {
-  const editing = signal(false);
-  const typed = signal('');
+  const asking = signal(false);
   const now = () => {
     const name =
       restrictLevels().find(l => l.value === caRestrict())?.title ?? '';
@@ -7845,24 +6348,8 @@ function RestrictRow() {
       ? name
       : `${name} (${restrictedCountries().join(' ')})`;
   };
-  const choose = (level: string) => {
-    if (level !== 'custom') {
-      editing.set(false);
-      useRestrict(level);
-      return;
-    }
-    typed.set(
-      caRestrictCustom() ||
-        'CN HK MO KP MM VN AF KZ TM TJ UZ RU BY AZ IR SA AE SY EG LY SD ER GQ CU VE',
-    );
-    editing.set(true);
-  };
-  const save = () => {
-    useRestrict('custom', typed());
-    editing.set(false);
-  };
   return (
-    <View>
+    <>
       <SettingRow
         icon="shield"
         title={tr('Restricted CA trust')}
@@ -7872,34 +6359,28 @@ function RestrictRow() {
         )}
         pick={{
           items: restrictLevels(),
-          value: editing() ? 'custom' : caRestrict(),
-          onChange: choose,
+          value: caRestrict(),
+          onChange: level =>
+            level === 'custom' ? asking.set(true) : useRestrict(level),
         }}
       />
-      <If when={editing()}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.sm,
-            paddingLeft: 64,
-            paddingRight: space.lg,
-            paddingBottom: space.sm,
+      <If when={asking()}>
+        <Prompt
+          title={tr('My own list')}
+          label={tr('My own list')}
+          hint={tr('Country codes, such as CN HK RU')}
+          confirm={tr('Save')}
+          initial={
+            caRestrictCustom() ||
+            'CN HK MO KP MM VN AF KZ TM TJ UZ RU BY AZ IR SA AE SY EG LY SD ER GQ CU VE'
+          }
+          onDone={text => {
+            asking.set(false);
+            if (text !== undefined) useRestrict('custom', text);
           }}
-        >
-          <TextInput
-            value={typed()}
-            placeholder={tr('Country codes, such as CN HK RU')}
-            accessibilityLabel={tr('My own list')}
-            maxLength={2000}
-            onChange={e => typed.set(e.value)}
-            onSubmit={save}
-            style={{flex: 1}}
-          />
-          <Button label={tr('Save')} onPress={save} />
-        </View>
+        />
       </If>
-    </View>
+    </>
   );
 }
 
@@ -7923,7 +6404,7 @@ function AudioDeviceRow() {
   };
   return (
     <SettingRow
-      icon="speakerHigh"
+      icon="speakerHifi"
       title={tr('Audio output device')}
       subtitle={tr('Current: {0}', describe(audioDevice()))}
       pick={{items: items(), value: audioDevice(), onChange: useAudioDevice}}
@@ -7931,214 +6412,19 @@ function AudioDeviceRow() {
   );
 }
 
-/** Eye comfort's choices with their names (`EyeCare`). */
-const eyeCareNames = (): Record<EyeCare, string> => ({
-  off: tr('Close'),
-  always: tr('Always on'),
-  sun: tr('Sunset to sunrise'),
-  hours: tr('Set hours'),
-});
-/** Hours as the Flutter app shows a span of them (`_hoursLabel`). */
-export const hoursLabel = (start: number, end: number) =>
-  tr('{0}:00 to {1}:00', start, end);
-
-/** Whether the warm light's hours are open. Kept outside the row: picking
- * an hour can switch the warm light on or off, which builds the page
- * again, and the dialog stays open through that. */
-const warmHoursOpen = signal(false);
-
-/** The span of hours a warm light is on: the row opens the two hours to
- * pick (`_pickHours`). */
-function WarmHoursRow() {
-  const open = warmHoursOpen;
-  const now = () => warmChoice();
-  const hours = Array.from({length: 24}, (_, h) => ({
-    value: String(h),
-    title: `${h}:00`,
-  }));
-  return (
-    <>
-      <SettingRow
-        icon="clock"
-        title={tr('Warm light hours')}
-        subtitle={hoursLabel(now().eyeCareStart, now().eyeCareEnd)}
-        onPress={() => open.set(true)}
-      />
-      <Modal
-        open={open()}
-        title={tr('Warm light hours')}
-        onClose={() => open.set(false)}
-        actions={
-          <Button
-            label={tr('OK')}
-            onPress={() => dismiss(() => open.set(false))}
-          />
-        }
-      >
-        <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
-        >
-          <Text class="text-foreground" style={{fontSize: type.body}}>
-            {tr('From')}
-          </Text>
-          <Picker
-            label={`${tr('Warm light hours')} · ${tr('From')}`}
-            searchLabel={tr('Search')}
-            icon="clock"
-            items={hours}
-            value={String(now().eyeCareStart)}
-            onChange={v => useWarm({eyeCareStart: Number(v)})}
-          />
-          <Text class="text-foreground" style={{fontSize: type.body}}>
-            {tr('to')}
-          </Text>
-          <Picker
-            label={`${tr('Warm light hours')} · ${tr('to')}`}
-            searchLabel={tr('Search')}
-            icon="clock"
-            items={hours}
-            value={String(now().eyeCareEnd)}
-            onChange={v => useWarm({eyeCareEnd: Number(v)})}
-          />
-        </View>
-      </Modal>
-    </>
-  );
-}
-
-/** The app's font list and text size (`openFontSettings`). */
-function FontPage() {
-  const choices = computed(fontChoices);
-  return (
-    <View style={{gap: space.md, paddingHorizontal: space.lg}}>
-      <View style={{alignItems: 'flex-end'}}>
-        <Button
-          label={tr('Reset')}
-          variant="ghost"
-          onPress={() => {
-            useFont('auto');
-            useTextScale(1);
-          }}
-        />
-      </View>
-      <Picker
-        label={tr('Font')}
-        searchLabel={tr('Search')}
-        icon="textAa"
-        items={choices()}
-        value={font()}
-        onChange={useFont}
-      />
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}>
-        <ValueSlider
-          label={tr('Font size')}
-          value={textScale()}
-          min={TEXT_SCALES[0]}
-          max={TEXT_SCALES[TEXT_SCALES.length - 1]}
-          step={0.05}
-          onChange={v => useTextScale(Math.round(v * 100) / 100)}
-          onChangeEnd={v => useTextScale(Math.round(v * 100) / 100)}
-        />
-        <Text class="text-foreground" style={{fontSize: type.body}}>
-          {Math.round(textScale() * 100)}%
-        </Text>
-      </View>
-      <Text
-        role="header"
-        class="text-primary"
-        style={{fontSize: type.body, fontWeight: '600'}}
-      >
-        {tr('Preview')}
-      </Text>
-      <View style={{gap: space.xs}}>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.title, fontWeight: '600'}}
-        >
-          {tr('Lumtub makes YouTube better on Windows')}
-        </Text>
-        <Text class="text-foreground" style={{fontSize: type.body}}>
-          {tr('The quick brown fox jumps over the lazy dog. 0123456789')}
-        </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-          {tr('Channel name · 120K views · 3 days ago')}
-        </Text>
-      </View>
-      <PageTip
-        text={tr(
-          "Noto Sans CJK SC is bundled with Lumtub. System fonts are read from the current Windows user's font collection.",
-        )}
-      />
-    </View>
-  );
-}
-
 function FontRow() {
-  const choices = computed(fontChoices);
   return (
     <OpenRow
       icon="textbox"
       title={tr('App font')}
       subtitle={tr(
         '{0} · font size {1}%',
-        choices().find(f => f.value === font())?.title ??
+        offeredFonts().find(f => f.value === font())?.title ??
           (font() === 'auto' || !font() ? tr('System default') : font()),
         Math.round(textScale() * 100),
       )}
       category="style"
       sub="font"
     />
-  );
-}
-
-/** The warm light: when, on which hours, and how warm. */
-function WarmRows() {
-  const now = () => warmChoice();
-  const label = () =>
-    now().eyeCare === 'hours'
-      ? hoursLabel(now().eyeCareStart, now().eyeCareEnd)
-      : now().eyeCare === 'sun'
-        ? tr('Sunset to sunrise ({0})', sunLabel())
-        : eyeCareNames()[now().eyeCare];
-  return (
-    <View>
-      <SettingRow
-        icon="eye"
-        title={tr('Warm light')}
-        subtitle={tr(
-          'Now: {0}. Lays a warm light over the whole window, video included, with less blue; black stays black and white turns warm like paper',
-          label(),
-        )}
-        pick={{
-          items: EYE_CARE.map(e => ({value: e, title: eyeCareNames()[e]})),
-          value: now().eyeCare,
-          onChange: v => {
-            useWarm({eyeCare: v as EyeCare});
-            if (v === 'hours') warmHoursOpen.set(true);
-          },
-        }}
-      />
-      <If when={now().eyeCare === 'hours'}>
-        <WarmHoursRow />
-      </If>
-      <If when={now().eyeCare !== 'off'}>
-        <SettingRow
-          icon="thermometer"
-          title={tr('Color temperature')}
-          subtitle={tr(
-            '{0} K, lower is warmer; on a schedule it changes over an hour',
-            WarmLight.kelvin(now().warmth),
-          )}
-          slide={{
-            value: Math.round(WarmLight.kelvin(now().warmth) / 100) * 100,
-            min: 1900,
-            max: 6000,
-            step: 100,
-            suffix: ' K',
-            onChange: v => useWarm({warmth: WarmLight.warmth(v)}),
-          }}
-        />
-      </If>
-    </View>
   );
 }

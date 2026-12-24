@@ -136,6 +136,15 @@ impl Phone {
         orientation(&mode).await
     }
 
+    /// Hides the system's bars while a video fills the screen, a swipe from
+    /// the edge showing them for a moment, or shows them again
+    /// (`SystemUiMode.immersiveSticky`).
+    pub fn hide_bars(hidden: bool, cx: &mut ModuleCx) {
+        cx.set_status_bar(StatusBarSetting::default().hidden(hidden).animated(true));
+        #[cfg(target_os = "android")]
+        drop(cx.run_on_main_thread(move || crate::android_phone::hide_navigation(hidden)));
+    }
+
     /// Shows a sign-in's page [url] over the app until the sign-in ends or
     /// the user closes it, where the browser would stop the app (iOS);
     /// false where the browser is to open it.
@@ -194,7 +203,7 @@ async fn orientation(mode: &str) -> bool {
     crate::android_phone::lock_orientation(mode).await
 }
 
-/// iOS follows the Control Center's own rotation lock.
+/// iOS turns the screen as the app's page says (`src/shell/HeldScreen.tsx`).
 #[cfg(not(target_os = "android"))]
 async fn orientation(_mode: &str) -> bool {
     false

@@ -8,6 +8,7 @@ import {
   type PopoverProps,
 } from 'nsh/base';
 import {touchFirst} from '../app/form';
+import {TV, tv, tvStop} from '../app/tv';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {createRipple} from './Ripple';
@@ -15,6 +16,8 @@ import {menuItem, menuPopup, POPUP_MOTION, popupSurface} from './VideoMenu';
 import {
   control,
   fingerMargin,
+  fingers,
+  pressTarget,
   slopFor,
   space,
   STATE_LAYER,
@@ -38,7 +41,7 @@ export function MenuSeparator() {
 }
 
 /** A chip with [icon] and [label] that opens a menu of [children] under
- * its end (Save under a video). */
+ * its end (Save under a video); on a TV a stop of the remote. */
 export function ChipMenu(props: {
   label: string;
   icon: IconName;
@@ -47,6 +50,13 @@ export function ChipMenu(props: {
   children: JSX.Element;
 }) {
   const ripple = createRipple();
+  const stop = tv() ? tvStop({}) : null;
+  const lit = () => !!stop?.focused();
+  const tall = stop ? TV.focusMin : props.iconOnly ? control.md : 32;
+  const look = () =>
+    lit()
+      ? 'rounded-full bg-tv-focus'
+      : `${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`;
   return (
     <Menu
       accessibilityLabel={props.label}
@@ -57,13 +67,12 @@ export function ChipMenu(props: {
       {...POPUP_MOTION}
       trigger={
         <View
-          class={ripple.classes(
-            `${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`,
-          )}
+          {...stop?.props}
+          class={ripple.classes(look())}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
           onLayout={ripple.measure}
-          hitSlop={slopFor(props.iconOnly ? control.md : 32)}
+          hitSlop={slopFor(tall)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -73,22 +82,34 @@ export function ChipMenu(props: {
             gap: space.sm,
             paddingLeft: props.iconOnly ? 0 : touchFirst ? space.sm : 15,
             paddingRight: props.iconOnly ? 0 : touchFirst ? space.lg : space.md,
-            width: props.iconOnly ? control.md : undefined,
-            height: props.iconOnly ? control.md : 32,
-            marginVertical: fingerMargin(props.iconOnly ? control.md : 32),
+            width: props.iconOnly
+              ? fingers()
+                ? pressTarget
+                : tall
+              : undefined,
+            height: tall,
+            marginVertical: fingerMargin(tall),
           }}
         >
-          {ripple.layer(
-            () =>
-              `${props.iconOnly ? 'rounded-full' : 'rounded-(--radius) bg-chip border border-chip-border'} ${STATE_LAYER}`,
-          )}
+          {ripple.layer(look)}
           <Icon
             name={props.icon}
             size={props.iconOnly ? 24 : 18}
-            tone={props.iconOnly ? 'foreground' : 'chip-foreground'}
+            tone={
+              lit()
+                ? 'tv-focus-foreground'
+                : props.iconOnly
+                  ? 'foreground'
+                  : 'chip-foreground'
+            }
           />
           <If when={!props.iconOnly}>
-            <Text class="text-chip-foreground" style={{fontSize: type.body}}>
+            <Text
+              class={
+                lit() ? 'text-tv-focus-foreground' : 'text-chip-foreground'
+              }
+              style={{fontSize: type.body}}
+            >
               {props.label}
             </Text>
           </If>

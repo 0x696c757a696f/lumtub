@@ -100,6 +100,8 @@ impl LocalFiles {
     /// "1.2 MB" (lib/models.dart `formatBytes`).
     pub fn format_bytes(bytes: f64) -> String {
         const KB: f64 = 1024.0;
+        // The sum of no files is minus zero.
+        let bytes = bytes + 0.0;
         if bytes < KB * KB {
             format!("{:.1} KB", bytes / KB)
         } else if bytes < KB * KB * KB {
@@ -253,6 +255,7 @@ mod tests {
 
     #[test]
     fn sizes_read_as_the_flutter_app_writes_them() {
+        assert_eq!(LocalFiles::format_bytes([].iter().sum()), "0.0 KB");
         assert_eq!(LocalFiles::format_bytes(1536.0), "1.5 KB");
         assert_eq!(LocalFiles::format_bytes(3.0 * 1048576.0), "3.0 MB");
         assert_eq!(LocalFiles::format_bytes(1.5 * 1073741824.0), "1.50 GB");

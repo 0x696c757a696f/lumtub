@@ -113,7 +113,7 @@ export function SkeletonBox(props: {
   return (
     <View
       class={
-        props.picture ? 'bg-muted rounded-(--radius-thumbnail)' : 'bg-muted'
+        props.picture ? 'bg-raised rounded-(--radius-thumbnail)' : 'bg-raised'
       }
       style={{
         width: props.width ?? '100%',

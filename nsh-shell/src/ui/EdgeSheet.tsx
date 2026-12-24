@@ -68,10 +68,10 @@ export function EdgeSheet(props: {
       backdropStyle={{backgroundColor: tint('video', BESIDE)}}
       popupClass={
         props.bottom
-          ? 'bg-popover border-t border-border rounded-t-(--radius-lg)'
+          ? 'bg-dialog border-t border-border rounded-t-(--radius-lg)'
           : rtl()
-            ? 'bg-popover border-r border-border'
-            : 'bg-popover border-l border-border'
+            ? 'bg-dialog border-r border-border'
+            : 'bg-dialog border-l border-border'
       }
       popupStyle={
         props.bottom

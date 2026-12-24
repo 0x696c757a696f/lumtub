@@ -19,7 +19,7 @@ import {
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
 import {dismiss, Button, Modal, Tick, type} from '../ui';
-import {SettingRow} from './settings';
+import {SettingRow} from './setting-tiles';
 
 /** The Flutter app's `SubtitleMode.label`s. */
 export function modeTitle(mode: SubtitleMode): string {
@@ -39,9 +39,8 @@ export function modeTitle(mode: SubtitleMode): string {
 export function SubtitleModeRow() {
   return (
     <SettingRow
-      icon="closedCaptioning"
+      icon="subtitles"
       title={tr('Turn on subtitles automatically')}
-      subtitle={modeTitle(subtitleMode())}
       pick={{
         items: SUBTITLE_MODES.map(value => ({value, title: modeTitle(value)})),
         value: subtitleMode(),

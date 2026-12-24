@@ -314,7 +314,7 @@ function LineCard(props: {line: Line; found?: Explanation}) {
   return (
     <View>
       <View
-        class="bg-card border border-border rounded-(--radius-lg)"
+        class="bg-low border border-border rounded-(--radius-lg)"
         style={{padding: space.md}}
       >
         <Text

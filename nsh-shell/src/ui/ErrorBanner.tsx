@@ -1,33 +1,38 @@
 import {Text, View} from 'nsh';
 import {tr} from '../app/l10n';
 import {Button} from './Button';
+import {Icon} from './Icon';
 import {space, type} from './tokens';
 
-/** A failure to load, and the way to try again (`ErrorBanner`). */
+/** A failure to load beside what is there, and the way to try again
+ * (`ErrorBanner`). */
 export function ErrorBanner(props: {text: string; onRetry: () => void}) {
   return (
     <View
       role="alert"
+      class="bg-danger-wash rounded-lg"
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
         gap: space.md,
-        padding: space.lg,
+        paddingVertical: space.sm,
+        paddingStart: space.lg,
+        paddingEnd: space.sm,
       }}
     >
+      <Icon name="warningCircle" size={20} tone="danger-wash-foreground" />
       <Text
-        class="text-destructive"
-        style={{fontSize: type.body, flexShrink: 1}}
+        class="text-danger-wash-foreground select-text"
+        style={{
+          flex: 1,
+          fontSize: type.body,
+          lineHeight: 20,
+          numberOfLines: 8,
+        }}
       >
         {props.text}
       </Text>
-      <Button
-        label={tr('Retry')}
-        icon="arrowClockwise"
-        variant="secondary"
-        onPress={props.onRetry}
-      />
+      <Button label={tr('Retry')} variant="ghost" onPress={props.onRetry} />
     </View>
   );
 }

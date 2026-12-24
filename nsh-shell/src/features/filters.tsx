@@ -1,24 +1,32 @@
-import {signal, Text, View} from 'nsh';
-import type {VideoSummary} from 'lumtub-native';
+import {signal, Text, untracked, View} from 'nsh';
+import {Filters, type VideoSummary} from 'lumtub-native';
 import {
-  addKeyword,
   block,
   type BlockedChannel,
-  blockedChannels,
   blockedKeywords,
   blockTyped,
   isBlocked,
   isUnrecommended,
   MAX_KEYWORD,
-  removeKeyword,
+  useKeywords,
   setRecommend,
-  unrecommendedChannels,
   unblock,
   unblockName,
 } from '../app/filters';
 import {tr} from '../app/l10n';
 import {say} from '../app/say';
-import {Button, Icon, MenuItem, Prompt, space, TextInput, type} from '../ui';
+import {
+  Button,
+  dismiss,
+  Icon,
+  MenuItem,
+  Modal,
+  Prompt,
+  space,
+  TextInput,
+  type,
+} from '../ui';
+import {PlainRow, SettingRow} from './setting-tiles';
 
 /** "Don't recommend this channel", or "Recommend this channel again"
  * (`showVideoMenu`); also in the channel menus. */
@@ -61,52 +69,6 @@ export function BlockItem(props: {video: VideoSummary}) {
   );
 }
 
-/** One kept entry with a Remove button, under its setting. */
-function Kept(props: {
-  icon: 'userMinus' | 'funnel' | 'thumbsDown';
-  title: string;
-  detail?: string;
-  removeLabel?: string;
-  onRemove: () => void;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
-        paddingLeft: 64,
-        paddingRight: space.lg,
-        minHeight: 40,
-      }}
-    >
-      <Icon name={props.icon} size={16} tone="muted-foreground" />
-      <View style={{flex: 1}}>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.body, numberOfLines: 1}}
-        >
-          {props.title}
-        </Text>
-        <If when={props.detail}>
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.caption, numberOfLines: 1}}
-          >
-            {props.detail}
-          </Text>
-        </If>
-      </View>
-      <Button
-        label={props.removeLabel ?? tr('Remove')}
-        variant="ghost"
-        size="sm"
-        onPress={props.onRemove}
-      />
-    </View>
-  );
-}
-
 /** The Add button of the blocked channels: it asks for a channel's link or
  * name (`openBlockedChannels`). */
 export function AddBlocked() {
@@ -140,99 +102,202 @@ export function AddBlocked() {
   );
 }
 
-/** The blocked channels, each with Remove (lib/ui/pages/settings_subpages.dart
+/** A blocked channel, with Remove (lib/ui/pages/settings_subpages.dart
  * `openBlockedChannels`). */
-export function BlockedChannelList() {
+export function BlockedRow(props: {channel: BlockedChannel}) {
+  const {id, name} = props.channel;
   return (
-    <Each of={blockedChannels()} key={(c: BlockedChannel) => c.id}>
-      {channel => (
-        <Kept
-          icon="userMinus"
-          title={channel().name || channel().id}
-          detail={channel().id || tr('Blocked by name')}
-          onRemove={() =>
-            channel().id ? unblock(channel().id) : unblockName(channel().name)
-          }
-        />
-      )}
-    </Each>
+    <PlainRow
+      faint
+      leading={<Icon name="userMinus" size={24} tone="muted-foreground" />}
+      title={name || id}
+      subtitle={id || tr('Blocked by name')}
+    >
+      <Button
+        label={tr('Remove')}
+        variant="ghost"
+        onPress={() => (id ? unblock(id) : unblockName(name))}
+      />
+    </PlainRow>
   );
 }
 
-/** The channels not recommended, each with Recommend again
+/** A channel not recommended, with Recommend again
  * (`openBlockedChannels`). */
-export function UnrecommendedList() {
+export function UnrecommendedRow(props: {channel: BlockedChannel}) {
+  const {id, name} = props.channel;
+  return (
+    <PlainRow
+      faint
+      leading={<Icon name="thumbsDown" size={24} tone="muted-foreground" />}
+      title={name || id}
+      subtitle={id}
+    >
+      <Button
+        label={tr('Recommend again')}
+        variant="ghost"
+        onPress={() => setRecommend(id, name, true)}
+      />
+    </PlainRow>
+  );
+}
+
+/** A keyword in the dialog: as it is kept, and as it is being typed. */
+interface Word {
+  id: number;
+  kept: string;
+  typed: string;
+}
+
+/** The title keywords, in a dialog: one typed in and added, and each kept
+ * one edited in its place or deleted; nothing counts before Save
+ * (`ListEditorDialog`). */
+export function KeywordRow() {
+  const open = signal(false);
   return (
     <>
-      <Each of={unrecommendedChannels()} key={(c: BlockedChannel) => c.id}>
-        {channel => (
-          <Kept
-            icon="thumbsDown"
-            title={channel().name || channel().id}
-            detail={channel().id}
-            removeLabel={tr('Recommend again')}
-            onRemove={() => setRecommend(channel().id, channel().name, true)}
-          />
-        )}
-      </Each>
+      <SettingRow
+        icon="funnelSimple"
+        title={tr('Title keyword filter')}
+        subtitle={
+          blockedKeywords().length === 0
+            ? tr('Tap to add')
+            : tr('{0} keywords', blockedKeywords().length)
+        }
+        onPress={() => open.set(true)}
+      />
+      <If when={open()}>
+        <KeywordDialog onDone={() => open.set(false)} />
+      </If>
     </>
   );
 }
 
-/** The title keywords: one typed in and added, the kept ones each with
- * Remove (`ListEditorDialog`). */
-export function KeywordEditor() {
+function KeywordDialog(props: {onDone: () => void}) {
+  let last = 0;
+  const word = (kept: string): Word => ({id: last++, kept, typed: kept});
+  const words = signal<Word[]>(untracked(blockedKeywords).map(word));
   const typed = signal('');
-  const add = () => {
-    if (!typed().trim()) return;
-    if (addKeyword(typed())) typed.set('');
-    else say(tr('This {0} already exists', tr('Keywords')));
+  /** [text] as it is kept beside the [others]; none, and said, when they
+   * have it already. */
+  const fitting = (others: Word[], text: string): string | undefined => {
+    const list = Filters.addKeyword(
+      others.map(w => w.kept),
+      text,
+    );
+    if (!list) say(tr('This {0} already exists', tr('Keywords')));
+    return list?.[list.length - 1];
+  };
+  const change = (id: number, to: Partial<Word>) =>
+    words.set(words().map(w => (w.id === id ? {...w, ...to} : w)));
+  const add = (): boolean => {
+    if (!typed().trim()) return true;
+    const kept = fitting(words(), typed());
+    if (kept === undefined) return false;
+    words.set([...words(), word(kept)]);
+    typed.set('');
+    return true;
+  };
+  /** Takes what was typed over the word [id]; an empty one stays as it
+   * was. */
+  const commit = (id: number): boolean => {
+    const one = words().find(w => w.id === id);
+    if (!one || one.typed.trim() === one.kept) return true;
+    if (!one.typed.trim()) {
+      change(id, {typed: one.kept});
+      return true;
+    }
+    const others = words().filter(w => w.id !== id);
+    const kept = fitting(others, one.typed);
+    if (kept === undefined) return false;
+    change(id, {kept, typed: kept});
+    return true;
+  };
+  const save = () => {
+    if (!words().every(w => commit(w.id)) || !add()) return;
+    const kept = words().map(w => w.kept);
+    dismiss(() => (props.onDone(), useKeywords(kept)));
   };
   return (
-    <View>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          paddingLeft: 64,
-          paddingRight: space.lg,
-          paddingBottom: space.sm,
-        }}
-      >
+    <Modal
+      open
+      title={tr('Title keyword filter')}
+      width={468}
+      onClose={props.onDone}
+      actions={
+        <>
+          <Button
+            label={tr('Cancel')}
+            variant="ghost"
+            onPress={() => dismiss(props.onDone)}
+          />
+          <Button label={tr('Save')} variant="primary" onPress={save} />
+        </>
+      }
+    >
+      <View style={{flexDirection: 'row', alignItems: 'center'}}>
         <TextInput
           value={typed()}
           placeholder={tr('Enter keywords (case-insensitive)')}
           accessibilityLabel={tr('Keywords')}
           maxLength={MAX_KEYWORD}
+          autoFocus
           onChange={e => typed.set(e.value)}
-          onSubmit={add}
+          onSubmit={() => void add()}
           style={{flex: 1}}
         />
-        <Button label={tr('Add')} onPress={add} />
+        <Button
+          label={tr('Add')}
+          icon="plusCircle"
+          iconOnly
+          variant="ghost"
+          onPress={() => void add()}
+        />
       </View>
-      <If when={blockedKeywords().length === 0}>
+      <If when={words().length === 0}>
         <Text
           class="text-muted-foreground"
           style={{
             fontSize: type.body,
-            paddingLeft: 64,
-            paddingRight: space.lg,
-            paddingBottom: space.sm,
+            paddingVertical: space.lg,
+            textAlign: 'center',
           }}
         >
           {tr('No {0} yet', tr('Keywords'))}
         </Text>
       </If>
-      <Each of={blockedKeywords()} key={(k: string) => k}>
-        {word => (
-          <Kept
-            icon="funnel"
-            title={word()}
-            onRemove={() => removeKeyword(word())}
-          />
+      <Each of={words()} key={w => w.id}>
+        {w => (
+          <View
+            class="bg-panel border border-border rounded-(--radius)"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingStart: space.md,
+              paddingEnd: space.xs,
+            }}
+          >
+            <TextInput
+              look="bare"
+              value={w().typed}
+              accessibilityLabel={w().kept}
+              maxLength={MAX_KEYWORD}
+              onChange={e => change(w().id, {typed: e.value})}
+              onSubmit={() => void commit(w().id)}
+              onBlur={() => void commit(w().id)}
+              style={{flex: 1}}
+            />
+            <Button
+              label={tr('Delete')}
+              accessibilityLabel={`${tr('Delete')}: ${w().kept}`}
+              icon="trash"
+              iconOnly
+              variant="ghost"
+              onPress={() => words.set(words().filter(o => o.id !== w().id))}
+            />
+          </View>
         )}
       </Each>
-    </View>
+    </Modal>
   );
 }

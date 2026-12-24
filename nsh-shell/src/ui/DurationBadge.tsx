@@ -10,6 +10,8 @@ export function DurationBadge(props: {
   label: string;
   live?: boolean;
   onShade?: boolean;
+  /** Stands out more: the recommended videos of Learning. */
+  strong?: boolean;
   right?: number;
   bottom?: number;
 }) {
@@ -24,13 +26,13 @@ export function DurationBadge(props: {
         // Over the shade, level with the views'.
         bottom: (props.bottom ?? 6) + (bare() ? 2 : 0),
         borderRadius: 4,
-        paddingHorizontal: bare() ? 0 : 4,
+        paddingHorizontal: bare() ? 0 : props.strong ? 6 : 4,
         paddingVertical: bare() ? 1 : 2,
         backgroundColor: props.live
           ? tint('live')
           : look.has() || bare()
             ? 'transparent'
-            : tint('video', 0.72),
+            : tint('video', props.strong ? 0.8 : 0.72),
         ...look.style(),
       }}
     >
@@ -39,7 +41,7 @@ export function DurationBadge(props: {
         class={`font-mono ${look.has() ? 'text-duration-foreground' : 'text-on-video'}`}
         style={{
           fontSize: type.caption,
-          fontWeight: bare() ? '600' : '500',
+          fontWeight: bare() || props.strong ? '600' : '500',
           fontVariant: ['tabular-nums'],
           textShadow: bare() ? `0px 1px 2px ${tint('video', 0.5)}` : 'none',
         }}

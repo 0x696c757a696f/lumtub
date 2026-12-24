@@ -279,6 +279,7 @@
   "You often watch {0}": "자주 보는 {0}",
   "You recently searched \"{0}\"": "최근에 \"{0}\"을(를) 검색했습니다",
   "A third-party YouTube client built with Flutter and mpv": "Flutter와 mpv로 개발한 YouTube 서드파티 클라이언트",
+  "A third-party YouTube client built with NSH and mpv": "NSH와 mpv로 개발한 YouTube 서드파티 클라이언트",
   "e.g. 127.0.0.1:7890 or socks5://127.0.0.1:7891": "예: 127.0.0.1:7890 또는 socks5://127.0.0.1:7891",
   "e.g. https://pipedapi.kavin.rocks": "예: https://pipedapi.kavin.rocks",
   "e.g. loudnorm=I=-14:LRA=7:TP=-2": "예: loudnorm=I=-14:LRA=7:TP=-2",

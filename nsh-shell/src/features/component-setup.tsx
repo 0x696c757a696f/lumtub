@@ -61,6 +61,7 @@ export function ComponentSetup() {
       >
         {error => (
           <Notice
+            failed
             icon="warningCircle"
             title={tr('Component installation ran into a problem')}
             detail={trMessage(error())}

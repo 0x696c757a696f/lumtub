@@ -519,6 +519,10 @@ impl State {
 
     pub(crate) fn read_settings(&mut self) {
         let json = read_object(&self.settings_file());
+        // Nothing kept yet: the defaults hold, the English level's too.
+        if json.is_empty() {
+            return;
+        }
         self.apply_shared(&json);
         self.settings_changed = json
             .get("settingsChanged")
@@ -1742,6 +1746,17 @@ mod tests {
         assert_eq!(again["trial"]["used"], 3);
         assert_eq!(again["lookedUp"], true);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_new_learner_starts_at_the_default_level() {
+        let mut s = State {
+            root: std::env::temp_dir().join(format!("lumtub-no-settings-{}", std::process::id())),
+            ..State::default()
+        };
+        s.read_settings();
+        assert_eq!(s.english_level, Some(2));
+        assert!(s.show_pinyin && s.hover_pause);
     }
 
     #[test]

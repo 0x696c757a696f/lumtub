@@ -1,9 +1,17 @@
 import {signal, View} from 'nsh';
 import {YouTube, type VideoSummary} from 'lumtub-native';
-import {Button, Choice, Notice, space, VideoGrid, PageHeading} from '../ui';
+import {
+  Button,
+  Choice,
+  Notice,
+  space,
+  VideoGrid,
+  HeadingLine,
+  PageHeading,
+} from '../ui';
 import {ChannelRow} from './channel';
 import {PagedList} from './feed';
-import {isPhone} from '../app/form';
+import {} from '../app/form';
 import {DURATIONS} from '../app/durations';
 import {stillListed} from '../app/filters';
 import {language, tr, trn} from '../app/l10n';
@@ -77,16 +85,8 @@ export function SearchResults(props: {
       language(),
     );
   const header = (found: () => VideoSummary[], loading: () => boolean) => (
-    <View style={{paddingTop: space.lg, gap: space.md}}>
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          // Bottoms lined up beside the heading (`HeadingLine`).
-          alignItems: isPhone() ? 'center' : 'flex-end',
-          gap: space.md,
-        }}
-      >
+    <View style={{paddingTop: tv() ? 0 : space.sm, gap: space.lg}}>
+      <HeadingLine>
         <PageHeading
           title={`“${props.query}”`}
           subtitle={loading() ? tr('Searching…') : counted(found())}
@@ -98,7 +98,7 @@ export function SearchResults(props: {
           variant="ghost"
           onPress={() => back()}
         />
-      </View>
+      </HeadingLine>
       <View
         style={{
           flexDirection: 'row',
@@ -112,8 +112,7 @@ export function SearchResults(props: {
           {k => (
             <Button
               label={tr(k().label)}
-              size="sm"
-              variant={kind() === k().value ? 'primary' : 'secondary'}
+              variant={kind() === k().value ? 'chosen' : 'chip'}
               active={kind() === k().value}
               onPress={() => {
                 if (k().value !== kind()) tick();
@@ -124,13 +123,14 @@ export function SearchResults(props: {
         </Each>
         {/* A TV's filters are a row of their own: stops as tall as the
             remote's would break the line in its middle. */}
-        <View style={{width: tv() ? '100%' : space.md}} />
+        <View style={{width: tv() ? '100%' : space.sm}} />
         <Choice
           label={tr('Sort')}
           lead="sortDescending"
-          items={SORTS.map((s, i) => ({
+          any
+          items={SORTS.map(s => ({
             value: s.value,
-            title: i === 0 ? tr('Sort') : tr('By {0}', tr(s.label)),
+            title: tr('By {0}', tr(s.label)),
           }))}
           value={sort()}
           onChange={v => sort.set(v)}
@@ -138,20 +138,16 @@ export function SearchResults(props: {
         <Choice
           label={tr('Upload time')}
           lead="calendar"
-          items={DATES.map((d, i) => ({
-            value: d.value,
-            title: tr(i === 0 ? 'Upload time' : d.label),
-          }))}
+          any
+          items={DATES.map(d => ({value: d.value, title: tr(d.label)}))}
           value={date()}
           onChange={v => date.set(v)}
         />
         <Choice
           label={tr('Duration')}
           lead="timer"
-          items={DURATIONS.map((d, i) => ({
-            value: d.value,
-            title: tr(i === 0 ? 'Duration' : d.label),
-          }))}
+          any
+          items={DURATIONS.map(d => ({value: d.value, title: tr(d.label)}))}
           value={duration()}
           onChange={v => duration.set(v)}
         />

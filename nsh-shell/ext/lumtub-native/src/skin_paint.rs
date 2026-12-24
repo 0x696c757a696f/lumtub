@@ -1027,7 +1027,7 @@ pub(crate) fn preview(
         40f64.min(card_w - 8.0)
     );
     let radius = length("radius", 6.0);
-    let (accent, _) = token("accent")?;
+    let (accent, _) = token("primary")?;
     let button_x = width - 8.0 - 34.0;
     boxed(
         &mut body,
@@ -1052,6 +1052,26 @@ pub(crate) fn preview(
     Some(format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{body}</svg>"#
     ))
+}
+
+/// Lumtub's earlier look in the same frame (`SkinCard._drawn` with no
+/// skin): a white page with a heading, a block and a button, in the light
+/// zinc greys whatever is chosen now.
+pub(crate) fn legacy_preview(width: f64, height: f64) -> String {
+    if !(width >= 60.0 && height >= 60.0 && width <= 1024.0 && height <= 1024.0) {
+        return String::new();
+    }
+    let warmth = crate::warm::warmth();
+    let ink = |hex: &str| Color::parse(hex).map_or_else(String::new, |c| paint(c, warmth).0);
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><rect width="{width}" height="{height}" fill="{}"/><rect x="10" y="10" width="40" height="6" rx="2" fill="{text}" fill-opacity="0.7"/><rect x="10" y="24" width="{}" height="{}" rx="4" fill="{}"/><rect x="10" y="{}" width="34" height="12" rx="4" fill="{text}"/></svg>"#,
+        ink("#ffffff"),
+        round(width - 20.0),
+        round(height - 54.0),
+        ink("#f4f4f5"),
+        round(height - 22.0),
+        text = ink("#18181b"),
+    )
 }
 
 #[cfg(test)]

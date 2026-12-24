@@ -4,10 +4,11 @@
 import {
   type JSX,
   openUrl,
-  type Signal,
   platform,
   signal,
+  type Signal,
   Text,
+  untracked,
   View,
 } from 'nsh';
 import {Account, type WebChannel} from 'lumtub-native';
@@ -26,20 +27,27 @@ import {
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
 import {
-  dismiss,
   Avatar,
   Button,
+  dismiss,
+  expanding,
   Icon,
   Modal,
-  Pressable,
-  pressTarget,
   space,
   Spinner,
-  TextInput,
+  TextField,
   Tick,
   type,
 } from '../ui';
-import {SettingRow, SwitchRow} from './settings';
+import {EASE_IN_POINTS, EXPAND} from '../app/motion';
+import {LinedRow, RowCard} from './setting-section';
+import {
+  IconPatch,
+  PATCH_INSET,
+  PlainRow,
+  PlainSwitch,
+  SettingRow,
+} from './setting-tiles';
 
 const ENABLE_API_URL =
   'https://console.cloud.google.com/apis/library/youtube.googleapis.com';
@@ -99,18 +107,15 @@ function Note(props: {children: string}) {
   return (
     <Text
       class="text-muted-foreground select-text"
-      style={{
-        fontSize: type.caption,
-        paddingHorizontal: space.lg,
-        paddingVertical: space.xs,
-      }}
+      style={{fontSize: type.caption, lineHeight: 19}}
     >
       {props.children}
     </Text>
   );
 }
 
-function Actions(props: {children: JSX.Element}) {
+/** Buttons in a line, on the next where they do not fit. */
+function Actions(props: {start?: number; children: JSX.Element}) {
   return (
     <View
       style={{
@@ -118,8 +123,8 @@ function Actions(props: {children: JSX.Element}) {
         flexWrap: 'wrap',
         alignItems: 'center',
         gap: space.sm,
-        paddingLeft: 72,
-        paddingRight: space.lg,
+        paddingStart: props.start ?? space.lg,
+        paddingEnd: space.lg,
         paddingBottom: space.sm,
       }}
     >
@@ -159,69 +164,86 @@ function Banner(props: {
   );
 }
 
-/** One sign-in: its number (a tick once it is in), what it is for, and its controls. */
+/** A sign-in's state with its buttons under the words, not beside them, so
+ * a phone's width or large text never squeezes them out (`SignInRow`). */
+function SignInRow(props: {
+  leading: JSX.Element;
+  title: string;
+  subtitle: string;
+  children?: JSX.Element;
+}) {
+  return (
+    <>
+      <PlainRow
+        look="loose"
+        leading={props.leading}
+        title={props.title}
+        subtitle={props.subtitle}
+      />
+      <If when={props.children}>
+        {children => <Actions start={72}>{children()}</Actions>}
+      </If>
+    </>
+  );
+}
+
+/** Shows or hides what is under a row, as `ExpansionTile` moves it. */
+function turn(open: Signal<boolean>) {
+  expanding(EXPAND.tile, EASE_IN_POINTS);
+  open.set(!open());
+}
+
+/** One sign-in: its number (a tick once it is in), what it is for, and its
+ * controls, folded away until they are wanted. */
 function Section(props: {
   number: number;
   title: string;
   purpose: string;
   signedIn: boolean;
+  /** Whether its controls show at first. */
+  expanded: boolean;
   children: JSX.Element;
 }) {
+  const open = signal(untracked(() => props.expanded));
   return (
-    <View
-      class="border border-border rounded-(--radius-lg)"
-      style={{
-        marginHorizontal: space.lg,
-        marginBottom: space.md,
-        paddingBottom: space.sm,
-      }}
-    >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.lg,
-          padding: space.lg,
-        }}
-      >
-        <View
-          class={
-            props.signedIn ? 'bg-primary rounded-full' : 'bg-muted rounded-full'
-          }
-          style={{
-            width: 24,
-            height: 24,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <If
-            when={props.signedIn}
-            else={
-              <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.caption, fontWeight: '600'}}
+    <View style={{marginBottom: space.md}}>
+      <RowCard>
+        <PlainRow
+          look="heading"
+          leading={
+            <View
+              class={`rounded-full ${props.signedIn ? 'bg-primary' : 'bg-raised'}`}
+              style={{
+                width: 24,
+                height: 24,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <If
+                when={props.signedIn}
+                else={
+                  <Text
+                    class="text-muted-foreground"
+                    style={{fontSize: type.caption, fontWeight: '600'}}
+                  >
+                    {String(props.number)}
+                  </Text>
+                }
               >
-                {String(props.number)}
-              </Text>
-            }
-          >
-            <Icon name="check" size={16} tone="primary-foreground" />
-          </If>
-        </View>
-        <View style={{flex: 1, gap: 2}}>
-          <Text
-            class="text-foreground"
-            style={{fontSize: type.body, fontWeight: '600'}}
-          >
-            {props.title}
-          </Text>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {props.purpose}
-          </Text>
-        </View>
-      </View>
-      {props.children}
+                <Icon name="check" size={16} tone="primary-foreground" />
+              </If>
+            </View>
+          }
+          title={props.title}
+          subtitle={props.purpose}
+          expanded={open()}
+          onPress={() => turn(open)}
+        />
+        <If when={open()}>
+          <View style={{paddingBottom: space.sm}}>{props.children}</View>
+        </If>
+      </RowCard>
     </View>
   );
 }
@@ -348,36 +370,27 @@ const allOut = signal(false);
 
 /** Settings' own "Sign out" row while any sign-in is there: it ends both.
  * A row of the groups' card, or of the [side] list on a wide window. */
-export function SignOutRow(props: {side?: boolean}) {
+export function SignOutRow(props: {
+  /** Draws it as a row of the side list. */
+  row?: (onPress: () => void) => JSX.Element;
+}) {
   return (
     <If when={account().webSignedIn || account().googleState === 'signedIn'}>
-      <Pressable
-        look={props.side ? 'row' : 'band'}
-        role="button"
-        accessibilityLabel={tr('Sign out')}
-        onPress={() => allOut.set(true)}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.md,
-          paddingHorizontal: space.md,
-          paddingVertical: props.side ? 0 : space.sm,
-          minHeight: props.side ? Math.max(40, pressTarget) : 56,
-        }}
+      <If
+        when={props.row}
+        else={
+          <LinedRow start={PATCH_INSET}>
+            <SettingRow
+              icon="signOut"
+              leading={<IconPatch icon="signOut" />}
+              title={tr('Sign out')}
+              onPress={() => allOut.set(true)}
+            />
+          </LinedRow>
+        }
       >
-        <View style={{width: props.side ? 20 : 36, alignItems: 'center'}}>
-          <Icon name="signOut" size={20} tone="foreground" />
-        </View>
-        <Text
-          class="text-foreground"
-          style={{
-            fontSize: props.side ? type.body : type.title,
-            fontWeight: '500',
-          }}
-        >
-          {tr('Sign out')}
-        </Text>
-      </Pressable>
+        {row => row()(() => allOut.set(true))}
+      </If>
       <SignOutDialog
         open={allOut}
         title={tr('Sign out?')}
@@ -405,8 +418,8 @@ function ProtectRow(props: {
   onChange: (on: boolean) => void;
 }) {
   return (
-    <SwitchRow
-      icon="lock"
+    <PlainSwitch
+      look="loose"
       title={tr('Protect with {0}', props.name)}
       subtitle={tr(
         'Confirm once the first time the sign-in is needed after Lumtub starts. Other programs on the computer cannot open the cookies unnoticed.',
@@ -427,8 +440,7 @@ function CookieSignIn() {
       <If
         when={!now().webWaiting}
         else={
-          <SettingRow
-            icon="globe"
+          <SignInRow
             leading={<Spinner size={24} />}
             title={
               now().webReading
@@ -448,15 +460,15 @@ function CookieSignIn() {
                 onPress={() => (Account.webCancel(), refresh())}
               />
             </If>
-          </SettingRow>
+          </SignInRow>
         }
       >
         <If
           when={now().webSignedIn}
           else={
             <>
-              <SettingRow
-                icon="globe"
+              <SignInRow
+                leading={<Icon name="globe" size={24} tone="primary" />}
                 title={tr('Signed out')}
                 subtitle={tr(
                   "Sign in in a temporary browser window. Lumtub takes only the youtube.com cookies, keeps them encrypted, then deletes all of that window's data.",
@@ -464,9 +476,10 @@ function CookieSignIn() {
               >
                 <Button
                   label={tr('Sign in with a browser')}
+                  variant="primary"
                   onPress={() => webSignIn(presence())}
                 />
-              </SettingRow>
+              </SignInRow>
               <If when={name}>
                 {n => (
                   <ProtectRow
@@ -476,21 +489,24 @@ function CookieSignIn() {
                   />
                 )}
               </If>
-              <SettingRow
-                icon="fileText"
-                title={tr('Import a cookies.txt instead')}
-                onPress={() => importing.set(true)}
-              />
+              <Actions>
+                <Button
+                  label={tr('Import a cookies.txt instead')}
+                  icon="fileText"
+                  variant="ghost"
+                  onPress={() => importing.set(true)}
+                />
+              </Actions>
             </>
           }
         >
-          <SettingRow
-            icon="lock"
+          <SignInRow
+            leading={<Icon name="lock" size={24} tone="primary" />}
             title={tr('Signed in with a browser')}
             subtitle={`${tr('Lumtub uses this sign-in for your account')}\n${guardText(now().webGuard)}`}
           >
             <Button label={tr('Exit')} onPress={() => webOut.set(true)} />
-          </SettingRow>
+          </SignInRow>
           <If when={name}>
             {n => (
               <ProtectRow
@@ -506,11 +522,19 @@ function CookieSignIn() {
       <If when={now().webError}>
         {error => <Banner message={trMessage(error())} />}
       </If>
-      <Note>
-        {tr(
-          "Cookies are the account's signed-in session, so a secondary account is a good idea. They stay in Lumtub's native core, out of reach of the interface and the log, and go only to youtube.com. Signing out of all devices in your Google account ends them.",
-        )}
-      </Note>
+      <View
+        style={{
+          paddingHorizontal: space.lg,
+          paddingTop: space.xs,
+          paddingBottom: space.sm,
+        }}
+      >
+        <Note>
+          {tr(
+            "Cookies are the account's signed-in session, so a secondary account is a good idea. They stay in Lumtub's native core, out of reach of the interface and the log, and go only to youtube.com. Signing out of all devices in your Google account ends them.",
+          )}
+        </Note>
+      </View>
     </>
   );
 }
@@ -608,27 +632,23 @@ function ChannelDialog() {
   );
 }
 
-function SyncRow() {
+/** Whether the account's lists are being read right now. */
+const busy = () => syncing() || account().syncing;
+
+/** How the account's lists stand. */
+const syncState = () =>
+  busy()
+    ? tr('Syncing subscriptions and playlists…')
+    : syncedText(account().lastSync);
+
+function SyncButton() {
   return (
-    <SettingRow
+    <Button
+      label={tr('Sync now')}
       icon="arrowsCounterClockwise"
-      leading={
-        <If
-          when={syncing() || account().syncing}
-          else={
-            <Icon name="arrowsCounterClockwise" size={24} tone="foreground" />
-          }
-        >
-          <Spinner size={24} />
-        </If>
-      }
-      title={tr('Sync now')}
-      subtitle={
-        syncing() || account().syncing
-          ? tr('Syncing subscriptions and playlists…')
-          : syncedText(account().lastSync)
-      }
-      disabled={syncing() || account().syncing}
+      variant="primary"
+      busy={busy()}
+      disabled={busy()}
       onPress={() => void syncAccount()}
     />
   );
@@ -643,11 +663,11 @@ function BrowserSection() {
         'Recommended. Your YouTube home feed, history, Watch Later and playlists; like, comment, subscribe and save to playlists; community posts, live chat and members-only videos',
       )}
       signedIn={account().webSignedIn}
+      expanded
     >
       <CookieSignIn />
       <If when={account().webSignedIn}>
-        <SettingRow
-          icon="userCircle"
+        <SignInRow
           leading={
             <Avatar
               channel={{
@@ -668,8 +688,16 @@ function BrowserSection() {
             disabled={syncing()}
             onPress={() => switching.set(true)}
           />
-        </SettingRow>
-        <SyncRow />
+        </SignInRow>
+        <Actions>
+          <SyncButton />
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.caption, lineHeight: 16}}
+          >
+            {syncState()}
+          </Text>
+        </Actions>
       </If>
       <SignOutDialog
         open={webOut}
@@ -695,10 +723,10 @@ function GoogleSection() {
         "Optional. Does the same through YouTube's official API, if the browser sign-in does not work for you; it needs a Google Cloud client and has a daily limit",
       )}
       signedIn={now().googleState === 'signedIn'}
+      expanded={now().googleState !== 'signedOut' || !!now().error}
     >
       <If when={now().googleState === 'signedIn'}>
-        <SettingRow
-          icon="userCircle"
+        <SignInRow
           leading={
             <Avatar
               channel={{
@@ -709,32 +737,23 @@ function GoogleSection() {
             />
           }
           title={now().googleName ?? tr('YouTube account')}
-          subtitle={
-            now().syncing
-              ? tr('Syncing subscriptions and playlists…')
-              : syncedText(now().lastSync)
-          }
+          subtitle={syncState()}
         >
           <If when={!now().canWrite}>
             <Button
               label={tr('Sign in again to enable likes and comments')}
+              variant="primary"
               onPress={googleSignIn}
             />
           </If>
-        </SettingRow>
+        </SignInRow>
         <Actions>
-          <Button
-            label={tr('Sync now')}
-            icon="arrowsCounterClockwise"
-            disabled={syncing() || now().syncing}
-            onPress={() => void syncAccount()}
-          />
+          <SyncButton />
           <Button label={tr('Sign out')} onPress={() => googleOut.set(true)} />
         </Actions>
       </If>
       <If when={now().googleState === 'signingIn'}>
-        <SettingRow
-          icon="globe"
+        <SignInRow
           leading={<Spinner size={24} />}
           title={tr('Finish signing in in your browser')}
           subtitle={tr(
@@ -746,11 +765,11 @@ function GoogleSection() {
             variant="ghost"
             onPress={() => (Account.googleCancel(), refresh())}
           />
-        </SettingRow>
+        </SignInRow>
       </If>
       <If when={now().googleState === 'signedOut'}>
-        <SettingRow
-          icon="userCircle"
+        <SignInRow
+          leading={<Icon name="userCircle" size={24} tone="primary" />}
           title={tr('Signed out')}
           subtitle={
             now().client === ''
@@ -765,10 +784,11 @@ function GoogleSection() {
           <Button
             label={tr('Sign in')}
             icon="signIn"
+            variant="primary"
             disabled={now().client === ''}
             onPress={googleSignIn}
           />
-        </SettingRow>
+        </SignInRow>
       </If>
       <If when={now().error}>
         {error => (
@@ -802,19 +822,29 @@ function GoogleSection() {
 function ClientSettings() {
   const id = signal(account().customId);
   const secret = signal(account().customSecret);
+  const open = signal(untracked(() => account().client === ''));
   const valid = () => id().trim().length > 0 && secret().trim().length > 0;
-  const field = (label: string, value: Signal<string>, hint?: string) => (
-    <TextInput
+  const field = (label: string, value: Signal<string>, secret?: boolean) => (
+    <TextField
+      bare
+      label={label}
+      placeholder={label}
+      secret={secret}
       value={value()}
-      placeholder={hint}
-      accessibilityLabel={label}
-      onChange={e => value.set(e.value)}
+      onChange={text => value.set(text)}
     />
   );
   return (
-    <View style={{gap: space.sm, paddingVertical: space.sm}}>
-      <SettingRow
-        icon="key"
+    <>
+      <PlainRow
+        look="loose"
+        leading={
+          <Icon
+            name="key"
+            size={24}
+            tone={open() ? 'primary' : 'muted-foreground'}
+          />
+        }
         title={tr('Custom Google client')}
         subtitle={
           account().customId
@@ -823,55 +853,72 @@ function ClientSettings() {
               ? tr('Not set')
               : tr('Using the built-in client')
         }
+        expanded={open()}
+        onPress={() => turn(open)}
       />
-      <Note>
-        {tr(
-          '1. Create a project in the Google Cloud console, then enable YouTube Data API v3 in that project (the first button below; check that this project is selected at the top, then click "Enable"). Without it, signing in reports that YouTube Data API v3 is not enabled.\n2. Set up the OAuth consent screen with user type "External" and add your own Google account as a test user.\n3. Under "Credentials", create an OAuth client ID of type "Desktop app" and enter its client ID and secret below.',
-        )}
-      </Note>
-      <Actions>
-        <Button
-          label={tr('Enable YouTube Data API v3')}
-          icon="arrowSquareOut"
-          variant="ghost"
-          onPress={() => void openUrl(ENABLE_API_URL)}
-        />
-        <Button
-          label={tr('Create OAuth client')}
-          icon="arrowSquareOut"
-          variant="ghost"
-          onPress={() =>
-            void openUrl('https://console.cloud.google.com/apis/credentials')
-          }
-        />
-      </Actions>
-      <View style={{gap: space.sm, paddingHorizontal: space.lg}}>
-        {field(tr('Client ID'), id, '…apps.googleusercontent.com')}
-        {field(tr('Client secret'), secret)}
-      </View>
-      <Actions>
-        <Button
-          label={tr('Save')}
-          disabled={!valid()}
-          onPress={() => void saveClient(id().trim(), secret().trim())}
-        />
-        <If when={account().customId}>
-          <Button
-            label={
-              account().client === 'built-in'
-                ? tr('Revert to built-in client')
-                : tr('Clear')
-            }
-            variant="ghost"
-            onPress={() => {
-              id.set('');
-              secret.set('');
-              void saveClient('', '');
+      <If when={open()}>
+        <View style={{paddingHorizontal: space.lg, paddingBottom: space.lg}}>
+          <Note>
+            {tr(
+              '1. Create a project in the Google Cloud console, then enable YouTube Data API v3 in that project (the first button below; check that this project is selected at the top, then click "Enable"). Without it, signing in reports that YouTube Data API v3 is not enabled.\n2. Set up the OAuth consent screen with user type "External" and add your own Google account as a test user.\n3. Under "Credentials", create an OAuth client ID of type "Desktop app" and enter its client ID and secret below.',
+            )}
+          </Note>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              columnGap: space.sm,
+              paddingTop: space.xs,
+              paddingBottom: space.sm,
             }}
-          />
-        </If>
-      </Actions>
-    </View>
+          >
+            <Button
+              label={tr('Enable YouTube Data API v3')}
+              icon="arrowSquareOut"
+              variant="ghost"
+              onPress={() => void openUrl(ENABLE_API_URL)}
+            />
+            <Button
+              label={tr('Create OAuth client')}
+              icon="arrowSquareOut"
+              variant="ghost"
+              onPress={() =>
+                void openUrl(
+                  'https://console.cloud.google.com/apis/credentials',
+                )
+              }
+            />
+          </View>
+          <View style={{gap: space.sm, paddingBottom: space.md}}>
+            {field(tr('Client ID'), id)}
+            {field(tr('Client secret'), secret, true)}
+          </View>
+          <View style={{flexDirection: 'row', gap: space.sm}}>
+            <Button
+              label={tr('Save')}
+              variant="primary"
+              disabled={!valid()}
+              onPress={() => void saveClient(id().trim(), secret().trim())}
+            />
+            <If when={account().customId}>
+              <Button
+                label={
+                  account().client === 'built-in'
+                    ? tr('Revert to built-in client')
+                    : tr('Clear')
+                }
+                variant="ghost"
+                onPress={() => {
+                  id.set('');
+                  secret.set('');
+                  void saveClient('', '');
+                }}
+              />
+            </If>
+          </View>
+        </View>
+      </If>
+    </>
   );
 }
 
@@ -881,19 +928,21 @@ export function AccountSettings() {
     <View>
       <View
         style={{
-          paddingHorizontal: space.lg,
-          paddingTop: space.xs,
+          paddingHorizontal: space.xs,
           paddingBottom: space.md,
           gap: 2,
         }}
       >
         <Text
           class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '600'}}
+          style={{fontSize: type.body, lineHeight: 20, fontWeight: '600'}}
         >
           {tr('Signing in is optional')}
         </Text>
-        <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.caption, lineHeight: 16}}
+        >
           {tr(
             'Search and playback work without it. Most people need only the browser sign-in; ticked ones are signed in.',
           )}
@@ -901,11 +950,13 @@ export function AccountSettings() {
       </View>
       <BrowserSection />
       <GoogleSection />
-      <Note>
-        {tr(
-          'If you use both, sign in to the same Google account in each; the browser sign-in is used first. Sign-ins are kept encrypted on this device. Lumtub changes your account only when you like, comment, save or subscribe in it, and never uploads your local watch history unless you turn that on. Playback does not use an account unless you allow it.',
-        )}
-      </Note>
+      <View style={{paddingHorizontal: space.lg, paddingVertical: space.md}}>
+        <Note>
+          {tr(
+            'If you use both, sign in to the same Google account in each; the browser sign-in is used first. Sign-ins are kept encrypted on this device. Lumtub changes your account only when you like, comment, save or subscribe in it, and never uploads your local watch history unless you turn that on. Playback does not use an account unless you allow it.',
+          )}
+        </Note>
+      </View>
     </View>
   );
 }

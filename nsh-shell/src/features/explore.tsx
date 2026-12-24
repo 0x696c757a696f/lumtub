@@ -59,6 +59,7 @@ import {
   space,
   TextInput,
   type,
+  HeadingLine,
   PageHeading,
   tip,
 } from '../ui';
@@ -171,16 +172,30 @@ function RailItem(props: {
         height: 42,
         flexDirection: 'row',
         alignItems: 'center',
+        // The bar's place is the chosen one's.
+        paddingStart: 11,
         gap: space.sm,
       }}
     >
+      <View
+        class="bg-primary"
+        style={{
+          position: 'absolute',
+          start: 0,
+          top: 11,
+          width: 3,
+          height: 20,
+          borderRadius: 2,
+          opacity: props.selected ? 1 : 0,
+        }}
+      />
       <Icon
         name={props.zone.icon}
         size={18}
         fill={props.zone.fill}
         tone={
           props.selected
-            ? 'primary'
+            ? 'selected-foreground'
             : props.quiet
               ? 'muted-foreground'
               : 'foreground'
@@ -189,7 +204,7 @@ function RailItem(props: {
       <Text
         class={
           props.selected
-            ? 'text-primary'
+            ? 'text-selected-foreground'
             : props.quiet
               ? 'text-muted-foreground'
               : 'text-foreground'
@@ -243,7 +258,7 @@ function TileItem(props: {
       }}
     >
       <View
-        class={`${props.selected ? 'bg-primary' : 'bg-muted'} rounded-(--radius)`}
+        class={`${props.selected ? 'bg-primary' : 'bg-raised'} rounded-(--radius)`}
         style={{
           width: 44,
           height: 44,
@@ -305,8 +320,10 @@ function ZoneRail(props: ZoneListProps) {
       <Scroll
         style={{
           flex: 1,
-          paddingHorizontal: space.sm,
-          paddingVertical: space.md,
+          paddingStart: space.sm,
+          paddingEnd: space.xs,
+          paddingTop: space.md,
+          paddingBottom: space.sm,
         }}
       >
         <Each of={props.zones}>
@@ -323,7 +340,15 @@ function ZoneRail(props: ZoneListProps) {
           )}
         </Each>
       </Scroll>
-      <View class="border-t border-border" style={{padding: space.sm}}>
+      <View class="bg-border" style={{height: 1, marginHorizontal: space.md}} />
+      <View
+        style={{
+          paddingStart: space.sm,
+          paddingEnd: space.xs,
+          paddingTop: space.xs,
+          paddingBottom: space.sm,
+        }}
+      >
         <Each of={EXTRAS}>
           {extra => (
             <RailItem
@@ -790,6 +815,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       icon={s =>
         s === 'live' ? 'broadcast' : s === 'wander' ? 'compass' : 'filmReel'
       }
+      fill={s => s === 'popular'}
       selected={s =>
         s === 'wander' ? wandering() : !wandering() && s === half()
       }
@@ -797,18 +823,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     />
   );
   const title = (subtitle: string) => (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: space.md,
-        paddingTop: space.lg,
-      }}
-    >
+    <HeadingLine alone>
       <PageHeading title={tr('Explore')} subtitle={subtitle} minWidth={200} />
-      <Halves />
-    </View>
+      <View>
+        <Halves />
+      </View>
+    </HeadingLine>
   );
   const subtitle = () => {
     const when = tr(PERIODS.find(p => p.value === period())?.label ?? '');
@@ -856,9 +876,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       <Choice
         label={tr('Type')}
         lead="shapes"
-        items={formatsOf(faith()).map((f, i) => ({
+        any
+        items={formatsOf(faith()).map(f => ({
           value: f.label,
-          title: tr(i === 0 ? 'Type' : f.label),
+          title: tr(f.label),
         }))}
         value={
           Explore.formatWords(faith(), exploreFormat())
@@ -870,9 +891,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       <Choice
         label={tr('Viewpoint')}
         lead="eye"
-        items={viewsOf(faith()).map((f, i) => ({
+        any
+        items={viewsOf(faith()).map(f => ({
           value: f.label,
-          title: tr(i === 0 ? 'Viewpoint' : f.label),
+          title: tr(f.label),
         }))}
         value={
           Explore.viewWords(faith(), exploreView()) ? exploreView() : 'Any'
@@ -883,10 +905,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         <Choice
           label={tr('Duration')}
           lead="timer"
-          items={DURATIONS.map((d, i) => ({
-            value: d.value,
-            title: tr(i === 0 ? 'Duration' : d.label),
-          }))}
+          any
+          items={DURATIONS.map(d => ({value: d.value, title: tr(d.label)}))}
           value={duration()}
           onChange={v => duration.set(v)}
         />
@@ -894,6 +914,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       <Choice
         label={tr('Region')}
         lead="globe"
+        any
         items={regionItems()}
         value={exploreRegion() || ANY}
         onChange={v => pickRegion(v === ANY ? '' : v)}
@@ -901,6 +922,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       <Choice
         label={tr('Language')}
         lead="translate"
+        any
         items={languageItems()}
         value={String(exploreLanguage())}
         onChange={v => pickLanguage(Number(v))}
@@ -908,30 +930,29 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       <Choice
         label={tr('Quality')}
         lead="highDefinition"
-        items={QUALITIES.map((q, i) => ({
-          value: q.value,
-          title: tr(i === 0 ? 'Quality' : q.label),
-        }))}
+        any
+        items={QUALITIES.map(q => ({value: q.value, title: tr(q.label)}))}
         value={exploreQuality()}
         onChange={v => exploreQuality.set(v)}
       />
       <If when={zone().mix}>
         <Button
           label={tr('Shuffle')}
-          icon="arrowsClockwise"
-          variant="secondary"
-          size="sm"
+          glyph={size => (
+            <Icon name="arrowsClockwise" size={size} tone="primary" />
+          )}
+          variant="chip"
           onPress={() => mixRound.set(mixRound() + 1)}
         />
       </If>
     </>
   );
   const header = () => (
-    <View style={{paddingBottom: space.lg, gap: space.md}}>
+    <View style={{paddingBottom: space.lg}}>
       {title(subtitle())}
       <If when={tabsOf(section())}>
         {tabs => (
-          <>
+          <View style={{gap: 10, paddingBottom: space.xs}}>
             <If when={tabs().length > 1}>
               <FittingSegments
                 label={tr('Explore')}
@@ -971,7 +992,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
                 </>
               }
             />
-          </>
+          </View>
         )}
       </If>
       <If when={!wide()}>
@@ -984,28 +1005,36 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         />
       </If>
       <If when={zone().subs.length > 0}>
-        <ChipStrip<ExploreSub | null>
-          items={[null, ...zone().subs]}
-          label={s => (s ? tr(s.label) : tr('All'))}
-          icon={s => (s?.opensLearning ? 'graduationCap' : undefined)}
-          selected={s => s === sub()}
-          onPick={s => {
-            // Videos by language and level, which no search by its words
-            // would find.
-            if (s?.opensLearning) return navigate({name: 'levelVideos'});
-            sub.set(s);
-            inner.set(null);
-          }}
-        />
+        <View style={{paddingTop: space.xs}}>
+          <ChipStrip<ExploreSub | null>
+            items={[null, ...zone().subs]}
+            label={s => (s ? tr(s.label) : tr('All'))}
+            icon={s => (s?.opensLearning ? 'graduationCap' : undefined)}
+            selected={s => s === sub()}
+            onPick={s => {
+              // Videos by language and level, which no search by its words
+              // would find.
+              if (s?.opensLearning) return navigate({name: 'levelVideos'});
+              sub.set(s);
+              inner.set(null);
+            }}
+          />
+        </View>
       </If>
       <If when={(sub()?.subs ?? []).length > 0}>
-        <ChipStrip<ExploreSub | null>
-          items={[null, ...(sub()?.subs ?? [])]}
-          label={s => (s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? '')))}
-          selected={s => s === inner()}
-          onPick={s => inner.set(s)}
-        />
+        <View style={{paddingTop: space.sm}}>
+          <ChipStrip<ExploreSub | null>
+            items={[null, ...(sub()?.subs ?? [])]}
+            label={s =>
+              s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? ''))
+            }
+            compact
+            selected={s => s === inner()}
+            onPick={s => inner.set(s)}
+          />
+        </View>
       </If>
+      <View style={{height: space.md}} />
       <If
         when={!narrow() && !tv()}
         else={
@@ -1014,6 +1043,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           <ChipStrip
             {...orders}
             items={modes()}
+            compact
             trailing={
               <Button
                 label={tr('Filters')}

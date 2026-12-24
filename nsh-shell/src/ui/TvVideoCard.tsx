@@ -1,14 +1,15 @@
 import {DurationBadge} from './DurationBadge';
-import {Image, signal, Text, token, View, type ViewRef} from 'nsh';
+import {signal, Text, token, View, type ViewRef} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {skinSurface} from './Surface';
 import {moving, space, type} from './tokens';
+import {Thumbnail} from './Thumbnail';
 import {WithVideoMenu} from './VideoMenu';
 import {MembersBadge, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {openFrom} from '../app/stage';
 import {tr} from '../app/l10n';
-import {thumbnailFor, titleFor} from '../app/dearrow';
+import {titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {tvStop, TV} from '../app/tv';
 import {withFacts} from '../app/video-facts';
@@ -134,11 +135,11 @@ export function TvVideoCard(props: {
           ...look.style(),
         }}
       >
-        {look.layer()}
+        {look.layer(token('radius-lg'))}
         <View
           testID={stop.focused() ? 'tv-focus' : undefined}
           ref={(view: ViewRef) => (thumbnail = view)}
-          class="bg-muted rounded-(--radius-thumbnail)"
+          class="bg-raised rounded-(--radius-thumbnail)"
           style={{
             width: inner(),
             height: (inner() * 9) / 16,
@@ -147,16 +148,7 @@ export function TvVideoCard(props: {
             borderColor: token('foreground'),
           }}
         >
-          <Image
-            src={thumbnailFor(video())}
-            accessible={false}
-            style={{
-              position: 'absolute',
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-            }}
-          />
+          <Thumbnail video={video()} />
           <WatchedBar id={video().id} />
           <If when={video().members}>
             <MembersBadge top />

@@ -163,6 +163,7 @@ import {countWatching, flushWatchTime} from '../app/watch-time';
 import {learningState, sleepLearning} from '../app/learning';
 import {LearningLine} from './learning-line';
 import {UiSubtitle} from './ui-subtitle';
+import {type Held, HeldScreen} from '../shell/HeldScreen';
 import {LearningDrawer} from './learning-drawer';
 import {LineControls, StudyBar} from './study-bar';
 import {createStudy} from './study';
@@ -762,7 +763,7 @@ export function WatchPage(props: {
       class={
         props.mini
           ? isPhone()
-            ? 'bg-card border-t border-border shadow-lg'
+            ? 'bg-secondary border-t border-border shadow-lg'
             : 'shadow-lg'
           : undefined
       }
@@ -810,6 +811,7 @@ export function WatchPage(props: {
           }
           else={
             <Notice
+              failed
               icon="warningCircle"
               title={tr('Playback failed: {0}', platform.os)}
             />
@@ -1848,14 +1850,18 @@ function Playing(props: {
     say(locked() ? tr('Locked') : tr('Unlocked'));
     showBars();
   }
-  async function toggleRotation() {
+  /** The way the screen is held (`SystemChrome.setPreferredOrientations`). */
+  const held = signal<Held>('');
+  function holdScreen(way: Held) {
+    held.set(way);
+    void Phone.lockOrientation(way);
+  }
+  function toggleRotation() {
     const landscape = windowSize().width > windowSize().height;
     const on = !rotationLocked();
     rotationLocked.set(on);
     showBars();
-    await Phone.lockOrientation(
-      on ? (landscape ? 'landscape' : 'portrait') : '',
-    );
+    holdScreen(on ? (landscape ? 'landscape' : 'portrait') : '');
     say(
       on
         ? landscape
@@ -1878,11 +1884,11 @@ function Playing(props: {
       if (!full) {
         if (byRotation || turnedScreen) waitUpright = sideways();
         byRotation = false;
-        if (turnedScreen && !rotationLocked()) void Phone.lockOrientation('');
+        if (turnedScreen && !rotationLocked()) holdScreen('');
         turnedScreen = false;
       } else if (!byRotation && !rotationLocked()) {
         turnedScreen = true;
-        void Phone.lockOrientation(aspect() < 1 ? 'portrait' : 'landscape');
+        holdScreen(aspect() < 1 ? 'portrait' : 'landscape');
       }
     });
   });
@@ -1899,9 +1905,16 @@ function Playing(props: {
       } else if (next === 'leave') playerLayout.set('normal');
     });
   });
+  // The system's bars leave a video that fills the screen
+  // (`SystemUiMode.immersiveSticky`).
+  if (touchFirst && !tv()) {
+    const bare = computed(() => !props.mini && playerLayout() === 'fill');
+    effect(() => Phone.hideBars(bare()));
+    cleanup(() => Phone.hideBars(false));
+  }
   // Leaving the player lets the screen rotate again.
   cleanup(() => {
-    if (rotationLocked() || turnedScreen) void Phone.lockOrientation('');
+    if (rotationLocked() || turnedScreen) holdScreen('');
   });
   function cast() {
     askCast({
@@ -2585,6 +2598,7 @@ function Playing(props: {
         box.set({width: e.bounds.size.width, height: e.bounds.size.height})
       }
     >
+      <HeldScreen way={held()} />
       <If when={framed()}>
         <BackRow />
       </If>
@@ -3190,7 +3204,7 @@ function Playing(props: {
                 isPhone() && !locked()
                   ? {
                       locked: rotationLocked(),
-                      onPress: () => void toggleRotation(),
+                      onPress: () => toggleRotation(),
                     }
                   : undefined
               }

@@ -282,10 +282,24 @@ async function move(direction: 'up' | 'down' | 'left' | 'right') {
   else pool[next].ref?.focus();
 }
 
-/** Puts the focus on the first stop of the page (`focusFirstOnTv`). */
+/** How long a stop has to take the focus it was given, and how often
+ * another is asked. */
+const TAKES_MS = 100;
+const TRIES = 10;
+
+/** Puts the focus on the first stop of the page (`focusFirstOnTv`). Videos
+ * that arrive meanwhile draw the page anew, and a view that is gone takes
+ * no focus: the remote would be nowhere, so the page is asked again. */
 export async function focusPage(): Promise<void> {
-  const {pool, seen} = await shown();
-  pool[Tv.first(seen)]?.ref?.focus();
+  const before = untracked(at);
+  for (let i = 0; i < TRIES; i++) {
+    const {pool, seen} = await shown();
+    const first = pool[Tv.first(seen)];
+    first?.ref?.focus();
+    await new Promise(done => setTimeout(done, TAKES_MS));
+    const now = untracked(at);
+    if (now && (now === first || now !== before)) return;
+  }
 }
 
 /** Puts the focus on the side menu, on the page shown (Back on a page). */

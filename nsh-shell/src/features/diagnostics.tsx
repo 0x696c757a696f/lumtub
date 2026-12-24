@@ -24,7 +24,7 @@ import {
   ProgressBar,
 } from '../ui';
 import type {PlayerFigures} from './player-stats';
-import {SettingRow} from './settings';
+import {SettingRow} from './setting-tiles';
 
 /** How long each codec plays, in seconds. */
 const SECONDS = 15;

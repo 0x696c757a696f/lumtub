@@ -57,7 +57,8 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-activity-result.patch"
 # is left to Windows (ci/nsh-heap-release.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-heap-release.patch"
 # A Windows copy with a portable.txt beside it keeps the interface's own data
-# there too (`userdata\nsh`), not in %APPDATA% (ci/nsh-portable.patch).
+# there too (`userdata\nsh`), not in %APPDATA%, and each data folder has one
+# running instance of its own (ci/nsh-portable.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-portable.patch"
 # Icons stand in the middle of their boxes on Linux
 # (ci/nsh-icon-baseline.patch).

@@ -1037,6 +1037,7 @@ const learning = {
   trialLeft: 0,
   trialFree: 20,
   anyDictionary: true,
+  busy: false,
   hoverPause: false,
   revision: 1,
   levels: [],
@@ -1098,6 +1099,7 @@ test('the end of the trial is told once, when its last card closes', async () =>
       'lumtub-native': {
         'Learning.start': learning,
         'Learning.state': learning,
+        'Learning.revision': learning.revision,
         'Learning.closeTrialCard': true,
         'WordCards.line': [word],
         'WordCards.open': card,
@@ -1133,6 +1135,7 @@ test("the subtitle list's words open their card beside them, and a right click k
       'lumtub-native': {
         'Learning.start': {...learning, trialTotalLeft: 20},
         'Learning.state': {...learning, trialTotalLeft: 20},
+        'Learning.revision': learning.revision,
         'Learning.closeTrialCard': false,
         'SubtitleList.lines': async () => [
           {start: 0, end: 3, text: 'Hello', second: null},

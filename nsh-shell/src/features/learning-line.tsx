@@ -2,10 +2,10 @@
 // readings, a press on a word opening its card
 // (lib/ui/pages/watch_page.dart `subtitleViewFor`). Playback waits while the
 // pointer rests on the line (悬停暂停).
-import {cleanup, effect, signal, untracked, View} from 'nsh';
+import {cleanup, effect, untracked, View} from 'nsh';
 import {Learning, SubtitleStyle, WordCards, type WordView} from 'lumtub-native';
 import {tr} from '../app/l10n';
-import {learningState, refreshLearning} from '../app/learning';
+import {learningState, noticePacks, refreshLearning} from '../app/learning';
 import {subtitleLook} from '../app/preferences';
 import type {Rect} from '../app/stage';
 import {onGlass, Pressable, RubyLine} from '../ui';
@@ -19,7 +19,8 @@ import {openedIn, openWord} from './word-card';
 
 /** How long playback waits after the pointer leaves the line, in ms. */
 const RESUME_AFTER = 350;
-/** How often the pack is asked whether a dictionary finished loading. */
+/** How often the pack is asked whether what lines show changed, while the
+ * video plays: a dictionary read, a word graded on another page. */
 const POLL = 1000;
 
 export interface LearningLineProps {
@@ -66,29 +67,30 @@ const plain = (text: string): WordView[] => [
 ];
 
 export function LearningLine(props: LearningLineProps) {
-  const revision = signal(0);
   /** The line the translation was pressed to show on. */
   let pressedOn = '';
   let waiting: ReturnType<typeof setTimeout> | undefined;
   /** The pointer on the line stopped playback, which goes on after. */
   let held = false;
 
-  const timer = setInterval(() => {
-    const now = Learning.state().revision;
-    if (now === untracked(revision)) return;
-    refreshLearning();
-    revision.set(now);
-  }, POLL);
+  // A paused video asks nothing: no timer wakes the app for it.
+  effect(() => {
+    if (!props.playing) return;
+    const timer = setInterval(() => {
+      const kept = untracked(() => learningState().revision);
+      if (Learning.revision() !== kept) refreshLearning();
+    }, POLL);
+    cleanup(() => clearInterval(timer));
+  });
   cleanup(() => {
-    clearInterval(timer);
     if (waiting) clearTimeout(waiting);
   });
 
-  const words = () => (
-    revision(),
-    learningState().revision,
-    WordCards.line(props.text) ?? plain(props.text)
-  );
+  const words = () => {
+    const cut = (learningState().revision, WordCards.line(props.text));
+    if (!cut) noticePacks();
+    return cut ?? plain(props.text);
+  };
   const look = () => subtitleLook();
   const sizes = () => subtitleSizes(props.height, false, props.bars);
   const size = () => sizes().size;

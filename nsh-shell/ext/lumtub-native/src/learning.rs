@@ -80,6 +80,13 @@ impl PackState {
             PackState::Failed => "failed",
         }
     }
+
+    /// Being downloaded or read, which ends by itself and is followed
+    /// until it does. A dictionary on disk waits for a line in its
+    /// language, maybe for good: nothing is to follow.
+    fn busy(self) -> bool {
+        matches!(self, PackState::Downloading | PackState::Loading)
+    }
 }
 
 /// A dictionary read, kept for lookups.
@@ -1302,6 +1309,9 @@ pub struct LearningState {
     pub levels: Vec<LevelChoice>,
     pub packs: Vec<PackRow>,
     pub any_dictionary: bool,
+    /// A dictionary is being downloaded or read: the state is to be read
+    /// again until it is not.
+    pub busy: bool,
     /// Goes up whenever what subtitle lines show changes.
     pub revision: f64,
     pub words_saved: f64,
@@ -1492,6 +1502,7 @@ impl Learning {
                 })
                 .collect(),
             any_dictionary: s.any_dictionary(),
+            busy: s.packs.iter().any(|p| p.state.busy()),
             revision: s.revision,
             words_saved: s.book.word_count() as f64,
             looked_up: s.looked_up,
@@ -1539,6 +1550,13 @@ impl Learning {
         }
         s.changed();
         s.save();
+    }
+
+    /// The count that goes up with everything that changes what subtitle
+    /// lines show, as `state` gives it: asked while a line shows, to read
+    /// the state again only when it moved.
+    pub fn revision() -> f64 {
+        state().revision
     }
 
     /// Closes the first steps card for good.
@@ -1761,6 +1779,20 @@ mod tests {
         s.read_settings();
         assert_eq!(s.english_level, Some(2));
         assert!(s.show_pinyin && s.hover_pause);
+    }
+
+    #[test]
+    fn a_dictionary_on_disk_and_not_read_is_not_followed() {
+        for state in [
+            PackState::Missing,
+            PackState::Downloaded,
+            PackState::Ready,
+            PackState::Failed,
+        ] {
+            assert!(!state.busy(), "{state:?}");
+        }
+        assert!(PackState::Downloading.busy());
+        assert!(PackState::Loading.busy());
     }
 
     #[test]

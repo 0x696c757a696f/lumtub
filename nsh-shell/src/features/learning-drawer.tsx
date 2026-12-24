@@ -105,21 +105,18 @@ export function LearningDrawer(props: LearningDrawerProps) {
       .map(l => l.text)
       .join('\n'),
   );
+  // The two things of the pack's state the counts follow: the state is
+  // read again for much else (a download's progress), which must not
+  // count a whole video again.
+  const unlocked = computed(() => learningState().unlocked);
+  const revision = computed(() => learningState().revision);
   /** The language whose dictionary the subtitles still need. */
   const missing = computed(
-    () => (
-      learningState().revision,
-      sample() ? WordCards.missing(sample()) : null
-    ),
+    () => (revision(), sample() ? WordCards.missing(sample()) : null),
   );
   const readable = () => study.lines().length > 0 && !missing();
   const detail = resource(
-    () =>
-      [
-        learningState().unlocked,
-        study.lines(),
-        learningState().revision,
-      ] as const,
+    () => [unlocked(), study.lines(), revision()] as const,
     async ([unlocked, lines]) =>
       unlocked && lines.length > 0
         ? VideoWords.detail(

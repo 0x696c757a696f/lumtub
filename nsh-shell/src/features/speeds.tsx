@@ -11,6 +11,7 @@ import {
   useDefaultSpeed,
 } from '../app/preferences';
 import {say} from '../app/say';
+import {tv} from '../app/tv';
 import {
   Button,
   confirm,
@@ -125,7 +126,8 @@ function SpeedButtons() {
         style={{
           // One line stands in the middle, more start at its start.
           alignItems: 'center',
-          paddingHorizontal: space.lg,
+          // A TV's list keeps to one line beside the side menu.
+          paddingHorizontal: tv() ? space.sm : space.lg,
           paddingTop: space.md,
           paddingBottom: space.lg,
         }}

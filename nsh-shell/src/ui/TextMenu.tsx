@@ -1,6 +1,5 @@
 import {Text, View} from 'nsh';
-import {tv} from '../app/tv';
-import {Choice} from './Choice';
+import {tv, TV, tvStop} from '../app/tv';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {ButtonMenu, LineMenuItem, MenuSeparator, TickMenuItem} from './Menu';
@@ -19,10 +18,18 @@ interface TextMenuItem {
   apart?: boolean;
 }
 
+/** The words in the colour of their icon. */
+const INK = {
+  'tv-focus-foreground': 'text-tv-focus-foreground',
+  primary: 'text-primary',
+  foreground: 'text-foreground',
+};
+
 /** A choice shown as words after their icon, with no frame, which opens a
  * menu of the others (the Flutter app's `LengthMenu`, `SortMenu`). The
  * first item is the "any" one unless [plain]: another is tinted. [shown]
- * stands for the chosen one's own words. A TV's is a stop of the remote like its page's other filters. */
+ * stands for the chosen one's own words. On a TV it is a stop of the
+ * remote. */
 export function TextMenu(props: {
   label: string;
   icon: IconName;
@@ -37,51 +44,44 @@ export function TextMenu(props: {
     props.items.find(item => item.value === props.value)?.title ??
     props.label;
   const on = () => !props.plain && props.value !== props.items[0]?.value;
-  if (tv())
-    return (
-      <Choice
-        label={props.label}
-        lead={props.icon}
-        items={props.items.map(({value, title: own}) => ({
-          value,
-          title: value === props.value ? title() : own,
-        }))}
-        value={props.value}
-        changed={on()}
-        onChange={props.onChange}
-      />
-    );
   const ripple = createRipple();
+  const stop = tv() ? tvStop({}) : null;
+  const tall = stop ? TV.focusMin : 32;
+  const lit = () => !!stop?.focused();
+  // Words alone still have to look like a button from the sofa.
+  const look = () =>
+    lit()
+      ? 'rounded-full bg-tv-focus'
+      : `rounded-full ${stop ? (on() ? 'bg-tv-chosen' : 'bg-foreground/10') : ''} ${STATE_LAYER}`;
+  const tone = () =>
+    lit() ? 'tv-focus-foreground' : on() ? 'primary' : 'foreground';
   return (
     <ButtonMenu
       label={props.label}
-      height={32}
+      height={tall}
       align="start"
       trigger={
         <View
+          {...stop?.props}
           role="button"
           accessibilityLabel={`${props.label}, ${title()}`}
-          class={ripple.classes(`${STATE_LAYER} rounded-full`)}
+          class={ripple.classes(look())}
           onPressDown={ripple.down}
           onPressUp={ripple.up}
           onLayout={ripple.measure}
-          hitSlop={slopFor(32)}
+          hitSlop={slopFor(tall)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             gap: 6,
-            paddingHorizontal: space.sm,
-            height: 32,
+            paddingHorizontal: stop ? space.md : space.sm,
+            height: tall,
           }}
         >
-          {ripple.layer(() => `${STATE_LAYER} rounded-full`)}
-          <Icon
-            name={props.icon}
-            size={18}
-            tone={on() ? 'primary' : 'foreground'}
-          />
+          {ripple.layer(look)}
+          <Icon name={props.icon} size={18} tone={tone()} />
           <Text
-            class={on() ? 'text-primary' : 'text-foreground'}
+            class={INK[tone()]}
             style={{fontSize: type.body, fontWeight: '600', numberOfLines: 1}}
           >
             {title()}

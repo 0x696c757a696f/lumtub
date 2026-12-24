@@ -30,7 +30,7 @@ import {
 import {isPhone, touchFirst} from '../app/form';
 import {tr} from '../app/l10n';
 import {recentPress} from '../app/tap-origin';
-import {TvLayer} from '../app/tv';
+import {tv, TV, TvLayer} from '../app/tv';
 
 /** The open dialogs' ways out, the last opened last. */
 const leavers: ((done: () => void) => void)[] = [];
@@ -409,7 +409,7 @@ function DialogModal(props: ModalProps) {
               maxWidth: windowSize().width - 2 * AROUND.sides,
               padding: props.bare ? 0 : space.xl,
             }),
-        maxHeight: room() - 2 * AROUND.ends,
+        maxHeight: room() - 2 * (AROUND.ends + (tv() ? TV.safeY : 0)),
         opacity: grow.opacity,
         transform: grow.transform,
       }}

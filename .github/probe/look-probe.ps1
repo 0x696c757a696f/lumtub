@@ -123,6 +123,24 @@ function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
             $colour = $screen.GetPixel($x, $y)
             Write-Host ("${Name}: {0,-16} #{1:x2}{2:x2}{3:x2}" -f $place, $colour.R, $colour.G, $colour.B)
         }
+        # The window's edge: a shadow darkens the sheet outside it, round
+        # corners show the sheet inside its box.
+        $right = $left + $width; $bottom = $top + $height
+        $across = foreach ($d in -6, -3, -2, -1, 0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32) {
+            $c = $screen.GetPixel([math]::Min($bounds.Width - 1, $right + $d), $top + [int]($height / 2))
+            '{0}:{1:x2}{2:x2}{3:x2}' -f $d, $c.R, $c.G, $c.B
+        }
+        Write-Host "${Name}: right edge, across: $($across -join ' ')"
+        $down = foreach ($d in -6, -3, -2, -1, 0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32) {
+            $c = $screen.GetPixel($left + [int]($width / 2), [math]::Min($bounds.Height - 1, $bottom + $d))
+            '{0}:{1:x2}{2:x2}{3:x2}' -f $d, $c.R, $c.G, $c.B
+        }
+        Write-Host "${Name}: bottom edge, down: $($down -join ' ')"
+        $corner = foreach ($d in -16, -12, -10, -8, -6, -5, -4, -3, -2, -1, 0, 1, 2) {
+            $c = $screen.GetPixel([math]::Min($bounds.Width - 1, $right + $d), [math]::Min($bounds.Height - 1, $bottom + $d))
+            '{0}:{1:x2}{2:x2}{3:x2}' -f $d, $c.R, $c.G, $c.B
+        }
+        Write-Host "${Name}: bottom right corner, along the diagonal: $($corner -join ' ')"
         $small = [System.Drawing.Bitmap]::new(640, [int](640 * $height / $width))
         $draw = [System.Drawing.Graphics]::FromImage($small)
         try {
@@ -216,22 +234,20 @@ function Show-Log([string] $When, [int] $From = 0) {
     $lines.Count
 }
 try {
-    # The runner with its "the storage asks" answer forced to yes: does a
-    # window made with the option alone come out see-through?
+    # What the system draws around the window: the usual one, then one
+    # asked see-through in the package's app.json.
+    Clear-Storage
+    Save-Look 'usual' $NshExe (New-Data 'usual' '{}')
+    $sheet.Refresh()
+    $appJson = Join-Path (Split-Path $NshExe) 'nsh/app.json'
+    $app = Get-Content -Raw -LiteralPath $appJson | ConvertFrom-Json
+    $app.window | Add-Member -NotePropertyName transparent -NotePropertyValue $true -Force
+    $app | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $appJson -Encoding utf8
     Clear-Storage
     $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": true, "windowGlassBlur": false}'
-    $bytes = [IO.File]::ReadAllBytes($NshExe)
-    $at = 41948634
-    $found = ($bytes[($at - 3)..($at + 5)] | ForEach-Object { $_.ToString('x2') }) -join ''
-    Write-Host "forced: the bytes there are $found"
-    if ($found -eq '4084f60f85e0efffff') {
-        $bytes[$at] = 0x90; $bytes[$at + 1] = 0xe9
-        [IO.File]::WriteAllBytes($NshExe, $bytes)
-        Save-Look 'forced' $NshExe $data
-        Show-Log 'forced' | Out-Null
-        Save-Look 'forced-again' $NshExe $data
-        Show-Log 'forced-again' | Out-Null
-    }
+    Save-Look 'asked-first' $NshExe $data
+    $sheet.Refresh()
+    Save-Look 'asked-second' $NshExe $data
 } finally {
     $sheet.Dispose()
 }

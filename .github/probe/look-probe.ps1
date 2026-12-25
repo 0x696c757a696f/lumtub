@@ -196,22 +196,26 @@ $sheet.BackColor = [System.Drawing.Color]::Magenta
 $sheet.ShowInTaskbar = $false
 $sheet.Show()
 $sheet.Refresh()
+function Show-Log([string] $When) {
+    $log = Join-Path (Split-Path $NshExe) 'userdata/nsh/logs/app.log'
+    if (Test-Path $log) { Get-Content -LiteralPath $log | ForEach-Object { Write-Host "${When}: app.log: $($_.Substring(0, [math]::Min(240, $_.Length)))" } }
+    Get-ChildItem -LiteralPath (Join-Path (Split-Path $NshExe) 'userdata/nsh') -File -ErrorAction SilentlyContinue |
+        ForEach-Object { Write-Host "${When}: has $($_.Name), $($_.Length) bytes" }
+}
 try {
-    # NSH's own way: the window asked see-through in the package's
-    # app.json. The first start keeps the app's wish, the second draws its
-    # frame thin.
-    $appJson = Join-Path (Split-Path $NshExe) 'nsh/app.json'
-    $app = Get-Content -Raw -LiteralPath $appJson | ConvertFrom-Json
-    $app.window | Add-Member -NotePropertyName transparent -NotePropertyValue $true -Force
-    $app | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $appJson -Encoding utf8
+    # The wish kept by the first start, in the log alone, then in the file.
     Clear-Storage
     $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": true, "windowGlassBlur": false}'
-    Save-Look 'asked-first' $NshExe $data
-    Show-Kept 'asked-first' $data
+    Save-Look 'kept-first' $NshExe $data
+    Show-Log 'kept-first'
     $sheet.Refresh()
-    Save-Look 'asked-second' $NshExe $data
-    Show-Kept 'asked-second' $data
+    Save-Look 'kept-second' $NshExe $data
+    Show-Log 'kept-second'
     $sheet.Refresh()
+    $file = Join-Path (Split-Path $NshExe) 'userdata/nsh/storage.json'
+    [IO.File]::WriteAllText($file, '{"nsh.window:main:transparent":"1"}')
+    Save-Look 'kept-third' $NshExe $data
+    Show-Log 'kept-third'
 } finally {
     $sheet.Dispose()
 }

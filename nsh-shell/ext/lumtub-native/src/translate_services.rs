@@ -234,7 +234,17 @@ fn pacing<T>(f: impl FnOnce(&mut Pacing) -> T) -> T {
     f(&mut PACING.lock().expect("lock poisoned by a panic"))
 }
 
-async fn google_turn() {
+fn google_cooling() -> bool {
+    pacing(|p| p.cool_until.is_some_and(|until| Instant::now() < until))
+}
+
+/// Waits for this request's turn. False while the endpoint is left alone
+/// after a 429: the requests that waited behind the refused one are not
+/// sent either.
+async fn google_turn() -> bool {
+    if google_cooling() {
+        return false;
+    }
     let now = Instant::now();
     let at = pacing(|p| {
         let at = p.next.filter(|next| *next > now).unwrap_or(now);
@@ -244,6 +254,7 @@ async fn google_turn() {
     if at > now {
         tokio::time::sleep(at - now).await;
     }
+    !google_cooling()
 }
 
 fn google_refused() {
@@ -275,10 +286,9 @@ async fn google_ask(chunk: &str, target: &str, source: &str) -> Done<String> {
             ("q", chunk),
         ],
     )?;
-    if pacing(|p| p.cool_until.is_some_and(|until| Instant::now() < until)) {
+    if !google_turn().await {
         return Err(Failure::busy());
     }
-    google_turn().await;
     let (status, body) = send(http::client().get(uri), Duration::from_secs(15)).await?;
     if status == 429 {
         google_refused();
@@ -837,6 +847,29 @@ pub(crate) fn model_ids(data: &Value) -> Option<Vec<String>> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn requests_waiting_behind_a_refused_one_are_not_sent() {
+        let rested = || Pacing {
+            next: None,
+            cool_until: None,
+            refusals: 0,
+        };
+        pacing(|p| {
+            *p = Pacing {
+                next: Some(Instant::now() + Duration::from_millis(60)),
+                ..rested()
+            }
+        });
+        let (waited, later) = http::runtime().block_on(async {
+            tokio::join!(google_turn(), async {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                google_refused();
+                google_turn().await
+            })
+        });
+        pacing(|p| *p = rested());
+        assert!(!waited && !later);
+    }
     #[test]
     fn google_reply_segments_are_joined() {
         let body = r#"[[["你好，","Hello, ",null],["世界\n","world\n"]],null,"en"]"#;

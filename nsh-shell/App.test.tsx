@@ -3390,12 +3390,11 @@ test("a TV's remote goes from the wander's button to the video it meets", async 
   const app = await open('./App.tsx', {...tvSet, storage: onTv});
   await app.press('role:tab[Explore]');
   await app.press('role:button[Wander]');
-  await app.waitFor('role:button[Take me somewhere]');
-  // The page gives the remote to its main button once it is laid out.
-  await app.wait(700);
+  // The page gives the remote to its main button once it is laid out, on a
+  // slow machine later than any fixed wait.
+  await app.waitFor('role:button[Take me somewhere] >> id:tv-focus');
   await app.keyboard.press('enter');
-  await app.waitFor('role:button[Play]');
-  await app.wait(200);
+  await app.waitFor('role:button[Play] >> id:tv-focus');
   await app.keyboard.press('enter');
   await app.waitFor('role:button[Subtitles]');
 });

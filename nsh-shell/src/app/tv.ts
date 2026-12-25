@@ -182,13 +182,18 @@ export function tvStop(options: {
   }
   stops.add(stop);
   if (due || !untracked(within)) look();
-  if (stop.key && stop.key === untracked(lost)) {
+  /** Made again where the focus went away, it has yet to take it. */
+  let taking = !!stop.key && stop.key === untracked(lost);
+  if (taking) {
     lost.set('');
     setTimeout(() => stop.ref?.focus(), 0);
   }
   cleanup(() => {
-    if (untracked(at) === stop) {
-      lost.set(stop.key ?? '');
+    const on = untracked(at) === stop;
+    // Gone before the focus came (a card that loaded at once): the one
+    // made in its place takes it.
+    if (on || taking) lost.set(stop.key ?? '');
+    if (on) {
       at.set(null);
       const beside = besides(stop);
       if (beside) lastOn.set(stop.page, beside);
@@ -202,6 +207,8 @@ export function tvStop(options: {
     props: {
       ref: (view: StopView) => (stop.ref = view),
       onFocus: () => {
+        arrivals++;
+        taking = false;
         released.set(null);
         lost.set('');
         at.set(stop);
@@ -409,6 +416,8 @@ const TRIES = 10;
 const GONE_MS = 300;
 /** Counts the askings: a later one ends those before it. */
 let asked = 0;
+/** Counts the times the focus came onto a stop. */
+let arrivals = 0;
 
 /** Puts the focus on the stop [find] names. A page still coming in, or one
  * its videos draw anew meanwhile, has views that take no focus: the remote
@@ -417,7 +426,7 @@ let asked = 0;
 async function land(
   find: () => Stop | Promise<Stop | undefined>,
 ): Promise<boolean> {
-  const before = untracked(at);
+  const before = arrivals;
   const turn = ++asked;
   for (let i = 0; i < TRIES; i++) {
     const stop = await find();
@@ -425,8 +434,9 @@ async function land(
     if (!stop) return false;
     stop.ref?.focus();
     await new Promise(done => setTimeout(done, TAKES_MS));
-    const now = untracked(at);
-    if (turn !== asked || (now && (now === stop || now !== before)))
+    // It came, here or where the user sent it, even if a press has taken
+    // the stop away since.
+    if (turn !== asked || arrivals !== before || untracked(at) === stop)
       return true;
   }
   return false;

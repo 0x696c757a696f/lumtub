@@ -628,6 +628,7 @@ function SkinButton(props: ButtonProps) {
       <If when={!props.busy && props.glyph}>{props.glyph?.(iconSize())}</If>
       <If when={!props.iconOnly}>
         <Text
+          testID={lit() ? 'tv-focus' : undefined}
           class={off() && inverse() ? 'text-foreground/38' : words().text}
           style={{
             flex: props.wide ? 1 : undefined,

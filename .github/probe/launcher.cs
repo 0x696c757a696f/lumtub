@@ -29,7 +29,8 @@ public static class Launcher {
         int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
         string text = File.ReadAllText(template).Replace("@PID@", pid.ToString());
         File.WriteAllText(script, text, new UTF8Encoding(true));
-        var cmd = new StringBuilder("\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\"");
+        uint flags = Convert.ToUInt32(args[3], 16);
+        var cmd = new StringBuilder("\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass " + (args[4] == "shown" ? "" : "-WindowStyle Hidden ") + "-File \"" + script + "\"");
         var si = new STARTUPINFO();
         si.cb = Marshal.SizeOf(typeof(STARTUPINFO));
         string own = "stdin " + GetStdHandle(-10) + ", stdout " + GetStdHandle(-11) + ", stderr " + GetStdHandle(-12);
@@ -42,7 +43,7 @@ public static class Launcher {
             si.hStdInput = nul; si.hStdOutput = nul; si.hStdError = nul;
         }
         PROCESS_INFORMATION pi;
-        bool ok = CreateProcessW(null, cmd, IntPtr.Zero, IntPtr.Zero, true, 0x08000008 | 0x400, IntPtr.Zero, null, ref si, out pi);
+        bool ok = CreateProcessW(null, cmd, IntPtr.Zero, IntPtr.Zero, true, flags | 0x400, IntPtr.Zero, null, ref si, out pi);
         File.WriteAllText(script + ".launched", "started " + ok + ", error " + Marshal.GetLastWin32Error() + ", PowerShell is process " + pi.dwProcessId + ", the launcher " + pid + " with " + own);
         System.Threading.Thread.Sleep(3000);
         return 0;

@@ -10,12 +10,19 @@ $source = Join-Path $PSScriptRoot 'launcher.cs'
 if (-not (Test-Path $launcher)) { throw 'The launcher was not built.' }
 Write-Host "Windows PowerShell: $(& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
 
-foreach ($mode in 'none', 'nul') {
-    $folder = Join-Path $work "lumtub nsh $mode"
+$ways = [ordered]@{
+    'as Lumtub does' = @('none', '08000008', 'hidden')
+    'no window alone' = @('none', '08000000', 'hidden')
+    'no window, own group' = @('none', '08000200', 'hidden')
+    'detached alone' = @('none', '00000008', 'hidden')
+    'detached, no window style' = @('none', '00000008', 'shown')
+}
+foreach ($mode in $ways.Keys) {
+    $folder = Join-Path $work "lumtub nsh $($mode -replace '[ ,]+', '-')"
     Copy-Item -LiteralPath (Split-Path $NshExe) -Destination $folder -Recurse
     Remove-Item -LiteralPath (Join-Path $folder 'LICENSE') -Force
     Remove-Item -LiteralPath (Join-Path $folder 'portable.txt') -Force -ErrorAction SilentlyContinue
-    $updates = Join-Path $work "updates $mode"
+    $updates = Join-Path $work "updates $($mode -replace '[ ,]+', '-')"
     New-Item -ItemType Directory -Force -Path $updates | Out-Null
     $package = Join-Path $updates 'Lumtub_0.3.0-probe_nsh-windows-x64.zip'
     Copy-Item -LiteralPath $Zip -Destination $package
@@ -40,7 +47,7 @@ foreach ($mode in 'none', 'nul') {
     ) -join "`r`n" | Set-Content -LiteralPath $template -Encoding utf8 -NoNewline
     $script = Join-Path $updates 'install-update.ps1'
     $began = Get-Date
-    Start-Process -FilePath $launcher -ArgumentList "`"$template`"", "`"$script`"", $mode
+    Start-Process -FilePath $launcher -ArgumentList "`"$template`"", "`"$script`"", $ways[$mode][0], $ways[$mode][1], $ways[$mode][2]
     $done = $false
     foreach ($try in 1..100) {
         Start-Sleep -Seconds 2
@@ -51,6 +58,7 @@ foreach ($mode in 'none', 'nul') {
             }
         }
         if (Test-Path $log) { $done = $true; break }
+        if ($try -ge 5 -and -not (Get-Process -Name powershell -ErrorAction SilentlyContinue)) { break }
     }
     $took = [int]((Get-Date) - $began).TotalSeconds
     if ($done) {

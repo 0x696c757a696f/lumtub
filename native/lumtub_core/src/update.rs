@@ -251,7 +251,11 @@ pub fn script(install: &Install) -> String {
     if install.portable {
         lines.extend([
             "  $unpacked = Join-Path $env:TEMP ('lumtub-update-' + [guid]::NewGuid())".to_owned(),
-            format!("  Expand-Archive -LiteralPath {package} -DestinationPath $unpacked -Force"),
+            // .NET's own unpacking, not `Expand-Archive`: that is a module
+            // found by `PSModulePath`, where a newer PowerShell's copy can
+            // stand first and does not load here.
+            "  Add-Type -AssemblyName System.IO.Compression.FileSystem".to_owned(),
+            format!("  [IO.Compression.ZipFile]::ExtractToDirectory({package}, $unpacked)"),
             format!(
                 "  Copy-Item -Path (Join-Path $unpacked '*') -Destination {} -Recurse -Force",
                 quote(folder)
@@ -287,6 +291,65 @@ pub fn script(install: &Install) -> String {
         ));
     }
     lines.join("\r\n")
+}
+
+/// Starts Windows PowerShell on the install script at [path] and leaves it
+/// running: the script waits for Lumtub to end. Its module path is the
+/// system's own, not one a newer PowerShell that started Lumtub left in the
+/// environment, and it takes none of Lumtub's open handles.
+#[cfg(windows)]
+pub fn run_script(path: &std::path::Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    use std::process::Stdio;
+    /// `CREATE_NO_WINDOW`: a console of its own that shows no window. Never
+    /// `DETACHED_PROCESS`: without any console Windows PowerShell ends at
+    /// once and runs nothing of the script, and with that flag Windows
+    /// ignores `CREATE_NO_WINDOW`.
+    const NO_WINDOW: u32 = 0x0800_0000;
+    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    std::process::Command::new(
+        std::path::PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"),
+    )
+    .args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+    ])
+    .arg(path)
+    .env_remove("PSModulePath")
+    .stdin(Stdio::null())
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .creation_flags(NO_WINDOW)
+    .spawn()
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
+/// No install script runs outside Windows.
+#[cfg(not(windows))]
+pub fn run_script(_path: &std::path::Path) -> Result<(), String> {
+    Err("The install script runs on Windows only".to_owned())
+}
+
+/// Starts the install script at the path [json] holds as a JSON string
+/// ([run_script]). JSON `{"ok":true}`, or `{"error":…}` when it did not
+/// start.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_update_run_script(json: *const u8, length: usize) -> *mut c_char {
+    // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
+    let Ok(path) = serde_json::from_str::<String>(unsafe { text(json, length) }) else {
+        return std::ptr::null_mut();
+    };
+    give_json(&match run_script(std::path::Path::new(&path)) {
+        Ok(()) => serde_json::json!({"ok": true}),
+        Err(error) => serde_json::json!({"error": error}),
+    })
 }
 
 /// The update a GitHub release offers, as JSON `{version, page, asset,
@@ -639,6 +702,74 @@ mod tests {
         );
     }
 
+    /// The script as Lumtub starts it, on a real package: Windows
+    /// PowerShell runs it with no window, it waits for the process named,
+    /// unpacks the zip over a folder with a space in its name, notes the
+    /// result and starts the program again.
+    #[cfg(windows)]
+    #[test]
+    fn the_script_runs_unseen_and_puts_the_package_over_the_folder() {
+        use std::process::Command;
+        let root = std::env::temp_dir().join(format!("lumtub update test {}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (folder, updates, fresh) = (
+            root.join("lumtub portable"),
+            root.join("updates"),
+            root.join("fresh"),
+        );
+        for made in [&folder, &updates, &fresh.join("data")] {
+            std::fs::create_dir_all(made).unwrap();
+        }
+        let starts = |said: &str| format!("@echo {said}> \"%~dp0started.txt\"\r\n");
+        std::fs::write(folder.join("version.txt"), "old").unwrap();
+        std::fs::write(folder.join("start.cmd"), starts("old")).unwrap();
+        std::fs::write(fresh.join("version.txt"), "new").unwrap();
+        std::fs::write(fresh.join("start.cmd"), starts("new")).unwrap();
+        std::fs::write(fresh.join("data").join("app.json"), "{}").unwrap();
+        let package = updates.join("Lumtub_0.2.96-test_windows-x64.zip");
+        let zipped = Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command"])
+            .arg("Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:FRESH, $env:PACKAGE)")
+            .env("FRESH", &fresh)
+            .env("PACKAGE", &package)
+            .status()
+            .unwrap();
+        assert!(zipped.success());
+        // The process waited for: it ends by itself in a few seconds.
+        let mut waited = Command::new("ping.exe")
+            .args(["-n", "4", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let text = script(&Install {
+            package: package.to_string_lossy().into_owned(),
+            process_id: waited.id(),
+            executable: folder.join("start.cmd").to_string_lossy().into_owned(),
+            portable: true,
+            relaunch: true,
+        });
+        let file = updates.join("install-update.ps1");
+        let mut bytes = vec![0xef, 0xbb, 0xbf];
+        bytes.extend_from_slice(text.as_bytes());
+        std::fs::write(&file, bytes).unwrap();
+        run_script(&file).unwrap();
+        let started = folder.join("started.txt");
+        let began = std::time::Instant::now();
+        while !started.is_file() && began.elapsed() < std::time::Duration::from_secs(90) {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        let log = std::fs::read_to_string(updates.join("update.log")).unwrap_or_default();
+        assert!(log.trim_end().ends_with("updated"), "update.log: {log:?}");
+        assert!(waited.try_wait().unwrap().is_some(), "it did not wait");
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap_or_default();
+        assert_eq!(read("started.txt").trim(), "new");
+        assert_eq!(read("version.txt"), "new");
+        assert!(folder.join("data").join("app.json").is_file());
+        assert!(!package.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn installs_silently_after_exit() {
         let script = script(&Install {
@@ -654,7 +785,7 @@ mod tests {
         assert!(script.contains(r#"('/LOG="' + 'C:\cache\updates\setup.log' + '"')"#));
         assert!(script.contains(r"Start-Process -FilePath 'C:\cache\updates\Lumtub_0.2.2_windows-x64-setup.exe' -ArgumentList $arguments -Verb RunAs -Wait -PassThru"));
         assert!(script.contains(r"-FilePath 'C:\cache\updates\update.log'"));
-        assert!(!script.contains("Expand-Archive"));
+        assert!(!script.contains("ExtractToDirectory"));
         assert!(!script.contains(r"Start-Process -FilePath 'C:\Lumtub\lumtub.exe'"));
     }
 
@@ -667,9 +798,10 @@ mod tests {
             portable: true,
             relaunch: true,
         });
-        assert!(
-            script.contains(r"Expand-Archive -LiteralPath 'C:\it''s\Lumtub_0.2.2_windows-x64.zip'")
-        );
+        assert!(script.contains(
+            r"[IO.Compression.ZipFile]::ExtractToDirectory('C:\it''s\Lumtub_0.2.2_windows-x64.zip', $unpacked)"
+        ));
+        assert!(!script.contains("Expand-Archive"));
         assert!(script.contains(r"-Destination 'C:\Lumtub'"));
         assert!(!script.contains("/VERYSILENT"));
         assert!(script.ends_with(r"Start-Process -FilePath 'C:\Lumtub\lumtub.exe'"));

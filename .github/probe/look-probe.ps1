@@ -157,25 +157,21 @@ function Clear-Storage {
         Where-Object { $_.Name -like 'storage.*' -and $_.FullName -match 'lumtub' } | Remove-Item -Force
 }
 
-# Where the storage is, what it holds of the window and of glass, and what
-# the logs say.
+# Every file written since the probe began, where the app keeps things, and
+# what any storage among them holds of the window and of glass.
+$Began = Get-Date
 function Show-Kept([string] $When, [string] $Data) {
-    $roots = @($env:APPDATA, $env:LOCALAPPDATA, $Data, (Split-Path $NshExe))
-    Get-ChildItem -LiteralPath $roots -Recurse -File -Depth 3 -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -like 'storage.*' -and $_.FullName -match 'lumtub|home-' } | ForEach-Object {
-            $text = Get-Content -Raw -LiteralPath $_.FullName
-            Write-Host "${When}: $($_.FullName), $($_.Length) bytes"
-            foreach ($found in [regex]::Matches($text, '.{0,30}(nsh\.window:main[^"\\]*|\\?"glass\\?").{0,100}')) {
-                Write-Host "${When}:   $($found.Value -replace '\s+', ' ')"
-            }
+    $roots = @((Join-Path $env:USERPROFILE 'AppData'), $env:ProgramData, $Data, (Split-Path $NshExe))
+    $written = Get-ChildItem -LiteralPath $roots -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -gt $Began -and $_.FullName -notmatch 'Microsoft|Temp\\|\\Packages\\|GitHub|cache|Cache' }
+    Write-Host "${When}: $(@($written).Count) files written"
+    $written | Select-Object -First 40 | ForEach-Object { Write-Host "${When}: wrote $($_.FullName), $($_.Length) bytes" }
+    $written | Where-Object { $_.Name -like 'storage*' } | ForEach-Object {
+        $text = Get-Content -Raw -LiteralPath $_.FullName
+        foreach ($found in [regex]::Matches($text, '.{0,30}(nsh\.window:main[^"\\]*|\\?"glass\\?").{0,100}')) {
+            Write-Host "${When}:   $($_.Name): $($found.Value -replace '\s+', ' ')"
         }
-    Get-ChildItem -LiteralPath $roots -Recurse -File -Depth 4 -Filter '*.log' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -ne 'storage.log' -and $_.FullName -match 'lumtub|home-' } | ForEach-Object {
-            $file = $_.FullName
-            Write-Host "${When}: log $file, $($_.Length) bytes"
-            Select-String -LiteralPath $file -Pattern 'transparen|backdrop|panick|glass|see-through|WARN|ERROR' |
-                Select-Object -Last 14 | ForEach-Object { Write-Host "${When}:   $($_.Line.Substring(0, [math]::Min(220, $_.Line.Length)))" }
-        }
+    }
 }
 
 function New-Data([string] $Name, [string] $Looks) {

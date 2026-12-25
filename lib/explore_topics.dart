@@ -836,11 +836,35 @@ const latestPeriods = [
   SearchUploadDate.year
 ];
 
+/// The periods 最新开播 asks for: a stream has no start time in a result,
+/// so the live streams of the last hour are the ones that just started,
+/// then today's.
+const liveLatestPeriods = [SearchUploadDate.hour, SearchUploadDate.today];
+
+/// The periods 直播回放 asks for: replays are a few among a period's
+/// videos ("Streamed 4 hours ago"), today's first.
+const replayPeriods = [SearchUploadDate.today, SearchUploadDate.week, SearchUploadDate.month];
+
+/// The periods a zone shown by [mode] asks for one after another, a longer
+/// one once a shorter runs out; [picked] alone where the mode has none of
+/// its own or only videos from before generative AI are looked for.
+List<SearchUploadDate> explorePeriodsOf(ExploreMode mode, SearchUploadDate picked,
+        {bool beforeAi = false}) =>
+    beforeAi
+        ? [picked]
+        : switch (mode) {
+            ExploreMode.latest => latestPeriods,
+            ExploreMode.liveLatest => liveLatestPeriods,
+            ExploreMode.liveReplay => replayPeriods,
+            _ => [picked],
+          };
+
 /// YouTube's `sp` for a zone shown by [mode]: the most viewed of [period]
 /// (long videos too), the newest, the most relevant (of the year, or of all time for 精选;
-/// ranked or filtered here afterwards), or live streams. Search
-/// cannot ask for upcoming or past streams, so those come from the newest
-/// videos, kept here by their live status. [beforeAi] takes off the
+/// ranked or filtered here afterwards), or live streams, the ones that
+/// just started by their [period]. Search cannot ask for past streams, so
+/// those come from a period's videos, kept here by their live status, and
+/// it shows upcoming ones no more. [beforeAi] takes off the
 /// periods a mode searches in: those years have none of their videos.
 String exploreParams(
   ExploreMode mode, {
@@ -892,9 +916,10 @@ String exploreParams(
           quality: quality)!,
       ExploreMode.liveViewers =>
         searchParams(type: SearchFilter.live, sort: SearchSort.views, quality: quality)!,
-      ExploreMode.liveLatest =>
-        searchParams(type: SearchFilter.live, sort: SearchSort.date, quality: quality)!,
-      ExploreMode.liveUpcoming ||
-      ExploreMode.liveReplay =>
+      ExploreMode.liveLatest => searchParams(
+          type: SearchFilter.live, sort: SearchSort.date, date: period, quality: quality)!,
+      ExploreMode.liveReplay => searchParams(
+          type: SearchFilter.videos, sort: SearchSort.date, date: period, quality: quality)!,
+      ExploreMode.liveUpcoming =>
         searchParams(type: SearchFilter.videos, sort: SearchSort.date, quality: quality)!,
     };

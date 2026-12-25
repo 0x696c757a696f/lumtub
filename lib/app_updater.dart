@@ -13,7 +13,6 @@ import 'file_mode.dart';
 import 'friendly_error.dart';
 import 'l10n/l10n.dart';
 import 'native_core.dart';
-import 'system_env.dart';
 
 /// The package this build is, such as `windows-x64-v3`; empty for builds
 /// made outside CI, which never update themselves.
@@ -683,18 +682,11 @@ class AppUpdater extends ChangeNotifier {
         // Windows PowerShell reads a script without a byte order mark in the
         // ANSI code page, which garbles a path outside it.
         await script.writeAsBytes([0xEF, 0xBB, 0xBF, ...utf8.encode(text)]);
-        await Process.start(
-            windowsProgram(r'System32\WindowsPowerShell\v1.0\powershell.exe'),
-            [
-              '-NoProfile',
-              '-ExecutionPolicy',
-              'Bypass',
-              '-WindowStyle',
-              'Hidden',
-              '-File',
-              script.path
-            ],
-            mode: ProcessStartMode.detached);
+        // The core starts it: a process Dart starts detached has no console
+        // at all, and Windows PowerShell then ends at once without running
+        // the script.
+        final error = runUpdateScript(script.path);
+        if (error != null) throw StateError(error);
         logInfo('Installing Lumtub ${readyVersion ?? available?.version ?? ''} after exit');
         await AppLog.current?.flush();
       }
@@ -1043,6 +1035,18 @@ Map<String, dynamic>? launchInstaller(
   });
   return jsonDecode(core.take(core.withText(ask, core.updateLaunch)) ?? 'null')
       as Map<String, dynamic>?;
+}
+
+/// Starts Windows PowerShell on the install script at [path], unseen, and
+/// leaves it running (`lumtub_update_run_script`). Null when it started,
+/// else why it did not.
+String? runUpdateScript(String path) {
+  final core = NativeCore.instance;
+  if (core == null) return 'The native core is missing';
+  final answer =
+      jsonDecode(core.take(core.withText(jsonEncode(path), core.updateRunScript)) ?? 'null');
+  if (answer is Map && answer['ok'] == true) return null;
+  return answer is Map ? '${answer['error']}' : 'The install script did not start';
 }
 
 /// A PowerShell script that waits for Lumtub ([processId]) to end, then runs

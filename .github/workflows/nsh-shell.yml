@@ -980,8 +980,7 @@ jobs:
     name: macOS DMGs and start
     if: ${{ inputs.packages_run == '' }}
     runs-on: macos-15-intel
-    # The two release runners take 80 minutes on this runner and the app
-    # tests an hour: 150 minutes ended the job in its last step.
+    # The two release runners alone take 80 to 100 minutes on this runner.
     timeout-minutes: 240
     env: &macos-env
       APP_ID: io.github.lumtub.lumtub
@@ -1103,15 +1102,11 @@ jobs:
           path: ${{ runner.temp }}/start
           if-no-files-found: ignore
 
-      - name: App tests (headless)
-        if: ${{ !cancelled() }}
-        working-directory: nsh-shell
-        # The tests expect a machine without video decoding, whatever the
-        # runner's graphics decode. Two parts at once: with three on its
-        # four cores a long test passes its time limit.
-        env:
-          LUMTUB_NSH_NO_HARDWARE: '1'
-        run: ci/app-tests.sh App.test.tsx 2
+      # The App tests are not run here. They are headless and the same on
+      # every system, and pass in the Windows job; this runner took 66
+      # minutes to build their runner and then was too slow for the steps
+      # that follow work done off the interface's thread, so that no Mac
+      # package was published. The Mac's own check is the start above.
 
   macos-again:
     name: macOS DMGs and start, second try

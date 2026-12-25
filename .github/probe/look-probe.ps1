@@ -55,6 +55,8 @@ public static class Look {
 
 # How long a window is given to draw its first page.
 $Settle = 20
+# More of the environment of the app started next.
+$Extra = @{}
 
 function Stop-All([string] $Exe) {
     $full = (Resolve-Path $Exe).Path
@@ -70,6 +72,7 @@ function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
     $info = [System.Diagnostics.ProcessStartInfo]::new($Exe)
     $info.UseShellExecute = $false
     if ($Data) { $info.EnvironmentVariables['LUMTUB_HOME'] = $Data }
+    foreach ($name in $Extra.Keys) { $info.EnvironmentVariables[$name] = $Extra[$name] }
     $info.WorkingDirectory = Split-Path $Exe
     [System.Diagnostics.Process]::Start($info) | Out-Null
     $full = (Resolve-Path $Exe).Path
@@ -196,26 +199,32 @@ $sheet.BackColor = [System.Drawing.Color]::Magenta
 $sheet.ShowInTaskbar = $false
 $sheet.Show()
 $sheet.Refresh()
-function Show-Log([string] $When) {
-    $log = Join-Path (Split-Path $NshExe) 'userdata/nsh/logs/app.log'
-    if (Test-Path $log) { Get-Content -LiteralPath $log | ForEach-Object { Write-Host "${When}: app.log: $($_.Substring(0, [math]::Min(240, $_.Length)))" } }
-    Get-ChildItem -LiteralPath (Join-Path (Split-Path $NshExe) 'userdata/nsh') -File -ErrorAction SilentlyContinue |
+function Show-Log([string] $When, [int] $From = 0) {
+    $folder = Join-Path (Split-Path $NshExe) 'userdata/nsh'
+    $log = Join-Path $folder 'logs/app.log'
+    $lines = @()
+    if (Test-Path $log) { $lines = @(Get-Content -LiteralPath $log) }
+    $lines | Select-Object -Skip $From |
+        Where-Object { $_ -notmatch 'signal was|translate_services' } | Select-Object -First 400 |
+        ForEach-Object { Write-Host "${When}: app.log: $($_.Substring(0, [math]::Min(300, $_.Length)))" }
+    Get-ChildItem -LiteralPath $folder -File -ErrorAction SilentlyContinue |
         ForEach-Object { Write-Host "${When}: has $($_.Name), $($_.Length) bytes" }
+    $kept = Join-Path $folder 'storage.log'
+    if (Test-Path $kept) {
+        Get-Content -LiteralPath $kept | ForEach-Object { Write-Host "${When}: storage.log: $($_.Substring(0, [math]::Min(200, $_.Length)))" }
+    }
+    $lines.Count
 }
 try {
-    # The wish kept by the first start, in the log alone, then in the file.
+    # The second start says all it does: what the launcher reads of the wish.
     Clear-Storage
     $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": true, "windowGlassBlur": false}'
-    Save-Look 'kept-first' $NshExe $data
-    Show-Log 'kept-first'
+    Save-Look 'said-first' $NshExe $data
+    $seen = Show-Log 'said-first'
     $sheet.Refresh()
-    Save-Look 'kept-second' $NshExe $data
-    Show-Log 'kept-second'
-    $sheet.Refresh()
-    $file = Join-Path (Split-Path $NshExe) 'userdata/nsh/storage.json'
-    [IO.File]::WriteAllText($file, '{"nsh.window:main:transparent":"1"}')
-    Save-Look 'kept-third' $NshExe $data
-    Show-Log 'kept-third'
+    $Extra = @{ RUST_LOG = 'trace' }
+    Save-Look 'said-second' $NshExe $data
+    Show-Log 'said-second' $seen | Out-Null
 } finally {
     $sheet.Dispose()
 }

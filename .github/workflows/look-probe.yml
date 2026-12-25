@@ -44,6 +44,6 @@ jobs:
           "FLUTTER_EXE=$($flutterExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
           "NSH_EXE=$($nshExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
 
-      - name: Pictures
+      - name: The update script
         shell: pwsh
-        run: ./.github/probe/look-probe.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE -Out (Join-Path $env:RUNNER_TEMP 'look')
+        run: ./.github/probe/update-probe.ps1 -NshExe $env:NSH_EXE -Zip (Join-Path $env:RUNNER_TEMP 'nsh.zip')

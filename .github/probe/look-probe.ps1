@@ -153,25 +153,29 @@ try {
 # NSH's own storage and log.
 $Kept = Join-Path $env:APPDATA 'io.github.lumtub.nsh'
 function Clear-Storage {
-    Get-ChildItem -LiteralPath @($env:APPDATA, $env:LOCALAPPDATA) -Recurse -File -Depth 3 -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -like 'storage.*' -and $_.FullName -match 'lumtub' } | Remove-Item -Force
+    Get-ChildItem -LiteralPath @((Join-Path (Split-Path $NshExe) 'userdata'), (Join-Path $env:APPDATA 'io.github.lumtub.nsh')) -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like 'storage.*' } | Remove-Item -Force
 }
 
-# Every file written since the probe began, where the app keeps things, and
-# what any storage among them holds of the window and of glass.
-$Began = Get-Date
+# What a portable copy keeps beside the program, and what its storage holds
+# of the window and of glass.
 function Show-Kept([string] $When, [string] $Data) {
-    $roots = @((Join-Path $env:USERPROFILE 'AppData'), $env:ProgramData, $Data, (Split-Path $NshExe))
-    $written = Get-ChildItem -LiteralPath $roots -Recurse -File -Force -ErrorAction SilentlyContinue |
-        Where-Object { $_.LastWriteTime -gt $Began -and $_.FullName -notmatch 'Microsoft|Temp\\|\\Packages\\|GitHub|cache|Cache' }
-    Write-Host "${When}: $(@($written).Count) files written"
-    $written | Select-Object -First 40 | ForEach-Object { Write-Host "${When}: wrote $($_.FullName), $($_.Length) bytes" }
-    $written | Where-Object { $_.Name -like 'storage*' } | ForEach-Object {
-        $text = Get-Content -Raw -LiteralPath $_.FullName
-        foreach ($found in [regex]::Matches($text, '.{0,30}(nsh\.window:main[^"\\]*|\\?"glass\\?").{0,100}')) {
-            Write-Host "${When}:   $($_.Name): $($found.Value -replace '\s+', ' ')"
+    $folder = Split-Path $NshExe
+    Write-Host "${When}: portable.txt $(Test-Path (Join-Path $folder 'portable.txt')), in $folder"
+    Get-ChildItem -LiteralPath @((Join-Path $folder 'userdata'), (Join-Path $env:APPDATA 'io.github.lumtub.nsh')) -Recurse -File -Force -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            Write-Host "${When}: $($_.FullName), $($_.Length) bytes"
+            if ($_.Name -like 'storage*') {
+                $text = Get-Content -Raw -LiteralPath $_.FullName
+                foreach ($found in [regex]::Matches($text, '.{0,30}(nsh\.window:main[^"\\]*|\\?"glass\\?").{0,100}')) {
+                    Write-Host "${When}:   $($found.Value -replace '\s+', ' ')"
+                }
+            }
+            if ($_.Name -like '*.log' -and $_.Name -ne 'storage.log') {
+                Select-String -LiteralPath $_.FullName -Pattern 'transparen|backdrop|panick|window' |
+                    Select-Object -Last 10 | ForEach-Object { Write-Host "${When}:   $($_.Line.Substring(0, [math]::Min(220, $_.Line.Length)))" }
+            }
         }
-    }
 }
 
 function New-Data([string] $Name, [string] $Looks) {

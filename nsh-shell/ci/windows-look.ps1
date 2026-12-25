@@ -99,7 +99,7 @@ function Save-Look([string] $Name, [string] $Exe) {
             'top bar' = @([int]($width * 0.75), 62)
             'side bar, upper' = @(40, [int]($height * 0.55))
             'side bar, lower' = @(40, [int]($height * 0.85))
-            'status bar' = @([int]($width * 0.8), $height - 14)
+            'status bar' = @([int]($width * 0.8), ($height - 14))
             'page' = @([int]($width * 0.5), [int]($height * 0.5))
         }
         foreach ($place in $places.Keys) {
@@ -130,5 +130,12 @@ function Save-Look([string] $Name, [string] $Exe) {
 }
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
+# The runner's desktop starts at 1024 x 768; a wider one shows the windows
+# as a PC does. Where it cannot be changed the pictures are taken as it is.
+try {
+    Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null
+} catch {
+    Write-Host "The screen keeps its size: $_"
+}
 Save-Look 'nsh' $NshExe
 Save-Look 'flutter' $FlutterExe

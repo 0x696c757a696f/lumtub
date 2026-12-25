@@ -21,6 +21,9 @@ pub struct GlassState {
     pub restart: bool,
     /// What the window's `transparent` is to be.
     pub transparent: bool,
+    /// The window is to be made see-through the next time the app starts:
+    /// what the app keeps for the window's making (`opened`).
+    pub clear: bool,
 }
 
 /// Windows 11 22H2 and later draw an acrylic backdrop of their own.
@@ -139,11 +142,6 @@ pub(crate) mod win {
     }
 }
 
-/// The storage entry NSH's Windows runner reads before it makes the
-/// window (ci/nsh-window-kept-transparent.patch): "1" opens it see-through.
-#[cfg(windows)]
-const OPEN_CLEAR_KEY: &str = "nsh.window:main:transparent";
-
 /// What a Windows of [build] shows through the app's window, how
 /// ("backdrop", "acrylic", "blur", "clear" or "none"), and whether it
 /// needs a window made see-through. Windows 11 22H2 draws its backdrop
@@ -171,29 +169,19 @@ impl Glass {
     /// Lets the desktop through the app's window (`on`), blurred when
     /// `blur` and the system can, frosted with `tint` (0xAARRGGBB, the
     /// skin's page colour at the glass's alpha) where the system lays a
-    /// colour over its blur (Windows 10). The app sets the window's
-    /// `transparent` and, where this answers "backdrop", its `backdrop`.
-    pub fn apply(on: bool, blur: bool, tint: f64) -> GlassState {
+    /// colour over its blur (Windows 10). `opened` says whether the window
+    /// was made see-through, as the app kept `clear` at its last run. The
+    /// app sets the window's `transparent` and, where this answers
+    /// "backdrop", its `backdrop`.
+    ///
+    /// Nothing is kept here: a module's call is outside the storage's
+    /// runtime.
+    pub fn apply(on: bool, blur: bool, tint: f64, opened: bool) -> GlassState {
         #[cfg(windows)]
         {
-            use nsh_core::storage::Storage;
-            // How the window was made: what the entry held when the app
-            // started, read before the first change to it.
-            static OPENED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-            let opened =
-                *OPENED.get_or_init(|| Storage::get_item(OPEN_CLEAR_KEY).as_deref() == Some("1"));
             let build = win::build();
             let blurred = on && blur && win::transparency_effects();
             let (shown, system, clear) = windows_state(on, blurred, build, opened);
-            // Written only as it changes: a slider calls this for every step.
-            let kept = Storage::get_item(OPEN_CLEAR_KEY).as_deref() == Some("1");
-            if clear && !kept {
-                if Storage::set_item(OPEN_CLEAR_KEY, "1").is_err() {
-                    crate::app_warn!("the wish for a see-through window did not fit in storage");
-                }
-            } else if !clear && kept {
-                Storage::remove_item(OPEN_CLEAR_KEY);
-            }
             if let Some(window) = crate::smtc::app_window() {
                 let state = match system {
                     "acrylic" if shown => 4,
@@ -208,11 +196,12 @@ impl Glass {
                 system: system.to_owned(),
                 restart: clear != opened,
                 transparent: opened,
+                clear,
             }
         }
         #[cfg(target_os = "macos")]
         {
-            let _ = tint;
+            let _ = (tint, opened);
             GlassState {
                 shown: on,
                 blurred: on && blur,
@@ -226,17 +215,19 @@ impl Glass {
                 .to_owned(),
                 restart: false,
                 transparent: on,
+                clear: false,
             }
         }
         #[cfg(not(any(windows, target_os = "macos")))]
         {
-            let _ = (blur, tint);
+            let _ = (blur, tint, opened);
             GlassState {
                 shown: on,
                 blurred: false,
                 system: if on { "clear" } else { "none" }.to_owned(),
                 restart: false,
                 transparent: on,
+                clear: false,
             }
         }
     }

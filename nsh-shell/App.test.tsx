@@ -1733,10 +1733,13 @@ test('the desktop shows through the window when asked, and the choice is kept', 
   await app.press('text:Appearance');
   await app.press('label:See the desktop through the window');
   await app.press('label:Skins');
-  // Windows blurs what is behind; a headless Linux desktop cannot.
+  // Windows blurs what is behind, or with its transparency effects off
+  // waits for a window made see-through; a headless Linux desktop cannot
+  // blur.
   const notes = [
     'This desktop cannot blur what is behind; the window is only see-through.',
     'The desktop shows through the window.',
+    'Takes effect the next time Lumtub starts.',
   ];
   await app.waitUntil(() => notes.some(n => app.shows(`text:${n}`)));
   await app.press('role:button[Whole window]');
@@ -1770,6 +1773,7 @@ test('a window that was not opened see-through says so and keeps its frame solid
           system: 'clear',
           restart: !shown,
           transparent: shown,
+          clear: true,
         },
       },
     },
@@ -1779,9 +1783,12 @@ test('a window that was not opened see-through says so and keeps its frame solid
     () => (thin.viewStyle('id:skin-fill >> nth=0')?.opacity ?? 1) < 1,
   );
   // Windows without the system's blur: the wish is kept for the next start,
-  // and nothing is drawn as if the desktop already showed.
+  // where NSH reads it as it makes the window, and nothing is drawn as if
+  // the desktop already showed.
   const app = await open('./App.tsx', answered(false));
-  await app.wait(300);
+  await app.waitUntil(
+    () => app.storage()['nsh.window:main:transparent'] === '1',
+  );
   expect(app.viewStyle('id:skin-fill >> nth=0')?.opacity).toBe(1);
   await app.press('label:Settings');
   await app.press('text:Appearance');

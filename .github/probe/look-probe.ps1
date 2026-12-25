@@ -205,7 +205,7 @@ function Show-Log([string] $When, [int] $From = 0) {
     $lines = @()
     if (Test-Path $log) { $lines = @(Get-Content -LiteralPath $log) }
     $lines | Select-Object -Skip $From |
-        Where-Object { $_ -notmatch 'signal was|translate_services' } | Select-Object -First 400 |
+        Where-Object { $_ -match '^\d{4}-\d\d-\d\dT' -and $_ -notmatch 'signal was|translate_services|rustls|reqwest|hyper|h2::|tokio|mio::|want::|tower|cookie|quinn|lumtub' } | Select-Object -First 500 |
         ForEach-Object { Write-Host "${When}: app.log: $($_.Substring(0, [math]::Min(300, $_.Length)))" }
     Get-ChildItem -LiteralPath $folder -File -ErrorAction SilentlyContinue |
         ForEach-Object { Write-Host "${When}: has $($_.Name), $($_.Length) bytes" }

@@ -61,8 +61,18 @@ for ((i = 0; i < parts; i++)); do
   done
 done
 status=0
+unbuilt=()
 for ((i = 0; i < parts; i++)); do
-  wait "${pids[$i]}" || status=1
+  wait "${pids[$i]}" && continue
+  if grep -q '✗' "$logs/$i.log"; then status=1; else unbuilt+=("$i"); fi
+done
+# A part that failed with no failed test did not build its runner: Windows
+# does not replace a program that another part is running. With the others
+# ended it is run once more.
+for i in ${unbuilt[@]+"${unbuilt[@]}"}; do
+  part "$i" > "$logs/$i.log" 2>&1 || status=1
+done
+for ((i = 0; i < parts; i++)); do
   echo "::group::Part $((i + 1)) of $parts"
   cat "$logs/$i.log"
   echo "::endgroup::"

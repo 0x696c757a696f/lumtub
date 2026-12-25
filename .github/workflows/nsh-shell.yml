@@ -570,6 +570,23 @@ jobs:
           name: nsh-test-video
           path: ${{ runner.temp }}/video
 
+      # The package and the Flutter app as Windows draws them, one after the
+      # other on this desktop: pictures to lay side by side, and the colours
+      # of each window's frame in the log.
+      - name: Pictures of both apps
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: pwsh
+        run: ./nsh-shell/ci/windows-look.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE -Out (Join-Path $env:RUNNER_TEMP 'look')
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nsh-shell-windows-look
+          path: ${{ runner.temp }}/look
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: App tests (headless)
         if: ${{ !cancelled() }}
         working-directory: nsh-shell

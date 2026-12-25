@@ -34,10 +34,12 @@ import {
   ErrorBanner,
   LinkedText,
   Pressable,
+  rests,
   SearchField,
   space,
   Spinner,
   TextInput,
+  tip,
   type,
 } from '../ui';
 import {EASE_POINTS, EXPAND} from '../app/motion';
@@ -591,6 +593,8 @@ function CommentView(props: {
             <View
               accessible
               accessibilityLabel={heartLabel()}
+              tooltip={tip(heartLabel())}
+              onMouseEnter={rests}
               style={{width: 26, height: 24, marginLeft: space.md}}
             >
               <If

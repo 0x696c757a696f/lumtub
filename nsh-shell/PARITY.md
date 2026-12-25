@@ -111,7 +111,7 @@ Open items only; what is not named is done by the last audits
 | Casting | done (unverified on a real TV) | — |
 | Updates, packages | partial | The zips are portable (`userdata`, `ci/nsh-portable.patch`); not yet seen running on Windows. One running instance per data folder, so a portable copy opens beside the installed app (the same patch; type-checked only). Inno Setup and LLVM from choco unpinned; Flatpak runtime unpinned. |
 | Logging, diagnostics | done | — |
-| CI | partial | The App tests run on Windows only: GitHub's Intel Mac could not finish them (a step ends when the interface is idle, before work off its thread answers; a slow machine then presses what is not drawn yet), and they are not run on Linux. iOS "Start on a simulator" builds a second release and hits the job time limit. Wander "met every video" test flakes. |
+| CI | partial | The Windows job starts the package and the Flutter app one after the other and keeps a picture of each (`ci/windows-look.ps1`, artifact `nsh-shell-windows-look`; the frame's colours are in its log). The App tests run on Windows only: GitHub's Intel Mac could not finish them (a step ends when the interface is idle, before work off its thread answers; a slow machine then presses what is not drawn yet), and they are not run on Linux. iOS "Start on a simulator" builds a second release and hits the job time limit. Wander "met every video" test flakes. |
 
 ## 4. Work order
 

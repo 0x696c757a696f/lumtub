@@ -9,6 +9,10 @@ import {fingers, moving, space, type} from './tokens';
 /** The widest a long text gets before it wraps, in points. */
 const WIDEST = 480;
 
+/** A view's `onMouseEnter` where it has nothing else to do there: a
+ * plain view lets the pointer through, and so never shows its tooltip. */
+export const rests = (): void => undefined;
+
 /** [text] as an element's `tooltip`. Fingers and a TV's remote have no
  * pointer to rest, so nothing is made for them, nor for an empty text. */
 export function tip(text: string | undefined): JSX.Element | undefined {

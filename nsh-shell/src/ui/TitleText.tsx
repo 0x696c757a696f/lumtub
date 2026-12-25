@@ -3,7 +3,7 @@
 // Translate titles in lists says.
 import {Text, View} from 'nsh';
 import {titleTranslation} from '../app/preferences';
-import {tip} from './Tip';
+import {rests, tip} from './Tip';
 
 export interface TitleStyle {
   fontSize: number;
@@ -37,7 +37,10 @@ export function TitleText(props: {
         </Text>
       }
     >
-      <View tooltip={tip(`${translation()}\n${props.text}`)}>
+      <View
+        tooltip={tip(`${translation()}\n${props.text}`)}
+        onMouseEnter={rests}
+      >
         <Text
           class="text-foreground"
           style={{...props.look, numberOfLines: props.lines - 1}}

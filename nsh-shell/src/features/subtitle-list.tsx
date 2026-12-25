@@ -45,6 +45,7 @@ import {
   Notice,
   onPage,
   Pressable,
+  rests,
   RubyLine,
   SearchField,
   space,
@@ -691,6 +692,7 @@ function LineWords(props: {
               accessible
               accessibilityLabel={ONE_NEW()}
               tooltip={tip(ONE_NEW())}
+              onMouseEnter={rests}
             >
               <StateChip label="+1" color={token('primary')} />
             </View>

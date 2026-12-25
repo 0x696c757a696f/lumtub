@@ -32,23 +32,31 @@ fn text_of(node: &Value, keys: &[&str]) -> Option<String> {
 }
 
 /// How long ago YouTube's English time text says, in seconds: "3 days
-/// ago", "Streamed 2 weeks ago", "1.2M views • 15 years ago".
+/// ago", "Streamed 2 weeks ago", "1.2M views • 15 years ago", and the
+/// short form beside a video's related ones, "5mo ago", "2y ago".
 pub fn ago(text: &str) -> Option<u64> {
     let words: Vec<&str> = text.split_whitespace().collect();
     let at = words.iter().position(|w| w.eq_ignore_ascii_case("ago"))?;
-    let (number, unit) = (
-        words.get(at.checked_sub(2)?)?,
-        words.get(at - 1)?.to_ascii_lowercase(),
-    );
+    let last = words.get(at.checked_sub(1)?)?;
+    let digits = last.bytes().take_while(u8::is_ascii_digit).count();
+    let (number, unit) = if digits == 0 {
+        (*words.get(at.checked_sub(2)?)?, *last)
+    } else {
+        last.split_at(digits)
+    };
     let n: u64 = number.parse().ok()?;
+    let unit = unit.to_ascii_lowercase();
+    let unit = unit.trim_end_matches('.');
+    let seconds = unit == "s";
     let unit = match unit.trim_end_matches('s') {
+        _ if seconds => 1,
         "second" | "sec" => 1,
-        "minute" | "min" => 60,
-        "hour" | "hr" => 3_600,
-        "day" => 86_400,
-        "week" | "wk" => 7 * 86_400,
+        "minute" | "min" | "m" => 60,
+        "hour" | "hr" | "h" => 3_600,
+        "day" | "d" => 86_400,
+        "week" | "wk" | "w" => 7 * 86_400,
         "month" | "mo" => 30 * 86_400,
-        "year" | "yr" => 365 * 86_400,
+        "year" | "yr" | "y" => 365 * 86_400,
         _ => return None,
     };
     n.checked_mul(unit)
@@ -1381,6 +1389,18 @@ mod tests {
         assert_eq!(ago("1 hour ago"), Some(3_600));
         assert_eq!(ago("Premiered Jan 3, 2020"), None);
         assert_eq!(ago("ago"), None);
+        // The short form of a video's related ones.
+        assert_eq!(ago("5mo ago"), Some(5 * 30 * 86_400));
+        assert_eq!(ago("2y ago"), Some(2 * 365 * 86_400));
+        assert_eq!(ago("Streamed 3h ago"), Some(3 * 3_600));
+        assert_eq!(ago("6d ago"), Some(6 * 86_400));
+        assert_eq!(ago("2w ago"), Some(14 * 86_400));
+        assert_eq!(ago("10min ago"), Some(600));
+        assert_eq!(ago("30s ago"), Some(30));
+        assert_eq!(ago("3 hr. ago"), Some(3 * 3_600));
+        assert_eq!(ago("5x ago"), None);
+        assert_eq!(ago("mo ago"), None);
+        assert_eq!(ago("5 ago"), None);
     }
 
     #[test]

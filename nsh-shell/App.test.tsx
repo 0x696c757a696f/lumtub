@@ -2211,6 +2211,10 @@ test("a comment shows the creator's heart and opens its author's channel", async
   await app.waitFor('text:Words of bob');
   expect(app.shows('label:❤ by Channel')).toBe(true);
   expect(app.shows('label:❤ by Channel >> nth=1')).toBe(false);
+  // Named where the pointer rests, as the Flutter app's tooltip.
+  expect(app.shows('text:❤ by Channel')).toBe(false);
+  await app.hover('label:❤ by Channel');
+  await app.waitFor('text:❤ by Channel');
   await app.press('role:link[@bob]');
   await app.waitFor('role:header[bob]');
 });

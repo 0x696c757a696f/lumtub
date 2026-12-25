@@ -28,7 +28,7 @@ export {BackHeading, HeadingLine, PageHeading} from './PageHeading';
 export {Swatch} from './Swatch';
 export {RadioMark, Tick, TickBox} from './Tick';
 export {Thumbnail} from './Thumbnail';
-export {tip} from './Tip';
+export {rests, tip} from './Tip';
 export {spokenTitle, TitleText} from './TitleText';
 export {translationText, TranslationView} from './TranslationView';
 export {

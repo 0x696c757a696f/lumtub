@@ -23,6 +23,44 @@ const FRESH_MIN_SECONDS: f64 = 60.0;
 /// A channel the taste finds this much skipped is left out of For you.
 const SKIPPED: f64 = -0.3;
 
+/// The upload periods Latest asks for one after another (`period_code`:
+/// today, this week, this month, this year). YouTube reads a search's
+/// order by upload date no more, only its upload period, so the newest
+/// are found by the period and each page is ordered here.
+const LATEST_PERIODS: [u8; 4] = [2, 3, 4, 5];
+/// How long each of [LATEST_PERIODS] is, in seconds.
+const PERIOD_SECONDS: [f64; 4] = [86_400.0, 7.0 * 86_400.0, 30.0 * 86_400.0, 365.0 * 86_400.0];
+
+/// Whether a video published at [published] was in the period before the
+/// one at [stage] of [LATEST_PERIODS], which showed it already. A video
+/// with no date is kept.
+pub(crate) fn in_earlier_period(stage: usize, published: Option<f64>, now: f64) -> bool {
+    let earlier = stage.checked_sub(1).and_then(|s| PERIOD_SECONDS.get(s));
+    earlier.is_some_and(|span| published.is_some_and(|at| now - at < *span))
+}
+
+/// Where a load that goes through several periods goes on: the period's
+/// place and YouTube's continuation in it, none for the period's start.
+/// A load of one period keeps YouTube's continuation as it is.
+pub(crate) fn place(continuation: Option<String>, periods: usize) -> (usize, Option<String>) {
+    if periods <= 1 {
+        return (0, continuation);
+    }
+    let Some((stage, token)) = continuation.as_deref().and_then(|c| c.split_once(':')) else {
+        return (0, None);
+    };
+    let stage = stage.parse().map_or(0, |s: usize| s.min(periods - 1));
+    (stage, Some(token.to_owned()).filter(|t| !t.is_empty()))
+}
+
+/// The continuation [place] reads back.
+pub(crate) fn bookmark(stage: usize, token: Option<String>, periods: usize) -> Option<String> {
+    if periods <= 1 {
+        return token;
+    }
+    Some(format!("{stage}:{}", token.unwrap_or_default()))
+}
+
 /// The day ChatGPT came out, 2022-11-30 (UTC), as seconds: the videos of
 /// "before generative AI" are published before it.
 const AI_CUTOFF: i64 = 1_669_766_400;
@@ -174,6 +212,27 @@ impl Plan {
         }
     }
 
+    /// The upload-date filters a load asks for in turn (`period_code`):
+    /// Latest's periods, else only [date]. Videos from before generative
+    /// AI are in none of the periods.
+    pub(crate) fn periods(&self, date: u8) -> Vec<u8> {
+        if self.before_ai {
+            vec![0]
+        } else if self.mode == Mode::Latest {
+            LATEST_PERIODS.to_vec()
+        } else {
+            vec![date]
+        }
+    }
+
+    /// [videos] the newest first in Latest, those with no date last; else
+    /// as they are. n log n in the videos of one load.
+    pub(crate) fn newest_first(&self, videos: &mut [VideoSummary]) {
+        if self.mode == Mode::Latest {
+            videos.sort_by_cached_key(|v| order_key(v.published.unwrap_or(f64::NEG_INFINITY)));
+        }
+    }
+
     /// Whether the entry of a result, and its row, belong in the mode.
     pub(crate) fn admits(&self, entry: &Value, video: &VideoSummary) -> bool {
         let status = entry.get("live_status").and_then(Value::as_str);
@@ -208,9 +267,11 @@ impl Plan {
             && (self.spoken == Language::Any || filter::title_language(&video.title) == self.spoken)
     }
 
-    /// [videos] with what the history likes first, in For you; else as
-    /// they are (`AppController.exploreScore`).
+    /// [videos] with what the history likes first, in For you, and the
+    /// newest first in Latest; else as they are
+    /// (`AppController.exploreScore`).
     pub(crate) fn rank(&self, videos: &mut [VideoSummary]) {
+        self.newest_first(videos);
         let Some(taste) = &self.taste else {
             return;
         };
@@ -889,6 +950,55 @@ mod tests {
         assert!(!plan(Mode::Gems).admits(&none, &video(900.0, 100.0)));
         assert!(plan(Mode::Fresh).admits(&none, &video(900.0, 100.0)));
         assert!(!plan(Mode::Fresh).admits(&none, &video(9_000.0, 100.0)));
+    }
+
+    #[test]
+    fn latest_asks_for_today_then_longer_periods_and_orders_by_date() {
+        assert_eq!(plan(Mode::Latest).periods(0), vec![2, 3, 4, 5]);
+        assert_eq!(plan(Mode::Popular).periods(3), vec![3]);
+        let old = ExploreOptions {
+            before_ai: true,
+            ..ExploreOptions::default()
+        };
+        assert_eq!(Plan::new(Mode::Latest, &old).periods(0), vec![0]);
+
+        let at = |published: Option<f64>| VideoSummary {
+            published,
+            ..video(1.0, 60.0)
+        };
+        let mut videos = vec![at(Some(10.0)), at(None), at(Some(30.0)), at(Some(20.0))];
+        plan(Mode::Latest).rank(&mut videos);
+        let order: Vec<_> = videos.iter().map(|v| v.published).collect();
+        assert_eq!(order, [Some(30.0), Some(20.0), Some(10.0), None]);
+        let mut videos = vec![at(Some(10.0)), at(Some(30.0))];
+        plan(Mode::Popular).rank(&mut videos);
+        assert_eq!(videos[0].published, Some(10.0));
+    }
+
+    #[test]
+    fn a_later_period_leaves_out_what_the_one_before_showed() {
+        const DAY: f64 = 86_400.0;
+        let now = 2_000_000_000.0;
+        assert!(!in_earlier_period(0, Some(now - 3_600.0), now));
+        assert!(in_earlier_period(1, Some(now - 3_600.0), now));
+        assert!(!in_earlier_period(1, Some(now - 2.0 * DAY), now));
+        assert!(in_earlier_period(2, Some(now - 2.0 * DAY), now));
+        assert!(!in_earlier_period(3, Some(now - 40.0 * DAY), now));
+        assert!(!in_earlier_period(2, None, now));
+    }
+
+    #[test]
+    fn a_load_through_periods_goes_on_where_it_was() {
+        assert_eq!(place(None, 4), (0, None));
+        let next = bookmark(0, Some("token".into()), 4);
+        assert_eq!(place(next, 4), (0, Some("token".into())));
+        let next = bookmark(2, None, 4);
+        assert_eq!(place(next, 4), (2, None));
+        assert_eq!(place(Some("9:x".into()), 4), (3, Some("x".into())));
+        assert_eq!(place(Some("not ours".into()), 4), (0, None));
+        // One period keeps YouTube's continuation untouched.
+        assert_eq!(bookmark(0, Some("a:b".into()), 1), Some("a:b".into()));
+        assert_eq!(place(Some("a:b".into()), 1), (0, Some("a:b".into())));
     }
 
     #[test]

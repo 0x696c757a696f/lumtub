@@ -541,15 +541,18 @@ impl YouTube {
             .map(|q| q.trim().chars().take(MAX_QUERY).collect())
             .collect();
         let plan = explore::Plan::new(mode, &options);
-        let mut filters = search::Filters::of(mode, search::period_code(&period), plan.duration())
-            .with_quality(&options.quality);
+        let periods = plan.periods(search::period_code(&period));
+        let filters = search::Filters::of(mode, 0, plan.duration()).with_quality(&options.quality);
         let queries = if plan.before_ai() {
-            filters.date = 0;
             queries.iter().map(|q| format!("{q} {BEFORE_AI}")).collect()
         } else {
             queries
         };
-        let params = filters.params();
+        let params_of = move |stage: usize| {
+            let date = periods.get(stage).copied().unwrap_or(0);
+            search::Filters { date, ..filters }.params()
+        };
+        let stages = plan.periods(0).len();
         let tradition = faith::find(&tradition).filter(|_| queries.len() == 1);
         let strict = tradition.is_some_and(faith::is_strict) && !mode.is_live();
         let (hl, gl) = (plan.hl(), plan.region());
@@ -558,14 +561,18 @@ impl YouTube {
         on_core(async move {
             let read = AtomicU64::new(0);
             if let [query] = queries.as_slice() {
-                let mut continuation = continuation;
+                let (mut stage, mut continuation) = explore::place(continuation, stages);
                 let mut shown: Vec<VideoSummary> = Vec::new();
                 let mut stopped = false;
+                let mut more = true;
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0.0, |d| d.as_secs_f64());
                 for _ in 0..plan.pages() {
                     let body = search::request_in(
                         query,
                         continuation.as_deref(),
-                        params.as_deref(),
+                        params_of(stage).as_deref(),
                         &hl,
                         gl.as_deref(),
                     );
@@ -574,6 +581,7 @@ impl YouTube {
                         search::filtered(search::page_where(&answer, &language, |e, v| {
                             read.fetch_add(1, Ordering::Relaxed);
                             plan.admits(e, v)
+                                && !explore::in_earlier_period(stage, v.published, now)
                                 && tradition.is_none_or(|t| {
                                     let description = e.get("description").and_then(Value::as_str);
                                     faith::admits(
@@ -587,6 +595,12 @@ impl YouTube {
                         }));
                     page.videos = portrait::without_portraits(page.videos).await;
                     continuation = page.continuation;
+                    more = continuation.is_some();
+                    // A period read to its end is followed by the next.
+                    if !more && stage + 1 < stages {
+                        stage += 1;
+                        more = true;
+                    }
                     page.videos.retain(|n| shown.iter().all(|v| v.id != n.id));
                     shown.append(&mut page.videos);
                     let over = started.elapsed()
@@ -595,24 +609,32 @@ impl YouTube {
                         } else {
                             BUDGET
                         };
-                    if shown.len() >= fill || continuation.is_none() || over {
-                        stopped = over && continuation.is_some() && shown.len() < fill;
+                    if shown.len() >= fill || !more || over {
+                        stopped = over && more && shown.len() < fill;
                         break;
                     }
                 }
                 plan.rank(&mut shown);
                 return Ok(explore::ExplorePage {
                     videos: shown,
-                    continuation,
+                    continuation: more
+                        .then(|| explore::bookmark(stage, continuation, stages))
+                        .flatten(),
                     stopped,
                     read: read.into_inner() as f64,
                 });
             }
             let mut per_channel: HashMap<String, usize> = HashMap::new();
-            let found = search_all(queries, params, &language, (&hl, gl.as_deref()), &|e, v| {
-                read.fetch_add(1, Ordering::Relaxed);
-                plan.admits(e, v)
-            })
+            let found = search_all(
+                queries,
+                params_of(0),
+                &language,
+                (&hl, gl.as_deref()),
+                &|e, v| {
+                    read.fetch_add(1, Ordering::Relaxed);
+                    plan.admits(e, v)
+                },
+            )
             .await?;
             let mut videos = search::interleave(found);
             videos.retain(|v| {
@@ -620,6 +642,7 @@ impl YouTube {
                 *seen += 1;
                 *seen <= MIX_PER_CHANNEL
             });
+            plan.newest_first(&mut videos);
             Ok(explore::ExplorePage {
                 videos: portrait::without_portraits(videos).await,
                 continuation: None,

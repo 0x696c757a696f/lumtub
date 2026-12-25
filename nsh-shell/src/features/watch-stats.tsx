@@ -4,7 +4,16 @@ import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {recordHistory} from '../app/preferences';
 import {flushWatchTime} from '../app/watch-time';
-import {Button, confirm, PageBar, Pressable, space, tip, type} from '../ui';
+import {
+  Button,
+  confirm,
+  PageBar,
+  Pressable,
+  rests,
+  space,
+  tip,
+  type,
+} from '../ui';
 
 /** The days the statistics look back over. */
 const SPAN = 30;
@@ -147,6 +156,7 @@ export function WatchStatsPage() {
                 tooltip={tip(
                   `${day().day.slice(5)} · ${watchDuration(day().seconds)}`,
                 )}
+                onMouseEnter={rests}
                 accessibilityLabel={`${day().day.slice(5)} · ${watchDuration(day().seconds)}`}
                 style={{
                   flex: 1,

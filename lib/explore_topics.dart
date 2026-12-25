@@ -825,6 +825,17 @@ List<ExploreWhen> exploreWhens(ExploreMode mode) => [
       if (mode.hasBeforeAi) (period: SearchUploadDate.any, beforeAi: true),
     ];
 
+/// The upload periods 最新 asks for one after another. YouTube reads a
+/// search's order by upload date no more, only its upload period, so the
+/// newest are found by the period, a longer one once a shorter runs out,
+/// and each page is ordered by date here.
+const latestPeriods = [
+  SearchUploadDate.today,
+  SearchUploadDate.week,
+  SearchUploadDate.month,
+  SearchUploadDate.year
+];
+
 /// YouTube's `sp` for a zone shown by [mode]: the most viewed of [period]
 /// (long videos too), the newest, the most relevant (of the year, or of all time for 精选;
 /// ranked or filtered here afterwards), or live streams. Search
@@ -853,7 +864,11 @@ String exploreParams(
           duration: duration,
           quality: quality)!,
       ExploreMode.latest => searchParams(
-          type: SearchFilter.videos, sort: SearchSort.date, duration: duration, quality: quality)!,
+          type: SearchFilter.videos,
+          sort: SearchSort.date,
+          date: beforeAi ? SearchUploadDate.any : period,
+          duration: duration,
+          quality: quality)!,
       ExploreMode.forYou => searchParams(
           type: SearchFilter.videos,
           date: beforeAi ? SearchUploadDate.any : SearchUploadDate.month,

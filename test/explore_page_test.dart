@@ -84,6 +84,13 @@ void main() {
     expect(exploreParams(ExploreMode.liveViewers), 'CAMSAkAB');
     // Newest first, videos only.
     expect(exploreParams(ExploreMode.latest), 'CAISAhAB');
+    // YouTube orders a search by upload date no more: 最新 asks for today's
+    // videos, then for longer periods; none of them holds a video from
+    // before generative AI.
+    expect(latestPeriods.first, SearchUploadDate.today);
+    expect(exploreParams(ExploreMode.latest, period: SearchUploadDate.today), 'CAISBAgCEAE%253D');
+    expect(exploreParams(ExploreMode.latest, period: SearchUploadDate.today, beforeAi: true),
+        'CAISAhAB');
     // Long: views, all time unless a period is picked, videos, over 20 minutes.
     expect(exploreParams(ExploreMode.long), 'CAMSBBABGAI%253D');
     expect(

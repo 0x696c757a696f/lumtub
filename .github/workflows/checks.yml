@@ -98,6 +98,9 @@ jobs:
           ruff check --output-format=github .
           ruff format --check .
 
+      - name: Python (tests of the scripts)
+        run: python3 -I -m unittest discover -s .github/scripts/tests
+
       - name: Shell (ShellCheck)
         run: git ls-files -z '*.sh' ':!vendor' | xargs -0 shellcheck
 

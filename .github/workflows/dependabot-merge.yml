@@ -4,7 +4,8 @@ name: Merge dependency updates
 # passed, packages built and tests run; a failed run is run once more
 # first, so a flaky test does not hold an update back. Breaking updates
 # (a new major version, or minor before 1.0) of any package, grouped or not, are left
-# for review, since they often need code changes. Refreshed lockfiles (see
+# for review, since they often need code changes
+# (.github/scripts/breaking_update.py). Refreshed lockfiles (see
 # lockfiles.yml) and newer pinned tools (see upstream.yml) go into main the
 # same way, when main has not moved since. Weblate's translation pull
 # requests are merged too when they touch nothing but assets/l10n; the
@@ -37,6 +38,14 @@ jobs:
       startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-24.04
     steps:
+      # main's own copy of the script that reads the pull request's text;
+      # nothing of the pull request is checked out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: main
+          sparse-checkout: .github/scripts
+
       - name: Merge
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,21 +59,14 @@ jobs:
           number=${pr%%$'\t'*}
           title=${pr#*$'\t'}
           # A breaking update of any package, alone or in a group, is left
-          # for review: a major version, or a minor one before 1.0. Read
-          # from every "from X to Y" in the title and body (a group lists
-          # each package there).
+          # for review: a major version, or a minor one before 1.0. So is a
+          # pull request whose updates cannot all be read. The script reads
+          # only what Dependabot says about its own updates, not the
+          # release notes quoted under them.
           body=$(gh pr view "$number" --repo "$REPO" --json body --jq .body)
-          # Python, not shell: its backticks are the body's own.
-          # shellcheck disable=SC2016
-          breaking=$(printf '%s\n%s\n' "$title" "$body" | python3 -I -c '
-          import re, sys
-          for old, new in re.findall(r"from `?v?(\d+(?:\.\d+)?)[^ `]*`? to `?v?(\d+(?:\.\d+)?)", sys.stdin.read()):
-              o, n = old.split("."), new.split(".")
-              if o[0] != n[0] or (o[0] == "0" and o[1:2] != n[1:2]):
-                  print(f"{old} to {new}")
-          ')
+          breaking=$(printf '%s\n%s\n' "$title" "$body" | python3 -I .github/scripts/breaking_update.py)
           if [ -n "$breaking" ]; then
-            echo "#$number has a breaking update ($(head -n1 <<< "$breaking")); left for review."
+            echo "#$number is left for review: $(paste -sd';' <<< "$breaking" | sed 's/;/; /g')."
             exit 0
           fi
           # Every check on the commit has ended and passed, and Build really

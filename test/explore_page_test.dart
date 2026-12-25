@@ -224,7 +224,27 @@ void main() {
       ExploreMode.liveUpcoming,
       ExploreMode.liveReplay
     ]);
-    // Upcoming and past streams come from the newest videos.
+    // YouTube orders a search by upload date no more: the streams that
+    // just started are the live ones of the last hour, then today's, and
+    // replays are among a period's videos.
+    expect(explorePeriodsOf(ExploreMode.liveLatest, SearchUploadDate.year),
+        [SearchUploadDate.hour, SearchUploadDate.today]);
+    expect(explorePeriodsOf(ExploreMode.liveReplay, SearchUploadDate.any).first,
+        SearchUploadDate.today);
+    expect(explorePeriodsOf(ExploreMode.latest, SearchUploadDate.any), latestPeriods);
+    expect(explorePeriodsOf(ExploreMode.latest, SearchUploadDate.any, beforeAi: true),
+        [SearchUploadDate.any]);
+    expect(explorePeriodsOf(ExploreMode.popular, SearchUploadDate.week), [SearchUploadDate.week]);
+    expect(explorePeriodsOf(ExploreMode.liveViewers, SearchUploadDate.any), [SearchUploadDate.any]);
+    expect(
+        base64.decode(exploreParams(ExploreMode.liveLatest, period: SearchUploadDate.hour)
+            .replaceAll('%253D', '=')),
+        [0x08, 2, 0x12, 4, 0x08, 1, 0x40, 1]);
+    expect(
+        base64.decode(exploreParams(ExploreMode.liveReplay, period: SearchUploadDate.today)
+            .replaceAll('%253D', '=')),
+        [0x08, 2, 0x12, 4, 0x08, 2, 0x10, 1]);
+    // Upcoming streams come from the videos, where there are any.
     expect(exploreParams(ExploreMode.liveUpcoming), 'CAISAhAB');
     expect(exploreParams(ExploreMode.curated), 'EgIQAQ%253D%253D');
   });

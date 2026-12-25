@@ -402,8 +402,9 @@ extension ExploreActions on AppController {
         quality: exploreQuality,
         recent: exploreSection == ExploreSection.frontier,
         beforeAi: beforeAi);
-    // 最新 goes through its periods, today's first (see [latestPeriods]).
-    final periods = mode == ExploreMode.latest && !beforeAi ? latestPeriods : [explorePeriod];
+    // 最新, 最新开播 and 直播回放 go through their periods, the shortest
+    // first (see [explorePeriodsOf]).
+    final periods = explorePeriodsOf(mode, explorePeriod, beforeAi: beforeAi);
     final taste = mode == ExploreMode.forYou ? _exploreTaste() : null;
     // The Home and Explore "For You" lists share these choices.  Explore has
     // its own loader, so it must apply the mix here instead of relying on
@@ -617,7 +618,7 @@ extension ExploreActions on AppController {
               : mode.byViews
                   ? (item) => (item.audience ?? -1).toDouble()
                   // YouTube orders a period's videos by what fits best.
-                  : mode == ExploreMode.latest
+                  : mode == ExploreMode.latest || mode == ExploreMode.liveReplay
                       ? (item) => (item.published?.millisecondsSinceEpoch ?? -1).toDouble()
                       : null,
           // Each video is looked up for the language filter: shown as

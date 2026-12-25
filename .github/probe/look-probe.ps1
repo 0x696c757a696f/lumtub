@@ -153,23 +153,28 @@ try {
 # NSH's own storage and log.
 $Kept = Join-Path $env:APPDATA 'io.github.lumtub.nsh'
 function Clear-Storage {
-    Get-ChildItem -LiteralPath $Kept -Filter 'storage.*' -File -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem -LiteralPath @($env:APPDATA, $env:LOCALAPPDATA) -Recurse -File -Depth 3 -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like 'storage.*' -and $_.FullName -match 'lumtub' } | Remove-Item -Force
 }
 
-# What the storage holds of the window and of glass, and what the logs say.
+# Where the storage is, what it holds of the window and of glass, and what
+# the logs say.
 function Show-Kept([string] $When, [string] $Data) {
-    Get-ChildItem -LiteralPath $Kept -Filter 'storage.*' -File -ErrorAction SilentlyContinue | ForEach-Object {
-        $text = Get-Content -Raw -LiteralPath $_.FullName
-        Write-Host "${When}: $($_.Name), $($_.Length) bytes"
-        foreach ($found in [regex]::Matches($text, '.{0,40}(nsh\.window:main:transparent|\\?"glass\\?").{0,90}')) {
-            Write-Host "${When}:   $($found.Value -replace '\s+', ' ')"
+    $roots = @($env:APPDATA, $env:LOCALAPPDATA, $Data, (Split-Path $NshExe))
+    Get-ChildItem -LiteralPath $roots -Recurse -File -Depth 3 -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like 'storage.*' -and $_.FullName -match 'lumtub|home-' } | ForEach-Object {
+            $text = Get-Content -Raw -LiteralPath $_.FullName
+            Write-Host "${When}: $($_.FullName), $($_.Length) bytes"
+            foreach ($found in [regex]::Matches($text, '.{0,30}(nsh\.window:main[^"\\]*|\\?"glass\\?").{0,100}')) {
+                Write-Host "${When}:   $($found.Value -replace '\s+', ' ')"
+            }
         }
-    }
-    Get-ChildItem -LiteralPath @($Kept, $Data) -Recurse -File -Filter '*.log' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -ne 'storage.log' } | ForEach-Object {
+    Get-ChildItem -LiteralPath $roots -Recurse -File -Depth 4 -Filter '*.log' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne 'storage.log' -and $_.FullName -match 'lumtub|home-' } | ForEach-Object {
             $file = $_.FullName
-            Select-String -LiteralPath $file -Pattern 'transparen|backdrop|panick|glass|see-through' |
-                Select-Object -Last 12 | ForEach-Object { Write-Host "${When}: $(Split-Path $file -Leaf): $($_.Line)" }
+            Write-Host "${When}: log $file, $($_.Length) bytes"
+            Select-String -LiteralPath $file -Pattern 'transparen|backdrop|panick|glass|see-through|WARN|ERROR' |
+                Select-Object -Last 14 | ForEach-Object { Write-Host "${When}:   $($_.Line.Substring(0, [math]::Min(220, $_.Line.Length)))" }
         }
 }
 
@@ -202,14 +207,6 @@ try {
     Save-Look 'clear-second' $NshExe $data
     Show-Kept 'clear-second' $data
     $sheet.Refresh()
-    Save-Look 'clear-third' $NshExe $data
-    Show-Kept 'clear-third' $data
-    # With blur: the system's backdrop, at the first start.
-    Clear-Storage
-    $sheet.Refresh()
-    $data = New-Data 'blur' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": false, "windowGlassBlur": true}'
-    Save-Look 'blur-first' $NshExe $data
-    Show-Kept 'blur-first' $data
 } finally {
     $sheet.Dispose()
 }

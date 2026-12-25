@@ -1207,7 +1207,9 @@ function SideRow(props: {
           fontSize: sizes.name,
           lineHeight: 20,
           fontWeight: props.selected ? '600' : '500',
-          numberOfLines: 1,
+          // A TV's larger letters take a long name to a second line
+          // instead of cutting it; its rows are tall enough for two.
+          numberOfLines: tv() ? 2 : 1,
         }}
       >
         {props.title}

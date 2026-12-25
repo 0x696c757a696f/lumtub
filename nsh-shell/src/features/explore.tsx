@@ -156,6 +156,7 @@ function RailItem(props: {
   return (
     <Pressable
       look="row"
+      testID="zone-tile"
       accessibilityLabel={props.label}
       selected={props.selected}
       tooltip={tip(
@@ -237,6 +238,7 @@ function TileItem(props: {
   return (
     <Pressable
       look="tile"
+      testID="zone-tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
       tooltip={tip(

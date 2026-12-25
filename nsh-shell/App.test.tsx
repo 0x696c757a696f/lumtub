@@ -6,7 +6,7 @@ import {between} from './src/app/glide';
 import {heldOk} from './src/ui/held-ok';
 import type {KeyEvent} from 'nsh';
 import {M3} from 'nsh-m3';
-import type {AccessibilityNode} from 'nsh/test';
+import type {AccessibilityNode, LayoutTreeNode} from 'nsh/test';
 import {
   Church,
   Learning,
@@ -3052,7 +3052,7 @@ test('the Learning page leads with the level invitation, keeps skipping it and g
   await app.press('label:Learning language');
   expect(app.texts()).toContain('Start the test');
   await app.keyboard.press('escape');
-  await app.press('label:Vocabulary book');
+  await app.press('text:Vocabulary book');
   await app.waitFor('text:Word states');
   for (const text of [
     "Today's review",
@@ -3097,7 +3097,7 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
   ]) {
     expect(app.texts()).toContain(text);
   }
-  await app.press('label:Orders and refunds');
+  await app.press('text:Orders and refunds');
   await app.waitUntil(() =>
     app
       .texts()
@@ -3130,7 +3130,7 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
   );
   await app.press('label:Cancel');
   await app.waitFor('role:dialog[Unlock your purchase]', {state: 'gone'});
-  await app.press('label:Vocabulary book');
+  await app.press('text:Vocabulary book');
   await app.waitFor('text:Word states');
   await app.press('label:CSV');
   await app.waitUntil(() =>
@@ -4047,7 +4047,7 @@ test('nothing sticks out of a 360-point phone', async () => {
   await app.waitFor('text:Skip for now');
   await sweep('learning');
   await app.press('label:Skip for now');
-  await app.press('label:Vocabulary book');
+  await app.press('text:Vocabulary book');
   await app.waitFor('text:Word states');
   await sweep('vocabulary');
   // The exports fold into one menu beside Send to Anki.
@@ -4062,6 +4062,220 @@ test('nothing sticks out of a 360-point phone', async () => {
 /** A TV's page: a 1080p picture at a pixel ratio of 2 (docs/TV.md, canvas). */
 const tvSet = {platform: 'android', width: 960, height: 540} as const;
 const onTv = {tv: 'on'};
+
+/** The roles of the controls that show their own words whole. */
+const WORDED = new Set([
+  'button',
+  'tab',
+  'link',
+  'checkbox',
+  'radio',
+  'switch',
+  'menuitem',
+  'combobox',
+]);
+/** A headless run's stand-in for the fonts draws Latin letters about a
+ * tenth wider than they are: words count as cut only past that. */
+const STAND_IN = 0.9;
+
+/** What is wrong with the views on screen: a view that takes presses
+ * without a role or a name, one a finger reaches less than [finger] points
+ * of (0 where there is no finger), and a control's own words cut short on
+ * their line. A zone's tile has a fixed width and says its whole name where
+ * the pointer rests, as the Flutter app's, so its words may be cut. One
+ * walk of the tree, linear in the views on screen. */
+function faults(app: App, finger: number): string[] {
+  const out: string[] = [];
+  let controls = 0;
+  const walk = (
+    node: LayoutTreeNode,
+    control: LayoutTreeNode | null,
+    tile: boolean,
+    scrolled: boolean,
+  ): string => {
+    if (node.hidden) return '';
+    const {width, height} = node.frame;
+    // What a scroll view cuts off comes into sight by scrolling.
+    const shown = (scrolled || !node.clipped) && width > 0 && height > 0;
+    const inScroll = scrolled || node.type === 'scroll';
+    const own = node.pressable && !node.unspoken && shown;
+    const inTile = tile || node.testID === 'zone-tile';
+    let words = node.text ?? '';
+    for (const child of node.children)
+      words =
+        `${words} ${walk(child, own ? node : control, inTile, inScroll)}`.trim();
+    if (own) {
+      controls++;
+      const name = node.label ?? words;
+      const where = `${node.role ?? node.type} "${name}" at ${Math.round(node.frame.x)},${Math.round(node.frame.y)}`;
+      if (!node.role) out.push(`no role: ${where}`);
+      if (!name) out.push(`no name: ${where}`);
+      const reach = node.reach ?? node.frame;
+      if (reach.width < finger - 0.5 || reach.height < finger - 0.5)
+        out.push(
+          `a finger reaches ${Math.round(reach.width)} by ${Math.round(reach.height)} of ${where}`,
+        );
+    }
+    const cut =
+      node.text !== undefined &&
+      node.lines === 1 &&
+      shown &&
+      (node.needs ?? 0) * STAND_IN > (node.given ?? 0) + 0.5;
+    if (
+      cut &&
+      !inTile &&
+      control &&
+      WORDED.has(control.role ?? '') &&
+      (control.label ?? node.text) === node.text
+    )
+      out.push(
+        `cut: "${node.text}" needs ${Math.round(node.needs ?? 0)} of ${Math.round(node.given ?? 0)}`,
+      );
+    return words;
+  };
+  for (const root of app.layoutTree()) walk(root, null, false, false);
+  // A page without one control is a sweep that saw nothing.
+  if (controls === 0) out.push('no control on the page');
+  return out;
+}
+
+test('the sweep finds a control without a role, without a name, out of reach and with cut words', async () => {
+  const app = await open('./review/faulty-app.tsx', phone);
+  expect(faults(app, 48)).toEqual([
+    'no role: view "Bare" at 20,20',
+    'no name: button "" at 20,100',
+    'a finger reaches 28 by 28 of button "Small" at 20,180',
+    'cut: "Words too long for their room" needs 223 of 60',
+  ]);
+});
+
+const tablet = {
+  platform: 'android',
+  width: 800,
+  height: 1100,
+  safeArea: {top: 24, bottom: 16},
+} as const;
+/** The settings' groups, in the order of the wide window's list. */
+const GROUPS = [
+  'Playback settings',
+  'Quality & decoding',
+  'Sound',
+  'Picture',
+  'Subtitles & translation',
+  'Learning',
+  'Controls & shortcuts',
+  'YouTube account',
+  'Home & recommendations',
+  'Filters & blocking',
+  'Subscription settings',
+  'YouTube extras',
+  'Network',
+  'Privacy settings',
+  'Appearance',
+  'Storage & updates',
+  'About',
+] as const;
+
+/** The faults of each main page of [app], by the page's name; of the
+ * Learning page both before a level is told and after. */
+async function pageFaults(app: App, finger: number) {
+  const found: Record<string, string[]> = {};
+  const note = (page: string) => {
+    const faulty = faults(app, finger);
+    if (faulty.length) found[page] = faulty;
+  };
+  // Past the page's way in (320 ms between a phone's tabs).
+  await app.wait(500);
+  note('first');
+  const tabs = app.count('role:tab');
+  for (let i = 1; i < tabs; i++) {
+    const tab = `role:tab >> nth=${i}`;
+    await app.press(tab);
+    await app.wait(500);
+    note(app.accessibility(tab)?.name ?? String(i));
+    if (app.shows('label:Skip for now')) {
+      await app.press('label:Skip for now');
+      await app.wait(500);
+      note('Learning, past the level');
+    }
+  }
+  return found;
+}
+
+/** The faults of the settings' groups [names] of [app], by the group's
+ * name; a group that opens as a page of its own is left by Back. A main
+ * page of a group's name (Learning) has a tab too, known by where it
+ * stood before the settings opened. */
+async function groupFaults(app: App, finger: number, names: readonly string[]) {
+  const found: Record<string, string[]> = {};
+  const place = (tab: string) => {
+    const at = app.layout(tab);
+    return at ? `${at.x},${at.y}` : '';
+  };
+  const mains = new Map(
+    names.map(name => {
+      const tab = `role:tab[${name}]`;
+      return [name, app.count(tab) > 0 ? place(`${tab} >> nth=0`) : ''];
+    }),
+  );
+  await app.press('label:Settings');
+  await app.wait(500);
+  for (const name of names) {
+    const own = () => {
+      const count = app.count(`role:tab[${name}]`);
+      for (let i = 0; i < count; i++) {
+        const tab = `role:tab[${name}] >> nth=${i}`;
+        if (place(tab) !== mains.get(name)) return tab;
+      }
+      return '';
+    };
+    if (!own()) {
+      await app.back();
+      await app.wait(500);
+    }
+    expect({name, shown: own() !== ''}).toEqual({name, shown: true});
+    await app.press(own());
+    await app.wait(500);
+    const faulty = faults(app, finger);
+    if (faulty.length) found[name] = faulty;
+  }
+  return found;
+}
+
+for (const [name, device, finger] of [
+  ['a phone', phone, 48],
+  ['a phone in German', {...phone, storage: {language: 'de'}}, 48],
+  ['a tablet', tablet, 48],
+  ['a desktop', desktop, 0],
+  ['a desktop in German', {...desktop, storage: {language: 'de'}}, 0],
+  ['a TV', {...tvSet, storage: onTv}, 0],
+] as const) {
+  test(`every control on the pages of ${name} is named, within reach and shows its words`, async () => {
+    forgetLevels();
+    const app = await open('./App.tsx', device);
+    expect(await pageFaults(app, finger)).toEqual({});
+  });
+}
+
+for (const [name, device, finger] of [
+  ['a phone', phone, 48],
+  ['a tablet', tablet, 48],
+  ['a desktop', desktop, 0],
+  ['a TV', {...tvSet, storage: onTv}, 0],
+] as const) {
+  for (const [from, to] of [
+    [0, 6],
+    [6, 12],
+    [12, GROUPS.length],
+  ] as const) {
+    test(`every control of the settings of ${name} is named, within reach and shows its words (groups ${from + 1} to ${to})`, async () => {
+      const app = await open('./App.tsx', device);
+      expect(await groupFaults(app, finger, GROUPS.slice(from, to))).toEqual(
+        {},
+      );
+    });
+  }
+}
 
 /** Two watched videos: one half seen, so both rows of a TV's home show. */
 function tvHistory() {

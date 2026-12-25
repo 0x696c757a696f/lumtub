@@ -63,6 +63,11 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-portable.patch"
 # Icons stand in the middle of their boxes on Linux
 # (ci/nsh-icon-baseline.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-icon-baseline.patch"
+# The app tests sweep every page for controls without a name, out of a
+# finger's reach or with their words cut; `app.layoutTree()` tells them what
+# takes presses, how far a touch reaches it, its role and label, and how wide
+# a text's words are against the room they got (ci/nsh-test-sweep.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-test-sweep.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

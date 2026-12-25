@@ -453,6 +453,9 @@ function MenuRow() {
               onOpenChange={e => open.set(e.open ? menu().label : '')}
               trigger={
                 <View
+                  role="button"
+                  accessibilityLabel={tr(menu().label).replace('&', '')}
+                  accessibilityState={{expanded: open() === menu().label}}
                   class={
                     open() === menu().label
                       ? 'bg-menubar-highlight'

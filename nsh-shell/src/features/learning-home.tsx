@@ -695,18 +695,13 @@ function ToolRow(props: {
   onPress: () => void;
 }) {
   return (
-    <Tap label={props.title} onPress={props.onPress}>
+    <Tap label={`${props.title}, ${props.detail}`} onPress={props.onPress}>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}>
         <Icon name={props.icon} size={tv() ? 22 : 18} tone="muted-foreground" />
         <View style={{flex: 1}}>
           <Text
             class="text-foreground"
-            style={{
-              fontSize: type.body,
-              lineHeight: 20,
-              fontWeight: '600',
-              numberOfLines: 1,
-            }}
+            style={{fontSize: type.body, lineHeight: 20, fontWeight: '600'}}
           >
             {props.title}
           </Text>

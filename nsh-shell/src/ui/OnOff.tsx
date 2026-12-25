@@ -30,6 +30,7 @@ export function OnOff(props: {
             ? undefined
             : tvControl({off: () => props.disabled}))}
           focusable={!props.inRow}
+          accessibilityElementsHidden={props.inRow}
           class="rounded-full focus-visible:ring-2 focus-visible:ring-ring"
           // Material's 52 by 32 track with a white thumb of one size (24),
           // pressable as far as a finger needs.
@@ -46,6 +47,7 @@ export function OnOff(props: {
     >
       <M3Switch
         focusable={!props.inRow}
+        accessibilityElementsHidden={props.inRow}
         class={M3_RING}
         style={small}
         checked={props.checked}

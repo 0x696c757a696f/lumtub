@@ -26,6 +26,7 @@ import {
   MenuHeading,
   Popover,
   Pressable,
+  slopFor,
   space,
   skinRevision,
   Spinner,
@@ -49,6 +50,9 @@ import {BellButton} from '../features/notifications';
 export const TOP_BAR_HEIGHT = 60;
 /** From this width the logo shows the app's name (`_AppShell` `wide`). */
 const WIDE = 720;
+/** How wide the logo alone is with its padding; a finger reaches as far
+ * around it as a control's size asks for. */
+const LOGO_WIDTH = 38;
 
 let field: {focus(): void; blur(): void} | undefined;
 /** The search box has the keyboard. */
@@ -358,12 +362,17 @@ export function TopBar() {
         <Pressable
           look="tile"
           accessibilityLabel={tr('Home')}
+          hitSlop={
+            fingers()
+              ? {left: slopFor(LOGO_WIDTH), right: slopFor(LOGO_WIDTH)}
+              : undefined
+          }
           onPress={() => navigate({name: 'home'})}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             padding: 4,
-            minWidth: 38,
+            minWidth: LOGO_WIDTH,
           }}
         >
           <Logo name={width() >= WIDE} />

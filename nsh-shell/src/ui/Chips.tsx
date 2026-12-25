@@ -137,7 +137,8 @@ function Segment(props: {
 }) {
   const stop = tv() ? tvStop({off: () => props.disabled}) : null;
   const lit = () => !!stop?.focused();
-  const tall = stop ? TV.focusMin : SEGMENTS;
+  // Without the outline around the joined control, which it stands in.
+  const tall = stop ? TV.focusMin : SEGMENTS - 2;
   /** The first and last segments' own corners follow the outline's. */
   const corners = (): ViewStyle => {
     const radius = stop ? tvCorner() : parseFloat(String(token('radius')));
@@ -171,7 +172,7 @@ function Segment(props: {
       class={`${ground()} ${props.first ? '' : 'border-l border-border'} ${pressMotion()} disabled:opacity-38 ${stop ? '' : 'focus-visible:ring-2 focus-visible:ring-ring'}`}
       style={{
         ...corners(),
-        height: stop ? tall : tall - 2,
+        height: tall,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',

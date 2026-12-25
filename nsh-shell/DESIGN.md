@@ -305,6 +305,13 @@ and goes when NSH has what it adds.
 - `ci/nsh-icon-baseline.patch`: on Linux a line of a fixed height stands on
   the metrics of its own font. NSH took the tallest of all the fonts Pango
   falls back to for the desktop's language, so icons sat 2 to 3 pixels high.
+- `ci/nsh-test-sweep.patch`: `app.layoutTree()` of the test runner also
+  tells, in a headless run, which views take presses, how far a touch
+  reaches them (`hitSlop` included), their role and label, whether they are
+  hidden from assistive technologies, and how wide a text's words are
+  against the room they got. The app tests sweep every page with it for
+  controls without a role or a name, under a finger's 48 points, or with
+  their words cut.
 
 ## NSH rules
 

@@ -3,9 +3,13 @@ import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {RippleButton} from './Ripple';
 import {Surface} from './Surface';
-import {space, STATE_LAYER, type} from './tokens';
+import {fingers, slopFor, space, STATE_LAYER, type} from './tokens';
 import {type ColorRole, tint} from './colors';
 import {tv} from '../app/tv';
+
+/** How tall a card's title that opens something is at least: its one line
+ * of words. A finger reaches as far over and under it as that asks for. */
+const TITLE_LEAST = 24;
 
 /** A card of the learning pages (`LearningSurface`): calm, with a hairline
  * and no shadow, holding [children], with a [title] and what goes
@@ -75,6 +79,11 @@ export function Panel(props: {
           <If when={props.onTitle} else={head(title())}>
             <RippleButton
               accessibilityLabel={title()}
+              hitSlop={
+                fingers()
+                  ? {top: slopFor(TITLE_LEAST), bottom: slopFor(TITLE_LEAST)}
+                  : undefined
+              }
               onPress={props.onTitle}
               class={`rounded-(--radius) ${STATE_LAYER} focus-visible:ring-2 focus-visible:ring-ring`}
               style={{alignItems: 'stretch', paddingVertical: 2}}

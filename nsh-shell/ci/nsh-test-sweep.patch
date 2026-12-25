@@ -1,0 +1,124 @@
+diff --git a/crates/nsh-testing/src/module.rs b/crates/nsh-testing/src/module.rs
+index 9800330a6..c993e6ece 100644
+--- a/crates/nsh-testing/src/module.rs
++++ b/crates/nsh-testing/src/module.rs
+@@ -1790,6 +1790,35 @@ pub struct LayoutTreeNode {
+     /// A view around it that clips (`overflow: hidden` or a scroll view)
+     /// cuts part or all of it off.
+     pub clipped: bool,
++    /// It takes presses now: it listens for them and neither it nor a
++    /// view around it is disabled. This and the fields below are of
++    /// headless runs only.
++    pub pressable: bool,
++    /// Where a touch reaches a pressable view: its frame and its
++    /// `hitSlop` around it.
++    #[prop(skip_none)]
++    pub reach: Option<LayoutFrame>,
++    /// Its `role`, absent without one.
++    #[prop(skip_none)]
++    pub role: Option<String>,
++    /// Its `accessibilityLabel`.
++    #[prop(skip_none)]
++    pub label: Option<String>,
++    /// It or a view around it is hidden from assistive technologies.
++    pub unspoken: bool,
++    /// A text view's text.
++    #[prop(skip_none)]
++    pub text: Option<String>,
++    /// The width a text view's text needs to stand on one line.
++    #[prop(skip_none)]
++    pub needs: Option<f64>,
++    /// The width a text view's text was given.
++    #[prop(skip_none)]
++    pub given: Option<f64>,
++    /// The most lines a text view shows (`numberOfLines`), `0` for any
++    /// number.
++    #[prop(skip_none)]
++    pub lines: Option<u32>,
+     /// The views inside it, in tree order.
+     pub children: Vec<LayoutTreeNode>,
+ }
+@@ -1839,6 +1868,27 @@ fn layout_tree(nodes: &[crate::screen::LayoutNode]) -> Vec<LayoutTreeNode> {
+             },
+             hidden: node.hidden,
+             clipped,
++            pressable: node.pressable,
++            reach: node.pressable.then(|| LayoutFrame {
++                x: f64::from(x - node.hit_slop.left.0),
++                y: f64::from(y - node.hit_slop.top.0),
++                width: f64::from(w + node.hit_slop.left.0 + node.hit_slop.right.0),
++                height: f64::from(h + node.hit_slop.top.0 + node.hit_slop.bottom.0),
++            }),
++            role: node.role.map(|r| r.js_name().to_owned()),
++            label: node.label.as_deref().map(str::to_owned),
++            unspoken: node.unspoken,
++            text: node.text.as_ref().map(|t| t.text.text.clone()),
++            needs: node.text.as_ref().map(|t| {
++                use nsh_core::TextEngine as _;
++                let engine = nsh_core::ApproxTextEngine;
++                f64::from(engine.measure(&engine.prepare(&t.text), None).width.0)
++            }),
++            given: node
++                .text
++                .as_ref()
++                .map(|t| f64::from(t.content.size.width.0)),
++            lines: node.text.as_ref().map(|t| t.text.max_lines),
+             children: children[i]
+                 .iter()
+                 .map(|&c| build(c, inner, nodes, children))
+diff --git a/crates/nsh-testing/src/screen.rs b/crates/nsh-testing/src/screen.rs
+index 1e5358e09..49107787d 100644
+--- a/crates/nsh-testing/src/screen.rs
++++ b/crates/nsh-testing/src/screen.rs
+@@ -623,6 +623,17 @@ pub struct LayoutNode {
+     pub scroll: Option<LayoutScroll>,
+     /// Its text, for a text view.
+     pub text: Option<LayoutText>,
++    /// It takes presses now: it reports them and neither it nor a view
++    /// around it is disabled.
++    pub pressable: bool,
++    /// How far around its bounds it takes touches (`hitSlop`).
++    pub hit_slop: EdgeInsets,
++    /// Its `role`, `None` for a view without one.
++    pub role: Option<AccessibilityRole>,
++    /// Its `accessibilityLabel`.
++    pub label: Option<Arc<str>>,
++    /// It or a view around it is hidden from assistive technologies.
++    pub unspoken: bool,
+ }
+ 
+ impl Default for LayoutNode {
+@@ -638,6 +649,11 @@ impl Default for LayoutNode {
+             corners: [Points::ZERO; 4],
+             scroll: None,
+             text: None,
++            pressable: false,
++            hit_slop: EdgeInsets::default(),
++            role: None,
++            label: None,
++            unspoken: false,
+         }
+     }
+ }
+@@ -1808,6 +1824,12 @@ impl Screen {
+                             view.text_content.size,
+                         ),
+                     }),
++                    pressable: view.events.contains(EventKind::Press)
++                        && !self.disabled_from(id, None),
++                    hit_slop: view.hit_slop,
++                    role: Some(view.role).filter(|r| *r != AccessibilityRole::None),
++                    label: view.label.clone(),
++                    unspoken: self.is_accessibility_hidden(id),
+                 });
+             }
+             let children: Vec<NodeId> = if self.kind(id) == Some(ViewKind::Stack) {
+@@ -4855,7 +4877,7 @@ pub(crate) fn from_protocol_layout_node(
+         clips: n.clips,
+         corners: [Points::ZERO; 4],
+         scroll: n.scroll.then(LayoutScroll::default),
+-        text: None,
++        ..LayoutNode::default()
+     })
+ }
+ 

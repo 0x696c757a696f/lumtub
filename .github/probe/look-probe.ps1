@@ -216,18 +216,22 @@ function Show-Log([string] $When, [int] $From = 0) {
     $lines.Count
 }
 try {
-    # Does the runner read the storage before it makes the window? NSH's own
-    # restoreBounds says: a kept place far from the default one.
+    # The runner with its "the storage asks" answer forced to yes: does a
+    # window made with the option alone come out see-through?
     Clear-Storage
     $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": true, "windowGlassBlur": false}'
-    $folder = Join-Path (Split-Path $NshExe) 'userdata/nsh'
-    New-Item -ItemType Directory -Force -Path $folder | Out-Null
-    $place = '{"mode":"normal","bounds":{"origin":{"x":300.0,"y":200.0},"size":{"width":900.0,"height":600.0}}}'
-    $kept = @{ 'nsh.window:main' = $place; 'nsh.window:main:transparent' = '1' } | ConvertTo-Json -Compress
-    [IO.File]::WriteAllText((Join-Path $folder 'storage.json'), $kept)
-    Write-Host "placed: storage.json is $kept"
-    Save-Look 'placed' $NshExe $data
-    Show-Log 'placed' | Out-Null
+    $bytes = [IO.File]::ReadAllBytes($NshExe)
+    $at = 41948634
+    $found = ($bytes[($at - 3)..($at + 5)] | ForEach-Object { $_.ToString('x2') }) -join ''
+    Write-Host "forced: the bytes there are $found"
+    if ($found -eq '4084f60f85e0efffff') {
+        $bytes[$at] = 0x90; $bytes[$at + 1] = 0xe9
+        [IO.File]::WriteAllBytes($NshExe, $bytes)
+        Save-Look 'forced' $NshExe $data
+        Show-Log 'forced' | Out-Null
+        Save-Look 'forced-again' $NshExe $data
+        Show-Log 'forced-again' | Out-Null
+    }
 } finally {
     $sheet.Dispose()
 }

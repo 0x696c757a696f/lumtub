@@ -317,7 +317,12 @@ and goes when NSH has what it adds.
   `nsh.window:main:transparent`. NSH takes `transparent` only as a window
   is made (nsh.json), before the app has read its settings, so window
   transparency without the system's blur never showed; the app now keeps
-  its wish there and the window follows at the next start (`Glass.apply`).
+  its wish there, the runner puts it on the bundle's `window` before it
+  makes the window (so the engine takes it too), and the window follows at
+  the next start. `nsh_platform_windows::main_window_transparent()` says
+  whether the window was made so: `Glass.apply` asks it, never the storage,
+  because a frame drawn thin over a window that is not see-through shows
+  the window's white (the paler bars of 2026-12-25).
 
 ## NSH rules
 

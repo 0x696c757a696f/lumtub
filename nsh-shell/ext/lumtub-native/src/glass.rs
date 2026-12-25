@@ -22,7 +22,7 @@ pub struct GlassState {
     /// What the window's `transparent` is to be.
     pub transparent: bool,
     /// The window is to be made see-through the next time the app starts:
-    /// what the app keeps for the window's making (`opened`).
+    /// what the app keeps for the window's making.
     pub clear: bool,
 }
 
@@ -169,16 +169,17 @@ impl Glass {
     /// Lets the desktop through the app's window (`on`), blurred when
     /// `blur` and the system can, frosted with `tint` (0xAARRGGBB, the
     /// skin's page colour at the glass's alpha) where the system lays a
-    /// colour over its blur (Windows 10). `opened` says whether the window
-    /// was made see-through, as the app kept `clear` at its last run. The
-    /// app sets the window's `transparent` and, where this answers
-    /// "backdrop", its `backdrop`.
+    /// colour over its blur (Windows 10). The app sets the window's
+    /// `transparent` and, where this answers "backdrop", its `backdrop`,
+    /// and keeps `clear` for the window's making at the next start.
     ///
-    /// Nothing is kept here: a module's call is outside the storage's
-    /// runtime.
-    pub fn apply(on: bool, blur: bool, tint: f64, opened: bool) -> GlassState {
+    /// On Windows the window itself says whether it was made see-through:
+    /// what the app kept is a wish, and a frame drawn thin over a window
+    /// that is not shows the window's white.
+    pub fn apply(on: bool, blur: bool, tint: f64) -> GlassState {
         #[cfg(windows)]
         {
+            let opened = nsh_platform_windows::main_window_transparent();
             let build = win::build();
             let blurred = on && blur && win::transparency_effects();
             let (shown, system, clear) = windows_state(on, blurred, build, opened);
@@ -201,7 +202,7 @@ impl Glass {
         }
         #[cfg(target_os = "macos")]
         {
-            let _ = (tint, opened);
+            let _ = tint;
             GlassState {
                 shown: on,
                 blurred: on && blur,
@@ -220,7 +221,7 @@ impl Glass {
         }
         #[cfg(not(any(windows, target_os = "macos")))]
         {
-            let _ = (blur, tint, opened);
+            let _ = (blur, tint);
             GlassState {
                 shown: on,
                 blurred: false,

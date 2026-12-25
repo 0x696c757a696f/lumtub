@@ -1,6 +1,6 @@
 --- a/crates/nsh-engine/src/lib.rs
 +++ b/crates/nsh-engine/src/lib.rs
-@@ -2091,6 +2091,21 @@
+@@ -2091,6 +2091,28 @@
          let storage = app_storage(self)?;
          options.kept_placement(&*storage, displays)
      }
@@ -11,34 +11,88 @@
 +    /// never (Windows), read before making the window: the app writes the
 +    /// entry and its window follows at the next start.
 +    pub fn main_window_transparent(&self) -> bool {
-+        app_storage(self)
-+            .and_then(|storage| storage.load().ok())
-+            .is_some_and(|entries| {
-+                entries
-+                    .get("nsh.window:main:transparent")
-+                    .is_some_and(|kept| kept == "1")
-+            })
++        let Some(storage) = app_storage(self) else {
++            return false;
++        };
++        match storage.load() {
++            Ok(entries) => entries
++                .get("nsh.window:main:transparent")
++                .is_some_and(|kept| kept == "1"),
++            // The error names the file: the engine reports it when it
++            // loads the storage itself.
++            Err(_) => {
++                log::warn!("nsh: the storage could not be read for how the main window opens");
++                false
++            }
++        }
 +    }
  }
  
  /// The data directory of the app `config` runs: [`EngineConfig::data_dir`],
 --- a/crates/nsh-platform-windows/src/app.rs
 +++ b/crates/nsh-platform-windows/src/app.rs
-@@ -868,7 +868,16 @@
-         .cloned()
-         .unwrap_or_default();
-     let mut options = options;
--    if launch.attributes.transparent == Some(true) {
-+    // Or the app asked for it in its storage while it last ran: a window is
-+    // see-through from when it is made or never.
-+    let asked = app.as_ref().is_some_and(|app| {
-+        let mut config = EngineConfig::new(app.clone());
+@@ -823,6 +823,16 @@
+     }
+ }
+ 
++/// The app's main window was made see-through ([`main_window_transparent`]).
++static MAIN_TRANSPARENT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Whether the main window of the app this process runs was made
++/// see-through: chosen as the window is made, never after. For the app's
++/// native code, which draws over the desktop only where it shows.
++pub fn main_window_transparent() -> bool {
++    MAIN_TRANSPARENT.load(std::sync::atomic::Ordering::Relaxed)
++}
++
+ /// [`run_app`] on the calling thread.
+ fn run_on_this_thread(source: AppSource, options: AppOptions) -> std::process::ExitCode {
+     STANDALONE.set(true);
+@@ -849,6 +859,26 @@
+     ) {
+         return std::process::ExitCode::SUCCESS;
+     }
++    // The app asked for a see-through main window in its storage while it
++    // last ran (a window is see-through from when it is made or never):
++    // its nsh.json `window` then says so, to this runner and to the engine.
++    let mut source = source;
++    if let AppSource::Bundle(bundle) = &mut source {
++        let mut config = EngineConfig::new(App::Js(bundle.clone()));
 +        config.support_dir = nsh_engine::support_dir();
 +        config.data_dir = options.data_dir.clone();
 +        config.storage = options.storage.clone();
-+        config.main_window_transparent()
-+    });
-+    if launch.attributes.transparent == Some(true) || asked {
++        if config.main_window_transparent() {
++            log::info!("window: opens see-through, as the app asked in its storage");
++            bundle
++                .main_window
++                .get_or_insert_with(Default::default)
++                .attributes
++                .transparent = Some(true);
++        } else {
++            log::debug!("window: the app's storage asks for no see-through window");
++        }
++    }
+     // The app to run, when it is known now (a dev server's comes later).
+     let dev_host = source.is_dev_server();
+     let app = match &source {
+@@ -871,6 +901,7 @@
+     if launch.attributes.transparent == Some(true) {
          options.transparent = true;
      }
++    MAIN_TRANSPARENT.store(options.transparent, std::sync::atomic::Ordering::Relaxed);
      // A backdrop shows through a window without a redirection bitmap,
+     // which only a window being made can drop. The app's `<Window
+     // id="main" backdrop>` comes after the window is made (a development
+--- a/crates/nsh-platform-windows/src/lib.rs
++++ b/crates/nsh-platform-windows/src/lib.rs
+@@ -99,8 +99,8 @@
+ pub use crate::app::set_root;
+ pub use crate::{
+     app::{
+-        AppOptions, AppSource, AppView, debug_output, fatal_error, run_app, set_components,
+-        set_ui_sets,
++        AppOptions, AppSource, AppView, debug_output, fatal_error, main_window_transparent,
++        run_app, set_components, set_ui_sets,
+     },
+     compose::Placement,
+     image::AssetBase,

@@ -84,11 +84,9 @@ export async function startGlass(carried: Promise<unknown>): Promise<void> {
   } catch {
     // Unreadable: the defaults stay.
   }
-  // How the window was made, and what is kept for its next making.
-  const opened =
-    (await Storage.getItem(OPEN_CLEAR_KEY).catch(() => null)) === '1';
-  let clear = opened;
-  let wasOn = opened;
+  // What is kept for the window's next making.
+  let clear = (await Storage.getItem(OPEN_CLEAR_KEY).catch(() => null)) === '1';
+  let wasOn = clear;
   effect(() => {
     const on = glassOn();
     // Nothing to undo at start while it was never on.
@@ -100,7 +98,7 @@ export async function startGlass(carried: Promise<unknown>): Promise<void> {
     const tint =
       Math.round(Math.max(0.25, Math.min(0.9, alpha)) * 255) * 0x1000000 +
       parseInt(token('background').slice(1, 7), 16);
-    const state = Glass.apply(on, glassBlur(), tint, opened);
+    const state = Glass.apply(on, glassBlur(), tint);
     untracked(() => glassState.set(state));
     // Written only as it changes: the slider comes here at every step.
     if (state.clear !== clear) {

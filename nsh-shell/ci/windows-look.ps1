@@ -58,6 +58,9 @@ function Stop-All([string] $Exe) {
     Start-Sleep -Seconds 2
 }
 
+# The colours read from each picture, by "<name>/<place>".
+$Seen = @{}
+
 # The picture of [Name]'s window: the whole screen as a PNG, the frame's
 # colours and a small JPEG of the window in the log.
 function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
@@ -110,6 +113,7 @@ function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
             $x = $left + $places[$place][0]; $y = $top + $places[$place][1]
             $colour = $screen.GetPixel($x, $y)
             Write-Host ("${Name}: {0,-16} #{1:x2}{2:x2}{3:x2}" -f $place, $colour.R, $colour.G, $colour.B)
+            $Seen["$Name/$place"] = $colour
         }
         $small = [System.Drawing.Bitmap]::new(640, [int](640 * $height / $width))
         $draw = [System.Drawing.Graphics]::FromImage($small)
@@ -180,4 +184,16 @@ try {
 } finally {
     $sheet.Dispose()
     Clear-Storage
+}
+
+# The frame is drawn thin only over a window the desktop shows through. Over
+# one that is not, its white shows instead and the side bar turns paler
+# than the solid one of the first picture. The workflow fails on the file
+# this leaves (the step itself may fail without failing the job).
+$solid = $Seen['nsh/side bar, upper']
+$glass = $Seen['nsh-glass/side bar, upper']
+if ($solid -and $glass -and $glass.R -ge $solid.R + 2 -and $glass.G -ge $solid.G + 2 -and $glass.B -ge $solid.B + 2) {
+    $fault = 'The frame is drawn see-through over a window that is not: the side bar is paler than the solid one.'
+    Write-Host "::error::$fault"
+    Set-Content -LiteralPath (Join-Path $Out 'fault.txt') -Value $fault
 }

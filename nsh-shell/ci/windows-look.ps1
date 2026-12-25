@@ -180,8 +180,17 @@ try {
     Start-Sleep -Seconds $Settle
     Stop-All $NshExe
     $sheet.Refresh()
+    # The runner says how it made the window (ci/nsh-window-kept-transparent.patch).
+    $env:RUST_LOG = 'warn,nsh_platform_windows=debug,nsh_engine=debug'
     Save-Look 'nsh-glass' $NshExe $data
+    $log = Join-Path $env:APPDATA 'io.github.lumtub.nsh/logs/app.log'
+    if (Test-Path $log) {
+        Select-String -LiteralPath $log -Pattern 'nsh_\S+ window: |see-through|storage could not' |
+            Select-Object -Last 12 |
+            ForEach-Object { Write-Host "nsh-glass: log: $($_.Line.Substring(0, [math]::Min(200, $_.Line.Length)))" }
+    }
 } finally {
+    $env:RUST_LOG = $null
     $sheet.Dispose()
     Clear-Storage
 }

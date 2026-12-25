@@ -1,6 +1,6 @@
-# A probe, never merged: takes the pictures of windows-look.ps1 at 100 % and
-# at 175 % display scale, and of the NSH package with window transparency
-# on, to see which of them makes its bars paler than the Flutter app's.
+# A probe, never merged: starts the NSH package with window transparency on
+# over a magenta sheet and says what its storage, its log and its window's
+# styles hold, to see whether the window is made see-through.
 param(
     [Parameter(Mandatory)] [string] $NshExe,
     [Parameter(Mandatory)] [string] $FlutterExe,
@@ -20,6 +20,8 @@ public static class Look {
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hwnd);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetStyle(IntPtr hwnd, int index);
+    public static long Style = 0, ExStyle = 0;
     [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] public static extern bool SetParameter(uint action, uint param, IntPtr value, uint flags);
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] public static extern bool GetParameter(uint action, uint param, ref int value, uint flags);
@@ -42,7 +44,10 @@ public static class Look {
             return true;
         }, IntPtr.Zero);
         found = best;
-        if (front != IntPtr.Zero) { SetForegroundWindow(front); Dpi = GetDpiForWindow(front); }
+        if (front != IntPtr.Zero) {
+            SetForegroundWindow(front); Dpi = GetDpiForWindow(front);
+            Style = GetStyle(front, -16).ToInt64(); ExStyle = GetStyle(front, -20).ToInt64();
+        }
         return front != IntPtr.Zero;
     }
 }
@@ -97,6 +102,7 @@ function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
         $height = [math]::Min($bounds.Height, $rect.Bottom) - $top
         $scale = [Look]::Dpi / 96.0
         Write-Host "${Name}: window $width x $height at $left,$top on a $($bounds.Width) x $($bounds.Height) screen, $([Look]::Dpi) dpi"
+        Write-Host ("${Name}: style 0x{0:x8}, extended 0x{1:x8} (0x00200000 = no redirection bitmap, 0x00080000 = layered)" -f [Look]::Style, [Look]::ExStyle)
         # Where the frame's parts are, as shares of the window or points
         # from its edges.
         $places = [ordered]@{
@@ -144,60 +150,66 @@ try {
     Write-Host "The screen keeps its size: $_"
 }
 
-# NSH's own storage, which keeps what it carried from the Flutter settings.
+# NSH's own storage and log.
+$Kept = Join-Path $env:APPDATA 'io.github.lumtub.nsh'
 function Clear-Storage {
-    foreach ($root in @($env:APPDATA, $env:LOCALAPPDATA)) {
-        Get-ChildItem -LiteralPath $root -Recurse -File -Filter 'storage.json' -Depth 3 -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match 'lumtub' } |
-            ForEach-Object { Write-Host "Removing $($_.FullName)"; Remove-Item -LiteralPath $_.FullName -Force }
-    }
+    Get-ChildItem -LiteralPath $Kept -Filter 'storage.*' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 }
 
-# A data folder of its own for each start, with the Flutter appearance
-# settings [Looks] to carry.
+# What the storage holds of the window and of glass, and what the logs say.
+function Show-Kept([string] $When, [string] $Data) {
+    Get-ChildItem -LiteralPath $Kept -Filter 'storage.*' -File -ErrorAction SilentlyContinue | ForEach-Object {
+        $text = Get-Content -Raw -LiteralPath $_.FullName
+        Write-Host "${When}: $($_.Name), $($_.Length) bytes"
+        foreach ($found in [regex]::Matches($text, '.{0,40}(nsh\.window:main:transparent|\\?"glass\\?").{0,90}')) {
+            Write-Host "${When}:   $($found.Value -replace '\s+', ' ')"
+        }
+    }
+    Get-ChildItem -LiteralPath @($Kept, $Data) -Recurse -File -Filter '*.log' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne 'storage.log' } | ForEach-Object {
+            $file = $_.FullName
+            Select-String -LiteralPath $file -Pattern 'transparen|backdrop|panick|glass|see-through' |
+                Select-Object -Last 12 | ForEach-Object { Write-Host "${When}: $(Split-Path $file -Leaf): $($_.Line)" }
+        }
+}
+
 function New-Data([string] $Name, [string] $Looks) {
     $data = Join-Path $Out "home-$Name"
     New-Item -ItemType Directory -Force -Path (Join-Path $data 'config') | Out-Null
-    if ($Looks) { Set-Content -LiteralPath (Join-Path $data 'config/appearance.json') -Value $Looks -Encoding utf8 }
+    Set-Content -LiteralPath (Join-Path $data 'config/appearance.json') -Value $Looks -Encoding utf8
     $data
 }
 
-# The display scale, as steps from the one Windows recommends
-# (SPI_SETLOGICALDPIOVERRIDE): 100, 125, 150, 175 %.
-function Set-Scale([int] $Steps) {
-    $now = 0
-    [Look]::GetParameter(0x009E, 0, [ref]$now, 0) | Out-Null
-    $done = [Look]::SetParameter(0x009F, [uint32]$Steps, [IntPtr]::Zero, 1)
-    Write-Host "Scale: was step $now, asked for $Steps, taken: $done"
-    Start-Sleep -Seconds 3
-}
+$effects = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue
+Write-Host "Transparency effects: $($effects.EnableTransparency); Windows build $([Environment]::OSVersion.Version.Build)"
 
-# Where NSH kept its storage for [Data], whether glass is in it, and what
-# its log says of the window.
-function Show-Kept([string] $Data) {
-    $roots = @($Data, (Split-Path $NshExe), $env:APPDATA, $env:LOCALAPPDATA)
-    Get-ChildItem -LiteralPath $roots -Recurse -File -Filter 'storage.json' -Depth 4 -ErrorAction SilentlyContinue |
-        ForEach-Object {
-            $text = Get-Content -Raw -LiteralPath $_.FullName
-            $kept = if ($text -match '"glass"\s*:\s*"((?:[^"\\]|\\.)*)"') { $Matches[1] } else { 'none' }
-            Write-Host "Storage: $($_.FullName), glass: $kept"
-        }
-    Get-ChildItem -LiteralPath $Data -Recurse -File -Filter '*.log' -ErrorAction SilentlyContinue |
-        ForEach-Object { Select-String -LiteralPath $_.FullName -Pattern 'glass|brought over|backdrop|transparen' | Select-Object -First 8 | ForEach-Object { Write-Host "Log: $($_.Line)" } }
+$sheet = [System.Windows.Forms.Form]::new()
+$sheet.FormBorderStyle = 'None'
+$sheet.StartPosition = 'Manual'
+$sheet.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$sheet.BackColor = [System.Drawing.Color]::Magenta
+$sheet.ShowInTaskbar = $false
+$sheet.Show()
+$sheet.Refresh()
+try {
+    # Without blur: the first start keeps the wish, the second opens
+    # see-through.
+    Clear-Storage
+    $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": false, "windowGlassBlur": false}'
+    Save-Look 'clear-first' $NshExe $data
+    Show-Kept 'clear-first' $data
+    $sheet.Refresh()
+    Save-Look 'clear-second' $NshExe $data
+    Show-Kept 'clear-second' $data
+    $sheet.Refresh()
+    Save-Look 'clear-third' $NshExe $data
+    Show-Kept 'clear-third' $data
+    # With blur: the system's backdrop, at the first start.
+    Clear-Storage
+    $sheet.Refresh()
+    $data = New-Data 'blur' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": false, "windowGlassBlur": true}'
+    Save-Look 'blur-first' $NshExe $data
+    Show-Kept 'blur-first' $data
+} finally {
+    $sheet.Dispose()
 }
-
-$glass = '{"windowGlass": true, "windowGlassClarity": 0.7}'
-Set-Scale 0
-Clear-Storage
-$data = New-Data 'nsh-100-glass' $glass
-Save-Look 'nsh-100-glass' $NshExe $data
-Show-Kept $data
-Set-Scale 3
-$data = New-Data 'nsh-175' ''
-Save-Look 'nsh-175' $NshExe $data
-Show-Kept $data
-$data = New-Data 'nsh-175-glass' $glass
-Save-Look 'nsh-175-glass' $NshExe $data
-Show-Kept $data
-Save-Look 'flutter-175' $FlutterExe
-Set-Scale 0

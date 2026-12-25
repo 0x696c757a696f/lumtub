@@ -396,12 +396,14 @@ extension ExploreActions on AppController {
     // A live stream is happening now and 新人新作 is this week's: the date
     // bound is for the other lists' videos.
     final beforeAi = exploreBeforeAi && mode.hasBeforeAi;
-    final sp = exploreParams(mode,
-        period: explorePeriod,
+    String paramsOf(SearchUploadDate period) => exploreParams(mode,
+        period: period,
         duration: exploreDuration,
         quality: exploreQuality,
         recent: exploreSection == ExploreSection.frontier,
         beforeAi: beforeAi);
+    // 最新 goes through its periods, today's first (see [latestPeriods]).
+    final periods = mode == ExploreMode.latest && !beforeAi ? latestPeriods : [explorePeriod];
     final taste = mode == ExploreMode.forYou ? _exploreTaste() : null;
     // The Home and Explore "For You" lists share these choices.  Explore has
     // its own loader, so it must apply the mix here instead of relying on
@@ -505,7 +507,8 @@ extension ExploreActions on AppController {
             final hl = spoken ? language.youtubeHl : null;
             // YouTube bounds the search by date itself, so every page it
             // reads ahead is of those years (see [beforeAiOperator]).
-            Listing search(List<String> words) {
+            Listing search(List<String> words, [SearchUploadDate? period]) {
+              final sp = paramsOf(period ?? periods.first);
               final queries = beforeAi ? [for (final w in words) '$w $beforeAiOperator'] : words;
               return queries.length > 1
                   ? repository.searchMix(queries, sp: sp, region: region, hl: hl)
@@ -561,7 +564,7 @@ extension ExploreActions on AppController {
                   ));
             }
 
-            Listing searchIn(List<String> queries) => checked(translates
+            Listing searchIn(List<String> queries, [SearchUploadDate? period]) => checked(translates
                 ? Listing.deferred(() async {
                     final translated =
                         await _searchWordsIn(queries, wordsIn, traditional: traditional);
@@ -576,12 +579,15 @@ extension ExploreActions on AppController {
                       logInfo(
                           'Explore in ${language.name}: searching ${words.map((w) => '"$w"').join(', ')} (hl ${hl ?? '-'}, gl $region)');
                     }
-                    return search(words);
+                    return search(words, period);
                   })
-                : search(queries));
+                : search(queries, period));
             // A narrow search that runs out goes on with wider ones, so a
             // sub-category with few videos still fills the page.
             var listing = searchIn(queries);
+            for (final period in periods.skip(1)) {
+              listing = listing.followedBy(() => searchIn(queries, period));
+            }
             if (!mix && !exploreTopicNow.custom) {
               for (final wider in broader) {
                 listing = listing.followedBy(() => searchIn([wider]),
@@ -610,7 +616,10 @@ extension ExploreActions on AppController {
               ? (item) => AppController.exploreScore(taste, item) - (feedMix?.penaltyOf(item) ?? 0)
               : mode.byViews
                   ? (item) => (item.audience ?? -1).toDouble()
-                  : null,
+                  // YouTube orders a period's videos by what fits best.
+                  : mode == ExploreMode.latest
+                      ? (item) => (item.published?.millisecondsSinceEpoch ?? -1).toDouble()
+                      : null,
           // Each video is looked up for the language filter: shown as
           // found rather than gathered pages ahead.
           readAhead: !spoken,

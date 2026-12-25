@@ -191,6 +191,25 @@ impl Canvas {
         format!(r#" filter="url(#f{id})""#)
     }
 
+    /// [Canvas::blur] of a shape that is turned or larger than the window,
+    /// for a group around it: the filter's region is [region] (x, y, width,
+    /// height in the window's points) instead of twice the shape's box
+    /// each way. A filter holds four layers of its region, and of the
+    /// upright box around it when the shape is turned.
+    fn blur_within(&mut self, sigma: f64, region: (f64, f64, f64, f64)) -> String {
+        let id = self.id();
+        let _ = write!(
+            self.defs,
+            r#"<filter id="f{id}" filterUnits="userSpaceOnUse" x="{}" y="{}" width="{}" height="{}"><feGaussianBlur stdDeviation="{}"/></filter>"#,
+            r2(region.0),
+            r2(region.1),
+            r2(region.2),
+            r2(region.3),
+            r2(sigma)
+        );
+        format!(r#" filter="url(#f{id})""#)
+    }
+
     /// `_glow`: [color] fading out to the rim of a circle.
     fn glow(&mut self, at: (f64, f64), radius: f64, color: Color) {
         let fill = self.radial(at, radius, &[color, with_alpha(color, 0.0)], None);
@@ -445,7 +464,8 @@ fn beam(c: &mut Canvas, w: f64, h: f64, d: &Value) {
 }
 
 /// `noiseShader(color, spacing, size)`: grains of four strengths in a
-/// 128-point tile, placed by `Random(11)`; the pattern's id.
+/// 128-point tile, placed by `Random(11)`; the pattern's id, and its
+/// `patternTransform` attribute when it is turned ([turn], else empty).
 pub(crate) fn noise_tile(
     defs: &mut String,
     id: &str,
@@ -453,6 +473,7 @@ pub(crate) fn noise_tile(
     spacing: f64,
     size: f64,
     warmth: f64,
+    turn: &str,
 ) {
     const TILE: f64 = 128.0;
     let spacing = if spacing.is_finite() && spacing >= 1.0 {
@@ -473,7 +494,7 @@ pub(crate) fn noise_tile(
     }
     let _ = write!(
         defs,
-        r#"<pattern id="{id}" patternUnits="userSpaceOnUse" width="{TILE}" height="{TILE}">"#
+        r#"<pattern id="{id}" patternUnits="userSpaceOnUse" width="{TILE}" height="{TILE}"{turn}>"#
     );
     let c = warm_color(color, warmth);
     for (strength, grains) in buckets.iter().enumerate() {
@@ -756,16 +777,37 @@ fn dunes(c: &mut Canvas, w: f64, h: f64, random: &mut DartRandom, night: bool) {
     let light = (w * 0.78, h * 0.36);
     if night {
         stars(c, w, h, random, 0.6, 220);
-        let blur = c.blur(m * 0.05);
+        // The band across the sky: what of it lies in the window, and as
+        // far around as its blur reaches.
+        const TURN: f64 = -0.35;
+        let sigma = m * 0.05;
+        let reach = sigma * 3.0;
+        let (rx, ry) = (w * 0.65, h * 0.08);
+        let (cx, cy) = (w * 0.5, h * 0.25);
+        let half = (
+            (rx * TURN.cos()).hypot(ry * TURN.sin()),
+            (rx * TURN.sin()).hypot(ry * TURN.cos()),
+        );
+        let (left, right) = ((cx - half.0).max(0.0), (cx + half.0).min(w));
+        let (top, bottom) = ((cy - half.1).max(0.0), (cy + half.1).min(h));
+        let blur = c.blur_within(
+            sigma,
+            (
+                left - reach,
+                top - reach,
+                right - left + reach * 2.0,
+                bottom - top + reach * 2.0,
+            ),
+        );
         let paint = c.paint("fill", argb(0x14c8_b8ff));
         let _ = write!(
             c.body,
-            r#"<ellipse cx="0" cy="0" rx="{}" ry="{}" {paint}{blur} transform="translate({} {}) rotate({})"/>"#,
-            r2(w * 0.65),
-            r2(h * 0.08),
-            r2(w * 0.5),
-            r2(h * 0.25),
-            r2(-0.35_f64.to_degrees())
+            r#"<g{blur}><ellipse cx="0" cy="0" rx="{}" ry="{}" {paint} transform="translate({} {}) rotate({})"/></g>"#,
+            r2(rx),
+            r2(ry),
+            r2(cx),
+            r2(cy),
+            r2(TURN.to_degrees())
         );
         moon(c, (w * 0.86, h * 0.22), m * 0.06);
         moon(c, (w * 0.74, h * 0.14), m * 0.018);
@@ -839,6 +881,7 @@ fn dunes(c: &mut Canvas, w: f64, h: f64, random: &mut DartRandom, night: bool) {
         3.0,
         1.0,
         c.warmth,
+        "",
     );
     let _ = write!(
         c.body,
@@ -899,12 +942,9 @@ fn pattern(c: &mut Canvas, w: f64, h: f64, d: &Value) {
         }
         _ => String::new(),
     };
-    let _ = write!(
-        c.body,
-        "<g{mask}><svg width=\"{}\" height=\"{}\">{inner}</svg></g>",
-        r2(w),
-        r2(h)
-    );
+    // Nothing of a pattern is drawn past the window, so it needs no box
+    // of its own to cut it (a nested document is a clip: two more layers).
+    let _ = write!(c.body, "<g{mask}>{inner}</g>");
 }
 
 /// The ornaments of [side] at a window of [width] × [height] points, those
@@ -1062,5 +1102,40 @@ mod tests {
         let svg = decorations(&side, 430.0, 932.0, false, 0.0).expect("ornaments");
         let drawn = nsh_core::svg::rasterize_scaled(svg.as_bytes(), 3.0);
         assert!(drawn.is_ok(), "{:?}", drawn.err());
+    }
+
+    /// A desktop draws them at the window's pixels too: a window filling a
+    /// display of 3840 × 2160 at 175 % asked for 157 million pixels of
+    /// layers for the dunes at night (the band across the sky, blurred in
+    /// a box twice its own each way) and 216 million for a turned pattern
+    /// (a rectangle larger than the window, cut and masked), over NSH's
+    /// 67 million. The dunes at night hold the most now.
+    #[test]
+    fn the_heaviest_ornaments_fit_a_large_window_s_pixels() {
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../skins/dunes/skin.jsonc");
+        let source = std::fs::read_to_string(file).expect("dunes");
+        let skin = lumtub_settings::skin_tsx::read(&source).expect("skin");
+        let side = lumtub_settings::skin_tsx::side(&skin, "desktop", "dark");
+        let svg = decorations(&side, 2194.0, 1234.0, false, 0.0).expect("ornaments");
+        let drawn = nsh_core::svg::rasterize_scaled(svg.as_bytes(), 1.75);
+        assert!(drawn.is_ok(), "{:?}", drawn.err());
+    }
+
+    #[test]
+    fn a_turned_pattern_stays_in_the_window() {
+        let side = json!({"window": {"decorations": [
+            {"type": "pattern", "pattern": "lines", "color": "#00000020", "angle": 45, "fade": "bottom"}
+        ]}});
+        let svg = decorations(&side, 800.0, 600.0, false, 0.0).expect("pattern");
+        assert!(
+            svg.contains(r#"patternTransform="rotate(45 400 300)""#),
+            "{svg}"
+        );
+        assert!(
+            svg.contains(r#"<rect width="800" height="600" fill="url(#p0)"/>"#),
+            "{svg}"
+        );
+        assert_eq!(svg.matches("<svg").count(), 1, "{svg}");
     }
 }

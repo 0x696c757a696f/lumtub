@@ -308,7 +308,11 @@ impl Seeded {
 }
 
 /// One pattern layer: its tile in `defs`, a rectangle filled with it in
-/// `body`; grain and stitches drawn over the whole box.
+/// `body`; grain and stitches drawn over the whole box. A turned pattern
+/// turns its tile, not the rectangle: a rectangle larger than the box
+/// would make every group around it a layer of that size (a window of
+/// 3840 × 2160 pixels then asked NSH for more than its budget of layers
+/// and drew nothing).
 fn pattern(
     defs: &mut String,
     body: &mut String,
@@ -335,10 +339,27 @@ fn pattern(
     let angle = num(layer.get("angle")).unwrap_or(0.0);
     let (hex, alpha) = paint(color, warmth);
     let fill = format!(r#"fill="{hex}" fill-opacity="{alpha}""#);
+    let turn = if angle == 0.0 {
+        String::new()
+    } else {
+        format!(
+            r#" patternTransform="rotate({angle} {} {})""#,
+            width / 2.0,
+            height / 2.0
+        )
+    };
     match kind {
         "noise" => {
             // Grains of four strengths in a 128-point tile (`noiseShader`).
-            crate::skin_scene::noise_tile(defs, &format!("p{id}"), color, step, size, warmth);
+            crate::skin_scene::noise_tile(
+                defs,
+                &format!("p{id}"),
+                color,
+                step,
+                size,
+                warmth,
+                &turn,
+            );
         }
         "grain" => {
             let mut random = Seeded(7);
@@ -374,27 +395,15 @@ fn pattern(
             let extent = period * (32.0 / period).ceil().clamp(1.0, (256.0 / period).floor());
             let _ = write!(
                 defs,
-                r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{extent}" height="{extent}">"#
+                r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{extent}" height="{extent}"{turn}>"#
             );
             marks(defs, kind, step, size, extent, &fill);
             defs.push_str("</pattern>");
         }
     }
-    let turn = if angle == 0.0 {
-        String::new()
-    } else {
-        format!(
-            r#" transform="rotate({angle} {} {})""#,
-            width / 2.0,
-            height / 2.0
-        )
-    };
-    let side = width.max(height) * 1.5;
     let _ = write!(
         body,
-        r#"<rect x="{}" y="{}" width="{side}" height="{side}" fill="url(#p{id})"{turn}/>"#,
-        (width - side) / 2.0,
-        (height - side) / 2.0
+        r#"<rect width="{width}" height="{height}" fill="url(#p{id})"/>"#
     );
 }
 

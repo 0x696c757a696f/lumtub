@@ -58,6 +58,8 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_update_offer'),
         updateScript = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_update_script'),
+        updateRunScript = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+            Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_update_run_script'),
         updateLaunch = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_update_launch'),
         updateVerify = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -242,6 +244,7 @@ class NativeCore {
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) downloadContainer;
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) updateOffer;
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) updateScript;
+  final Pointer<Utf8> Function(Pointer<Uint8> json, int length) updateRunScript;
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) updateLaunch;
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) updateVerify;
   final Pointer<Utf8> Function(Pointer<Uint8> message, int length) redact;

@@ -197,15 +197,20 @@ $sheet.ShowInTaskbar = $false
 $sheet.Show()
 $sheet.Refresh()
 try {
-    # Without blur: the first start keeps the wish, the second opens
-    # see-through.
+    # NSH's own way: the window asked see-through in the package's
+    # app.json. The first start keeps the app's wish, the second draws its
+    # frame thin.
+    $appJson = Join-Path (Split-Path $NshExe) 'nsh/app.json'
+    $app = Get-Content -Raw -LiteralPath $appJson | ConvertFrom-Json
+    $app.window | Add-Member -NotePropertyName transparent -NotePropertyValue $true -Force
+    $app | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $appJson -Encoding utf8
     Clear-Storage
-    $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": false, "windowGlassBlur": false}'
-    Save-Look 'clear-first' $NshExe $data
-    Show-Kept 'clear-first' $data
+    $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": true, "windowGlassBlur": false}'
+    Save-Look 'asked-first' $NshExe $data
+    Show-Kept 'asked-first' $data
     $sheet.Refresh()
-    Save-Look 'clear-second' $NshExe $data
-    Show-Kept 'clear-second' $data
+    Save-Look 'asked-second' $NshExe $data
+    Show-Kept 'asked-second' $data
     $sheet.Refresh()
 } finally {
     $sheet.Dispose()

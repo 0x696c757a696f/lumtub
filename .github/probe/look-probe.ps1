@@ -138,14 +138,10 @@ function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 [Look]::SetProcessDpiAwarenessContext([IntPtr]::new(-4)) | Out-Null
-foreach ($size in @(@(2560, 1600), @(2560, 1440), @(1920, 1200), @(1920, 1080))) {
-    try {
-        Set-DisplayResolution -Width $size[0] -Height $size[1] -Force | Out-Null
-        Write-Host "The screen is $($size[0]) x $($size[1])"
-        break
-    } catch {
-        Write-Host "The screen does not take $($size[0]) x $($size[1])"
-    }
+try {
+    Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null
+} catch {
+    Write-Host "The screen keeps its size: $_"
 }
 
 # NSH's own storage, which keeps what it carried from the Flutter settings.
@@ -176,16 +172,32 @@ function Set-Scale([int] $Steps) {
     Start-Sleep -Seconds 3
 }
 
-$glass = '{"windowGlass": true, "windowGlassClarity": 0.7}'
-foreach ($steps in @(0, 3)) {
-    Set-Scale $steps
-    $at = if ($steps) { '175' } else { '100' }
-    Clear-Storage
-    Save-Look "nsh-$at" $NshExe (New-Data "nsh-$at" '')
-    Clear-Storage
-    Save-Look "nsh-$at-glass" $NshExe (New-Data "nsh-$at-glass" $glass)
-    Get-ChildItem -LiteralPath $env:APPDATA, $env:LOCALAPPDATA -Recurse -File -Filter 'storage.json' -Depth 3 -ErrorAction SilentlyContinue |
-        ForEach-Object { Write-Host "Storage: $($_.FullName) $($_.Length) B, glass: $((Get-Content -Raw -LiteralPath $_.FullName) -match 'glass')" }
-    Save-Look "flutter-$at" $FlutterExe
+# Where NSH kept its storage for [Data], whether glass is in it, and what
+# its log says of the window.
+function Show-Kept([string] $Data) {
+    $roots = @($Data, (Split-Path $NshExe), $env:APPDATA, $env:LOCALAPPDATA)
+    Get-ChildItem -LiteralPath $roots -Recurse -File -Filter 'storage.json' -Depth 4 -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            $text = Get-Content -Raw -LiteralPath $_.FullName
+            $kept = if ($text -match '"glass"\s*:\s*"((?:[^"\\]|\\.)*)"') { $Matches[1] } else { 'none' }
+            Write-Host "Storage: $($_.FullName), glass: $kept"
+        }
+    Get-ChildItem -LiteralPath $Data -Recurse -File -Filter '*.log' -ErrorAction SilentlyContinue |
+        ForEach-Object { Select-String -LiteralPath $_.FullName -Pattern 'glass|brought over|backdrop|transparen' | Select-Object -First 8 | ForEach-Object { Write-Host "Log: $($_.Line)" } }
 }
+
+$glass = '{"windowGlass": true, "windowGlassClarity": 0.7}'
+Set-Scale 0
+Clear-Storage
+$data = New-Data 'nsh-100-glass' $glass
+Save-Look 'nsh-100-glass' $NshExe $data
+Show-Kept $data
+Set-Scale 3
+$data = New-Data 'nsh-175' ''
+Save-Look 'nsh-175' $NshExe $data
+Show-Kept $data
+$data = New-Data 'nsh-175-glass' $glass
+Save-Look 'nsh-175-glass' $NshExe $data
+Show-Kept $data
+Save-Look 'flutter-175' $FlutterExe
 Set-Scale 0

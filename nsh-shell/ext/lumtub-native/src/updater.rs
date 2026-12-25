@@ -922,9 +922,6 @@ fn launch_setup(package: &Path, folder: &Path, relaunch: bool) -> Result<(), Str
 /// when [relaunch].
 #[cfg(windows)]
 fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
-    use std::os::windows::process::CommandExt;
-    /// DETACHED_PROCESS | CREATE_NO_WINDOW.
-    const DETACHED: u32 = 0x0000_0008 | 0x0800_0000;
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
     if name_of(package).ends_with("-setup.exe") {
         let folder = executable.parent().ok_or("Lumtub has no folder")?;
@@ -943,23 +940,7 @@ fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
     let mut bytes = vec![0xef, 0xbb, 0xbf];
     bytes.extend_from_slice(script.as_bytes());
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
-    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
-    std::process::Command::new(
-        PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"),
-    )
-    .args([
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-WindowStyle",
-        "Hidden",
-        "-File",
-    ])
-    .arg(&path)
-    .creation_flags(DETACHED)
-    .spawn()
-    .map(|_| ())
-    .map_err(|e| e.to_string())
+    update::run_script(&path)
 }
 
 /// Puts the app from the verified disk image [package] in place of the
@@ -1618,7 +1599,7 @@ mod tests {
             portable: true,
             relaunch: true,
         });
-        assert!(script.contains("Expand-Archive"));
+        assert!(script.contains("ExtractToDirectory"));
         assert!(script.contains("Wait-Process -Id 7"));
         assert!(script.contains(r"Start-Process -FilePath 'D:\Lumtub\Lumtub.exe'"));
     }

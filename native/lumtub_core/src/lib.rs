@@ -56,5 +56,5 @@ pub use lumtub_subtitle::{
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    93
+    94
 }

@@ -621,6 +621,16 @@ jobs:
           $env:LUMTUB_NSH_BENCH_VIDEO = Join-Path $env:RUNNER_TEMP 'video/test.mp4'
           nsh test review/watch.test.tsx
 
+      # The script that installs a zip's update, run as Lumtub starts it on
+      # a real zip (crates/lumtub-net/src/update.rs): started without a
+      # console, Windows PowerShell ran nothing of it, which no test saw.
+      - name: The update script unpacks a package
+        if: ${{ !cancelled() }}
+        working-directory: nsh-shell/ext/lumtub-native
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: cargo test --locked -p lumtub-net --lib the_script_runs_unseen
+
       # The zip the self-updater unpacks over the install folder (the package
       # folder's files at its top) and the installer, signed and published
       # with a release like the Flutter app's packages.

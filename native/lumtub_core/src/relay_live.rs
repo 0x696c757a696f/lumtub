@@ -260,7 +260,7 @@ fn mp4_time(b: &[u8]) -> Option<f64> {
     } else {
         be32(tfdt + 4)?
     };
-    (timescale > 0).then(|| time as f64 / timescale as f64)
+    (timescale > 0).then_some(time as f64 / timescale as f64)
 }
 
 /// Fragments to start behind [head]: about [BEHIND_SECONDS], by the

@@ -72,7 +72,7 @@ function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
     $info = [System.Diagnostics.ProcessStartInfo]::new($Exe)
     $info.UseShellExecute = $false
     if ($Data) { $info.EnvironmentVariables['LUMTUB_HOME'] = $Data }
-    foreach ($name in $Extra.Keys) { $info.EnvironmentVariables[$name] = $Extra[$name] }
+    foreach ($key in $Extra.Keys) { $info.EnvironmentVariables[$key] = $Extra[$key] }
     $info.WorkingDirectory = Split-Path $Exe
     [System.Diagnostics.Process]::Start($info) | Out-Null
     $full = (Resolve-Path $Exe).Path
@@ -216,15 +216,18 @@ function Show-Log([string] $When, [int] $From = 0) {
     $lines.Count
 }
 try {
-    # The second start says all it does: what the launcher reads of the wish.
+    # Does the runner read the storage before it makes the window? NSH's own
+    # restoreBounds says: a kept place far from the default one.
     Clear-Storage
     $data = New-Data 'clear' '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": true, "windowGlassBlur": false}'
-    Save-Look 'said-first' $NshExe $data
-    $seen = Show-Log 'said-first'
-    $sheet.Refresh()
-    $Extra = @{ RUST_LOG = 'trace' }
-    Save-Look 'said-second' $NshExe $data
-    Show-Log 'said-second' $seen | Out-Null
+    $folder = Join-Path (Split-Path $NshExe) 'userdata/nsh'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $place = '{"mode":"normal","bounds":{"origin":{"x":300.0,"y":200.0},"size":{"width":900.0,"height":600.0}}}'
+    $kept = @{ 'nsh.window:main' = $place; 'nsh.window:main:transparent' = '1' } | ConvertTo-Json -Compress
+    [IO.File]::WriteAllText((Join-Path $folder 'storage.json'), $kept)
+    Write-Host "placed: storage.json is $kept"
+    Save-Look 'placed' $NshExe $data
+    Show-Log 'placed' | Out-Null
 } finally {
     $sheet.Dispose()
 }

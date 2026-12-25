@@ -17,13 +17,17 @@ pub struct GlassState {
     /// How: "backdrop" (the system's material, set on the window),
     /// "acrylic" or "blur" (the accent policy), "clear" or "none".
     pub system: String,
+    /// What was asked shows the next time the app starts (`restart`).
+    pub restart: bool,
+    /// What the window's `transparent` is to be.
+    pub transparent: bool,
 }
 
 /// Windows 11 22H2 and later draw an acrylic backdrop of their own.
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 const SYSTEM_BACKDROP_BUILD: u32 = 22621;
 /// Windows 10 1803 and later blur with acrylic through the accent policy.
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 const ACCENT_ACRYLIC_BUILD: u32 = 17134;
 
 #[cfg(windows)]
@@ -135,6 +139,29 @@ pub(crate) mod win {
     }
 }
 
+/// The storage entry NSH's Windows runner reads before it makes the
+/// window (ci/nsh-window-kept-transparent.patch): "1" opens it see-through.
+#[cfg(windows)]
+const OPEN_CLEAR_KEY: &str = "nsh.window:main:transparent";
+
+/// What a Windows of [build] shows through the app's window, how
+/// ("backdrop", "acrylic", "blur", "clear" or "none"), and whether it
+/// needs a window made see-through. Windows 11 22H2 draws its backdrop
+/// behind any window; without it the desktop shows only through a window
+/// that [opened] see-through, which is chosen as the window is made. What
+/// was asked and not managed is not shown, so the frame stays solid
+/// (docs/specs/window-glass.md).
+#[cfg(any(windows, test))]
+fn windows_state(on: bool, blurred: bool, build: u32, opened: bool) -> (bool, &'static str, bool) {
+    match (on, blurred) {
+        (false, _) => (false, "none", false),
+        (true, true) if build >= SYSTEM_BACKDROP_BUILD => (true, "backdrop", false),
+        (true, false) => (opened, "clear", true),
+        _ if build >= ACCENT_ACRYLIC_BUILD => (opened, "acrylic", true),
+        _ => (opened, "blur", true),
+    }
+}
+
 /// The desktop seen through the window.
 #[module]
 pub struct Glass;
@@ -149,28 +176,38 @@ impl Glass {
     pub fn apply(on: bool, blur: bool, tint: f64) -> GlassState {
         #[cfg(windows)]
         {
+            use nsh_core::storage::Storage;
+            // How the window was made: what the entry held when the app
+            // started, read before the first change to it.
+            static OPENED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+            let opened =
+                *OPENED.get_or_init(|| Storage::get_item(OPEN_CLEAR_KEY).as_deref() == Some("1"));
             let build = win::build();
             let blurred = on && blur && win::transparency_effects();
-            if let Some(window) = crate::smtc::app_window() {
-                let hwnd = window.0;
-                if build >= SYSTEM_BACKDROP_BUILD || !blurred {
-                    win::set_accent(hwnd, 0, 0);
-                } else {
-                    let state = if build >= ACCENT_ACRYLIC_BUILD { 4 } else { 3 };
-                    win::set_accent(hwnd, state, tint.clamp(0.0, f64::from(u32::MAX)) as u32);
+            let (shown, system, clear) = windows_state(on, blurred, build, opened);
+            // Written only as it changes: a slider calls this for every step.
+            let kept = Storage::get_item(OPEN_CLEAR_KEY).as_deref() == Some("1");
+            if clear && !kept {
+                if Storage::set_item(OPEN_CLEAR_KEY, "1").is_err() {
+                    crate::app_warn!("the wish for a see-through window did not fit in storage");
                 }
+            } else if !clear && kept {
+                Storage::remove_item(OPEN_CLEAR_KEY);
             }
-            let system = match (on, blurred) {
-                (false, _) => "none",
-                (true, false) => "clear",
-                _ if build >= SYSTEM_BACKDROP_BUILD => "backdrop",
-                _ if build >= ACCENT_ACRYLIC_BUILD => "acrylic",
-                _ => "blur",
-            };
+            if let Some(window) = crate::smtc::app_window() {
+                let state = match system {
+                    "acrylic" if shown => 4,
+                    "blur" if shown => 3,
+                    _ => 0,
+                };
+                win::set_accent(window.0, state, tint.clamp(0.0, f64::from(u32::MAX)) as u32);
+            }
             GlassState {
-                shown: on,
-                blurred,
+                shown,
+                blurred: shown && blurred,
                 system: system.to_owned(),
+                restart: clear != opened,
+                transparent: opened,
             }
         }
         #[cfg(target_os = "macos")]
@@ -187,6 +224,8 @@ impl Glass {
                     "none"
                 }
                 .to_owned(),
+                restart: false,
+                transparent: on,
             }
         }
         #[cfg(not(any(windows, target_os = "macos")))]
@@ -196,7 +235,44 @@ impl Glass {
                 shown: on,
                 blurred: false,
                 system: if on { "clear" } else { "none" }.to_owned(),
+                restart: false,
+                transparent: on,
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::windows_state;
+
+    #[test]
+    fn windows_shows_the_desktop_through_its_backdrop_or_a_window_made_clear() {
+        for opened in [false, true] {
+            assert_eq!(
+                windows_state(false, false, 26100, opened),
+                (false, "none", false)
+            );
+            // Windows 11 22H2 blurs behind any window.
+            assert_eq!(
+                windows_state(true, true, 22621, opened),
+                (true, "backdrop", false)
+            );
+            // Without its blur, and on older systems, only a window made
+            // see-through shows the desktop: asked for, it is not shown
+            // before the next start.
+            assert_eq!(
+                windows_state(true, false, 26100, opened),
+                (opened, "clear", true)
+            );
+            assert_eq!(
+                windows_state(true, true, 22620, opened),
+                (opened, "acrylic", true)
+            );
+            assert_eq!(
+                windows_state(true, true, 17133, opened),
+                (opened, "blur", true)
+            );
         }
     }
 }

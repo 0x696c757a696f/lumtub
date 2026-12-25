@@ -1,8 +1,11 @@
 # Starts the NSH package and the Flutter app one after the other on the
 # runner's desktop and takes a picture of each as Windows draws it, so the
 # two can be laid side by side (AGENTS.md: the look is checked by pictures).
-# The pictures go to -Out; the colours of each window's frame and a small
-# copy of each picture, base64 between marks, go to the job's log.
+# A third picture is of the package with window transparency on and no
+# blur, over a magenta sheet: where the window is see-through its frame
+# turns pink. The pictures go to -Out; the colours of each window's frame
+# and a small copy of each picture, base64 between marks, go to the job's
+# log.
 param(
     [Parameter(Mandatory)] [string] $NshExe,
     [Parameter(Mandatory)] [string] $FlutterExe,
@@ -57,10 +60,11 @@ function Stop-All([string] $Exe) {
 
 # The picture of [Name]'s window: the whole screen as a PNG, the frame's
 # colours and a small JPEG of the window in the log.
-function Save-Look([string] $Name, [string] $Exe) {
+function Save-Look([string] $Name, [string] $Exe, [string] $Data = '') {
     Stop-All $Exe
     $info = [System.Diagnostics.ProcessStartInfo]::new($Exe)
     $info.UseShellExecute = $false
+    if ($Data) { $info.EnvironmentVariables['LUMTUB_HOME'] = $Data }
     $info.WorkingDirectory = Split-Path $Exe
     [System.Diagnostics.Process]::Start($info) | Out-Null
     $full = (Resolve-Path $Exe).Path
@@ -139,3 +143,41 @@ try {
 }
 Save-Look 'nsh' $NshExe
 Save-Look 'flutter' $FlutterExe
+
+# The interface's own storage, where the first start below keeps its wish
+# for a see-through window; the runner's later steps find none.
+function Clear-Storage {
+    Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'io.github.lumtub.nsh') -Filter 'storage.*' -File -ErrorAction SilentlyContinue |
+        Remove-Item -Force
+}
+
+# Window transparency as the Flutter settings carry it, clear and without
+# blur: Windows makes a window see-through only as it opens, so the first
+# start keeps the wish and the second shows it.
+$data = Join-Path $Out 'glass-data'
+New-Item -ItemType Directory -Force -Path (Join-Path $data 'config') | Out-Null
+Set-Content -LiteralPath (Join-Path $data 'config/appearance.json') -Encoding utf8 `
+    -Value '{"windowGlass": true, "windowGlassClarity": 1, "windowGlassWhole": false, "windowGlassBlur": false}'
+$sheet = [System.Windows.Forms.Form]::new()
+try {
+    $sheet.FormBorderStyle = 'None'
+    $sheet.StartPosition = 'Manual'
+    $sheet.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $sheet.BackColor = [System.Drawing.Color]::Magenta
+    $sheet.ShowInTaskbar = $false
+    $sheet.Show()
+    $sheet.Refresh()
+    Clear-Storage
+    $info = [System.Diagnostics.ProcessStartInfo]::new($NshExe)
+    $info.UseShellExecute = $false
+    $info.WorkingDirectory = Split-Path $NshExe
+    $info.EnvironmentVariables['LUMTUB_HOME'] = $data
+    [System.Diagnostics.Process]::Start($info) | Out-Null
+    Start-Sleep -Seconds $Settle
+    Stop-All $NshExe
+    $sheet.Refresh()
+    Save-Look 'nsh-glass' $NshExe $data
+} finally {
+    $sheet.Dispose()
+    Clear-Storage
+}

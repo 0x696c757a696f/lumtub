@@ -312,6 +312,12 @@ and goes when NSH has what it adds.
   against the room they got. The app tests sweep every page with it for
   controls without a role or a name, under a finger's 48 points, or with
   their words cut.
+- `ci/nsh-window-kept-transparent.patch`: on Windows the main window opens
+  see-through when the app's storage holds `"1"` under
+  `nsh.window:main:transparent`. NSH takes `transparent` only as a window
+  is made (nsh.json), before the app has read its settings, so window
+  transparency without the system's blur never showed; the app now keeps
+  its wish there and the window follows at the next start (`Glass.apply`).
 
 ## NSH rules
 

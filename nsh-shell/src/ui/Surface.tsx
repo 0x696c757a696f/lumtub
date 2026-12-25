@@ -256,6 +256,7 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
             placeholder={src() === drawn ? undefined : drawn}
             onLoad={() => (drawn = src())}
             accessible={false}
+            testID="skin-fill"
             style={{
               position: 'absolute',
               left: 0,

@@ -68,6 +68,12 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-icon-baseline.patch"
 # takes presses, how far a touch reaches it, its role and label, and how wide
 # a text's words are against the room they got (ci/nsh-test-sweep.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-test-sweep.patch"
+# Windows shows the desktop through a window only if the window was made
+# see-through, and the app's is made before its settings are read: the app
+# keeps its wish in its storage (`nsh.window:main:transparent`) and the
+# runner reads it before making the window
+# (ci/nsh-window-kept-transparent.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-window-kept-transparent.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

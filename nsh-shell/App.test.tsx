@@ -1750,6 +1750,45 @@ test('the desktop shows through the window when asked, and the choice is kept', 
   });
 });
 
+test('a window that was not opened see-through says so and keeps its frame solid', async () => {
+  const glass = JSON.stringify({
+    on: true,
+    clarity: 1,
+    whole: true,
+    blur: false,
+  });
+  // A value answers at once, as the module does; a function would answer
+  // with a promise.
+  const answered = (shown: boolean) => ({
+    ...desktop,
+    storage: {glass},
+    modules: {
+      'lumtub-native': {
+        'Glass.apply': {
+          shown,
+          blurred: false,
+          system: 'clear',
+          restart: !shown,
+          transparent: shown,
+        },
+      },
+    },
+  });
+  const thin = await open('./App.tsx', answered(true));
+  await thin.waitUntil(
+    () => (thin.viewStyle('id:skin-fill >> nth=0')?.opacity ?? 1) < 1,
+  );
+  // Windows without the system's blur: the wish is kept for the next start,
+  // and nothing is drawn as if the desktop already showed.
+  const app = await open('./App.tsx', answered(false));
+  await app.wait(300);
+  expect(app.viewStyle('id:skin-fill >> nth=0')?.opacity).toBe(1);
+  await app.press('label:Settings');
+  await app.press('text:Appearance');
+  await app.press('label:Skins');
+  await app.waitFor('text:Takes effect the next time Lumtub starts.');
+});
+
 test('low resource mode asks for the smallest thumbnails and takes over the animations', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');

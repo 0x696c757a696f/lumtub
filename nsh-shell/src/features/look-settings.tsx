@@ -322,6 +322,8 @@ function glassNote(): string {
     return tr(
       'The desktop shows through the frame round the pages, as through Windows 7 glass, in the colors of any skin.',
     );
+  if (glassState().restart)
+    return tr('Takes effect the next time Lumtub starts.');
   if (!glassState().shown)
     return tr(
       'This desktop cannot show what is behind a window: it needs a compositor.',

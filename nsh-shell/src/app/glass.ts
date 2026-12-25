@@ -16,6 +16,8 @@ export const glassState = signal<GlassState>({
   shown: false,
   blurred: false,
   system: 'none',
+  restart: false,
+  transparent: false,
 });
 
 const KEY = 'glass';
@@ -93,7 +95,7 @@ export async function startGlass(carried: Promise<unknown>): Promise<void> {
     const state = Glass.apply(on, glassBlur(), tint);
     untracked(() => glassState.set(state));
     win.set({
-      transparent: on,
+      transparent: state.transparent,
       backdrop: state.system === 'backdrop' ? 'popover' : 'none',
     });
   });

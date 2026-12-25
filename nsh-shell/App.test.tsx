@@ -1727,6 +1727,17 @@ test("the skin's title bar and menu bar open pages, and the settings hide them",
   });
 });
 
+test("the View menu's Compact mode and Status bar are kept", async () => {
+  const app = await open('./App.tsx', desktop);
+  const looks = () => JSON.parse(app.storage().looks ?? '{}');
+  await app.press('text:View');
+  await app.press('text:Compact mode');
+  await app.waitUntil(() => looks().compact === true);
+  await app.press('text:View');
+  await app.press('text:Status bar');
+  await app.waitUntil(() => looks().showStatusBar === false);
+});
+
 test('the desktop shows through the window when asked, and the choice is kept', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');

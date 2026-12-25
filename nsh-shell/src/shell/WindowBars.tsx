@@ -38,6 +38,8 @@ import {
   hideTitleBar,
   showStatusBar,
   systemTitleBar,
+  useLookSwitch,
+  useWindowBar,
 } from '../app/looks';
 import {
   back,
@@ -210,12 +212,12 @@ function menus(appMenu: boolean): SkinMenu[] {
         'divider',
         {
           label: '&Compact mode',
-          run: () => compact.set(!compact()),
+          run: () => useLookSwitch(compact, !compact()),
           checked: compact(),
         },
         {
           label: '&Status bar',
-          run: () => showStatusBar.set(!showStatusBar()),
+          run: () => useWindowBar('status', !showStatusBar()),
           checked: showStatusBar(),
         },
       ],

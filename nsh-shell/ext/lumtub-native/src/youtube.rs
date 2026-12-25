@@ -548,11 +548,12 @@ impl YouTube {
         } else {
             queries
         };
+        let stages = periods.len();
+        let asked = periods.clone();
         let params_of = move |stage: usize| {
-            let date = periods.get(stage).copied().unwrap_or(0);
+            let date = asked.get(stage).copied().unwrap_or(0);
             search::Filters { date, ..filters }.params()
         };
-        let stages = plan.periods(0).len();
         let tradition = faith::find(&tradition).filter(|_| queries.len() == 1);
         let strict = tradition.is_some_and(faith::is_strict) && !mode.is_live();
         let (hl, gl) = (plan.hl(), plan.region());
@@ -581,7 +582,7 @@ impl YouTube {
                         search::filtered(search::page_where(&answer, &language, |e, v| {
                             read.fetch_add(1, Ordering::Relaxed);
                             plan.admits(e, v)
-                                && !explore::in_earlier_period(stage, v.published, now)
+                                && !explore::in_earlier_period(&periods, stage, v.published, now)
                                 && tradition.is_none_or(|t| {
                                     let description = e.get("description").and_then(Value::as_str);
                                     faith::admits(

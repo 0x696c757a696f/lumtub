@@ -28,15 +28,41 @@ const SKIPPED: f64 = -0.3;
 /// order by upload date no more, only its upload period, so the newest
 /// are found by the period and each page is ordered here.
 const LATEST_PERIODS: [u8; 4] = [2, 3, 4, 5];
-/// How long each of [LATEST_PERIODS] is, in seconds.
-const PERIOD_SECONDS: [f64; 4] = [86_400.0, 7.0 * 86_400.0, 30.0 * 86_400.0, 365.0 * 86_400.0];
+/// Newest streams: the live ones that started in the last hour, then
+/// today's. A stream has no start time in a result, so the period alone
+/// says how new it is.
+const LIVE_LATEST_PERIODS: [u8; 2] = [1, 2];
+/// Replays: today's videos, this week's, this month's. They are a few
+/// among a period's videos, the newest of each load first.
+const REPLAY_PERIODS: [u8; 3] = [2, 3, 4];
+
+/// How long the upload period of [code] is (`period_code`), in seconds.
+fn period_seconds(code: u8) -> Option<f64> {
+    const DAY: f64 = 86_400.0;
+    match code {
+        1 => Some(3_600.0),
+        2 => Some(DAY),
+        3 => Some(7.0 * DAY),
+        4 => Some(30.0 * DAY),
+        5 => Some(365.0 * DAY),
+        _ => None,
+    }
+}
 
 /// Whether a video published at [published] was in the period before the
-/// one at [stage] of [LATEST_PERIODS], which showed it already. A video
-/// with no date is kept.
-pub(crate) fn in_earlier_period(stage: usize, published: Option<f64>, now: f64) -> bool {
-    let earlier = stage.checked_sub(1).and_then(|s| PERIOD_SECONDS.get(s));
-    earlier.is_some_and(|span| published.is_some_and(|at| now - at < *span))
+/// one at [stage] of [periods], which showed it already. A video with no
+/// date is kept.
+pub(crate) fn in_earlier_period(
+    periods: &[u8],
+    stage: usize,
+    published: Option<f64>,
+    now: f64,
+) -> bool {
+    let earlier = stage
+        .checked_sub(1)
+        .and_then(|s| periods.get(s))
+        .and_then(|code| period_seconds(*code));
+    earlier.is_some_and(|span| published.is_some_and(|at| now - at < span))
 }
 
 /// Where a load that goes through several periods goes on: the period's
@@ -213,22 +239,25 @@ impl Plan {
     }
 
     /// The upload-date filters a load asks for in turn (`period_code`):
-    /// Latest's periods, else only [date]. Videos from before generative
-    /// AI are in none of the periods.
+    /// the periods of Latest, of the newest streams and of replays, else
+    /// only [date]. Videos from before generative AI are in none of the
+    /// periods.
     pub(crate) fn periods(&self, date: u8) -> Vec<u8> {
         if self.before_ai {
-            vec![0]
-        } else if self.mode == Mode::Latest {
-            LATEST_PERIODS.to_vec()
-        } else {
-            vec![date]
+            return vec![0];
+        }
+        match self.mode {
+            Mode::Latest => LATEST_PERIODS.to_vec(),
+            Mode::LiveLatest => LIVE_LATEST_PERIODS.to_vec(),
+            Mode::LiveReplay => REPLAY_PERIODS.to_vec(),
+            _ => vec![date],
         }
     }
 
-    /// [videos] the newest first in Latest, those with no date last; else
-    /// as they are. n log n in the videos of one load.
+    /// [videos] the newest first in Latest and among replays, those with
+    /// no date last; else as they are. n log n in the videos of one load.
     pub(crate) fn newest_first(&self, videos: &mut [VideoSummary]) {
-        if self.mode == Mode::Latest {
+        if matches!(self.mode, Mode::Latest | Mode::LiveReplay) {
             videos.sort_by_cached_key(|v| order_key(v.published.unwrap_or(f64::NEG_INFINITY)));
         }
     }
@@ -979,12 +1008,35 @@ mod tests {
     fn a_later_period_leaves_out_what_the_one_before_showed() {
         const DAY: f64 = 86_400.0;
         let now = 2_000_000_000.0;
-        assert!(!in_earlier_period(0, Some(now - 3_600.0), now));
-        assert!(in_earlier_period(1, Some(now - 3_600.0), now));
-        assert!(!in_earlier_period(1, Some(now - 2.0 * DAY), now));
-        assert!(in_earlier_period(2, Some(now - 2.0 * DAY), now));
-        assert!(!in_earlier_period(3, Some(now - 40.0 * DAY), now));
-        assert!(!in_earlier_period(2, None, now));
+        let latest = plan(Mode::Latest).periods(0);
+        assert!(!in_earlier_period(&latest, 0, Some(now - 3_600.0), now));
+        assert!(in_earlier_period(&latest, 1, Some(now - 3_600.0), now));
+        assert!(!in_earlier_period(&latest, 1, Some(now - 2.0 * DAY), now));
+        assert!(in_earlier_period(&latest, 2, Some(now - 2.0 * DAY), now));
+        assert!(!in_earlier_period(&latest, 3, Some(now - 40.0 * DAY), now));
+        assert!(!in_earlier_period(&latest, 2, None, now));
+        // A replay of two days ago was among this week's, not today's.
+        let replays = plan(Mode::LiveReplay).periods(0);
+        assert!(!in_earlier_period(&replays, 1, Some(now - 2.0 * DAY), now));
+        assert!(in_earlier_period(&replays, 2, Some(now - 2.0 * DAY), now));
+        // One period has none before it.
+        assert!(!in_earlier_period(&[3], 0, Some(now - 60.0), now));
+    }
+
+    #[test]
+    fn streams_are_found_by_when_they_started_not_by_a_date_order() {
+        // YouTube reads a search's order by upload date no more.
+        assert_eq!(plan(Mode::LiveLatest).periods(4), vec![1, 2]);
+        assert_eq!(plan(Mode::LiveReplay).periods(4), vec![2, 3, 4]);
+        assert_eq!(plan(Mode::LiveViewers).periods(0), vec![0]);
+        let at = |published: Option<f64>| VideoSummary {
+            published,
+            ..video(1.0, 60.0)
+        };
+        let mut replays = vec![at(Some(10.0)), at(None), at(Some(30.0))];
+        plan(Mode::LiveReplay).rank(&mut replays);
+        let order: Vec<_> = replays.iter().map(|v| v.published).collect();
+        assert_eq!(order, [Some(30.0), Some(10.0), None]);
     }
 
     #[test]

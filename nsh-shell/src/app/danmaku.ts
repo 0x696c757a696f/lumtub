@@ -5,7 +5,7 @@ import {cleanup, effect, signal, untracked} from 'nsh';
 import {Chat, type ChatLine} from 'lumtub-native';
 import type {ChatFeed} from './chat';
 import {language} from './l10n';
-import {chatView, danmaku} from './preferences';
+import {chatView, danmaku, danmakuMerge} from './preferences';
 
 /** What the player's `danmakuAdd` reads of each message. */
 function bullet(line: ChatLine) {
@@ -66,7 +66,7 @@ export function flyBullets(o: {
       area: look.area,
       opacity: look.opacity,
       paid: look.paid,
-      merge: look.merge,
+      merge: danmakuMerge(),
       live,
     });
     if (on && !live) untracked(() => add(chat ? o.feed.messages() : moments()));

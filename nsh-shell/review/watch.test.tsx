@@ -516,9 +516,9 @@ test('bullet chat turns on and is set beside the picture, kept with the preferen
     area: 0.25,
     paid: false,
     comments: true,
-    merge: true,
     version: 4,
   });
+  expect(kept.danmakuMerge).toBe(true);
   await app.keyboard.press('escape');
   await app.waitFor('label:Show bullet chat', {state: 'gone'});
   await app.keyboard.press('shift+d');

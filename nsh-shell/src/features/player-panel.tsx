@@ -11,6 +11,7 @@ import {
   danmaku,
   type DanmakuLook,
   DUBBED_AUDIO,
+  danmakuMerge,
   dubbedAudio,
   formatStatus,
   PLAY_ORDERS,
@@ -635,9 +636,9 @@ export function DanmakuPanel(props: {onClose: () => void}) {
           detail={tr(
             'A message said again while it crosses is counted on the first one, such as "nice ×3"',
           )}
-          on={s().merge}
+          on={danmakuMerge()}
           disabled={!s().enabled}
-          onChange={on => save({merge: on})}
+          onChange={on => useSwitch(danmakuMerge, on)}
         />
       </Scroll>
     </PlayerPanel>

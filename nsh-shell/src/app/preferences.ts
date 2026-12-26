@@ -837,9 +837,10 @@ export interface DanmakuLook {
   paid: boolean;
   /** On a video without a chat, comments naming a moment fly then. */
   comments: boolean;
-  /** A message said again while it crosses is counted on the first. */
-  merge: boolean;
 }
+/** A bullet chat message said again while it crosses is counted on the
+ * first. Beside [DanmakuLook], which the Flutter app shares as it is. */
+export const danmakuMerge = kept<boolean>('danmakuMerge');
 export const DANMAKU_AREAS = [
   {value: 0.25, name: 'Top quarter'},
   {value: 0.5, name: 'Top half'},

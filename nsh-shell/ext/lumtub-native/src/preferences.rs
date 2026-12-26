@@ -177,6 +177,7 @@ const RULES: &[(&str, Rule)] = &[
     ),
     ("autoPlay", Flag(true)),
     ("autoPlayUnmeteredOnly", Flag(false)),
+    ("danmakuMerge", Flag(false)),
     (
         "sidePanelWidth",
         Whole(SIDE_WIDTH as i32, SIDE_LEAST as i32, SIDE_MOST as i32),
@@ -451,7 +452,6 @@ fn danmaku(raw: &Value) -> Value {
         "area": number("area", 0.5, 0.25, 1.0),
         "paid": flag("paid", true),
         "comments": flag("comments", true),
-        "merge": flag("merge", false),
     })
 }
 
@@ -1029,8 +1029,10 @@ mod tests {
         let new = json!({"size": 44, "seconds": 12, "version": 4});
         assert_eq!(danmaku(&new)["size"], 44.0);
         assert_eq!(danmaku(&new)["seconds"], 12.0);
-        assert_eq!(danmaku(&new)["merge"], false);
-        assert_eq!(danmaku(&json!({"merge": true}))["merge"], true);
+        // Shared with the Flutter app as it writes it: what only this app
+        // has is kept beside it.
+        assert!(danmaku(&json!({"merge": true})).get("merge").is_none());
+        assert_eq!(of(json!({}))["danmakuMerge"], false);
     }
 
     #[test]

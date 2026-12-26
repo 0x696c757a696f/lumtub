@@ -224,13 +224,15 @@ void main() {
   }, skip: skip);
 
   test('upcoming live streams are the shelf of the Live page, for the country', () async {
-    Map? asked;
+    Map<String, dynamic>? asked;
     String? path;
     final client = MockClient((request) async {
-      asked = jsonDecode(request.body) as Map;
+      asked = jsonDecode(request.body) as Map<String, dynamic>;
       path = request.url.path;
       final upcoming = _video('uuuuuuuuuuu');
-      (upcoming['videoRenderer'] as Map)['upcomingEventData'] = {'startTime': '1798387200'};
+      (upcoming['videoRenderer']! as Map<String, Object>)['upcomingEventData'] = {
+        'startTime': '1798387200'
+      };
       return http.Response(
           jsonEncode({
             'contents': {

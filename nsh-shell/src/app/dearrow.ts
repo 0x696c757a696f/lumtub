@@ -70,16 +70,21 @@ export function titleFor(video: {
   return brandingOf(video.id)?.title || video.title;
 }
 
+/** YouTube's own picture of [video], at the size Settings chose. */
+export function ownThumbnail(video: {thumbnail: string}): string {
+  return video.thumbnail.replace(
+    /\/(mq|hq|sd|maxres)default\.jpg$/,
+    `/${thumbnailFile()}.jpg`,
+  );
+}
+
 /** The thumbnail to show for video [id]. */
 export function thumbnailFor(video: {
   id: string;
   thumbnail: string;
   kind?: string;
 }): string {
-  const own = video.thumbnail.replace(
-    /\/(mq|hq|sd|maxres)default\.jpg$/,
-    `/${thumbnailFile()}.jpg`,
-  );
+  const own = ownThumbnail(video);
   if (!deArrowThumbnails() || !video.id || video.kind === 'playlist')
     return own;
   return brandingOf(video.id)?.thumbnail || own;

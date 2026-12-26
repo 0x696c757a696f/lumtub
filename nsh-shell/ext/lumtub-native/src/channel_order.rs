@@ -152,6 +152,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         })
         .and_then(Value::as_f64);
     Some(VideoSummary {
+        age: None,
         members: false,
         starts: None,
         published: entry.get("timestamp").and_then(Value::as_f64),
@@ -243,6 +244,7 @@ mod tests {
     #[test]
     fn a_saved_entry_comes_back_as_the_video_it_was() {
         let video = VideoSummary {
+            age: None,
             members: false,
             starts: None,
             published: None,
@@ -264,6 +266,7 @@ mod tests {
     #[test]
     fn longest_orders_without_a_cache_folder() {
         let video = |id: &str, seconds: f64| VideoSummary {
+            age: None,
             members: false,
             starts: None,
             published: None,

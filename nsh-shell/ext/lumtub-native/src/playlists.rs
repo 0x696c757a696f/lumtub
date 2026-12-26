@@ -47,6 +47,7 @@ fn video(value: &Value) -> Option<VideoSummary> {
     value["title"].as_str()?;
     let kind = text("kind");
     Some(VideoSummary {
+        age: None,
         id: text("id"),
         kind: if kind.is_empty() {
             "video".into()

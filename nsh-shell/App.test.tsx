@@ -4,6 +4,7 @@
 import {expect, open, test, type App} from 'nsh/test';
 import {between} from './src/app/glide';
 import {heldOk} from './src/ui/held-ok';
+import {pictureAmong} from './src/ui/Thumbnail';
 import type {KeyEvent} from 'nsh';
 import {M3} from 'nsh-m3';
 import type {AccessibilityNode, LayoutTreeNode} from 'nsh/test';
@@ -971,6 +972,50 @@ test('For you kept from the last launch shows whole rows, one Shuffle button, an
   ).toEqual(videos.map(v => v.id));
   await app.setLifecycle('active');
   expect(app.shows('text:Kept 0')).toBe(true);
+});
+
+test("a card says how long ago in YouTube's own words where only those say it", async () => {
+  // Related videos of a watch page asked in Chinese: no day is read from
+  // "2年前".
+  const videos = Array.from({length: 10}, (_, i) => ({
+    ...keptVideo,
+    id: `aged000000${i}`,
+    kind: 'video',
+    title: `Aged ${i}`,
+    members: false,
+    published: null,
+    age: '2年前',
+  }));
+  const app = await open('./App.tsx', {
+    platform: 'ios',
+    width: 1100,
+    height: 2400,
+    storage: {
+      history: JSON.stringify([
+        {video: {...videos[0], id: 'watched0000'}, at: 1},
+      ]),
+      forYou: JSON.stringify({
+        shownAt: Date.now() - 60_000,
+        videos,
+        reasons: videos.map(() => ''),
+      }),
+    },
+  });
+  await app.waitFor('text:Aged 0');
+  await app.waitFor('text:/2年前/');
+});
+
+test('a picture that does not come gives way to the next one, and the last stays', () => {
+  const dearrow = 'https://dearrow-thumb.ajay.app/api/v1/getThumbnail?v=a';
+  const own = 'https://i.ytimg.com/vi/a/sddefault.jpg';
+  const least = 'https://i.ytimg.com/vi/a/hqdefault.jpg';
+  const choices = [dearrow, own, least];
+  expect(pictureAmong(choices, new Set())).toBe(dearrow);
+  expect(pictureAmong(choices, new Set([dearrow]))).toBe(own);
+  expect(pictureAmong(choices, new Set([dearrow, own]))).toBe(least);
+  expect(pictureAmong(choices, new Set(choices))).toBe(least);
+  // With DeArrow off and the size all videos have, the three are one.
+  expect(pictureAmong([least, least, least], new Set([least]))).toBe(least);
 });
 
 test('an empty watch history says where it is kept', async () => {

@@ -23,6 +23,9 @@ const MAX_ROWS: usize = 60;
 /// The longest title or channel name kept, in characters.
 const MAX_TEXT: usize = 300;
 
+/// The longest age kept as YouTube wrote it, in characters.
+const MAX_AGE: usize = 60;
+
 /// A video, or a playlist, in a list of results.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 pub struct VideoSummary {
@@ -51,6 +54,10 @@ pub struct VideoSummary {
     /// Seconds since 1970 it was published, about so where the list says
     /// only how long ago; none when unsaid, as for a live stream.
     pub published: Option<f64>,
+    /// How long ago it was published as YouTube wrote it in the interface
+    /// language ("2年前"), where the list says it in words [published]
+    /// could not be read from; none otherwise.
+    pub age: Option<String>,
     /// Only the channel's members can watch it.
     pub members: bool,
     /// The length as a clock ("4:05"); empty for a live stream or when not
@@ -381,6 +388,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         Some("YoutubeTab") if crate::channel::is_channel_id(id) => {
             let followers = entry.get("channel_follower_count").and_then(Value::as_f64);
             return Some(VideoSummary {
+                age: None,
                 members: false,
                 starts: None,
                 published: None,
@@ -401,6 +409,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         }
         Some("YoutubeTab") if is_playlist_id(id) => {
             return Some(VideoSummary {
+                age: None,
                 members: false,
                 starts: None,
                 published: None,
@@ -433,6 +442,10 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         .and_then(Value::as_f64)
         .filter(|_| !live);
     Some(VideoSummary {
+        age: entry
+            .get("age")
+            .and_then(Value::as_str)
+            .map(|age| age.chars().take(MAX_AGE).collect()),
         members: entry.get("availability").and_then(Value::as_str) == Some("subscriber_only"),
         starts: (entry.get("live_status").and_then(Value::as_str) == Some("is_upcoming"))
             .then(|| entry.get("release_timestamp").and_then(Value::as_f64))

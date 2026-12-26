@@ -135,6 +135,7 @@ pub(crate) fn summary(entry: &Value) -> VideoSummary {
             .to_owned()
     };
     VideoSummary {
+        age: None,
         members: false,
         starts: None,
         published: None,

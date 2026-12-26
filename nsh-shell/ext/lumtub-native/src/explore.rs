@@ -991,6 +991,7 @@ mod tests {
 
     fn video(views: f64, seconds: f64) -> VideoSummary {
         VideoSummary {
+            age: None,
             members: false,
             starts: None,
             published: None,

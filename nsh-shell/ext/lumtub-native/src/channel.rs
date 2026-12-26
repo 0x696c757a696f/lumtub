@@ -277,6 +277,7 @@ pub(crate) fn post(post: posts::Post) -> PostSummary {
         video: post.video.filter(|v| search::is_video_id(&v.id)).map(|v| {
             let seconds = v.duration.map(f64::from);
             VideoSummary {
+                age: None,
                 members: false,
                 starts: None,
                 published: None,
@@ -447,6 +448,7 @@ pub(crate) fn merge(
             }
             let views = video.views.map(|v| v as f64);
             found.push(VideoSummary {
+                age: None,
                 members: false,
                 starts: None,
                 published: video

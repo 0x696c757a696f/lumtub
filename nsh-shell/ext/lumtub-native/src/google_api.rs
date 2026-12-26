@@ -169,6 +169,7 @@ pub(crate) fn read_playlist_item(item: &Value) -> Option<VideoSummary> {
         .filter(|id| search::is_video_id(id))?;
     let owner = snippet.get("videoOwnerChannelId")?.as_str()?;
     Some(VideoSummary {
+        age: None,
         members: false,
         starts: None,
         published: item

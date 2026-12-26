@@ -581,6 +581,7 @@ mod tests {
 
     fn video(title: &str, channel: &str, channel_id: &str, seconds: Option<f64>) -> VideoSummary {
         VideoSummary {
+            age: None,
             members: false,
             starts: None,
             published: None,

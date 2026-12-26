@@ -532,6 +532,14 @@ impl<'a> Parts<'a> {
         }
     }
 
+    fn date(&self) -> Option<String> {
+        let primary = self.primary?;
+        ["dateText", "relativeDateText"]
+            .iter()
+            .map(|key| text_of(primary.get(*key)).trim().to_owned())
+            .find(|text| !text.is_empty())
+    }
+
     fn localized(&self) -> Option<Localized> {
         let title = text_of(self.primary.and_then(|p| p.get("title")))
             .trim()
@@ -652,6 +660,9 @@ pub struct Next {
     pub related: Vec<Video>,
     pub text: Option<Localized>,
     pub facts: Facts,
+    /// The day it came out as the response writes it, in the language it
+    /// was asked in ("2009年10月24日"); none when it writes none.
+    pub date: Option<String>,
 }
 
 /// The related videos, the localized text and the facts of a `/next`
@@ -661,6 +672,7 @@ pub fn next(data: &Value, now: u64) -> Next {
     let text = parts.localized();
     let facts = parts.facts(now);
     Next {
+        date: parts.date(),
         related: parts.related,
         text,
         facts,

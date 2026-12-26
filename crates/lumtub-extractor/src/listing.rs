@@ -315,6 +315,11 @@ fn video(renderer: &Value) -> Option<Value> {
     } else {
         ago(&time_text).and_then(|seconds| now.checked_sub(seconds))
     };
+    // How long ago in the words of another language than English, which
+    // are not read: kept as written (not yt-dlp's).
+    let age = text_of(renderer, &["publishedTimeText"])
+        .map(|text| text.trim().to_owned())
+        .filter(|text| !live && published.is_none() && !text.is_empty());
     let channel = text_of(renderer, &["ownerText", "shortBylineText"]);
     let handle = browse_ids(renderer.get("shortBylineText")).find_map(|e| {
         at(e, &["commandMetadata", "webCommandMetadata", "url"])
@@ -350,6 +355,7 @@ fn video(renderer: &Value) -> Option<Value> {
         ("uploader_id", opt(handle)),
         ("release_timestamp", opt(scheduled)),
         ("timestamp", opt(published)),
+        ("age", opt(age)),
         (
             if live {
                 "concurrent_view_count"
@@ -1380,6 +1386,23 @@ pub unsafe extern "C" fn lumtub_youtube_listing(body: *const u8, length: usize) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_age_in_another_language_s_words_is_kept_as_written() {
+        let renderer = |age: &str| {
+            json!({
+                "videoId": "aaaaaaaaaaa",
+                "title": {"runs": [{"text": "A video"}]},
+                "publishedTimeText": {"simpleText": age}
+            })
+        };
+        let chinese = video(&renderer("2年前")).unwrap();
+        assert_eq!(chinese["age"], "2年前");
+        assert!(chinese.get("timestamp").is_none());
+        let english = video(&renderer("2 years ago")).unwrap();
+        assert!(english.get("age").is_none());
+        assert!(english["timestamp"].is_number());
+    }
 
     #[test]
     fn reads_how_long_ago() {

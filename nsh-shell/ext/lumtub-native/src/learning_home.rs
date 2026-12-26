@@ -95,6 +95,7 @@ impl LearningHome {
     /// The video `id` called `title` a word was heard in.
     pub fn heard_in(id: String, title: String) -> VideoSummary {
         VideoSummary {
+            age: None,
             thumbnail: format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg"),
             id,
             kind: "video".into(),

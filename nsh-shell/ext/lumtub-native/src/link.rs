@@ -174,6 +174,7 @@ fn summary(id: String, kind: &str, said: Option<&Value>) -> VideoSummary {
         text("thumbnail_url")
     };
     VideoSummary {
+        age: None,
         kind: kind.to_owned(),
         title: text("title"),
         channel: text("author_name"),

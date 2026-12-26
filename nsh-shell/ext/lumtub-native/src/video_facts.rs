@@ -101,7 +101,8 @@ fn lacks(video: &VideoSummary) -> Option<Lacks> {
     let lacks = Lacks {
         length: video.seconds.is_none(),
         views: video.views.is_none(),
-        published: video.published.is_none(),
+        // An age in the interface language's words is shown as written.
+        published: video.published.is_none() && video.age.is_none(),
     };
     (video.kind == "video"
         && !video.live
@@ -413,6 +414,7 @@ mod tests {
 
     fn video() -> VideoSummary {
         VideoSummary {
+            age: None,
             id: "abcdefghijk".into(),
             kind: "video".into(),
             title: "A video".into(),
@@ -446,6 +448,13 @@ mod tests {
             ..video()
         };
         assert_eq!(lacks(&whole), None);
+        // Its age as YouTube wrote it is shown; no day is asked for.
+        let aged = VideoSummary {
+            seconds: Some(1.0),
+            age: Some("2年前".into()),
+            ..video()
+        };
+        assert_eq!(lacks(&aged), None);
         for other in [
             VideoSummary {
                 live: true,

@@ -226,6 +226,7 @@ mod tests {
     #[test]
     fn the_last_videos_played_come_back_latest_first() {
         let video = |id: usize| VideoSummary {
+            age: None,
             id: id.to_string(),
             kind: "video".into(),
             title: String::new(),
@@ -269,6 +270,7 @@ mod tests {
     #[test]
     fn a_channel_is_found_by_its_id_or_else_its_name() {
         let video = |id: &str, channel_id: &str, channel: &str| VideoSummary {
+            age: None,
             id: id.into(),
             kind: "video".into(),
             title: String::new(),

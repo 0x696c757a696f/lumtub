@@ -57,10 +57,12 @@ export function audience(video: VideoSummary): string {
   return tr(video.live ? '{0} watching' : '{0} views', video.count);
 }
 
-/** How long ago [video] was uploaded; empty for lives, upcoming ones and
- * where unsaid (`MetaLine.ageOf`). */
+/** How long ago [video] was uploaded, in YouTube's own words where only
+ * those say it; empty for lives, upcoming ones and where unsaid
+ * (`MetaLine.ageOf`). */
 export function age(video: VideoSummary): string {
-  if (video.live || video.starts != null || video.published == null) return '';
+  if (video.live || video.starts != null) return '';
+  if (video.published == null) return video.age ?? '';
   return formatAgo(video.published * 1000);
 }
 

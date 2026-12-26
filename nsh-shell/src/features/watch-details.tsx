@@ -117,6 +117,13 @@ function day(seconds: number): string {
   );
 }
 
+/** The day [details]' video came out, in YouTube's own words where only
+ * those say it; empty where unsaid. */
+function cameOut(details: WatchDetails | undefined): string {
+  if (details?.published != null) return day(details.published);
+  return details?.date ?? '';
+}
+
 /** The channel's avatar and name, which open its page, with
  * Follow; the name alone while the details have not arrived. With [wide],
  * "View channel" follows the name and Follow sits at the right edge. */
@@ -406,7 +413,7 @@ function DesktopDetails(props: DetailsProps) {
   const facts = () =>
     [
       props.details?.views ? tr('{0} views', props.details.views) : '',
-      props.details?.published != null ? day(props.details.published) : '',
+      cameOut(props.details),
     ]
       .filter(part => part)
       .join(' · ');
@@ -525,7 +532,7 @@ function PhoneDetails(props: DetailsProps) {
         : views && views !== '0'
           ? tr('{0} views', views)
           : '',
-      props.details?.published != null ? day(props.details.published) : '',
+      cameOut(props.details),
     ]
       .filter(part => part)
       .join(' · ');

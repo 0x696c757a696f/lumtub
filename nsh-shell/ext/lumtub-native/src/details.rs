@@ -15,6 +15,8 @@ use crate::search::{self, VideoSummary, clock, format_count, is_video_id};
 const MAX_DESCRIPTION: usize = 5000;
 /// The most related videos kept.
 const MAX_RELATED: usize = 40;
+/// The longest day or age kept as YouTube wrote it, in characters.
+const MAX_DATE: usize = 60;
 /// The longest title or channel name kept, in characters.
 const MAX_TEXT: usize = 300;
 /// The most chapters kept.
@@ -42,6 +44,10 @@ pub struct WatchDetails {
     pub views: String,
     /// Seconds since 1970 of the day it was published; none when unsaid.
     pub published: Option<f64>,
+    /// The day as YouTube wrote it in the interface language
+    /// ("2009年10月24日"), where [published] could not be read from it;
+    /// none otherwise.
+    pub date: Option<String>,
     /// The suggested videos, in YouTube's order, each once, not this one.
     pub related: Vec<VideoSummary>,
     /// The video's channel; none when the answer names none.
@@ -117,16 +123,20 @@ fn summary(video: &Video, language: &str, now: u64) -> Option<VideoSummary> {
     }
     let seconds = video.duration.filter(|_| !video.live).map(f64::from);
     let views = video.view_count.map(|v| v as f64);
+    let age = video.age.as_deref().filter(|_| !video.live);
+    let published = age
+        .and_then(lumtub_extractor::listing::ago)
+        .and_then(|ago| now.checked_sub(ago))
+        .map(|at| at as f64);
     Some(VideoSummary {
+        // Only English says how long ago in words that are read.
+        age: age
+            .filter(|_| published.is_none())
+            .map(|age| cut(age.trim(), MAX_DATE))
+            .filter(|age| !age.is_empty()),
         members: false,
         starts: None,
-        published: video
-            .age
-            .as_deref()
-            .filter(|_| !video.live)
-            .and_then(lumtub_extractor::listing::ago)
-            .and_then(|ago| now.checked_sub(ago))
-            .map(|at| at as f64),
+        published,
         id: video.id.clone(),
         kind: "video".to_owned(),
         title: cut(&video.title, MAX_TEXT),
@@ -175,6 +185,10 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
             .map(|v| format_count(v as f64, language))
             .unwrap_or_default(),
         published: next.facts.published.map(|p| p as f64),
+        date: next
+            .date
+            .filter(|_| next.facts.published.is_none())
+            .map(|date| cut(&date, MAX_DATE)),
         related,
         channel: channel::owner(answer, language),
         chapters: chapters(answer),
@@ -196,6 +210,7 @@ pub(crate) fn saved(info: &Map<String, Value>, language: &str) -> WatchDetails {
             .map(|n| format_count(n, language))
             .unwrap_or_default(),
         published: day(text("upload_date")),
+        date: None,
         related: Vec::new(),
         channel: channel::is_channel_id(channel_id).then(|| ChannelSummary {
             id: channel_id.to_owned(),
@@ -287,6 +302,47 @@ mod tests {
             details.related[0].published,
             Some((now - 2 * 86_400) as f64)
         );
+    }
+
+    #[test]
+    fn a_day_and_an_age_in_another_language_s_words_are_kept_as_written() {
+        let related = json!({"lockupViewModel": {
+            "contentId": "BBBBBBBBBBB",
+            "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+            "metadata": {"lockupMetadataViewModel": {
+                "title": {"content": "Next"},
+                "metadata": {"contentMetadataViewModel": {"metadataRows": [
+                    {"metadataParts": [{"text": {"content": "A channel"}}]},
+                    {"metadataParts": [
+                        {"text": {"content": "91万"}, "accessibilityLabel": "91万次观看"},
+                        {"text": {"content": "2年前"}, "accessibilityLabel": "2年前"}
+                    ]}
+                ]}}
+            }}
+        }});
+        let answer = |date: &str| {
+            json!({"contents": {"twoColumnWatchNextResults": {
+                "results": {"results": {"contents": [{"videoPrimaryInfoRenderer": {
+                    "title": {"runs": [{"text": "Shown"}]},
+                    "dateText": {"simpleText": date}
+                }}]}},
+                "secondaryResults": {"secondaryResults": {"results": [related.clone()]}}
+            }}})
+        };
+        let chinese = read(
+            &answer("2009年10月24日"),
+            "AAAAAAAAAAA",
+            "zh",
+            1_800_000_000,
+        );
+        assert_eq!(chinese.published, None);
+        assert_eq!(chinese.date.as_deref(), Some("2009年10月24日"));
+        assert_eq!(chinese.related[0].published, None);
+        assert_eq!(chinese.related[0].age.as_deref(), Some("2年前"));
+        // What is read as a day is shown in the app's own words.
+        let english = read(&answer("Oct 24, 2009"), "AAAAAAAAAAA", "en", 1_800_000_000);
+        assert_eq!(english.published, Some(1_256_342_400.0));
+        assert_eq!(english.date, None);
     }
 
     #[test]

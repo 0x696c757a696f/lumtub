@@ -6,7 +6,7 @@
 //! some addresses for bots), the watch page and a search for the id tell
 //! instead, and `/player` is left alone for a while.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -42,6 +42,8 @@ struct State {
     /// The cards waiting for a video that is waiting or being asked about;
     /// dropping them wakes the cards.
     waiters: HashMap<String, Vec<oneshot::Sender<()>>>,
+    /// The waiting videos a card of which lacks its day; no more than wait.
+    dayless: HashSet<String>,
     player_refused: Option<Instant>,
     told_why: bool,
 }
@@ -210,6 +212,16 @@ async fn without_player(id: &str, asked: i64) -> Option<Kept> {
     .filter(Kept::any)
 }
 
+/// The day `id` came out, from its watch page read in English: the quick
+/// start client's `/player` says none.
+async fn day(id: &str, asked: i64) -> Option<i64> {
+    let answer = post_innertube("next", &web_headers(), &crate::details::request(id, "en"))
+        .await
+        .ok()?;
+    let facts = innertube::next(&answer, asked.max(0) as u64).facts;
+    facts.published.map(|at| at as i64)
+}
+
 /// Whether `/player` is left alone for now.
 fn resting() -> bool {
     state()
@@ -244,15 +256,21 @@ async fn by_player(id: &str, asked: i64) -> Result<Kept, Box<[Option<Value>; 2]>
     Err(Box::new([first, second]))
 }
 
-/// The facts YouTube gives for `id`; none when it cannot be reached or
-/// says nothing.
-async fn ask(id: &str) -> Option<Kept> {
+/// The facts YouTube gives for `id`, its day looked for on the watch page
+/// too where a card lacks it (`dayless`); none when it cannot be reached
+/// or says nothing.
+async fn ask(id: &str, dayless: bool) -> Option<Kept> {
     let asked = now();
     if resting() {
         return without_player(id, asked).await;
     }
     let [first, second] = match by_player(id, asked).await {
-        Ok(kept) => return Some(kept),
+        Ok(mut kept) => {
+            if dayless && kept.published.is_none() && kept.live.is_none() {
+                kept.published = day(id, asked).await;
+            }
+            return Some(kept);
+        }
         Err(answers) => *answers,
     };
     let found = without_player(id, asked).await;
@@ -274,11 +292,16 @@ async fn ask(id: &str) -> Option<Kept> {
 /// Asks about the videos waiting, as many at once as the book lets.
 fn pump() {
     loop {
-        let Some(id) = state().book().start_next() else {
-            return;
+        let (id, dayless) = {
+            let mut state = state();
+            let Some(id) = state.book().start_next() else {
+                return;
+            };
+            let dayless = state.dayless.remove(&id);
+            (id, dayless)
         };
         http::runtime().spawn(async move {
-            let facts = ask(&id).await;
+            let facts = ask(&id, dayless).await;
             let (changed, woken) = {
                 let mut state = state();
                 state.book().done(&id, facts);
@@ -375,6 +398,10 @@ impl VideoFacts {
                 let wanted = state.book().want(&video.id, lacks, now());
                 for dropped in &wanted.dropped {
                     state.waiters.remove(dropped);
+                    state.dayless.remove(dropped);
+                }
+                if wanted.queued && lacks.published {
+                    state.dayless.insert(video.id.clone());
                 }
                 let waits = wanted.queued
                     || state

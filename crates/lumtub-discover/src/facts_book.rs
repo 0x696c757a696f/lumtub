@@ -22,8 +22,8 @@ pub const PARALLEL: usize = 2;
 pub const WAITING_AT_MOST: usize = 40;
 /// Views older than this are asked again when a card needs them, in seconds.
 pub const FRESH_FOR: i64 = 2 * 86_400;
-/// A video that had no length yet (live, upcoming, or a live just ended) is
-/// asked again after this, in seconds.
+/// A video that had no length yet (live, upcoming, or a live just ended),
+/// or no day when a card lacks it, is asked again after this, in seconds.
 pub const LENGTHLESS_FOR: i64 = 20 * 60;
 
 /// The facts kept of one video.
@@ -178,6 +178,12 @@ impl Book {
                 let since = now - kept.asked;
                 (lacks.views && since > FRESH_FOR)
                     || (lacks.length && kept.length.is_none() && since > LENGTHLESS_FOR)
+                    // Asked before a card of it lacked its day: the answer
+                    // to a card that lacks none need not hold it.
+                    || (lacks.published
+                        && kept.published.is_none()
+                        && kept.live.is_none()
+                        && since > LENGTHLESS_FOR)
             }
         };
         if !stale || !self.tried.insert(id.to_owned()) {
@@ -307,6 +313,60 @@ mod tests {
         assert_eq!(book.known(&id(3)).and_then(|k| k.length), Some(245));
         // Known and fresh: not asked again.
         assert!(!book.want(&id(3), ALL, 100 + FRESH_FOR).queued);
+    }
+
+    #[test]
+    fn a_card_that_lacks_its_day_asks_again_about_a_video_known_without_one() {
+        let mut book = Book::default();
+        let dayless = Lacks {
+            published: true,
+            ..Lacks::default()
+        };
+        let views = Lacks {
+            views: true,
+            ..Lacks::default()
+        };
+        book.learnt(
+            &id(1),
+            Kept {
+                length: Some(245),
+                views: Some(9),
+                published: None,
+                live: None,
+                asked: 100,
+            },
+        );
+        // A card that has its day is content with what is known.
+        let later = 101 + LENGTHLESS_FOR;
+        assert!(!book.want(&id(1), views, later).queued);
+        // One that lacks it asks, once, and not right after an answer.
+        assert!(!book.want(&id(1), dayless, 100 + LENGTHLESS_FOR).queued);
+        assert!(book.want(&id(1), dayless, later).queued);
+        assert!(!book.want(&id(1), dayless, later + 1).queued);
+        assert_eq!(book.start_next(), Some(id(1)));
+        book.done(
+            &id(1),
+            Some(Kept {
+                length: Some(245),
+                views: Some(9),
+                published: Some(50),
+                live: None,
+                asked: 103,
+            }),
+        );
+        assert_eq!(book.known(&id(1)).and_then(|k| k.published), Some(50));
+        // A live has no day to look for.
+        book.learnt(
+            &id(2),
+            Kept {
+                length: None,
+                views: None,
+                published: None,
+                live: Some("is_live".to_owned()),
+                asked: 100,
+            },
+        );
+        assert!(!book.want(&id(2), dayless, later).queued);
     }
 
     #[test]

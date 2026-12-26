@@ -39,6 +39,7 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Bundled assets read as text 按文本读取的内置资源 | read with `loadString(…, cache: false)` unless small and needed again: the root bundle otherwise keeps every string for good 除非又小又要反复用，否则用 `cache: false` 读，不然 rootBundle 会永久留着整段文本 |
 | Language names 语言名称 (`lumtub_core/src/language_names.rs`) | CLDR tables are built in deflated (about **0.6 MiB** for all interface languages); at most **2** are opened (the language shown and English, about 50 KiB each); Dart keeps the names asked for, cleared when the interface language changes CLDR 表压缩内置（全部界面语言约 0.6 MiB）；最多同时展开 2 张（当前界面语言和英语，各约 50 KiB）；Dart 只缓存问过的名字，换界面语言时清空 |
 | Explore search phrases 探索搜索词 (`lib/search_phrases.dart`) | only the languages asked for are kept, read on another isolate 只留用到的语言，在后台 isolate 解析 |
+| `/player` lookups made for lists 列表里逐个查视频 (`lumtub_core/src/list_lookups.rs`) | **8** at once, phones **4**; a pause of **6 s** after each **50**; **800** an hour; none for **10 min** after 5 refused videos in a row; a video's start goes first 每 50 个停 6 秒，每小时最多 800 个；连续 5 个视频被拒后停 10 分钟；播放优先 |
 | One remote image 单张网络图片 | **4 MiB**, decoded at the size it is drawn 按显示尺寸解码 |
 | Thumbnail downloads at once 同时下载的缩略图 | **6** |
 | Home feed sources at once 首页推荐同时请求的来源 | **3** |

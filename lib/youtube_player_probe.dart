@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'app_log.dart';
+import 'list_lookups.dart';
 import 'native_core.dart';
 import 'youtube_cooldowns.dart';
 import 'youtube_web.dart';
@@ -92,7 +93,7 @@ class YoutubePlayerProbe {
     // for the AI filter) counted and never let go held every lookup for a
     // list back for good, so a language picked in Explore showed nothing.
     if (playing) {
-      _playing++;
+      _lookups.start(begins: true);
     } else if (endpoint == 'player' && await _waitForPlayback()) {
       return http.Response('', 429, reasonPhrase: 'Resting');
     }
@@ -105,22 +106,13 @@ class YoutubePlayerProbe {
       return response;
     } finally {
       if (playing) {
-        _playing--;
-        _playedAt = DateTime.now();
+        _lookups.start(begins: false);
       }
     }
   }
 
-  /// Videos being started, and when the last start was answered.
-  static int _playing = 0;
-  static DateTime _playedAt = DateTime(0);
-
-  /// When the next lookup for a list may go.
-  static DateTime _nextLookup = DateTime(0);
-
-  /// Lookups for lists in a row YouTube took for a bot's, and until when
-  /// none is asked after too many.
-  static int _refusedInRow = 0;
+  /// When lookups for lists may go.
+  static var _lookups = ListLookups();
 
   /// Where the rest is kept across starts; null keeps it for this run only.
   static YoutubeCooldowns? cooldowns;
@@ -135,66 +127,42 @@ class YoutubePlayerProbe {
     }
   }
 
-  /// Whether lookups for lists rest now, YouTube having refused too many.
-  static bool get listsRest => DateTime.now().isBefore(_restUntil);
+  /// Whether no lookup for a list is asked now: YouTube refused too many,
+  /// or the hour's are used up.
+  static bool get listsRest => DateTime.now().isBefore(_restUntil) || _lookups.spent;
 
   static DateTime? _restHere;
   static const _restName = 'listLookups';
 
-  /// Lookups for lists go at most one per [lookupSpacing], and none while a
-  /// video starts or for [afterPlayback] after.
-  static const lookupSpacing = Duration(milliseconds: 15);
-
   /// Whether a phone's app is hidden: lookups for lists wait meanwhile.
   static bool appHidden = false;
-  static const afterPlayback = Duration(seconds: 3);
-
-  /// After [refusalsBeforeRest] refusals in a row, lookups for lists rest
-  /// for [rest]: asking on only keeps YouTube refusing, playback too.
-  static const refusalsBeforeRest = 5;
-  static const rest = Duration(minutes: 10);
 
   /// Holds a lookup for a list back; true when it is not to be asked at
   /// all for now.
   static Future<bool> _waitForPlayback() async {
     while (true) {
-      final now = DateTime.now();
-      if (now.isBefore(_restUntil)) return true;
+      if (DateTime.now().isBefore(_restUntil)) return true;
       // A phone suspends a hidden app within seconds: a lookup started then
       // stalls until it times out. They wait for the app to come back.
       if (appHidden) {
         await Future<void>.delayed(const Duration(milliseconds: 500));
         continue;
       }
-      final free = _playedAt.add(afterPlayback);
-      if (_playing > 0 || now.isBefore(free)) {
-        await Future<void>.delayed(
-            _playing > 0 ? const Duration(milliseconds: 200) : free.difference(now));
-        continue;
-      }
-      if (now.isBefore(_nextLookup)) {
-        final wait = _nextLookup.difference(now);
-        _nextLookup = _nextLookup.add(lookupSpacing);
-        await Future<void>.delayed(wait);
-        // A start may have come meanwhile.
-        if (_playing > 0) continue;
-        return DateTime.now().isBefore(_restUntil);
-      }
-      _nextLookup = now.add(lookupSpacing);
-      return false;
+      final (:go, :wait) = _lookups.turn();
+      if (go == null && wait == null) return true;
+      await Future<void>.delayed(go ?? wait!);
+      // A start may have come meanwhile.
+      if (go == null || _lookups.starting) continue;
+      return DateTime.now().isBefore(_restUntil);
     }
   }
 
   static void _backgroundAnswered(http.Response response) {
-    if (!_botCheck(response)) {
-      _refusedInRow = 0;
-      return;
-    }
-    if (++_refusedInRow < refusalsBeforeRest) return;
-    _refusedInRow = 0;
+    final rest = _lookups.answered(bot: _botCheck(response));
+    if (rest == Duration.zero) return;
     _restUntil = DateTime.now().add(rest);
     logWarn(
-        'YouTube took $refusalsBeforeRest lookups in a row for a bot\'s; lookups for lists rest ${rest.inMinutes} minutes so playback is not refused too');
+        'YouTube took the lookups of several videos in a row for a bot\'s; lookups for lists rest ${rest.inMinutes} minutes so playback is not refused too');
   }
 
   static bool _botCheck(http.Response response) {
@@ -202,7 +170,7 @@ class YoutubePlayerProbe {
     // and is not decoded here again.
     if (response.bodyBytes.length > 32 << 10) return false;
     final text = utf8.decode(response.bodyBytes, allowMalformed: true);
-    return text.contains('"LOGIN_REQUIRED"') && text.contains('bot');
+    return text.contains('"LOGIN_REQUIRED"') && text.contains('a bot');
   }
 
   /// The visitor playback asks as once YouTube refused it as the shared
@@ -211,10 +179,7 @@ class YoutubePlayerProbe {
 
   @visibleForTesting
   static void resetTraffic() {
-    _playing = 0;
-    _playedAt = DateTime(0);
-    _nextLookup = DateTime(0);
-    _refusedInRow = 0;
+    _lookups = ListLookups();
     cooldowns = null;
     _restHere = null;
     _playVisitor = null;
@@ -344,6 +309,10 @@ class YoutubePlayerProbe {
   /// With [tv], YouTube's TV app asks instead of the website: it gets
   /// answers the website is refused without a sign-in.
   ///
+  /// Throws [YoutubeRefused] when YouTube takes the lookup of a video for a
+  /// bot's or none is asked for now: the video is not to be asked about
+  /// again, whole or as another app, which would only count as more.
+  ///
   /// [hl] is the language the answer's texts are asked in: a title the
   /// uploader translated comes back in it.
   Future<List<int>> fetch(String id, String? fields,
@@ -371,6 +340,9 @@ class YoutubePlayerProbe {
       _refused.add(endpoint);
       logWarn('YouTube refused the field mask for /$endpoint; asking for whole answers');
       return fetchAs(client, id, fields, endpoint: endpoint, hl: hl);
+    }
+    if (endpoint == 'player' && (response.statusCode == 429 || _botCheck(response))) {
+      throw const YoutubeRefused();
     }
     if (response.statusCode != 200) {
       throw StateError('$endpoint answered HTTP ${response.statusCode}');
@@ -443,6 +415,14 @@ class YoutubePlayerProbe {
       },
     );
   }
+}
+
+/// YouTube refuses lookups for lists for now, or none is asked meanwhile.
+class YoutubeRefused implements Exception {
+  const YoutubeRefused();
+
+  @override
+  String toString() => 'YouTube refuses lookups for now';
 }
 
 typedef _Visitor = ({String data, String cookies});

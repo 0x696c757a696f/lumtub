@@ -567,7 +567,24 @@ function App() {
             hidden={is('watch')}
             bottomTabs={() => !railed() && !tv()}
             fill={pageAt(1)}
-            veil={veiled()}
+            ground={() => (
+              // Through glass the desktop would show through both pages.
+              <If
+                when={glassAlpha() < 1}
+                else={
+                  <Surface
+                    part="window"
+                    class="bg-background"
+                    style={{flex: 1}}
+                  >
+                    <SkinDecorations above={false} />
+                    <View style={{flex: 1, backgroundColor: veiled()}} />
+                  </Surface>
+                }
+              >
+                <View style={{flex: 1, backgroundColor: pageAt(1)}} />
+              </If>
+            )}
             render={shown => (
               <Guarded>
                 <PageBody page={shown} railed={railed} />

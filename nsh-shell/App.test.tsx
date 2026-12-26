@@ -4927,6 +4927,8 @@ test('a card shows the length and views its listing left out once they are found
   const app = await open('./App.tsx', {
     ...desktop,
     storage: {
+      // A title the translation service takes for Norwegian stays as it is.
+      preferences: JSON.stringify({titleTranslation: 'off'}),
       history: JSON.stringify([
         {video: {...bare, title: 'Bare video'}, at: Date.now()},
         {
@@ -5090,6 +5092,39 @@ test('a settings page slides over the bars, which keep the list where it was', a
   await app.clock!.runFor(1000);
   expect(app.shows('id:page-behind')).toBe(false);
   still();
+});
+
+test('a pushed page covers the other with the backdrop under it, laid where the window has it, moving and at rest', async () => {
+  const app = await open('./App.tsx', {...phone, platform: 'ios', clock: {}});
+  await app.press('label:Settings');
+  await app.clock!.runFor(1000);
+  app.clock!.pause();
+  const frame = (selector: string) => {
+    const {x, y, width, height} = app.layout(selector)!;
+    return {x, y, width, height};
+  };
+  const window = frame('id:skin-fill >> nth=0');
+  expect(window).toEqual({
+    x: 0,
+    y: 0,
+    width: phone.width,
+    height: phone.height,
+  });
+  const covers = () => {
+    expect(app.shows('id:page-ground')).toBe(true);
+    expect(frame('id:page-ground >> id:skin-fill')).toEqual(window);
+  };
+  await app.press('text:Playback settings');
+  await app.clock!.runFor(100);
+  expect(app.shows('id:page-behind')).toBe(true);
+  covers();
+  await app.clock!.runFor(1000);
+  // It keeps covering as the page under it goes out of sight.
+  expect(app.shows('id:page-behind')).toBe(false);
+  covers();
+  await app.press('label:Back');
+  await app.clock!.runFor(100);
+  covers();
 });
 
 test('with reduced motion a pushed page just takes its place', async () => {

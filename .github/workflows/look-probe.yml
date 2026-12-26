@@ -8,15 +8,9 @@ on:
 permissions:
   contents: read
 
-env:
-  FLUTTER_URL: https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.95-845c6ef/Lumtub_0.2.95-845c6ef_windows-x64.zip
-  FLUTTER_SHA256: ddbdd5e97dc45f466870f42942a3bb716d764d312bb68fa180b2e3aa95ac38b9
-  NSH_URL: https://github.com/0x696c757a696f/lumtub/releases/download/v0.3.0-2b46093-nsh/Lumtub_0.3.0-2b46093_nsh-windows-x64.zip
-  NSH_SHA256: 94ef173c2b94a09bad39d8d706fd04c37870a9c4987bc8dd547628d5e851a8aa
-
 jobs:
   look:
-    name: A window made see-through
+    name: Lines at a width less its last bits
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -24,26 +18,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Both packages
+      - name: Ask DirectWrite
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $ProgressPreference = 'SilentlyContinue'
-          foreach ($app in @(@('flutter', $env:FLUTTER_URL, $env:FLUTTER_SHA256), @('nsh', $env:NSH_URL, $env:NSH_SHA256))) {
-            $zip = Join-Path $env:RUNNER_TEMP "$($app[0]).zip"
-            Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri $app[1] -OutFile $zip
-            $sum = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($sum -ne $app[2]) { throw "The $($app[0]) zip has SHA-256 $sum, not $($app[2])." }
-            Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $env:RUNNER_TEMP $app[0])
-          }
-          $flutterExe = Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'flutter') -Recurse -File -Filter 'lumtub.exe' | Select-Object -First 1
-          $nshExe = Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'nsh') -Recurse -File -Filter 'Lumtub.exe' |
-            Where-Object { Test-Path (Join-Path $_.DirectoryName 'nsh') } | Select-Object -First 1
-          if (-not $flutterExe) { throw 'The Flutter zip has no lumtub.exe.' }
-          if (-not $nshExe) { throw 'The package has no Lumtub.exe beside an nsh folder.' }
-          "FLUTTER_EXE=$($flutterExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
-          "NSH_EXE=$($nshExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
-
-      - name: The update script
-        shell: pwsh
-        run: ./.github/probe/update-probe.ps1 -NshExe $env:NSH_EXE -Zip (Join-Path $env:RUNNER_TEMP 'nsh.zip')
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          cargo run --release --manifest-path .github/probe/dwprobe/Cargo.toml

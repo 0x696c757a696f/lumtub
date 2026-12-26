@@ -323,8 +323,13 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
             uploaded.push(made);
         }
     }
-    // The captions of a video's automatic dubs are machine translations.
-    let code = lumtub_extractor::innertube::spoken_caption_code(player);
+    // The captions of a video's automatic dubs are machine translations,
+    // where there are captions in the language spoken to tell them from:
+    // a video with captions of its dub alone (YouTube makes none for much
+    // of what is spoken in Chinese) keeps them as its own, which the
+    // translations are made of, as with yt-dlp's answer.
+    let code = lumtub_extractor::innertube::spoken_caption_code(player)
+        .filter(|code| spoken.iter().any(|t| same_base(&t.language, code)));
     let (spoken, dubbed) = by_spoken(spoken, code.as_deref());
     if let Some(code) = &code {
         uploaded.sort_by_key(|t| !same_base(&t.language, code));
@@ -719,6 +724,37 @@ mod tests {
             (tracks[1].language.as_str(), tracks[1].kind),
             ("ar", Kind::Translated)
         );
+    }
+
+    #[test]
+    fn a_video_with_captions_of_its_dub_alone_is_still_translated() {
+        let player = json!({
+            "videoDetails": {"title": "Why", "shortDescription": ""},
+            "streamingData": {"adaptiveFormats": [
+                {"audioTrack": {"id": "zh.4", "displayName": "Chinese original"}, "xtags": "acont=original"},
+                {"audioTrack": {"id": "en.3", "displayName": "English"}, "xtags": "acont=dubbed-auto"}
+            ]},
+            "captions": {"playerCaptionsTracklistRenderer": {
+                "captionTracks": [{
+                    "baseUrl": "https://www.youtube.com/api/timedtext?v=x&lang=en&kind=asr",
+                    "languageCode": "en", "kind": "asr"}],
+                "translationLanguages": [
+                    {"languageCode": "zh-Hans", "languageName": {"simpleText": "Chinese (Simplified)"}},
+                    {"languageCode": "en", "languageName": {"simpleText": "English"}}]
+            }}
+        });
+        let tracks = from_player(&player);
+        let tags: Vec<String> = tracks.iter().map(|t| t.language.clone()).collect();
+        let kinds: Vec<String> = tracks.iter().map(|t| t.kind.as_str().to_owned()).collect();
+        assert_eq!(tags, ["en", "zh-Hans"]);
+        assert_eq!(kinds, ["automatic", "translated"]);
+        assert!(tracks[1].url.ends_with("&kind=asr&fmt=vtt&tlang=zh-Hans"));
+        // The first subtitle in the interface's language, the video's
+        // captions above it.
+        let first = Subtitles::pick(tags.clone(), kinds.clone(), "zh-Hans".to_owned());
+        assert_eq!(first, 1.0);
+        let second = Subtitles::second(tags, kinds, first, "original".to_owned());
+        assert_eq!(second, 0.0);
     }
 
     #[test]

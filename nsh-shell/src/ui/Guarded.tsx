@@ -14,8 +14,12 @@ export function Guarded(props: {strict?: boolean; children?: JSX.Element}) {
   let last = -Infinity;
   const failed = (error: unknown, again: () => void) => {
     if (props.strict ?? Logs.strict()) throw error;
-    const what = error instanceof Error ? (error.stack ?? error.message) : '';
-    Logs.write('error', `A part of the window failed: ${what || error}`);
+    // The engine's stack names the places only, not what went wrong.
+    const what =
+      error instanceof Error
+        ? `${error.name}: ${error.message}\n${error.stack ?? ''}`
+        : String(error);
+    Logs.write('error', `A part of the window failed: ${what}`);
     const now = performance.now();
     const givenUp = now - last < AGAIN_MS;
     last = now;

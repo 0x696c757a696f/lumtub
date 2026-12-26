@@ -3,13 +3,36 @@ import type {VideoSummary} from 'lumtub-native';
 import {ownThumbnail, thumbnailFor} from '../app/dearrow';
 import {duration} from './tokens';
 
-/** The first of [choices] that did not fail to load; the last when all did
- * (lib/thumbnail_cache.dart `CachedThumbnail.fallback`). */
+/** How long an address is left alone after the server said the picture is
+ * not there (HTTP 4xx), and after any other failure, in milliseconds. */
+export const PICTURE_COOL = {missing: 10 * 60_000, failed: 30_000} as const;
+/** The most failed addresses remembered, the oldest forgotten first. */
+const FAILED_MOST = 500;
+/** Until when each failed address is left alone, for every picture of the
+ * app: a row made again at a change of its list asks for none of them once
+ * more. */
+const coolUntil = new Map<string, number>();
+
+/** The first of [choices] that is not left alone at [now]; none (empty)
+ * when all are (lib/thumbnail_cache.dart `CachedThumbnail.fallback`). */
 export function pictureAmong(
   choices: readonly string[],
-  failed: ReadonlySet<string>,
+  cool: ReadonlyMap<string, number>,
+  now: number,
 ): string {
-  return choices.find(choice => !failed.has(choice)) ?? choices.at(-1) ?? '';
+  return choices.find(choice => now >= (cool.get(choice) ?? 0)) ?? '';
+}
+
+/** [address] failed to load at [now], with [message]. */
+function cooled(address: string, message: string, now: number): void {
+  const wait = /HTTP 4\d\d/.test(message)
+    ? PICTURE_COOL.missing
+    : PICTURE_COOL.failed;
+  coolUntil.delete(address);
+  coolUntil.set(address, now + wait);
+  const oldest = coolUntil.keys().next();
+  if (coolUntil.size > FAILED_MOST && !oldest.done)
+    coolUntil.delete(oldest.value);
 }
 
 /** A video's picture, filling the frame it stands in. DeArrow's picture
@@ -22,20 +45,25 @@ export function Thumbnail(props: {
   large?: boolean;
   class?: string;
 }) {
-  // At most the three addresses below.
-  const failed = signal<ReadonlySet<string>>(new Set());
+  const failures = signal(0);
   const address = () => {
+    failures();
     const own = props.large
       ? `https://i.ytimg.com/vi/${props.video.id}/maxresdefault.jpg`
       : ownThumbnail(props.video);
     const first = props.large ? own : thumbnailFor(props.video);
     const least = own.replace(/\/(maxres|sd)default\.jpg$/, '/hqdefault.jpg');
-    return pictureAmong([first, own, least], failed());
+    return pictureAmong([first, own, least], coolUntil, Date.now());
   };
   return (
     <Image
       src={address()}
-      onError={() => failed.set(new Set(failed()).add(address()))}
+      onError={e => {
+        const gone = address();
+        if (!gone) return;
+        cooled(gone, e.message, Date.now());
+        failures.set(failures() + 1);
+      }}
       accessible={false}
       fadeDuration={duration('normal')}
       class={props.class}

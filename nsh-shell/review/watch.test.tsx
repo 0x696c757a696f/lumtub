@@ -654,6 +654,36 @@ function pictureClips(app: App): boolean | undefined {
   return find(app.layoutTree())?.clips;
 }
 
+/** The video's own view in the tree. */
+function videoView(app: App): LayoutTreeNode | undefined {
+  const find = (nodes: LayoutTreeNode[]): LayoutTreeNode | undefined => {
+    for (const node of nodes) {
+      const found =
+        node.type === 'native' && node.label?.startsWith('Test video')
+          ? node
+          : find(node.children);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return find(app.layoutTree());
+}
+
+// The system lays the video over the page and rounds its corners only for
+// a view that clips: without it the picture's square corners stood out of
+// the round bars drawn over it.
+test('the video is cut to its round corners, in its frame and in the mini player', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fill the window (W)');
+  const video = 'label:Test video >> nth=0';
+  expect(videoView(app)?.clips).toBe(true);
+  expect(app.viewStyle(video)?.cornerRadii?.[0]).toBeGreaterThan(0);
+  await app.press('role:tab[Home]');
+  await app.waitFor('label:Back to the watch page');
+  expect(videoView(app)?.clips).toBe(true);
+  expect(app.viewStyle(video)?.cornerRadii?.[2]).toBeGreaterThan(0);
+});
+
 // Hidden, the top bar lies its own height above the picture and the bottom
 // one under it: over the status bar and the tabs on a phone unless the
 // picture cuts them off. A headless run sees no slide, only who clips.
@@ -864,7 +894,7 @@ test("turning a phone sideways plays full screen without the system's bars, upri
   const close = 'label:Close the mini player and stop playback';
   // The bar is held unseen for the frame it takes to measure its way in
   // (`arriving`): a finger put down before it shows swipes nothing.
-  const swipe = async (dy: number) => {
+  const swipe = async (dy: number, moves = 2) => {
     await app.waitUntil(
       () => app.viewStyle('id:mini-player')?.effectiveOpacity === 1,
     );
@@ -877,14 +907,21 @@ test("turning a phone sideways plays full screen without the system's bars, upri
             target: 'id:mini-player',
             position: {x: 20, y: 20},
           },
-          {type: 'move', position: {x: 20, y: 20 + dy / 2}},
-          {type: 'move', position: {x: 20, y: 20 + dy}},
+          ...Array.from({length: moves}, (_, at) => ({
+            type: 'move' as const,
+            position: {x: 20, y: 20 + (dy * (at + 1)) / moves},
+          })),
           {type: 'up'},
         ],
       },
     ]);
   };
   await swipe(-200);
+  await app.waitFor('id:touch-surface');
+  await app.back();
+  await app.waitFor(close);
+  // A quick swipe that comes as one move counts too.
+  await swipe(-200, 1);
   await app.waitFor('id:touch-surface');
   await app.back();
   await app.waitFor(close);

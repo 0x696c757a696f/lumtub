@@ -98,7 +98,13 @@
     "openUrl": { "schemes": ["https"] },
     "windows": { "kinds": ["normal"], "levels": ["floating"], "max": 0 },
     "network": {
-      "hosts": ["*.ytimg.com", "*.ggpht.com", "yt3.googleusercontent.com", "www.gstatic.com"]
+      "hosts": [
+        "*.ytimg.com",
+        "*.ggpht.com",
+        "yt3.googleusercontent.com",
+        "www.gstatic.com",
+        "dearrow-thumb.ajay.app"
+      ]
     }
   }
 }

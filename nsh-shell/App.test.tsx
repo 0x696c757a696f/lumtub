@@ -4,7 +4,7 @@
 import {expect, open, test, type App} from 'nsh/test';
 import {between} from './src/app/glide';
 import {heldOk} from './src/ui/held-ok';
-import {pictureAmong} from './src/ui/Thumbnail';
+import {PICTURE_COOL, pictureAmong} from './src/ui/Thumbnail';
 import type {KeyEvent} from 'nsh';
 import {M3} from 'nsh-m3';
 import type {AccessibilityNode, LayoutTreeNode} from 'nsh/test';
@@ -1005,17 +1005,23 @@ test("a card says how long ago in YouTube's own words where only those say it", 
   await app.waitFor('text:/2年前/');
 });
 
-test('a picture that does not come gives way to the next one, and the last stays', () => {
+test('a picture that does not come gives way to the next one, and none is asked for again once all failed', () => {
   const dearrow = 'https://dearrow-thumb.ajay.app/api/v1/getThumbnail?v=a';
   const own = 'https://i.ytimg.com/vi/a/sddefault.jpg';
   const least = 'https://i.ytimg.com/vi/a/hqdefault.jpg';
   const choices = [dearrow, own, least];
-  expect(pictureAmong(choices, new Set())).toBe(dearrow);
-  expect(pictureAmong(choices, new Set([dearrow]))).toBe(own);
-  expect(pictureAmong(choices, new Set([dearrow, own]))).toBe(least);
-  expect(pictureAmong(choices, new Set(choices))).toBe(least);
+  const at = (...failed: string[]) =>
+    new Map(failed.map(address => [address, 1000 + PICTURE_COOL.missing]));
+  expect(pictureAmong(choices, at(), 1000)).toBe(dearrow);
+  expect(pictureAmong(choices, at(dearrow), 1000)).toBe(own);
+  expect(pictureAmong(choices, at(dearrow, own), 1000)).toBe(least);
+  // All failed: none is asked for again until one has cooled down.
+  expect(pictureAmong(choices, at(...choices), 1000)).toBe('');
+  expect(
+    pictureAmong(choices, at(...choices), 1000 + PICTURE_COOL.missing),
+  ).toBe(dearrow);
   // With DeArrow off and the size all videos have, the three are one.
-  expect(pictureAmong([least, least, least], new Set([least]))).toBe(least);
+  expect(pictureAmong([least, least, least], at(least), 1000)).toBe('');
 });
 
 test('an empty watch history says where it is kept', async () => {
@@ -2371,6 +2377,56 @@ test('signed in, a comment is liked at once and unliked when YouTube refuses', a
   await app.press('role:button[Remove like]');
   await app.waitFor('label:Like 3 >> nth=1');
   expect(sent).toEqual(['do-dislike', 'do-like', 'undo-like']);
+});
+
+test('the comments read while a video opens stay when its player changes', async () => {
+  const video = {
+    id: 'abcdefghijk',
+    title: 'Talk',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  let asked = 0;
+  let refuse: (error: Error) => void = () => undefined;
+  const app = await open('./App.tsx', {
+    ...desktop,
+    height: 1500,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.comments': () => {
+          asked++;
+          return {
+            comments: [said('ann'), said('bob')],
+            continuation: null,
+            count: '2',
+            createParams: null,
+          };
+        },
+        'YouTube.resolve': () =>
+          new Promise((_, reject) => {
+            refuse = reject;
+          }),
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('text:Comments');
+  await app.press('text:Comments');
+  await app.waitFor('text:Words of bob');
+  // The video cannot be played: the player shows that in place of the
+  // picture, and what is under it is the same as before.
+  refuse(new Error('No stream'));
+  await app.waitFor('role:button[Retry]');
+  expect(app.shows('text:Words of bob')).toBe(true);
+  expect(asked).toBe(1);
 });
 
 test("a post's poll takes a vote and gives it back", async () => {
@@ -3812,6 +3868,8 @@ test('a playlist is renamed in a dialog, and Watch later is cleared once confirm
   await app.type('label:Playlist name', 'Fresh');
   await app.press('role:button[Save]');
   await app.waitFor('text:Fresh');
+  // The name typed reads "Fresh" too: the dialog has to be gone.
+  await app.waitUntil(() => !app.shows('role:button[Save]'));
   app.onDialog(() => 'Cancel');
   await app.press('role:tab[Playlist]');
   await app.press('role:button[Watch later, 1 video]');

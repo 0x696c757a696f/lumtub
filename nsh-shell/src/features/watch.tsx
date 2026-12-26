@@ -690,28 +690,44 @@ export function WatchPage(props: {
       />
     </Guarded>
   );
-  const below = () => {
-    const info = (
-      <VideoDetails
-        title={title()}
-        channel={channel()}
-        details={details()}
-        likes={likes()}
-        dislikes={votes()?.dislikes}
-        loading={details.loading()}
-        video={'video' in props.target ? props.target.video : undefined}
-        playable={withSpeechOf(playable())}
-        onSeek={s => chat.seek.set(s)}
-      />
-    );
-    return wide() || theaterSide() ? (
-      <Scroll style={{flex: 1}}>{info}</Scroll>
-    ) : watchesLikePhone() ? (
-      upNext(undefined, undefined, info)
-    ) : (
-      upNext(info)
-    );
-  };
+  const tabsBeside = computed(() => wide() || theaterSide());
+  const phoneLike = computed(watchesLikePhone);
+  // What stands under the picture is made once and handed from one of the
+  // player's states to the next: made anew with each, a list read there
+  // lost its place and the comments were asked for again.
+  const below = (
+    <View style={{flex: 1}}>
+      <If when={!props.mini}>
+        {() => {
+          const info = (
+            <VideoDetails
+              title={title()}
+              channel={channel()}
+              details={details()}
+              likes={likes()}
+              dislikes={votes()?.dislikes}
+              loading={details.loading()}
+              video={'video' in props.target ? props.target.video : undefined}
+              playable={withSpeechOf(playable())}
+              onSeek={s => chat.seek.set(s)}
+            />
+          );
+          return (
+            <If
+              when={tabsBeside()}
+              else={
+                <If when={phoneLike()} else={upNext(info)}>
+                  {upNext(undefined, undefined, info)}
+                </If>
+              }
+            >
+              <Scroll style={{flex: 1}}>{info}</Scroll>
+            </If>
+          );
+        }}
+      </If>
+    </View>
+  );
   /** The subtitle list is a tab of the page rather than a panel over the
    * picture where the page has the tabs under or beside it. */
   const listInTab = () => watchesLikePhone() || wide() || theaterSide();
@@ -757,12 +773,19 @@ export function WatchPage(props: {
   };
   // A phone's mini player swiped up opens the watch page, down closes it;
   // a computer's or tablet's card is dragged between the corners.
+  // A quick swipe can reach the app as one move, which takes it and leaves
+  // nothing to travel after: it is judged by the speed it was taken at.
+  let takenAt = 0;
   const miniSwipe = PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) =>
-      Boolean(props.mini) &&
-      (isPhone()
-        ? Math.abs(g.dy) > 18 && Math.abs(g.dy) > Math.abs(g.dx)
-        : Math.hypot(g.dx, g.dy) > MINI_DRAG_SLOP),
+    onMoveShouldSetPanResponderCapture: (_, g) => {
+      const takes =
+        Boolean(props.mini) &&
+        (isPhone()
+          ? Math.abs(g.dy) > 18 && Math.abs(g.dy) > Math.abs(g.dx)
+          : Math.hypot(g.dx, g.dy) > MINI_DRAG_SLOP);
+      if (takes) takenAt = g.vy;
+      return takes;
+    },
     onPanResponderGrant: () => {
       if (isPhone()) return;
       const {x, y} = untracked(miniPlace);
@@ -773,7 +796,7 @@ export function WatchPage(props: {
     },
     onPanResponderRelease: (_, g) => {
       if (!isPhone()) return settle();
-      const next = Phone.miniSwipe(g.vy);
+      const next = Phone.miniSwipe(g.dy === 0 ? takenAt : g.vy);
       if (next === 'expand') props.onExpand?.();
       else if (next === 'close') props.onClose?.();
     },
@@ -879,9 +902,7 @@ export function WatchPage(props: {
                       </View>
                     }
                   >
-                    <If when={!props.mini}>
-                      <View style={{flex: 1}}>{below()}</View>
-                    </If>
+                    <If when={!props.mini}>{below}</If>
                   </PlayerFrame>
                 }
               >
@@ -905,9 +926,7 @@ export function WatchPage(props: {
                       }}
                       picture={<OpeningStill thumbnail={thumbnail()} />}
                     >
-                      <If when={!props.mini}>
-                        <View style={{flex: 1}}>{below()}</View>
-                      </If>
+                      <If when={!props.mini}>{below}</If>
                     </PlayerFrame>
                   }
                 >
@@ -924,7 +943,7 @@ export function WatchPage(props: {
                       mini={props.mini ?? false}
                       onExpand={() => props.onExpand?.()}
                       onClose={() => props.onClose?.()}
-                      below={below()}
+                      below={below}
                       listInTab={listInTab()}
                       maxHeight={maxHeight()}
                       resume={resume()}
@@ -978,7 +997,7 @@ export function WatchPage(props: {
                 }
                 onRetry={() => playable.refetch()}
               />
-              <View style={{flex: 1}}>{below()}</View>
+              {below}
             </View>
           </If>
         </If>
@@ -1746,8 +1765,13 @@ function Playing(props: {
     );
     props.onQuality(lower, position());
   }
-  const change = (part: Partial<PanelState>) =>
-    panel.set({...panel(), ...part});
+  // Nothing is told when nothing changed: every reader of the panel's
+  // state runs again at each new one.
+  const change = (part: Partial<PanelState>) => {
+    const now = panel();
+    const keys = Object.keys(part) as (keyof PanelState)[];
+    if (keys.some(key => now[key] !== part[key])) panel.set({...now, ...part});
+  };
   const applyPicture = () =>
     player?.command('picture', {
       mirror: panel().mirrored,
@@ -2540,21 +2564,20 @@ function Playing(props: {
   });
   /** The part of the picture's box beside such a panel. The video is laid
    * over the page by the system, which rounds only its own corners, not
-   * those of the boxes round it. */
-  const besidePanel = (): ViewStyle => ({
-    borderRadius: square()
-      ? 0
-      : framed()
-        ? token('radius-lg')
-        : props.mini && !bar()
-          ? MINI_RADIUS
-          : 0,
-    position: 'absolute',
-    left: rtl() ? givenUp() : 0,
-    top: 0,
-    right: rtl() ? 0 : givenUp(),
-    bottom: 0,
-  });
+   * those of the boxes round it, and only those of a view that clips. */
+  const besidePanel = (): ViewStyle => {
+    const round = !square() && (framed() || (props.mini && !bar()));
+    return {
+      // Not on a phone's bar, which a finger swipes by the picture too.
+      overflow: round ? 'hidden' : 'visible',
+      borderRadius: !round ? 0 : framed() ? token('radius-lg') : MINI_RADIUS,
+      position: 'absolute',
+      left: rtl() ? givenUp() : 0,
+      top: 0,
+      right: rtl() ? 0 : givenUp(),
+      bottom: 0,
+    };
+  };
   // The subtitles' size follows the picture's box, once it has settled.
   effect(() => {
     const view = {

@@ -835,6 +835,8 @@ export interface DanmakuLook {
   paid: boolean;
   /** On a video without a chat, comments naming a moment fly then. */
   comments: boolean;
+  /** A message said again while it crosses is counted on the first. */
+  merge: boolean;
 }
 export const DANMAKU_AREAS = [
   {value: 0.25, name: 'Top quarter'},

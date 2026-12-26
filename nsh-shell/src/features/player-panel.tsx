@@ -630,6 +630,15 @@ export function DanmakuPanel(props: {onClose: () => void}) {
           disabled={!s().enabled}
           onChange={on => save({comments: on})}
         />
+        <Check
+          label={tr('Merge repeated messages')}
+          detail={tr(
+            'A message said again while it crosses is counted on the first one, such as "nice ×3"',
+          )}
+          on={s().merge}
+          disabled={!s().enabled}
+          onChange={on => save({merge: on})}
+        />
       </Scroll>
     </PlayerPanel>
   );

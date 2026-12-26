@@ -66,6 +66,7 @@ export function flyBullets(o: {
       area: look.area,
       opacity: look.opacity,
       paid: look.paid,
+      merge: look.merge,
       live,
     });
     if (on && !live) untracked(() => add(chat ? o.feed.messages() : moments()));

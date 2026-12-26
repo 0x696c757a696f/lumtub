@@ -195,8 +195,9 @@ impl Bullets {
     }
 
     /// The `danmaku` command: on with its look (`size` at 1080 lines,
-    /// `seconds` to cross, `area` of the height, `opacity`) for a `live`
-    /// chat or a replay, or off. Messages laid out before are dropped.
+    /// `seconds` to cross, `area` of the height, `opacity`, and whether to
+    /// `merge` what is said again) for a `live` chat or a replay, or off.
+    /// Messages laid out before are dropped.
     pub(crate) fn set(&self, args: &JsonValue) {
         let number = |key: &str, min: f64, max: f64, or: f64| {
             args.get(key)
@@ -215,6 +216,10 @@ impl Bullets {
             duration_ms: number("seconds", 4.0, 20.0, 16.0) * 1000.0,
             area: number("area", 0.25, 1.0, 0.5),
             opacity: number("opacity", 0.2, 1.0, 0.85),
+            merge: args
+                .get("merge")
+                .and_then(JsonValue::as_bool)
+                .unwrap_or(false),
             ..danmaku::Settings::default()
         };
         state.duration_ms = settings.duration_ms;

@@ -419,6 +419,7 @@ fn danmaku(raw: &Value) -> Value {
         "area": number("area", 0.5, 0.25, 1.0),
         "paid": flag("paid", true),
         "comments": flag("comments", true),
+        "merge": flag("merge", false),
     })
 }
 
@@ -968,6 +969,8 @@ mod tests {
         let new = json!({"size": 44, "seconds": 12, "version": 4});
         assert_eq!(danmaku(&new)["size"], 44.0);
         assert_eq!(danmaku(&new)["seconds"], 12.0);
+        assert_eq!(danmaku(&new)["merge"], false);
+        assert_eq!(danmaku(&json!({"merge": true}))["merge"], true);
     }
 
     #[test]

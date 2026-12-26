@@ -36,7 +36,13 @@ pub struct Settings {
     pub opacity: f64,
     /// The font family, bold.
     pub font: String,
+    /// A message said again while it crosses is counted on the first one
+    /// ("text ×3") instead of crossing beside it.
+    pub merge: bool,
 }
+
+/// The largest count a message shows; lanes keep room for it.
+const MOST_COUNTED: u32 = 999;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -46,6 +52,7 @@ impl Default for Settings {
             area: 0.5,
             opacity: 0.85,
             font: "Microsoft YaHei".into(),
+            merge: false,
         }
     }
 }
@@ -72,6 +79,38 @@ struct Placed {
     text: String,
     paid: bool,
     picture: Option<u32>,
+    /// What a message said again shares with this one; empty for one that
+    /// takes none (paid, a picture, or merging off).
+    key: String,
+    /// How many times it was said.
+    count: u32,
+}
+
+impl Placed {
+    /// The text drawn: with its count when said more than once.
+    fn shown(&self) -> std::borrow::Cow<'_, str> {
+        if self.count < 2 {
+            return (&self.text).into();
+        }
+        format!("{} ×{}", self.text, self.count.min(MOST_COUNTED)).into()
+    }
+}
+
+/// What two messages saying the same share: the text without case, without
+/// spaces and with a character said more than twice in a row said twice
+/// ("哈哈哈哈哈", "666666" and "!!!!" as "哈哈", "66" and "!!"). One pass.
+fn merge_key(text: &str) -> String {
+    let mut key = String::with_capacity(text.len());
+    let (mut last, mut run) = ('\0', 0);
+    let letters = text.chars().filter(|c| !c.is_whitespace());
+    for c in letters.flat_map(char::to_lowercase) {
+        run = if c == last { run + 1 } else { 1 };
+        last = c;
+        if run <= 2 {
+            key.push(c);
+        }
+    }
+    key
 }
 
 pub struct Danmaku {
@@ -146,29 +185,57 @@ impl Danmaku {
     /// when longer, reaches the left edge.
     fn fits(&self, before: (f64, f64), start: f64, width: f64) -> bool {
         let (before_start, before_width) = before;
+        let behind = self.count_room() / self.speed(before_width);
         let came_in = before_start
-            + (before_width + self.settings.font_size * 0.5) / self.speed(before_width);
-        let leaves = before_start + self.settings.duration_ms;
+            + (before_width + self.settings.font_size * 0.5) / self.speed(before_width)
+            + behind;
+        let leaves = before_start + self.settings.duration_ms + behind;
         let reaches_left = start + WIDTH / self.speed(width);
         start >= came_in && reaches_left >= leaves
     }
 
+    /// The room kept behind a message for the count it may come to show,
+    /// which is drawn past its own width so that its pace stays the same.
+    fn count_room(&self) -> f64 {
+        if !self.settings.merge {
+            return 0.0;
+        }
+        text_width(&format!(" ×{MOST_COUNTED}"), self.settings.font_size)
+    }
+
     /// Lays [message] out. False when every lane is busy and it is dropped.
+    /// With merging on, one that says what another crossing the picture
+    /// says is counted on that one: looked for among the messages on
+    /// screen then, never more than the lanes hold.
     pub fn add(&mut self, message: Message) -> bool {
         let text = literal(message.text.trim());
         if text.is_empty() {
             return false;
         }
+        let start = message.start_ms;
+        let at = self.placed.partition_point(|p| p.start <= start);
+        let merges = self.settings.merge && !message.paid && message.picture.is_none();
+        let key = if merges {
+            merge_key(&text)
+        } else {
+            String::new()
+        };
+        if !key.is_empty() {
+            let duration = self.settings.duration_ms;
+            let first = self.placed[..at].partition_point(|p| p.start + duration <= start);
+            if let Some(same) = self.placed[first..at].iter_mut().rfind(|p| p.key == key) {
+                same.count = same.count.saturating_add(1);
+                return true;
+            }
+        }
         let width = match (message.picture, message.width) {
             (Some(_), Some(width)) if width.is_finite() && width > 0.0 => width,
             _ => text_width(&text, self.settings.font_size),
         };
-        let start = message.start_ms;
         let lane = (0..self.lanes.len())
             .find(|&i| self.lanes[i].is_none_or(|before| self.fits(before, start, width)));
         let Some(lane) = lane else { return false };
         self.lanes[lane] = Some((start, width));
-        let at = self.placed.partition_point(|p| p.start <= start);
         self.placed.insert(
             at,
             Placed {
@@ -178,6 +245,8 @@ impl Danmaku {
                 text,
                 paid: message.paid,
                 picture: message.picture,
+                key,
+                count: 1,
             },
         );
         true
@@ -235,7 +304,7 @@ impl Danmaku {
                 out.push_str(&format!("!{id} {x:.1} {:.1}\n", p.lane as f64 * line));
                 continue;
             }
-            out.push_str(&self.event(x, p.lane as f64 * line, p.paid, &p.text));
+            out.push_str(&self.event(x, p.lane as f64 * line, p.paid, &p.shown()));
         }
         out
     }
@@ -256,7 +325,12 @@ impl Danmaku {
                 break;
             }
             out.push(serde_json::json!([
-                p.start, p.width, p.lane, p.text, p.paid, p.picture
+                p.start,
+                p.width,
+                p.lane,
+                p.shown(),
+                p.paid,
+                p.picture
             ]));
         }
         serde_json::Value::Array(out).to_string()
@@ -435,6 +509,82 @@ mod tests {
         assert!(d.add(message(0.0, "first")));
         assert!(!d.add(message(10.0, "too soon")));
         assert!(d.add(message(3000.0, "later")));
+    }
+
+    #[test]
+    fn a_message_said_again_while_it_crosses_is_counted_on_the_first() {
+        let settings = Settings {
+            merge: true,
+            ..Settings::default()
+        };
+        let mut d = Danmaku::new(settings);
+        assert!(d.add(message(0.0, "Hello  World")));
+        assert!(d.add(message(500.0, "other")));
+        assert!(d.add(message(1000.0, "hello world")));
+        assert!(d.add(message(2000.0, "哈哈哈哈哈")));
+        assert!(d.add(message(3000.0, "哈哈哈")));
+        assert!(d.add(message(4000.0, "HELLO WORLD")));
+        // A paid one and a picture always cross on their own.
+        let paid = Message {
+            paid: true,
+            ..message(5000.0, "hello world")
+        };
+        assert!(d.add(paid));
+        let picture = Message {
+            picture: Some(1),
+            width: Some(60.0),
+            ..message(5000.0, "hello world")
+        };
+        assert!(d.add(picture));
+        assert_eq!(d.placed.len(), 5);
+        let frame = d.frame(6000.0);
+        assert_eq!(frame.matches("Hello  World ×3\n").count(), 1);
+        assert_eq!(frame.matches("哈哈哈哈哈 ×2\n").count(), 1);
+        assert_eq!(frame.matches("other\n").count(), 1);
+        assert_eq!(frame.matches("hello world\n").count(), 1);
+        assert!(d.visible(0.0, 6000.0).contains("Hello  World ×3"));
+        // The first has left: it is said anew.
+        assert!(d.add(message(12500.0, "hello world")));
+        assert_eq!(d.placed.len(), 6);
+        assert_eq!(d.placed[5].count, 1);
+    }
+
+    #[test]
+    fn merging_keeps_the_pace_and_room_for_the_count_behind_a_message() {
+        let plain = Danmaku::new(Settings::default());
+        let merging = Danmaku::new(Settings {
+            merge: true,
+            ..Settings::default()
+        });
+        assert_eq!(plain.count_room(), 0.0);
+        let room = merging.count_room();
+        assert!(room > Settings::default().font_size);
+        // The one behind comes in later by the time the count's room takes.
+        let width = 400.0;
+        let came_in = |d: &Danmaku| {
+            (0..20_000)
+                .map(f64::from)
+                .find(|&t| d.fits((0.0, width), t, width))
+                .unwrap()
+        };
+        let later = came_in(&merging) - came_in(&plain);
+        let expected = room / merging.speed(width);
+        assert!((later - expected).abs() <= 1.0, "{later} {expected}");
+        // A counted message moves as before.
+        let mut d = merging;
+        d.add(message(0.0, "same"));
+        let before = d.placed[0].width;
+        d.add(message(100.0, "same"));
+        assert_eq!(d.placed[0].width, before);
+    }
+
+    #[test]
+    fn without_merging_every_message_crosses() {
+        let mut d = Danmaku::new(Settings::default());
+        assert!(d.add(message(0.0, "same")));
+        assert!(d.add(message(100.0, "same")));
+        assert_eq!(d.placed.len(), 2);
+        assert_eq!(d.frame(1000.0).matches("same\n").count(), 2);
     }
 
     #[test]

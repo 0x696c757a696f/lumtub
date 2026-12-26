@@ -473,6 +473,7 @@ test('bullet chat turns on and is set beside the picture, kept with the preferen
   await app.waitFor('label:Show bullet chat');
   await app.press('text:Top quarter');
   await app.press('label:Show Super Chats and memberships');
+  await app.press('label:Merge repeated messages');
   const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect(kept.danmaku).toEqual({
     enabled: true,
@@ -482,6 +483,7 @@ test('bullet chat turns on and is set beside the picture, kept with the preferen
     area: 0.25,
     paid: false,
     comments: true,
+    merge: true,
     version: 4,
   });
   await app.keyboard.press('escape');

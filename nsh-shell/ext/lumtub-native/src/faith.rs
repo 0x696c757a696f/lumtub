@@ -8,6 +8,8 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use lumtub_extractor::filter::Language;
+
 /// A strong word counts two, a weak one one.
 const STRONG: u32 = 2;
 const WEAK: u32 = 1;
@@ -263,6 +265,18 @@ pub(crate) fn admits_text(t: usize, text: &str, strict: bool) -> bool {
 /// Whether tradition `t` keeps only the videos that name it.
 pub(crate) fn is_strict(t: usize) -> bool {
     FAITH.traditions[t].strict
+}
+
+/// Whether the words of the traditions are written for `language`
+/// (`faithMarkerLanguages`). In another one a video naming nothing cannot be
+/// told from one naming something not listed, so no zone there keeps only
+/// the videos that name it.
+pub(crate) fn has_words(language: Language) -> bool {
+    use Language::*;
+    matches!(
+        language,
+        Any | Zh | Ja | Ko | En | Es | Fr | De | Pt | Ru | It | Pl | Uk | El
+    )
 }
 
 /// Whether a video with this title, channel and description's start belongs

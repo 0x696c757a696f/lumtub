@@ -37,10 +37,12 @@ import {
   REGIONS,
   viewsOf,
 } from '../app/explore-filters';
-import {forYouAsk} from '../app/for-you';
+import {forYou, forYouAsk} from '../app/for-you';
+import {history} from '../app/history';
 import {language, tr} from '../app/l10n';
 import {knock} from '../app/haptics';
 import {navigate} from '../app/nav';
+import {notInterested} from '../app/not-interested';
 import {tv} from '../app/tv';
 import {
   ARRANGED,
@@ -123,7 +125,7 @@ const BEFORE_AI = 'beforeAi';
 /** The menu value of "All regions", which a menu cannot take empty. */
 const ANY = 'any';
 /** How many result pages a zone reads at most. */
-const MAX_PAGES = 10;
+const MAX_PAGES = 100;
 /** The page width from which the zones are a column down the left
  * (`ExplorePage.wideLayout`). */
 export const WIDE_LAYOUT = 960;
@@ -707,21 +709,33 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     mixRound();
     return mixQueries(section());
   });
+  /** What a sub-category searches for. */
+  const words = (of: ExploreSub) =>
+    Explore.subQuery(
+      of.query,
+      of.local,
+      exploreRegion(),
+      exploreLanguage(),
+      language(),
+    );
+  /** What is searched once the zone runs out. */
+  const wider = () => {
+    const around = sub();
+    if (zone().mix || zone().custom) return [];
+    return Explore.wider(
+      queries()[0] ?? '',
+      zone().query,
+      inner() && around ? words(around) : '',
+      around ? [] : zone().subs.map(words),
+      faith(),
+      exploreFormat(),
+      exploreView(),
+      exploreLanguage(),
+    );
+  };
   const queries = () => {
     const leaf = inner() ?? sub();
-    const searched = zone().mix
-      ? mix()
-      : [
-          leaf
-            ? Explore.subQuery(
-                leaf.query,
-                leaf.local,
-                exploreRegion(),
-                exploreLanguage(),
-                language(),
-              )
-            : zone().query,
-        ];
+    const searched = zone().mix ? mix() : [leaf ? words(leaf) : zone().query];
     return Explore.queries(searched, faith(), exploreFormat(), exploreView());
   };
   const faith = () => section().startsWith('faith');
@@ -801,12 +815,17 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const what = () =>
     [zone(), sub(), inner()].flatMap(z => (z ? [nameOf(z)] : [])).join(' · ');
 
+  /** Shows [next], on its usual order unless the one shown is of the same
+   * kind and has it too. */
   const showSection = (next: ExploreSectionId) => {
+    const now = section();
+    const alike = tabsOf(next) === tabsOf(now) && isLive(next) === isLive(now);
     wandering.set(false);
     section.set(next);
     sub.set(null);
     inner.set(null);
-    if (!modes().some(m => m.value === mode())) mode.set(defaultMode(next));
+    if (!alike || !modes().some(m => m.value === mode()))
+      mode.set(defaultMode(next));
   };
   const pickZone = (from: ExploreSectionId, index: number) => {
     const next = zonesFor(from)[index];
@@ -1102,8 +1121,28 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const stopped = signal(false);
   /** How many videos the load has looked at, shown or not. */
   const read = signal(0);
+  /** YouTube refuses to be asked what videos are spoken in for now. */
+  const refused = signal(false);
+  const REFUSED =
+    'YouTube stopped answering for now. Try again in a few minutes.';
+  /** What the list shown depends on. */
+  const listKey = () =>
+    `explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${exploreQuality()}:${beforeAi()}:${language()}:${tradition()}`;
+  /** The list last asked for: asked for again, it is searched anew. */
+  let asked = '';
+  /** Videos left out: "Not interested", and for finding more in the mixed
+   * "All", what was watched or shows on the home page. A stream goes on
+   * after it was watched. */
+  const leftOut = () => [
+    ...notInterested().videos,
+    ...(zone().mix && !isLive(section())
+      ? [...history().map(e => e.video.id), ...forYou().videos.map(v => v.id)]
+      : []),
+  ];
   /** A page of the zone shown under the filters. */
   const explore = async (continuation: string | null) => {
+    const anew = !continuation && asked === listKey();
+    asked = listKey();
     const page = await YouTube.explore(
       queries(),
       mode(),
@@ -1113,16 +1152,23 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       tradition(),
       {
         duration: isLive(section()) || mode() === 'long' ? 'any' : duration(),
-        region: exploreRegion(),
+        region: (inner() ?? sub())?.local
+          ? Explore.country(exploreRegion(), exploreLanguage(), language())
+          : exploreRegion(),
         spoken: exploreLanguage(),
         quality: exploreQuality(),
         beforeAi: beforeAi(),
         ask: mode() === 'forYou' || mode() === 'fresh' ? forYouAsk() : null,
         faith: faith(),
+        wider: wider(),
+        own: zone().custom,
+        leftOut: leftOut(),
+        anew,
       },
     );
     stopped.set(page.stopped);
     read.set((continuation ? read() : 0) + page.read);
+    refused.set(page.refused);
     return page;
   };
   /** The language only its videos are shown of; empty for any. */
@@ -1130,18 +1176,22 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     exploreLanguage() > 0 ? tr(LANGUAGES[exploreLanguage()] ?? '') : '';
   /** What a load that stopped looked over, and what can be done. */
   const lookedFor = () =>
-    spoken() && read() > 0
-      ? tr('Checked {0} videos. Keep looking, or loosen a filter.', read())
-      : tr('Keep looking, or loosen a filter.');
+    refused()
+      ? tr(REFUSED)
+      : spoken() && read() > 0
+        ? tr('Checked {0} videos. Keep looking, or loosen a filter.', read())
+        : tr('Keep looking, or loosen a filter.');
   /** Why no video is shown. */
   const nothing = () => {
     if (spoken() && read() > 0)
       return {
         icon: 'translate' as const,
         title: tr('Checked {0} videos, none in {1}', read(), spoken()),
-        detail: tr(
-          'Keep looking further, or try another category or a wider duration and region',
-        ),
+        detail: refused()
+          ? tr(REFUSED)
+          : tr(
+              'Keep looking further, or try another category or a wider duration and region',
+            ),
       };
     if (stopped())
       return {
@@ -1198,8 +1248,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       }
     >
       <Feed
-        rules="feed"
-        key={`explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${exploreQuality()}:${beforeAi()}:${language()}:${tradition()}`}
+        rules={zone().mix ? 'mixed' : faith() ? 'faith' : 'feed'}
+        key={listKey()}
         first={() => explore(null)}
         next={(page, continuation) =>
           continuation && page < MAX_PAGES ? explore(continuation) : null

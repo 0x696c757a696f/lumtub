@@ -2,8 +2,7 @@
 lib/faith_topics.dart and lib/academic_topics.dart: every section of the
 Explore page with its zones and their sub-categories (labels, search words,
 which interfaces show them, the faith tradition they keep to), as the
-Flutter app has them; and crates/lumtub-discover/src/search_pivots.json from
-lib/explore_pivots.dart: the zones' Chinese keywords in English.
+Flutter app has them.
 Run from nsh-shell/: python3 -I tools/explore.py"""
 
 import json
@@ -130,16 +129,3 @@ if len(read["popular"]) < 15 or len(read["live"]) < 10 or any(not z for z in rea
 out = here / "ext/lumtub-native/src/explore_topics.json"
 out.write_text(json.dumps(read, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 print(", ".join(f"{k} {len(v)}" for k, v in read.items()))
-
-PIVOT = re.compile(r"""^\s*'((?:[^'\\]|\\.)*)'\s*:\s*'((?:[^'\\]|\\.)*)'\s*,\s*$""", re.M)
-pivots_source = (here.parent / "lib" / "explore_pivots.dart").read_text(encoding="utf-8")
-pivots_body = pivots_source[pivots_source.index("{") + 1 : pivots_source.rindex("}")]
-pivots = dict(PIVOT.findall(pivots_body))
-written = [line for line in pivots_body.splitlines() if line.strip() and not line.strip().startswith("//")]
-if len(pivots) != len(written) or len(pivots) < 600:
-    sys.exit(f"cannot read explore_pivots.dart: {len(pivots)} keywords of {len(written)} lines")
-pivots_out = here.parent / "crates/lumtub-discover/src/search_pivots.json"
-pivots_out.write_text(
-    json.dumps(pivots, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8"
-)
-print(f"pivots {len(pivots)}")

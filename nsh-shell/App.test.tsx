@@ -1396,6 +1396,50 @@ test('a filter menu opened while videos load stays open when they arrive', async
   await app.waitFor('text:Before generative AI');
 });
 
+test('a zone goes on with wider searches, is looked further in, and says when YouTube refuses', async () => {
+  type Options = {wider: string[]; anew: boolean; leftOut: string[]};
+  const asked: Options[] = [];
+  const last = () => asked[asked.length - 1];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      exploreFilters: JSON.stringify({region: '', language: 9}),
+      notInterested: JSON.stringify({videos: ['hidden00001'], channels: []}),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.explore': (...args: unknown[]) => {
+          asked.push(args[6] as Options);
+          return {
+            videos: [],
+            continuation: 'on',
+            stopped: true,
+            read: 40,
+            refused: true,
+          };
+        },
+      },
+    },
+  });
+  await app.press('role:tab[Explore]');
+  await app.press('label:Science >> nth=0');
+  await app.waitFor(
+    'text:YouTube stopped answering for now. Try again in a few minutes.',
+  );
+  expect(last()?.wider.length).toBeGreaterThan(1);
+  expect(last()?.leftOut).toEqual(['hidden00001']);
+  expect(last()?.anew).toBe(false);
+  // Each press looks further, also after one that found nothing.
+  for (let press = 0; press < 3; press++) {
+    const before = asked.length;
+    await app.waitFor('role:button[Keep looking]');
+    await app.press('role:button[Keep looking]');
+    await app.waitUntil(() => asked.length > before);
+  }
+  await app.press('role:button[Universe]');
+  await app.waitUntil(() => last()?.wider.length === 1);
+});
+
 test('a narrow explore page shows the zones in a strip and All lays them out', async () => {
   const app = await open('./App.tsx', {...desktop, width: 900});
   await app.press('role:tab[Explore]');

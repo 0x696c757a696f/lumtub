@@ -128,8 +128,9 @@ export async function startFilters(): Promise<void> {
 }
 
 /** The kinds of list the rules treat apart: one that recommends, a search's
- * results and the Subscriptions feed. */
-export type ListKind = 'feed' | 'search' | 'followed';
+ * results, the Subscriptions feed, and Explore's mixed "All" and Religion &
+ * faith, which show few videos of one channel. */
+export type ListKind = 'feed' | 'search' | 'followed' | 'mixed' | 'faith';
 
 /** [videos] less those the rules leave out now, so a channel blocked from a
  * card is gone from the lists on screen at once. */

@@ -4,7 +4,7 @@
 //! time limits and its body size cap; answers are parsed on the core's
 //! runtime, off the engine thread.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::future::Future;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -28,7 +28,7 @@ use crate::local_video::{self, Found};
 use crate::reconnect::Ask;
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
-use crate::{portrait, proxy, relay};
+use crate::{explore_kept, filters, portrait, proxy, relay};
 
 /// Aborts the core's task when the call that waits for it goes away (a
 /// newer search replaced it, or its page closed), so nothing keeps running
@@ -79,6 +79,8 @@ const MAX_PICTURES: usize = 60;
 const PICTURES_AT_ONCE: usize = 3;
 /// How many zones the mixed "All" searches at once (`exploreMixQueries`).
 const MAX_MIX: usize = 6;
+/// Wider searches a zone goes on with at most, one after another.
+const MAX_WIDER: usize = 32;
 /// The most pages a channel tab is read on for something to show: a
 /// channel search answers first with only the featured video, a filtered
 /// tab can have no match on a page.
@@ -88,9 +90,6 @@ const MAX_EMPTY_PAGES: usize = 5;
 /// (`exploreBudget`, `exploreEmptyBudget`).
 const BUDGET: Duration = Duration::from_secs(15);
 const EMPTY_BUDGET: Duration = Duration::from_secs(40);
-
-/// The most videos of one channel in the mixed "All".
-const MIX_PER_CHANNEL: usize = 2;
 
 /// What a search adds to its words to be answered only with videos
 /// published before generative AI (`beforeAiOperator`).
@@ -173,21 +172,31 @@ async fn channel_pages(ids: &[String], language: &str) -> Vec<ChannelPage> {
     pages
 }
 
-/// The videos of the first page of results for each of [queries] at once
-/// (no playlists: the home feed and Explore's mix list videos), searched
-/// with [params]; rejects only when none came back.
+/// A search to ask YouTube: its words, or the continuation that reads it on.
+#[derive(Clone)]
+enum Searched {
+    Words(String),
+    On(String),
+}
+
+/// The videos of each of `asks` that answered, asked at once, with what
+/// reads each on. Fails when none answered. `keep` picks the videos.
 async fn search_all(
-    queries: Vec<String>,
+    asks: Vec<Searched>,
     params: Option<String>,
     language: &str,
     ask: (&str, Option<&str>),
     keep: &(dyn Fn(&Value, &VideoSummary) -> bool + Sync),
-) -> Result<Vec<Vec<VideoSummary>>, String> {
+) -> Result<Vec<SearchPage>, String> {
     let (hl, gl) = ask;
-    let asks: Vec<_> = queries
+    let asks: Vec<_> = asks
         .into_iter()
-        .map(|query| {
-            let body = search::request_in(&query, None, params.as_deref(), hl, gl);
+        .map(|ask| {
+            let (query, on) = match &ask {
+                Searched::Words(query) => (query.as_str(), None),
+                Searched::On(token) => ("", Some(token.as_str())),
+            };
+            let body = search::request_in(query, on, params.as_deref(), hl, gl);
             tokio::spawn(async move { innertube("search", &web_headers(), &body).await })
         })
         .collect();
@@ -196,16 +205,15 @@ async fn search_all(
     for ask in asks {
         match ask.await {
             Ok(Ok(answer)) => {
-                let mut videos =
-                    search::filtered(search::page_where(&answer, language, keep)).videos;
-                videos.retain(|v| v.kind == "video");
-                pages.push(videos);
+                let mut page = search::filtered(search::page_where(&answer, language, keep));
+                page.videos.retain(|v| v.kind == "video");
+                pages.push(page);
             }
             Ok(Err(e)) => failure = Some(e),
             Err(_) => {}
         }
     }
-    if pages.iter().all(Vec::is_empty) {
+    if pages.is_empty() {
         return Err(failure.unwrap_or_else(|| "No answer".to_owned()));
     }
     Ok(pages)
@@ -517,8 +525,10 @@ impl YouTube {
     /// `long`, `liveViewers`, `liveLatest`, `liveUpcoming`, `liveReplay`)
     /// over `period` (`today`, `week`, `month`, `year`, else all time), or
     /// the page after `continuation`, counts written for `language`.
-    /// Several queries are the mixed "All": their first pages in turn, at
-    /// most [MIX_PER_CHANNEL] videos of one channel, with no next page.
+    /// Several queries are the mixed "All", their videos taken in turn. A
+    /// channel fills neither it nor a zone of Religion & faith
+    /// (`filters::few_per_channel`). A list shown lately comes from memory
+    /// unless `options` ask for it anew (`explore_kept`).
     /// A faith zone's `tradition` (`catholic`, `zen`; empty for none) keeps
     /// the videos that say it at least as much as any other, a page read
     /// after another until enough show (`ExploreController`'s `fill`), for
@@ -527,7 +537,8 @@ impl YouTube {
     /// by their church, drop only those naming another tradition. Upcoming
     /// streams are the country's, whatever the zone, as a search finds
     /// none (`explore::upcoming_request`); only Religion & faith goes on
-    /// searching its zones for them.
+    /// searching its zones for them. A zone that runs out goes on with
+    /// `options`' wider searches, one after another.
     pub async fn explore(
         queries: Vec<String>,
         mode: String,
@@ -549,43 +560,83 @@ impl YouTube {
         let plan = explore::Plan::new(mode, &options);
         let periods = plan.periods(search::period_code(&period));
         let filters = search::Filters::of(mode, 0, plan.duration()).with_quality(&options.quality);
-        let words = plan.words_in(&language);
-        let stages = periods.len();
+        let words = plan.words_in(&language).filter(|_| !plan.lists_upcoming());
         let asked = periods.clone();
+        // A wider search goes over the first period only.
         let params_of = move |stage: usize| {
-            let date = asked.get(stage).copied().unwrap_or(0);
+            let date = asked.get(stage).or(asked.first()).copied().unwrap_or(0);
             search::Filters { date, ..filters }.params()
         };
-        let tradition = faith::find(&tradition).filter(|_| queries.len() == 1);
-        let strict = tradition.is_some_and(faith::is_strict) && !mode.is_live();
+        let mixed = queries.len() > 1;
+        let list = (!mixed).then(|| {
+            format!(
+                "{queries:?} {mode:?} {period} {language} {tradition} {}",
+                options.key()
+            )
+        });
+        if let Some(list) = &list {
+            if options.anew {
+                explore_kept::forget(list);
+            } else if let Some(page) =
+                explore_kept::find(list, continuation.as_deref(), mode.is_live())
+            {
+                return Ok(page);
+            }
+        }
+        let from = continuation.clone();
+        let tradition = faith::find(&tradition).filter(|_| !mixed);
+        let strict = tradition.is_some_and(faith::is_strict) && plan.tells_traditions();
+        let per_channel = match (mixed, options.faith) {
+            (true, _) => Some(filters::MIX_PER_CHANNEL),
+            (_, true) => Some(filters::FAITH_PER_CHANNEL),
+            _ => None,
+        };
         let (hl, gl) = (plan.hl(), plan.region());
-        let fill = plan.fill(tradition.is_some());
+        let fill = plan.fill(mixed);
+        // A zone of the user's own goes on with its words as written, where
+        // they were put into a language.
+        let own = options.own;
+        let wider: Vec<String> = if own {
+            queries
+                .iter()
+                .filter(|_| words.is_some())
+                .cloned()
+                .collect()
+        } else {
+            let wider = options.wider.iter().take(MAX_WIDER);
+            wider
+                .map(|q| q.trim().chars().take(MAX_QUERY).collect())
+                .collect()
+        };
         let started = Instant::now();
         on_core(async move {
             let read = AtomicU64::new(0);
             let mut heard = explore::Heard::default();
-            let queries = match words {
-                Some((language, traditional)) if !plan.lists_upcoming() => {
-                    crate::explore_words::in_language(queries, language, traditional).await
+            // What is searched for `queries`, or for their words as written.
+            let searched = async |queries: Vec<String>, as_written: bool| {
+                let queries = match words {
+                    Some((language, traditional)) if !as_written => {
+                        crate::explore_words::in_language(queries, language, traditional).await
+                    }
+                    _ => queries,
+                };
+                let queries = plan.anchored(queries);
+                if let Some(spoken) = plan.spoken_name() {
+                    crate::app_info!(
+                        "Explore in {spoken}: searching {} (hl {hl}, gl {})",
+                        queries
+                            .iter()
+                            .map(|q| format!("\"{q}\""))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        gl.as_deref().unwrap_or("-")
+                    );
                 }
-                _ => queries,
-            };
-            let queries = plan.anchored(queries);
-            if let Some(spoken) = plan.spoken_name() {
-                crate::app_info!(
-                    "Explore in {spoken}: searching {} (hl {hl}, gl {})",
+                if plan.before_ai() {
+                    queries.iter().map(|q| format!("{q} {BEFORE_AI}")).collect()
+                } else {
                     queries
-                        .iter()
-                        .map(|q| format!("\"{q}\""))
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                    gl.as_deref().unwrap_or("-")
-                );
-            }
-            let queries: Vec<String> = if plan.before_ai() {
-                queries.iter().map(|q| format!("{q} {BEFORE_AI}")).collect()
-            } else {
-                queries
+                }
             };
             if plan.lists_upcoming() {
                 let body = explore::upcoming_request(continuation.as_deref(), &hl, gl.as_deref());
@@ -602,104 +653,124 @@ impl YouTube {
                     continuation: page.continuation,
                     stopped: false,
                     read: read.into_inner() as f64,
+                    refused: plan.refused(),
                 });
             }
-            if let [query] = queries.as_slice() {
-                let (mut stage, mut continuation) = explore::place(continuation, stages);
-                let mut shown: Vec<VideoSummary> = Vec::new();
-                let mut stopped = false;
-                let mut more = true;
-                let now = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map_or(0.0, |d| d.as_secs_f64());
-                for _ in 0..plan.pages() {
-                    let body = search::request_in(
-                        query,
-                        continuation.as_deref(),
-                        params_of(stage).as_deref(),
-                        &hl,
-                        gl.as_deref(),
-                    );
-                    let answer = innertube("search", &web_headers(), &body).await?;
-                    let mut page =
-                        search::filtered(search::page_where(&answer, &language, |e, v| {
-                            read.fetch_add(1, Ordering::Relaxed);
-                            plan.admits(e, v)
-                                && !explore::in_earlier_period(&periods, stage, v.published, now)
-                                && tradition.is_none_or(|t| {
-                                    let description = e.get("description").and_then(Value::as_str);
-                                    faith::admits(
-                                        t,
-                                        &v.title,
-                                        &v.channel,
-                                        description.unwrap_or(""),
-                                        strict,
-                                    )
-                                })
-                        }));
-                    page.videos = plan.spoken_only(page.videos, &mut heard).await;
-                    page.videos = portrait::without_portraits(page.videos).await;
-                    continuation = page.continuation;
-                    more = continuation.is_some();
-                    // A period read to its end is followed by the next.
-                    if !more && stage + 1 < stages {
-                        stage += 1;
-                        more = true;
-                    }
-                    page.videos.retain(|n| shown.iter().all(|v| v.id != n.id));
-                    shown.append(&mut page.videos);
-                    let over = started.elapsed()
-                        > if shown.is_empty() {
-                            EMPTY_BUDGET
-                        } else {
-                            BUDGET
-                        };
-                    // A search that brings another language's videos is
-                    // read no further unasked.
-                    let lost = heard.gives_up();
-                    if shown.len() >= fill || !more || over || lost {
-                        stopped = (over || lost) && more && shown.len() < fill;
-                        break;
-                    }
-                }
-                plan.log_heard(&heard, started);
-                plan.rank(&mut shown);
-                return Ok(explore::ExplorePage {
-                    videos: shown,
-                    continuation: more
-                        .then(|| explore::bookmark(stage, continuation, stages))
-                        .flatten(),
-                    stopped,
-                    read: read.into_inner() as f64,
-                });
-            }
-            let mut per_channel: HashMap<String, usize> = HashMap::new();
-            let found = search_all(
-                queries,
-                params_of(0),
-                &language,
-                (&hl, gl.as_deref()),
-                &|e, v| {
-                    read.fetch_add(1, Ordering::Relaxed);
-                    plan.admits(e, v)
-                },
-            )
-            .await?;
-            let videos = search::interleave(found);
-            let mut videos = plan.spoken_only(videos, &mut heard).await;
-            plan.log_heard(&heard, started);
-            videos.retain(|v| {
-                let seen = per_channel.entry(v.channel_id.clone()).or_default();
-                *seen += 1;
-                *seen <= MIX_PER_CHANNEL
+            // The search in each of its periods, then the wider ones.
+            let stages = periods.len() + wider.len();
+            let (mut stage, on) = explore::place(continuation, stages);
+            // What is asked next; none at the start of a stage.
+            let mut asks: Vec<Searched> = on.map_or_else(Vec::new, |on| {
+                let on = on.lines().take(MAX_MIX);
+                on.map(|t| Searched::On(t.to_owned())).collect()
             });
-            plan.newest_first(&mut videos);
-            Ok(explore::ExplorePage {
-                videos: portrait::without_portraits(videos).await,
-                continuation: None,
-                stopped: false,
+            let mut words: Option<(usize, Vec<String>)> = None;
+            let mut shown: Vec<VideoSummary> = Vec::new();
+            let mut stopped = false;
+            let mut more = true;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0.0, |d| d.as_secs_f64());
+            for _ in 0..plan.pages() {
+                if asks.is_empty() {
+                    let search = explore::search_of(stage, periods.len());
+                    let put = match words.take() {
+                        Some((of, put)) if of == search => put,
+                        _ if search == 0 => searched(queries.clone(), false).await,
+                        _ => searched(vec![wider[search - 1].clone()], own).await,
+                    };
+                    asks = put.iter().cloned().map(Searched::Words).collect();
+                    words = Some((search, put));
+                }
+                let found = search_all(
+                    asks.clone(),
+                    params_of(stage),
+                    &language,
+                    (&hl, gl.as_deref()),
+                    &|e, v| {
+                        read.fetch_add(1, Ordering::Relaxed);
+                        plan.admits(e, v)
+                            && !(stage < periods.len()
+                                && explore::in_earlier_period(&periods, stage, v.published, now))
+                            && tradition.is_none_or(|t| {
+                                let description = e.get("description").and_then(Value::as_str);
+                                faith::admits(
+                                    t,
+                                    &v.title,
+                                    &v.channel,
+                                    description.unwrap_or(""),
+                                    strict,
+                                )
+                            })
+                    },
+                )
+                .await;
+                let found = match found {
+                    Ok(found) => found,
+                    Err(e) if shown.is_empty() => return Err(e),
+                    // What was found shows; reading on asks again.
+                    Err(_) => break,
+                };
+                let (videos, on): (Vec<_>, Vec<_>) = found
+                    .into_iter()
+                    .map(|p| (p.videos, p.continuation))
+                    .unzip();
+                let videos = plan
+                    .spoken_only(search::interleave(videos), &mut heard)
+                    .await;
+                let mut videos = portrait::without_portraits(videos).await;
+                asks = on.into_iter().flatten().map(Searched::On).collect();
+                more = !asks.is_empty();
+                // A search that brings another language's videos is read no
+                // further unasked.
+                let mut lost = heard.gives_up();
+                // A period or a search read to its end, or one that brings
+                // nothing in the language, is followed by the next.
+                if (!more || lost) && stage + 1 < stages {
+                    plan.log_heard(&heard, started);
+                    heard = explore::Heard::default();
+                    stage += 1;
+                    asks.clear();
+                    more = true;
+                    lost = false;
+                }
+                videos.retain(|n| shown.iter().all(|v| v.id != n.id));
+                shown.append(&mut videos);
+                if let Some(most) = per_channel {
+                    filters::few_per_channel(&mut shown, most);
+                }
+                let over = started.elapsed()
+                    > if shown.is_empty() {
+                        EMPTY_BUDGET
+                    } else {
+                        BUDGET
+                    };
+                if shown.len() >= fill || !more || over || lost {
+                    stopped = (over || lost) && more && shown.len() < fill;
+                    break;
+                }
+            }
+            plan.log_heard(&heard, started);
+            plan.rank(&mut shown);
+            let on: Vec<String> = asks
+                .into_iter()
+                .filter_map(|ask| match ask {
+                    Searched::On(token) => Some(token),
+                    Searched::Words(_) => None,
+                })
+                .collect();
+            let on = Some(on.join("\n")).filter(|on| !on.is_empty());
+            let page = explore::ExplorePage {
+                videos: shown,
+                continuation: more.then(|| explore::bookmark(stage, on, stages)).flatten(),
+                stopped,
                 read: read.into_inner() as f64,
-            })
+                refused: plan.refused(),
+            };
+            if let Some(list) = list {
+                explore_kept::keep(list, from, &page);
+            }
+            Ok(page)
         })
         .await
     }
@@ -712,10 +783,13 @@ impl YouTube {
         let language = short_tag(language);
         let topics = home_topics(seed.max(0.0) as u64, page.clamp(0.0, 10_000.0) as u64);
         on_core(async move {
+            let topics = topics.into_iter().map(Searched::Words).collect();
+            let pages = search_all(topics, None, &language, ("en", None), &|_, _| true).await?;
+            if pages.iter().all(|p| p.videos.is_empty()) {
+                return Err("No answer".to_owned());
+            }
             Ok(SearchPage {
-                videos: search::interleave(
-                    search_all(topics, None, &language, ("en", None), &|_, _| true).await?,
-                ),
+                videos: search::interleave(pages.into_iter().map(|p| p.videos).collect()),
                 continuation: None,
             })
         })

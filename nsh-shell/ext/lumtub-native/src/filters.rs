@@ -8,10 +8,11 @@
 use lumtub_extractor::filter::{ShortInfo, is_short};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{OnceLock, RwLock};
 
 use crate::block_lists::BlockLists;
+use crate::home;
 use crate::search::VideoSummary;
 
 /// The most channels blocked and keywords kept.
@@ -329,6 +330,43 @@ pub struct TypedBlock {
     pub channels: Option<Vec<BlockedChannel>>,
 }
 
+/// The most videos of one channel in Explore's mixed "All", and in a zone
+/// of Religion & faith (`faithPerChannel`), so that several voices show.
+pub(crate) const MIX_PER_CHANNEL: usize = 2;
+pub(crate) const FAITH_PER_CHANNEL: usize = 3;
+
+/// Takes a few videos of each channel, the first ones.
+struct FewPerChannel {
+    most: usize,
+    taken: HashMap<String, usize>,
+}
+
+impl FewPerChannel {
+    fn new(most: usize) -> Self {
+        FewPerChannel {
+            most,
+            taken: HashMap::new(),
+        }
+    }
+
+    /// Whether `video` is among its channel's first few; so is one that
+    /// names no channel.
+    fn takes(&mut self, video: &VideoSummary) -> bool {
+        if video.channel_id.is_empty() && video.channel.is_empty() {
+            return true;
+        }
+        let taken = self.taken.entry(home::channel_key(video)).or_default();
+        *taken += 1;
+        *taken <= self.most
+    }
+}
+
+/// `videos` with at most `most` of each channel, in their order. Linear.
+pub(crate) fn few_per_channel(videos: &mut Vec<VideoSummary>, most: usize) {
+    let mut few = FewPerChannel::new(most);
+    videos.retain(|v| few.takes(v));
+}
+
 /// The list filters handed over from Settings.
 #[module]
 pub struct Filters;
@@ -385,11 +423,20 @@ impl Filters {
 #[module]
 impl Filters {
     /// The ids of [videos] the rules now leave out, for a list already on
-    /// screen when a rule changes. Linear in the list.
+    /// screen when a rule changes. A list read a page after another keeps
+    /// to a few videos of a channel as a whole: Explore's mixed "All"
+    /// (`mixed`) and Religion & faith (`faith`). Linear in the list.
     pub fn dropped(videos: Vec<VideoSummary>, list: String, query: String) -> Vec<String> {
+        let mut few = match list.as_str() {
+            "mixed" => Some(FewPerChannel::new(MIX_PER_CHANNEL)),
+            "faith" => Some(FewPerChannel::new(FAITH_PER_CHANNEL)),
+            _ => None,
+        };
         videos
             .into_iter()
-            .filter(|video| !stays(video, &list, &query))
+            .filter(|video| {
+                !stays(video, &list, &query) || few.as_mut().is_some_and(|few| !few.takes(video))
+            })
             .map(|video| video.id)
             .collect()
     }
@@ -597,6 +644,24 @@ mod tests {
             count: String::new(),
             thumbnail: String::new(),
         }
+    }
+
+    #[test]
+    fn a_mixed_or_a_faith_list_shows_few_videos_of_one_channel() {
+        let list = |channel: &str| -> Vec<VideoSummary> {
+            (0..4)
+                .map(|at| VideoSummary {
+                    id: format!("{channel}{at}"),
+                    ..video("A talk", "", channel, Some(600.0))
+                })
+                .collect()
+        };
+        let dropped = |kind: &str| Filters::dropped(list("UCa"), kind.into(), String::new());
+        assert_eq!(dropped("mixed"), ["UCa2", "UCa3"]);
+        assert_eq!(dropped("faith"), ["UCa3"]);
+        assert!(dropped("feed").is_empty());
+        // Videos that name no channel are not one channel's.
+        assert!(Filters::dropped(list(""), "mixed".into(), String::new()).is_empty());
     }
 
     #[test]

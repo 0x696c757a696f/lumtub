@@ -70,6 +70,7 @@ mod downloads;
 mod emoji_pictures;
 mod engine_options;
 mod explore;
+mod explore_kept;
 mod explore_words;
 mod explore_zones;
 mod extras;

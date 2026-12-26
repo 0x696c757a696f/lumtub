@@ -11,6 +11,7 @@ use lumtub_settings::flutter_settings;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use crate::faith;
 use crate::home::{self, ForYouAsk};
 use crate::learning_level_language as languages;
 use crate::search::{Mode, VideoSummary};
@@ -111,6 +112,12 @@ pub(crate) fn place(continuation: Option<String>, periods: usize) -> (usize, Opt
     (stage, Some(token.to_owned()).filter(|t| !t.is_empty()))
 }
 
+/// Which search the stage [stage] of a load is of: 0 for the zone's own,
+/// which goes through `periods` stages, then the wider ones, a stage each.
+pub(crate) fn search_of(stage: usize, periods: usize) -> usize {
+    (stage + 1).saturating_sub(periods)
+}
+
 /// The continuation [place] reads back.
 pub(crate) fn bookmark(stage: usize, token: Option<String>, periods: usize) -> Option<String> {
     if periods <= 1 {
@@ -154,6 +161,9 @@ pub struct ExplorePage {
     pub stopped: bool,
     /// How many videos the load looked at, shown or not.
     pub read: f64,
+    /// A language is picked and YouTube refuses to be asked for now, so
+    /// the listings decide.
+    pub refused: bool,
 }
 
 /// The filters of the Explore page besides the zone and the mode.
@@ -177,6 +187,27 @@ pub struct ExploreOptions {
     /// The zone is one of Religion & faith, which keeps to its own
     /// searches: the country's upcoming streams are not its.
     pub faith: bool,
+    /// What is searched once the zone runs out, the narrowest first
+    /// (`Explore.wider`); none for the mixed "All" and the user's own zones.
+    pub wider: Vec<String>,
+    /// The zone is one of the user's own: once its translated search runs
+    /// out, its words are searched as written.
+    pub own: bool,
+    /// The ids of videos left out: those marked "Not interested", and in
+    /// the mixed "All" those watched or on the home page already.
+    pub left_out: Vec<String>,
+    /// The list is asked for by hand while it shows: not from memory.
+    pub anew: bool,
+}
+
+impl ExploreOptions {
+    /// What tells one list from another in these options.
+    pub(crate) fn key(&self) -> String {
+        format!(
+            "{} {} {} {} {}",
+            self.duration, self.region, self.spoken, self.quality, self.before_ai
+        )
+    }
 }
 
 /// Videos the language check goes over before a load that kept none
@@ -221,6 +252,7 @@ pub(crate) struct Plan {
     /// The channels watched or followed, which New creators leaves out.
     known: HashSet<String>,
     faith: bool,
+    left_out: HashSet<String>,
 }
 
 impl Plan {
@@ -259,7 +291,15 @@ impl Plan {
                 })
                 .unwrap_or_default(),
             faith: options.faith,
+            left_out: options.left_out.iter().cloned().collect(),
         }
+    }
+
+    /// Whether a video that names no tradition can be told from one that
+    /// names one Lumtub has no words for, so that a strict zone may leave it
+    /// out. Streams are seldom titled by their church.
+    pub(crate) fn tells_traditions(&self) -> bool {
+        !self.mode.is_live() && faith::has_words(self.spoken)
     }
 
     /// Whether only videos from before generative AI are searched for.
@@ -394,12 +434,17 @@ impl Plan {
             .collect()
     }
 
+    /// Whether the language check goes by the listings for now.
+    pub(crate) fn refused(&self) -> bool {
+        self.spoken != Language::Any && languages::rests()
+    }
+
     /// How many videos a load looks for before it shows a page.
-    pub(crate) fn fill(&self, narrow: bool) -> usize {
+    pub(crate) fn fill(&self, mixed: bool) -> usize {
         match self.mode {
             Mode::Gems | Mode::Fresh | Mode::LiveReplay => 8,
             Mode::LiveUpcoming => 4,
-            _ if narrow || self.spoken != Language::Any => 8,
+            _ if mixed || self.faith || self.spoken != Language::Any => 8,
             _ => 1,
         }
     }
@@ -467,14 +512,25 @@ impl Plan {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64);
-        kept && !(self.before_ai && published_after_ai(published, now))
+        kept && !self.left_out.contains(&video.id)
+            && !(self.faith && filter::looks_like_bait(&video.title))
+            && !(self.before_ai && published_after_ai(published, now))
     }
 
-    /// [videos] with what the history likes first, in For you, and the
-    /// newest first in Latest; else as they are
-    /// (`AppController.exploreScore`).
+    /// [videos] with what the history likes first in For you
+    /// (`AppController.exploreScore`), the newest first in Latest, the most
+    /// watched first where the mode goes by views, as YouTube orders each
+    /// search but not several together, and the stream that starts first
+    /// on top of the upcoming ones; else as they are.
     pub(crate) fn rank(&self, videos: &mut [VideoSummary]) {
         self.newest_first(videos);
+        match self.mode {
+            Mode::Popular | Mode::Long | Mode::LiveViewers => {
+                videos.sort_by_cached_key(|v| order_key(v.views.unwrap_or(-1.0)));
+            }
+            Mode::LiveUpcoming => soonest_first(videos),
+            _ => {}
+        }
         let Some(taste) = &self.taste else {
             return;
         };
@@ -1065,6 +1121,39 @@ impl Explore {
             .collect()
     }
 
+    /// The wider searches a zone goes on with once `query` runs out: those
+    /// of the sub-category `sub` around the one shown (empty for none), the
+    /// zone's (`topic`), and with a language picked (`spoken`) those of
+    /// its sub-categories (`subs`), shown with the type and viewpoint
+    /// picked.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one call from the page, named there"
+    )]
+    pub fn wider(
+        query: String,
+        topic: String,
+        sub: String,
+        subs: Vec<String>,
+        faith: bool,
+        format: String,
+        view: String,
+        spoken: f64,
+    ) -> Vec<String> {
+        let filters = [
+            words(formats_of(faith), &format),
+            words(views_of(faith), &view),
+        ];
+        search_words::wider(&search_words::Zone {
+            query,
+            topic,
+            sub: Some(sub).filter(|s| !s.is_empty()),
+            subs,
+            filters: filters.join(" ").trim().to_owned(),
+            language: spoken > 0.0,
+        })
+    }
+
     /// What a sub-category searches for: its own words, or for a `local`
     /// one the news of the reader's country (`exploreSubQuery`,
     /// `localNewsQuery`): the region `gl` picked, else the home country of
@@ -1080,21 +1169,30 @@ impl Explore {
         if !local {
             return query;
         }
-        let country = Some(gl.as_str())
-            .filter(|gl| !gl.is_empty())
-            .or_else(|| {
-                let spoken = filter::language_at(spoken.max(0.0) as u32)?;
-                home_country(spoken)
-            })
-            .or_else(|| {
-                let code = ui_language.split('-').next().unwrap_or_default();
-                let mut same = LANGUAGES.iter().filter(|(l, _)| hl(*l) == code);
-                same.find_map(|(l, _)| home_country(*l))
-            });
+        let country = Explore::country(gl, spoken, ui_language);
         REGIONS
             .iter()
-            .find(|(_, gl)| !gl.is_empty() && Some(*gl) == country)
+            .find(|(_, gl)| !gl.is_empty() && *gl == country)
             .map_or(query, |(name, _)| format!("{name} news"))
+    }
+
+    /// The country local news is about, which it is searched from as well
+    /// (`exploreLocalCountry`): the region `gl` picked, else the home
+    /// country of the language picked (`spoken`), else of `ui_language`'s;
+    /// empty when none of them names one.
+    pub fn country(gl: String, spoken: f64, ui_language: String) -> String {
+        if !gl.is_empty() {
+            return gl;
+        }
+        let code = ui_language.split('-').next().unwrap_or_default();
+        filter::language_at(spoken.max(0.0) as u32)
+            .and_then(home_country)
+            .or_else(|| {
+                let mut same = LANGUAGES.iter().filter(|(l, _)| hl(*l) == code);
+                same.find_map(|(l, _)| home_country(*l))
+            })
+            .unwrap_or_default()
+            .to_owned()
     }
 
     /// The stored Region and Language; what is not offered is left off.
@@ -1340,6 +1438,31 @@ mod tests {
     }
 
     #[test]
+    fn a_load_goes_through_its_periods_then_its_wider_searches() {
+        let of = |periods| (0..5).map(|s| search_of(s, periods)).collect::<Vec<_>>();
+        assert_eq!(of(1), [0, 1, 2, 3, 4]);
+        assert_eq!(of(4), [0, 0, 0, 0, 1]);
+    }
+
+    #[test]
+    fn a_zone_goes_on_with_wider_searches_of_its_own() {
+        let wider = |spoken| {
+            Explore::wider(
+                "知识 科普".into(),
+                "知识 科普".into(),
+                String::new(),
+                vec!["科普".into(), "历史 纪录片".into()],
+                false,
+                String::new(),
+                String::new(),
+                spoken,
+            )
+        };
+        assert!(wider(0.0).is_empty());
+        assert_eq!(wider(9.0), ["科普", "历史 纪录片"]);
+    }
+
+    #[test]
     fn before_ai_leaves_out_what_is_surely_newer() {
         const DAY: i64 = 86_400;
         let now = AI_CUTOFF + 1500 * DAY;
@@ -1424,6 +1547,65 @@ mod tests {
                 ("bbbbbbbbbbb", Some(1_798_455_600.0)),
             ]
         );
+    }
+
+    #[test]
+    fn a_zone_leaves_out_what_was_seen_and_a_faith_zone_what_is_bait() {
+        let video = |id: &str, title: &str| VideoSummary {
+            id: id.into(),
+            title: title.into(),
+            ..VideoSummary::default()
+        };
+        let options = |faith| ExploreOptions {
+            faith,
+            left_out: vec!["seen".into()],
+            ..ExploreOptions::default()
+        };
+        let entry = json!({});
+        let admits =
+            |faith, v: &VideoSummary| Plan::new(Mode::Popular, &options(faith)).admits(&entry, v);
+        assert!(!admits(false, &video("seen", "A talk")));
+        assert!(admits(
+            false,
+            &video("new", "Atheist DESTROYS pastor in debate")
+        ));
+        assert!(!admits(
+            true,
+            &video("new", "Atheist DESTROYS pastor in debate")
+        ));
+        assert!(admits(
+            true,
+            &video("new", "Holy Mass from St Peter's Basilica")
+        ));
+        assert_eq!(Plan::new(Mode::Popular, &options(true)).fill(false), 8);
+    }
+
+    #[test]
+    fn a_strict_zone_needs_words_in_the_language_picked() {
+        let tells = |mode, spoken: Language| {
+            let options = ExploreOptions {
+                spoken: f64::from(spoken as u32),
+                ..ExploreOptions::default()
+            };
+            Plan::new(mode, &options).tells_traditions()
+        };
+        assert!(tells(Mode::Popular, Language::Any));
+        assert!(tells(Mode::Popular, Language::It));
+        assert!(!tells(Mode::Popular, Language::Nl));
+        assert!(!tells(Mode::LiveViewers, Language::It));
+    }
+
+    #[test]
+    fn the_most_watched_come_first_whichever_search_brought_them() {
+        let seen = |views| VideoSummary {
+            views,
+            ..VideoSummary::default()
+        };
+        let mut videos = [seen(Some(5.0)), seen(None), seen(Some(90.0))];
+        plan(Mode::Curated).rank(&mut videos);
+        assert_eq!(videos[0].views, Some(5.0));
+        plan(Mode::Popular).rank(&mut videos);
+        assert_eq!(videos.map(|v| v.views), [Some(90.0), Some(5.0), None]);
     }
 
     #[test]

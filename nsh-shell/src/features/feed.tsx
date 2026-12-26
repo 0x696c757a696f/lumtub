@@ -222,7 +222,8 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       more.set([...more(), ...fresh]);
       continuation.set(page.continuation ?? null);
       pages.set(pages() + 1);
-      if (fresh.length === 0) done.set(true);
+      // A load that stopped to be asked is gone on with (Keep looking).
+      if (fresh.length === 0 && !props.halt?.()) done.set(true);
     } catch (error) {
       if (props.key === asked) moreError.set(error);
     } finally {

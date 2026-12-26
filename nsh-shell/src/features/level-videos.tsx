@@ -23,6 +23,7 @@ import {
   refreshPicks,
 } from '../app/level-videos';
 import {navigate} from '../app/nav';
+import {notInterested} from '../app/not-interested';
 import {learningMode, useSwitch} from '../app/preferences';
 import {grown, isPhone} from '../app/form';
 import {tv} from '../app/tv';
@@ -188,8 +189,9 @@ export function LevelVideosPage(props: {
         limit,
       );
       found.set(page);
+      const hidden = new Set(notInterested().videos);
       return {
-        videos: page.videos.map(v => v.video),
+        videos: page.videos.map(v => v.video).filter(v => !hidden.has(v.id)),
         continuation: page.more ? 'more' : null,
       };
     } finally {

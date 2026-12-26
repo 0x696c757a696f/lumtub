@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use lumtub_discover::search_words as words;
-use lumtub_extractor::filter::{self, Language};
+use lumtub_extractor::filter::Language;
 
 /// The phrases one load asks the translator for at most.
 const ASKED_MOST: usize = 30;
@@ -87,7 +87,8 @@ async fn translated(phrases: &[String], target: &str) -> HashMap<String, String>
 }
 
 /// `queries` in `language`, or in traditional Chinese characters
-/// (`traditional`); a query already in the language stays as it is.
+/// (`traditional`): the core says which phrases it wants translated, those
+/// in English first.
 pub(crate) async fn in_language(
     queries: Vec<String>,
     language: Language,
@@ -98,90 +99,22 @@ pub(crate) async fn in_language(
     } else {
         code(language)
     };
-    let as_is: Vec<bool> = queries
-        .iter()
-        .map(|q| q.trim().is_empty() || (!traditional && filter::title_language(q) == language))
-        .collect();
-    let mut sources: Vec<String> = queries
-        .iter()
-        .zip(&as_is)
-        .map(|(q, same)| {
-            if *same || traditional {
-                q.clone()
-            } else {
-                words::english_of(q)
-            }
-        })
-        .collect();
-    if !traditional && words::pivots_through_english(language) {
-        let own = |source: &str, same: bool| {
-            if same {
-                Vec::new()
-            } else {
-                words::unpivoted_phrases_of(source)
-            }
-        };
-        let unpivoted: Vec<String> = sources
-            .iter()
-            .zip(&as_is)
-            .flat_map(|(s, same)| own(s, *same))
-            .collect();
-        if !unpivoted.is_empty() {
-            let english = translated(&unpivoted, "en").await;
-            for (source, same) in sources.iter_mut().zip(&as_is) {
-                let own = own(source, *same);
-                let put: Vec<String> = own.iter().filter_map(|p| english.get(p).cloned()).collect();
-                if !own.is_empty() && put.len() == own.len() {
-                    *source = words::with_english_of(source, &put);
-                }
-            }
-        }
-    }
-    let asks = |phrase: &str| {
-        words::translates_into(phrase, language) && words::glossary(phrase).is_none()
+    let mut search = words::Search {
+        queries,
+        language: language as u32,
+        traditional,
+        ..words::Search::default()
     };
-    let phrases: Vec<Vec<String>> = sources.iter().map(|s| words::phrases_of(s)).collect();
-    let mut wanted: Vec<String> = Vec::new();
-    for phrase in phrases
-        .iter()
-        .zip(&as_is)
-        .filter(|(_, same)| !**same)
-        .flat_map(|(p, _)| p)
-        .filter(|p| asks(p))
-    {
-        if !wanted.contains(phrase) {
-            wanted.push(phrase.clone());
-        }
+    let mut put = words::put(&search);
+    if !put.english.is_empty() {
+        search.english = translated(&put.english, "en").await;
+        put = words::put(&search);
     }
-    let known = if wanted.is_empty() {
-        HashMap::new()
-    } else {
-        translated(&wanted, &target).await
-    };
-    queries
-        .into_iter()
-        .enumerate()
-        .map(|(i, query)| {
-            if as_is[i] || (!phrases[i].iter().any(|p| asks(p)) && sources[i] == query) {
-                return query;
-            }
-            let put: Vec<&str> = phrases[i]
-                .iter()
-                .map(|phrase| {
-                    words::glossary(phrase)
-                        .or_else(|| {
-                            known
-                                .get(phrase)
-                                .filter(|_| asks(phrase))
-                                .map(String::as_str)
-                        })
-                        .unwrap_or(phrase)
-                })
-                .collect();
-            let result = words::words_of(&put);
-            if result.is_empty() { query } else { result }
-        })
-        .collect()
+    if !put.translate.is_empty() {
+        search.translated = translated(&put.translate, &target).await;
+        put = words::put(&search);
+    }
+    put.words
 }
 
 #[cfg(test)]

@@ -24,9 +24,9 @@ use crate::subtitles::{Kind, Track, from_player};
 /// Lookups running at once: phones, on mobile networks and shared
 /// addresses, ask half as many.
 const PARALLEL: usize = if cfg!(any(target_os = "ios", target_os = "android")) {
-    8
+    4
 } else {
-    16
+    8
 };
 /// Answers kept on disk, and those without audio or captions kept this run.
 const KEPT: usize = 20_000;
@@ -299,6 +299,11 @@ fn answered(cache: &mut Cache, with_video: bool) {
 /// Whether no video is asked about for now, YouTube having refused.
 fn resting(cache: &Cache) -> bool {
     crate::list_lookups::resting() || cache.resting.is_some_and(|until| Instant::now() < until)
+}
+
+/// Whether no video is asked about for now.
+pub(crate) fn rests() -> bool {
+    resting(&cache())
 }
 
 /// The language of video `id` of `channel` (empty when the listing gave

@@ -414,6 +414,16 @@ impl Style {
         })
     }
 
+    /// The family the first subtitle is drawn in now: on phones the one
+    /// that draws its track's text.
+    fn main_font(&self) -> String {
+        let track = MAIN_TRACK.read().expect("lock poisoned by a panic");
+        track
+            .1
+            .clone()
+            .unwrap_or_else(|| font_for_system(&self.font, &track.0))
+    }
+
     /// The mpv options for it.
     #[cfg_attr(
         not(any(
@@ -426,13 +436,7 @@ impl Style {
         allow(dead_code)
     )]
     pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
-        let font = {
-            let track = MAIN_TRACK.read().expect("lock poisoned by a panic");
-            track
-                .1
-                .clone()
-                .unwrap_or_else(|| font_for_system(&self.font, &track.0))
-        };
+        let font = self.main_font();
         let look = self.look_now();
         // No box of the back colour unless asked for, whatever libmpv
         // takes the border style to be.
@@ -483,26 +487,26 @@ impl Style {
     }
 
     /// `secondary-sub-pos` while the first subtitle shows [main] on
-    /// [canvas]: the second one's bottom just above the first one's top, as
-    /// a share of the room above the margin.
+    /// [canvas]: the second one's bottom just above the first one's top.
+    /// mpv places the first one, a text subtitle, in the room above the
+    /// margin, and the second one's ASS copy, which has no margin of its
+    /// own, in the whole height (lib/libass_layout.dart
+    /// `secondaryPosition`).
     pub(crate) fn second_position(&self, main: &str, canvas: Canvas) -> f64 {
         self.second_above(self.look_now(), main, canvas)
     }
 
     /// [Style::second_position] with the sizes [look].
     fn second_above(&self, look: Look, main: &str, canvas: Canvas) -> f64 {
-        let room = (CANVAS * canvas.tall - f64::from(look.margin)).max(1.0);
+        let whole = (CANVAS * canvas.tall).max(1.0);
+        let room = (whole - f64::from(look.margin)).max(1.0);
         let lines =
             libass_layout::line_count(main, look.em * self.scale, canvas.wide).max(1) as f64;
-        let height = look.em
-            * line_ems(&font_for_system(
-                &self.font,
-                &MAIN_TRACK.read().expect("lock poisoned by a panic").0,
-            ))
-            * self.scale;
+        // A line is as tall as `sub-font-size` makes it.
+        let height = look.em * line_ems(&self.main_font()) * self.scale;
         let lifted = room * f64::from(100 - lift_now()) / 100.0;
         let bottom = lifted - lines * height - look.gap;
-        ((bottom / room * 1000.0).floor().clamp(0.0, 1000.0)) / 10.0
+        ((bottom / whole * 1000.0).floor().clamp(0.0, 1000.0)) / 10.0
     }
 }
 
@@ -686,7 +690,13 @@ impl Style {
         let sample: String = cues.iter().take(40).flat_map(|c| [c.2, "\n"]).collect();
         let font = phone_family(&sample, language)
             .unwrap_or_else(|| font_for_system(&self.second_font, language));
-        let unit = if scaled { SECOND_EM } else { look.em };
+        // An mpv without `secondary-sub-scale` sizes the copy by the first
+        // subtitle's `sub-scale`, which is taken out again here.
+        let unit = if scaled {
+            SECOND_EM
+        } else {
+            look.em / self.scale.max(0.01)
+        };
         let size = unit * self.second_scale * line_ems(&font);
         let opacity = self.second_opacity;
         let edge = ass_color(0, if self.background { 0.67 } else { 1.0 } * opacity);
@@ -1115,15 +1125,47 @@ mod tests {
         assert!(one > two && two > 0.0, "{one} {two}");
         let long = "字".repeat(90);
         assert!(style.second_above(look, &long, canvas) < one);
+        // mpv puts the copy's bottom at that share of the whole height, the
+        // first subtitle's above the margin: the copy ends the gap above
+        // the first one's lines, each as tall as `sub-font-size`.
+        let line = look.em * line_ems(&style.main_font()) * style.scale;
+        let top = |lines: f64| CANVAS - f64::from(look.margin) - lines * line;
+        for (share, lines) in [(one, 1.0), (two, 2.0)] {
+            let bottom = CANVAS * share / 100.0;
+            let apart = top(lines) - bottom;
+            assert!((look.gap..look.gap + 1.0).contains(&apart), "{apart}");
+        }
+        // The same on a phone, whose margin is three times a desktop's in
+        // these units, and under a video with bars above and below it.
+        let phone = View::new(430.0, 242.0, 2.0, false).expect("a view");
+        let look = style.look(phone, true, 1.0);
+        let whole = CANVAS * phone.canvas().tall;
+        let share = style.second_above(look, "Hello there", phone.canvas());
+        let line = look.em * line_ems(&style.main_font()) * style.scale;
+        let apart = whole - f64::from(look.margin) - line - whole * share / 100.0;
+        assert!((look.gap..look.gap + 1.0).contains(&apart), "{apart}");
         // As many points above it in a player twice as tall, which is half
         // the share.
         let tall = Canvas::of(1280.0, 1440.0, 16.0 / 9.0);
-        let room = |canvas: Canvas| CANVAS * canvas.tall - f64::from(look.margin);
+        let look = style.look(View::default(), false, 1.0);
         let above = |canvas: Canvas| {
             let share = style.second_above(look, "Hello there", canvas) / 100.0;
-            room(canvas) * (1.0 - share)
+            CANVAS * canvas.tall * (1.0 - share)
         };
         assert!((above(tall) - above(canvas)).abs() < 2.0);
+    }
+
+    #[test]
+    fn a_copy_without_a_scale_of_its_own_takes_the_first_one_s_out() {
+        // mpv before 0.42 sizes the second subtitle's copy by `sub-scale`.
+        let style = Style {
+            scale: 1.6,
+            ..Style::default()
+        };
+        let look = style.look(View::default(), false, 1.0);
+        let ass = style.second_copy(look, 16.0 / 9.0, &[(0, 1, "a")], "", false, false);
+        let size = look.em / 1.6 * 0.9 * line_ems(&font_for_system(DEFAULT_FONT, ""));
+        assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
     }
 
     #[test]

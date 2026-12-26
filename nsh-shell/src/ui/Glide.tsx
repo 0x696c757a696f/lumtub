@@ -8,7 +8,7 @@ import {
   type ViewRef,
 } from 'nsh';
 import {between, travel} from '../app/glide';
-import {type Rect, rectOf} from '../app/stage';
+import {placeIn, type Rect} from '../app/stage';
 import {touchFirst} from '../app/form';
 import {motionReduced} from './tokens';
 
@@ -28,13 +28,12 @@ export function createGlide(selected: () => string | undefined) {
   const measure = async () => {
     const run = ++turn;
     const key = untracked(selected);
-    const [outer, inner] = await Promise.all([
-      rectOf(container),
-      rectOf(key === undefined ? undefined : items.get(key)),
-    ]);
+    const to = await placeIn(
+      container,
+      key === undefined ? undefined : items.get(key),
+    );
     if (run !== turn) return;
-    if (!outer || !inner) return target.set(undefined);
-    const to = {...inner, x: inner.x - outer.x, y: inner.y - outer.y};
+    if (!to) return target.set(undefined);
     const before = untracked(target);
     const travels = before !== undefined && key !== measuredFor;
     measuredFor = key;

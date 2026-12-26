@@ -56,6 +56,36 @@ export async function rectOf(
   return {...m.pagePosition, ...size};
 }
 
+/** How often [placeIn] measures at most, and how long it waits between, in
+ * ms: longer in all than a page or a strip takes to come to rest. */
+const PLACE_TRIES = 12;
+const PLACE_WAIT = 60;
+
+/** Where [view] is in its [container]; none while either does not show or
+ * the container does not keep still. A page pushed over theirs shifts both
+ * at once, and one measured before that and one after are a third of the
+ * window apart, so the container is measured again after the view. */
+export async function placeIn(
+  container: ViewRef | undefined,
+  view: ViewRef | undefined,
+): Promise<Rect | undefined> {
+  for (let tries = 0; tries < PLACE_TRIES; tries++) {
+    const before = await rectOf(container);
+    const inner = await rectOf(view);
+    const after = await rectOf(container);
+    if (!before || !inner || !after) return undefined;
+    if (
+      Math.abs(before.x - after.x) < 0.5 &&
+      Math.abs(before.y - after.y) < 0.5
+    )
+      return {...inner, x: inner.x - after.x, y: inner.y - after.y};
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, PLACE_WAIT);
+    });
+  }
+  return undefined;
+}
+
 /** Opens a video from the [picture] pressed, noting where it was
  * (`launchFromCard`) before the page holding it goes. */
 export function openFrom(picture: ViewRef | undefined, open: () => void) {

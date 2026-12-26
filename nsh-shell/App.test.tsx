@@ -3,9 +3,10 @@
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
 import {expect, open, test, type App} from 'nsh/test';
 import {between} from './src/app/glide';
+import {placeIn} from './src/app/stage';
 import {heldOk} from './src/ui/held-ok';
 import {PICTURE_COOL, pictureAmong} from './src/ui/Thumbnail';
-import type {KeyEvent} from 'nsh';
+import type {KeyEvent, ViewRef} from 'nsh';
 import {M3} from 'nsh-m3';
 import type {AccessibilityNode, LayoutTreeNode} from 'nsh/test';
 import {
@@ -5294,6 +5295,30 @@ for (const [form, size] of [
     await app.waitUntil(() => over('Explore'));
   });
 }
+
+test('an item measured while its page is pushed aside keeps its place in its row', async () => {
+  // The page moves a third of a phone's width to the left once the row was
+  // measured.
+  let measured = 0;
+  const view = (x: number) =>
+    ({
+      measure: async () => {
+        const shift = ++measured > 1 ? -143 : 0;
+        return {
+          bounds: {origin: {x: 0, y: 0}, size: {width: 54, height: 32}},
+          pagePosition: {x: x + shift, y: 400},
+        };
+      },
+    }) as unknown as ViewRef;
+  const row = view(24);
+  expect(await placeIn(row, view(211))).toEqual({
+    x: 187,
+    y: 0,
+    width: 54,
+    height: 32,
+  });
+  expect(await placeIn(row, undefined)).toBe(undefined);
+});
 
 test('a strip of chips keeps the one chosen in sight under its mark', async () => {
   const app = await open('./App.tsx', phone);

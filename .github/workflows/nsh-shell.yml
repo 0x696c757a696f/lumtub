@@ -1154,7 +1154,7 @@ jobs:
     steps: *macos-steps
 
   # The Apple silicon DMG, started on such a Mac. Only a start that fails
-  # keeps the Mac's packages back (late-release), not a missing runner.
+  # keeps the Mac's packages back (late-macos), not a missing runner.
   macos-start:
     name: macOS start on Apple silicon
     needs: [macos, macos-again]
@@ -1376,35 +1376,63 @@ jobs:
 
   # The Apple builds are the slowest, so the prerelease does not wait for
   # them: each, once built, adds its packages to the same prerelease.
-  late-release:
-    name: Add ${{ matrix.platform }} to the prerelease
-    needs: [ios, ios-again, macos, macos-again, macos-start, tag]
+  # One job each, so the IPA does not wait for the Mac, the slowest of all.
+  late-ios:
+    name: Add ios to the prerelease
+    needs: [ios, ios-again, tag]
     if: ${{ !cancelled() && needs.tag.result == 'success' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [ios, macos]
     runs-on: ubuntu-24.04
     permissions:
       actions: write
     steps:
       # The iOS job is two builds; the IPA is ready when its artifact is
-      # there, whatever the simulator's build did. The Mac's packages wait
-      # for its whole job, and stay back if the Apple silicon one does not
-      # start.
+      # there, whatever the simulator's build did.
       - name: Look for the packages
         id: packages
         env:
           GH_TOKEN: ${{ github.token }}
-          PLATFORM: ${{ matrix.platform }}
+        run: |
+          ready=false
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=Lumtub-nsh-ios" --jq '.total_count')
+          [ "$count" -ge 1 ] && ready=true
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.packages.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: nsh-shell/nsh.json
+          sparse-checkout-cone-mode: false
+
+      - name: Start adding the packages
+        if: steps.packages.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ios
+        run: |
+          base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
+          tag="v$base-$(git rev-parse --short=7 "HEAD^{tree}")-nsh"
+          [[ "$tag" =~ ^v[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
+          gh workflow run nsh-shell.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f packages_run="$GITHUB_RUN_ID" -f late_assets="$PLATFORM"
+
+  late-macos:
+    name: Add macos to the prerelease
+    needs: [macos, macos-again, macos-start, tag]
+    if: ${{ !cancelled() && needs.tag.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      # The Mac's packages wait for its whole job, and stay back if the
+      # Apple silicon one does not start.
+      - name: Look for the packages
+        id: packages
+        env:
           MAC_RESULT: ${{ needs.macos-again.result == 'success' && 'success' || needs.macos.result }}
           MAC_START: ${{ needs.macos-start.result }}
         run: |
           ready=false
-          if [ "$PLATFORM" = ios ]; then
-            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=Lumtub-nsh-ios" --jq '.total_count')
-            [ "$count" -ge 1 ] && ready=true
-          elif [ "$MAC_RESULT" = success ] && [ "$MAC_START" != failure ]; then
+          if [ "$MAC_RESULT" = success ] && [ "$MAC_START" != failure ]; then
             ready=true
           fi
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
@@ -1420,7 +1448,7 @@ jobs:
         if: steps.packages.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PLATFORM: ${{ matrix.platform }}
+          PLATFORM: macos
         run: |
           base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
           tag="v$base-$(git rev-parse --short=7 "HEAD^{tree}")-nsh"

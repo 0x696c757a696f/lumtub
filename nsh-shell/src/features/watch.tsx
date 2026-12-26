@@ -1196,7 +1196,7 @@ function PlayerFrame(props: {
               ? {flex: 1}
               : framed()
                 ? {...size(), alignSelf: 'center', overflow: 'hidden'}
-                : {height: size().height}),
+                : {height: size().height, overflow: 'hidden'}),
             backgroundColor: tint('video'),
             alignItems: 'center',
             justifyContent: 'center',
@@ -2515,7 +2515,9 @@ function Playing(props: {
               alignSelf: 'center' as const,
               overflow: 'hidden' as const,
             }
-          : {height: pictureHeight()};
+          : // The bars slide out over the picture's edges, behind which
+            // they are gone (`_bar` in a `ClipRect`).
+            {height: pictureHeight(), overflow: 'hidden' as const};
   /** What the video gives up of its box to a panel over the player, beside
    * which it goes on showing (`VideoObstructionAvoider`). */
   const givenUp = signal(0);

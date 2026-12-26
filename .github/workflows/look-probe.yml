@@ -23,6 +23,14 @@ jobs:
           ref: c8254b014a4fefae021338af3712ec42f4ab109e
           persist-credentials: false
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: probe
+          persist-credentials: false
+
+      - name: The change looked at
+        run: git apply probe/.github/probe/ground.patch
+
       - name: Cargo fork
         run: nsh-shell/ci/cargo-fork.sh
 
@@ -79,16 +87,12 @@ jobs:
             await app.wait(3000);
             await app.press('label:Settings');
             await app.wait(2000);
-            await app.press('text:Filters & blocking');
-            await app.wait(2000);
-            await app.press('role:switch[Hide all Shorts]');
-            await app.wait(1200);
-            await app.press('label:Back');
-            await app.wait(2000);
-            await app.press('text:Appearance');
-            await app.wait(2000);
-            await app.press('label:Back');
-            await app.wait(2000);
+            for (const row of ['Sound', 'Playback settings', 'Sound']) {
+              await app.press(`text:${row}`);
+              await app.wait(1500);
+              await app.press('label:Back');
+              await app.wait(1500);
+            }
           });
           TEST
 

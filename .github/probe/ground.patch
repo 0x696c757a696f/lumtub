@@ -1,0 +1,139 @@
+diff --git a/nsh-shell/App.tsx b/nsh-shell/App.tsx
+index 21480408..deddda96 100644
+--- a/nsh-shell/App.tsx
++++ b/nsh-shell/App.tsx
+@@ -567,7 +567,24 @@ function App() {
+             hidden={is('watch')}
+             bottomTabs={() => !railed() && !tv()}
+             fill={pageAt(1)}
+-            veil={veiled()}
++            ground={() => (
++              // Through glass the desktop would show through both pages.
++              <If
++                when={glassAlpha() < 1}
++                else={
++                  <Surface
++                    part="window"
++                    class="bg-background"
++                    style={{flex: 1}}
++                  >
++                    <SkinDecorations above={false} />
++                    <View style={{flex: 1, backgroundColor: veiled()}} />
++                  </Surface>
++                }
++              >
++                <View style={{flex: 1, backgroundColor: pageAt(1)}} />
++              </If>
++            )}
+             render={shown => (
+               <Guarded>
+                 <PageBody page={shown} railed={railed} />
+diff --git a/nsh-shell/src/shell/PageStack.tsx b/nsh-shell/src/shell/PageStack.tsx
+index 1ad7bcb2..b99abcba 100644
+--- a/nsh-shell/src/shell/PageStack.tsx
++++ b/nsh-shell/src/shell/PageStack.tsx
+@@ -6,6 +6,12 @@
+ //
+ // A page over the whole window (`bare`) is drawn over the shell, whose bars
+ // move with the page they belong to and are there again as it comes back.
++// It carries its own copy of what lies under the pages (`ground`: the
++// skin's backdrop with the page colour over it), placed where the window's
++// is, as a Flutter route paints its own background: it covers the page
++// under it and looks the same moving and at rest. The copy stays at rest
++// too: taken away as the page under it is hidden, it left a frame on iOS
++// in which that page showed through.
+ //
+ // A section left for another (Home for History, say) rests the same way: it
+ // is not drawn or laid out, and coming back to it builds nothing and finds
+@@ -49,7 +55,8 @@ type Layer = {
+   page: Signal<Page>;
+   /** Not the page the app is on: it takes no touches and is not read out. */
+   behind: Signal<boolean>;
+-  /** Covers the other page with the page colour while it lies on top. */
++  /** Covers the other page with the page colour while it lies on top;
++   * a page over the whole window always covers, with its ground. */
+   opaque: Signal<boolean>;
+   /** Kept under a pushed page, not drawn until it shows again. */
+   hidden: Signal<boolean>;
+@@ -69,9 +76,10 @@ export function PageStack(props: {
+   hidden: boolean;
+   /** Whether the app shows its bottom bar. */
+   bottomTabs: () => boolean;
+-  /** The page colour, and what a page over the whole window has at rest. */
++  /** The page colour. */
+   fill: string;
+-  veil: string;
++  /** What lies under the pages, as large as the window. */
++  ground: () => JSX.Element;
+   render: (page: () => Page) => JSX.Element;
+   shell: (pages: JSX.Element) => JSX.Element;
+ }) {
+@@ -284,6 +292,9 @@ export function PageStack(props: {
+     );
+   };
+ 
++  /** Where the pages lie in the window. */
++  const origin = signal({x: 0, y: 0});
++
+   function LayerView(own: {layer: Layer}) {
+     const m = moving(own.layer.move);
+     const over = () => bare(own.layer.page());
+@@ -317,15 +328,38 @@ export function PageStack(props: {
+           visibility:
+             own.layer.hidden() || own.layer.rested() ? 'hidden' : 'visible',
+           pointerEvents: own.layer.behind() ? 'none' : 'auto',
+-          backgroundColor: own.layer.opaque()
+-            ? props.fill
+-            : over()
+-              ? props.veil
+-              : undefined,
++          backgroundColor:
++            own.layer.opaque() && !over() ? props.fill : undefined,
+           opacity: m.opacity,
+           transform: x() ? [{translateX: x()!}] : m.transform,
+         }}
+       >
++        <If when={over()}>
++          <View
++            testID="page-ground"
++            accessible={false}
++            style={{
++              position: 'absolute',
++              top: 0,
++              right: 0,
++              bottom: 0,
++              left: 0,
++              overflow: 'hidden',
++              pointerEvents: 'none',
++            }}
++          >
++            <View
++              style={{
++                position: 'absolute',
++                left: -origin().x,
++                top: -origin().y,
++                ...windowSize(),
++              }}
++            >
++              {props.ground()}
++            </View>
++          </View>
++        </If>
+         <OwnPage.Provider value={own.layer.lists}>
+           <PageAway.Provider value={away}>
+             {props.render(() => own.layer.page())}
+@@ -344,7 +378,13 @@ export function PageStack(props: {
+   const m = moving(shellMove);
+   const x = () => (shellUnder() ? swiped(true) : undefined);
+   return (
+-    <View style={{flex: 1}}>
++    <View
++      style={{flex: 1}}
++      onLayout={e => {
++        const {x, y} = e.bounds.origin;
++        if (x !== origin().x || y !== origin().y) origin.set({x, y});
++      }}
++    >
+       <View
+         testID="shell"
+         accessibilityElementsHidden={bare(page())}

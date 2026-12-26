@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: c8254b01
+          ref: c8254b014a4fefae021338af3712ec42f4ab109e
           persist-credentials: false
 
       - name: Cargo fork

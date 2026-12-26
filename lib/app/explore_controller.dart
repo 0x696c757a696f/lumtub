@@ -583,6 +583,12 @@ extension ExploreActions on AppController {
                     return search(words, period);
                   })
                 : search(queries, period));
+            // No search finds a stream that has not started: the upcoming
+            // ones are YouTube's own list for the country, whatever the
+            // zone. Religion & faith goes on searching its zones.
+            if (mode == ExploreMode.liveUpcoming && !exploreSection.isFaith) {
+              return checked(repository.upcomingLive(region: region, hl: hl));
+            }
             // A narrow search that runs out goes on with wider ones, so a
             // sub-category with few videos still fills the page.
             var listing = searchIn(queries);
@@ -620,7 +626,11 @@ extension ExploreActions on AppController {
                   // YouTube orders a period's videos by what fits best.
                   : mode == ExploreMode.latest || mode == ExploreMode.liveReplay
                       ? (item) => (item.published?.millisecondsSinceEpoch ?? -1).toDouble()
-                      : null,
+                      // The stream that starts first on top.
+                      : mode == ExploreMode.liveUpcoming
+                          ? (item) => -(item.scheduledStart?.millisecondsSinceEpoch.toDouble() ??
+                              double.maxFinite)
+                          : null,
           // Each video is looked up for the language filter: shown as
           // found rather than gathered pages ahead.
           readAhead: !spoken,

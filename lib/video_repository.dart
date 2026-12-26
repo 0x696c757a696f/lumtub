@@ -300,6 +300,16 @@ class VideoRepository {
         videos: true));
   }
 
+  /// The upcoming live streams of country [region], named in [hl]
+  /// ([YoutubeListing.upcomingLive]); none where YouTube's pages cannot be
+  /// read, as yt-dlp lists no such page.
+  Listing upcomingLive({String? region, String? hl}) {
+    final web = this.web;
+    return Listing(() => web == null || !YoutubeListing.available
+        ? const Stream<String>.empty()
+        : web.upcomingLive(region: region, hl: hl));
+  }
+
   /// The videos [first] finds, or a search for [query] when it finds none
   /// or fails.
   Listing videosOr(Future<List<VideoItem>> Function() first, String query) =>

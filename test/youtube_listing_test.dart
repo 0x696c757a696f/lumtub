@@ -223,6 +223,57 @@ void main() {
     expect(params, 'EgZzaG9ydHPyBgUKA5oBAA%3D%3D');
   }, skip: skip);
 
+  test('upcoming live streams are the shelf of the Live page, for the country', () async {
+    Map<String, dynamic>? asked;
+    String? path;
+    final client = MockClient((request) async {
+      asked = jsonDecode(request.body) as Map<String, dynamic>;
+      path = request.url.path;
+      final upcoming = _video('uuuuuuuuuuu');
+      (upcoming['videoRenderer']! as Map<String, Object>)['upcomingEventData'] = {
+        'startTime': '1798387200'
+      };
+      return http.Response(
+          jsonEncode({
+            'contents': {
+              'twoColumnBrowseResultsRenderer': {
+                'tabs': [
+                  {
+                    'tabRenderer': {
+                      'selected': true,
+                      'content': {
+                        'richGridRenderer': {
+                          'contents': [
+                            {
+                              'richItemRenderer': {'content': upcoming}
+                            },
+                          ]
+                        }
+                      }
+                    }
+                  },
+                ]
+              }
+            },
+          }),
+          200);
+    });
+    final items = await VideoRepository('/no/yt-dlp', client: client)
+        .upcomingLive(region: 'it', hl: 'it')
+        .next(5)
+        .toList();
+    final item = items.cast<VideoItem>().single;
+    expect(item.id, 'uuuuuuuuuuu');
+    expect(item.isUpcoming, isTrue);
+    expect(item.scheduledStart?.millisecondsSinceEpoch, 1798387200000);
+    expect(path, '/youtubei/v1/browse');
+    expect(asked!['browseId'], 'UC4R8DWoMoI7CAwX8_LjQHig');
+    expect(asked!['params'], 'EgdsaXZldGFikgEDCKMK');
+    final context = (asked!['context'] as Map)['client'] as Map;
+    expect(context['gl'], 'IT');
+    expect(context['hl'], 'it');
+  }, skip: skip);
+
   test('a playlists tab made of rows lists each whole row after the rows', () async {
     final asked = <Map<String, dynamic>>[];
     final client = MockClient((request) async {

@@ -39,6 +39,16 @@ class YoutubeListing {
       region: region,
       hl: hl);
 
+  /// The upcoming live streams of country [region]: the shelf of that name
+  /// on YouTube's Live page, the only list of streams that have not
+  /// started (no search finds one, in any upload period; 2026-12-25).
+  Stream<String> upcomingLive({String? region, String? hl}) => _pages(
+      'browse',
+      // The Live page, its tab "livetab" and the shelf's number.
+      {'browseId': 'UC4R8DWoMoI7CAwX8_LjQHig', 'params': 'EgdsaXZldGFikgEDCKMK'},
+      region: region,
+      hl: hl);
+
   /// The uploads, Shorts, live streams, releases (albums and singles) or
   /// playlists of channel [channelId]. [onTabs] hears which tabs the
   /// channel has, from the first answer; a tab it lacks ends in

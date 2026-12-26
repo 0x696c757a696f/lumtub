@@ -339,11 +339,14 @@ pub(crate) fn web_headers() -> Vec<(String, String)> {
     .collect()
 }
 
+/// Explore's search phrases with their translations
+/// (.github/scripts/search_phrases.py writes the file).
+pub(crate) const SEARCH_PHRASES: &str = include_str!("../../../../assets/search_phrases.json");
+
 /// The cold-start topics of the Flutter app's home feed (lib/app/home_feed.dart
 /// reads the same file before there is any history to learn from).
 static PHRASES: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
-    let file: Value = serde_json::from_str(include_str!("../../../../assets/search_phrases.json"))
-        .unwrap_or_default();
+    let file: Value = serde_json::from_str(SEARCH_PHRASES).unwrap_or_default();
     file.get("phrases")
         .and_then(Value::as_array)
         .map(|list| {
@@ -546,11 +549,7 @@ impl YouTube {
         let plan = explore::Plan::new(mode, &options);
         let periods = plan.periods(search::period_code(&period));
         let filters = search::Filters::of(mode, 0, plan.duration()).with_quality(&options.quality);
-        let queries = if plan.before_ai() {
-            queries.iter().map(|q| format!("{q} {BEFORE_AI}")).collect()
-        } else {
-            queries
-        };
+        let words = plan.words_in(&language);
         let stages = periods.len();
         let asked = periods.clone();
         let params_of = move |stage: usize| {
@@ -564,6 +563,30 @@ impl YouTube {
         let started = Instant::now();
         on_core(async move {
             let read = AtomicU64::new(0);
+            let mut heard = explore::Heard::default();
+            let queries = match words {
+                Some((language, traditional)) if !plan.lists_upcoming() => {
+                    crate::explore_words::in_language(queries, language, traditional).await
+                }
+                _ => queries,
+            };
+            let queries = plan.anchored(queries);
+            if let Some(spoken) = plan.spoken_name() {
+                crate::app_info!(
+                    "Explore in {spoken}: searching {} (hl {hl}, gl {})",
+                    queries
+                        .iter()
+                        .map(|q| format!("\"{q}\""))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    gl.as_deref().unwrap_or("-")
+                );
+            }
+            let queries: Vec<String> = if plan.before_ai() {
+                queries.iter().map(|q| format!("{q} {BEFORE_AI}")).collect()
+            } else {
+                queries
+            };
             if plan.lists_upcoming() {
                 let body = explore::upcoming_request(continuation.as_deref(), &hl, gl.as_deref());
                 let answer = innertube("browse", &web_headers(), &body).await?;
@@ -572,8 +595,10 @@ impl YouTube {
                     plan.admits(e, v)
                 }));
                 explore::soonest_first(&mut page.videos);
+                let videos = plan.spoken_only(page.videos, &mut heard).await;
+                plan.log_heard(&heard, started);
                 return Ok(explore::ExplorePage {
-                    videos: portrait::without_portraits(page.videos).await,
+                    videos: portrait::without_portraits(videos).await,
                     continuation: page.continuation,
                     stopped: false,
                     read: read.into_inner() as f64,
@@ -612,6 +637,7 @@ impl YouTube {
                                     )
                                 })
                         }));
+                    page.videos = plan.spoken_only(page.videos, &mut heard).await;
                     page.videos = portrait::without_portraits(page.videos).await;
                     continuation = page.continuation;
                     more = continuation.is_some();
@@ -628,11 +654,15 @@ impl YouTube {
                         } else {
                             BUDGET
                         };
-                    if shown.len() >= fill || !more || over {
-                        stopped = over && more && shown.len() < fill;
+                    // A search that brings another language's videos is
+                    // read no further unasked.
+                    let lost = heard.gives_up();
+                    if shown.len() >= fill || !more || over || lost {
+                        stopped = (over || lost) && more && shown.len() < fill;
                         break;
                     }
                 }
+                plan.log_heard(&heard, started);
                 plan.rank(&mut shown);
                 return Ok(explore::ExplorePage {
                     videos: shown,
@@ -655,7 +685,9 @@ impl YouTube {
                 },
             )
             .await?;
-            let mut videos = search::interleave(found);
+            let videos = search::interleave(found);
+            let mut videos = plan.spoken_only(videos, &mut heard).await;
+            plan.log_heard(&heard, started);
             videos.retain(|v| {
                 let seen = per_channel.entry(v.channel_id.clone()).or_default();
                 *seen += 1;
@@ -1313,6 +1345,33 @@ pub(crate) async fn found(
 /// as the visitor YouTube's page names (crate::visitor); a refusal that
 /// takes it for a bot is asked again at once as the visitor it names.
 pub(crate) async fn player(id: &str) -> Result<Value, String> {
+    let _starting = crate::list_lookups::starting();
+    let asked_as = crate::visitor::for_start().await;
+    player_as(id, asked_as, true).await
+}
+
+/// [player] for a list, which YouTube is asked a video at a time for
+/// (crate::list_lookups): none when it is not to be asked for now. A
+/// refusal stands, unless it was for want of any visitor: asking on as
+/// another would only keep YouTube refusing, playback included.
+pub(crate) async fn player_for_list(id: &str) -> Option<Value> {
+    if !crate::list_lookups::turn().await {
+        return None;
+    }
+    let asked_as = crate::visitor::for_list().await;
+    let renew = asked_as.is_none();
+    let answer = player_as(id, asked_as, renew).await.ok()?;
+    crate::list_lookups::answered(crate::visitor::bot_check(&answer));
+    Some(answer)
+}
+
+/// YouTube's `/player` answer for [id] to the visitor `asked_as`; with
+/// `renew`, a refusal is asked again as the visitor it names.
+async fn player_as(
+    id: &str,
+    asked_as: Option<crate::visitor::Visitor>,
+    renew: bool,
+) -> Result<Value, String> {
     let mut headers: Vec<(String, String)> = quick::headers()
         .as_object()
         .map(|h| {
@@ -1322,12 +1381,11 @@ pub(crate) async fn player(id: &str) -> Result<Value, String> {
         })
         .unwrap_or_default();
     let mut body = quick::request(id);
-    let asked_as = crate::visitor::for_start().await;
     if let Some(visitor) = &asked_as {
         visitor.add(&mut headers, &mut body);
     }
     let answer = innertube("player", &headers, &body).await?;
-    if !crate::visitor::bot_check(&answer) {
+    if !renew || !crate::visitor::bot_check(&answer) {
         return Ok(answer);
     }
     let Some(named) = crate::visitor::from_refusal(&answer, asked_as.as_ref()) else {

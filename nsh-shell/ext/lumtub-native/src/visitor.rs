@@ -59,6 +59,20 @@ pub(crate) async fn for_start() -> Option<Visitor> {
     if let Some(own) = PLAYING.lock().ok()?.clone() {
         return Some(own);
     }
+    of_page().await
+}
+
+/// The visitor a lookup for a list asks as: the page's, so that YouTube
+/// tiring of the lookups leaves the one playback asks as alone; else, when
+/// the page names none, the one an answer named.
+pub(crate) async fn for_list() -> Option<Visitor> {
+    let page = of_page().await;
+    page.or_else(|| PLAYING.lock().expect("lock poisoned by a panic").clone())
+}
+
+/// The visitor YouTube's page names, opening it when it was not opened
+/// lately.
+async fn of_page() -> Option<Visitor> {
     if let Some(visitor) = from_page() {
         return visitor;
     }

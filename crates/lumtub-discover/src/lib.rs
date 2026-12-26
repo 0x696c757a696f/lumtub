@@ -5,6 +5,7 @@ pub mod facts_book;
 pub mod feed_mix;
 pub mod live_looks;
 pub mod postcard;
+pub mod search_words;
 pub mod taste;
 pub mod wander;
 pub mod wander_fetch;

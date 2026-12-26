@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 
+use lumtub_discover::search_words;
 use lumtub_discover::taste::Taste;
 use lumtub_extractor::filter::{self, Language};
 use lumtub_settings::flutter_settings;
@@ -11,6 +12,7 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 
 use crate::home::{self, ForYouAsk};
+use crate::learning_level_language as languages;
 use crate::search::{Mode, VideoSummary};
 
 /// 冷门宝藏: videos of at least four minutes with at most this many views.
@@ -177,6 +179,36 @@ pub struct ExploreOptions {
     pub faith: bool,
 }
 
+/// Videos the language check goes over before a load that kept none
+/// gives up (`VideoLanguages.giveUpAfterDefault`).
+const GIVE_UP_AFTER: usize = 240;
+
+/// What a load's language check went over (`LanguageCheck`).
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub(crate) struct Heard {
+    pub asked: usize,
+    pub kept: usize,
+    /// Told by their audio or automatic captions.
+    pub heard: usize,
+    /// Left out unasked, their channel being plainly in another language.
+    pub by_channel: usize,
+    /// Not asked, as YouTube refuses: their listings decided.
+    pub unanswered: usize,
+}
+
+impl Heard {
+    /// Whether to stop looking: nothing kept in the first few hundred, or
+    /// in a quarter of that with nearly all told as another language (the
+    /// search brings another language's videos, and reading on costs
+    /// seconds for nothing).
+    pub(crate) fn gives_up(&self) -> bool {
+        self.kept == 0
+            && (self.asked >= GIVE_UP_AFTER
+                || (self.asked >= GIVE_UP_AFTER / 4
+                    && (self.heard + self.by_channel) * 4 >= self.asked * 3))
+    }
+}
+
 /// One Explore load's choices.
 pub(crate) struct Plan {
     mode: Mode,
@@ -260,6 +292,108 @@ impl Plan {
         hl(self.spoken).to_owned()
     }
 
+    /// The language the zones' words are searched in, and whether in
+    /// traditional characters: the language picked, else the region's,
+    /// else that of an interface (`ui`, its tag) other than Chinese. None
+    /// when they are searched as written: the zones' words are Chinese,
+    /// which finds Chinese videos.
+    pub(crate) fn words_in(&self, ui: &str) -> Option<(Language, bool)> {
+        let regional = search_words::language_of_region(&self.region);
+        let language = [self.spoken, regional]
+            .into_iter()
+            .find(|l| *l != Language::Any)
+            .unwrap_or_else(|| interface_language(ui));
+        // Taiwan and Hong Kong write traditional characters.
+        let traditional =
+            language == Language::Zh && matches!(self.region().as_deref(), Some("TW" | "HK"));
+        (language != Language::Any && (language != Language::Zh || traditional))
+            .then_some((language, traditional))
+    }
+
+    /// `queries` naming the language picked, where YouTube has no
+    /// interface in it and a search would bring its neighbour's videos.
+    pub(crate) fn anchored(&self, queries: Vec<String>) -> Vec<String> {
+        let Some(anchor) = search_words::anchor(self.spoken) else {
+            return queries;
+        };
+        queries
+            .into_iter()
+            .map(|q| {
+                if q.contains(anchor) {
+                    q
+                } else {
+                    format!("{q} {anchor}")
+                }
+            })
+            .collect()
+    }
+
+    /// The language picked as the log names it; none for any.
+    pub(crate) fn spoken_name(&self) -> Option<String> {
+        (self.spoken != Language::Any).then(|| format!("{:?}", self.spoken).to_ascii_lowercase())
+    }
+
+    /// Writes what a load's language check went over to the log, as the
+    /// Flutter app does: an Explore page that stays empty shows why.
+    pub(crate) fn log_heard(&self, heard: &Heard, started: std::time::Instant) {
+        let Some(spoken) = self.spoken_name() else {
+            return;
+        };
+        crate::app_info!(
+            "Language {spoken}: kept {} of {} videos in {:.1} s, {} told by audio or captions, {} left out by their channel, {} read by their listing while YouTube refuses",
+            heard.kept,
+            heard.asked,
+            started.elapsed().as_secs_f64(),
+            heard.heard,
+            heard.by_channel,
+            heard.unanswered
+        );
+    }
+
+    /// Those of `videos` spoken in the language picked, in their order;
+    /// all of them when none is. A listing's titles are machine
+    /// translations, so each video is asked (`VideoLanguages.only`): its
+    /// audio or automatic captions tell, else its own texts. While YouTube
+    /// refuses and none is asked, its listing does
+    /// ([search_words::listed_in]), so that the page is not left empty.
+    /// `tally` counts what was gone over. One request a video not asked
+    /// before, as many at once as the check allows.
+    pub(crate) async fn spoken_only(
+        &self,
+        videos: Vec<VideoSummary>,
+        tally: &mut Heard,
+    ) -> Vec<VideoSummary> {
+        if self.spoken == Language::Any {
+            return videos;
+        }
+        let target = self.spoken as i64;
+        let mut checks = tokio::task::JoinSet::new();
+        // A channel or a playlist among the results is in no language.
+        let mut passed: Vec<bool> = videos.iter().map(|v| v.kind != "video").collect();
+        for (at, video) in videos.iter().enumerate().filter(|(_, v)| v.kind == "video") {
+            let video = video.clone();
+            checks.spawn(async move { (at, languages::check(&video, target).await) });
+        }
+        while let Some(Ok((at, checked))) = checks.join_next().await {
+            let kept = if checked.unanswered {
+                search_words::listed_in(&videos[at].title, &videos[at].channel, self.spoken)
+            } else {
+                checked.kept
+            };
+            tally.asked += 1;
+            tally.kept += usize::from(kept);
+            tally.heard += usize::from(checked.heard);
+            tally.by_channel += usize::from(checked.by_channel);
+            tally.unanswered += usize::from(checked.unanswered);
+            passed[at] = kept;
+        }
+        let mut passed = passed.into_iter();
+        videos
+            .into_iter()
+            .filter(|_| passed.next().unwrap_or(false))
+            .collect()
+    }
+
     /// How many videos a load looks for before it shows a page.
     pub(crate) fn fill(&self, narrow: bool) -> usize {
         match self.mode {
@@ -334,7 +468,6 @@ impl Plan {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64);
         kept && !(self.before_ai && published_after_ai(published, now))
-            && (self.spoken == Language::Any || filter::title_language(&video.title) == self.spoken)
     }
 
     /// [videos] with what the history likes first, in For you, and the
@@ -360,6 +493,21 @@ impl Plan {
 fn order_key(score: f64) -> std::cmp::Reverse<i64> {
     let bits = score.to_bits() as i64;
     std::cmp::Reverse(bits ^ (((bits >> 63) as u64) >> 1) as i64)
+}
+
+/// The language of the interface tagged `ui` ("it", "pt-BR"), as far as
+/// Explore offers it; none for Chinese, whose words the zones are in.
+fn interface_language(ui: &str) -> Language {
+    let code = ui.split('-').next().unwrap_or_default();
+    if code.eq_ignore_ascii_case("zh") {
+        return Language::Any;
+    }
+    let named = |(l, _): &&(Language, &str)| format!("{l:?}").eq_ignore_ascii_case(code);
+    LANGUAGES
+        .iter()
+        .find(named)
+        .or_else(|| LANGUAGES.iter().find(|(l, _)| hl(*l) == code))
+        .map_or(Language::Any, |(l, _)| *l)
 }
 
 /// The language YouTube is asked in for a search in [language], as it
@@ -974,6 +1122,102 @@ impl Explore {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_zones_words_are_searched_in_the_language_picked_the_regions_or_the_interfaces() {
+        let plan = |spoken: Language, region: &str| {
+            let options = ExploreOptions {
+                spoken: f64::from(spoken as u32),
+                region: region.to_owned(),
+                ..ExploreOptions::default()
+            };
+            Plan::new(Mode::Popular, &options)
+        };
+        let none = plan(Language::Any, "");
+        // Chinese words find Chinese videos: a Chinese interface's.
+        assert_eq!(none.words_in("zh-Hans"), None);
+        assert_eq!(none.words_in("it"), Some((Language::It, false)));
+        assert_eq!(none.words_in("pt-BR"), Some((Language::Pt, false)));
+        assert_eq!(none.words_in("fil"), Some((Language::Tl, false)));
+        assert_eq!(
+            plan(Language::En, "").words_in("zh-Hans"),
+            Some((Language::En, false))
+        );
+        assert_eq!(
+            plan(Language::Any, "JP").words_in("zh-Hans"),
+            Some((Language::Ja, false))
+        );
+        assert_eq!(
+            plan(Language::It, "JP").words_in("zh-Hans"),
+            Some((Language::It, false))
+        );
+        assert_eq!(plan(Language::Zh, "").words_in("en"), None);
+        assert_eq!(
+            plan(Language::Zh, "TW").words_in("en"),
+            Some((Language::Zh, true))
+        );
+        assert_eq!(
+            plan(Language::Any, "HK").words_in("zh-Hans"),
+            Some((Language::Zh, true))
+        );
+    }
+
+    #[test]
+    fn a_language_youtube_has_no_interface_in_is_named_in_its_searches() {
+        let plan = |spoken: Language| {
+            let options = ExploreOptions {
+                spoken: f64::from(spoken as u32),
+                ..ExploreOptions::default()
+            };
+            Plan::new(Mode::Popular, &options)
+        };
+        let queries = || vec!["missa".to_owned(), "cantus Latine".to_owned()];
+        assert_eq!(
+            plan(Language::La).anchored(queries()),
+            ["missa Latine", "cantus Latine"]
+        );
+        assert_eq!(plan(Language::It).anchored(queries()), queries());
+        assert_eq!(plan(Language::It).spoken_name().as_deref(), Some("it"));
+        assert_eq!(plan(Language::Any).spoken_name(), None);
+    }
+
+    #[test]
+    fn a_load_that_finds_none_in_the_language_stops_looking() {
+        let went = |asked, kept, heard, by_channel| Heard {
+            asked,
+            kept,
+            heard,
+            by_channel,
+            unanswered: 0,
+        };
+        assert!(!went(59, 0, 59, 0).gives_up());
+        // Nearly all told as another language.
+        assert!(went(60, 0, 40, 5).gives_up());
+        assert!(!went(60, 0, 20, 5).gives_up());
+        assert!(!went(239, 0, 0, 0).gives_up());
+        assert!(went(240, 0, 0, 0).gives_up());
+        assert!(!went(400, 1, 300, 0).gives_up());
+    }
+
+    #[test]
+    fn a_title_no_longer_decides_what_a_video_is_spoken_in() {
+        let options = ExploreOptions {
+            spoken: f64::from(Language::En as u32),
+            ..ExploreOptions::default()
+        };
+        let plan = Plan::new(Mode::Popular, &options);
+        let mut chinese = video(10.0, 100.0);
+        chinese.title = "什么是基督教".into();
+        // Its `/player` answer tells (`spoken_only`), not its listed title.
+        assert!(plan.admits(&json!({}), &chinese));
+        let all = Plan::new(Mode::Popular, &ExploreOptions::default());
+        let videos = vec![chinese];
+        let mut tally = Heard::default();
+        let kept =
+            lumtub_net::http::runtime().block_on(all.spoken_only(videos.clone(), &mut tally));
+        assert_eq!(kept, videos);
+        assert_eq!(tally, Heard::default());
+    }
 
     #[test]
     fn the_flutter_names_of_regions_and_languages_are_found() {

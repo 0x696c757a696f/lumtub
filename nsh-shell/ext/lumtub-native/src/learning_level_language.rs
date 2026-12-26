@@ -21,8 +21,13 @@ use crate::learning_store::{read_object, write_atomic};
 use crate::search::VideoSummary;
 use crate::subtitles::{Kind, Track, from_player};
 
-/// Lookups running at once.
-const PARALLEL: usize = 16;
+/// Lookups running at once: phones, on mobile networks and shared
+/// addresses, ask half as many.
+const PARALLEL: usize = if cfg!(any(target_os = "ios", target_os = "android")) {
+    8
+} else {
+    16
+};
 /// Answers kept on disk, and those without audio or captions kept this run.
 const KEPT: usize = 20_000;
 const UNHEARD_KEPT: usize = 5000;
@@ -291,6 +296,11 @@ fn answered(cache: &mut Cache, with_video: bool) {
     }
 }
 
+/// Whether no video is asked about for now, YouTube having refused.
+fn resting(cache: &Cache) -> bool {
+    crate::list_lookups::resting() || cache.resting.is_some_and(|until| Instant::now() < until)
+}
+
 /// The language of video `id` of `channel` (empty when the listing gave
 /// none); none when it could not be asked.
 async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
@@ -307,16 +317,20 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
         }
         // YouTube stopped answering for now: asking more would only keep it
         // refusing, playback included.
-        if cache.resting.is_some_and(|until| Instant::now() < until) {
+        if resting(&cache) {
             return None;
         }
     }
     let _turn = LOOKUPS.acquire().await.ok()?;
-    let player = crate::youtube::player(id).await;
-    let read = player.as_ref().ok().and_then(spoken_language);
+    let player = crate::youtube::player_for_list(id).await;
+    // Not asked: the rest began while this lookup waited for its turn.
+    if player.is_none() && crate::list_lookups::resting() {
+        return None;
+    }
+    let read = player.as_ref().and_then(spoken_language);
     let mut cache = cache();
     answered(&mut cache, read.is_some());
-    let (player, read) = (player.ok()?, read?);
+    let (player, read) = (player?, read?);
     keep_tracks(&mut cache, id, own_tracks(&player));
     let found = Spoken {
         language: match read.language {
@@ -361,6 +375,8 @@ pub(crate) struct Checked {
     pub heard: bool,
     /// Left out without asking, as its channel is plainly in another language.
     pub by_channel: bool,
+    /// Not told, as YouTube refuses and no video is asked about for now.
+    pub unanswered: bool,
 }
 
 /// Whether `video`, listed in the language wanted, is spoken in the one at
@@ -378,14 +394,17 @@ pub(crate) async fn check(video: &VideoSummary, target: i64) -> Checked {
         };
     }
     let Some(found) = spoken(&video.id, channel).await else {
-        return Checked::default();
+        return Checked {
+            unanswered: resting(&cache()),
+            ..Checked::default()
+        };
     };
     let by_channel =
         !found.heard() && !channel.is_empty() && cache().channel_speaks(channel) == Some(target);
     Checked {
         kept: found.passes(target, &video.title) || by_channel,
         heard: found.heard(),
-        by_channel: false,
+        ..Checked::default()
     }
 }
 

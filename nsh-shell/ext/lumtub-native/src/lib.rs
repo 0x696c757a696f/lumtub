@@ -70,6 +70,7 @@ mod downloads;
 mod emoji_pictures;
 mod engine_options;
 mod explore;
+mod explore_words;
 mod explore_zones;
 mod extras;
 mod failures;
@@ -126,6 +127,7 @@ mod link;
 mod linked_text;
 #[cfg(target_os = "linux")]
 mod linux_hdr;
+mod list_lookups;
 mod list_order;
 mod local_files;
 mod local_video;

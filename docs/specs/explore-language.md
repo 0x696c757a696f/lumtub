@@ -41,7 +41,14 @@ From the video's own `/youtubei/v1/player` answer, in this order:
 
 Whenever 1 or 2 exists it decides, whatever the texts say: an English
 lecture with an Italian title and English captions is left out. A video
-YouTube does not answer for is left out.
+YouTube does not answer for is left out, except while Lumtub asks about
+none because YouTube refuses (see "Asking YouTube"): the listing then
+decides, as the page would stay empty for 10 minutes (0 of 240 and 0 of
+197 for English, 2026-12-26). A video passes when its listed title reads
+as the language, unless the title is in Latin letters and the channel's
+name in another script: YouTube lists Chinese videos with their titles
+put into English. This is less sure than an answer, so such videos wait
+behind those confirmed.
 
 Videos confirmed by 1 or 2 are shown as they come; videos let in by 3
 wait behind them and are shown 12 at a time, or when the search ends.
@@ -202,7 +209,10 @@ after a restart, so a chosen sub-category keeps its place.
   to compare. A caller whose listing is in English asks `/player` in the
   language picked and shows the title it gives.
 - If YouTube leaves the video out of half of the last 20 answers (as when
-  it asks this network to sign in), nothing is asked for 10 minutes.
+  it asks this network to sign in), or takes 5 lookups in a row for a
+  bot's, nothing is asked for 10 minutes. A refused lookup is not asked
+  again as another visitor: that only keeps YouTube refusing, playback
+  included.
 
 ## Channels
 

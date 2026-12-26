@@ -31,7 +31,7 @@ use crate::learning_video::remember;
 use crate::search::VideoSummary;
 use crate::subtitle_files::download;
 use crate::subtitles::Track;
-use crate::youtube::{message, on_core, player};
+use crate::youtube::{message, on_core, player_for_list};
 
 /// New videos one pass fetches subtitles of at most, per round, before it
 /// waits for the learner to ask for more: a budget of requests, not a limit
@@ -171,7 +171,7 @@ async fn subtitles(
 ) -> Option<(Vec<(i64, i64, String)>, bool)> {
     let tracks = match known {
         Some(tracks) => tracks,
-        None => languages::own_tracks(&player(id).await.ok()?),
+        None => languages::own_tracks(&player_for_list(id).await?),
     };
     let ours = |t: &&Track, automatic: bool| {
         (t.language == language || t.language.starts_with(&format!("{language}-")))

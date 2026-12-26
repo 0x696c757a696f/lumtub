@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Imesikika katika video {0}",
   "The play queue is full": "Foleni ya kucheza imejaa",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR imezimwa simu inapookoa nishati"
+  "HDR is off while the phone saves power": "HDR imezimwa simu inapookoa nishati",
+  "No autoplay on mobile data": "Hakuna kucheza otomatiki kwa data ya simu",
+  "On mobile data or a metered connection a video opens paused": "Kwenye data ya simu au muunganisho wenye kipimo, video hufunguka ikiwa imesitishwa",
+  "Merge repeated messages": "Unganisha ujumbe unaorudiwa",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ujumbe unaosemwa tena wakati bado unapita huhesabiwa kwenye wa kwanza, kama vile “safi ×3”"
 }

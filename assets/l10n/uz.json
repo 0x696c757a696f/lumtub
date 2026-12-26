@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "{0} ta videoda eshitilgan",
   "The play queue is full": "Ijro navbati to‘lgan",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "Telefon quvvatni tejayotganda HDR o‘chiq bo‘ladi"
+  "HDR is off while the phone saves power": "Telefon quvvatni tejayotganda HDR o‘chiq bo‘ladi",
+  "No autoplay on mobile data": "Mobil internetda avtoijro yo'q",
+  "On mobile data or a metered connection a video opens paused": "Mobil internet yoki cheklangan ulanishda video pauza holatida ochiladi",
+  "Merge repeated messages": "Takrorlangan xabarlarni birlashtirish",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Xabar uchib o'tayotganda yana yozilsa, birinchisida hisoblanadi, masalan “zo'r ×3”"
 }

@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Kuuldud {0} videos",
   "The play queue is full": "Esitusjärjekord on täis",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR on väljas, kuni telefon säästab energiat"
+  "HDR is off while the phone saves power": "HDR on väljas, kuni telefon säästab energiat",
+  "No autoplay on mobile data": "Mobiilse andmeside korral automaatesitus puudub",
+  "On mobile data or a metered connection a video opens paused": "Mobiilse andmeside või mahupõhise ühenduse korral avaneb video peatatuna",
+  "Merge repeated messages": "Liida korduvad sõnumid",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Sõnum, mida öeldakse uuesti selle ülelennu ajal, loetakse esimese juurde, näiteks „äge ×3“"
 }

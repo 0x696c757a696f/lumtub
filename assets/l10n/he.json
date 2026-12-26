@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "נשמע ב-{0} סרטונים",
   "The play queue is full": "תור ההשמעה מלא",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR כבוי כל עוד הטלפון חוסך בסוללה"
+  "HDR is off while the phone saves power": "HDR כבוי כל עוד הטלפון חוסך בסוללה",
+  "No autoplay on mobile data": "ללא הפעלה אוטומטית בנתונים סלולריים",
+  "On mobile data or a metered connection a video opens paused": "בנתונים סלולריים או בחיבור לפי שימוש, סרטון נפתח מושהה",
+  "Merge repeated messages": "מיזוג הודעות חוזרות",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "הודעה שנשלחת שוב בזמן שהיא חוצה את המסך נספרת על הראשונה, למשל ״יפה ×3״"
 }

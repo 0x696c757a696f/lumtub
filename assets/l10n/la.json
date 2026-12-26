@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Audita in {0} pelliculis",
   "The play queue is full": "Ordo ludendi plenus est",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR exstinctum est dum telephonum vim parcit"
+  "HDR is off while the phone saves power": "HDR exstinctum est dum telephonum vim parcit",
+  "No autoplay on mobile data": "Sine lusione automatica per data mobilia",
+  "On mobile data or a metered connection a video opens paused": "Per data mobilia vel nexum ad mensuram, pellicula intermissa aperitur",
+  "Merge repeated messages": "Nuntios repetitos coniungere",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Nuntius iterum dictus, dum praetervolat, primo adnumeratur, velut «bene ×3»"
 }

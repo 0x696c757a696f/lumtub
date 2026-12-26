@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "سُمعت في {0} فيديوهات",
   "The play queue is full": "قائمة التشغيل ممتلئة",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "يتوقف HDR أثناء توفير الهاتف للطاقة"
+  "HDR is off while the phone saves power": "يتوقف HDR أثناء توفير الهاتف للطاقة",
+  "No autoplay on mobile data": "لا تشغيل تلقائي على بيانات الجوّال",
+  "On mobile data or a metered connection a video opens paused": "على بيانات الجوّال أو اتصال محدود البيانات يُفتح الفيديو متوقفًا مؤقتًا",
+  "Merge repeated messages": "دمج الرسائل المكررة",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "الرسالة التي تُقال مرة أخرى أثناء مرورها تُحتسب على الأولى، مثل «رائع ×3»"
 }

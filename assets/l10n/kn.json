@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "{0} ವೀಡಿಯೊಗಳಲ್ಲಿ ಕೇಳಿದೆ",
   "The play queue is full": "ಪ್ಲೇ ಸರತಿ ತುಂಬಿದೆ",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "ಫೋನ್ ವಿದ್ಯುತ್ ಉಳಿಸುತ್ತಿರುವಾಗ HDR ಆಫ್ ಆಗಿರುತ್ತದೆ"
+  "HDR is off while the phone saves power": "ಫೋನ್ ವಿದ್ಯುತ್ ಉಳಿಸುತ್ತಿರುವಾಗ HDR ಆಫ್ ಆಗಿರುತ್ತದೆ",
+  "No autoplay on mobile data": "ಮೊಬೈಲ್ ಡೇಟಾದಲ್ಲಿ ಸ್ವಯಂಪ್ಲೇ ಇಲ್ಲ",
+  "On mobile data or a metered connection a video opens paused": "ಮೊಬೈಲ್ ಡೇಟಾ ಅಥವಾ ಮೀಟರ್ ಸಂಪರ್ಕದಲ್ಲಿ ವೀಡಿಯೊ ವಿರಾಮಗೊಂಡ ಸ್ಥಿತಿಯಲ್ಲಿ ತೆರೆಯುತ್ತದೆ",
+  "Merge repeated messages": "ಪುನರಾವರ್ತಿತ ಸಂದೇಶಗಳನ್ನು ವಿಲೀನಗೊಳಿಸಿ",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ಸಂದೇಶವು ಹಾದುಹೋಗುತ್ತಿರುವಾಗ ಮತ್ತೆ ಹೇಳಿದರೆ ಅದನ್ನು ಮೊದಲನೆಯದರಲ್ಲೇ ಎಣಿಸಲಾಗುತ್ತದೆ, ಉದಾಹರಣೆಗೆ “ಸೂಪರ್ ×3”"
 }

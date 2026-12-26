@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "{0} व्हिडिओंमध्ये ऐकले",
   "The play queue is full": "प्ले रांग भरली आहे",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "फोन वीज वाचवत असताना HDR बंद असतो"
+  "HDR is off while the phone saves power": "फोन वीज वाचवत असताना HDR बंद असतो",
+  "No autoplay on mobile data": "मोबाइल डेटावर ऑटोप्ले नाही",
+  "On mobile data or a metered connection a video opens paused": "मोबाइल डेटा किंवा मीटर्ड कनेक्शनवर व्हिडिओ थांबलेल्या स्थितीत उघडतो",
+  "Merge repeated messages": "पुन्हा येणारे संदेश एकत्र करा",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "संदेश स्क्रीनवरून जात असताना पुन्हा म्हटला गेल्यास तो पहिल्यावर मोजला जातो, जसे की “छान ×3”"
 }

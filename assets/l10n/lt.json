@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Girdėta {0} vaizdo įrašuose",
   "The play queue is full": "Atkūrimo eilė pilna",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR išjungtas, kol telefonas taupo energiją"
+  "HDR is off while the phone saves power": "HDR išjungtas, kol telefonas taupo energiją",
+  "No autoplay on mobile data": "Be automatinio atkūrimo naudojant mobiliuosius duomenis",
+  "On mobile data or a metered connection a video opens paused": "Naudojant mobiliuosius duomenis ar ribotą ryšį, vaizdo įrašas atveriamas pristabdytas",
+  "Merge repeated messages": "Sujungti pasikartojančias žinutes",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Žinutė, pakartota, kol dar skrenda per ekraną, priskaičiuojama prie pirmosios, pvz., „puiku ×3“"
 }

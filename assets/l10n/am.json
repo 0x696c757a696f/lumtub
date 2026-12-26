@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "በ{0} ቪዲዮዎች ውስጥ ተሰምቷል",
   "The play queue is full": "የማጫወቻ ወረፋው ሞልቷል",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "ስልኩ ኃይል ሲቆጥብ HDR ጠፍቷል"
+  "HDR is off while the phone saves power": "ስልኩ ኃይል ሲቆጥብ HDR ጠፍቷል",
+  "No autoplay on mobile data": "በሞባይል ዳታ ራስ-ማጫወት የለም",
+  "On mobile data or a metered connection a video opens paused": "በሞባይል ዳታ ወይም በተገደበ ግንኙነት ላይ ቪዲዮ ቆሞ ይከፈታል",
+  "Merge repeated messages": "ተደጋጋሚ መልዕክቶችን አዋህድ",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "አንድ መልዕክት እያለፈ ሳለ ዳግም ከተባለ በመጀመሪያው ላይ ይቆጠራል፣ ለምሳሌ «አሪፍ ×3»"
 }

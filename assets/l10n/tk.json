@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "{0} wideoda eşidildi",
   "The play queue is full": "Oýnatma nobatynda ýer ýok",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "Telefon energiýany tygşytlaýarka HDR öçük bolýar"
+  "HDR is off while the phone saves power": "Telefon energiýany tygşytlaýarka HDR öçük bolýar",
+  "No autoplay on mobile data": "Mobil internetde awtomatik oýnatma ýok",
+  "On mobile data or a metered connection a video opens paused": "Mobil internetde ýa-da çäklendirilen birikmede wideo saklanan ýagdaýda açylýar",
+  "Merge repeated messages": "Gaýtalanýan habarlary birleşdir",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Habar uçup geçýärkä ýene aýdylsa, birinjisinde sanalýar, mysal üçin “ajaýyp ×3”"
 }

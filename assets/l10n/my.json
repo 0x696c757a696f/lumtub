@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "ဗီဒီယို {0} ခုတွင် ကြားခဲ့သည်",
   "The play queue is full": "ဖွင့်ရန်တန်းစီမှု ပြည့်နေပါပြီ",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "ဖုန်းက ပါဝါချွေတာနေစဉ် HDR ပိတ်ထားသည်"
+  "HDR is off while the phone saves power": "ဖုန်းက ပါဝါချွေတာနေစဉ် HDR ပိတ်ထားသည်",
+  "No autoplay on mobile data": "မိုဘိုင်းဒေတာတွင် အလိုအလျောက်မဖွင့်ရန်",
+  "On mobile data or a metered connection a video opens paused": "မိုဘိုင်းဒေတာ သို့မဟုတ် ဒေတာပမာဏအလိုက် ကောက်ခံသော ချိတ်ဆက်မှုတွင် ဗီဒီယိုကို ခဏရပ်ထားလျက် ဖွင့်ပါသည်",
+  "Merge repeated messages": "ထပ်နေသော မက်ဆေ့ချ်များကို ပေါင်းရန်",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "မက်ဆေ့ချ်တစ်ခု ဖြတ်သွားနေစဉ် ထပ်ပြောလျှင် ပထမတစ်ခုတွင် ရေတွက်ပါသည်၊ ဥပမာ “ကောင်းတယ် ×3”"
 }

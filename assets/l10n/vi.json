@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Đã nghe trong {0} video",
   "The play queue is full": "Hàng chờ phát đã đầy",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR tắt khi điện thoại đang tiết kiệm pin"
+  "HDR is off while the phone saves power": "HDR tắt khi điện thoại đang tiết kiệm pin",
+  "No autoplay on mobile data": "Không tự động phát khi dùng dữ liệu di động",
+  "On mobile data or a metered connection a video opens paused": "Khi dùng dữ liệu di động hoặc mạng tính theo lưu lượng, video mở ở trạng thái tạm dừng",
+  "Merge repeated messages": "Gộp tin nhắn lặp lại",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Tin nhắn được gửi lại khi đang bay qua sẽ được đếm vào tin đầu tiên, chẳng hạn “hay ×3”"
 }

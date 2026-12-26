@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Ακούστηκε σε {0} βίντεο",
   "The play queue is full": "Η ουρά αναπαραγωγής είναι γεμάτη",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "Το HDR είναι ανενεργό όσο το τηλέφωνο εξοικονομεί ενέργεια"
+  "HDR is off while the phone saves power": "Το HDR είναι ανενεργό όσο το τηλέφωνο εξοικονομεί ενέργεια",
+  "No autoplay on mobile data": "Χωρίς αυτόματη αναπαραγωγή με δεδομένα κινητής",
+  "On mobile data or a metered connection a video opens paused": "Με δεδομένα κινητής ή σύνδεση με ογκοχρέωση, το βίντεο ανοίγει σε παύση",
+  "Merge repeated messages": "Συγχώνευση επαναλαμβανόμενων μηνυμάτων",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ένα μήνυμα που στέλνεται ξανά ενώ διασχίζει την οθόνη μετριέται στο πρώτο, π.χ. «ωραίο ×3»"
 }

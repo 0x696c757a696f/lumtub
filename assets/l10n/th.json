@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "ได้ยินใน {0} วิดีโอ",
   "The play queue is full": "คิวเล่นเต็มแล้ว",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR ปิดอยู่ขณะที่โทรศัพท์ประหยัดพลังงาน"
+  "HDR is off while the phone saves power": "HDR ปิดอยู่ขณะที่โทรศัพท์ประหยัดพลังงาน",
+  "No autoplay on mobile data": "ไม่เล่นอัตโนมัติเมื่อใช้เน็ตมือถือ",
+  "On mobile data or a metered connection a video opens paused": "เมื่อใช้เน็ตมือถือหรือการเชื่อมต่อแบบจำกัดปริมาณ วิดีโอจะเปิดขึ้นโดยหยุดชั่วคราว",
+  "Merge repeated messages": "รวมข้อความที่ซ้ำกัน",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ข้อความที่ถูกพูดซ้ำขณะที่ยังลอยผ่านอยู่จะนับรวมที่ข้อความแรก เช่น “เยี่ยม ×3”"
 }

@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Dzirdēts {0} videoklipos",
   "The play queue is full": "Atskaņošanas rinda ir pilna",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR ir izslēgts, kamēr tālrunis taupa enerģiju"
+  "HDR is off while the phone saves power": "HDR ir izslēgts, kamēr tālrunis taupa enerģiju",
+  "No autoplay on mobile data": "Bez automātiskās atskaņošanas mobilajos datos",
+  "On mobile data or a metered connection a video opens paused": "Izmantojot mobilos datus vai maksas savienojumu, video tiek atvērts apturēts",
+  "Merge repeated messages": "Apvienot atkārtotus ziņojumus",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ziņojums, kas tiek atkārtots, kamēr tas vēl lido pāri ekrānam, tiek pieskaitīts pirmajam, piemēram, “forši ×3”"
 }

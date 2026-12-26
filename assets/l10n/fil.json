@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Narinig sa {0} na video",
   "The play queue is full": "Puno na ang play queue",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "Naka-off ang HDR habang nagtitipid ng kuryente ang telepono"
+  "HDR is off while the phone saves power": "Naka-off ang HDR habang nagtitipid ng kuryente ang telepono",
+  "No autoplay on mobile data": "Walang autoplay sa mobile data",
+  "On mobile data or a metered connection a video opens paused": "Sa mobile data o metered na koneksyon, naka-pause na bumubukas ang video",
+  "Merge repeated messages": "Pagsamahin ang mga umuulit na mensahe",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ang mensaheng inulit habang tumatawid pa ito ay binibilang sa una, gaya ng “ganda ×3”"
 }

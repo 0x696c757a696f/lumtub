@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Чуто у {0} видео снимака",
   "The play queue is full": "Ред за пуштање је пун",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR је искључен док телефон штеди енергију"
+  "HDR is off while the phone saves power": "HDR је искључен док телефон штеди енергију",
+  "No autoplay on mobile data": "Без аутоматске репродукције на мобилним подацима",
+  "On mobile data or a metered connection a video opens paused": "На мобилним подацима или вези са ограниченим саобраћајем видео се отвара паузиран",
+  "Merge repeated messages": "Споји поновљене поруке",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Порука послата поново док још прелази преко екрана броји се уз прву, нпр. „супер ×3“"
 }

@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Kuzwakale kumavidiyo angu-{0}",
   "The play queue is full": "Umugqa wokudlala uzele",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "I-HDR ivaliwe ngenkathi ifoni yonga amandla"
+  "HDR is off while the phone saves power": "I-HDR ivaliwe ngenkathi ifoni yonga amandla",
+  "No autoplay on mobile data": "Akukho ukudlala ngokuzenzakalelayo kudatha yeselula",
+  "On mobile data or a metered connection a video opens paused": "Kudatha yeselula noma kuxhumano olulinganiselwe, ividiyo ivuleka imisiwe",
+  "Merge repeated messages": "Hlanganisa imilayezo ephindiwe",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Umlayezo oshiwo futhi ngenkathi usandiza ubalwa kowokuqala, njengokuthi “kuhle ×3”"
 }

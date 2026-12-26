@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Oída en {0} vídeos",
   "The play queue is full": "La cola de reproducción está llena",
   "This part: {0}–{1}": "Esta parte: {0}–{1}",
-  "HDR is off while the phone saves power": "El HDR está desactivado mientras el teléfono ahorra energía"
+  "HDR is off while the phone saves power": "El HDR está desactivado mientras el teléfono ahorra energía",
+  "No autoplay on mobile data": "Sin reproducción automática con datos móviles",
+  "On mobile data or a metered connection a video opens paused": "Con datos móviles o una conexión de uso medido, el vídeo se abre en pausa",
+  "Merge repeated messages": "Combinar mensajes repetidos",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un mensaje que se repite mientras cruza la pantalla se cuenta en el primero, por ejemplo «genial ×3»"
 }

@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "동영상 {0}개에서 들음",
   "The play queue is full": "재생 대기열이 가득 찼습니다",
   "This part: {0}–{1}": "이 구간: {0}–{1}",
-  "HDR is off while the phone saves power": "휴대전화가 절전 중일 때는 HDR이 꺼집니다"
+  "HDR is off while the phone saves power": "휴대전화가 절전 중일 때는 HDR이 꺼집니다",
+  "No autoplay on mobile data": "모바일 데이터에서는 자동 재생 안 함",
+  "On mobile data or a metered connection a video opens paused": "모바일 데이터나 종량제 연결에서는 동영상이 일시중지 상태로 열립니다",
+  "Merge repeated messages": "반복되는 메시지 합치기",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "메시지가 지나가는 동안 같은 말이 또 나오면 첫 메시지에 횟수가 표시됩니다. 예: ‘좋아 ×3’"
 }

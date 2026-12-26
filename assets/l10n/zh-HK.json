@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "喺 {0} 條片入面聽過",
   "The play queue is full": "播放隊列已滿",
   "This part: {0}–{1}": "呢一段：{0}–{1}",
-  "HDR is off while the phone saves power": "手機省電時 HDR 會關閉"
+  "HDR is off while the phone saves power": "手機省電時 HDR 會關閉",
+  "No autoplay on mobile data": "使用流動數據時不自動播放",
+  "On mobile data or a metered connection a video opens paused": "使用流動數據或按用量收費的網絡時，影片開啟後先暫停",
+  "Merge repeated messages": "合併重複的彈幕",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "一條彈幕飛過時又有人發同樣的話，就記在第一條上，例如「好聽 ×3」"
 }

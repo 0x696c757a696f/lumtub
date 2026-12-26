@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "{0} 本の動画で聞いた",
   "The play queue is full": "再生キューがいっぱいです",
   "This part: {0}–{1}": "このパート：{0}–{1}",
-  "HDR is off while the phone saves power": "スマートフォンの省電力中は HDR がオフになります"
+  "HDR is off while the phone saves power": "スマートフォンの省電力中は HDR がオフになります",
+  "No autoplay on mobile data": "モバイルデータでは自動再生しない",
+  "On mobile data or a metered connection a video opens paused": "モバイルデータや従量制の接続では、動画は一時停止の状態で開きます",
+  "Merge repeated messages": "重複するコメントをまとめる",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "流れている間に同じコメントが投稿されると、最初のコメントに数が付きます（例：「いいね ×3」）"
 }

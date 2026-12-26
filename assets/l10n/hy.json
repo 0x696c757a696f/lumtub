@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Լսվել է {0} տեսանյութում",
   "The play queue is full": "Նվագարկման հերթը լի է",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR-ն անջատված է, քանի դեռ հեռախոսը խնայում է լիցքը"
+  "HDR is off while the phone saves power": "HDR-ն անջատված է, քանի դեռ հեռախոսը խնայում է լիցքը",
+  "No autoplay on mobile data": "Առանց ավտոմատ նվագարկման բջջային ինտերնետով",
+  "On mobile data or a metered connection a video opens paused": "Բջջային ինտերնետով կամ սահմանափակ կապով տեսանյութը բացվում է դադարի վիճակում",
+  "Merge repeated messages": "Միավորել կրկնվող հաղորդագրությունները",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Հաղորդագրությունը, որը կրկնվում է, մինչ այն դեռ անցնում է, հաշվվում է առաջինի վրա, օրինակ՝ «լավն է ×3»"
 }

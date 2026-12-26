@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Kuultu {0} videossa",
   "The play queue is full": "Toistojono on täynnä",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR on pois päältä, kun puhelin säästää virtaa"
+  "HDR is off while the phone saves power": "HDR on pois päältä, kun puhelin säästää virtaa",
+  "No autoplay on mobile data": "Ei automaattista toistoa mobiilidatalla",
+  "On mobile data or a metered connection a video opens paused": "Mobiilidatalla tai käytön mukaan laskutettavalla yhteydellä video avautuu keskeytettynä",
+  "Merge repeated messages": "Yhdistä toistuvat viestit",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Kun sama viesti lähetetään uudelleen sen vielä lentäessä, se lasketaan ensimmäiseen, esimerkiksi ”hieno ×3”"
 }

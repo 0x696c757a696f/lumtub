@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Hørt i {0} videoer",
   "The play queue is full": "Avspillingskøen er full",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR er av mens telefonen sparer strøm"
+  "HDR is off while the phone saves power": "HDR er av mens telefonen sparer strøm",
+  "No autoplay on mobile data": "Ingen autoavspilling på mobildata",
+  "On mobile data or a metered connection a video opens paused": "På mobildata eller en tilkobling med datamåling åpnes videoen satt på pause",
+  "Merge repeated messages": "Slå sammen gjentatte meldinger",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "En melding som sies på nytt mens den flyr forbi, telles på den første, for eksempel «kult ×3»"
 }

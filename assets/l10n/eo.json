@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Aŭdita en {0} videoj",
   "The play queue is full": "La ludvico estas plena",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR estas malŝaltita dum la telefono ŝparas energion"
+  "HDR is off while the phone saves power": "HDR estas malŝaltita dum la telefono ŝparas energion",
+  "No autoplay on mobile data": "Sen aŭtomata ludado per poŝdatumoj",
+  "On mobile data or a metered connection a video opens paused": "Per poŝdatumoj aŭ laŭkvante pagata konekto video malfermiĝas paŭzigita",
+  "Merge repeated messages": "Kunigi ripetajn mesaĝojn",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Mesaĝo ripetita dum ĝi ankoraŭ transflugas estas kalkulata ĉe la unua, ekzemple „bone ×3“"
 }

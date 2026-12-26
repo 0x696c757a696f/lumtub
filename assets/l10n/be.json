@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "Чулі ў {0} відэа",
   "The play queue is full": "Чарга прайгравання поўная",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR выключаны, пакуль тэлефон эканоміць зарад"
+  "HDR is off while the phone saves power": "HDR выключаны, пакуль тэлефон эканоміць зарад",
+  "No autoplay on mobile data": "Без аўтапрайгравання ў мабільнай сетцы",
+  "On mobile data or a metered connection a video opens paused": "У мабільнай сетцы або пры лімітаваным злучэнні відэа адкрываецца на паўзе",
+  "Merge repeated messages": "Аб’ядноўваць паўторныя паведамленні",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Паведамленне, напісанае яшчэ раз, пакуль яно пралятае, залічваецца першаму, напрыклад «клас ×3»"
 }

@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "In {0} video's gehoor",
   "The play queue is full": "Die speellys is vol",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "HDR is af terwyl die foon krag bespaar"
+  "HDR is off while the phone saves power": "HDR is af terwyl die foon krag bespaar",
+  "No autoplay on mobile data": "Geen outospeel op mobiele data",
+  "On mobile data or a metered connection a video opens paused": "Op mobiele data of ’n gemeterde verbinding maak ’n video onderbreek oop",
+  "Merge repeated messages": "Voeg herhaalde boodskappe saam",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "’n Boodskap wat weer gesê word terwyl dit oorbeweeg, word by die eerste een getel, soos “mooi ×3”"
 }

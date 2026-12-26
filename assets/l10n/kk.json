@@ -4846,5 +4846,9 @@
   "Heard in {0} video": "{0} бейнеде естілді",
   "The play queue is full": "Ойнату кезегі толы",
   "This part: {0}–{1}": "This part: {0}–{1}",
-  "HDR is off while the phone saves power": "Телефон қуат үнемдеп тұрғанда HDR өшірулі болады"
+  "HDR is off while the phone saves power": "Телефон қуат үнемдеп тұрғанда HDR өшірулі болады",
+  "No autoplay on mobile data": "Мобильді интернетте автоойнатусыз",
+  "On mobile data or a metered connection a video opens paused": "Мобильді интернетте немесе лимитті қосылымда бейне кідіртілген күйде ашылады",
+  "Merge repeated messages": "Қайталанған хабарларды біріктіру",
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Хабар ұшып өтіп бара жатқанда қайта жазылса, біріншісіне қосып саналады, мысалы «керемет ×3»"
 }

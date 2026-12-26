@@ -128,7 +128,7 @@ class VideoLanguages {
     if (_unheard['$id $hl'] case final found?) return found;
     // YouTube stopped answering this app for now: asking more would only
     // keep it refusing, playback included.
-    if (_resting case final until? when DateTime.now().isBefore(until)) return null;
+    if (resting) return null;
     while (_running >= parallel) {
       final turn = Completer<void>();
       _waiting.add(turn);
@@ -211,6 +211,10 @@ class VideoLanguages {
   /// of half of the last answers.
   static DateTime? _resting;
   static final _recent = <bool>[];
+
+  /// Whether no video is asked about for now, YouTube having refused.
+  static bool get resting =>
+      (_resting?.isAfter(DateTime.now()) ?? false) || YoutubePlayerProbe.listsRest;
   static const rest = Duration(minutes: 10);
 
   static void _answered(bool withVideo) {
@@ -609,7 +613,15 @@ class VideoLanguages {
           final byItsChannel = !(spoken?.heard ?? false) &&
               item.channelId != null &&
               channelSpeaks(item.channelId!) == language;
-          if (!passes(spoken, language, listed: item.title) && !byItsChannel) return null;
+          // The page would stay empty for as long as YouTube refuses.
+          final byListing = !byItsChannel &&
+              spoken == null &&
+              resting &&
+              listedIn(language, title: item.title, channel: item.channel);
+          if (!passes(spoken, language, listed: item.title) && !byItsChannel && !byListing) {
+            return null;
+          }
+          if (byListing) told.update('listing kept', (n) => n + 1, ifAbsent: () => 1);
           if (byItsChannel) told.update('channel kept', (n) => n + 1, ifAbsent: () => 1);
           kept++;
           final titled = listedInLanguage ||
@@ -668,7 +680,8 @@ class VideoLanguages {
   ///   short to be sure of, read as a language by default (a short Latin
   ///   title as English), pass for any language of their script: a
   ///   Norwegian news title of two words is not taken for English.
-  /// * Without an answer it is left out.
+  /// * Without an answer it is left out; while none is asked, as YouTube
+  ///   refuses, [listedIn] decides.
   @visibleForTesting
   static bool passes(SpokenVideo? spoken, ExploreLanguage language, {required String listed}) {
     if (spoken == null) return false;
@@ -680,6 +693,17 @@ class VideoLanguages {
     };
     return read && spoken.title.trim() == listed.trim();
   }
+
+  /// Whether a video that cannot be asked about, as YouTube refuses, is
+  /// taken to be in [language] by its listing: its [title] reads as it, and
+  /// is no translation as far as the name of its [channel] tells. A title
+  /// in Latin letters of a channel named in another script is likely one:
+  /// YouTube lists Chinese videos with their titles put into English.
+  @visibleForTesting
+  static bool listedIn(ExploreLanguage language,
+          {required String title, required String channel}) =>
+      titleLanguage(title) == language &&
+      (isTranslatedPhrase(title) || !isTranslatedPhrase(channel));
 }
 
 /// What a language check went over: videos asked about, kept, and told

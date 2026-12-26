@@ -135,6 +135,9 @@ class YoutubePlayerProbe {
     }
   }
 
+  /// Whether lookups for lists rest now, YouTube having refused too many.
+  static bool get listsRest => DateTime.now().isBefore(_restUntil);
+
   static DateTime? _restHere;
   static const _restName = 'listLookups';
 

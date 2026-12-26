@@ -1,5 +1,5 @@
 diff --git a/crates/nsh-platform-windows/src/text.rs b/crates/nsh-platform-windows/src/text.rs
-index c7a492997..1ff4e4a45 100644
+index c7a492997..0df28990d 100644
 --- a/crates/nsh-platform-windows/src/text.rs
 +++ b/crates/nsh-platform-windows/src/text.rs
 @@ -2224,6 +2224,17 @@ fn width_bits(w: f32) -> u32 {
@@ -37,7 +37,7 @@ index c7a492997..1ff4e4a45 100644
          p.pending_measure_width.set(max_width.map(width_bits));
          // A grown text's lines stack on from its pieces', as when typeset whole.
          let mut height = 0.0;
-@@ -8267,6 +8279,46 @@ mod tests {
+@@ -8267,6 +8279,48 @@ mod tests {
          assert_eq!(engine.measure(&prepared, Some(px(50.0))), one);
      }
  
@@ -64,16 +64,18 @@ index c7a492997..1ff4e4a45 100644
 +            ] {
 +                assert_eq!(engine.measure(&prepared, Some(px(left))), one, "{words}");
 +                let layout = engine.layout(&prepared, Size::new(px(left), one.height));
-+                let lines = engine.lines(&layout);
-+                assert_eq!(lines.len(), 1, "{words} in {left}");
-+                assert_eq!(lines[0].text, words, "in {left}");
++                assert_eq!(engine.lines(&layout).len(), 1, "{words} in {left}");
++                assert_eq!(drawn(&t, &layout), words, "in {left}");
 +            }
-+            // One line of it is not cut either.
++            // One line of it is not cut to an ellipsis either.
 +            t.max_lines = 1;
++            t.ellipsize = EllipsizeMode::Tail;
 +            let prepared = engine.prepare(&t);
 +            let left = f32::from_bits(whole.to_bits() - 1);
 +            let layout = engine.layout(&prepared, Size::new(px(left), one.height));
-+            assert_eq!(engine.lines(&layout)[0].text, words, "one line in {left}");
++            let signs = layout.downcast::<WinLayout>().unwrap().runs.iter();
++            assert_eq!(signs.filter(|r| r.sign).count(), 0, "{words} in {left}");
++            assert_eq!(drawn(&t, &layout), words, "one line in {left}");
 +        }
 +        assert_eq!(on_grid(47.999_996), 48.0);
 +        assert_eq!(on_grid(48.000_004), 48.0);

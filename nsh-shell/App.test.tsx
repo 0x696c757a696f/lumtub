@@ -407,7 +407,14 @@ test('autoplay, fullscreen and description switches are kept', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('role:tab[Playback settings]');
+  // Kept off mobile data only while there is autoplay to keep off it.
+  const offData = 'role:switch[No autoplay on mobile data]';
+  await app.press(offData);
+  expect(JSON.parse(app.storage().preferences).autoPlayUnmeteredOnly).toBe(
+    true,
+  );
   await app.press('role:switch[Autoplay]');
+  await app.waitUntil(() => app.accessibility(offData)?.disabled === true);
   await app.press('role:switch[Auto fullscreen]');
   await app.press('role:switch[Exit fullscreen automatically]');
   await app.press('role:switch[Expand video description by default]');

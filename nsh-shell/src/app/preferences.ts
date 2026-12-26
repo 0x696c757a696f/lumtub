@@ -653,6 +653,8 @@ export const showRelated = kept<boolean>('showRelated');
 export const showComments = kept<boolean>('showComments');
 /** A video starts playing as soon as it opens. */
 export const autoPlay = kept<boolean>('autoPlay');
+/** Not on mobile data or another connection that costs the user. */
+export const autoPlayUnmeteredOnly = kept<boolean>('autoPlayUnmeteredOnly');
 /** Full screen when a video starts playing, and left when it ends with
  * nothing next. */
 export const autoFullscreen = kept<boolean>('autoFullscreen');

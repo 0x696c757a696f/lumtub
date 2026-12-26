@@ -98,6 +98,18 @@ impl Prefetch {
         })
         .await
     }
+
+    /// Whether a video starts playing as it opens: with Settings'
+    /// `autoplay`, and when that is kept off mobile data (`unmetered_only`)
+    /// not on a connection that costs the user.
+    pub fn autoplays(autoplay: bool, unmetered_only: bool) -> bool {
+        note_network();
+        starts_itself(autoplay, unmetered_only, metered())
+    }
+}
+
+fn starts_itself(autoplay: bool, unmetered_only: bool, metered: bool) -> bool {
+    autoplay && !(unmetered_only && metered)
 }
 
 /// What NSH last said of the connection: it costs the user, or the user
@@ -140,7 +152,16 @@ pub(crate) fn metered() -> bool {
 mod tests {
     use nsh_core::platform::{Network, NetworkKind};
 
-    use super::costs;
+    use super::{costs, starts_itself};
+
+    #[test]
+    fn a_video_kept_off_mobile_data_opens_paused_only_there() {
+        assert!(starts_itself(true, false, true));
+        assert!(starts_itself(true, true, false));
+        assert!(!starts_itself(true, true, true));
+        assert!(!starts_itself(false, false, false));
+        assert!(!starts_itself(false, true, false));
+    }
 
     #[test]
     fn mobile_data_and_data_saving_are_metered_and_plain_wifi_is_not() {

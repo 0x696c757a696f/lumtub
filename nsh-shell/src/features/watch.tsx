@@ -37,6 +37,7 @@ import {
   Phone,
   PictureHealth,
   Playback,
+  Prefetch,
   Screenshots,
   Scrobble,
   Shadow,
@@ -89,6 +90,7 @@ import {PipControls, usePipWindow, useVideoShape} from './pip';
 import {
   autoFullscreen,
   autoPlay,
+  autoPlayUnmeteredOnly,
   exitFullscreenOnEnd,
   controlsHide,
   defaultQuality,
@@ -2841,9 +2843,13 @@ function Playing(props: {
                 lightsOff.set(e.state === 'playing');
               if (e.state === 'playing' && !started) {
                 started = true;
-                // Settings' Autoplay off: the video opens paused on its
-                // first picture.
-                if (!autoPlay()) player?.command('toggle');
+                // Settings' Autoplay off, or kept off mobile data: the
+                // video opens paused on its first picture.
+                const atOnce = Prefetch.autoplays(
+                  autoPlay(),
+                  autoPlayUnmeteredOnly(),
+                );
+                if (!atOnce) player?.command('toggle');
                 if (!tv() && autoFullscreen() && !fullscreenNow()) fullScreen();
                 if (sponsorBlock()) loadSkips();
                 if (speed() !== 1) player?.command('speed', {value: speed()});
@@ -2895,7 +2901,7 @@ function Playing(props: {
                   );
                   // Out of sight a pause would let the system stop the app.
                   const waits =
-                    autoPlay() && !props.live && lifecycle() !== 'background';
+                    atOnce && !props.live && lifecycle() !== 'background';
                   if (index >= 0) setSubtitle(index, waits);
                 }
               }

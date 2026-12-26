@@ -176,6 +176,7 @@ const RULES: &[(&str, Rule)] = &[
         Choice("firstOver", &["firstOver", "secondOver", "first", "second"]),
     ),
     ("autoPlay", Flag(true)),
+    ("autoPlayUnmeteredOnly", Flag(false)),
     ("autoLightsOff", Flag(false)),
     ("lightsOffDim", Whole(85, 50, 98)),
     ("pauseOnMinimize", Flag(false)),

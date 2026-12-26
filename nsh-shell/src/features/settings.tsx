@@ -100,6 +100,7 @@ import {
   useSubtitleLook,
   autoFullscreen,
   autoPlay,
+  autoPlayUnmeteredOnly,
   exitFullscreenOnEnd,
   expandDescription,
   cacheMemoryMb,
@@ -2937,6 +2938,22 @@ function groupEntries(id: string): Entry[] {
               subtitle={tr('Start playing as soon as a video opens')}
               checked={autoPlay()}
               onChange={on => useSwitch(autoPlay, on)}
+            />
+          ),
+        },
+        {
+          title: tr('No autoplay on mobile data'),
+          words: tr('Autoplay'),
+          row: () => (
+            <SwitchRow
+              icon="network"
+              title={tr('No autoplay on mobile data')}
+              subtitle={tr(
+                'On mobile data or a metered connection a video opens paused',
+              )}
+              checked={autoPlayUnmeteredOnly()}
+              disabled={!autoPlay()}
+              onChange={on => useSwitch(autoPlayUnmeteredOnly, on)}
             />
           ),
         },

@@ -1211,10 +1211,13 @@ impl YouTube {
             settings.audio_language = code;
         }
         crate::app_info!("Opening {id}");
+        crate::ahead::note_network();
+        crate::ahead::note_opening(false);
         let mut refused = None;
         if saved {
             match local_video::open(&id, &settings).await {
                 Some(Found::Plays(ready)) => {
+                    crate::ahead::note_opening(true);
                     let (mut playable, addresses) = *ready;
                     playable.source = stream::keep(addresses) as f64;
                     return Ok(playable);

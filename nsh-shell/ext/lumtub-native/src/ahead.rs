@@ -99,13 +99,28 @@ impl Prefetch {
         .await
     }
 
-    /// Whether a video starts playing as it opens: with Settings'
-    /// `autoplay`, and when that is kept off mobile data (`unmetered_only`)
-    /// not on a connection that costs the user.
+    /// Whether the video just opened starts playing by itself: with
+    /// Settings' `autoplay`, and when that is kept off mobile data
+    /// (`unmetered_only`) not while its playing costs the user.
     pub fn autoplays(autoplay: bool, unmetered_only: bool) -> bool {
-        note_network();
-        starts_itself(autoplay, unmetered_only, metered())
+        let costs = OPENED_COSTS.load(std::sync::atomic::Ordering::Relaxed);
+        starts_itself(autoplay, unmetered_only, costs)
     }
+}
+
+/// Whether the video opened last plays over a connection that costs the
+/// user. Kept as the video is asked for: the page asks whether it starts
+/// by itself in a call that runs outside the core, where what NSH knows of
+/// the connection cannot be read.
+static OPENED_COSTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A video is opened, `from_file` or over the connection, which
+/// [`note_network`] has just looked at.
+pub(crate) fn note_opening(from_file: bool) {
+    OPENED_COSTS.store(
+        !from_file && metered(),
+        std::sync::atomic::Ordering::Relaxed,
+    );
 }
 
 fn starts_itself(autoplay: bool, unmetered_only: bool, metered: bool) -> bool {
@@ -152,7 +167,21 @@ pub(crate) fn metered() -> bool {
 mod tests {
     use nsh_core::platform::{Network, NetworkKind};
 
-    use super::{costs, starts_itself};
+    use std::sync::atomic::Ordering::Relaxed;
+
+    use super::{METERED, OPENED_COSTS, costs, note_opening, starts_itself};
+
+    #[test]
+    fn a_video_from_a_file_costs_nothing_on_any_connection() {
+        METERED.store(true, Relaxed);
+        note_opening(false);
+        assert!(OPENED_COSTS.load(Relaxed));
+        note_opening(true);
+        assert!(!OPENED_COSTS.load(Relaxed));
+        METERED.store(false, Relaxed);
+        note_opening(false);
+        assert!(!OPENED_COSTS.load(Relaxed));
+    }
 
     #[test]
     fn a_video_kept_off_mobile_data_opens_paused_only_there() {

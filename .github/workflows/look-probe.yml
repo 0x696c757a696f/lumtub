@@ -10,16 +10,41 @@ permissions:
 
 jobs:
   look:
-    name: Lines at a width less its last bits
+    name: The text engine's tests with and without the width grid
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Ask DirectWrite
-        shell: pwsh
+      - name: NSH source
+        shell: bash
         run: |
-          [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          cargo run --release --manifest-path .github/probe/dwprobe/Cargo.toml
+          git init -q nsh-src
+          git -C nsh-src remote add origin https://github.com/longbridge/nsh.git
+          git -C nsh-src fetch -q --depth 1 origin 02c8f4fbae450c705340178e1ce34e49a44961c8
+          git -C nsh-src checkout -q -f --detach FETCH_HEAD
+
+      - name: Without the patch
+        shell: bash
+        working-directory: nsh-src
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          cargo test --locked -p nsh-platform-windows --lib text::tests:: 2>&1 | tee ../before.log | grep -E "^test result|FAILED|panicked" | head -60 || true
+
+      - name: With the patch
+        shell: bash
+        working-directory: nsh-src
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          git apply --ignore-whitespace ../.github/probe/nsh-text-width-grid.patch
+          cargo test --locked -p nsh-platform-windows --lib text::tests:: 2>&1 | tee ../after.log | grep -E "^test result|FAILED|panicked|assertion|left:|right:" | head -80 || true
+          echo "--- failed only with the patch"
+          grep -E "^test .* FAILED" ../before.log | sort > ../b.txt || true
+          grep -E "^test .* FAILED" ../after.log | sort > ../a.txt || true
+          comm -13 ../b.txt ../a.txt
+          echo "--- the new test"
+          grep -E "a_width_less_its_last_bits" ../after.log

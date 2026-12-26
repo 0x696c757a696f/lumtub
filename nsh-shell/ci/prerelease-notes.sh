@@ -6,7 +6,7 @@
 #
 # The changes are the "- " lines of this branch's own commits
 # ("nsh-shell: ..."), or the first line of one without them, the newest
-# commit first, at most 40. With no earlier
+# commit first, a line two commits share once, at most 40. With no earlier
 # prerelease, or when GitHub cannot be asked, the section is left out: the
 # notes never stop a prerelease.
 set -uo pipefail
@@ -32,7 +32,7 @@ if [[ $previous =~ ^v[0-9][0-9A-Za-z.+_-]*-nsh$ ]]; then
        | split("\n- ")
        | if length > 1 then .[1:] else [.[0] | split("\n")[0]] end
        | map(gsub("\\s+"; " "))]
-      | reverse | add // [] | .[]' 2>/dev/null) || subjects=""
+      | reverse | add // [] | .[]' 2>/dev/null | awk '!seen[$0]++') || subjects=""
   if [[ -n $subjects ]]; then
     count=$(wc -l <<<"$subjects")
     # Each on a line of its own, its first letter a capital; what a subject

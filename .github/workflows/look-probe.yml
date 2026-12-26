@@ -1,6 +1,7 @@
 name: Look probe
 
-# A probe of how Windows draws both apps, on this branch only; never merged.
+# A probe of how the iOS simulator draws the NSH app's settings pages as
+# they come and go, on this branch only; never merged.
 on:
   push:
     branches: ['claude/project-thread-ljn1k3']
@@ -10,41 +11,113 @@ permissions:
 
 jobs:
   look:
-    name: The text engine's tests with and without the width grid
-    runs-on: windows-2025
-    timeout-minutes: 45
+    name: Settings pages on the iOS simulator
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env:
+      CARGO_INCREMENTAL: '0'
+      IPHONEOS_DEPLOYMENT_TARGET: '15.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: c8254b01
           persist-credentials: false
 
+      - name: Cargo fork
+        run: nsh-shell/ci/cargo-fork.sh
+
       - name: NSH source
-        shell: bash
-        run: |
-          git init -q nsh-src
-          git -C nsh-src remote add origin https://github.com/longbridge/nsh.git
-          git -C nsh-src fetch -q --depth 1 origin 02c8f4fbae450c705340178e1ce34e49a44961c8
-          git -C nsh-src checkout -q -f --detach FETCH_HEAD
+        run: nsh-shell/fetch-nsh.sh
 
-      - name: Without the patch
-        shell: bash
-        working-directory: nsh-src
-        env:
-          CARGO_PROFILE_DEV_DEBUG: '0'
-        run: |
-          cargo test --locked -p nsh-platform-windows --lib text::tests:: 2>&1 | tee ../before.log | grep -E "^test result|FAILED|panicked" | head -60 || true
+      - name: The nsh CLI kept
+        id: cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: probe-nsh-cli-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
-      - name: With the patch
-        shell: bash
-        working-directory: nsh-src
-        env:
-          CARGO_PROFILE_DEV_DEBUG: '0'
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: nsh-shell/fetch-nsh.sh --cli
+
+      - name: Rust targets and SDKs
         run: |
-          git apply --ignore-whitespace ../.github/probe/nsh-text-width-grid.patch
-          cargo test --locked -p nsh-platform-windows --lib text::tests:: 2>&1 | tee ../after.log | grep -E "^test result|FAILED|panicked|assertion|left:|right:" | head -80 || true
-          echo "--- failed only with the patch"
-          grep -E "^test .* FAILED" ../before.log | sort > ../b.txt || true
-          grep -E "^test .* FAILED" ../after.log | sort > ../a.txt || true
-          comm -13 ../b.txt ../a.txt
-          echo "--- the new test"
-          grep -E "a_width_less_its_last_bits" ../after.log
+          rustup target add aarch64-apple-ios x86_64-apple-ios
+          echo "BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios=-isysroot $(xcrun --sdk iphoneos --show-sdk-path)" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_ios=-isysroot $(xcrun --sdk iphonesimulator --show-sdk-path)" >> "$GITHUB_ENV"
+          echo "$PWD/nsh-shell/.nsh-src/target/release" >> "$GITHUB_PATH"
+          grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
+
+      - name: A simulator
+        run: |
+          udid=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-7] Pro \(" | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
+          [ -n "$udid" ] || udid=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance dark
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          which ffmpeg || brew install ffmpeg
+
+      - name: The tests
+        working-directory: nsh-shell/review
+        run: |
+          cat > zz-start.test.tsx <<'TEST'
+          import {open, test} from 'nsh/test';
+
+          test('the app opens', async () => {
+            const app = await open('../App.tsx');
+            await app.wait(2000);
+          });
+          TEST
+          cat > zz-flash.test.tsx <<'TEST'
+          import {open, test} from 'nsh/test';
+
+          test('settings pages come and go', async () => {
+            const app = await open('../App.tsx');
+            await app.wait(3000);
+            await app.press('label:Settings');
+            await app.wait(2000);
+            await app.press('text:Filters & blocking');
+            await app.wait(2000);
+            await app.press('role:switch[Hide all Shorts]');
+            await app.wait(1200);
+            await app.press('label:Back');
+            await app.wait(2000);
+            await app.press('text:Appearance');
+            await app.wait(2000);
+            await app.press('label:Back');
+            await app.wait(2000);
+          });
+          TEST
+
+      - name: The development host
+        working-directory: nsh-shell/review
+        run: nsh test zz-start.test.tsx --target ios 2>&1 | grep -v "signal was written" | tail -40
+
+      - name: Recorded
+        working-directory: nsh-shell/review
+        run: |
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/rec.mp4" &
+          rec=$!
+          sleep 3
+          nsh test zz-flash.test.tsx --target ios 2>&1 | grep -v "signal was written" | tail -40 || true
+          sleep 1
+          kill -INT "$rec"
+          wait "$rec" || true
+          ls -la "$RUNNER_TEMP/rec.mp4"
+
+      - name: The frames that differ
+        run: |
+          cd "$RUNNER_TEMP"
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames -of csv=p=0 rec.mp4 || true
+          ffmpeg -hide_banner -loglevel error -i rec.mp4 \
+            -vf "mpdecimate=hi=300:lo=100:frac=0.02,scale=200:-2,tile=12x3" \
+            -fps_mode vfr -frames:v 9 -q:v 6 sheet%02d.jpg
+          ls -la sheet*.jpg
+          for f in sheet*.jpg; do
+            echo "=====BEGIN $f"
+            base64 -b 76 -i "$f"
+            echo "=====END $f"
+          done

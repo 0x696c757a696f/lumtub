@@ -127,7 +127,10 @@ class _ExplorePageState extends State<ExplorePage> {
       ExploreMode.latest => tr('{0} · Latest uploads', [name]),
       ExploreMode.liveViewers => tr('{0} live · By viewers', [name]),
       ExploreMode.liveLatest => tr('{0} live · Just started', [name]),
-      ExploreMode.liveUpcoming => tr('{0} · Upcoming streams', [name]),
+      // The country's upcoming streams, whatever the zone, but in
+      // Religion & faith (`_loadExplore`).
+      ExploreMode.liveUpcoming =>
+        section.isFaith ? tr('{0} · Upcoming streams', [name]) : tr('Upcoming live'),
       ExploreMode.liveReplay => tr('{0} · Recent stream replays', [name]),
     };
     // 宗教与信仰 keeps the zones in place, with 宗教信仰 chosen among them;

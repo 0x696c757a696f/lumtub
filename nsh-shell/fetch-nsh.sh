@@ -74,6 +74,14 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-test-sweep.patch"
 # runner reads it before making the window
 # (ci/nsh-window-kept-transparent.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-window-kept-transparent.patch"
+# On Windows a text as wide as its box to the bit lost its last word to a
+# second line, or to an ellipsis, wherever the box's border or padding was no
+# whole point (a pixel at 150 % or 175 %): the layout's sums in `f32` hand
+# it 47.999996 for 48, and DirectWrite breaks the line. Text of whole-point
+# glyphs has no room to spare, so Chinese, Japanese and Korean labels were
+# the ones hit. Widths are taken on a grid of 1/1024 point, as on Linux
+# (ci/nsh-text-width-grid.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-text-width-grid.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

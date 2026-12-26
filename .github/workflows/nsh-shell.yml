@@ -415,6 +415,17 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'nsh package failed.' }
           }
 
+      # NSH's text engine asked on DirectWrite itself, which no headless
+      # test reaches: a text given its own width less the last bits of an
+      # `f32` keeps its line (ci/nsh-text-width-grid.patch). In this job,
+      # which ends long before the one that runs the app tests.
+      - name: A text as wide as its box keeps its line
+        if: matrix.package_arch == 'x64-v3'
+        working-directory: nsh-shell/.nsh-src
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: cargo test --locked -p nsh-platform-windows --lib a_width_less_its_last_bits
+
       - name: Zip and installer
         shell: pwsh
         run: |

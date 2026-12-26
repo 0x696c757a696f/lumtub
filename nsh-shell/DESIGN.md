@@ -323,6 +323,16 @@ and goes when NSH has what it adds.
   whether the window was made so: `Glass.apply` asks it, never the storage,
   because a frame drawn thin over a window that is not see-through shows
   the window's white (the paler bars of 2026-12-25).
+- `ci/nsh-text-width-grid.patch`: the Windows text engine takes widths on
+  a grid of 1/1024 point, as Pango's units put them on Linux. Where a
+  border or a padding is no whole point (a border is one pixel: 0.571
+  point at 175 %), the layout's sums in `f32` hand a text the width it
+  measured less its last bits (47.999996 for 48), and DirectWrite then
+  breaks the line or cuts it to an ellipsis. Latin text measures a
+  fraction and is rounded up, so it has room to spare; four ideographs of
+  12 points are 48 wide to the bit, so Chinese tooltips put their last
+  character on a second line and a chip read "播放列…" (2026-12-26). Its
+  test asks DirectWrite itself and runs in the Windows x64-v3 job.
 
 ## NSH rules
 

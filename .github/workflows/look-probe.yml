@@ -28,9 +28,6 @@ jobs:
           path: probe
           persist-credentials: false
 
-      - name: The change looked at
-        run: git apply probe/.github/probe/ground.patch
-
       - name: Cargo fork
         run: nsh-shell/ci/cargo-fork.sh
 
@@ -39,7 +36,7 @@ jobs:
 
       - name: The nsh CLI kept
         id: cli
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
@@ -49,6 +46,15 @@ jobs:
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
         run: nsh-shell/fetch-nsh.sh --cli
+
+      - name: Keep the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: probe-nsh-cli-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Rust targets and SDKs
         run: |
@@ -66,7 +72,6 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl ui "$udid" appearance dark
           echo "UDID=$udid" >> "$GITHUB_ENV"
-          which ffmpeg || brew install ffmpeg
 
       - name: The tests
         working-directory: nsh-shell/review
@@ -100,28 +105,25 @@ jobs:
         working-directory: nsh-shell/review
         run: nsh test zz-start.test.tsx --target ios 2>&1 | grep -v "signal was written" | tail -40
 
-      - name: Recorded
-        working-directory: nsh-shell/review
+      # The pages are bundled anew for each run, so the same host shows the
+      # app before the change and with it.
+      - name: Recorded before and with the change
         run: |
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/rec.mp4" &
-          rec=$!
-          sleep 3
-          nsh test zz-flash.test.tsx --target ios 2>&1 | grep -v "signal was written" | tail -40 || true
-          sleep 1
-          kill -INT "$rec"
-          wait "$rec" || true
-          ls -la "$RUNNER_TEMP/rec.mp4"
-
-      - name: The frames that differ
-        run: |
-          cd "$RUNNER_TEMP"
-          ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames -of csv=p=0 rec.mp4 || true
-          ffmpeg -hide_banner -loglevel error -i rec.mp4 \
-            -vf "mpdecimate=hi=300:lo=100:frac=0.02,scale=200:-2,tile=12x3" \
-            -fps_mode vfr -frames:v 9 -q:v 6 sheet%02d.jpg
-          ls -la sheet*.jpg
-          for f in sheet*.jpg; do
-            echo "=====BEGIN $f"
-            base64 -b 76 -i "$f"
-            echo "=====END $f"
+          record() {
+            xcrun simctl io "$UDID" recordVideo --codec hevc --force "$RUNNER_TEMP/$1.mp4" &
+            rec=$!
+            sleep 3
+            (cd nsh-shell/review && nsh test zz-flash.test.tsx --target ios 2>&1 | grep -v "signal was written" | tail -15) || true
+            sleep 1
+            kill -INT "$rec"
+            wait "$rec" || true
+            ls -la "$RUNNER_TEMP/$1.mp4"
+          }
+          record before
+          git apply probe/.github/probe/ground.patch
+          record with
+          for f in before with; do
+            echo "=====BEGIN $f.mp4"
+            base64 -b 76 -i "$RUNNER_TEMP/$f.mp4"
+            echo "=====END $f.mp4"
           done

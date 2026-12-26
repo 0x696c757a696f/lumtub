@@ -828,14 +828,19 @@ test("turning a phone sideways plays full screen without the system's bars, upri
   await app.back();
   await app.waitFor('role:tab[Home]');
   const close = 'label:Close the mini player and stop playback';
+  // The bar is held unseen for the frame it takes to measure its way in
+  // (`arriving`): a finger put down before it shows swipes nothing.
   const swipe = async (dy: number) => {
+    await app.waitUntil(
+      () => app.viewStyle('id:mini-player')?.effectiveOpacity === 1,
+    );
     await app.touch([
       {
         id: 1,
         actions: [
           {
             type: 'down',
-            target: 'label:Test video >> nth=1',
+            target: 'id:mini-player',
             position: {x: 20, y: 20},
           },
           {type: 'move', position: {x: 20, y: 20 + dy / 2}},

@@ -1,7 +1,7 @@
 // The watch page's controls over the picture, headless: run with
 // LUMTUB_NSH_BENCH_VIDEO naming any file, which opens it at start
 // (ext/lumtub-native/src/bench.rs), as the CI does.
-import {expect, open, test} from 'nsh/test';
+import {expect, open, test, type App, type LayoutTreeNode} from 'nsh/test';
 
 const desktop = {platform: 'windows', width: 1100, height: 720} as const;
 
@@ -640,6 +640,40 @@ test("an iPhone's bar is the compact one: play, the seek bar, the time and fulls
   const handle = app.layout('label:Learning')!;
   expect(handle.width).toBeLessThanOrEqual(48);
   expect(handle.x + handle.width).toBeGreaterThanOrEqual(393 - 1);
+});
+
+/** Whether the picture cuts off what lies past its edges. */
+function pictureClips(app: App): boolean | undefined {
+  const find = (nodes: LayoutTreeNode[]): LayoutTreeNode | undefined => {
+    for (const node of nodes) {
+      const found = node.testID === 'picture' ? node : find(node.children);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return find(app.layoutTree())?.clips;
+}
+
+// Hidden, the top bar lies its own height above the picture and the bottom
+// one under it: over the status bar and the tabs on a phone unless the
+// picture cuts them off. A headless run sees no slide, only who clips.
+test('the picture cuts off the bars that slid out of it, on a phone and in theater mode', async () => {
+  const phone = await open('../App.tsx', {
+    platform: 'ios',
+    width: 393,
+    height: 852,
+    safeArea: {top: 59, bottom: 34},
+  });
+  await phone.waitFor('id:touch-surface');
+  await phone.waitFor('label:Fullscreen (F)');
+  expect(pictureClips(phone)).toBe(true);
+  phone.dispose();
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Theater mode (T)');
+  expect(pictureClips(app)).toBe(true);
+  await app.press('label:Theater mode (T)');
+  await app.waitFor('label:Exit theater mode (T)');
+  expect(pictureClips(app)).toBe(true);
 });
 
 test('on an iPhone the tabs sit right under the picture, the Overview first', async () => {

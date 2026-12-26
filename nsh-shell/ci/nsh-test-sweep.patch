@@ -1,11 +1,14 @@
 diff --git a/crates/nsh-testing/src/module.rs b/crates/nsh-testing/src/module.rs
-index 9800330a6..c993e6ece 100644
+index 9800330a6..469b177e6 100644
 --- a/crates/nsh-testing/src/module.rs
 +++ b/crates/nsh-testing/src/module.rs
-@@ -1790,6 +1790,35 @@ pub struct LayoutTreeNode {
+@@ -1790,6 +1790,38 @@ pub struct LayoutTreeNode {
      /// A view around it that clips (`overflow: hidden` or a scroll view)
      /// cuts part or all of it off.
      pub clipped: bool,
++    /// It cuts off what of the views inside it lies past its edges
++    /// (`overflow: hidden` or a scroll view).
++    pub clips: bool,
 +    /// It takes presses now: it listens for them and neither it nor a
 +    /// view around it is disabled. This and the fields below are of
 +    /// headless runs only.
@@ -38,10 +41,11 @@ index 9800330a6..c993e6ece 100644
      /// The views inside it, in tree order.
      pub children: Vec<LayoutTreeNode>,
  }
-@@ -1839,6 +1868,27 @@ fn layout_tree(nodes: &[crate::screen::LayoutNode]) -> Vec<LayoutTreeNode> {
+@@ -1839,6 +1871,28 @@ fn layout_tree(nodes: &[crate::screen::LayoutNode]) -> Vec<LayoutTreeNode> {
              },
              hidden: node.hidden,
              clipped,
++            clips: node.clips || node.scroll.is_some(),
 +            pressable: node.pressable,
 +            reach: node.pressable.then(|| LayoutFrame {
 +                x: f64::from(x - node.hit_slop.left.0),

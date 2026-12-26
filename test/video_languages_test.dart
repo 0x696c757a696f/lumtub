@@ -482,6 +482,45 @@ void main() {
     expect(kept, hasLength(1));
   }, skip: core);
 
+  test('goes by the listing while YouTube refuses, and leaves translated titles out', () async {
+    var calls = 0;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/player')) calls++;
+      return _json({
+        'playabilityStatus': {
+          'status': 'LOGIN_REQUIRED',
+          'reason': 'Sign in to confirm you’re not a bot'
+        }
+      });
+    });
+    final languages = VideoLanguages(client);
+    String line(String id, String title, String channel) =>
+        jsonEncode({'id': id, 'title': title, 'channel': channel});
+    const english = 'What is the history of the church';
+    await languages
+        .only(
+            Stream.fromIterable([
+              for (var i = 0; i < 40; i++) line('r${i.toString().padLeft(10, '0')}', english, 'c')
+            ]),
+            ExploreLanguage.en,
+            listedInLanguage: true)
+        .toList();
+    expect(VideoLanguages.resting, isTrue);
+    calls = 0;
+    final kept = await languages
+        .only(
+            Stream.fromIterable([
+              line('a0000000001', english, 'Epic History'),
+              line('a0000000002', '什么是基督教', 'Discover Christianity'),
+              line('a0000000003', english, '信仰的咖啡'),
+            ]),
+            ExploreLanguage.en,
+            listedInLanguage: true)
+        .toList();
+    expect([for (final line in kept) (jsonDecode(line) as Map)['id']], ['a0000000001']);
+    expect(calls, 0, reason: 'nothing is asked while lookups rest');
+  }, skip: core);
+
   test('lets in a video nothing tells of a channel heard in the language', () async {
     final client = MockClient((request) async {
       final id = (jsonDecode(request.body) as Map)['videoId'] as String;

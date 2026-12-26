@@ -147,6 +147,13 @@ const TIMELINE_EVERY: Duration = Duration::from_secs(1);
 const DRAW_CHECK_AFTER: Duration = Duration::from_secs(8);
 const DRAW_CHECK_EVERY: Duration = Duration::from_secs(5);
 
+/// How often the memory in use is read while a video plays, how often it
+/// is noted in the log, and the growth since the last note that brings one
+/// at once (lib/app/picture_health.dart `_logMemory`).
+const MEMORY_LOOK_EVERY: Duration = Duration::from_secs(10);
+const MEMORY_NOTE_EVERY: Duration = Duration::from_secs(300);
+const MEMORY_NOTE_GROWTH_MB: u64 = 256;
+
 /// Tags of the observed properties.
 const PAUSE: u64 = 1;
 const TIME: u64 = 2;
@@ -165,6 +172,7 @@ const ASPECT: u64 = 14;
 const SECOND_TEXT: u64 = 15;
 const VID: u64 = 16;
 const ROTATE: u64 = 17;
+const OSD_SIZE: u64 = 18;
 
 /// The most of mpv's track list read, in bytes.
 const MAX_TRACK_LIST: usize = 256 * 1024;
@@ -379,9 +387,10 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
         );
     for (name, value) in options {
         if !mpv.option(name, value) {
-            // A libmpv built without Lua (iOS's) has neither: nothing to
-            // turn off.
-            if matches!(name, "ytdl" | "osc") {
+            // A libmpv built without Lua (iOS's) has neither of the first
+            // two, nothing to turn off; one before 0.41 keeps libass's own
+            // cache sizes.
+            if matches!(name, "ytdl" | "osc") || name.ends_with("-bitmap-max-size") {
                 crate::app_debug!("player: this libmpv has no option {name}");
             } else {
                 crate::app_warn!("player: mpv refused option {name}");
@@ -405,8 +414,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     mpv.observe(CACHE_TIME, "demuxer-cache-time", mpv::FORMAT_DOUBLE);
     mpv.observe(SPEED, "speed", mpv::FORMAT_DOUBLE);
     mpv.observe(SILENCE, crate::silence::PROPERTY, mpv::FORMAT_NONE);
-    mpv.observe(SUB_TEXT, "sub-text", mpv::FORMAT_NONE);
-    mpv.observe(SECOND_TEXT, "secondary-sub-text", mpv::FORMAT_NONE);
+    observe_lines(&mpv);
     mpv.observe(TRACKS, "track-list", mpv::FORMAT_NONE);
     mpv.observe(LOOP_A, "ab-loop-a", mpv::FORMAT_NONE);
     mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
@@ -507,6 +515,10 @@ impl Running {
     /// Plays video [source] (a `Playable` number); none stops.
     pub(crate) fn play(&self, source: Option<u64>) {
         self.generation.fetch_add(1, Ordering::SeqCst);
+        // A player silenced to close is used again after all.
+        if source.is_some() && self.mpv.unhush() {
+            self.mpv.set_property("pause", "no");
+        }
         self.skips.lock().expect("lock poisoned by a panic").clear();
         // A new video starts at the viewer's speed, not in silence.
         if let Some(back) = self
@@ -1097,6 +1109,9 @@ impl Running {
     }
 
     fn end(mut self) {
+        let asked = Instant::now();
+        // Its sound ends now, however long the rest takes.
+        self.mpv.hush();
         self.stop.store(true, Ordering::SeqCst);
         self.bullets.join();
         self.mpv.wakeup();
@@ -1105,6 +1120,7 @@ impl Running {
             return;
         }
         let _ = self.thread.join();
+        let threads = asked.elapsed().as_millis();
         // The controls' handlers hold libmpv: they go before it.
         self.media.lock().expect("lock poisoned by a panic").take();
         LIVE.lock()
@@ -1113,7 +1129,10 @@ impl Running {
         match Arc::try_unwrap(self.mpv) {
             Ok(mpv) => {
                 mpv.destroy();
-                crate::app_info!("player: closed");
+                crate::app_info!(
+                    "player: closed in {} ms, {threads} ms of them for its threads",
+                    asked.elapsed().as_millis()
+                );
             }
             Err(_) => crate::app_warn!("player: libmpv still in use; left running"),
         }
@@ -1126,6 +1145,17 @@ pub(crate) fn screenshot_path(args: &JsonValue) -> Option<&str> {
     args.get("path")
         .and_then(JsonValue::as_str)
         .filter(|path| path.ends_with(".png") && std::path::Path::new(path).is_absolute())
+}
+
+/// Has the lines of both subtitles told when they change, and the size
+/// they are drawn in. As text, which libmpv compares itself: asked for
+/// with no format it tells of them on every frame, changed or not, 60
+/// times a second for a video of 60 frames.
+fn observe_lines(mpv: &Mpv) {
+    mpv.observe(SUB_TEXT, "sub-text", mpv::FORMAT_STRING);
+    mpv.observe(SECOND_TEXT, "secondary-sub-text", mpv::FORMAT_STRING);
+    mpv.observe(OSD_SIZE, "osd-width", mpv::FORMAT_INT64);
+    mpv.observe(OSD_SIZE, "osd-height", mpv::FORMAT_INT64);
 }
 
 /// Moves the second subtitle, when one shows, just above the first one's
@@ -1229,6 +1259,77 @@ impl Lightening {
     }
 }
 
+/// The memory the app holds and what libmpv's cache holds of it, noted in
+/// the log while a video plays, so the log shows where memory goes.
+struct MemoryNote {
+    look: Instant,
+    next: Instant,
+    noted: u64,
+    most: u64,
+}
+
+impl MemoryNote {
+    fn new() -> Self {
+        let now = Instant::now();
+        MemoryNote {
+            look: now + MEMORY_LOOK_EVERY,
+            next: now,
+            noted: 0,
+            most: 0,
+        }
+    }
+
+    fn check(&mut self, mpv: &Mpv, playing: bool) {
+        let now = Instant::now();
+        if !playing || now < self.look {
+            return;
+        }
+        self.look = now + MEMORY_LOOK_EVERY;
+        let holds = crate::playback_test::resident_mb();
+        self.most = self.most.max(holds);
+        if holds == 0 || (now < self.next && holds < self.noted + MEMORY_NOTE_GROWTH_MB) {
+            return;
+        }
+        self.next = now + MEMORY_NOTE_EVERY;
+        self.noted = holds;
+        let state = mpv
+            .string("demuxer-cache-state", MAX_CACHE_STATE)
+            .unwrap_or_default();
+        let mib = |key: &str| cache_bytes(&state, key).unwrap_or(0) >> 20;
+        let count = |name: &str| mpv.int64(name).unwrap_or(0);
+        let text = |name: &str| mpv.string(name, 64).unwrap_or_default();
+        let subtitles = ["sid", "secondary-sid"]
+            .iter()
+            .filter(|name| mpv.int64(name).is_some())
+            .count();
+        crate::app_info!(
+            "player: the app holds {holds} MB, {} MB at most; the cache {} MB, {} MB of it ahead; {}x{} {} with {} as {}, drawn {}x{}; {subtitles} subtitles",
+            self.most,
+            mib("total-bytes"),
+            mib("fw-bytes"),
+            count("width"),
+            count("height"),
+            text("video-codec"),
+            text("hwdec-current"),
+            text("video-out-params/pixelformat"),
+            count("osd-width"),
+            count("osd-height"),
+        );
+    }
+}
+
+/// The whole number libmpv's cache [state] gives under [key], as it writes
+/// the state out as text.
+fn cache_bytes(state: &str, key: &str) -> Option<u64> {
+    let at = state.find(&format!("\"{key}\":"))? + key.len() + 3;
+    let digits: String = state[at..]
+        .chars()
+        .skip_while(|c| c.is_whitespace())
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().ok()
+}
+
 /// The most of mpv's lines logged for one video.
 const MPV_LINES: usize = 200;
 
@@ -1240,18 +1341,21 @@ struct MpvLines {
 }
 
 impl MpvLines {
-    fn log(&mut self, event: &mpv::Event) {
+    /// Logs the line of [event]; whether it says the picture fell behind
+    /// the sound.
+    fn log(&mut self, event: &mpv::Event) -> bool {
         let Some((prefix, level, text)) = mpv::log_message(event) else {
-            return;
+            return false;
         };
         let text = without_paths(text.trim());
         if text == self.last || self.count >= MPV_LINES {
-            return;
+            return false;
         }
         self.count += 1;
         let line = format!("mpv [{prefix}] {level}: {text}");
         // Composed by the window itself, the picture has no screen to ask.
         let expected = cfg!(windows) && text == "Failed to query swap chain's output information";
+        let behind = text.starts_with("Audio/Video desynchronisation");
         self.last = text;
         if expected {
             crate::app_debug!("{line}");
@@ -1260,7 +1364,40 @@ impl MpvLines {
         } else {
             crate::app_error!("{line}");
         }
+        behind
     }
+}
+
+/// What the picture that fell behind is and where its time goes, for the
+/// log: its size and rate, the size drawn, the decoder, the frames lost
+/// and the passes that take longest to draw.
+fn behind(mpv: &Mpv) -> String {
+    let count = |name: &str| mpv.int64(name).unwrap_or(0);
+    let passes = mpv
+        .string("vo-passes", crate::rendering::MAX_PASSES)
+        .unwrap_or_default();
+    let draw = crate::rendering::draw_time(&passes).map_or(0.0, |(draw, _)| draw);
+    let slowest: Vec<String> = crate::rendering::slowest(&passes, 4)
+        .iter()
+        .map(|(name, took)| format!("{name} {took:.1}"))
+        .collect();
+    let subtitles = ["sid", "secondary-sid"]
+        .iter()
+        .filter(|name| mpv.int64(name).is_some())
+        .count();
+    format!(
+        "player: behind at {}x{} {:.0} fps drawn {}x{} with {}: {} frames dropped, {} by the decoder, {} late; drawing takes {draw:.1} ms ({}); {subtitles} subtitles",
+        count("width"),
+        count("height"),
+        mpv.double("container-fps").unwrap_or(0.0),
+        count("osd-width"),
+        count("osd-height"),
+        mpv.string("hwdec-current", 32).unwrap_or_default(),
+        count("frame-drop-count"),
+        count("decoder-frame-drop-count"),
+        count("vo-delayed-frame-count"),
+        slowest.join(", "),
+    )
 }
 
 /// [text] with every address cut to its host: paths and queries may be
@@ -1370,9 +1507,11 @@ fn events(
                 DRAW_CHECK_AFTER
             },
     };
+    let mut memory = MemoryNote::new();
     while !stop.load(Ordering::SeqCst) {
         let playing = seen.last_state == "playing";
         light.check(mpv, playing);
+        memory.check(mpv, playing);
         told(mpv, Moment::Passing { playing });
         let current = seen.generation == generation.load(Ordering::SeqCst);
         screen.set(
@@ -1412,7 +1551,9 @@ fn events(
                 continue;
             }
             mpv::EVENT_LOG_MESSAGE if !event.data.is_null() => {
-                said.log(event);
+                if said.log(event) {
+                    crate::app_info!("{}", behind(mpv));
+                }
                 if let Some((prefix, _, text)) = mpv::log_message(event)
                     && seen.last_state != "error"
                     && !seen.watch.said(
@@ -1523,15 +1664,17 @@ fn events(
                     }
                     SUB_TEXT => {
                         place_second(mpv);
-                        let text = mpv.string("sub-text", MAX_SUB_TEXT).unwrap_or_default();
+                        let text = mpv::property_string(property, MAX_SUB_TEXT).unwrap_or_default();
                         emit("subText", json!({"text": text}));
                         continue;
                     }
                     SECOND_TEXT => {
-                        let text = mpv
-                            .string("secondary-sub-text", MAX_SUB_TEXT)
-                            .unwrap_or_default();
+                        let text = mpv::property_string(property, MAX_SUB_TEXT).unwrap_or_default();
                         emit("secondText", json!({"text": text}));
+                        continue;
+                    }
+                    OSD_SIZE => {
+                        place_second(mpv);
                         continue;
                     }
                     TRACKS => {
@@ -1613,6 +1756,59 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_cache_state_gives_its_sizes() {
+        let state = r#"{"cache-end":63.2,"reader-pts":3.1,"total-bytes":81788928,"fw-bytes": 67108864,"seekable-ranges":[{"start":0.0,"end":63.2}]}"#;
+        assert_eq!(cache_bytes(state, "total-bytes"), Some(81_788_928));
+        assert_eq!(cache_bytes(state, "fw-bytes"), Some(67_108_864));
+        assert_eq!(cache_bytes(state, "file-cache-bytes"), None);
+        assert_eq!(cache_bytes("", "fw-bytes"), None);
+    }
+
+    #[test]
+    fn a_line_is_told_when_it_changes_not_on_every_frame() {
+        let Some(mpv) = Mpv::new() else {
+            return;
+        };
+        for (name, value) in [("vo", "null"), ("ao", "null"), ("idle", "yes")] {
+            mpv.option(name, value);
+        }
+        let folder = std::env::temp_dir().join(format!("lumtub-lines-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let lines = folder.join("lines.srt");
+        std::fs::write(&lines, "1\n00:00:00,000 --> 00:00:30,000\nOne line\n").unwrap();
+        mpv.option("sub-files", &lines.to_string_lossy());
+        assert!(mpv.initialize());
+        observe_lines(&mpv);
+        // Two seconds of 60 frames each, drawn nowhere.
+        assert!(mpv.command(&["loadfile", "av://lavfi:testsrc2=rate=60:duration=2"]));
+        let (mut told, mut said, mut frames) = (0, String::new(), 0.0);
+        let asked = Instant::now();
+        while asked.elapsed() < Duration::from_secs(10) {
+            let Some(event) = mpv.wait(0.2) else { continue };
+            if event.event_id == mpv::EVENT_END_FILE {
+                break;
+            }
+            if event.event_id == mpv::EVENT_PROPERTY_CHANGE && event.reply_userdata == SUB_TEXT {
+                told += 1;
+                // SAFETY: a PROPERTY_CHANGE event carries an mpv_event_property.
+                let property = unsafe { &*(event.data as *const mpv::EventProperty) };
+                if let Some(text) = mpv::property_string(property, MAX_SUB_TEXT) {
+                    said = text;
+                }
+            }
+            frames = mpv.double("estimated-frame-number").unwrap_or(frames);
+        }
+        mpv.destroy();
+        let _ = std::fs::remove_dir_all(&folder);
+        // A libmpv that cannot make the test picture played nothing.
+        if frames < 30.0 {
+            return;
+        }
+        assert!(told <= 4, "{told} times for one line over {frames} frames");
+        assert_eq!(said, "One line");
+    }
+
+    #[test]
     fn hushing_pauses_every_player_without_taking_it_down() {
         let Some(mpv) = Mpv::new() else {
             return;
@@ -1632,6 +1828,16 @@ mod tests {
             assert!(asked.elapsed() < Duration::from_secs(2));
             std::thread::sleep(Duration::from_millis(5));
         }
+        // Nothing plays it on: not the press that closed it, a page's last
+        // effect nor a media key.
+        assert!(!mpv.set_property("pause", "no"));
+        assert!(!mpv.command(&["cycle", "pause"]));
+        assert_eq!(mpv.string("pause", 8).as_deref(), Some("yes"));
+        // But a video the app starts in it.
+        assert!(mpv.unhush());
+        assert!(!mpv.unhush());
+        assert!(mpv.set_property("pause", "no"));
+        assert_eq!(mpv.string("pause", 8).as_deref(), Some("no"));
         if let Ok(mpv) = Arc::try_unwrap(mpv) {
             mpv.destroy();
         }

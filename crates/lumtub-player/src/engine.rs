@@ -48,6 +48,24 @@ pub fn cache_options(
     ]
 }
 
+/// The most libass keeps of the text it has drawn, in MiB, for each
+/// subtitle (`sub-bitmap-max-size`) and for the danmaku, which libmpv draws
+/// as its own text (`osd-bitmap-max-size`): the pieces of the lines, and
+/// half as much again of the lines put together; what it drew longest ago
+/// leaves first. Left to itself it keeps 128 and 64 MiB for each of them,
+/// 576 MiB for two subtitles and the danmaku once enough different lines
+/// have passed. A subtitle's line is drawn once and stays for seconds, so
+/// its cache can be small; danmaku moves, and each line is drawn again for
+/// every part of a pixel it stands at, so it keeps more. [small] is low
+/// resource use first or a device with little memory.
+pub fn text_cache_options(small: bool) -> [(&'static str, String); 2] {
+    let (subtitle, danmaku) = if small { (16, 32) } else { (32, 64) };
+    [
+        ("sub-bitmap-max-size", subtitle.to_string()),
+        ("osd-bitmap-max-size", danmaku.to_string()),
+    ]
+}
+
 /// Who adds AV1's film grain: where the renderer cannot, `auto` has the CPU
 /// do it on every frame, so a phone and low resource use first leave it to the
 /// renderer only.
@@ -136,7 +154,7 @@ pub fn keeps_awake(state: &str, audio_only: bool) -> bool {
 mod tests {
     use super::*;
 
-    fn values(options: [(&str, String); 4]) -> Vec<String> {
+    fn values<const N: usize>(options: [(&str, String); N]) -> Vec<String> {
         options.into_iter().map(|(_, v)| v).collect()
     }
 
@@ -157,6 +175,16 @@ mod tests {
         assert_eq!(
             values(cache_options(60, 100, false, true)),
             ["30", "24MiB", "4MiB", "no"]
+        );
+    }
+
+    #[test]
+    fn the_drawn_text_kept_is_capped_and_smaller_on_a_small_device() {
+        assert_eq!(values(text_cache_options(false)), ["32", "64"]);
+        assert_eq!(values(text_cache_options(true)), ["16", "32"]);
+        assert_eq!(
+            text_cache_options(false).map(|(name, _)| name),
+            ["sub-bitmap-max-size", "osd-bitmap-max-size"]
         );
     }
 

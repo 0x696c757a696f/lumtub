@@ -16,6 +16,7 @@
 
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(windows)]
 use windows_sys::Win32::System::LibraryLoader::{
@@ -397,6 +398,8 @@ fn api() -> Option<&'static Api> {
 pub(crate) struct Mpv {
     api: &'static Api,
     handle: *mut mpv_handle,
+    /// Silenced as it is being closed ([Mpv::hush]): nothing resumes it.
+    hushed: AtomicBool,
 }
 
 // SAFETY: libmpv's client API may be called from any thread.
@@ -410,7 +413,11 @@ impl Mpv {
         let api = api()?;
         // SAFETY: a plain call; null on failure.
         let handle = unsafe { (api.create)() };
-        (!handle.is_null()).then_some(Mpv { api, handle })
+        (!handle.is_null()).then_some(Mpv {
+            api,
+            handle,
+            hushed: AtomicBool::new(false),
+        })
     }
 
     /// Sets option [name] before [Mpv::initialize]; false when refused.
@@ -424,6 +431,9 @@ impl Mpv {
 
     /// Sets property [name] while playing; false when refused.
     pub(crate) fn set_property(&self, name: &str, value: &str) -> bool {
+        if name == "pause" && value == "no" && self.resumes_hushed("pause=no") {
+            return false;
+        }
         let (Ok(name), Ok(value)) = (CString::new(name), CString::new(value)) else {
             return false;
         };
@@ -500,6 +510,9 @@ impl Mpv {
 
     /// Runs command [args]; false when refused.
     pub(crate) fn command(&self, args: &[&str]) -> bool {
+        if args == ["cycle", "pause"] && self.resumes_hushed("cycle pause") {
+            return false;
+        }
         let Ok(owned) = args
             .iter()
             .map(|a| CString::new(*a))
@@ -514,9 +527,28 @@ impl Mpv {
         unsafe { (self.api.command)(self.handle, pointers.as_mut_ptr()) >= 0 }
     }
 
+    /// Whether [what], which would play on, comes to a player silenced as
+    /// it closes: the press that closed it, a page's last effects or the
+    /// system's media keys must not give it its sound back.
+    fn resumes_hushed(&self, what: &str) -> bool {
+        let hushed = self.hushed.load(Ordering::SeqCst);
+        if hushed {
+            crate::app_info!("player: {what} left out, it was silenced to close");
+        }
+        hushed
+    }
+
+    /// Takes a player silenced by [Mpv::hush] back into use, for a video
+    /// the app starts in it; whether it was silenced.
+    pub(crate) fn unhush(&self) -> bool {
+        self.hushed.swap(false, Ordering::SeqCst)
+    }
+
     /// Pauses without waiting for libmpv, which may be busy opening or
-    /// reading a stream: the sound of a player being closed ends at once.
+    /// reading a stream: the sound of a player being closed ends at once,
+    /// and nothing but a new video ([Mpv::unhush]) plays it on.
     pub(crate) fn hush(&self) {
+        self.hushed.store(true, Ordering::SeqCst);
         let mut pointers = [
             c"set".as_ptr(),
             c"pause".as_ptr(),
@@ -723,10 +755,49 @@ pub(crate) fn property_flag(property: &EventProperty) -> Option<bool> {
     })
 }
 
+/// The value of property event [property] read as text, at most [limit]
+/// bytes of it; none when the property has no value or more than that.
+pub(crate) fn property_string(property: &EventProperty, limit: usize) -> Option<String> {
+    if property.format != FORMAT_STRING || property.data.is_null() {
+        return None;
+    }
+    // SAFETY: an MPV_FORMAT_STRING value points at a pointer to a
+    // NUL-terminated string that lives until the next mpv_wait_event.
+    let bytes = unsafe {
+        let text = *(property.data as *const *const c_char);
+        if text.is_null() {
+            return None;
+        }
+        std::ffi::CStr::from_ptr(text).to_bytes()
+    };
+    (bytes.len() <= limit).then(|| String::from_utf8_lossy(bytes).into_owned())
+}
+
 /// The value of property event [property] read as a number.
 pub(crate) fn property_double(property: &EventProperty) -> Option<f64> {
     (property.format == FORMAT_DOUBLE && !property.data.is_null()).then(|| {
         // SAFETY: an MPV_FORMAT_DOUBLE value points at a C double.
         unsafe { *(property.data as *const f64) }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_text_of_a_property_event_is_read_up_to_the_limit() {
+        let pointer = c"One line".as_ptr();
+        let event = |format, data| EventProperty {
+            name: c"sub-text".as_ptr(),
+            format,
+            data,
+        };
+        let data: *mut c_void = (&pointer as *const *const c_char).cast_mut().cast();
+        let read = |limit| property_string(&event(FORMAT_STRING, data), limit);
+        assert_eq!(read(64).as_deref(), Some("One line"));
+        assert_eq!(read(4), None);
+        let none = event(FORMAT_NONE, std::ptr::null_mut());
+        assert_eq!(property_string(&none, 64), None);
+    }
 }

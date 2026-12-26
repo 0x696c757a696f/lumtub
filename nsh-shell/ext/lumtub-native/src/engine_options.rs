@@ -14,6 +14,9 @@ pub(crate) fn options(chosen: &Settings) -> Vec<(String, String)> {
     let light = strategy == "lowResource";
     let mut out: Vec<(&str, String)> = cache(chosen, light, false).into();
     out.push(("curl-max-request-size", engine::CURL_REQUEST_SIZE.into()));
+    out.extend(engine::text_cache_options(
+        light || lumtub_platform::memory::low(),
+    ));
     let phone = cfg!(any(target_os = "android", target_os = "ios"));
     let grain = engine::film_grain(strategy == "quality", light, phone);
     out.push(("vd-lavc-film-grain", grain.into()));

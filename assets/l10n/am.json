@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "በሞባይል ዳታ ራስ-ማጫወት የለም",
   "On mobile data or a metered connection a video opens paused": "በሞባይል ዳታ ወይም በተገደበ ግንኙነት ላይ ቪዲዮ ቆሞ ይከፈታል",
   "Merge repeated messages": "ተደጋጋሚ መልዕክቶችን አዋህድ",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "አንድ መልዕክት እያለፈ ሳለ ዳግም ከተባለ በመጀመሪያው ላይ ይቆጠራል፣ ለምሳሌ «አሪፍ ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "አንድ መልዕክት እያለፈ ሳለ ዳግም ከተባለ በመጀመሪያው ላይ ይቆጠራል፣ ለምሳሌ «አሪፍ ×3»",
+  "Width of the side column": "የጎን አምድ ስፋት"
 }

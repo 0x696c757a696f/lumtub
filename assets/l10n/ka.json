@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "მობილური ინტერნეტით ავტომატური დაკვრის გარეშე",
   "On mobile data or a metered connection a video opens paused": "მობილური ინტერნეტით ან ლიმიტირებული კავშირით ვიდეო დაპაუზებული იხსნება",
   "Merge repeated messages": "განმეორებული შეტყობინებების გაერთიანება",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "შეტყობინება, რომელიც გადაფრენისას ხელახლა ითქმება, პირველზე ითვლება, მაგალითად „მაგარია ×3“"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "შეტყობინება, რომელიც გადაფრენისას ხელახლა ითქმება, პირველზე ითვლება, მაგალითად „მაგარია ×3“",
+  "Width of the side column": "გვერდითი სვეტის სიგანე"
 }

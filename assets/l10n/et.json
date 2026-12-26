@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Mobiilse andmeside korral automaatesitus puudub",
   "On mobile data or a metered connection a video opens paused": "Mobiilse andmeside või mahupõhise ühenduse korral avaneb video peatatuna",
   "Merge repeated messages": "Liida korduvad sõnumid",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Sõnum, mida öeldakse uuesti selle ülelennu ajal, loetakse esimese juurde, näiteks „äge ×3“"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Sõnum, mida öeldakse uuesti selle ülelennu ajal, loetakse esimese juurde, näiteks „äge ×3“",
+  "Width of the side column": "Külgveeru laius"
 }

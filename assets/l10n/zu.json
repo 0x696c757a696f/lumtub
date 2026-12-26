@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Akukho ukudlala ngokuzenzakalelayo kudatha yeselula",
   "On mobile data or a metered connection a video opens paused": "Kudatha yeselula noma kuxhumano olulinganiselwe, ividiyo ivuleka imisiwe",
   "Merge repeated messages": "Hlanganisa imilayezo ephindiwe",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Umlayezo oshiwo futhi ngenkathi usandiza ubalwa kowokuqala, njengokuthi “kuhle ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Umlayezo oshiwo futhi ngenkathi usandiza ubalwa kowokuqala, njengokuthi “kuhle ×3”",
+  "Width of the side column": "Ububanzi bekholomu eseceleni"
 }

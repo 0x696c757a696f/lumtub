@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "మొబైల్ డేటాలో ఆటోప్లే వద్దు",
   "On mobile data or a metered connection a video opens paused": "మొబైల్ డేటా లేదా మీటర్డ్ కనెక్షన్‌లో వీడియో పాజ్ అయిన స్థితిలో తెరుచుకుంటుంది",
   "Merge repeated messages": "పునరావృత సందేశాలను విలీనం చేయి",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ఒక సందేశం దాటిపోతున్నప్పుడు మళ్లీ చెప్పబడితే అది మొదటిదానిపై లెక్కించబడుతుంది, ఉదాహరణకు “బాగుంది ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ఒక సందేశం దాటిపోతున్నప్పుడు మళ్లీ చెప్పబడితే అది మొదటిదానిపై లెక్కించబడుతుంది, ఉదాహరణకు “బాగుంది ×3”",
+  "Width of the side column": "పక్క కాలమ్ వెడల్పు"
 }

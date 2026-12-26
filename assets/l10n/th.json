@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "ไม่เล่นอัตโนมัติเมื่อใช้เน็ตมือถือ",
   "On mobile data or a metered connection a video opens paused": "เมื่อใช้เน็ตมือถือหรือการเชื่อมต่อแบบจำกัดปริมาณ วิดีโอจะเปิดขึ้นโดยหยุดชั่วคราว",
   "Merge repeated messages": "รวมข้อความที่ซ้ำกัน",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ข้อความที่ถูกพูดซ้ำขณะที่ยังลอยผ่านอยู่จะนับรวมที่ข้อความแรก เช่น “เยี่ยม ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ข้อความที่ถูกพูดซ้ำขณะที่ยังลอยผ่านอยู่จะนับรวมที่ข้อความแรก เช่น “เยี่ยม ×3”",
+  "Width of the side column": "ความกว้างของคอลัมน์ด้านข้าง"
 }

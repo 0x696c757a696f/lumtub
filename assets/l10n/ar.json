@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "لا تشغيل تلقائي على بيانات الجوّال",
   "On mobile data or a metered connection a video opens paused": "على بيانات الجوّال أو اتصال محدود البيانات يُفتح الفيديو متوقفًا مؤقتًا",
   "Merge repeated messages": "دمج الرسائل المكررة",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "الرسالة التي تُقال مرة أخرى أثناء مرورها تُحتسب على الأولى، مثل «رائع ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "الرسالة التي تُقال مرة أخرى أثناء مرورها تُحتسب على الأولى، مثل «رائع ×3»",
+  "Width of the side column": "عرض العمود الجانبي"
 }

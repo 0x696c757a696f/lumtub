@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "ජංගම දත්තවලදී ස්වයං ධාවනය නැත",
   "On mobile data or a metered connection a video opens paused": "ජංගම දත්ත හෝ මීටර් කළ සම්බන්ධතාවයකදී වීඩියෝව විරාම කර විවෘත වේ",
   "Merge repeated messages": "නැවත නැවත එන පණිවිඩ ඒකාබද්ධ කරන්න",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "පණිවිඩයක් තිරය හරහා යන අතරතුර නැවත කීවොත් එය පළමු එක මත ගණන් ගැනේ, උදා: “නියමයි ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "පණිවිඩයක් තිරය හරහා යන අතරතුර නැවත කීවොත් එය පළමු එක මත ගණන් ගැනේ, උදා: “නියමයි ×3”",
+  "Width of the side column": "පැති තීරුවේ පළල"
 }

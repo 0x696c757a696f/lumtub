@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Мобилдик интернетте автоойнотуу жок",
   "On mobile data or a metered connection a video opens paused": "Мобилдик интернетте же чектелген туташууда видео тындырылган абалда ачылат",
   "Merge repeated messages": "Кайталанган билдирүүлөрдү бириктирүү",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Билдирүү учуп өтүп жатканда кайра жазылса, биринчисине кошуп саналат, мисалы «сонун ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Билдирүү учуп өтүп жатканда кайра жазылса, биринчисине кошуп саналат, мисалы «сонун ×3»",
+  "Width of the side column": "Каптал тилкенин туурасы"
 }

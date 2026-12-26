@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "ללא הפעלה אוטומטית בנתונים סלולריים",
   "On mobile data or a metered connection a video opens paused": "בנתונים סלולריים או בחיבור לפי שימוש, סרטון נפתח מושהה",
   "Merge repeated messages": "מיזוג הודעות חוזרות",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "הודעה שנשלחת שוב בזמן שהיא חוצה את המסך נספרת על הראשונה, למשל ״יפה ×3״"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "הודעה שנשלחת שוב בזמן שהיא חוצה את המסך נספרת על הראשונה, למשל ״יפה ×3״",
+  "Width of the side column": "רוחב עמודת הצד"
 }

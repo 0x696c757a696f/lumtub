@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Tanpa putar otomatis di data seluler",
   "On mobile data or a metered connection a video opens paused": "Di data seluler atau koneksi berkuota, video dibuka dalam keadaan dijeda",
   "Merge repeated messages": "Gabungkan pesan yang berulang",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Pesan yang dikirim lagi saat masih melintas dihitung pada yang pertama, misalnya “keren ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Pesan yang dikirim lagi saat masih melintas dihitung pada yang pertama, misalnya “keren ×3”",
+  "Width of the side column": "Lebar kolom samping"
 }

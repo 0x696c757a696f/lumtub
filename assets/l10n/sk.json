@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Neprehrávať automaticky cez mobilné dáta",
   "On mobile data or a metered connection a video opens paused": "Cez mobilné dáta alebo merané pripojenie sa video otvorí pozastavené",
   "Merge repeated messages": "Zlučovať opakované správy",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Správa napísaná znova, kým ešte prelieta, sa započíta k prvej, napríklad „super ×3“"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Správa napísaná znova, kým ešte prelieta, sa započíta k prvej, napríklad „super ×3“",
+  "Width of the side column": "Šírka bočného stĺpca"
 }

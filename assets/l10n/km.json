@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "មិនចាក់ស្វ័យប្រវត្តិពេលប្រើទិន្នន័យចល័ត",
   "On mobile data or a metered connection a video opens paused": "ពេលប្រើទិន្នន័យចល័ត ឬការតភ្ជាប់គិតតាមបរិមាណ វីដេអូបើកឡើងក្នុងសភាពផ្អាក",
   "Merge repeated messages": "បញ្ចូលសារដដែលៗចូលគ្នា",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "សារដែលគេនិយាយម្ដងទៀតពេលវាកំពុងរត់កាត់ ត្រូវបានរាប់លើសារទីមួយ ដូចជា «ល្អ ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "សារដែលគេនិយាយម្ដងទៀតពេលវាកំពុងរត់កាត់ ត្រូវបានរាប់លើសារទីមួយ ដូចជា «ល្អ ×3»",
+  "Width of the side column": "ទទឹងជួរឈរចំហៀង"
 }

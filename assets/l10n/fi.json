@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Ei automaattista toistoa mobiilidatalla",
   "On mobile data or a metered connection a video opens paused": "Mobiilidatalla tai käytön mukaan laskutettavalla yhteydellä video avautuu keskeytettynä",
   "Merge repeated messages": "Yhdistä toistuvat viestit",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Kun sama viesti lähetetään uudelleen sen vielä lentäessä, se lasketaan ensimmäiseen, esimerkiksi ”hieno ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Kun sama viesti lähetetään uudelleen sen vielä lentäessä, se lasketaan ensimmäiseen, esimerkiksi ”hieno ×3”",
+  "Width of the side column": "Sivusarakkeen leveys"
 }

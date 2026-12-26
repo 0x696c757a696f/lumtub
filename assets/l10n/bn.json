@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "মোবাইল ডেটায় অটোপ্লে নয়",
   "On mobile data or a metered connection a video opens paused": "মোবাইল ডেটা বা মিটারযুক্ত সংযোগে ভিডিও থামানো অবস্থায় খোলে",
   "Merge repeated messages": "পুনরাবৃত্ত বার্তা একত্র করুন",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "কোনো বার্তা পার হওয়ার সময় আবার বলা হলে তা প্রথমটিতে গোনা হয়, যেমন “দারুণ ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "কোনো বার্তা পার হওয়ার সময় আবার বলা হলে তা প্রথমটিতে গোনা হয়, যেমন “দারুণ ×3”",
+  "Width of the side column": "পাশের কলামের প্রস্থ"
 }

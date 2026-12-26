@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Мобайл дата дээр автоматаар тоглуулахгүй",
   "On mobile data or a metered connection a video opens paused": "Мобайл дата эсвэл хэмжээгээр тооцдог холболт дээр видео түр зогссон байдлаар нээгдэнэ",
   "Merge repeated messages": "Давтагдсан мессежүүдийг нэгтгэх",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Мессежийг нисэн өнгөрч байхад нь дахин бичвэл эхнийх дээр нь тоологдоно, жишээ нь «гоё ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Мессежийг нисэн өнгөрч байхад нь дахин бичвэл эхнийх дээр нь тоологдоно, жишээ нь «гоё ×3»",
+  "Width of the side column": "Хажуугийн баганын өргөн"
 }

@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "モバイルデータでは自動再生しない",
   "On mobile data or a metered connection a video opens paused": "モバイルデータや従量制の接続では、動画は一時停止の状態で開きます",
   "Merge repeated messages": "重複するコメントをまとめる",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "流れている間に同じコメントが投稿されると、最初のコメントに数が付きます（例：「いいね ×3」）"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "流れている間に同じコメントが投稿されると、最初のコメントに数が付きます（例：「いいね ×3」）",
+  "Width of the side column": "サイド列の幅"
 }

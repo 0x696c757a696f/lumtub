@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Sine lusione automatica per data mobilia",
   "On mobile data or a metered connection a video opens paused": "Per data mobilia vel nexum ad mensuram, pellicula intermissa aperitur",
   "Merge repeated messages": "Nuntios repetitos coniungere",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Nuntius iterum dictus, dum praetervolat, primo adnumeratur, velut «bene ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Nuntius iterum dictus, dum praetervolat, primo adnumeratur, velut «bene ×3»",
+  "Width of the side column": "Latitudo columnae lateralis"
 }

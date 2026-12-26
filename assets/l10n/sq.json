@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Pa luajtje automatike me të dhëna celulare",
   "On mobile data or a metered connection a video opens paused": "Me të dhëna celulare ose lidhje me matje, videoja hapet e ndalur përkohësisht",
   "Merge repeated messages": "Bashko mesazhet e përsëritura",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Një mesazh i thënë sërish ndërsa po kalon numërohet te i pari, për shembull „bukur ×3“"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Një mesazh i thënë sërish ndërsa po kalon numërohet te i pari, për shembull „bukur ×3“",
+  "Width of the side column": "Gjerësia e kolonës anësore"
 }

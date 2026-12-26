@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Engin sjálfvirk spilun á farsímagögnum",
   "On mobile data or a metered connection a video opens paused": "Á farsímagögnum eða mældri tengingu opnast myndband í bið",
   "Merge repeated messages": "Sameina endurtekin skilaboð",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Skilaboð sem eru send aftur á meðan þau svífa yfir eru talin með þeim fyrstu, til dæmis „flott ×3“"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Skilaboð sem eru send aftur á meðan þau svífa yfir eru talin með þeim fyrstu, til dæmis „flott ×3“",
+  "Width of the side column": "Breidd hliðardálksins"
 }

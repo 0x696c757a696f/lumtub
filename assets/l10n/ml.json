@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "മൊബൈൽ ഡാറ്റയിൽ ഓട്ടോപ്ലേ വേണ്ട",
   "On mobile data or a metered connection a video opens paused": "മൊബൈൽ ഡാറ്റയിലോ മീറ്റർ ചെയ്ത കണക്ഷനിലോ വീഡിയോ താൽക്കാലികമായി നിർത്തിയ നിലയിൽ തുറക്കും",
   "Merge repeated messages": "ആവർത്തിക്കുന്ന സന്ദേശങ്ങൾ ലയിപ്പിക്കുക",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ഒരു സന്ദേശം കടന്നുപോകുമ്പോൾ വീണ്ടും പറഞ്ഞാൽ അത് ആദ്യത്തേതിൽ എണ്ണും, ഉദാഹരണത്തിന് “കൊള്ളാം ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ഒരു സന്ദേശം കടന്നുപോകുമ്പോൾ വീണ്ടും പറഞ്ഞാൽ അത് ആദ്യത്തേതിൽ എണ്ണും, ഉദാഹരണത്തിന് “കൊള്ളാം ×3”",
+  "Width of the side column": "വശത്തെ കോളത്തിന്റെ വീതി"
 }

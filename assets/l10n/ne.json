@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "मोबाइल डेटामा स्वतः प्ले नगर्ने",
   "On mobile data or a metered connection a video opens paused": "मोबाइल डेटा वा मिटर गरिएको जडानमा भिडियो पज भएको अवस्थामा खुल्छ",
   "Merge repeated messages": "दोहोरिएका सन्देश गाभ्नुहोस्",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "सन्देश पार हुँदै गर्दा फेरि भनियो भने त्यो पहिलोमै गनिन्छ, जस्तै “राम्रो ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "सन्देश पार हुँदै गर्दा फेरि भनियो भने त्यो पहिलोमै गनिन्छ, जस्तै “राम्रो ×3”",
+  "Width of the side column": "छेउको स्तम्भको चौडाइ"
 }

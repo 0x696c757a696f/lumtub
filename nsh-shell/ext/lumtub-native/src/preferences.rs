@@ -177,6 +177,10 @@ const RULES: &[(&str, Rule)] = &[
     ),
     ("autoPlay", Flag(true)),
     ("autoPlayUnmeteredOnly", Flag(false)),
+    (
+        "sidePanelWidth",
+        Whole(SIDE_WIDTH as i32, SIDE_LEAST as i32, SIDE_MOST as i32),
+    ),
     ("autoLightsOff", Flag(false)),
     ("lightsOffDim", Whole(85, 50, 98)),
     ("pauseOnMinimize", Flag(false)),
@@ -395,6 +399,34 @@ fn speed_list(speeds: impl Iterator<Item = f64>) -> Vec<f64> {
 /// The danmaku settings kept as [raw] (`DanmakuSettings.fromJson`): numbers are
 /// cut to their ranges, and the old too small size and too fast crossings
 /// give way to today's defaults.
+/// The width of the column beside the video (what plays next, comments,
+/// chat) as the Flutter app has it (`_sidePanelWidth`), and how narrow and
+/// wide its edge is dragged.
+const SIDE_WIDTH: f64 = 400.0;
+const SIDE_LEAST: f64 = 320.0;
+const SIDE_MOST: f64 = 640.0;
+/// The room the video's side of the page keeps whatever the column is
+/// asked to be.
+const VIDEO_LEAST: f64 = 560.0;
+
+/// The column's width when [wanted] on a page [page] wide: within its
+/// limits, and never taking the video's room on a narrow page.
+fn side_width(wanted: f64, page: f64) -> f64 {
+    let wanted = if wanted.is_finite() {
+        wanted
+    } else {
+        SIDE_WIDTH
+    };
+    let room = if page.is_finite() {
+        page - VIDEO_LEAST
+    } else {
+        SIDE_MOST
+    };
+    wanted
+        .clamp(SIDE_LEAST, room.clamp(SIDE_LEAST, SIDE_MOST))
+        .round()
+}
+
 fn danmaku(raw: &Value) -> Value {
     let number = |key: &str, or, min, max| Clamp(or, min, max).read(&raw[key]);
     let flag = |key: &str, or| Flag(or).read(&raw[key]);
@@ -807,6 +839,13 @@ impl Preferences {
                 .is_some_and(|(_, rule)| rule.read(&value.into()).as_f64() == Some(value))
     }
 
+    /// How wide the column beside the video is on a watch page [page] wide,
+    /// in points: the [kept] width with how far its edge was [dragged]
+    /// towards wider.
+    pub fn side_width(kept: f64, dragged: f64, page: f64) -> f64 {
+        side_width(kept + dragged, page)
+    }
+
     /// The danmaku settings [raw] (JSON) holds, with what is missing or out of
     /// range put right.
     pub fn danmaku(raw: String) -> String {
@@ -956,6 +995,27 @@ mod tests {
         assert_eq!(app["picture"], json!([50, 0, 0, 0, -3]));
         assert_eq!(app["subtitleLook"]["scale"], 3.0);
         assert_eq!(app["subtitleLook"]["color"], 0xff_ffff);
+    }
+
+    #[test]
+    fn the_side_column_keeps_its_limits_and_the_videos_room() {
+        // Untouched it is as wide as in the Flutter app.
+        assert_eq!(side_width(SIDE_WIDTH, 1080.0), 400.0);
+        assert_eq!(side_width(SIDE_WIDTH, 2560.0), 400.0);
+        assert_eq!(Preferences::side_width(400.0, 100.0, 1600.0), 500.0);
+        assert_eq!(Preferences::side_width(400.0, -30.4, 1600.0), 370.0);
+        // Its limits.
+        assert_eq!(side_width(100.0, 1600.0), 320.0);
+        assert_eq!(side_width(900.0, 1600.0), 640.0);
+        // A narrow page keeps the video's room, a kept width is cut there
+        // only while the page is narrow.
+        assert_eq!(side_width(600.0, 1080.0), 520.0);
+        assert_eq!(side_width(600.0, 700.0), 320.0);
+        assert_eq!(side_width(f64::NAN, 1600.0), 400.0);
+        assert_eq!(side_width(500.0, f64::NAN), 500.0);
+        assert_eq!(side_width(f64::INFINITY, f64::INFINITY), 400.0);
+        assert_eq!(of(json!({"sidePanelWidth": 5000}))["sidePanelWidth"], 640);
+        assert_eq!(of(json!({}))["sidePanelWidth"], 400);
     }
 
     #[test]

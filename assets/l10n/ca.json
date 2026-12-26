@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Sense reproducció automàtica amb dades mòbils",
   "On mobile data or a metered connection a video opens paused": "Amb dades mòbils o una connexió d'ús mesurat, el vídeo s'obre en pausa",
   "Merge repeated messages": "Combina els missatges repetits",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un missatge que es torna a dir mentre travessa la pantalla es compta al primer, per exemple «genial ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un missatge que es torna a dir mentre travessa la pantalla es compta al primer, per exemple «genial ×3»",
+  "Width of the side column": "Amplada de la columna lateral"
 }

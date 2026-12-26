@@ -91,9 +91,6 @@ import {Translatable} from './translatable';
  * takes an unmeasured row for 50 and builds too many of them. */
 const ROW_ESTIMATE = 94;
 
-/** The side panel's width beside the video in a wide window
- * (lib/ui/pages/watch_page.dart `_sidePanelWidth`). */
-export const SIDE_PANEL = 400;
 /** The narrowest page that keeps the side panel beside the video. */
 export const WIDE = 1080;
 /** In theater mode a window this wide keeps the chat, what plays next and

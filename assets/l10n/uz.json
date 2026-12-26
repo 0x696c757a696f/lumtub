@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Mobil internetda avtoijro yo'q",
   "On mobile data or a metered connection a video opens paused": "Mobil internet yoki cheklangan ulanishda video pauza holatida ochiladi",
   "Merge repeated messages": "Takrorlangan xabarlarni birlashtirish",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Xabar uchib o'tayotganda yana yozilsa, birinchisida hisoblanadi, masalan “zo'r ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Xabar uchib o'tayotganda yana yozilsa, birinchisida hisoblanadi, masalan “zo'r ×3”",
+  "Width of the side column": "Yon ustun kengligi"
 }

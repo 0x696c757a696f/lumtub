@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Brez samodejnega predvajanja pri mobilnih podatkih",
   "On mobile data or a metered connection a video opens paused": "Pri mobilnih podatkih ali omejeni povezavi se video odpre zaustavljen",
   "Merge repeated messages": "Združi ponovljena sporočila",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Sporočilo, ponovljeno, medtem ko še potuje čez zaslon, se prišteje k prvemu, na primer »super ×3«"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Sporočilo, ponovljeno, medtem ko še potuje čez zaslon, se prišteje k prvemu, na primer »super ×3«",
+  "Width of the side column": "Širina stranskega stolpca"
 }

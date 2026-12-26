@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Niet automatisch afspelen bij mobiele data",
   "On mobile data or a metered connection a video opens paused": "Bij mobiele data of een verbinding met datalimiet wordt een video gepauzeerd geopend",
   "Merge repeated messages": "Herhaalde berichten samenvoegen",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Een bericht dat opnieuw wordt gezegd terwijl het voorbijtrekt, wordt bij het eerste geteld, zoals ‘mooi ×3’"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Een bericht dat opnieuw wordt gezegd terwijl het voorbijtrekt, wordt bij het eerste geteld, zoals ‘mooi ×3’",
+  "Width of the side column": "Breedte van de zijkolom"
 }

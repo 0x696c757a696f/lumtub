@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Без автовідтворення в мобільній мережі",
   "On mobile data or a metered connection a video opens paused": "У мобільній мережі або з лімітним з’єднанням відео відкривається на паузі",
   "Merge repeated messages": "Об’єднувати повторювані повідомлення",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Повідомлення, надіслане ще раз, поки воно пролітає, зараховується першому, наприклад «клас ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Повідомлення, надіслане ще раз, поки воно пролітає, зараховується першому, наприклад «клас ×3»",
+  "Width of the side column": "Ширина бічної колонки"
 }

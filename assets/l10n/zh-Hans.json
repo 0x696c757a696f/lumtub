@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "用流量时不自动播放",
   "On mobile data or a metered connection a video opens paused": "用移动数据或按流量计费的网络时，视频打开后先暂停",
   "Merge repeated messages": "合并重复的弹幕",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "一条弹幕飞过时又有人发同样的话，就记在第一条上，例如“好听 ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "一条弹幕飞过时又有人发同样的话，就记在第一条上，例如“好听 ×3”",
+  "Width of the side column": "侧栏宽度"
 }

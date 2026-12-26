@@ -196,6 +196,7 @@ import {createFeedback} from './player-feedback';
 import {type TouchPlayer, TouchSurface} from './player-touch';
 import {bindShortcuts} from '../app/shortcuts';
 import {shortcutHelpOpen} from './shortcut-help';
+import {SideEdge, sideWidth} from './side-edge';
 import {noteDraft} from './video-notes';
 import {clock} from '../app/clock';
 import {barChapters} from '../app/summary';
@@ -226,7 +227,6 @@ import {
   motionReduced,
 } from '../ui';
 import {
-  SIDE_PANEL,
   THEATER_BESIDE,
   sideTab,
   subtitlesTab,
@@ -1021,7 +1021,7 @@ export function WatchPage(props: {
                   paddingTop: space.xs,
                 }
               : {
-                  width: SIDE_PANEL,
+                  width: sideWidth(pageWidth()),
                   paddingRight: PICTURE_MARGIN,
                   paddingTop: space.sm,
                 }
@@ -1040,6 +1040,9 @@ export function WatchPage(props: {
               />
             ) : undefined,
           )}
+          <If when={!theaterSide() && !touchFirst && !tv()}>
+            <SideEdge page={pageWidth()} />
+          </If>
           <Dark />
         </View>
       </If>

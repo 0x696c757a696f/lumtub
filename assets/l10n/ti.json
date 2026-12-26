@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "ብሞባይል ዳታ ባዕላዊ ጸወታ የለን",
   "On mobile data or a metered connection a video opens paused": "ብሞባይል ዳታ ወይ ብዝተዓቀነ ርክብ፣ ቪዲዮ ደው ኢሉ ይኽፈት",
   "Merge repeated messages": "ዝድገሙ መልእኽትታት ኣዋህድ",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ሓደ መልእኽቲ እናሓለፈ ከሎ ከም ብሓድሽ እንተተባሂሉ ኣብ ቀዳማይ ይቑጸር፣ ንኣብነት «ጽቡቕ ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ሓደ መልእኽቲ እናሓለፈ ከሎ ከም ብሓድሽ እንተተባሂሉ ኣብ ቀዳማይ ይቑጸር፣ ንኣብነት «ጽቡቕ ×3»",
+  "Width of the side column": "ስፍሓት ናይ ጎድኒ ዓምዲ"
 }

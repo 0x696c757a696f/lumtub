@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Pas de lecture automatique en données mobiles",
   "On mobile data or a metered connection a video opens paused": "En données mobiles ou avec une connexion limitée, la vidéo s'ouvre en pause",
   "Merge repeated messages": "Regrouper les messages répétés",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un message redit pendant qu'il défile est compté sur le premier, par exemple « super ×3 »"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un message redit pendant qu'il défile est compté sur le premier, par exemple « super ×3 »",
+  "Width of the side column": "Largeur de la colonne latérale"
 }

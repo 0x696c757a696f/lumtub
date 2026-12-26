@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Be automatinio atkūrimo naudojant mobiliuosius duomenis",
   "On mobile data or a metered connection a video opens paused": "Naudojant mobiliuosius duomenis ar ribotą ryšį, vaizdo įrašas atveriamas pristabdytas",
   "Merge repeated messages": "Sujungti pasikartojančias žinutes",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Žinutė, pakartota, kol dar skrenda per ekraną, priskaičiuojama prie pirmosios, pvz., „puiku ×3“"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Žinutė, pakartota, kol dar skrenda per ekraną, priskaičiuojama prie pirmosios, pvz., „puiku ×3“",
+  "Width of the side column": "Šoninio stulpelio plotis"
 }

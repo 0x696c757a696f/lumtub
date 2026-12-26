@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Ingen automatisk afspilning på mobildata",
   "On mobile data or a metered connection a video opens paused": "På mobildata eller en forbrugsmålt forbindelse åbnes en video sat på pause",
   "Merge repeated messages": "Flet gentagne beskeder",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "En besked, der skrives igen, mens den flyver forbi, tælles med på den første, f.eks. »fedt ×3«"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "En besked, der skrives igen, mens den flyver forbi, tælles med på den første, f.eks. »fedt ×3«",
+  "Width of the side column": "Bredde på sidekolonnen"
 }

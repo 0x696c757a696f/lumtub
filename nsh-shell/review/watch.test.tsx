@@ -75,6 +75,39 @@ test('what plays next has its place on the page', async () => {
   expect(app.shows('role:tab[Comments]')).toBe(false);
 });
 
+test("the side column's edge is dragged wider and narrower within its limits, and the width is kept", async () => {
+  const app = await open('../App.tsx', {...desktop, width: 1500, height: 800});
+  await app.waitFor('id:side-edge');
+  const kept = () =>
+    JSON.parse(app.storage().preferences ?? '{}').sidePanelWidth as
+      | number
+      | undefined;
+  const edge = () => Math.round(app.layout('id:side-edge')!.x);
+  const picture = () => Math.round(app.layout('id:picture')!.width);
+  const [from, video] = [edge(), picture()];
+  await app.drag('id:side-edge', {x: -60, y: 0});
+  await app.waitUntil(() => kept() === 460);
+  // The column grew towards the video, which gave the room.
+  await app.waitUntil(() => edge() === from - 60);
+  expect(picture()).toBeLessThan(video);
+  await app.drag('id:side-edge', {x: -900, y: 0});
+  await app.waitUntil(() => kept() === 640);
+  await app.drag('id:side-edge', {x: 1200, y: 0});
+  await app.waitUntil(() => kept() === 320);
+  await app.waitUntil(() => edge() === from + 80);
+  // A window too narrow for a kept width gives the video its room.
+  const narrow = await open('../App.tsx', {
+    ...desktop,
+    width: 1200,
+    height: 800,
+    storage: {preferences: JSON.stringify({sidePanelWidth: 640})},
+  });
+  await narrow.waitFor('id:side-edge');
+  const column = 1200 - (narrow.layout('id:side-edge')!.x + 4);
+  expect(column).toBeLessThan(640);
+  expect(column).toBeGreaterThanOrEqual(320);
+});
+
 test('keys changed in Settings drive the player, and lights off dims the page', async () => {
   const storage = {
     preferences: JSON.stringify({shortcutKeys: {lightsOff: ['116']}}),

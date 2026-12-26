@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Fără redare automată pe date mobile",
   "On mobile data or a metered connection a video opens paused": "Pe date mobile sau pe o conexiune contorizată, videoclipul se deschide în pauză",
   "Merge repeated messages": "Îmbină mesajele repetate",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un mesaj spus din nou cât timp traversează ecranul se numără la primul, de exemplu „fain ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un mesaj spus din nou cât timp traversează ecranul se numără la primul, de exemplu „fain ×3”",
+  "Width of the side column": "Lățimea coloanei laterale"
 }

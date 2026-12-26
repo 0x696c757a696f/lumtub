@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Hakuna kucheza otomatiki kwa data ya simu",
   "On mobile data or a metered connection a video opens paused": "Kwenye data ya simu au muunganisho wenye kipimo, video hufunguka ikiwa imesitishwa",
   "Merge repeated messages": "Unganisha ujumbe unaorudiwa",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ujumbe unaosemwa tena wakati bado unapita huhesabiwa kwenye wa kwanza, kama vile “safi ×3”"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ujumbe unaosemwa tena wakati bado unapita huhesabiwa kwenye wa kwanza, kama vile “safi ×3”",
+  "Width of the side column": "Upana wa safu wima ya pembeni"
 }

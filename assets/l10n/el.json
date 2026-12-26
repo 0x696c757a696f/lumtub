@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Χωρίς αυτόματη αναπαραγωγή με δεδομένα κινητής",
   "On mobile data or a metered connection a video opens paused": "Με δεδομένα κινητής ή σύνδεση με ογκοχρέωση, το βίντεο ανοίγει σε παύση",
   "Merge repeated messages": "Συγχώνευση επαναλαμβανόμενων μηνυμάτων",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ένα μήνυμα που στέλνεται ξανά ενώ διασχίζει την οθόνη μετριέται στο πρώτο, π.χ. «ωραίο ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ένα μήνυμα που στέλνεται ξανά ενώ διασχίζει την οθόνη μετριέται στο πρώτο, π.χ. «ωραίο ×3»",
+  "Width of the side column": "Πλάτος της πλευρικής στήλης"
 }

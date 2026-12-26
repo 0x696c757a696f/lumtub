@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Sen aŭtomata ludado per poŝdatumoj",
   "On mobile data or a metered connection a video opens paused": "Per poŝdatumoj aŭ laŭkvante pagata konekto video malfermiĝas paŭzigita",
   "Merge repeated messages": "Kunigi ripetajn mesaĝojn",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Mesaĝo ripetita dum ĝi ankoraŭ transflugas estas kalkulata ĉe la unua, ekzemple „bone ×3“"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Mesaĝo ripetita dum ĝi ankoraŭ transflugas estas kalkulata ĉe la unua, ekzemple „bone ×3“",
+  "Width of the side column": "Larĝo de la flanka kolumno"
 }

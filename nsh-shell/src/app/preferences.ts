@@ -649,6 +649,8 @@ export const homeRecent = kept<boolean>('homeShowRecent');
 /** Focus mode: no videos on Home, only search. */
 export const focusHome = kept<boolean>('focusHideHome');
 /** The watch page shows what plays next and the comments. */
+/** How wide the column beside the video is, in points. */
+export const sidePanelWidth = kept<number>('sidePanelWidth');
 export const showRelated = kept<boolean>('showRelated');
 export const showComments = kept<boolean>('showComments');
 /** A video starts playing as soon as it opens. */
@@ -1100,6 +1102,13 @@ export function useShortcut(action: string, keys: string[]): void {
 export function useShortcutReset(action?: string): void {
   if (action) resetShortcut(action);
   else loadShortcuts('');
+  save();
+}
+
+/** The column beside the video is [width] wide from now on. */
+export function useSidePanelWidth(width: number): void {
+  if (width === sidePanelWidth()) return;
+  sidePanelWidth.set(width);
   save();
 }
 

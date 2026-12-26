@@ -4850,5 +4850,6 @@
   "No autoplay on mobile data": "Առանց ավտոմատ նվագարկման բջջային ինտերնետով",
   "On mobile data or a metered connection a video opens paused": "Բջջային ինտերնետով կամ սահմանափակ կապով տեսանյութը բացվում է դադարի վիճակում",
   "Merge repeated messages": "Միավորել կրկնվող հաղորդագրությունները",
-  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Հաղորդագրությունը, որը կրկնվում է, մինչ այն դեռ անցնում է, հաշվվում է առաջինի վրա, օրինակ՝ «լավն է ×3»"
+  "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Հաղորդագրությունը, որը կրկնվում է, մինչ այն դեռ անցնում է, հաշվվում է առաջինի վրա, օրինակ՝ «լավն է ×3»",
+  "Width of the side column": "Կողային սյունակի լայնությունը"
 }

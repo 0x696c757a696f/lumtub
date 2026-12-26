@@ -521,7 +521,10 @@ impl YouTube {
     /// after another until enough show (`ExploreController`'s `fill`), for
     /// at most 15 s once there is one, 40 s with none. `options` narrow
     /// the videos by length, region and language. Live streams, seldom titled
-    /// by their church, drop only those naming another tradition.
+    /// by their church, drop only those naming another tradition. Upcoming
+    /// streams are the country's, whatever the zone, as a search finds
+    /// none (`explore::upcoming_request`); only Religion & faith goes on
+    /// searching its zones for them.
     pub async fn explore(
         queries: Vec<String>,
         mode: String,
@@ -561,6 +564,21 @@ impl YouTube {
         let started = Instant::now();
         on_core(async move {
             let read = AtomicU64::new(0);
+            if plan.lists_upcoming() {
+                let body = explore::upcoming_request(continuation.as_deref(), &hl, gl.as_deref());
+                let answer = innertube("browse", &web_headers(), &body).await?;
+                let mut page = search::filtered(search::page_where(&answer, &language, |e, v| {
+                    read.fetch_add(1, Ordering::Relaxed);
+                    plan.admits(e, v)
+                }));
+                explore::soonest_first(&mut page.videos);
+                return Ok(explore::ExplorePage {
+                    videos: portrait::without_portraits(page.videos).await,
+                    continuation: page.continuation,
+                    stopped: false,
+                    read: read.into_inner() as f64,
+                });
+            }
             if let [query] = queries.as_slice() {
                 let (mut stage, mut continuation) = explore::place(continuation, stages);
                 let mut shown: Vec<VideoSummary> = Vec::new();

@@ -36,6 +36,36 @@ const LIVE_LATEST_PERIODS: [u8; 2] = [1, 2];
 /// among a period's videos, the newest of each load first.
 const REPLAY_PERIODS: [u8; 3] = [2, 3, 4];
 
+/// YouTube's Live page. Its shelf of upcoming streams is the only list of
+/// streams that have not started: no search finds one, in any period.
+const LIVE_PAGE: &str = "UC4R8DWoMoI7CAwX8_LjQHig";
+/// The page of that shelf alone: the tab "livetab" and the shelf's number.
+const UPCOMING_SHELF: &str = "EgdsaXZldGFikgEDCKMK";
+
+/// What asks YouTube for the upcoming streams of the country [gl], named
+/// in [hl], or for the page after [continuation]. The list is the
+/// country's, not a zone's ([Plan::lists_upcoming]).
+pub(crate) fn upcoming_request(continuation: Option<&str>, hl: &str, gl: Option<&str>) -> Value {
+    let mut body = crate::search::request_in("", continuation, None, hl, gl);
+    if continuation.is_none()
+        && let Some(fields) = body.as_object_mut()
+    {
+        fields.remove("query");
+        fields.insert("browseId".to_owned(), LIVE_PAGE.into());
+        fields.insert("params".to_owned(), UPCOMING_SHELF.into());
+    }
+    body
+}
+
+/// [videos] with the stream that starts first on top, those with no start
+/// time last. n log n in the videos of one page.
+pub(crate) fn soonest_first(videos: &mut [VideoSummary]) {
+    videos.sort_by(|a, b| {
+        let at = |v: &VideoSummary| v.starts.unwrap_or(f64::INFINITY);
+        at(a).total_cmp(&at(b))
+    });
+}
+
 /// How long the upload period of [code] is (`period_code`), in seconds.
 fn period_seconds(code: u8) -> Option<f64> {
     const DAY: f64 = 86_400.0;
@@ -142,6 +172,9 @@ pub struct ExploreOptions {
     /// What For you and New creators read the history from; none for the
     /// other modes.
     pub ask: Option<ForYouAsk>,
+    /// The zone is one of Religion & faith, which keeps to its own
+    /// searches: the country's upcoming streams are not its.
+    pub faith: bool,
 }
 
 /// One Explore load's choices.
@@ -155,6 +188,7 @@ pub(crate) struct Plan {
     shorts: String,
     /// The channels watched or followed, which New creators leaves out.
     known: HashSet<String>,
+    faith: bool,
 }
 
 impl Plan {
@@ -192,6 +226,7 @@ impl Plan {
                         .collect()
                 })
                 .unwrap_or_default(),
+            faith: options.faith,
         }
     }
 
@@ -203,6 +238,12 @@ impl Plan {
     /// The length filter's code (`SearchDuration`), 0 for any.
     pub(crate) fn duration(&self) -> u8 {
         self.duration
+    }
+
+    /// Whether the load lists the country's upcoming streams
+    /// ([upcoming_request]) instead of searching the zone.
+    pub(crate) fn lists_upcoming(&self) -> bool {
+        self.mode == Mode::LiveUpcoming && !self.faith
     }
 
     /// The country to search from: the one picked, else the home country
@@ -1084,6 +1125,60 @@ mod tests {
         assert!(plan(Mode::LiveUpcoming).admits(&upcoming, &video(0.0, 0.0)));
         assert!(!plan(Mode::LiveUpcoming).admits(&replay, &video(0.0, 0.0)));
         assert!(plan(Mode::LiveReplay).admits(&replay, &video(0.0, 0.0)));
+    }
+
+    #[test]
+    fn upcoming_streams_are_asked_of_the_live_page_s_shelf_then_by_its_token() {
+        let first = upcoming_request(None, "it", Some("IT"));
+        assert_eq!(first["browseId"], LIVE_PAGE);
+        assert_eq!(first["params"], UPCOMING_SHELF);
+        assert!(first.get("query").is_none());
+        assert_eq!(first["context"]["client"]["hl"], "it");
+        assert_eq!(first["context"]["client"]["gl"], "IT");
+        assert!(plan(Mode::LiveUpcoming).lists_upcoming());
+        assert!(!plan(Mode::LiveReplay).lists_upcoming());
+        let faith = ExploreOptions {
+            faith: true,
+            ..ExploreOptions::default()
+        };
+        assert!(!Plan::new(Mode::LiveUpcoming, &faith).lists_upcoming());
+        let next = upcoming_request(Some("token"), "en", None);
+        assert_eq!(next["continuation"], "token");
+        assert!(next.get("browseId").is_none());
+        assert!(next["context"]["client"].get("gl").is_none());
+    }
+
+    #[test]
+    fn the_live_page_s_shelf_reads_as_upcoming_streams_the_soonest_first() {
+        let item = |id: &str, starts: &str| {
+            json!({"richItemRenderer": {"content": {"videoRenderer": {
+                "videoId": id,
+                "title": {"runs": [{"text": "A stream"}]},
+                "ownerText": {"runs": [{"text": "Channel"}]},
+                "upcomingEventData": {"startTime": starts},
+            }}}})
+        };
+        let answer = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            {"tabRenderer": {"content": {"richGridRenderer": {"contents": [
+                item("bbbbbbbbbbb", "1798455600"),
+                item("aaaaaaaaaaa", "1798387200"),
+            ]}}}},
+        ]}}});
+        let plan = plan(Mode::LiveUpcoming);
+        let mut page = crate::search::page_where(&answer, "en", |e, v| plan.admits(e, v));
+        soonest_first(&mut page.videos);
+        let read: Vec<_> = page
+            .videos
+            .iter()
+            .map(|v| (v.id.as_str(), v.starts))
+            .collect();
+        assert_eq!(
+            read,
+            [
+                ("aaaaaaaaaaa", Some(1_798_387_200.0)),
+                ("bbbbbbbbbbb", Some(1_798_455_600.0)),
+            ]
+        );
     }
 
     #[test]

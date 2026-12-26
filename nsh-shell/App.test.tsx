@@ -1323,7 +1323,8 @@ test('explore offers every mode, the duration, region and language filters, and 
     expect(app.shows(`role:button[${mode}]`)).toBe(true);
   expect(app.shows('role:combobox[Duration]')).toBe(false);
   await app.press('role:button[Upcoming]');
-  await app.waitFor('text:All · Upcoming streams');
+  // The country's upcoming streams, whatever the zone.
+  await app.waitFor('text:Upcoming live');
 });
 
 test('a filter menu opened while videos load stays open when they arrive', async () => {

@@ -861,6 +861,9 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         'All · most watched {0} across the zones, at most 2 per channel',
         when,
       );
+    // The country's upcoming streams, whatever the zone
+    // (`YouTube.explore`), but in Religion & faith.
+    if (mode() === 'liveUpcoming' && !faith()) return tr('Upcoming live');
     const text = tr(MODE_SUBTITLES[mode()]!, what(), when);
     return mode() === 'long' ? `${text} · ${tr('Over 20 minutes')}` : text;
   };
@@ -1115,6 +1118,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         quality: exploreQuality(),
         beforeAi: beforeAi(),
         ask: mode() === 'forYou' || mode() === 'fresh' ? forYouAsk() : null,
+        faith: faith(),
       },
     );
     stopped.set(page.stopped);

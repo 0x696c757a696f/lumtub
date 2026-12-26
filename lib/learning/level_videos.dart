@@ -1407,6 +1407,8 @@ class LevelVideos extends ChangeNotifier {
       final List<int> bytes;
       try {
         bytes = await _probe.fetchAs(client, id, _fields, expect: 'playabilityStatus');
+      } on YoutubeRefused {
+        break;
       } catch (e) {
         logDebug(() => 'Level videos: the ${client.name} app gave no answer for $id: $e');
         continue;

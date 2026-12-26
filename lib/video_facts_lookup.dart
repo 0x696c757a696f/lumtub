@@ -245,7 +245,10 @@ class VideoFactsLookup extends ChangeNotifier {
     final first = await _ask(client, parts);
     final facts = first == null ? null : VideoFacts.ofPlayer(first, DateTime.now());
     if (facts != null || parts['tv'] is! Map) return facts;
-    final second = await _ask(client, (parts['tv'] as Map).cast<String, dynamic>());
+    // Taken for a bot's, the lookup is not asked again as another app.
+    final second = first != null && first.contains('"LOGIN_REQUIRED"') && first.contains('a bot')
+        ? first
+        : await _ask(client, (parts['tv'] as Map).cast<String, dynamic>());
     final tv = second == null ? null : VideoFacts.ofPlayer(second, DateTime.now());
     if (tv != null) return tv;
     final found = await _withoutPlayer(client, id);

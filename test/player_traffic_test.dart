@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lumtub/native_core.dart';
 import 'package:lumtub/youtube_cooldowns.dart';
 import 'package:lumtub/youtube_player_probe.dart';
 
@@ -11,6 +12,9 @@ const _page = '<script>ytcfg.set({"VISITOR_DATA":"CgtTaGFyZWQxMjM"})</script>';
 const _refusal =
     '{"responseContext":{"visitorData":"CgtGcmVzaDQ1Ng%3D%3D"},"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you’re not a bot"}}';
 const _playable = '{"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"aaaaaaaaaaa"}}';
+
+/// As the Rust core counts them (native/lumtub_core/src/list_lookups.rs).
+const _refusalsBeforeRest = 5;
 
 Map<String, String> _headers() => {'Content-Type': 'application/json'};
 Map<String, Object?> _body() => {
@@ -21,6 +25,7 @@ Map<String, Object?> _body() => {
     };
 
 void main() {
+  final core = NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null;
   setUp(() {
     YoutubePlayerProbe.forgetVisitor();
     YoutubePlayerProbe.resetTraffic();
@@ -65,8 +70,8 @@ void main() {
     await YoutubePlayerProbe.post(client, _headers(), _body());
     await play;
     expect(order, ['play', 'list']);
-    expect(watch.elapsed, greaterThanOrEqualTo(YoutubePlayerProbe.afterPlayback));
-  });
+    expect(watch.elapsed, greaterThanOrEqualTo(const Duration(seconds: 3)));
+  }, skip: core);
 
   test('a lookup of another endpoint does not hold lookups for lists back', () async {
     final client = MockClient((request) async {
@@ -85,17 +90,16 @@ void main() {
       posts++;
       return http.Response.bytes(utf8.encode(_refusal), 200);
     });
-    for (var i = 0; i < YoutubePlayerProbe.refusalsBeforeRest; i++) {
+    for (var i = 0; i < _refusalsBeforeRest; i++) {
       await YoutubePlayerProbe.post(client, _headers(), _body());
     }
-    expect(posts, YoutubePlayerProbe.refusalsBeforeRest);
+    expect(posts, _refusalsBeforeRest);
     final resting = await YoutubePlayerProbe.post(client, _headers(), _body());
     expect(resting.statusCode, 429);
-    expect(posts, YoutubePlayerProbe.refusalsBeforeRest,
-        reason: 'nothing more is asked while resting');
+    expect(posts, _refusalsBeforeRest, reason: 'nothing more is asked while resting');
     await YoutubePlayerProbe.post(client, _headers(), _body(), playing: true);
-    expect(posts, greaterThan(YoutubePlayerProbe.refusalsBeforeRest), reason: 'a start still asks');
-  });
+    expect(posts, greaterThan(_refusalsBeforeRest), reason: 'a start still asks');
+  }, skip: core);
 
   test('the rest of lookups for lists goes on after a restart', () async {
     final dir = await Directory.systemTemp.createTemp('lumtub_rest');
@@ -108,7 +112,7 @@ void main() {
       posts++;
       return http.Response.bytes(utf8.encode(_refusal), 200);
     });
-    for (var i = 0; i < YoutubePlayerProbe.refusalsBeforeRest; i++) {
+    for (var i = 0; i < _refusalsBeforeRest; i++) {
       await YoutubePlayerProbe.post(client, _headers(), _body());
     }
     await YoutubePlayerProbe.cooldowns!.saved;
@@ -119,5 +123,19 @@ void main() {
     final resting = await YoutubePlayerProbe.post(client, _headers(), _body());
     expect(resting.statusCode, 429);
     expect(posts, asked, reason: 'the restart does not ask again while resting');
+  }, skip: core);
+
+  test('a video refused is asked about once, not whole or again', () async {
+    var posts = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'GET') return http.Response(_page, 200);
+      posts++;
+      return http.Response.bytes(utf8.encode(_refusal), 200);
+    });
+    await expectLater(
+        YoutubePlayerProbe(client)
+            .fetch('aaaaaaaaaaa', 'videoDetails.title', expect: 'videoDetails'),
+        throwsA(isA<YoutubeRefused>()));
+    expect(posts, 1);
   });
 }

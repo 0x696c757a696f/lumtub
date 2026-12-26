@@ -121,6 +121,7 @@ import '../scrobble.dart';
 import '../search_options.dart';
 import '../search_phrases.dart';
 import '../search_suggestions.dart';
+import '../search_words.dart';
 import '../secure_store.dart';
 import '../shadowing.dart';
 import '../skip_silence.dart';

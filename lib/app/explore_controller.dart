@@ -126,20 +126,18 @@ extension ExploreActions on AppController {
   /// as "conoscenza Scienza popolare" found none in a month, seen on
   /// 2026-11-16): the whole zone then goes on with its sub-categories'.
   List<String> get exploreBroaderQueries {
-    final words = [exploreFormat.words, exploreView.words].where((w) => w.isNotEmpty).join(' ');
-    String withWords(String query) => words.isEmpty ? query : '$query $words';
-    final leaf = exploreLeafNow;
-    final queries = <String>{
-      if (leaf != null && exploreSubNow != null) withWords(exploreSubQuery(exploreSubNow!)),
-      withWords(exploreTopicNow.query),
-      exploreTopicNow.query,
-      if (exploreSubNow == null && preferences.exploreLanguage != ExploreLanguage.any)
-        for (final sub in exploreTopicNow.shownSubs) withWords(exploreSubQuery(sub)),
-    }..remove(exploreQuery);
-    return [
-      for (final query in queries)
-        if (query.trim().isNotEmpty) query
-    ];
+    final sub = exploreSubNow;
+    return widerSearches(
+      query: exploreQuery,
+      topic: exploreTopicNow.query,
+      sub: exploreLeafNow != null && sub != null ? exploreSubQuery(sub) : null,
+      subs: [
+        if (sub == null)
+          for (final sub in exploreTopicNow.shownSubs) exploreSubQuery(sub)
+      ],
+      filters: [exploreFormat.words, exploreView.words].where((w) => w.isNotEmpty).join(' '),
+      picked: preferences.exploreLanguage != ExploreLanguage.any,
+    );
   }
 
   /// Adds a category of the user's own and shows it.
@@ -655,7 +653,7 @@ extension ExploreActions on AppController {
 
   /// [queries] in [language], translated where they are in another, or
   /// into [traditional] characters; a query that cannot be translated is
-  /// searched as it is. Which words are translated: [translatesInto].
+  /// searched as it is. Which words are translated: [searchWordsIn].
   Future<List<String>> _searchWordsIn(List<String> queries, ExploreLanguage language,
       {bool traditional = false}) async {
     final target = traditional ? 'zh-TW' : language.code;
@@ -668,61 +666,26 @@ extension ExploreActions on AppController {
       bundled: () => rootBundle.loadString('assets/search_phrases.json', cache: false),
     );
     Object? refused;
-    void failed(Object e) => refused ??= e;
-    final asIs = [
-      for (final q in queries) q.trim().isEmpty || (!traditional && titleLanguage(q) == language)
-    ];
-    // The zones' Chinese keywords go by their English (searchPivots),
-    // which is translated instead and which an English search takes as it
-    // is; keywords no pivot covers (a zone of the user's own) are put into
-    // English first.
-    final sources = [
-      for (final (i, q) in queries.indexed) asIs[i] || traditional ? q : englishSearchOf(q)
-    ];
-    if (!traditional && pivotsThroughEnglish(language)) {
-      final unpivoted = [
-        for (final (i, s) in sources.indexed)
-          if (!asIs[i]) ...unpivotedPhrasesOf(s)
-      ];
-      if (unpivoted.isNotEmpty) {
-        final english = await phrases.translate(unpivoted, 'en', failure: failed);
-        for (final (i, s) in sources.indexed) {
-          final own = asIs[i] ? const <String>[] : unpivotedPhrasesOf(s);
-          if (own.isNotEmpty && own.every(english.containsKey)) {
-            sources[i] = withEnglishOf(s, [for (final p in own) english[p]!]);
-          }
-        }
-      }
+    Future<Map<String, String>> known(List<String> wanted, String target) async => wanted.isEmpty
+        ? const {}
+        : await phrases.translate(wanted, target, failure: (e) => refused ??= e);
+    // Keywords no pivot covers (a zone of the user's own) go into English
+    // first. Every query's phrases go in one request.
+    var put = searchWordsIn(queries, language, traditional: traditional);
+    final english = await known(put.english, 'en');
+    if (english.isNotEmpty) {
+      put = searchWordsIn(queries, language, traditional: traditional, english: english);
     }
-    // Keyword by keyword, as a search wants keywords: "科技 数码 评测" as one
-    // sentence is "Revisione digitale della tecnologia", which finds next
-    // to nothing. Every query's phrases go in one request.
-    bool asks(String w) => translatesInto(w, language) && searchGlossary[w] == null;
-    final words = [for (final s in sources) searchPhrasesOf(s)];
-    final asked = {
-      for (final (i, w) in words.indexed)
-        if (!asIs[i]) ...w.where(asks)
-    };
-    final translated = asked.isEmpty
-        ? const <String, String>{}
-        : await phrases.translate(asked, target, failure: failed);
-    final out = <String>[];
-    for (final (i, query) in queries.indexed) {
-      if (asIs[i] || (!words[i].any(asks) && sources[i] == query)) {
-        out.add(query);
-        continue;
-      }
-      final result = searchWordsOf(
-          [for (final w in words[i]) searchGlossary[w] ?? (asks(w) ? translated[w] ?? w : w)]);
-      logDebug(() => 'Explore searches "$query" in $target as "$result"');
-      out.add(result.isEmpty ? query : result);
+    final translated = await known(put.translate, target);
+    if (translated.isNotEmpty) {
+      put = searchWordsIn(queries, language,
+          traditional: traditional, english: english, translated: translated);
     }
     if (refused != null) {
-      final left = asked.where((w) => !translated.containsKey(w)).length;
       logWarn(
-          'Could not translate $left of ${asked.length} explore search phrases into $target: $refused');
+          'Could not translate ${put.english.length + put.translate.length} explore search phrases into $target: $refused');
     }
-    return out;
+    return put.words;
   }
 
   /// 全部's searches: zones of [section] picked at random each time, so

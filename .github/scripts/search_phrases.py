@@ -3,7 +3,7 @@
 language filter offers, for assets/search_phrases.json.
 
 The phrases (.github/search_phrases/phrases.txt) are what the zones search
-for once their Chinese keywords are put into English (lib/explore_pivots.dart);
+for once their Chinese keywords are put into English (native/lumtub_core/src/search_pivots.json);
 the app asks a translator only for phrases this file lacks. Phrases already
 translated are kept, so a run only asks for new phrases and languages.
 """

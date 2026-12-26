@@ -11,6 +11,7 @@ import 'caption_tracks.dart';
 import 'explore_filters.dart';
 import 'models.dart';
 import 'native_core.dart';
+import 'search_words.dart';
 import 'youtube_player_probe.dart';
 
 /// What a video is spoken in, and its title as the uploader wrote it.
@@ -47,9 +48,10 @@ class VideoLanguages {
   final File? file;
 
   /// Lookups running at once.
-  /// Measured on 2026-11-20: 16 at once ran 60 a second with no refusals;
-  /// phones, on mobile networks and shared addresses, ask half as many.
-  static final parallel = Platform.isIOS || Platform.isAndroid ? 8 : 16;
+  /// 8 at once on a phone were refused within seconds on 2026-12-26;
+  /// NewPipe asks 3 at once. Phones, on mobile networks and shared
+  /// addresses, ask half as many.
+  static final parallel = Platform.isIOS || Platform.isAndroid ? 4 : 8;
   static const _kept = 20000;
   static const giveUpAfterDefault = 240;
 
@@ -254,6 +256,8 @@ class VideoLanguages {
         }
       }
       return (spoken: _spoken(read), playable: read['playable'] != false);
+    } on YoutubeRefused {
+      rethrow;
     } catch (e) {
       logDebug(() => 'Video languages: ${client.name} gave no answer for $id: $e');
       return null;
@@ -280,7 +284,14 @@ class VideoLanguages {
           --_othersTold % _othersGiveUp != 0) {
         break;
       }
-      final read = await _fetch(id, hl, client);
+      final _Read? read;
+      try {
+        read = await _fetch(id, hl, client);
+      } on YoutubeRefused {
+        // Asked as another app it would be refused again; what an app
+        // told before stands.
+        return best?.spoken;
+      }
       if (read == null) continue;
       withVideo = true;
       if (read.spoken.heard) {
@@ -693,17 +704,6 @@ class VideoLanguages {
     };
     return read && spoken.title.trim() == listed.trim();
   }
-
-  /// Whether a video that cannot be asked about, as YouTube refuses, is
-  /// taken to be in [language] by its listing: its [title] reads as it, and
-  /// is no translation as far as the name of its [channel] tells. A title
-  /// in Latin letters of a channel named in another script is likely one:
-  /// YouTube lists Chinese videos with their titles put into English.
-  @visibleForTesting
-  static bool listedIn(ExploreLanguage language,
-          {required String title, required String channel}) =>
-      titleLanguage(title) == language &&
-      (isTranslatedPhrase(title) || !isTranslatedPhrase(channel));
 }
 
 /// What a language check went over: videos asked about, kept, and told

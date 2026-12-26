@@ -9,7 +9,7 @@
     },
     {
       "name": "nsh-extra",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "path": ".nsh-src/crates/nsh-extra",
       "module": "nsh-extra"
     },

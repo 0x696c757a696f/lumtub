@@ -90,12 +90,31 @@ fn read_branding(body: &[u8], id: &str, titles: bool, thumbnails: bool) -> Video
 const MAX_TITLE: usize = 300;
 
 /// Where to jump from [position], and the category skipped: the end of the
-/// segment [segments] (in order) [position] is in, none outside them.
-pub(crate) fn skip_from(segments: &[(f64, f64, String)], position: f64) -> Option<(f64, &str)> {
-    segments
+/// segment [segments] (in order of their starts) [position] is in, none
+/// outside them. Segments that overlap or follow within [END_MARGIN] are
+/// one jump, and no jump goes past [duration], the video's real length
+/// (0 when not known): SponsorBlock's times can be of another cut of the
+/// video. One pass over the segments.
+pub(crate) fn skip_from(
+    segments: &[(f64, f64, String)],
+    position: f64,
+    duration: f64,
+) -> Option<(f64, &str)> {
+    let first = segments
         .iter()
-        .find(|(start, end, _)| position >= *start && position < end - END_MARGIN)
-        .map(|(_, end, category)| (*end, category.as_str()))
+        .position(|(start, end, _)| position >= *start && position < *end)?;
+    let (_, end, category) = &segments[first];
+    let mut end = *end;
+    for (start, other, _) in &segments[first + 1..] {
+        if *start > end + END_MARGIN {
+            break;
+        }
+        end = end.max(*other);
+    }
+    if duration > 0.0 {
+        end = end.min(duration);
+    }
+    (position < end - END_MARGIN).then_some((end, category.as_str()))
 }
 
 /// The segments of SponsorBlock answer [body] for [id] in [categories].
@@ -265,10 +284,35 @@ mod tests {
             (10.0, 20.0, "sponsor".to_owned()),
             (50.0, 60.0, "outro".to_owned()),
         ];
-        assert_eq!(skip_from(&segments, 12.0), Some((20.0, "sponsor")));
-        assert_eq!(skip_from(&segments, 19.8), None);
-        assert_eq!(skip_from(&segments, 30.0), None);
-        assert_eq!(skip_from(&segments, 50.0), Some((60.0, "outro")));
+        assert_eq!(skip_from(&segments, 12.0, 0.0), Some((20.0, "sponsor")));
+        assert_eq!(skip_from(&segments, 19.8, 0.0), None);
+        assert_eq!(skip_from(&segments, 30.0, 0.0), None);
+        assert_eq!(skip_from(&segments, 50.0, 0.0), Some((60.0, "outro")));
+    }
+
+    #[test]
+    fn segments_that_touch_are_one_jump_and_none_goes_past_the_end() {
+        let segments = vec![
+            (10.0, 20.0, "sponsor".to_owned()),
+            (15.0, 18.0, "selfpromo".to_owned()),
+            (19.0, 30.0, "interaction".to_owned()),
+            (30.3, 40.0, "sponsor".to_owned()),
+            (45.0, 50.0, "intro".to_owned()),
+            (590.0, 603.0, "outro".to_owned()),
+        ];
+        // Overlapping, inside one another and following at once.
+        assert_eq!(skip_from(&segments, 12.0, 600.0), Some((40.0, "sponsor")));
+        assert_eq!(
+            skip_from(&segments, 25.0, 600.0),
+            Some((40.0, "interaction"))
+        );
+        // The next one stands apart.
+        assert_eq!(skip_from(&segments, 46.0, 600.0), Some((50.0, "intro")));
+        // Marked on a longer cut: the jump ends with the video, and at its
+        // end there is nothing left to skip.
+        assert_eq!(skip_from(&segments, 591.0, 600.0), Some((600.0, "outro")));
+        assert_eq!(skip_from(&segments, 599.9, 600.0), None);
+        assert_eq!(skip_from(&segments, 599.9, 0.0), Some((603.0, "outro")));
     }
 
     #[test]

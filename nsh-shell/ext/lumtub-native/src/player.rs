@@ -1632,6 +1632,7 @@ fn events(
                             && let Some((end, category)) = crate::extras::skip_from(
                                 &skips.lock().expect("lock poisoned by a panic"),
                                 seen.position,
+                                seen.duration,
                             )
                         {
                             mpv.command(&["seek", &format!("{end:.3}"), "absolute"]);

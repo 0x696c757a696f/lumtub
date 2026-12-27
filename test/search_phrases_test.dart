@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/explore_filters.dart';
 import 'package:lumtub/explore_topics.dart';
 import 'package:lumtub/faith_topics.dart';
+import 'package:lumtub/native_core.dart';
 import 'package:lumtub/search_phrases.dart';
+import 'package:lumtub/search_words.dart';
 import 'package:lumtub/translation.dart';
 
 class _Fake implements Translator {
@@ -20,6 +22,7 @@ class _Fake implements Translator {
 }
 
 void main() {
+  final core = NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null;
   test('phrases are asked together once per language and kept on disk', () async {
     final dir = Directory.systemTemp.createTempSync('phrases');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -62,13 +65,9 @@ void main() {
     final listed = File('.github/search_phrases/phrases.txt').readAsLinesSync().toSet();
     final missing = <String>{};
     void add(String query) {
-      for (final w in searchPhrasesOf(englishSearchOf(query))) {
-        if (translatesInto(w, ExploreLanguage.it) &&
-            searchGlossary[w] == null &&
-            !listed.contains(w)) {
-          missing.add(w);
-        }
-      }
+      final wanted = searchWordsIn([query], ExploreLanguage.it);
+      expect(wanted.english, isEmpty, reason: '$query has keywords without English');
+      missing.addAll(wanted.translate.where((w) => !listed.contains(w)));
     }
 
     void sub(ExploreSub s) {
@@ -93,7 +92,7 @@ void main() {
     // Add them to .github/search_phrases/phrases.txt; the Search phrases
     // workflow then translates them into assets/search_phrases.json.
     expect(missing, isEmpty);
-  });
+  }, skip: core);
 
   test('the bundled file has every listed phrase in every language', () async {
     final fake = _Fake();

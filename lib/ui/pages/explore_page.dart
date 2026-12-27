@@ -11,6 +11,7 @@ import '../../explore_topics.dart';
 import '../../l10n/l10n.dart';
 import '../../models.dart';
 import '../../search_options.dart';
+import '../../video_languages.dart';
 import '../../widgets/settings_tiles.dart' show confirmDialog;
 import '../app_icons.dart';
 import '../chip_strip.dart';
@@ -504,8 +505,10 @@ class _ExplorePageState extends State<ExplorePage> {
                   icon: AppIcons.translate,
                   title: tr('Checked {0} videos, none in {1}',
                       [check.asked, controller.preferences.exploreLanguage.label]),
-                  message: tr(
-                      'Keep looking further, or try another category or a wider duration and region'),
+                  message: VideoLanguages.resting
+                      ? tr('YouTube stopped answering for now. Try again in a few minutes.')
+                      : tr(
+                          'Keep looking further, or try another category or a wider duration and region'),
                   action: _loosenOrGoOn(loader,
                       goOn: loader != null && loader.stopped
                           ? loader.keepLooking
@@ -549,6 +552,9 @@ class _ExplorePageState extends State<ExplorePage> {
   /// What a load that stopped looked over, and what can be done.
   String _lookedFor() {
     final check = controller.exploreLanguageCheck;
+    if (check != null && VideoLanguages.resting) {
+      return tr('YouTube stopped answering for now. Try again in a few minutes.');
+    }
     return check != null && check.asked > 0
         ? tr('Checked {0} videos. Keep looking, or loosen a filter.', [check.asked])
         : tr('Keep looking, or loosen a filter.');

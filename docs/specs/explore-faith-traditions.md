@@ -63,4 +63,4 @@ The Catholic sub-categories all search 天主教 as well, so that a Chinese
 search asks for Catholic videos rather than any Christian ones; the
 Protestant zone searches 新教 基督教 讲道, the Orthodox ones 东正教 with
 their own words, and Eastern Catholic is its own sub-category of Catholic
-(东方礼天主教). New Chinese words have their English in `searchPivots`.
+(东方礼天主教). New Chinese words have their English in `native/lumtub_core/src/search_pivots.json`.

@@ -94,13 +94,14 @@ all heard in the language looked for (at least `channelSure`), is shown.
 ## Finding candidates
 
 The zone's search words are put into the language picked before
-searching, so that the search finds videos in it to begin with:
+searching (`search_words.rs` in the Rust core, which the app gives the
+translations it knows and asks which it lacks), so that the search finds videos in it to begin with:
 
 - words in another script (Chinese, Japanese…) always;
 - for a language other than English, English words too
   (`哲学 philosophy lecture` → `filosofia lezione di filosofia`), except
   names and words titles write the same everywhere (`Minecraft`, `Plato`,
-  `lofi`, `vlog`, see `keptSearchWords`);
+  `lofi`, `vlog`, see `KEPT_WORDS`);
 - a zone of the person's own too; when its translated search runs out,
   its words as written are searched as well.
 
@@ -110,11 +111,11 @@ translated with it (kept as a name, Italian Christianity searched
 "Christianity" and kept 0 of 240, 2026-11-19).
 
 The zones' Chinese keywords are not translated themselves: each has its
-English in `searchPivots` (`lib/explore_pivots.dart`), which is translated
+English in `native/lumtub_core/src/search_pivots.json`, which is translated
 instead, a run of English words at a time, and which an English search
 takes as it is. Translated one by one from Chinese, keywords lost their
 sense (体育 → "educazione fisica", 后端 → "rear end"). `直播` and other
-words of `searchGlossary` are searched as `live` everywhere, and so is
+words of `glossary` are searched as `live` everywhere, and so is
 an English `live`, kept apart from the words around it (put into other
 languages with them it became "living": `art live` in Indonesian was
 "the art of living"). Jargon and names titles write in English
@@ -170,10 +171,16 @@ after a restart, so a chosen sub-category keeps its place.
 
 ## Asking YouTube
 
-- Each video is asked once per language check, at most 16 at a time
-  (8 on phones),
-  started at least 15 ms apart (measured 2026-11-20: 16 at once ran
-  60–70 a second with no refusals). Languages YouTube has no interface in
+- Each video is asked once per language check, at most 8 at a time
+  (4 on phones), started at least 15 ms apart, with a pause of 6 s after
+  each 50 and at most 800 an hour. 16 at once with no pause ran 60–70 a
+  second with no refusals on 2026-11-20, and a phone asking 8 at once was
+  refused 11 s after the app opened on 2026-12-26. NewPipe asks 3 at once
+  and pauses 6 to 12 s after each 50; yt-dlp's wiki puts the limit without
+  a sign-in near 1000 page and player requests an hour, of which starts
+  keep the rest. The pacing is one for every lookup made for a list
+  (`list_lookups.rs` in the Rust core) and never holds a video's start
+  back. Languages YouTube has no interface in
   (eo, jv, la, su, ti, tk answer HTTP 400) are asked in a near one
   (`youtubeHl`), and their searches name the language
   (`searchAnchor`, such as "basa Jawa"), since asked in the near one
@@ -209,10 +216,15 @@ after a restart, so a chosen sub-category keeps its place.
   to compare. A caller whose listing is in English asks `/player` in the
   language picked and shows the title it gives.
 - If YouTube leaves the video out of half of the last 20 answers (as when
-  it asks this network to sign in), or takes 5 lookups in a row for a
-  bot's, nothing is asked for 10 minutes. A refused lookup is not asked
-  again as another visitor: that only keeps YouTube refusing, playback
-  included.
+  it asks this network to sign in), or takes the lookups of 5 videos in a
+  row for a bot's, nothing is asked for 10 minutes. A video refused is
+  not asked about again, whole, as another app or as another visitor:
+  that only keeps YouTube refusing, playback included, and one video once
+  counted as up to six refusals. The account never goes with these
+  lookups: asking this much with it risks the account.
+- While nothing is asked, or once the hour's lookups are used up, the
+  listing decides, and a page that stays empty says YouTube stopped
+  answering for now.
 
 ## Channels
 

@@ -58,6 +58,7 @@ pub mod learning_sync;
 pub mod level;
 pub mod level_cat;
 pub mod lexicon;
+pub mod list_lookups;
 pub mod listing;
 pub mod lists;
 pub mod lists_update;
@@ -92,6 +93,7 @@ pub mod resolved;
 pub mod review;
 pub mod roots;
 pub mod scrobble;
+pub mod search_words;
 pub mod senses;
 pub mod sentence_explanation;
 pub mod seven_zip;
@@ -141,5 +143,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    94
+    95
 }

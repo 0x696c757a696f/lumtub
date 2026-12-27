@@ -15,8 +15,8 @@ learners who say yes to everything. Writes OUT_DIR/<lang>-leveltest.tsv.gz:
 No item comes from a published test. The made-up words are our own,
 from our own word lists:
 
-- en, es, fr, de, it, pt: Wuggy's idea (Keuleers & Brysbaert 2010), written
-  anew: a real word cut into consonant and vowel groups, about half of
+- en, es, fr, de, it, pt, pl: Wuggy's idea (Keuleers & Brysbaert 2010),
+  written anew: a real word cut into consonant and vowel groups, about half of
   them swapped for groups that follow and precede their neighbours at
   that place in real words.
 - ru, ko: a chain of letters (Russian) or of whole syllable blocks
@@ -67,6 +67,7 @@ VOWELS = {
     'de': 'aeiouyäöü',
     'it': 'aeiouàèéìíòóù',
     'pt': 'aeiouáâãàéêíóôõú',
+    'pl': 'aeiouyąęó',
 }
 LATIN = {
     'en': 'a-z',
@@ -76,6 +77,7 @@ LATIN = {
     'it': 'a-zàèéìíòóù',
     'ru': 'а-яё',
     'pt': 'a-záâãàçéêíóôõú',
+    'pl': 'a-ząćęłńóśźż',
 }
 HAN = re.compile(r'^[一-鿿]+$')
 HIRAGANA = re.compile(r'^[ぁ-ゖー]+$')

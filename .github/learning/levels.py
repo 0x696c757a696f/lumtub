@@ -11,7 +11,7 @@ easiest, each word at the lowest level it is listed at.
   Jonathan Waller's lists and linked to JMdict.
 - ko: the Korean Basic Dictionary's 초급/중급/고급 (1-3), already in the
   Korean word list.
-- es, fr, de, it, ru: about CEFR A1 (1) to C2 (6), by how often the word
+- es, fr, de, it, ru, pt, pl: about CEFR A1 (1) to C2 (6), by how often the word
   is used (wordfreq, data CC BY-SA 4.0): a guide, not an official list.
 """
 
@@ -23,7 +23,7 @@ import unicodedata
 
 # The most used words of each band, by rank.
 BANDS = [(600, 1), (1500, 2), (3000, 3), (5500, 4), (9500, 5), (16000, 6)]
-EUROPEAN = ['es', 'fr', 'de', 'it', 'ru', 'pt']
+EUROPEAN = ['es', 'fr', 'de', 'it', 'ru', 'pt', 'pl']
 
 
 def keep(levels, word, level):

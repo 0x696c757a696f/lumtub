@@ -68,6 +68,11 @@ POS = {
     'contraction': 'contr.',
 }
 
+# The word a reflexive verb is written with (bać się). The English Wiktionary
+# has the verb without it and tags the meanings that need it: czuć, to smell;
+# czuć się, to feel.
+REFLEXIVE = {'pl': 'się'}
+
 
 def clean(text):
     return re.sub(r'\s+', ' ', str(text)).replace('\t', ' ').strip()
@@ -153,12 +158,14 @@ def main():
                 if sense.get('form_of') or len(found) >= MAX_SENSES:
                     continue
                 gloss = simplified(gloss_of(sense))
+                if not gloss:
+                    continue
                 # A Korean word's hanja: the meaning a Chinese reader sees.
                 hanja = HANJA.match(gloss) if code == 'ko' else None
                 if hanja:
                     gloss = f'汉字词：{hanja.group(1)}'
                 gloss = with_pos(pos, gloss)
-                if gloss and gloss not in found:
+                if gloss not in found:
                     found.append(gloss)
     # WikDict's translations, for the words still without Chinese.
     for code, path in wikdicts.items():
@@ -226,6 +233,8 @@ def main():
                         continue
                     gloss = gloss_of(sense)
                     if gloss:
+                        if code in REFLEXIVE and 'reflexive' in sense.get('tags', []):
+                            gloss = f'({REFLEXIVE[code]}) {gloss}'
                         regions = regions_of(code, sense)
                         record['regions'].append(set(regions))
                         if regions:
@@ -242,6 +251,13 @@ def main():
                         lemmas = word_of(other)['lemmas']
                         if text not in lemmas and len(lemmas) < 6:
                             lemmas.append(text)
+
+        # Chinese meanings listed under bać się go to bać.
+        beside = REFLEXIVE.get(code)
+        for text in [t for t in chinese[code] if beside and t.endswith(f' {beside}')]:
+            verb = text.removesuffix(f' {beside}')
+            if text not in words and verb in words:
+                chinese[code][verb].extend(f'〔{beside}〕{line}' for line in chinese[code][text])
 
         kept = 0
         out_path = f'{out_dir}/{code}-wiktionary.tsv'

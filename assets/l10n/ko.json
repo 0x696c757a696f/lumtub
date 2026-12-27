@@ -4832,5 +4832,6 @@
   "Send only the sound, without the picture": "화면 없이 소리만 보냅니다",
   "Play on {0} speakers": "스피커 {0}대에서 재생",
   "All speakers": "모든 스피커",
-  "{0} could not play: {1}": "{0}에서 재생하지 못했습니다: {1}"
+  "{0} could not play: {1}": "{0}에서 재생하지 못했습니다: {1}",
+  "Fairly close": "꽤 비슷함"
 }

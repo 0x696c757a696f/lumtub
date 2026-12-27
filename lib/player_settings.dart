@@ -384,7 +384,7 @@ const defaultHwdecCodecs = 'h264,vc1,hevc,vp8,vp9,av1,prores,ffv1';
 
 /// 音量均衡 presets, as mpv `--af` filters.
 List<(String, String)> get audioFilterPresets => [
-      ('', tr('Close')),
+      ('', tr('Off')),
       ('dynaudnorm=g=5:f=250:r=0.9:p=0.5', tr('Preset dynaudnorm (dynamic normalization)')),
       ('loudnorm=I=-16:LRA=11:TP=-1.5', tr('Preset loudnorm (loudness normalization)')),
     ];

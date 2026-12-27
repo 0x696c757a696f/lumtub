@@ -4832,5 +4832,6 @@
   "Send only the sound, without the picture": "Siųsti tik garsą, be vaizdo",
   "Play on {0} speakers": "Leisti {0} garsiakalbiuose",
   "All speakers": "Visi garsiakalbiai",
-  "{0} could not play: {1}": "{0} nepavyko groti: {1}"
+  "{0} could not play: {1}": "{0} nepavyko groti: {1}",
+  "Fairly close": "Gana artima"
 }

@@ -642,7 +642,7 @@
   "Following {0} channels": "已关注 {0} 个频道",
   "Followed and subscribed on YouTube": "已关注，并在 YouTube 上订阅",
   "Followed. New videos will appear in \"Subscriptions\"": "已关注，新视频会出现在“订阅”里",
-  "Off": "已关闭",
+  "Off": "关闭",
   "SponsorBlock turned off": "已关闭 SponsorBlock",
   "Hardware decoding off": "已关闭硬解",
   "Using {0}. Only thumbnails and temporary files created by Lumtub are cleared": "已占用 {0}，只清理 Lumtub 创建的缩略图和临时文件",
@@ -4832,5 +4832,6 @@
   "Send only the sound, without the picture": "只发送声音，不发送画面",
   "Play on {0} speakers": "在 {0} 个音箱上播放",
   "All speakers": "所有音箱",
-  "{0} could not play: {1}": "{0} 无法播放：{1}"
+  "{0} could not play: {1}": "{0} 无法播放：{1}",
+  "Fairly close": "比较像"
 }

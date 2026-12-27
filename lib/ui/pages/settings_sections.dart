@@ -201,7 +201,7 @@ List<(int, String)> get _durations => [
       (20, tr('20 minutes'))
     ];
 List<(AiFilterMode, String)> get _aiFilterModes => [
-      (AiFilterMode.off, tr('Close')),
+      (AiFilterMode.off, tr('Off')),
       (AiFilterMode.labeled, tr('Hide videos YouTube labels as made with AI')),
       (AiFilterMode.labeledAndList, tr('Also hide known AI content-farm channels')),
     ];
@@ -698,15 +698,14 @@ class _AdvancedOptions extends StatelessWidget {
       subtitle: Text(tr('See the options passed to libmpv, or restore defaults'),
           style: _subtitle(context)),
       children: [
-        option('hwdec', settings.hwdec, tr('Hardware decoding method'), tr('Next segment')),
+        option('hwdec', settings.hwdec, tr('Hardware decoding method'), tr('Next video')),
         option('scale', settings.scale, tr('Video scaling algorithm'), tr('Immediately')),
         option('deband', settings.deband ? 'yes' : 'no', tr('Debanding'), tr('Immediately')),
         option('interpolation', settings.interpolation ? 'yes' : 'no', tr('Frame interpolation'),
-            tr('Next segment')),
-        option(
-            'hwdec-codecs', defaultHwdecCodecs, tr('Hardware-decoded codecs'), tr('Next segment')),
+            tr('Next video')),
+        option('hwdec-codecs', defaultHwdecCodecs, tr('Hardware-decoded codecs'), tr('Next video')),
         option('vd-lavc-dr', settings.directRendering, tr('Decode directly to video memory'),
-            tr('Next segment')),
+            tr('Next video')),
         option('video-sync', settings.videoSync.mpvValue, tr('Video sync'), tr('Immediately')),
         option('autosync', settings.autosync == 0 ? 'no' : '${settings.autosync}', tr('Auto sync'),
             tr('Immediately')),

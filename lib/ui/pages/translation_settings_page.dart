@@ -325,7 +325,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
       NormalItem(
         title: tr('Subtitle context'),
         subtitle: config.aiContext == 0
-            ? tr('Close')
+            ? tr('Off')
             : tr('Sends the previous {0} lines so names and tone stay consistent',
                 [config.aiContext]),
         leading: Icon(AppIcons.listNumbers),
@@ -413,7 +413,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
       leading: Icon(AppIcons.translate),
       value: prefs.immersiveTranslation ? prefs.immersiveLanguage : _off,
       values: [
-        (_off, tr('Close')),
+        (_off, tr('Off')),
         (
           '',
           tr('Into the translation target language ({0})',
@@ -432,7 +432,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
       leading: Icon(AppIcons.listNumbers),
       value: prefs.titleTranslation,
       values: [
-        (TitleTranslation.off, tr('Close')),
+        (TitleTranslation.off, tr('Off')),
         (TitleTranslation.replace, tr('Translation replaces the title')),
         (TitleTranslation.translationFirst, tr('Translation above, original below')),
         (TitleTranslation.originalFirst, tr('Original above, translation below')),

@@ -10,6 +10,9 @@ import 'package:lumtub/explore_topics.dart';
 import 'package:lumtub/faith_topics.dart';
 import 'package:lumtub/l10n/l10n.dart';
 import 'package:lumtub/models.dart';
+import 'package:lumtub/player_settings.dart';
+import 'package:lumtub/shadowing.dart';
+import 'package:lumtub/ui/learning/shadow_parts.dart';
 import 'package:lumtub/ui/pages/explore_page.dart';
 import 'package:lumtub/ui/pages/settings_page.dart';
 import 'package:lumtub/ui/pages/settings_sections.dart';
@@ -215,6 +218,20 @@ void main() {
     }
     setLanguage(const AppLanguage('de'));
     expect(tr('Hidden gems'), 'Hidden gems');
+  });
+
+  testWidgets('what is off or fairly close is not worded as the closing of a window',
+      (tester) async {
+    setLanguage(const AppLanguage('de'));
+    addTearDown(() => setLanguage(AppLanguage.en));
+    expect(EyeCare.off.label, 'Aus');
+    expect(audioFilterPresets.first.$2, 'Aus');
+    setLanguage(AppLanguage.zhHans);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Colors.red, Brightness.light),
+      home: const ShadowVerdict(shape: ShadowShape(original: [], originalPitch: [], score: 60)),
+    ));
+    expect(find.text('比较像'), findsOneWidget);
   });
 
   test('a font name is never translated, a country of the same name is', () {

@@ -15,7 +15,8 @@
 pub use lumtub_cast::{airplay, cast, cast_lan, cast_mkv, embed};
 pub use lumtub_database::{store, store_texts};
 pub use lumtub_discover::{
-    feed_mix, postcard, taste, wander, wander_fetch, wander_found, wander_store,
+    feed_mix, list_lookups, postcard, search_words, taste, wander, wander_fetch, wander_found,
+    wander_store,
 };
 pub use lumtub_downloads::{cut, downloads, join, record};
 #[cfg(any(feature = "quickjs", feature = "quickjs-jit"))]
@@ -56,5 +57,5 @@ pub use lumtub_subtitle::{
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    94
+    95
 }

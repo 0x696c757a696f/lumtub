@@ -9,12 +9,15 @@ import 'package:lumtub/explore_topics.dart';
 import 'package:lumtub/faith_topics.dart';
 import 'package:lumtub/l10n/l10n.dart';
 import 'package:lumtub/models.dart';
+import 'package:lumtub/native_core.dart';
 import 'package:lumtub/player_settings.dart';
 import 'package:lumtub/search_options.dart';
+import 'package:lumtub/search_words.dart';
 import 'package:lumtub/video_repository.dart';
 import 'package:lumtub/youtube_related.dart';
 
 void main() {
+  final core = NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null;
   test('tells a title\'s language from its script and small words', () {
     expect(titleLanguage('【4K】東京の夜景を歩く'), ExploreLanguage.ja);
     expect(titleLanguage('서울 맛집 투어'), ExploreLanguage.ko);
@@ -71,31 +74,6 @@ void main() {
     await ended;
     await reading.cancel();
     expect(mixed.last, 'a0');
-  });
-
-  test('only words outside the Latin alphabet of a search are translated', () {
-    expect(searchPhrasesOf('มวยไทย สด'), ['มวยไทย', 'สด']);
-    expect(searchPhrasesOf('живая музыка Blender'), ['живая музыка', 'Blender']);
-    expect(searchPhrasesOf('живая музыка Blender').where(isTranslatedPhrase), ['живая музыка']);
-    expect(searchPhrasesOf('blender 3D modeling live').where(isTranslatedPhrase), isEmpty);
-    expect(searchPhrasesOf('游戏 直播 Minecraft'), ['游戏', '直播', 'Minecraft']);
-    expect(searchGlossary['直播'], 'live');
-  });
-
-  test('a search in a language other than English puts its English words into it too', () {
-    bool italian(String phrase) => translatesInto(phrase, ExploreLanguage.it);
-    expect(searchPhrasesOf('哲学 philosophy lecture').where(italian), ['哲学', 'philosophy lecture']);
-    expect(
-        searchPhrasesOf('Presocratic philosophers').where(italian), ['Presocratic philosophers']);
-    // Names and words titles write the same everywhere stay.
-    expect(searchPhrasesOf('游戏 直播 Minecraft').where(italian), ['游戏', '直播']);
-    expect(italian('lofi'), isFalse);
-    expect(italian('Plato'), isFalse);
-    // In English only other scripts are translated.
-    expect(
-        searchPhrasesOf('哲学 philosophy lecture')
-            .where((p) => translatesInto(p, ExploreLanguage.en)),
-        ['哲学']);
   });
 
   test('details take the translated title, description and chapter names', () {
@@ -236,54 +214,25 @@ void main() {
     }
   });
 
-  test('a search translated word by word keeps each word once', () {
-    expect(searchPhrasesOf('科技 数码 评测'), ['科技', '数码', '评测']);
-    expect(searchPhrasesOf('stand-up comedy live'), ['stand-up comedy', 'live']);
-    expect(searchPhrasesOf('议会 国会 parliament live'), ['议会', '国会', 'parliament', 'live']);
-    expect(searchPhrasesOf(' ゲーム 実況  live stream '), ['ゲーム', '実況', 'live', 'stream']);
-    expect(searchWordsOf(['giardinaggio', 'giardinaggio']), 'giardinaggio');
-    expect(searchWordsOf(['tavola rotonda', 'discussione', 'Tavola rotonda ', '']),
-        'tavola rotonda discussione');
+  test('a search is put into a language with the translations known', () {
+    final first = searchWordsIn(['基督宗教 Christianity', '攀岩 直播'], ExploreLanguage.it);
+    expect(first.english, ['攀岩'], reason: "a user's own keyword goes into English first");
+    final english = {'攀岩': 'rock climbing'};
     expect(
-        searchWordsOf(['tecnologia', 'digitale', 'recensione']), 'tecnologia digitale recensione');
-    // Each word once: the Chinese keyword and its English one translate alike.
-    expect(searchWordsOf(['forma fisica', 'live', 'forma fisica dal vivo']),
-        'forma fisica live dal vivo');
-    // Keywords a translation word by word takes in another sense go by their English.
-    expect(searchPivots['体育'], 'sports');
-    expect(englishSearchOf('后端 backend Java Go'), 'back-end backend Java Go');
-    // The English beside a keyword is its English, put into other languages too.
-    expect(englishSearchOf('基督宗教 Christianity'), 'christianity');
+        searchWordsIn(['基督宗教 Christianity', '攀岩 直播'], ExploreLanguage.it, english: english)
+            .translate,
+        ['christianity', 'rock climbing']);
     expect(
-        translatesInto(
-            searchPhrasesOf(englishSearchOf('基督宗教 Christianity')).single, ExploreLanguage.it),
-        isTrue);
-    expect(englishSearchOf('天主教 Catholic'), 'catholic');
-    // A user's own keywords, which no pivot covers, go into English first.
-    expect(unpivotedPhrasesOf('攀岩 直播 bouldering 中世纪 历史'), ['攀岩', '中世纪', '历史']);
-    expect(withEnglishOf('攀岩 直播 bouldering 中世纪 历史', ['rock climbing', 'medieval', 'history']),
-        'rock climbing 直播 bouldering medieval history');
-    expect(pivotsThroughEnglish(ExploreLanguage.it), isTrue);
-    expect(pivotsThroughEnglish(ExploreLanguage.ja), isFalse);
-    expect(englishSearchOf('体育 直播'), 'sports 直播',
-        reason: '直播 is searched as "live" in every language');
-    expect(englishSearchOf('AI 论文解读 paper explained'), 'AI paper explained');
-    expect(englishSearchOf('聊天 直播 just chatting'), '直播 just chatting');
-    expect(englishSearchOf('妇产科学 lecture'), 'obstetrics and gynecology lecture');
-    expect(searchWordsOf(searchPhrasesOf(englishSearchOf('健身 训练 workout'))),
-        'fitness training workout');
-  });
+        searchWordsIn(['基督宗教 Christianity', '攀岩 直播'], ExploreLanguage.it,
+            english: english,
+            translated: {'christianity': 'cristianesimo', 'rock climbing': 'arrampicata'}).words,
+        ['cristianesimo', 'arrampicata live']);
+  }, skip: core);
 
   test('every Chinese keyword of every zone and filter has its English', () {
     final missing = <String>{};
     void check(String query) {
-      for (final word in query.split(RegExp(r'\s+'))) {
-        if (RegExp(r'[\u4e00-\u9fff]').hasMatch(word) &&
-            !searchPivots.containsKey(word) &&
-            !searchGlossary.containsKey(word)) {
-          missing.add(word);
-        }
-      }
+      missing.addAll(searchWordsIn([query], ExploreLanguage.en).translate);
     }
 
     void sub(ExploreSub s) {
@@ -306,7 +255,7 @@ void main() {
       }
     }
     expect(missing, isEmpty);
-  });
+  }, skip: core);
 
   test('before generative AI leaves out only videos surely published after it', () {
     VideoItem at(DateTime? published) => VideoItem(

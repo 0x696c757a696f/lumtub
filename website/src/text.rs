@@ -486,7 +486,7 @@ pub static EN: Text = Text {
         package(
             8,
             "Android arm64 v8a",
-            "Most phones, tablets and TVs, Android 7.0 or newer. Pick this if unsure.",
+            "Most phones, tablets and TVs, Android 8.0 or newer. Pick this if unsure.",
         ),
         package(
             9,
@@ -864,7 +864,7 @@ pub static ZH: Text = Text {
         package(
             8,
             "Android arm64 v8a",
-            "大多数手机、平板和电视，Android 7.0 及以上。不确定就选这个。",
+            "大多数手机、平板和电视，Android 8.0 及以上。不确定就选这个。",
         ),
         package(
             9,

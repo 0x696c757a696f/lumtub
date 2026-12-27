@@ -11,12 +11,12 @@ import unittest
 SCRIPT = pathlib.Path(__file__).parents[2] / 'learning' / 'wiktionary.py'
 
 
-def verb(word, meaning, forms=()):
+def verb(word, meaning, forms=(), tags=()):
     return {
         'word': word,
         'lang_code': 'pl',
         'pos': 'verb',
-        'senses': [{'glosses': [meaning]}],
+        'senses': [{'glosses': [meaning], 'tags': list(tags)}],
         'forms': [{'form': form, 'tags': ['present']} for form in forms],
     }
 
@@ -48,6 +48,10 @@ class PolishVerbs(unittest.TestCase):
         self.assertEqual(words['robić'][4], 'v. 做')
         self.assertEqual(words['boję'][6], 'bać')
         self.assertNotIn('boi się', words)
+
+    def test_a_meaning_that_needs_sie_says_so(self):
+        words = built([verb('czuć', 'to smell'), verb('czuć', 'to feel', tags=['reflexive'])], [])
+        self.assertEqual(words['czuć'][5], 'v. to smell\\nv. (się) to feel')
 
     def test_a_form_listed_without_a_meaning_has_none(self):
         words = built([verb('robić', 'to do', ['robię'])], [verb('robię', '')])

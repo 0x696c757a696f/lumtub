@@ -69,7 +69,8 @@ POS = {
 }
 
 # The word a reflexive verb is written with (bać się). The English Wiktionary
-# has the verb without it, and in a line it can stand anywhere.
+# has the verb without it and tags the meanings that need it: czuć, to smell;
+# czuć się, to feel.
 REFLEXIVE = {'pl': 'się'}
 
 
@@ -232,6 +233,8 @@ def main():
                         continue
                     gloss = gloss_of(sense)
                     if gloss:
+                        if code in REFLEXIVE and 'reflexive' in sense.get('tags', []):
+                            gloss = f'({REFLEXIVE[code]}) {gloss}'
                         regions = regions_of(code, sense)
                         record['regions'].append(set(regions))
                         if regions:

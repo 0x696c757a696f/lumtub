@@ -19,7 +19,7 @@ use crate::youtube::message;
 
 /// The neural voice of each language, by the name Azure and Edge's online
 /// voices share (`WordVoice.azureVoices`).
-const NEURAL_VOICES: [(&str, &str); 14] = [
+const NEURAL_VOICES: [(&str, &str); 15] = [
     ("en", "en-US-JennyNeural"),
     ("zh", "zh-CN-XiaoxiaoNeural"),
     ("ja", "ja-JP-NanamiNeural"),
@@ -29,6 +29,7 @@ const NEURAL_VOICES: [(&str, &str); 14] = [
     ("de", "de-DE-KatjaNeural"),
     ("it", "it-IT-ElsaNeural"),
     ("ru", "ru-RU-SvetlanaNeural"),
+    ("pl", "pl-PL-ZofiaNeural"),
     ("pt", "pt-BR-FranciscaNeural"),
     ("pt-BR", "pt-BR-FranciscaNeural"),
     ("pt-PT", "pt-PT-RaquelNeural"),
@@ -398,7 +399,7 @@ fn sound_file(folder: &Path, service: &str, language: &str, text: &str) -> PathB
 }
 
 /// Google's language codes (`WordVoice.googleLanguages`).
-const GOOGLE_LANGUAGES: [(&str, &str); 14] = [
+const GOOGLE_LANGUAGES: [(&str, &str); 15] = [
     ("en", "en-US"),
     ("zh", "cmn-CN"),
     ("ja", "ja-JP"),
@@ -408,6 +409,7 @@ const GOOGLE_LANGUAGES: [(&str, &str); 14] = [
     ("de", "de-DE"),
     ("it", "it-IT"),
     ("ru", "ru-RU"),
+    ("pl", "pl-PL"),
     ("pt", "pt-BR"),
     ("pt-BR", "pt-BR"),
     ("pt-PT", "pt-PT"),

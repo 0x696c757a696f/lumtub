@@ -45,7 +45,7 @@ const WORDS_KEPT: usize = 512;
 const BASES_KEPT: usize = 8192;
 
 /// The dictionaries the pack downloads, by language: the file published.
-pub(crate) const PACKS: [(&str, &str); 10] = [
+pub(crate) const PACKS: [(&str, &str); 11] = [
     ("zh", "zh-cedict.txt.gz"),
     ("en", "en-ecdict.sqlite.gz"),
     ("ja", "ja-jmdict.tsv.gz"),
@@ -56,6 +56,7 @@ pub(crate) const PACKS: [(&str, &str); 10] = [
     ("it", "it-wiktionary.sqlite.gz"),
     ("ru", "ru-wiktionary.sqlite.gz"),
     ("pt", "pt-wiktionary.sqlite.gz"),
+    ("pl", "pl-wiktionary.sqlite.gz"),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

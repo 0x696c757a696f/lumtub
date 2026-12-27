@@ -3,11 +3,11 @@
 //! Languages written with spaces are cut here: French and Italian
 //! elision (`l'amico`, `j'ai`) and French inverted pronouns
 //! (`parlez-vous`, `a-t-il`) and Portuguese hyphenated pronouns
-//! (`dá-me`, `fazê-lo`) become separate words, each with its own place on
-//! screen. Pronouns joined to the end of a Spanish or Italian
-//! word (`hacerlo`, `dammelo`) stay one word on screen; the dictionary
-//! looks for the word under them only when it does not know the whole
-//! ([without_pronouns]).
+//! (`dá-me`, `fazê-lo`) and Polish joined adjectives (`polsko-niemiecki`)
+//! become separate words, each with its own place on screen. Pronouns
+//! joined to the end of a Spanish or Italian word (`hacerlo`, `dammelo`)
+//! stay one word on screen; the dictionary looks for the word under them
+//! only when it does not know the whole ([without_pronouns]).
 //!
 //! Japanese, Korean and Chinese are cut by Lindera with a dictionary the
 //! learning pack downloads (ipadic, ko-dic, jieba), read in place from
@@ -164,11 +164,11 @@ fn word(
     }
     let whole = key_of(&line[start..end]);
     let joined = whole.contains(['\'', '-']);
-    if !joined || !matches!(language, "fr" | "it" | "pt") || known(&whole) {
+    if !joined || !matches!(language, "fr" | "it" | "pt" | "pl") || known(&whole) {
         out.push(Piece::new(start, end, whole));
         return;
     }
-    if language == "pt" {
+    if matches!(language, "pt" | "pl") {
         if whole.contains('-') {
             hyphen_parts(line, start, end, out);
         } else {
@@ -271,8 +271,9 @@ fn elided(language: &str, left: &str) -> bool {
 }
 
 /// `dá-me`, `fazê-lo`, `dir-te-ei`: a Portuguese verb and the pronouns
-/// joined to it by hyphens, each a word of its own. Called only when the
-/// dictionary does not know the whole, so `guarda-chuva` stays whole.
+/// joined to it by hyphens, each a word of its own, as are the parts of a
+/// Polish `polsko-niemiecki`. Called only when the dictionary does not know
+/// the whole, so `guarda-chuva` stays whole.
 fn hyphen_parts(line: &str, start: usize, end: usize, out: &mut Vec<Piece>) {
     let mut from = start;
     for (i, c) in line[start..end].char_indices() {
@@ -330,8 +331,8 @@ fn french_inversion(
     true
 }
 
-/// What a Spanish or Italian word may be under the pronouns joined to
-/// its end, most likely first: `hacerlo` → `hacer`, `dímelo` → `di`,
+/// What a Spanish, Italian, Portuguese or Polish word may be under what is
+/// joined to its end, most likely first: `hacerlo` → `hacer`, `dímelo` → `di`,
 /// `vámonos` → `vamos`, `parlarne` → `parlare`, `dammelo` → `dare`.
 /// Only asked when the dictionary does not know the whole word.
 pub fn without_pronouns(language: &str, word: &str) -> Vec<String> {
@@ -340,6 +341,7 @@ pub fn without_pronouns(language: &str, word: &str) -> Vec<String> {
         "es" => spanish_stems(&unaccented(&word)),
         "it" => italian_stems(&word),
         "pt" => portuguese_verb(&word),
+        "pl" => polish_stem(&word),
         _ => Vec::new(),
     }
 }
@@ -409,6 +411,19 @@ fn portuguese_verb(word: &str) -> Vec<String> {
         'ô' => vec![format!("{stem}or")],
         _ => Vec::new(),
     }
+}
+
+/// A Polish word under what leans on its end: a stressing `-że` or `-ż`
+/// (`chodźże` → `chodź`), or the person or conditional a verb left to the
+/// word before it (`cośmy zrobili` → `co`, `jeślibyście` → `jeśli`).
+fn polish_stem(word: &str) -> Vec<String> {
+    const ENDINGS: &[&str] = &["byśmy", "byście", "bym", "byś", "śmy", "ście", "że", "ż"];
+    ENDINGS
+        .iter()
+        .find_map(|ending| word.strip_suffix(ending))
+        .filter(|stem| stem.chars().count() > 1)
+        .map(|stem| vec![stem.to_string()])
+        .unwrap_or_default()
 }
 
 fn italian_stems(word: &str) -> Vec<String> {
@@ -932,6 +947,14 @@ mod tests {
         assert_eq!(texts(&spaced("ru", "За́мок — ёлка", &[])), ["За́мок", "ёлка"]);
         assert_eq!(
             texts(&spaced(
+                "pl",
+                "polsko-niemiecki i biało-czerwony",
+                &["biało-czerwony"]
+            )),
+            ["polsko", "niemiecki", "i", "biało-czerwony"]
+        );
+        assert_eq!(
+            texts(&spaced(
                 "pt",
                 "Dá-me o guarda-chuva, vou fazê-lo",
                 &["guarda-chuva"]
@@ -958,6 +981,10 @@ mod tests {
         assert_eq!(without_pronouns("pt", "parti"), ["partir"]);
         assert_eq!(without_pronouns("pt", "pô"), ["pôr"]);
         assert!(without_pronouns("pt", "casa").is_empty());
+        assert_eq!(without_pronouns("pl", "Chodźże"), ["chodź"]);
+        assert_eq!(without_pronouns("pl", "cośmy"), ["co"]);
+        assert_eq!(without_pronouns("pl", "jeślibyście"), ["jeśli"]);
+        assert!(without_pronouns("pl", "dom").is_empty());
     }
 
     #[test]

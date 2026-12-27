@@ -43,6 +43,7 @@ const PACK_NAMES: Record<string, [string, string]> = {
   it: ['Italian', 'It'],
   ru: ['Russian', 'Ру'],
   pt: ['Portuguese', 'Pt'],
+  pl: ['Polish', 'Pl'],
 };
 
 /** The English levels, easiest first, by the exam they come from and

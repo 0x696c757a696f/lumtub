@@ -72,6 +72,7 @@ fn home_country(language: &str) -> Option<&'static str> {
         "pt" => "BR",
         "ru" => "RU",
         "it" => "IT",
+        "pl" => "PL",
         _ => return None,
     })
 }
@@ -603,7 +604,9 @@ pub struct LevelView {
 }
 
 /// The languages lessons can be explained in.
-const EXPLAINED: [&str; 10] = ["en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru"];
+const EXPLAINED: [&str; 11] = [
+    "en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru", "pl",
+];
 
 /// The language lessons are explained in: the one `picked`, else the
 /// interface language's, else English (`interfaceExploreLanguage`).

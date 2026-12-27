@@ -22,7 +22,8 @@ use crate::learning_japanese::Entry as JapaneseEntry;
 use crate::learning_license::hex;
 use crate::learning_store::{Known, Word, now_ms, word_key, write_atomic, write_synced};
 use crate::learning_text::{
-    Token, looks_chinese, looks_cyrillic, looks_japanese, looks_korean, looks_latin,
+    LATIN_LANGUAGES, Token, looks_chinese, looks_cyrillic, looks_japanese, looks_korean,
+    looks_latin,
 };
 use crate::learning_voice::{self, Said};
 use crate::wander::core;
@@ -254,7 +255,7 @@ fn cut_line(s: &mut State, text: &str) -> Option<Vec<Token>> {
     if !looks_latin(text) {
         return None;
     }
-    let latin: Vec<&str> = ["en", "es", "fr", "de", "it", "pt"]
+    let latin: Vec<&str> = LATIN_LANGUAGES
         .into_iter()
         .filter(|code| {
             pack_at(code).is_some_and(|at| {
@@ -674,8 +675,7 @@ impl WordCards {
         } else if looks_cyrillic(&text) {
             "ru".to_owned()
         } else if looks_latin(&text) {
-            s.latin
-                .guess(&text, &["en", "es", "fr", "de", "it", "pt"])?
+            s.latin.guess(&text, &LATIN_LANGUAGES)?
         } else {
             return None;
         };

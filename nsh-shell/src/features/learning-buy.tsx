@@ -337,7 +337,7 @@ export function Pitch(props: {width: number}) {
           style={{fontSize: type.caption, lineHeight: 19}}
         >
           {tr(
-            'Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.',
+            'Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.',
           )}
         </Text>
       </View>

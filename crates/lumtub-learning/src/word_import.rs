@@ -104,7 +104,8 @@ fn without_entities(text: &str) -> String {
 /// The word in an Anki field or a list's cell, or None when it holds
 /// none: tags, sounds, furigana and cloze marks taken off, the first line
 /// only, the part before a comma, slash or semicolon, and an article
-/// before a noun (`der Hund`) or `to` before a verb left out.
+/// before a noun (`der Hund`), `to` before a verb or a Polish `się` after
+/// one left out.
 pub fn word_of(field: &str, language: &str) -> Option<String> {
     // Control characters (a NUL most of all) never reach a word.
     let printable: String = field
@@ -128,6 +129,12 @@ pub fn word_of(field: &str, language: &str) -> Option<String> {
         && articles.contains(&article.to_lowercase().as_str())
     {
         word = (*noun).to_string();
+    }
+    // Polish uczyć się: subtitles are looked up by the verb alone.
+    if language == "pl"
+        && let [verb, "się"] = parts.as_slice()
+    {
+        word = (*verb).to_string();
     }
     // French and Italian l'homme, un'amica: the word after the apostrophe.
     if !articles.is_empty() {
@@ -351,6 +358,7 @@ mod tests {
             Some("parler bien")
         );
         assert_eq!(word_of("l'homme", "fr").as_deref(), Some("homme"));
+        assert_eq!(word_of("uczyć się", "pl").as_deref(), Some("uczyć"));
         assert_eq!(word_of("casa<br>house", "it").as_deref(), Some("casa"));
         assert_eq!(
             word_of("<div>chien</div><div>dog</div>", "fr").as_deref(),

@@ -575,6 +575,9 @@ pub(crate) struct LatinGuess {
     tally: HashMap<String, f64>,
 }
 
+/// The learning languages written in Latin letters, which one line may be in.
+pub(crate) const LATIN_LANGUAGES: [&str; 7] = ["en", "es", "fr", "de", "it", "pt", "pl"];
+
 const LATIN_WORDS: &[(&str, &[&str])] = &[
     (
         "en",
@@ -623,6 +626,14 @@ const LATIN_WORDS: &[(&str, &[&str])] = &[
             "quando", "molto", "così", "sei", "ti", "tutto",
         ],
     ),
+    (
+        "pl",
+        &[
+            "nie", "to", "się", "jest", "że", "w", "z", "co", "jak", "ale", "tak", "czy", "już",
+            "tylko", "mnie", "mam", "dla", "przez", "bardzo", "jestem", "może", "był", "było",
+            "tego", "tym", "kiedy", "też", "wiem", "są", "ze",
+        ],
+    ),
 ];
 
 const LATIN_LETTERS: &[(&str, &str)] = &[
@@ -631,6 +642,7 @@ const LATIN_LETTERS: &[(&str, &str)] = &[
     ("de", "ßäöü"),
     ("it", "ìò"),
     ("pt", "ãõ"),
+    ("pl", "ąćęłńśźż"),
 ];
 
 impl LatinGuess {
@@ -768,7 +780,9 @@ pub(crate) fn level_scale(language: &str) -> Option<(&'static [&'static str], bo
         ),
         "ja" => (&["N5", "N4", "N3", "N2", "N1"], true),
         "ko" => (&["Beginner", "Intermediate", "Advanced"], true),
-        "es" | "fr" | "de" | "it" | "ru" | "pt" => (&["A1", "A2", "B1", "B2", "C1", "C2"], false),
+        "es" | "fr" | "de" | "it" | "ru" | "pt" | "pl" => {
+            (&["A1", "A2", "B1", "B2", "C1", "C2"], false)
+        }
         _ => return None,
     })
 }
@@ -836,7 +850,7 @@ mod tests {
     #[test]
     fn the_latin_language_follows_the_lines() {
         let mut guess = LatinGuess::default();
-        let all = ["en", "es", "fr", "de", "it", "pt"];
+        let all = LATIN_LANGUAGES;
         assert_eq!(
             guess.guess("what is this and that", &all).as_deref(),
             Some("en")
@@ -844,6 +858,12 @@ mod tests {
         assert_eq!(
             guess.guess("¿Qué es eso, no lo sé?", &all).as_deref(),
             Some("es")
+        );
+        assert_eq!(
+            guess
+                .guess("Nie wiem, co się stało, ale już jest późno", &all)
+                .as_deref(),
+            Some("pl")
         );
         assert_eq!(guess.guess("anything", &["de"]).as_deref(), Some("de"));
         assert_eq!(guess.guess("anything", &[]), None);

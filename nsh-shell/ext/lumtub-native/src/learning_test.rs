@@ -18,7 +18,9 @@ use crate::learning_store::{Known, now_ms};
 use crate::wander::core;
 
 /// The languages the test is made for, in the order offered.
-const LANGUAGES: [&str; 10] = ["en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru"];
+const LANGUAGES: [&str; 11] = [
+    "en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru", "pl",
+];
 /// The most words a test asks.
 const MAX_WORDS: usize = 30;
 

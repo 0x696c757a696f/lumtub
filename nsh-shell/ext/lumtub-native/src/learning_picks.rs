@@ -17,6 +17,7 @@ fn english_name(language: &str) -> &str {
         "it" => "Italian",
         "pt" => "Portuguese",
         "ru" => "Russian",
+        "pl" => "Polish",
         other => other,
     }
 }
@@ -34,6 +35,7 @@ fn chinese_name(language: &str) -> &str {
         "it" => "意大利语",
         "pt" => "葡萄牙语",
         "ru" => "俄语",
+        "pl" => "波兰语",
         other => other,
     }
 }
@@ -97,6 +99,12 @@ fn graded(language: &str) -> &'static [&'static str] {
             "аудирование РКИ",
             "простые истории на русском",
         ],
+        "pl" => &[
+            "polski dla obcokrajowców",
+            "wolny polski",
+            "rozumienie ze słuchu A2 B1",
+            "opowiadania po polsku",
+        ],
         _ => &[],
     }
 }
@@ -148,6 +156,10 @@ fn native(language: &str) -> [&'static [&'static str]; 2] {
             &["подкаст разговор", "влог мой день", "опрос на улице"],
             &["документальный фильм", "разбор новостей", "лекция"],
         ],
+        "pl" => [
+            &["podcast rozmowa", "vlog dzień z życia", "sonda uliczna"],
+            &["film dokumentalny", "komentarz do wydarzeń", "wykład"],
+        ],
         _ => [
             &[
                 "podcast conversation",
@@ -166,7 +178,7 @@ fn steps(language: &str) -> Option<(i32, i32)> {
         "zh" => Some((2, 4)),
         "ja" => Some((2, 3)),
         "ko" => Some((1, 2)),
-        "es" | "fr" | "de" | "it" | "ru" | "pt" => Some((2, 4)),
+        "es" | "fr" | "de" | "it" | "ru" | "pt" | "pl" => Some((2, 4)),
         _ => None,
     }
 }
@@ -208,7 +220,7 @@ impl LevelPicks {
             "zh" => [2, 4, 6][at],
             "ja" => [2, 3, 4][at],
             "ko" => at as i32 + 1,
-            "es" | "fr" | "de" | "it" | "ru" | "pt" => [2, 3, 5][at],
+            "es" | "fr" | "de" | "it" | "ru" | "pt" | "pl" => [2, 3, 5][at],
             _ => return None,
         };
         Some(f64::from(level))
@@ -289,7 +301,7 @@ pub(crate) fn level_tag(language: &str, level: Option<i64>) -> Option<String> {
         "zh" => Some(format!("HSK {}", level.clamp(1, 7))),
         "ja" => Some(format!("N{}", 6 - level.clamp(1, 5))),
         "ko" => Some(if level <= 1 { "TOPIK I" } else { "TOPIK II" }.to_owned()),
-        "es" | "fr" | "de" | "it" | "ru" | "pt" => {
+        "es" | "fr" | "de" | "it" | "ru" | "pt" | "pl" => {
             Some(["A1", "A2", "B1", "B2", "C1", "C2"][level.clamp(1, 6) as usize - 1].to_owned())
         }
         _ => None,
@@ -302,7 +314,7 @@ mod tests {
 
     #[test]
     fn tiers_and_levels_agree() {
-        for language in ["en", "zh", "ja", "ko", "es"] {
+        for language in ["en", "zh", "ja", "ko", "es", "pl"] {
             for tier in 1..=3 {
                 let level = LevelPicks::level_for_tier(language.into(), tier).unwrap();
                 assert_eq!(

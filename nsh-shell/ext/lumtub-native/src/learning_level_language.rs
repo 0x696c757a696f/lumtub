@@ -121,6 +121,7 @@ pub(crate) fn index_of(language: &str) -> Option<i64> {
         "pt" => Language::Pt,
         "ru" => Language::Ru,
         "it" => Language::It,
+        "pl" => Language::Pl,
         _ => return None,
     } as i64)
 }

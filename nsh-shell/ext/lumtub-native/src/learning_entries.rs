@@ -1,7 +1,7 @@
 //! The entries of the SQLite dictionaries (lib/learning/english_dictionary.dart,
 //! wiktionary_dictionary.dart): an ECDICT line for English, a Wiktionary
-//! pack's line for Spanish, French, German, Italian, Russian, Portuguese
-//! and Korean; how a word is looked up in them through the core's lexicon
+//! pack's line for Spanish, French, German, Italian, Russian, Portuguese,
+//! Polish and Korean; how a word is looked up in them through the core's lexicon
 //! (`find`), the levels of English words, and how a line of those languages
 //! is cut into words when the core's cutting is not there.
 

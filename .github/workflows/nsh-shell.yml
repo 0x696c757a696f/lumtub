@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       packages_run:
-        description: 'Publish the packages of this earlier run as a prerelease (the tag job starts it on the v<version>-nsh tag) instead of building'
+        description: 'Publish the packages of this earlier run instead of building: as a prerelease on the v<version>-nsh tag (the tag job starts it), or, started on the branch with a run made with formal, as the formal release'
         type: string
         default: ''
       late_assets:
@@ -29,12 +29,12 @@ on:
         type: string
         default: ''
       formal:
-        description: 'Name the packages as a formal release (the names the Flutter app updates to) instead of a test build. They stay in this run: nothing is published'
+        description: 'Name the packages as a formal release (the names the Flutter app updates to) instead of a test build. They stay in this run until packages_run publishes them'
         type: boolean
         default: false
 
 concurrency:
-  group: nsh-shell-${{ github.ref }}-${{ inputs.late_assets }}${{ inputs.formal && 'formal' || '' }}
+  group: nsh-shell-${{ github.ref }}-${{ inputs.late_assets }}${{ inputs.formal && 'formal' || '' }}${{ inputs.packages_run && 'publish' || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -306,6 +306,7 @@ jobs:
         run: |
           # bubblewrap needs user namespaces, which Ubuntu's AppArmor restricts.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
           sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
@@ -1400,9 +1401,39 @@ jobs:
           fi
           gh workflow run nsh-shell.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f packages_run="$GITHUB_RUN_ID"
 
+  # The formal release, started by hand on the branch: the tag has the name
+  # the Flutter app's releases have. Pushed with this workflow's token it
+  # starts nothing by itself (build.yml would build the Flutter app).
+  release-tag:
+    name: Tag the formal release
+    if: ${{ inputs.packages_run != '' && inputs.late_assets == '' && github.ref == 'refs/heads/nsh-shell' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Tag what the run built and start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.packages_run }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id"; exit 1; }
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .head_sha)
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/nsh-shell/nsh.json?ref=$sha" \
+            -H 'Accept: application/vnd.github.raw' | jq -r .version)
+          tag="v$version-$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" --jq '.tree.sha[0:7]')"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{7}$ ]] || { echo "::error::Unexpected tag: $tag"; exit 1; }
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" --silent
+          fi
+          gh workflow run nsh-shell.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f packages_run="$RUN"
+
+  # A prerelease on a tag ending in -nsh, the formal release on one without.
   prerelease:
-    name: Prerelease
-    if: ${{ inputs.packages_run != '' && inputs.late_assets == '' && startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref, '-nsh') }}
+    name: ${{ endsWith(github.ref, '-nsh') && 'Prerelease' || 'Release' }}
+    if: ${{ inputs.packages_run != '' && inputs.late_assets == '' && startsWith(github.ref, 'refs/tags/v') }}
+    env:
+      TEST: ${{ endsWith(github.ref, '-nsh') && 'nsh-' || '' }}
     # The update signing key lives in the "release" environment (v* tags).
     environment: release
     runs-on: ubuntu-24.04
@@ -1419,11 +1450,16 @@ jobs:
           sparse-checkout: |
             native/lumtub_core
             crates
-            nsh-shell/ci
+            nsh-shell
             android/packaging
+            ios/packaging
+            release-notes
+            .github
 
-      # Signs only what this repository's own push run of this workflow
-      # built (SECURE-CODING rule 5).
+      # Signs only what this repository's own run of this workflow built
+      # (SECURE-CODING rule 5): a push, or for the formal release a run
+      # started by hand on the branch, of this commit, in which every job
+      # passed, the updates from the released app among them.
       - name: Check the run the packages come from
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1431,14 +1467,15 @@ jobs:
         run: |
           [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id"; exit 1; }
           from=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" \
-            --jq '"\(.event) \(.head_repository.full_name) \(.path)"')
-          [[ "$from" == "push $GITHUB_REPOSITORY .github/workflows/nsh-shell.yml"* ]] ||
-            { echo "::error::Run $RUN is $from"; exit 1; }
+            --jq '"\(.event) \(.head_repository.full_name) \(.path) \(.head_branch) \(.head_sha) \(.conclusion)"')
+          wanted="push $GITHUB_REPOSITORY .github/workflows/nsh-shell.yml"
+          [[ -n "$TEST" ]] || wanted="workflow_dispatch ${wanted#push } nsh-shell $GITHUB_SHA success"
+          [[ "$from" == "$wanted"* ]] || { echo "::error::Run $RUN is $from"; exit 1; }
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
-          pattern: Lumtub-nsh-{windows-*-release,linux-*,android}
+          pattern: Lumtub-nsh-{windows-*-release,linux-*,android${{ !endsWith(github.ref, '-nsh') && ',ios,macos-*-dmg' || '' }}}
           merge-multiple: true
           run-id: ${{ inputs.packages_run }}
           github-token: ${{ github.token }}
@@ -1449,19 +1486,25 @@ jobs:
         run: |
           version="${TAG#v}"
           version="${version%-nsh}"
-          for package in nsh-windows-x64 nsh-windows-x64-v3 nsh-windows-arm64; do
-            for file in "dist/Lumtub_${version}_$package.zip" "dist/Lumtub_${version}_$package-setup.exe"; do
-              [[ -f "$file" ]] || { echo "::error::No Windows package $(basename "$file")"; exit 1; }
-            done
-          done
-          [[ -f "dist/Lumtub_${version}_nsh-linux-x64.AppImage" ]] || echo "::warning::No Linux AppImage for $version"
           # The APKs carry the version in their names too.
-          for apk in dist/Lumtub-nsh-android*.apk; do
+          for apk in dist/Lumtub-"${TEST}"android*.apk; do
             [[ -f "$apk" ]] || continue
             package=$(basename "$apk" .apk)
             mv "$apk" "dist/Lumtub_${version}_${package#Lumtub-}.apk"
           done
           ls -l dist
+          needed=("${TEST}"windows-{x64,x64-v3,arm64}{.zip,-setup.exe})
+          if [[ -n "$TEST" ]]; then
+            [[ -f "dist/Lumtub_${version}_nsh-linux-x64.AppImage" ]] || echo "::warning::No Linux AppImage for $version"
+          else
+            # A formal release goes out whole.
+            needed+=(linux-{x64,x64-v3,arm64}.AppImage{,.zsync} linux-{x64,arm64}.flatpak
+              android-{arm64-v8a,armeabi-v7a,x86_64}.apk macos14-{arm64,x64}.dmg ios.ipa ios-trollstore.tipa)
+            [[ $(find dist -type f | wc -l) -eq ${#needed[@]} ]] || { echo "::error::Not the packages of a formal release"; exit 1; }
+          fi
+          for package in "${needed[@]}"; do
+            [[ -f "dist/Lumtub_${version}_$package" ]] || { echo "::error::No package $package"; exit 1; }
+          done
 
       # As build.yml signs the Flutter app's: the release key for every
       # Android, and the hybrid pair (ML-DSA) from Android 17 on. The key's
@@ -1511,13 +1554,14 @@ jobs:
               sed -n 's/.*certificate SHA-256 digest: //p' | sort -u
           }
           released="$RUNNER_TEMP/released.apk"
+          phones=$(find dist -name '*_nsh-android.apk' -o -name '*_android-arm64-v8a.apk')
           gh release download --repo "$GITHUB_REPOSITORY" --pattern '*android-arm64*.apk' --output "$released"
           read -r was_name was_code < <(package_of "$released")
-          read -r name code < <(package_of dist/*_nsh-android.apk)
+          read -r name code < <(package_of "$phones")
           echo "Released: $was_name $was_code, this one: $name $code"
           keys_of "$released" > "$RUNNER_TEMP/released.keys"
           [[ -s "$RUNNER_TEMP/released.keys" ]]
-          lost=$(comm -23 "$RUNNER_TEMP/released.keys" <(keys_of dist/*_nsh-android.apk))
+          lost=$(comm -23 "$RUNNER_TEMP/released.keys" <(keys_of "$phones"))
           if [[ "$name" != "$was_name" || "$code" -le "$was_code" || -n "$lost" ]]; then
             echo "::error::The APK would not install over the released app"
             exit 1
@@ -1531,11 +1575,23 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
           if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
-            echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the prerelease would not update itself."
+            echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the release would not update itself."
             exit 1
           fi
           rustup update stable
           cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*
+
+      - name: Bill of materials, and the source for SideStore and AltStore
+        if: ${{ !endsWith(github.ref, '-nsh') }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          curl -fsSL --retry 5 --create-dirs -o nsh-shell/.nsh-src/Cargo.lock \
+            "https://raw.githubusercontent.com/longbridge/nsh/$(< nsh-shell/NSH_COMMIT)/Cargo.lock"
+          python3 .github/scripts/sbom.py "$version" "dist/Lumtub_${version}_sbom.cdx.json"
+          python3 ios/packaging/altstore-source.py "dist/Lumtub_${version}_ios.ipa" "$TAG" \
+            "release-notes/${version%%-*}.md" dist/altstore-source.json
 
       # Anyone can check a download came from this workflow:
       # gh attestation verify <file> --repo 0x696c757a696f/lumtub
@@ -1545,6 +1601,7 @@ jobs:
           subject-path: dist/*
 
       - name: Publish the prerelease
+        if: ${{ endsWith(github.ref, '-nsh') }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -1556,6 +1613,35 @@ jobs:
             --title "Lumtub NSH test build $version" \
             --notes-file notes.md \
             dist/*
+
+      - name: Publish the release
+        if: ${{ !endsWith(github.ref, '-nsh') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          version="${version%%-*}"
+          bash nsh-shell/ci/release-notes.sh "$TAG" > notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Lumtub $version" \
+            --notes-file notes.md \
+            dist/*
+
+  # WinGet and the AUR, from main, as build.yml starts it after a release of
+  # the Flutter app.
+  release-packages:
+    name: Start Packages
+    needs: prerelease
+    if: ${{ !cancelled() && needs.prerelease.result == 'success' && !endsWith(github.ref, '-nsh') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh workflow run packages.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
 
   # The Apple builds are the slowest, so the prerelease does not wait for
   # them: each, once built, adds its packages to the same prerelease.

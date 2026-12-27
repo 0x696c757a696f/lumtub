@@ -3,10 +3,10 @@
 
 | | Most devices | Other builds |
 |---|---|---|
-| **Windows** 10 and 11 | `windows-x64-v3-setup.exe` | Portable: `windows-x64-v3.zip`<br>PCs from before 2015: `windows-x64-setup.exe`, `windows-x64.zip`<br>Windows on ARM: `windows-arm64-setup.exe`, `windows-arm64.zip` |
-| **macOS** 12 and later | `macos-arm64.dmg` (Apple silicon) | Intel Macs: `macos-x64.dmg` |
+| **Windows** 10 (version 1809 and later) and 11 | `windows-x64-v3-setup.exe` | Portable: `windows-x64-v3.zip`<br>PCs from before 2015: `windows-x64-setup.exe`, `windows-x64.zip`<br>Windows on ARM: `windows-arm64-setup.exe`, `windows-arm64.zip` |
+| **macOS** 14 and later | `macos14-arm64.dmg` (Apple silicon) | Intel Macs: `macos14-x64.dmg` |
 | **Linux** (glibc 2.35 and later) | `linux-x64-v3.AppImage` | PCs from before 2015: `linux-x64.AppImage`<br>ARM64, such as a Raspberry Pi 5: `linux-arm64.AppImage`<br>Flatpak bundles: `linux-x64.flatpak`, `linux-arm64.flatpak` |
-| **Android** 7.0 and later, phones, tablets and TVs | `android-arm64-v8a.apk` | Older 32-bit devices and many TV boxes: `android-armeabi-v7a.apk`<br>Emulators and x86 Chromebooks: `android-x86_64.apk` |
+| **Android** 8.0 and later, phones, tablets and TVs | `android-arm64-v8a.apk` | Older 32-bit devices and many TV boxes: `android-armeabi-v7a.apk`<br>Emulators and x86 Chromebooks: `android-x86_64.apk` |
 | **iPhone and iPad**, iOS 15 and later (preview, sideloaded) | `ios.ipa` | TrollStore: `ios-trollstore.tipa` |
 <!-- package managers -->
 

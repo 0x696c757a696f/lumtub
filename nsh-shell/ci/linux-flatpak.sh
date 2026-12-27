@@ -3,7 +3,8 @@
 # installs and starts it: no library may be missing.
 #
 #   linux-flatpak.sh <AppImage> <folder of all libmpv libraries> <bundle>
-# For this machine's processor. Needs flatpak, flatpak-builder, xvfb and
+# For this machine's processor. A bundle named without nsh- is a formal
+# release's, with the released app's id. Needs flatpak, flatpak-builder, xvfb and
 # the flathub remote for the user.
 set -euo pipefail
 image=$(realpath "$1")
@@ -12,9 +13,10 @@ bundle=$(realpath -m "$3")
 here=$(cd "$(dirname "$0")" && pwd)
 arch=$(uname -m)
 app=io.github.lumtub.nsh
+[[ $(basename "$bundle") == *_nsh-* ]] || app=io.github.lumtub.lumtub
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
-cp "$here/linux-flatpak.yml" "$work/$app.yml"
+sed "s/^app-id: .*/app-id: $app/" "$here/linux-flatpak.yml" > "$work/$app.yml"
 cp "$image" "$work/lumtub.AppImage"
 cp -a "$libmpv" "$work/libmpv"
 cd "$work"

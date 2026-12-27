@@ -2,7 +2,9 @@
 # Flutter app: the AppImage's files under /app/lumtub, started through its
 # AppRun. The runtime is GNOME's, for the GTK 4 NSH draws with. Lumtub's own
 # updater stays off here (it only replaces an AppImage).
-# ci/linux-flatpak.sh puts lumtub.AppImage and libmpv/ beside this file.
+# ci/linux-flatpak.sh puts lumtub.AppImage and libmpv/ beside this file, and
+# gives a formal release the Flutter app's id: installed over that one, it
+# finds its data.
 app-id: io.github.lumtub.nsh
 runtime: org.gnome.Platform
 runtime-version: '50'
@@ -21,6 +23,8 @@ finish-args:
   - --filesystem=xdg-pictures
   # Media keys and the desktop's media controls (MPRIS)
   - --own-name=org.mpris.MediaPlayer2.lumtub.*
+  # The app's own name, which is not a formal release's id
+  - --own-name=io.github.lumtub.nsh
   # Keeping the window on top on KDE Plasma
   - --talk-name=org.kde.KWin
   # The sign-in is kept in the desktop's keyring
@@ -50,6 +54,16 @@ modules:
       - chmod -R u=rwX,go=rX /app/lumtub
       - install -Dm755 lumtub.sh /app/bin/Lumtub
       - cp -a squashfs-root/usr/share/applications squashfs-root/usr/share/icons squashfs-root/usr/share/metainfo /app/share/
+      # What Flatpak shows outside is named by the id; the window keeps the
+      # app's own name (StartupWMClass).
+      - |
+        if [ "$FLATPAK_ID" != io.github.lumtub.nsh ]; then
+          find /app/share -name 'io.github.lumtub.nsh*' | while read -r file; do
+            mv "$file" "${file%/*}/$FLATPAK_ID${file##*/io.github.lumtub.nsh}"
+          done
+          sed -i "s/^Icon=.*/Icon=$FLATPAK_ID/" "/app/share/applications/$FLATPAK_ID.desktop"
+          sed -i "s/io\.github\.lumtub\.nsh/$FLATPAK_ID/g" "/app/share/metainfo/$FLATPAK_ID.metainfo.xml"
+        fi
     sources:
       - type: file
         path: lumtub.AppImage

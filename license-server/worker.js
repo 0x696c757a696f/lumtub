@@ -847,7 +847,7 @@ export { md5, sign };
 
 const AZURE_VOICES = {
   en: 'en-US-JennyNeural', zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', ko: 'ko-KR-SunHiNeural', es: 'es-ES-ElviraNeural',
-  fr: 'fr-FR-DeniseNeural', de: 'de-DE-KatjaNeural', it: 'it-IT-ElsaNeural', ru: 'ru-RU-SvetlanaNeural',
+  fr: 'fr-FR-DeniseNeural', de: 'de-DE-KatjaNeural', it: 'it-IT-ElsaNeural', ru: 'ru-RU-SvetlanaNeural', pl: 'pl-PL-ZofiaNeural',
   pt: 'pt-BR-FranciscaNeural', 'pt-BR': 'pt-BR-FranciscaNeural', 'pt-PT': 'pt-PT-RaquelNeural',
   'es-ES': 'es-ES-ElviraNeural', 'es-MX': 'es-MX-DaliaNeural',
 };
@@ -910,7 +910,7 @@ async function azureVoice(text, voice, env) {
 }
 
 const GOOGLE_LANGUAGES = {
-  en: 'en-US', zh: 'cmn-CN', ja: 'ja-JP', ko: 'ko-KR', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', it: 'it-IT', ru: 'ru-RU',
+  en: 'en-US', zh: 'cmn-CN', ja: 'ja-JP', ko: 'ko-KR', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', it: 'it-IT', ru: 'ru-RU', pl: 'pl-PL',
   pt: 'pt-BR', 'pt-BR': 'pt-BR', 'pt-PT': 'pt-PT', 'es-ES': 'es-ES', 'es-MX': 'es-US',
 };
 

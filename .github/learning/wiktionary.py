@@ -68,6 +68,10 @@ POS = {
     'contraction': 'contr.',
 }
 
+# The word a reflexive verb's page and forms carry beside the verb (bać się,
+# boję się). In a line it stands anywhere, so the verb is found without it.
+REFLEXIVE = {'pl': ' się'}
+
 
 def clean(text):
     return re.sub(r'\s+', ' ', str(text)).replace('\t', ' ').strip()
@@ -233,11 +237,16 @@ def main():
                         gloss = with_pos(pos, gloss)
                         if gloss not in record['en']:
                             record['en'].append(gloss)
+                beside = REFLEXIVE.get(code, '')
+                if beside and text.endswith(beside):
+                    lemmas = word_of(text.removesuffix(beside))['lemmas']
+                    if text not in lemmas and len(lemmas) < 6:
+                        lemmas.append(text)
                 # Forms listed on the lemma's own page: hablo → hablar.
                 for form in entry.get('forms', []):
                     if set(form.get('tags', [])) & SKIP_FORM_TAGS:
                         continue
-                    other = clean(form.get('form', ''))
+                    other = clean(form.get('form', '')).removesuffix(beside)
                     if other and other != text and WORD.match(other):
                         lemmas = word_of(other)['lemmas']
                         if text not in lemmas and len(lemmas) < 6:

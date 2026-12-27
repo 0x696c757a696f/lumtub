@@ -3,6 +3,7 @@
 // and the public list downloaded again.
 import {signal, Text, untracked} from 'nsh';
 import {type RelayList, Relays} from 'lumtub-native';
+import {isPhone} from '../app/form';
 import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
@@ -130,6 +131,8 @@ function Timing(props: {server: Server}) {
   );
 }
 
+/** One server or way to pick one; on a phone its speed stands under its
+ * address, which needs the room beside it. */
 function Option(props: {
   selected: boolean;
   title: string;
@@ -151,9 +154,16 @@ function Option(props: {
       }
       title={props.title}
       subtitle={props.subtitle}
+      under={
+        <If when={isPhone() ? props.server : undefined}>
+          {server => <Timing server={server()} />}
+        </If>
+      }
       onPress={props.onPress}
     >
-      <If when={props.server}>{server => <Timing server={server()} />}</If>
+      <If when={isPhone() ? undefined : props.server}>
+        {server => <Timing server={server()} />}
+      </If>
     </PlainRow>
   );
 }

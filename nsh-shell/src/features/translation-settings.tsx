@@ -220,7 +220,7 @@ export function translationEntries(): Entry[] {
         title={tr('Immersive translation')}
         pick={{
           items: [
-            {value: 'off', title: tr('Close')},
+            {value: 'off', title: tr('Off')},
             {
               value: '',
               title: tr(
@@ -638,7 +638,7 @@ function aiEntries(): Entry[] {
         title={tr('Subtitle context')}
         subtitle={
           context() === 0
-            ? tr('Close')
+            ? tr('Off')
             : tr(
                 'Sends the previous {0} lines so names and tone stay consistent',
                 context(),

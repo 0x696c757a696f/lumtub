@@ -1,4 +1,12 @@
-import {type ScrollRef, computed, Scroll, signal, Text, View} from 'nsh';
+import {
+  type ScrollRef,
+  computed,
+  Scroll,
+  signal,
+  Text,
+  View,
+  windowSize,
+} from 'nsh';
 import {textGrowth} from '../app/form';
 import {Explore, YouTube, type VideoSummary} from 'lumtub-native';
 import {
@@ -530,6 +538,10 @@ function AddZone(props: {
   );
 }
 
+/** In a window narrower than this the arranging list leaves the zones'
+ * icons out, so their names have room. */
+const NARROW = 400;
+
 /** Puts [section]'s zones in order, pins them to the top or hides them
  * (`_ManageTopicsDialog`). */
 function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
@@ -608,20 +620,23 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
           const on = () => !hidden().has(item().key);
           return (
             <>
-              <Icon
-                name={item().icon}
-                size={20}
-                fill={item().fill}
-                tone="muted-foreground"
-              />
+              <If when={windowSize().width >= NARROW}>
+                <Icon
+                  name={item().icon}
+                  size={20}
+                  fill={item().fill}
+                  tone="muted-foreground"
+                />
+              </If>
               <Text
                 class={on() ? 'text-foreground' : 'text-muted-foreground'}
                 style={{
                   flex: 1,
-                  marginHorizontal: space.sm,
+                  marginHorizontal:
+                    windowSize().width >= NARROW ? space.sm : space.xs,
                   fontSize: 13,
-                  lineHeight: 20,
-                  numberOfLines: 1,
+                  lineHeight: 17,
+                  numberOfLines: 2,
                 }}
               >
                 {nameOf(item())}

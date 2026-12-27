@@ -643,7 +643,7 @@
   "Following {0} channels": "已关注 {0} 个频道",
   "Followed and subscribed on YouTube": "已关注，并在 YouTube 上订阅",
   "Followed. New videos will appear in \"Subscriptions\"": "已关注，新视频会出现在“订阅”里",
-  "Off": "已关闭",
+  "Off": "关闭",
   "SponsorBlock turned off": "已关闭 SponsorBlock",
   "Hardware decoding off": "已关闭硬解",
   "Using {0}. Only thumbnails and temporary files created by Lumtub are cleared": "已占用 {0}，只清理 Lumtub 创建的缩略图和临时文件",
@@ -4852,5 +4852,6 @@
   "Merge repeated messages": "合并重复的弹幕",
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "一条弹幕飞过时又有人发同样的话，就记在第一条上，例如“好听 ×3”",
   "Width of the side column": "侧栏宽度",
-  "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "支持中文、英语、日语、韩语、西班牙语、法语、德语、意大利语、俄语、葡萄牙语和波兰语。一次付费，最多 5 台设备，不用注册，不按月收费。你的购买让 Lumtub 能一直做下去。"
+  "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "支持中文、英语、日语、韩语、西班牙语、法语、德语、意大利语、俄语、葡萄牙语和波兰语。一次付费，最多 5 台设备，不用注册，不按月收费。你的购买让 Lumtub 能一直做下去。",
+  "Fairly close": "比较像"
 }

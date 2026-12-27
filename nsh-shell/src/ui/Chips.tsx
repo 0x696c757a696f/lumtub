@@ -6,8 +6,10 @@ import type {IconName} from './icons';
 import {
   DENSE_CHIP,
   fingerMargin,
+  fingers,
   BUTTON_LAYER,
   pressMotion,
+  pressTarget,
   slopFor,
   space,
   tvCorner,
@@ -173,6 +175,7 @@ function Segment(props: {
       style={{
         ...corners(),
         height: tall,
+        minWidth: fingers() ? pressTarget : undefined,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',

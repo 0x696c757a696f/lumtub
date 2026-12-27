@@ -636,7 +636,7 @@ export const feedShorts = kept<string>('feedShorts');
 export const feedVertical = kept<string>('feedVertical');
 /** How far the AI filter goes (`AiFilterMode`). */
 export const AI_FILTERS = [
-  {id: 'off', name: 'Close'},
+  {id: 'off', name: 'Off'},
   {id: 'labeled', name: 'Hide videos YouTube labels as made with AI'},
   {id: 'labeledAndList', name: 'Also hide known AI content-farm channels'},
 ] as const;
@@ -784,7 +784,7 @@ export const immersiveTranslation = kept<boolean>('immersiveTranslation');
 export const immersiveLanguage = kept<string>('immersiveLanguage');
 /** How titles in lists are translated (`TitleTranslation`). */
 export const TITLE_TRANSLATIONS = [
-  {id: 'off', name: 'Close'},
+  {id: 'off', name: 'Off'},
   {id: 'replace', name: 'Translation replaces the title'},
   {id: 'translationFirst', name: 'Translation above, original below'},
   {id: 'originalFirst', name: 'Original above, translation below'},

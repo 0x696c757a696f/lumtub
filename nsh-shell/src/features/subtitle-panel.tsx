@@ -288,7 +288,7 @@ export function SubtitlePanel(props: {
         </Text>
       </If>
       <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.md}}>
-        {row(which, -1, tr('Close'), 'prohibit')}
+        {row(which, -1, tr('Off'), 'prohibit')}
         <If when={!searching()}>
           <Each of={near()}>
             {r => row(which, r().index, r().text, r().icon)}

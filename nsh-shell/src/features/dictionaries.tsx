@@ -106,7 +106,11 @@ function PackCell(props: {pack: PackRow}) {
               ? 'text-destructive'
               : 'text-muted-foreground'
           }
-          style={{fontSize: type.caption, numberOfLines: 1}}
+          style={{
+            fontSize: type.caption,
+            // Why it failed is a sentence, read whole.
+            numberOfLines: props.pack.state === 'failed' ? undefined : 1,
+          }}
         >
           {packStatus(props.pack)}
         </Text>

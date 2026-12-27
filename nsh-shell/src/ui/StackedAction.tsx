@@ -49,7 +49,12 @@ export function StackedAction(props: {
       />
       <Text
         class={props.selected ? 'text-primary' : 'text-muted-foreground'}
-        style={{fontSize: type.caption, lineHeight: 17, numberOfLines: 1}}
+        style={{
+          fontSize: type.caption,
+          lineHeight: 17,
+          textAlign: 'center',
+          numberOfLines: 2,
+        }}
       >
         {props.label}
       </Text>

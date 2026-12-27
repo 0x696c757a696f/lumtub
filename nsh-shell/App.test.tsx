@@ -2753,9 +2753,7 @@ test('the advanced libmpv options show what mpv gets, and restoring the player d
   await app.press('label:Settings');
   await app.press('role:tab[Picture]');
   await app.press('label:Advanced libmpv options');
-  await app.waitFor(
-    'text:Hardware decoding method · takes effect Next segment',
-  );
+  await app.waitFor('text:Hardware decoding method · takes effect Next video');
   expect(app.shows('text:vd-lavc-dr')).toBe(true);
   await app.press('label:Restore all player defaults');
   await app.waitUntil(() => {
@@ -4412,6 +4410,48 @@ const tablet = {
   height: 1100,
   safeArea: {top: 24, bottom: 16},
 } as const;
+/** The least width in which each text of [app] with [words] in it stands,
+ * and whether all of them are drawn whole; the zones' tiles left out. */
+function roomOf(app: App, words: string): {width: number; whole: boolean} {
+  let width = Infinity;
+  let whole = true;
+  const walk = (node: LayoutTreeNode) => {
+    if (node.hidden || node.testID === 'zone-tile') return;
+    if (node.text?.includes(words)) {
+      const given = node.given ?? 0;
+      width = Math.min(width, given);
+      const lines = node.lines ?? 0;
+      whole &&= lines === 0 || (node.needs ?? 0) * STAND_IN <= given * lines;
+    }
+    node.children.forEach(walk);
+  };
+  app.layoutTree().forEach(walk);
+  return {width, whole};
+}
+
+test('long words keep their room on the sub pages of a narrow phone', async () => {
+  const app = await open('./App.tsx', {...phone, storage: {language: 'de'}});
+  await app.press('role:tab[Entdecken]');
+  await app.press('role:button[Verwalten]');
+  await app.waitFor('role:dialog');
+  expect(roomOf(app, 'Kunst & Kreativität').whole).toBe(true);
+  await app.press('role:button[Abbrechen]');
+  await drawnBack(app);
+  await app.press('label:Einstellungen');
+  await app.press('role:tab[Bild]');
+  // What is off is not worded as the closing of a window.
+  expect(app.texts().some(t => t.startsWith('Aktuell: Aus ('))).toBe(true);
+  await app.press('text:Erweiterte libmpv-Optionen');
+  await app.waitFor('text:hwdec-codecs');
+  expect(roomOf(app, 'Hardware-dekodierte Codecs').width).toBeGreaterThan(200);
+  expect(roomOf(app, 'auf Standard zurücksetzen').whole).toBe(true);
+  await app.back();
+  await app.press('role:tab[Wiedergabeeinstellungen]');
+  await app.press('text:Geschwindigkeitseinstellungen');
+  await app.wait(500);
+  expect(roomOf(app, 'Geschwindigkeitseinstellungen').whole).toBe(true);
+});
+
 /** The settings' groups, in the order of the wide window's list. */
 const GROUPS = [
   'Playback settings',

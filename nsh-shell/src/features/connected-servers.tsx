@@ -202,7 +202,7 @@ export function serverEntries(): Entry[] {
           'Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there',
         ),
       },
-      () => (dns() ? tr('In use') : tr('Close')),
+      () => (dns() ? tr('In use') : tr('Off')),
     ),
     told(
       {

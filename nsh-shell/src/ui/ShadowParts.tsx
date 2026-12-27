@@ -155,7 +155,7 @@ export function ShadowVerdict(props: {shape: ShadowShape; ground: Ground}) {
       : props.shape.score >= 80
         ? {label: tr('Very close'), color: props.ground.learning}
         : props.shape.score >= 55
-          ? {label: tr('Close'), color: props.ground.hard}
+          ? {label: tr('Fairly close'), color: props.ground.hard}
           : {label: tr('Keep practising'), color: props.ground.quiet};
   return <StateChip label={verdict().label} color={verdict().color} />;
 }

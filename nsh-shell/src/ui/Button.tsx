@@ -1,4 +1,12 @@
-import {type JSX, signal, Text, token, View, type ViewRef} from 'nsh';
+import {
+  fontScale,
+  type JSX,
+  signal,
+  Text,
+  token,
+  View,
+  type ViewRef,
+} from 'nsh';
 import {
   Button as M3Button,
   IconButton as M3IconButton,
@@ -68,6 +76,9 @@ export type ButtonSize = 'sm' | 'md' | 'inline';
 
 /** The least width of a button with words (Material's `minimumSize`). */
 const MIN_WIDTH = 64;
+
+/** The height of a line of its words, in points. */
+const WORDS_LINE = 17;
 
 /** The drawn height of an `inline` button. */
 const INLINE_HEIGHT = 32;
@@ -508,6 +519,13 @@ function SkinButton(props: ButtonProps) {
       ? Math.max(drawn, control.md)
       : Math.max(drawn, pressTarget);
   };
+  /** Words too long for their room go on in a second line, as Material's do,
+   * where the button is high enough for two. */
+  const wraps = () =>
+    !chip() &&
+    !stop &&
+    !inline() &&
+    height() >= 2 * WORDS_LINE * fontScale() + 4;
   const width = () => {
     const worded = !props.iconOnly && !inline() && !props.width;
     const drawn = props.width ?? (worded && !chip() ? MIN_WIDTH : height());
@@ -640,7 +658,8 @@ function SkinButton(props: ButtonProps) {
                 ? type.caption
                 : type.body,
             fontWeight: variant() === 'chip' ? '400' : '600',
-            numberOfLines: 1,
+            textAlign: wraps() ? 'center' : undefined,
+            numberOfLines: wraps() ? 2 : 1,
           }}
         >
           {props.label}

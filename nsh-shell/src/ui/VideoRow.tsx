@@ -1,4 +1,4 @@
-import {fontScale, Text, View, type ViewRef} from 'nsh';
+import {fontScale, Text, View, type ViewRef, windowSize} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {type ColorRole, tint} from './colors';
 import {DifficultyBadge} from './DifficultyBadge';
@@ -32,6 +32,9 @@ import {spokenTitle, TitleText} from './TitleText';
  * beside a video. */
 const PICTURE = 168;
 const SMALL_PICTURE = 152;
+/** The same in a window narrower than this, where the views and the age need
+ * the room beside it. */
+const NARROW = {window: 400, picture: 120};
 /** The height of a row of text only, and of the line a small row's facts
  * take. */
 const TEXT_ROW = 60;
@@ -88,7 +91,12 @@ export function VideoRow(props: {
     () => titleFor(video()),
     () => video(),
   );
-  const picture = () => (props.small ? SMALL_PICTURE : PICTURE);
+  const picture = () =>
+    !props.small
+      ? PICTURE
+      : windowSize().width < NARROW.window
+        ? NARROW.picture
+        : SMALL_PICTURE;
   const corner = () =>
     props.small ? 'rounded-(--radius-lg)' : 'rounded-(--radius)';
   const why = () => readReason(props.reason);

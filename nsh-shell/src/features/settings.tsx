@@ -350,6 +350,7 @@ import {
   SETTINGS_WIDE,
   touchFirst,
   windowFrame,
+  isPhone,
 } from '../app/form';
 import {tv} from '../app/tv';
 import {say} from '../app/say';
@@ -1398,12 +1399,12 @@ function X11ModeRow() {
 
 /** What each option shown means and when a change takes effect. */
 const MPV_OPTIONS: Record<string, [string, string]> = {
-  hwdec: ['Hardware decoding method', 'Next segment'],
+  hwdec: ['Hardware decoding method', 'Next video'],
   scale: ['Video scaling algorithm', 'Immediately'],
   deband: ['Debanding', 'Immediately'],
-  interpolation: ['Frame interpolation', 'Next segment'],
-  'hwdec-codecs': ['Hardware-decoded codecs', 'Next segment'],
-  'vd-lavc-dr': ['Decode directly to video memory', 'Next segment'],
+  interpolation: ['Frame interpolation', 'Next video'],
+  'hwdec-codecs': ['Hardware-decoded codecs', 'Next video'],
+  'vd-lavc-dr': ['Decode directly to video memory', 'Next video'],
   'video-sync': ['Video sync', 'Immediately'],
   autosync: ['Auto sync', 'Immediately'],
   af: ['Audio filter', 'Immediately'],
@@ -1441,7 +1442,7 @@ function AdvancedOptions() {
         <View
           style={{
             paddingHorizontal: space.lg,
-            paddingBottom: space.md,
+            paddingVertical: space.md,
             gap: space.sm,
           }}
         >
@@ -1452,13 +1453,18 @@ function AdvancedOptions() {
                 : MPV_OPTIONS[o().name];
               return (
                 <View
-                  style={{
-                    flexDirection: 'row',
-                    gap: space.md,
-                    alignItems: 'center',
-                  }}
+                  style={
+                    // A phone has the value under its option, not beside it.
+                    isPhone()
+                      ? {gap: 2}
+                      : {
+                          flexDirection: 'row',
+                          gap: space.md,
+                          alignItems: 'center',
+                        }
+                  }
                 >
-                  <View style={{flex: 1, gap: 2}}>
+                  <View style={{flex: isPhone() ? undefined : 1, gap: 2}}>
                     <Text
                       class="text-foreground"
                       style={{fontSize: type.caption, fontFamily: 'monospace'}}
@@ -1478,7 +1484,7 @@ function AdvancedOptions() {
                       fontSize: type.caption,
                       fontFamily: 'monospace',
                       numberOfLines: 2,
-                      maxWidth: 260,
+                      maxWidth: isPhone() ? undefined : 260,
                     }}
                   >
                     {o().value === '' ? tr('(None)') : o().value}
@@ -1998,7 +2004,7 @@ const scaleNames = (): Record<string, string> => ({
 });
 /** The normalization presets' names (`audioFilterPresets`). */
 const normalizationNames = (): string[] => [
-  tr('Close'),
+  tr('Off'),
   tr('Preset dynaudnorm (dynamic normalization)'),
   tr('Preset loudnorm (loudness normalization)'),
 ];
@@ -3474,7 +3480,7 @@ function groupEntries(id: string): Entry[] {
               title={tr('Auto sync')}
               subtitle={tr(
                 "Current: {0} (this is mpv's --autosync; 0 is off)",
-                autosync() === 0 ? tr('Close') : autosync(),
+                autosync() === 0 ? tr('Off') : autosync(),
               )}
               slide={{
                 value: autosync(),

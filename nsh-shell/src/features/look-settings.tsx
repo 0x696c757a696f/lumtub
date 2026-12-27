@@ -181,7 +181,7 @@ export function themeModeEntries(): Entry[] {
 
 /** Eye comfort's choices with their names (`EyeCare`). */
 const eyeCareNames = (): Record<EyeCare, string> => ({
-  off: tr('Close'),
+  off: tr('Off'),
   always: tr('Always on'),
   sun: tr('Sunset to sunrise'),
   hours: tr('Set hours'),

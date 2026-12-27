@@ -14,6 +14,7 @@ on:
       - 'nsh-shell/**'
       - 'native/lumtub_core/**'
       - 'crates/**'
+      - 'assets/**'
       - 'skins/**'
       - '.github/workflows/nsh-shell.yml'
       - '.github/pins.env'

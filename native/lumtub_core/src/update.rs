@@ -86,17 +86,95 @@ pub fn is_newer(current: &str, tag: &str, published: Option<i64>, built: Option<
     matches!((published, built), (Some(p), Some(b)) if !same_commit && p > b)
 }
 
+/// The first version made with NSH instead of Flutter, which asks for a
+/// newer system: [OLDEST].
+const NSH: [u64; 3] = [0, 3, 0];
+
+/// The oldest system [NSH] runs on, as [system] counts it: macOS 14,
+/// Android 8 (API 26), Windows 10 1809 (build 17763).
+const OLDEST: u32 = if cfg!(target_os = "macos") {
+    14
+} else if cfg!(target_os = "android") {
+    26
+} else if cfg!(windows) {
+    17763
+} else {
+    0
+};
+
+/// This system's version: macOS's first number, Android's API level or
+/// Windows' build number. None where it cannot be read or no version is
+/// asked for.
+fn system() -> Option<u32> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut version = [0_u8; 32];
+        let mut length = version.len();
+        // SAFETY: the name ends with a zero byte, and `version` has the
+        // `length` bytes the call may write.
+        let failed = unsafe {
+            libc::sysctlbyname(
+                c"kern.osproductversion".as_ptr(),
+                version.as_mut_ptr().cast(),
+                &mut length,
+                std::ptr::null_mut(),
+                0,
+            )
+        } != 0;
+        let text = std::ffi::CStr::from_bytes_until_nul(&version).ok()?;
+        let major = text.to_str().ok()?.split('.').next()?;
+        if failed { None } else { major.parse().ok() }
+    }
+    #[cfg(target_os = "android")]
+    {
+        let mut level = [0_u8; libc::PROP_VALUE_MAX as usize];
+        // SAFETY: the name ends with a zero byte, and Android writes at most
+        // PROP_VALUE_MAX bytes, the closing zero included.
+        unsafe {
+            libc::__system_property_get(
+                c"ro.build.version.sdk".as_ptr(),
+                level.as_mut_ptr().cast(),
+            );
+        }
+        let text = std::ffi::CStr::from_bytes_until_nul(&level).ok()?;
+        text.to_str().ok()?.parse().ok()
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
+        use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
+        // SAFETY: a structure of numbers and characters may be all zero.
+        let mut version: OSVERSIONINFOW = unsafe { std::mem::zeroed() };
+        version.dwOSVersionInfoSize = std::mem::size_of::<OSVERSIONINFOW>() as u32;
+        // SAFETY: `version` is writable and says its size.
+        (unsafe { RtlGetVersion(&mut version) } == 0).then_some(version.dwBuildNumber)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "android", windows)))]
+    None
+}
+
+/// Whether the release [tag] runs on a system of the version [system],
+/// [oldest] being the first that runs [NSH]. One that is too old keeps the
+/// last version before it.
+fn runs_on(tag: &str, system: Option<u32>, oldest: u32) -> bool {
+    numbers(tag) < Some(NSH) || system.is_none_or(|system| system >= oldest)
+}
+
 /// The file of a release for [package] (such as `windows-x64-v3`): the
 /// portable ZIP or the installer; for Linux (`linux-x64`), the AppImage;
-/// for Android (`android-arm64-v8a`), the APK.
+/// for Android (`android-arm64-v8a`), the APK; for macOS (`macos-arm64`),
+/// the DMG, whose name says macos14 from [NSH] on, so that copies which do
+/// not know [runs_on] find none.
 pub fn asset_of<'a>(release: &'a Value, package: &str, portable: bool) -> Option<&'a Value> {
     if package.is_empty() {
         return None;
     }
     let suffix = if package.starts_with("linux-") {
         format!("_{package}.AppImage")
-    } else if package.starts_with("macos-") {
-        format!("_{package}.dmg")
+    } else if let Some(cpu) = package.strip_prefix("macos-") {
+        let tag = release.get("tag_name").and_then(Value::as_str);
+        let nsh = tag.and_then(numbers) >= Some(NSH);
+        format!("_macos{}-{cpu}.dmg", if nsh { "14" } else { "" })
     } else if package.starts_with("android-") {
         format!("_{package}.apk")
     } else if portable {
@@ -161,7 +239,8 @@ pub struct Offer<'a> {
     pub signature: Option<&'a Value>,
 }
 
-/// The update [release] offers the running build, if it is newer.
+/// The update [release] offers the running build, if it is newer and runs
+/// on this system.
 pub fn offer<'a>(
     release: &'a Value,
     current: &str,
@@ -177,7 +256,7 @@ pub fn offer<'a>(
         .get("published_at")
         .and_then(Value::as_str)
         .and_then(unix_seconds);
-    if !is_newer(current, tag, published, built) {
+    if !is_newer(current, tag, published, built) || !runs_on(tag, system(), OLDEST) {
         return None;
     }
     let version = tag.strip_prefix('v').unwrap_or(tag);
@@ -353,7 +432,8 @@ pub unsafe extern "C" fn lumtub_update_run_script(json: *const u8, length: usize
 }
 
 /// The update a GitHub release offers, as JSON `{version, page, asset,
-/// signature}`, or JSON `null` when it is not newer. [json] is `{release, current, built,
+/// signature}`, or JSON `null` when it is not newer or does not run on this
+/// system. [json] is `{release, current, built,
 /// package, portable}` with `built` in seconds since 1970.
 ///
 /// # Safety
@@ -624,6 +704,35 @@ mod tests {
                 {"name": "Lumtub_0.2.2-1234567_android-armeabi-v7a.apk"},
             ],
         })
+    }
+
+    #[test]
+    fn a_system_too_old_for_nsh_keeps_the_last_version_before_it() {
+        // Lumtub's lowest macOS, its lowest Android, and the first ones with NSH.
+        for (system, oldest, runs) in [(12, 14, false), (14, 14, true), (24, 26, false)] {
+            assert!(runs_on("v0.2.99-1234567", Some(system), oldest));
+            for tag in ["v0.3.0-1234567", "v0.4.0-1234567", "v1.0.0-1234567"] {
+                assert_eq!(
+                    runs_on(tag, Some(system), oldest),
+                    runs,
+                    "{tag} on {system}"
+                );
+            }
+        }
+        assert!(runs_on("v0.3.0-1234567", None, 14));
+        let read = cfg!(any(target_os = "macos", target_os = "android", windows));
+        assert_eq!(system().is_some(), read);
+        assert!(runs_on("v0.3.0-1234567", system(), OLDEST));
+    }
+
+    #[test]
+    fn a_mac_takes_the_file_of_the_versions_system() {
+        for (tag, taken) in [("v0.2.99-1234567", "macos"), ("v0.3.0-1234567", "macos14")] {
+            let version = &tag[1..];
+            let file = |system: &str| json!({"name": format!("Lumtub_{version}_{system}-x64.dmg")});
+            let release = json!({"tag_name": tag, "assets": [file("macos"), file("macos14")]});
+            assert_eq!(asset_of(&release, "macos-x64", false), Some(&file(taken)));
+        }
     }
 
     #[test]

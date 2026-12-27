@@ -948,16 +948,26 @@ Map<String, dynamic> releaseOfTag(String tag,
               : portable
                   ? '.zip'
                   : '-setup.exe';
-  final file = 'Lumtub_${version}_$package$ending';
+  final files = [
+    'Lumtub_${version}_$package$ending',
+    // What the app made with NSH has on a Mac; the core takes the one of
+    // the release's version.
+    if (package.startsWith('macos-'))
+      'Lumtub_${version}_${package.replaceFirst('macos-', 'macos14-')}$ending',
+  ];
   return {
     'tag_name': tag,
     'html_url': 'https://github.com/0x696c757a696f/lumtub/releases/tag/${Uri.encodeComponent(tag)}',
     if (published != null) 'published_at': published,
     'assets': [
-      if (package.isNotEmpty) ...[
-        {'name': file, 'browser_download_url': '$base/${Uri.encodeComponent(file)}'},
-        {'name': '$file.sig', 'browser_download_url': '$base/${Uri.encodeComponent('$file.sig')}'},
-      ],
+      if (package.isNotEmpty)
+        for (final file in files) ...[
+          {'name': file, 'browser_download_url': '$base/${Uri.encodeComponent(file)}'},
+          {
+            'name': '$file.sig',
+            'browser_download_url': '$base/${Uri.encodeComponent('$file.sig')}'
+          },
+        ],
     ],
   };
 }

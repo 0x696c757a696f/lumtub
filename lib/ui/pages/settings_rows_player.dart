@@ -626,7 +626,7 @@ extension _PlayerRows on _Rows {
               (context) => NormalItem(
                     title: tr('Auto sync'),
                     subtitle: tr("Current: {0} (this is mpv's --autosync; 0 is off)",
-                        [settings.autosync == 0 ? tr('Close') : settings.autosync]),
+                        [settings.autosync == 0 ? tr('Off') : settings.autosync]),
                     leading: _icon(AppIcons.arrowsCounterClockwise),
                     onTap: () => pickWithSlider(context,
                         title: tr('Auto sync'),

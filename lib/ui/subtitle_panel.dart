@@ -384,7 +384,7 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
                 children: [
                   ...lead,
                   row(
-                    (key: 'off', label: tr('Close'), detail: null, option: null, track: null),
+                    (key: 'off', label: tr('Off'), detail: null, option: null, track: null),
                     icon: AppIcons.prohibitFill,
                   ),
                   if (spoken != null && !searching)

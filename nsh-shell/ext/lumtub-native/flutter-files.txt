@@ -1,0 +1,20 @@
+# What the Flutter app's Windows package has beside lumtub.exe that this one
+# does not: removed when this app takes its place, by the installer
+# (ci/windows-package.ps1) or, where a zip was unpacked over it, by the app
+# (updater.rs). A folder ends with a slash. flutter_windows.dll is last: the
+# app looks for it to know whether anything is left.
+data/app.so
+data/icudtl.dat
+data/flutter_assets/
+shader-cache/
+d3dcompiler_47.dll
+dartjni.dll
+file_selector_windows_plugin.dll
+libEGL.dll
+libGLESv2.dll
+lumtub_core.dll
+media_kit_libs_windows_video_plugin.dll
+media_kit_video_plugin.dll
+vk_swiftshader.dll
+vulkan-1.dll
+flutter_windows.dll

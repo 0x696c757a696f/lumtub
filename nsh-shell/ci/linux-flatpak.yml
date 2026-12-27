@@ -36,6 +36,8 @@ modules:
       - chmod +x lumtub.AppImage
       - ./lumtub.AppImage --appimage-extract > /dev/null
       - mkdir -p /app/lumtub /app/share
+      # The runtime has a GTK that is new enough.
+      - rm -r squashfs-root/usr/lib/gtk
       - cp -a squashfs-root/usr squashfs-root/AppRun /app/lumtub/
       # The AppImage leaves out the libraries its build machine had; those
       # of libmpv's that the runtime lacks are added here.

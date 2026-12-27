@@ -79,6 +79,13 @@ LGPL FFmpeg and the other libraries linked into it:
   https://github.com/0x696c757a696f/lumtub-media-builds with MPVKit's build
   scripts (mpv's gpl option off) when that build is pinned.
 
+The NSH version's AppImage includes GTK 4, GLib and Wayland
+(https://gtk.org, https://wayland.freedesktop.org), built unchanged from
+Ubuntu's source packages (nsh-shell/ci/linux-gtk.env), and the libraries of
+Ubuntu 22.04 they use, for systems with an older GTK. GTK and GLib are
+licensed under the GNU Lesser General Public License version 2.1 or later;
+every licence is in usr/lib/gtk/licenses.
+
 The Android APK includes CPython (https://www.python.org), from the Android
 binary release python.org publishes for each Python version
 (python-<version>-<host>.tar.gz for arm64-v8a and x86_64; for

@@ -9,7 +9,7 @@ use std::os::raw::c_char;
 use lumtub_ffi::{give_json, text};
 
 /// The `x.y.z` at the start of a version such as `0.2.1-72ec49d`.
-fn numbers(version: &str) -> Option<[u64; 3]> {
+pub fn numbers(version: &str) -> Option<[u64; 3]> {
     let version = version.strip_prefix('v').unwrap_or(version);
     let mut parts = version.splitn(3, '.');
     let major = parts.next()?.parse().ok()?;

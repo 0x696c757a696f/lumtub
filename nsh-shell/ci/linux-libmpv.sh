@@ -9,7 +9,8 @@
 #   linux-libmpv.sh <folder> [x86_64|x86_64-v3|aarch64]
 # The second argument is the libmpv build, this machine's baseline one by
 # default. With LUMTUB_LIBMPV_ALL set to a folder, every library of the
-# download is also put there, for the Flatpak (ci/linux-flatpak.sh).
+# download is also put there, with its manifest and licences, for the
+# packages (ci/linux-appimage.sh, ci/linux-flatpak.sh).
 set -euo pipefail
 out=$1
 flavor=${2:-$(uname -m)}
@@ -39,6 +40,6 @@ for file in "$work/$name"/lib/*.so*; do
 done
 if [ -n "${LUMTUB_LIBMPV_ALL:-}" ]; then
   mkdir -p "$LUMTUB_LIBMPV_ALL"
-  cp -a "$work/$name"/lib/*.so* "$LUMTUB_LIBMPV_ALL/"
+  cp -a "$work/$name"/lib/*.so* "$work/$name"/{manifest.txt,licenses} "$LUMTUB_LIBMPV_ALL/"
 fi
 ls "$out"

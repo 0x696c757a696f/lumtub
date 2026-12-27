@@ -189,7 +189,8 @@ is about 4 GiB, so only one is kept: the Rust tests' (rust-cache). A copy
 for every job and every commit filled the 10 GiB on each push and pushed
 out the small caches every job needs: the `nsh` CLI then took 15 to 40
 minutes to build again in every job, the patched libmpv for iOS and
-MPVKit likewise. The package jobs build their crates anew; their caches
+MPVKit likewise. The Linux packages' CLI and GTK, built in Ubuntu 22.04,
+have caches of their own (GTK's is about 30 MB). The package jobs build their crates anew; their caches
 seldom survived to be restored, and saved about ten minutes when they
 did. The Windows package job kept its crates for a while, under one key
 for a set of dependencies: the first run that restored them filled the
@@ -276,11 +277,45 @@ Someone who updates finds everything they had:
   does not come back.
 - The settings come once (`flutter_settings.rs`); what was chosen here stays.
 
-`ci/upgrade.sh` proves it in every run: it starts the released AppImage,
-fills it with `review/upgrade-data.json`, then starts this app on the same
-folder and compares. The prerelease compares its APK with the released one:
-the same package and key, a higher version code. A new file of the Flutter
-app's joins `upgrade-data.json`.
+Every run proves it (`ci/upgrade.sh`, `linux-upgrade.sh`,
+`windows-upgrade.ps1`, `macos-upgrade.sh`, `android-upgrade.sh`): the
+released app starts on a machine without Lumtub, gets
+`review/upgrade-data.json`, starts again, and is updated to this one as it
+does that itself. This app then has the library and the settings, and the
+released app's own files are as they were. On Windows that is done to an
+installed and to a portable copy, and none of the Flutter app's files may be
+left. The prerelease compares its APK with the released one: the same
+package and key, a higher version code. A new file of the Flutter app's joins
+`upgrade-data.json`; one of its Windows package joins
+`ext/lumtub-native/flutter-files.txt`.
+
+**Test builds and formal releases.** Test builds have tags ending in `-nsh`
+and packages beginning with `nsh-`, which no Flutter app looks for, and on
+Windows an identity of their own beside it. A formal release has the names
+the Flutter app updates to, and its installer is that app's: the same AppId
+and folder. `updater.rs` knows both, so a test build goes on to a newer
+formal release. Started by hand with `formal`, `nsh-shell.yml` makes the
+packages under the formal names and publishes nothing.
+
+**Older systems.** This app needs macOS 14 (NSH draws on `NSView`'s display
+link), Android 8 and Windows 10 1809; the Flutter app runs on macOS 12 and
+Android 7. The core refuses a release from 0.3.0 on where the system is older
+(`runs_on` in `update.rs`), so those keep the last Flutter version. A Flutter
+app from before that rule cannot tell: the Mac packages are therefore named
+`macos14-arm64` and `macos14-x64`, which it does not find, and Android
+refuses the package itself. Linux needs no newer system: the packages are
+built in Ubuntu 22.04 (glibc 2.35, `ci/linux-jammy.sh`), and the AppImage
+carries GTK 4.14 with its libraries (`ci/linux-gtk.sh`, 26 MB, about 10 MB in
+the package) for systems whose own is older or missing, Ubuntu 22.04 and
+Debian 12 among them. AppRun takes it only there.
+
+**Not made yet**, for the day the app is released formally:
+
+- The release itself: a tag without `-nsh`, published as the latest release.
+- What names the packages elsewhere: `altstore-source.json`, winget, Scoop,
+  the AUR, Flathub (the Flatpak is `io.github.lumtub.nsh`), and the download
+  links of the README and the website, whose Mac ones say `macos-`.
+- The rule above must be in the released Flutter app well before.
 
 ## Patches to NSH
 

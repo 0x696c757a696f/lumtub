@@ -28,15 +28,22 @@ on:
         description: 'Add these packages of packages_run (ios or macos) to the prerelease of this tag once it exists'
         type: string
         default: ''
+      formal:
+        description: 'Name the packages as a formal release (the names the Flutter app updates to) instead of a test build. They stay in this run: nothing is published'
+        type: boolean
+        default: false
 
 concurrency:
-  group: nsh-shell-${{ github.ref }}-${{ inputs.late_assets }}
+  group: nsh-shell-${{ github.ref }}-${{ inputs.late_assets }}${{ inputs.formal && 'formal' || '' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
+  # What test builds' packages begin with; a formal release's have the names
+  # the Flutter app's updater looks for (updater.rs).
+  TEST: ${{ !inputs.formal && 'nsh-' || '' }}
   # The Flutter app measured against: the latest release's Windows x64 zip,
   # with the SHA-256 GitHub lists for it.
   COMPARE_URL: https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.92-c57bce2/Lumtub_0.2.92-c57bce2_windows-x64.zip
@@ -124,7 +131,7 @@ jobs:
             runner: ubuntu-24.04-arm
             mpv_arch: aarch64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -138,6 +145,12 @@ jobs:
       - name: NSH source
         run: nsh-shell/fetch-nsh.sh
 
+      # The packages, and the CLI that makes them, are built in Ubuntu 22.04
+      # (ci/linux-jammy.sh), whose glibc 2.35 is the oldest they run on, as
+      # the Flutter app's are; the tests run on this newer system.
+      - name: Ubuntu 22.04
+        run: nsh-shell/ci/linux-jammy.sh start
+
       - name: Restore the nsh CLI
         id: cli
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -145,17 +158,11 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ runner.arch == 'ARM64' && 'arm64-' || '' }}${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
-
-      - name: GTK 4 and a virtual screen
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-4-dev xvfb \
-            libgtk-3-0t64 dbus-daemon
+          key: nsh-cli-target-jammy-${{ runner.arch }}-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
-        run: nsh-shell/fetch-nsh.sh --cli
+        run: nsh-shell/ci/linux-jammy.sh ./fetch-nsh.sh --cli
 
       - name: Save the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -164,7 +171,34 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ runner.arch == 'ARM64' && 'arm64-' || '' }}${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+          key: nsh-cli-target-jammy-${{ runner.arch }}-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+
+      # GTK 4.14, which Ubuntu 22.04 and Debian 12 lack: the app is built
+      # against it, and the AppImage carries it for them.
+      - name: Restore GTK 4.14 for Ubuntu 22.04
+        id: gtk
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/gtk
+          key: nsh-gtk-jammy-${{ runner.arch }}-${{ hashFiles('nsh-shell/ci/linux-gtk.sh', 'nsh-shell/ci/linux-gtk.env') }}
+
+      - name: Build GTK 4.14 for Ubuntu 22.04
+        if: steps.gtk.outputs.cache-hit != 'true'
+        run: nsh-shell/ci/linux-jammy.sh ci/linux-gtk.sh "$RUNNER_TEMP/gtk"
+
+      - name: Save GTK 4.14 for Ubuntu 22.04
+        if: steps.gtk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/gtk
+          key: nsh-gtk-jammy-${{ runner.arch }}-${{ hashFiles('nsh-shell/ci/linux-gtk.sh', 'nsh-shell/ci/linux-gtk.env') }}
+
+      - name: GTK 4 and a virtual screen
+        if: matrix.package_arch == 'x64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev xvfb \
+            libgtk-3-0t64 dbus-daemon
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: matrix.package_arch == 'x64'
@@ -197,8 +231,9 @@ jobs:
           echo "Drawn with gpu-next (libplacebo through the render API)"
 
       # What someone has in the released Flutter app is there after the
-      # update: its AppImage runs first, then this app on the same data.
-      - name: Update from the released app
+      # update: its AppImage runs first, then this app's pages on the same
+      # data.
+      - name: The released app's data in this one
         if: matrix.package_arch == 'x64'
         working-directory: nsh-shell
         env:
@@ -241,12 +276,20 @@ jobs:
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
           LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
-          LUMTUB_PACKAGE: nsh-linux-${{ matrix.package_arch }}
+          LUMTUB_PACKAGE: ${{ env.TEST }}linux-${{ matrix.package_arch }}
         run: |
-          export PATH="$PWD/.nsh-src/target/release:$PATH"
           # As build.yml: the x64-v3 package's Rust is built for AVX2 CPUs.
-          if [ "$LUMTUB_PACKAGE" = nsh-linux-x64-v3 ]; then export RUSTFLAGS='-C target-cpu=x86-64-v3'; fi
-          ci/linux-appimage.sh "$RUNNER_TEMP/libmpv" "$RUNNER_TEMP/appimage" "$LUMTUB_VERSION"
+          if [ "${LUMTUB_PACKAGE%-v3}" != "$LUMTUB_PACKAGE" ]; then export RUSTFLAGS='-C target-cpu=x86-64-v3'; fi
+          ci/linux-jammy.sh ci/linux-appimage.sh "$RUNNER_TEMP/libmpv-all" "$RUNNER_TEMP/gtk/bundle" \
+            "$RUNNER_TEMP/appimage" "$LUMTUB_VERSION"
+
+      - name: Update from the released app on Ubuntu 22.04
+        if: matrix.package_arch == 'x64'
+        run: |
+          docker run --rm -v "$PWD/nsh-shell:/nsh-shell:ro" -v "$RUNNER_TEMP:/packages:ro" \
+            "$(docker inspect --format '{{.Config.Image}}' lumtub-jammy)" \
+            /nsh-shell/ci/linux-upgrade.sh /packages/released.AppImage \
+            "/packages/appimage/Lumtub_${LUMTUB_VERSION}_${TEST}linux-x64.AppImage"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -270,7 +313,7 @@ jobs:
         if: matrix.package_arch != 'x64-v3'
         run: |
           nsh-shell/ci/linux-flatpak.sh "$RUNNER_TEMP"/appimage/Lumtub_*.AppImage "$RUNNER_TEMP/libmpv-all" \
-            "$RUNNER_TEMP/Lumtub_${LUMTUB_VERSION}_nsh-linux-${{ matrix.package_arch }}.flatpak"
+            "$RUNNER_TEMP/Lumtub_${LUMTUB_VERSION}_${TEST}linux-${{ matrix.package_arch }}.flatpak"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.package_arch != 'x64-v3'
@@ -406,7 +449,7 @@ jobs:
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
           LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
-          LUMTUB_PACKAGE: nsh-windows-${{ matrix.package_arch }}
+          LUMTUB_PACKAGE: ${{ env.TEST }}windows-${{ matrix.package_arch }}
         run: |
           if ($env:PACKAGE_ARCH -eq 'x64-v3') { $env:RUSTFLAGS = '-C target-cpu=x86-64-v3' }
           nsh package --target windows --out dist
@@ -434,7 +477,7 @@ jobs:
           $exe = Get-ChildItem -LiteralPath 'nsh-shell/dist' -Recurse -File -Filter 'Lumtub.exe' |
             Where-Object { Test-Path (Join-Path $_.DirectoryName 'nsh') } | Select-Object -First 1
           if (-not $exe) { throw 'The package has no Lumtub.exe beside an nsh folder.' }
-          ./nsh-shell/ci/windows-package.ps1 -Package "nsh-windows-$env:PACKAGE_ARCH" -Folder $exe.DirectoryName `
+          ./nsh-shell/ci/windows-package.ps1 -Package "$($env:TEST)windows-$env:PACKAGE_ARCH" -Folder $exe.DirectoryName `
             -Out (Join-Path $env:RUNNER_TEMP 'release')
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -529,7 +572,7 @@ jobs:
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
           LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
-          LUMTUB_PACKAGE: nsh-windows-x64
+          LUMTUB_PACKAGE: ${{ env.TEST }}windows-x64
         # A restored ~/.cargo/targets can miss an rlib that the fork's
         # collector removed while its fingerprint stayed (E0463): built
         # again from nothing once.
@@ -649,7 +692,7 @@ jobs:
       - name: Zip and installer
         shell: pwsh
         run: |
-          ./nsh-shell/ci/windows-package.ps1 -Package nsh-windows-x64 -Folder $env:LUMTUB_NSH_PACKAGE `
+          ./nsh-shell/ci/windows-package.ps1 -Package "$($env:TEST)windows-x64" -Folder $env:LUMTUB_NSH_PACKAGE `
             -Out (Join-Path $env:RUNNER_TEMP 'release') -Libmpv (Join-Path $env:RUNNER_TEMP 'libmpv') `
             -LibmpvTag ([Uri]$env:LIBMPV_URL).Segments[-2].Trim('/')
 
@@ -809,8 +852,8 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             jq --argjson build "$((${thousands[$abi]} * 1000 + build))" '.build = $build' nsh.json > nsh.json.new
             mv nsh.json.new nsh.json
-            package=nsh-android
-            [[ "$abi" == arm64-v8a ]] || package="nsh-android-$abi"
+            package="${TEST}android-$abi"
+            [[ "$package" == nsh-android-arm64-v8a ]] && package=nsh-android
             LUMTUB_PACKAGE="$package" nsh package --target android --abi "$abi" --id "$APP_ID" --out "dist/$abi"
             built=$(ls "dist/$abi"/*.apk | head -1)
             apk="$PWD/dist/Lumtub-$package.apk"
@@ -824,12 +867,12 @@ jobs:
             entries=$("$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS#build-tools;}/aapt2" dump xmltree "$apk" --file AndroidManifest.xml | grep -c 'E: activity-alias' || true)
             [[ "$entries" -eq 3 ]] || { echo "::error::$(basename "$apk") has $entries of the 3 launcher entries"; exit 1; }
           done
-          echo "LUMTUB_APK=$PWD/dist/Lumtub-nsh-android-x86_64.apk" >> "$GITHUB_ENV"
+          echo "LUMTUB_APK=$PWD/dist/Lumtub-${TEST}android-x86_64.apk" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-android
-          path: nsh-shell/dist/Lumtub-nsh-android*.apk
+          path: nsh-shell/dist/Lumtub-*android*.apk
           retention-days: 14
 
       - name: Emulator access
@@ -965,12 +1008,12 @@ jobs:
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
           LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
-          LUMTUB_PACKAGE: nsh-ios
+          LUMTUB_PACKAGE: ${{ env.TEST }}ios
         run: |
           nsh package --target ios --id "$APP_ID" --out dist
-          ipa="$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-ios.ipa"
+          ipa="$PWD/dist/Lumtub_${LUMTUB_VERSION}_${TEST}ios.ipa"
           ci/ios-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" "$RUNNER_TEMP/python" "$ipa" \
-            "$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-ios-trollstore.tipa"
+            "$PWD/dist/Lumtub_${LUMTUB_VERSION}_${TEST}ios-trollstore.tipa"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: ipa
@@ -978,8 +1021,8 @@ jobs:
         with:
           name: Lumtub-nsh-ios
           path: |
-            nsh-shell/dist/Lumtub_*_nsh-ios.ipa
-            nsh-shell/dist/Lumtub_*_nsh-ios-trollstore.tipa
+            nsh-shell/dist/Lumtub_*ios.ipa
+            nsh-shell/dist/Lumtub_*ios-trollstore.tipa
           if-no-files-found: error
           retention-days: 14
 
@@ -1116,7 +1159,9 @@ jobs:
 
       # One universal build; each half names its own package for the
       # self-updater (updater.rs): Lumtub_<version>_nsh-macos-arm64.dmg and
-      # Lumtub_<version>_nsh-macos-x64.dmg.
+      # Lumtub_<version>_nsh-macos-x64.dmg. A formal release's say macos14-
+      # in place of nsh-macos-: a Flutter app on an older macOS then finds
+      # none and stays.
       - name: Package
         working-directory: nsh-shell
         env:
@@ -1124,34 +1169,36 @@ jobs:
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
           LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
-          LUMTUB_PACKAGE: nsh-macos
+          LUMTUB_PACKAGE: ${{ env.TEST }}macos
         run: |
           nsh package --target macos --arch universal --id "$APP_ID" --out dist
           lipo -info dist/Lumtub.app/Contents/MacOS/*
+          system=nsh-macos
+          [ -n "$TEST" ] || system=macos14
           for arch in arm64 x86_64; do
             name=$arch
             [ "$arch" = x86_64 ] && name=x64
             ci/macos-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" \
-              "$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-macos-$name.dmg" "$arch"
+              "$PWD/dist/Lumtub_${LUMTUB_VERSION}_$system-$name.dmg" "$arch"
           done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-macos-arm64-dmg
-          path: nsh-shell/dist/Lumtub_*_nsh-macos-arm64.dmg
+          path: nsh-shell/dist/Lumtub_*-arm64.dmg
           if-no-files-found: error
           retention-days: 14
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-macos-x64-dmg
-          path: nsh-shell/dist/Lumtub_*_nsh-macos-x64.dmg
+          path: nsh-shell/dist/Lumtub_*-x64.dmg
           if-no-files-found: error
           retention-days: 14
 
       - name: Start
         working-directory: nsh-shell
-        run: ci/macos-start.sh dist/Lumtub_*_nsh-macos-x64.dmg "$RUNNER_TEMP/start"
+        run: ci/macos-start.sh dist/Lumtub_*-x64.dmg "$RUNNER_TEMP/start"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
@@ -1196,7 +1243,7 @@ jobs:
           path: dist
 
       - name: Start
-        run: nsh-shell/ci/macos-start.sh dist/Lumtub_*_nsh-macos-arm64.dmg "$RUNNER_TEMP/start"
+        run: nsh-shell/ci/macos-start.sh dist/Lumtub_*-arm64.dmg "$RUNNER_TEMP/start"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
@@ -1204,6 +1251,120 @@ jobs:
           name: nsh-shell-macos-start-arm64
           path: ${{ runner.temp }}/start
           if-no-files-found: ignore
+
+  # The released Flutter app, with a library and settings of its own, updated
+  # to this one on each system as that app does it itself; Linux's runs in
+  # its own job. Machines of their own, on which Lumtub never ran. They hold
+  # no test build back: what they guard is the formal release.
+  windows-upgrade:
+    name: Update from the released app on Windows
+    needs: windows
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Lumtub-nsh-windows-x64
+          path: ${{ runner.temp }}/package
+
+      # As a formal release has them, whatever this run's are.
+      - name: Zip and installer of a formal release
+        shell: pwsh
+        run: |
+          $env:LUMTUB_VERSION = '9.9.9-upgrade'
+          ./nsh-shell/ci/windows-package.ps1 -Package windows-x64 -Folder (Join-Path $env:RUNNER_TEMP 'package') `
+            -Out (Join-Path $env:RUNNER_TEMP 'formal')
+
+      - name: Update
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $old = Join-Path $env:RUNNER_TEMP 'old'
+          gh release download --repo $env:GITHUB_REPOSITORY --dir $old --pattern '*_windows-x64-setup.exe' --pattern '*_windows-x64.zip'
+          if ($LASTEXITCODE -ne 0) { throw 'The released packages were not downloaded.' }
+          $new = Join-Path $env:RUNNER_TEMP 'formal/Lumtub_9.9.9-upgrade_windows-x64'
+          ./nsh-shell/ci/windows-upgrade.ps1 -OldSetup "$old/*-setup.exe" -OldZip "$old/*.zip" -Setup "$new-setup.exe" -Zip "$new.zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: nsh-shell-windows-upgrade
+          path: |
+            ${{ runner.temp }}/upgrade/*.log
+            ~/AppData/Local/Lumtub/logs
+          if-no-files-found: ignore
+
+  macos-upgrade:
+    name: Update from the released app on macOS
+    needs: [macos, macos-again]
+    if: ${{ !cancelled() && (needs.macos.result == 'success' || needs.macos-again.result == 'success') }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            nsh-shell/ci
+            nsh-shell/review
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Lumtub-nsh-macos-arm64-dmg
+          path: dist
+
+      - name: Update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_macos-arm64.dmg' --output "$RUNNER_TEMP/released.dmg"
+          nsh-shell/ci/macos-upgrade.sh "$RUNNER_TEMP/released.dmg" dist/*.dmg
+
+  android-upgrade:
+    name: Update from the released app on Android
+    needs: android
+    if: ${{ !cancelled() && needs.android.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            nsh-shell/ci
+            nsh-shell/review
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Lumtub-nsh-android
+          path: dist
+
+      - name: The released app and emulator access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_android-x86_64.apk' --output "$RUNNER_TEMP/released.apk"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Update
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: nsh-shell/ci/android-upgrade.sh "$RUNNER_TEMP/released.apk" dist/Lumtub-*android-x86_64.apk io.github.lumtub.lumtub
 
   # Each push whose Windows package built is published as a GitHub
   # prerelease, never the latest release, so the Flutter app's updater (which

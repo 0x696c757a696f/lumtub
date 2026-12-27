@@ -4,11 +4,15 @@
 # Lumtub_<version>_<package>.zip and the installer
 # Lumtub_<version>_<package>-setup.exe in Out.
 #
+# A package without nsh- is a formal release's: the installer is then the
+# Flutter app's own, which updates an installed one in its folder and takes
+# its leftover files away.
+#
 # Usage: nsh-shell/ci/windows-package.ps1 -Package nsh-windows-x64 -Folder <package folder> -Out <folder> [-Libmpv <unpacked archive> -LibmpvTag <its release>]
 # Run from the repository's root with LUMTUB_VERSION set. Without -Libmpv
 # the archive .github/pins.env names for the processor is downloaded.
 param(
-  [Parameter(Mandatory)][ValidateSet('nsh-windows-x64', 'nsh-windows-x64-v3', 'nsh-windows-arm64')][string]$Package,
+  [Parameter(Mandatory)][ValidatePattern('^(nsh-)?windows-(x64|x64-v3|arm64)$')][string]$Package,
   [Parameter(Mandatory)][string]$Folder,
   [Parameter(Mandatory)][string]$Out,
   [string]$Libmpv,
@@ -17,7 +21,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 if (-not $env:LUMTUB_VERSION) { throw 'LUMTUB_VERSION is not set.' }
-$packageArch = $Package -replace '^nsh-windows-', ''
+$packageArch = $Package -replace '^(nsh-)?windows-', ''
 $installArch = if ($packageArch -eq 'arm64') { 'arm64' } else { 'x64' }
 $Folder = (Resolve-Path -LiteralPath $Folder).Path
 if (-not (Test-Path -LiteralPath (Join-Path $Folder 'nsh/icon.ico'))) { throw 'The app has no icon of its own.' }
@@ -93,30 +97,71 @@ $marker = Join-Path $env:RUNNER_TEMP 'portable.txt'
   Out-File -FilePath $marker -Encoding ascii
 Compress-Archive -Path $marker -DestinationPath $zip -Update
 
-# The installer is the Flutter app's (windows/installer/lumtub.iss) under an
-# identity of its own, "Lumtub NSH": with the Flutter app's AppId it would
-# replace an installed Flutter app with this test build. Every change must
-# find its text, so a change to lumtub.iss cannot drop one unnoticed.
+# The installer is the Flutter app's (windows/installer/lumtub.iss). Every
+# change must find its text, so a change to lumtub.iss cannot drop one
+# unnoticed.
 $script = Get-Content -Raw -LiteralPath 'windows/installer/lumtub.iss'
-$changes = [ordered]@{
-  '6F1C2E9A-3B7D-4C55-9E2A-8D4F1A7B9C31'        = 'B8E4D2A7-51C3-4F0E-9D6B-2A7C4E8F1B53'
-  'AppName=Lumtub'                              = 'AppName=Lumtub NSH'
-  'AppVerName=Lumtub '                          = 'AppVerName=Lumtub NSH '
-  '{autopf}\Lumtub'                             = '{autopf}\Lumtub NSH'
-  'DefaultGroupName=Lumtub'                     = 'DefaultGroupName=Lumtub NSH'
-  '{group}\Lumtub'                              = '{group}\Lumtub NSH'
-  '{cm:UninstallProgram,Lumtub}'                = '{cm:UninstallProgram,Lumtub NSH}'
-  '{autodesktop}\Lumtub"'                       = '{autodesktop}\Lumtub NSH"'
-  '_windows-{#PackageArch}-setup'               = '_nsh-windows-{#PackageArch}-setup'
-}
-foreach ($change in $changes.GetEnumerator()) {
-  if (-not $script.Contains($change.Key)) { throw "lumtub.iss no longer has: $($change.Key)" }
-  $script = $script.Replace($change.Key, $change.Value)
-}
-# Nothing of the old YTPlus name is this app's to delete.
+$testId = 'B8E4D2A7-51C3-4F0E-9D6B-2A7C4E8F1B53'
 $cleanup = [regex]'(?s)\[InstallDelete\].*?(?=\[Icons\])'
 if (-not $cleanup.IsMatch($script)) { throw 'lumtub.iss no longer has [InstallDelete] before [Icons].' }
-$script = $cleanup.Replace($script, '')
+# The oldest Windows NSH runs on, 10 1809: an older one keeps what it has.
+if (-not $script.Contains('MinVersion=10.0')) { throw 'lumtub.iss no longer has: MinVersion=10.0' }
+$script = $script.Replace('MinVersion=10.0', 'MinVersion=10.0.17763')
+if ($Package.StartsWith('nsh-')) {
+  # A test build has an identity of its own, "Lumtub NSH": with the Flutter
+  # app's AppId it would replace an installed Flutter app.
+  $changes = [ordered]@{
+    '6F1C2E9A-3B7D-4C55-9E2A-8D4F1A7B9C31'        = $testId
+    'AppName=Lumtub'                              = 'AppName=Lumtub NSH'
+    'AppVerName=Lumtub '                          = 'AppVerName=Lumtub NSH '
+    '{autopf}\Lumtub'                             = '{autopf}\Lumtub NSH'
+    'DefaultGroupName=Lumtub'                     = 'DefaultGroupName=Lumtub NSH'
+    '{group}\Lumtub'                              = '{group}\Lumtub NSH'
+    '{cm:UninstallProgram,Lumtub}'                = '{cm:UninstallProgram,Lumtub NSH}'
+    '{autodesktop}\Lumtub"'                       = '{autodesktop}\Lumtub NSH"'
+    '_windows-{#PackageArch}-setup'               = '_nsh-windows-{#PackageArch}-setup'
+  }
+  foreach ($change in $changes.GetEnumerator()) {
+    if (-not $script.Contains($change.Key)) { throw "lumtub.iss no longer has: $($change.Key)" }
+    $script = $script.Replace($change.Key, $change.Value)
+  }
+  # Nothing of the old YTPlus name is this app's to delete.
+  $script = $cleanup.Replace($script, '')
+} else {
+  # The Flutter app's files, and the entries of a test build this release
+  # updates: its folder is now this app's.
+  $lines = Get-Content -LiteralPath 'nsh-shell/ext/lumtub-native/flutter-files.txt' |
+    Where-Object { $_ -and -not $_.StartsWith('#') } |
+    ForEach-Object {
+      $type = if ($_.EndsWith('/')) { 'filesandordirs' } else { 'files' }
+      "Type: $type; Name: `"{app}\$($_.TrimEnd('/').Replace('/', '\'))`""
+    }
+  $lines += 'Type: dirifempty; Name: "{app}\data"'
+  $lines += 'Type: filesandordirs; Name: "{autoprograms}\Lumtub NSH"; Check: TakesTestBuild'
+  $lines += 'Type: files; Name: "{autodesktop}\Lumtub NSH.lnk"; Check: TakesTestBuild'
+  $script = $cleanup.Replace($script, { param($found) $found.Value.TrimEnd() + "`r`n" + ($lines -join "`r`n") + "`r`n`r`n" }, 1)
+  $script = $script.TrimEnd() + "`r`n" + @"
+
+const
+  TestBuildKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{$testId}_is1';
+
+// Whether this folder is an installed test build's.
+function TakesTestBuild(): Boolean;
+var
+  Folder: String;
+begin
+  Result := RegQueryStringValue(HKCU, TestBuildKey, 'InstallLocation', Folder) and
+    (CompareText(AddBackslash(Folder), AddBackslash(ExpandConstant('{app}'))) = 0);
+end;
+
+<event('CurStepChanged')>
+procedure ForgetTestBuild(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and TakesTestBuild() then
+    RegDeleteKeyIncludingSubkeys(HKCU, TestBuildKey);
+end;
+"@
+}
 # Beside lumtub.iss, so its relative paths hold.
 $iss = 'windows/installer/lumtub-nsh.iss'
 Set-Content -LiteralPath $iss -Value $script -Encoding utf8BOM

@@ -40,34 +40,12 @@ old_app() {
   exit 1
 }
 
-# What the release's lists hold.
-lists() {
-  python3 - "$data" << 'PY'
-import pathlib, sqlite3, sys
-root = pathlib.Path(sys.argv[1])
-database = sqlite3.connect(root / "data/lumtub.db")
-for row in database.execute("SELECT list, key, body FROM entry ORDER BY list, pos"):
-    print(row)
-PY
-}
-
 old_app 1
-python3 - "$data" review/upgrade-data.json << 'PY'
-import json, pathlib, sqlite3, sys
-root = pathlib.Path(sys.argv[1])
-given = json.loads(pathlib.Path(sys.argv[2]).read_text())
-with sqlite3.connect(root / "data/lumtub.db") as database:
-    database.executemany(
-        "INSERT INTO entry(list, key, pos, body) VALUES (?, ?, ?, ?)",
-        [(name, key, at, json.dumps(body)) for at, (name, key, body) in enumerate(given["entry"])],
-    )
-for name, body in given["files"].items():
-    (root / name).write_text(json.dumps(body))
-PY
+python3 -I ci/upgrade.py seed "$data"
 old_app 2
 
-lists > "$work/before"
+python3 -I ci/upgrade.py lists "$data" > "$work/before"
 [ -s "$work/before" ]
 XDG_DATA_HOME="$work/share" LD_LIBRARY_PATH="$libmpv" LUMTUB_NSH_NO_HARDWARE=1 \
   nsh test review/upgrade.test.tsx --target linux
-lists | diff "$work/before" -
+python3 -I ci/upgrade.py lists "$data" | diff "$work/before" -

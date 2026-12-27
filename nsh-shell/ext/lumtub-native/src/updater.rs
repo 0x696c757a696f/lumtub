@@ -1,5 +1,5 @@
-//! Lumtub's own updates (lib/app_updater.dart): the newest NSH prerelease,
-//! the package for this build, its download and the three signatures the
+//! Lumtub's own updates (lib/app_updater.dart): the newest release, the
+//! package for this build, its download and the three signatures the
 //! core checks, then the install once Lumtub has closed.
 //!
 //! The NSH build ships on Windows as a zip of its package folder and an
@@ -13,6 +13,8 @@
 //! `LUMTUB_PACKAGE` (`nsh-windows-x64` and so on, `nsh-macos` for both Mac packages,
 //! `nsh-linux-x64`, `nsh-android` or `nsh-android-<abi>`),
 //! `LUMTUB_VERSION` and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A
+//! formal release's packages have no `nsh-`: they are named as the Flutter
+//! app's, which updates itself to them, and a test build moves on to them. A
 //! build made without them is never offered an update it could install. The
 //! zip is unpacked over the folder by a script that waits for Lumtub to end,
 //! as the Flutter app's portable package is; a copy the installer put there
@@ -51,15 +53,20 @@ const REPOSITORY: &str = "0x696c757a696f/lumtub";
 /// `releases/latest`, never sees.
 const TAG_END: &str = "-nsh";
 
+/// How test builds' packages begin; a formal release's have the names the
+/// Flutter app's updater looks for ([formal_name]).
+const TEST: &str = "nsh-";
+
 /// The package CI built, `nsh-windows-x64`, `nsh-macos`, `nsh-linux-x64` or
-/// `nsh-android`; empty for builds made outside CI.
+/// `nsh-android`, without `nsh-` in a formal release; empty for builds made
+/// outside CI.
 const BUILT_PACKAGE: &str = match option_env!("LUMTUB_PACKAGE") {
     Some(package) => package,
     None => "",
 };
 
-/// The package this build is, `nsh-windows-x64`, `nsh-macos-arm64` or
-/// `nsh-macos-x64`; empty for builds made outside CI. The Mac's universal
+/// The package this build is, `nsh-windows-x64`, `nsh-macos-arm64`,
+/// `macos-x64` and so on; empty for builds made outside CI. The Mac's universal
 /// package is built once for both processors and shipped thinned to each
 /// (`nsh-shell/ci/macos-package.sh`), so each half names its own.
 pub(crate) const PACKAGE: &str = if same(BUILT_PACKAGE, "nsh-macos") {
@@ -68,15 +75,36 @@ pub(crate) const PACKAGE: &str = if same(BUILT_PACKAGE, "nsh-macos") {
     } else {
         "nsh-macos-x64"
     }
+} else if same(BUILT_PACKAGE, "macos") {
+    if cfg!(target_arch = "aarch64") {
+        "macos-arm64"
+    } else {
+        "macos-x64"
+    }
 } else {
     BUILT_PACKAGE
 };
+
+/// The name a formal release gives [package]'s file: the test build's
+/// without `nsh-`, Android's with its processor. The Mac's says the oldest
+/// macOS it runs on: an older Flutter app looks for `macos-arm64`, finds
+/// none and is not replaced by an app its macOS cannot start.
+fn formal_name(package: &str) -> String {
+    let name = package.strip_prefix(TEST).unwrap_or(package);
+    if name == "android" {
+        "android-arm64-v8a".to_owned()
+    } else if let Some(processor) = name.strip_prefix("macos-") {
+        format!("macos14-{processor}")
+    } else {
+        name.to_owned()
+    }
+}
 
 /// The package whose file updates this copy: [PACKAGE], or for a Windows
 /// copy the installer put in [folder] (its uninstaller is there) the
 /// installer, `<package>-setup`. The installer and the zip hold one build.
 fn package_in(package: &str, folder: Option<&Path>) -> String {
-    let installed = package.starts_with("nsh-windows-")
+    let installed = formal_name(package).starts_with("windows-")
         && folder.is_some_and(|f| f.join("unins000.exe").is_file());
     if installed {
         format!("{package}-setup")
@@ -169,13 +197,14 @@ fn writable(folder: &Path) -> bool {
 /// The file name ending of [package]'s update: the Mac's disk image, the
 /// Linux AppImage, the Android APK, the Windows installer, else the zip.
 fn package_ending(package: &str) -> &'static str {
-    if package.ends_with("-setup") {
+    let name = formal_name(package);
+    if name.ends_with("-setup") {
         ".exe"
-    } else if package.starts_with("nsh-macos-") {
+    } else if name.starts_with("macos") {
         ".dmg"
-    } else if package.starts_with("nsh-linux-") {
+    } else if name.starts_with("linux-") {
         ".AppImage"
-    } else if package == "nsh-android" || package.starts_with("nsh-android-") {
+    } else if name.starts_with("android-") {
         ".apk"
     } else {
         ".zip"
@@ -326,9 +355,12 @@ fn release_page(page: &str) -> String {
 /// [package] and its `.sig` file by the names releases give them.
 fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
     let version = tag.strip_prefix('v').unwrap_or(tag);
-    let version = version.strip_suffix(TAG_END).unwrap_or(version);
+    let (version, package) = match version.strip_suffix(TAG_END) {
+        Some(version) => (version, package.to_owned()),
+        None => (version, formal_name(package)),
+    };
     let base = format!("https://github.com/{REPOSITORY}/releases/download/{tag}");
-    let file = format!("Lumtub_{version}_{package}{}", package_ending(package));
+    let file = format!("Lumtub_{version}_{package}{}", package_ending(&package));
     let mut release = json!({
         "tag_name": format!("v{version}"),
         "html_url": format!("https://github.com/{REPOSITORY}/releases/tag/{tag}"),
@@ -347,32 +379,25 @@ fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
 }
 
 /// The update [release] (GitHub's JSON) offers a build of [current] made
-/// at [built]: newer, with the zip or the disk image for [package]. The
-/// core decides, and finds the zip; the other files of the release's version
-/// are found here.
+/// at [built]: newer, with the file for [package] as a test build or a
+/// formal release names it. The core decides.
 fn offer_of(release: &Value, current: &str, built: Option<i64>, package: &str) -> Option<Release> {
     let offer = update::offer(release, current, built, package, true)?;
     let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
-    let found = match package_ending(package) {
-        ".zip" => offer.asset,
-        ending => {
-            let suffix = format!("_{package}{ending}");
-            release
-                .get("assets")
-                .and_then(Value::as_array)
-                .and_then(|assets| {
-                    assets.iter().find(|asset| {
-                        asset
-                            .get("name")
-                            .and_then(Value::as_str)
-                            .is_some_and(|name| {
-                                name.ends_with(&suffix)
-                                    && update::package_version(name) == Some(offer.version)
-                            })
-                    })
+    let ending = package_ending(package);
+    let ends = [package, &formal_name(package)].map(|name| format!("_{name}{ending}"));
+    let assets = release.get("assets").and_then(Value::as_array);
+    let found = assets.filter(|_| !package.is_empty()).and_then(|assets| {
+        assets.iter().find(|asset| {
+            asset
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| {
+                    ends.iter().any(|end| name.ends_with(end))
+                        && update::package_version(name) == Some(offer.version)
                 })
-        }
-    };
+        })
+    });
     Some(Release {
         version: offer.version.to_owned(),
         page: offer.page.to_owned(),
@@ -442,21 +467,34 @@ fn waiting(name: &str) -> bool {
     })
 }
 
-/// The newest NSH prerelease as the API would describe it, from
-/// github.com's pages: its tag and time from the releases feed, and the
+/// The newest release for this build as the API would describe it, from
+/// github.com's pages: for a test build its tag and time from the releases
+/// feed, for a formal one the tag the latest release's page is at; and the
 /// package for this build by name.
 async fn release_from_pages() -> Result<Value, String> {
-    let atom = http::client()
-        .get(format!("https://github.com/{REPOSITORY}/releases.atom"))
+    let page = if is_test(PACKAGE) {
+        "releases.atom"
+    } else {
+        "releases/latest"
+    };
+    let answer = http::client()
+        .get(format!("https://github.com/{REPOSITORY}/{page}"))
         .header("User-Agent", user_agent())
         .timeout(Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| e.to_string())?;
-    if !atom.status().is_success() {
-        return Err(format!("HTTP {}", atom.status().as_u16()));
+    if !answer.status().is_success() {
+        return Err(format!("HTTP {}", answer.status().as_u16()));
     }
-    let atom = atom.text().await.map_err(|e| e.to_string())?;
+    if !is_test(PACKAGE) {
+        let tag = answer.url().path().rsplit('/').next().unwrap_or_default();
+        return Ok(match safe_tag(tag) {
+            Ok(_) => release_of_tag(tag, update_package(), None),
+            Err(_) => json!({}),
+        });
+    }
+    let atom = answer.text().await.map_err(|e| e.to_string())?;
     let Some(tag) = newest_tag_in(&atom) else {
         return Ok(json!({}));
     };
@@ -464,27 +502,43 @@ async fn release_from_pages() -> Result<Value, String> {
     Ok(release_of_tag(tag, update_package(), published.as_deref()))
 }
 
-/// The newest NSH tag a github.com releases feed links to.
-fn newest_tag_in(atom: &str) -> Option<&str> {
-    let marker = format!("/{REPOSITORY}/releases/tag/");
-    atom.match_indices(&marker).find_map(|(at, _)| {
-        let rest = &atom[at + marker.len()..];
-        let tag = &rest[..rest.find('"')?];
-        (tag.ends_with(TAG_END) && safe_tag(tag).is_ok()).then_some(tag)
-    })
+/// Whether [package] is a test build's. One is offered the newest test
+/// build or formal release; a formal one formal releases only.
+fn is_test(package: &str) -> bool {
+    package.starts_with(TEST)
 }
 
-/// The newest NSH prerelease in GitHub's list of releases (newest first),
-/// its tag named by the version it carries; an empty release when there
-/// is none.
+/// The first of [tags] (newest first) with the highest version number: the
+/// Flutter app's releases, published among the test builds, have lower ones.
+fn highest<T>(tags: impl Iterator<Item = (T, [u64; 3])>) -> Option<T> {
+    tags.reduce(|best, next| if next.1 > best.1 { next } else { best })
+        .map(|(found, _)| found)
+}
+
+/// The newest tag, of a test build or a formal release, a github.com
+/// releases feed links to.
+fn newest_tag_in(atom: &str) -> Option<&str> {
+    let marker = format!("/{REPOSITORY}/releases/tag/");
+    highest(atom.match_indices(&marker).filter_map(|(at, _)| {
+        let rest = &atom[at + marker.len()..];
+        let tag = &rest[..rest.find('"')?];
+        safe_tag(tag).ok()?;
+        Some((tag, update::numbers(tag)?))
+    }))
+}
+
+/// The newest test build or formal release in GitHub's list of releases
+/// (newest first), its tag named by the version it carries; an empty release
+/// when there is none.
 fn newest_of(releases: &Value) -> Value {
+    let is = |release: &Value, key: &str| release.get(key).and_then(Value::as_bool) == Some(true);
     let found = releases.as_array().and_then(|all| {
-        all.iter().find(|r| {
-            r.get("draft").and_then(Value::as_bool) != Some(true)
-                && r.get("tag_name")
-                    .and_then(Value::as_str)
-                    .is_some_and(|t| t.ends_with(TAG_END))
-        })
+        highest(all.iter().filter_map(|release| {
+            let tag = release.get("tag_name")?.as_str()?;
+            let offered =
+                !is(release, "draft") && (tag.ends_with(TAG_END) || !is(release, "prerelease"));
+            offered.then_some((release, update::numbers(tag)?))
+        }))
     });
     let Some(found) = found else {
         return json!({});
@@ -496,18 +550,22 @@ fn newest_of(releases: &Value) -> Value {
     release
 }
 
-/// The newest NSH prerelease from the API; when it limits this address,
-/// from github.com's pages (a package found that way is still checked against
-/// its signatures).
+/// The newest release for this build from the API: for a test build out of
+/// the list of releases, for a formal one the latest. When the API limits
+/// this address, from github.com's pages (a package found that way is still
+/// checked against its signatures).
 async fn latest_release() -> Result<Value, String> {
     let (etag, kept) = {
         let s = state();
         (s.etag.clone(), s.latest.clone())
     };
+    let asked = if is_test(PACKAGE) {
+        "releases?per_page=30"
+    } else {
+        "releases/latest"
+    };
     let mut request = http::client()
-        .get(format!(
-            "https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
-        ))
+        .get(format!("https://api.github.com/repos/{REPOSITORY}/{asked}"))
         .header("Accept", "application/vnd.github+json")
         .header("User-Agent", user_agent())
         .timeout(Duration::from_secs(15));
@@ -545,11 +603,12 @@ async fn latest_release() -> Result<Value, String> {
     let bytes = http::read_capped(response)
         .await
         .ok_or("The release was cut off")?;
-    let releases: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    if !releases.is_array() {
-        return Err("Invalid GitHub release response".into());
-    }
-    let release = newest_of(&releases);
+    let answer: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let release = match answer {
+        Value::Array(_) => newest_of(&answer),
+        Value::Object(_) => answer,
+        _ => return Err("Invalid GitHub release response".into()),
+    };
     let mut s = state();
     s.latest = Some(release.clone());
     s.etag = etag;
@@ -666,6 +725,29 @@ fn clean_up() {
             let _ = std::fs::remove_file(entry.path());
         }
     }
+}
+
+/// Removes from [folder], the program's, what the Flutter app's package had
+/// there that this one has not (about 130 MB), when this app's zip was
+/// unpacked over it. Tried again at the next start while flutter_windows.dll
+/// is there.
+#[cfg(any(windows, test))]
+fn remove_flutter_files(folder: &Path) {
+    if !folder.join("flutter_windows.dll").is_file() {
+        return;
+    }
+    let names = include_str!("../flutter-files.txt")
+        .lines()
+        .filter(|line| !line.is_empty() && !line.starts_with('#'));
+    for name in names {
+        let _ = match name.strip_suffix('/') {
+            Some(name) => std::fs::remove_dir_all(folder.join(name)),
+            None => std::fs::remove_file(folder.join(name)),
+        };
+    }
+    // Only when nothing else is in it.
+    let _ = std::fs::remove_dir(folder.join("data"));
+    crate::app_info!("Removed the files of the Flutter version");
 }
 
 async fn check_now(download: bool, automatic: bool) {
@@ -1301,9 +1383,17 @@ impl Updater {
             state().dismissed = Some(text.trim().to_owned());
         }
         clean_up();
+        #[cfg(windows)]
+        if let Some(folder) = std::env::current_exe()
+            .ok()
+            .as_deref()
+            .and_then(Path::parent)
+        {
+            remove_flutter_files(folder);
+        }
     }
 
-    /// Asks GitHub for the newest NSH prerelease and, with [download], fetches
+    /// Asks GitHub for the release this build follows and, with [download], fetches
     /// its package; an [automatic] check not over a metered connection.
     pub async fn check(download: bool, automatic: bool) {
         crate::ahead::note_network();
@@ -1373,7 +1463,7 @@ mod tests {
     #[test]
     fn a_release_offers_the_nsh_zip_and_its_signature() {
         let release = release_of_tag(
-            "v0.2.93-abc1234",
+            "v0.2.93-abc1234-nsh",
             "nsh-windows-x64",
             Some("2026-12-01T00:00:00Z"),
         );
@@ -1391,23 +1481,8 @@ mod tests {
         assert_eq!(
             offer.signature.as_deref(),
             Some(
-                "https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.93-abc1234/Lumtub_0.2.93-abc1234_nsh-windows-x64.zip.sig"
+                "https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.93-abc1234-nsh/Lumtub_0.2.93-abc1234_nsh-windows-x64.zip.sig"
             )
-        );
-        // The Flutter app's zip is not this build's package.
-        let flutter = json!({
-            "tag_name": "v0.2.93-abc1234",
-            "assets": [{"name": "Lumtub_0.2.93-abc1234_windows-x64.zip", "browser_download_url": "https://github.com/x"}],
-        });
-        assert_eq!(
-            offer_of(
-                &flutter,
-                "0.2.92-c57bce2",
-                Some(BUILT_AT),
-                "nsh-windows-x64"
-            )
-            .and_then(|o| o.asset),
-            None
         );
         // Neither an older release nor a dev build is offered anything.
         assert_eq!(
@@ -1437,7 +1512,6 @@ mod tests {
             "tag_name": "v0.2.93-abc1234",
             "assets": [
                 {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64.zip", "browser_download_url": "https://github.com/z"},
-                {"name": "Lumtub_0.2.93-abc1234_windows-x64-setup.exe", "browser_download_url": "https://github.com/f"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64-v3-setup.exe", "browser_download_url": "https://github.com/v"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64-setup.exe", "browser_download_url": "https://github.com/s"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64-setup.exe.sig", "browser_download_url": "https://github.com/s.sig"},
@@ -1449,7 +1523,7 @@ mod tests {
             Some("Lumtub_0.2.93-abc1234_nsh-windows-x64-setup.exe")
         );
         assert_eq!(offer.signature.as_deref(), Some("https://github.com/s.sig"));
-        let pages = release_of_tag("v0.2.93-abc1234", "nsh-windows-arm64-setup", None);
+        let pages = release_of_tag("v0.2.93-abc1234-nsh", "nsh-windows-arm64-setup", None);
         assert_eq!(
             pages["assets"][0]["name"],
             "Lumtub_0.2.93-abc1234_nsh-windows-arm64-setup.exe"
@@ -1474,7 +1548,6 @@ mod tests {
             "tag_name": "v0.2.93-abc1234",
             "html_url": "https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.93-abc1234",
             "assets": [
-                {"name": "Lumtub_0.2.93-abc1234_macos-arm64.dmg", "browser_download_url": "https://github.com/f"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg", "browser_download_url": "https://github.com/x"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-macos-arm64.dmg", "browser_download_url": "https://github.com/a"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-macos-arm64.dmg.sig", "browser_download_url": "https://github.com/a.sig"},
@@ -1494,7 +1567,7 @@ mod tests {
         );
         assert_eq!(intel.signature, None);
         // Read from github.com's pages, the release lists the disk image.
-        let pages = release_of_tag("v0.2.93-abc1234", "nsh-macos-x64", None);
+        let pages = release_of_tag("v0.2.93-abc1234-nsh", "nsh-macos-x64", None);
         assert_eq!(
             pages["assets"][0]["name"],
             "Lumtub_0.2.93-abc1234_nsh-macos-x64.dmg"
@@ -1503,9 +1576,68 @@ mod tests {
     }
 
     #[test]
-    fn only_nsh_prereleases_are_offered() {
+    fn a_formal_release_is_offered_to_test_builds_and_formal_ones() {
+        let release = |version: &str| {
+            let files = [
+                "windows-x64.zip",
+                "windows-x64-setup.exe",
+                "windows-x64-v3-setup.exe",
+                "linux-arm64.AppImage",
+                "macos14-arm64.dmg",
+                "android-arm64-v8a.apk",
+                "android-x86_64.apk",
+            ];
+            let assets: Vec<_> = files
+                .iter()
+                .map(|file| json!({"name": format!("Lumtub_{version}_{file}"), "browser_download_url": "https://github.com/f"}))
+                .collect();
+            json!({"tag_name": format!("v{version}"), "assets": assets})
+        };
+        let formal = release("0.3.0-fffffff");
+        for (package, file) in [
+            ("nsh-windows-x64", "windows-x64.zip"),
+            ("nsh-windows-x64-setup", "windows-x64-setup.exe"),
+            ("nsh-windows-x64-v3-setup", "windows-x64-v3-setup.exe"),
+            ("nsh-linux-arm64", "linux-arm64.AppImage"),
+            ("nsh-macos-arm64", "macos14-arm64.dmg"),
+            ("nsh-android", "android-arm64-v8a.apk"),
+            ("nsh-android-x86_64", "android-x86_64.apk"),
+        ] {
+            let name = format!("Lumtub_0.3.0-fffffff_{file}");
+            for package in [package, package.strip_prefix(TEST).unwrap()] {
+                let package = match package {
+                    "android" => "android-arm64-v8a",
+                    other => other,
+                };
+                let offer = offer_of(&formal, "0.2.99-c57bce2", None, package).unwrap();
+                assert_eq!(
+                    offer.asset.map(|a| a.name).as_ref(),
+                    Some(&name),
+                    "{package}"
+                );
+                let pages = release_of_tag("v0.3.0-fffffff", package, None);
+                assert_eq!(pages["assets"][0]["name"], name);
+            }
+        }
+        // The Flutter app's releases, out among the test builds, are older.
+        let test = json!({"tag_name": "v0.3.0-abc1234-nsh", "prerelease": true, "assets": []});
+        let list = json!([release("0.2.97-1111111"), test, release("0.2.96-2222222")]);
+        assert_eq!(newest_of(&list)["tag_name"], "v0.3.0-abc1234");
+        let list = json!([formal, list[0], test]);
+        assert_eq!(newest_of(&list)["tag_name"], "v0.3.0-fffffff");
+        let mut early = release("0.4.0-3333333");
+        early["prerelease"] = json!(true);
+        assert_eq!(
+            newest_of(&json!([early, test]))["tag_name"],
+            "v0.3.0-abc1234"
+        );
+        assert_eq!(newest_of(&json!([]))["tag_name"], Value::Null);
+    }
+
+    #[test]
+    fn the_newest_test_build_is_offered() {
         let releases = json!([
-            {"tag_name": "v0.2.95-1111111", "assets": []},
+            {"tag_name": "v0.2.92-1111111", "assets": []},
             {"tag_name": "v0.2.94-2222222-nsh", "draft": true, "assets": []},
             {"tag_name": "v0.2.93-abc1234-nsh", "prerelease": true, "assets": [
                 {"name": "Lumtub_0.2.93-abc1234_nsh-windows-x64.zip",
@@ -1522,17 +1654,8 @@ mod tests {
         )
         .expect("the NSH prerelease is offered");
         assert_eq!(offer.version, "0.2.93-abc1234");
-        assert!(
-            offer_of(
-                &newest_of(&json!([releases[0].clone()])),
-                "0.2.92-c57bce2",
-                Some(BUILT_AT),
-                "nsh-windows-x64"
-            )
-            .is_none()
-        );
 
-        let atom = r#"<feed><entry><link rel="alternate" href="https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.95-1111111"/></entry>
+        let atom = r#"<feed><entry><link rel="alternate" href="https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.92-1111111"/></entry>
 <entry><link rel="alternate" href="https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.93-abc1234-nsh"/></entry></feed>"#;
         let tag = newest_tag_in(atom).expect("the feed links an NSH tag");
         assert_eq!(tag, "v0.2.93-abc1234-nsh");
@@ -1569,6 +1692,31 @@ mod tests {
         assert!(!waiting("install-update.ps1"));
         assert!(!waiting("update.log"));
         assert!(!waiting(&format!("Lumtub_{VERSION}_nsh-windows-x64.zip")));
+    }
+
+    #[test]
+    fn the_flutter_apps_files_go_and_nothing_else() {
+        let folder = std::env::temp_dir().join(format!("lumtub-flutter-{}", std::process::id()));
+        let write = |name: &str| {
+            let file = folder.join(name);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"").unwrap();
+        };
+        let kept = ["Lumtub.exe", "userdata/data/lumtub.db", "libmpv-2.dll"];
+        for name in kept {
+            write(name);
+        }
+        write("vulkan-1.dll");
+        remove_flutter_files(&folder);
+        assert!(folder.join("vulkan-1.dll").exists());
+        write("flutter_windows.dll");
+        write("data/flutter_assets/skins/aero/day.jpg");
+        remove_flutter_files(&folder);
+        for gone in ["vulkan-1.dll", "flutter_windows.dll", "data"] {
+            assert!(!folder.join(gone).exists(), "{gone}");
+        }
+        assert!(kept.iter().all(|name| folder.join(name).exists()));
+        let _ = std::fs::remove_dir_all(folder);
     }
 
     #[test]
@@ -1609,7 +1757,6 @@ mod tests {
         let release = json!({
             "tag_name": "v0.2.93-abc1234",
             "assets": [
-                {"name": "Lumtub_0.2.93-abc1234_linux-x64.AppImage", "browser_download_url": "https://github.com/f"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-linux-x64.AppImage", "browser_download_url": "https://github.com/l"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-linux-x64.AppImage.sig", "browser_download_url": "https://github.com/l.sig"},
                 {"name": "Lumtub_0.2.93-abc1234_nsh-android.apk", "browser_download_url": "https://github.com/a"},

@@ -1,29 +1,33 @@
 #!/usr/bin/env bash
 # Makes the Linux update package, the AppImage the self-updater installs
 # (nsh-shell/ext/lumtub-native/src/updater.rs): `nsh package --target linux
-# --format appimage` with the Flutter app's libmpv (ci/linux-libmpv.sh)
-# and the licences inside it, the first found through AppRun's
-# LD_LIBRARY_PATH. NSH runs appimagetool
+# --format appimage` with the Flutter app's libmpv and the licences inside
+# it, the first found through AppRun's LD_LIBRARY_PATH. NSH runs appimagetool
 # itself once the AppDir is made, so a wrapper put in NSH_APPIMAGETOOL adds
 # the libraries to that AppDir first and then runs the pinned tool, with the
 # update information AppImageUpdate reads and the .zsync it points at.
 #
-#   linux-appimage.sh <libmpv folder> <out folder> <version>
+#   linux-appimage.sh <libmpv folder> <GTK folder> <out folder> <version>
+# The libmpv folder has libmpv and every library it came with
+# (LUMTUB_LIBMPV_ALL of ci/linux-libmpv.sh). The GTK folder is the bundle ci/linux-gtk.sh made: AppRun takes it on a
+# system whose own GTK is older than 4.14 or missing.
 # LUMTUB_PACKAGE, the name compiled into the build, is nsh-linux-x64,
 # nsh-linux-x64-v3 (for AVX2 CPUs; AppRun refuses others) or
-# nsh-linux-arm64. Writes <out folder>/Lumtub_<version>_<package>.AppImage
-# and its .zsync. Run from nsh-shell with `nsh` on the PATH.
+# nsh-linux-arm64, without nsh- in a formal release. Writes
+# <out folder>/Lumtub_<version>_<package>.AppImage and its .zsync. Run from
+# nsh-shell in Ubuntu 22.04 (ci/linux-jammy.sh) with `nsh` on the PATH.
 set -euo pipefail
 libmpv=$(cd "$1" && pwd)
-out=$2
-version=$3
+gtk=$(cd "$2" && pwd)
+out=$3
+version=$4
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=/dev/null
 . "$here/../../.github/pins.env"
 package=${LUMTUB_PACKAGE:?}
-case "$package $(uname -m)" in
-  "nsh-linux-x64 x86_64" | "nsh-linux-x64-v3 x86_64") arch=x86_64 sum=$APPIMAGETOOL_SHA256_X86_64 ;;
-  "nsh-linux-arm64 aarch64") arch=aarch64 sum=$APPIMAGETOOL_SHA256_AARCH64 ;;
+case "${package#nsh-} $(uname -m)" in
+  "linux-x64 x86_64" | "linux-x64-v3 x86_64") arch=x86_64 sum=$APPIMAGETOOL_SHA256_X86_64 ;;
+  "linux-arm64 aarch64") arch=aarch64 sum=$APPIMAGETOOL_SHA256_AARCH64 ;;
   *) echo "Cannot make $package on $(uname -m)" >&2; exit 1 ;;
 esac
 work=$(mktemp -d)
@@ -36,18 +40,62 @@ chmod +x "$tool"
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 name="Lumtub_${version}_$package.AppImage"
-# The .zsync of this package in the newest prerelease, where NSH builds ship.
+# The .zsync of this package in the newest prerelease, where test builds
+# ship, or in the latest release.
 repository=${GITHUB_REPOSITORY:-0x696c757a696f/lumtub}
-update_info="gh-releases-zsync|${repository%%/*}|${repository#*/}|latest-pre|Lumtub_*_$package.AppImage.zsync"
-# As the Flutter app's x64-v3 AppRun: a CPU without AVX2 gets a message.
-cat > "$work/avx2" <<'CHECK'
+newest=latest
+[ "$package" = "${package#nsh-}" ] || newest=latest-pre
+update_info="gh-releases-zsync|${repository%%/*}|${repository#*/}|$newest|Lumtub_*_$package.AppImage.zsync"
+# What AppRun does before it starts the app. As the Flutter app's x64-v3
+# AppRun: a CPU without AVX2 gets a message.
+: > "$work/start"
+if [ "$arch" = x86_64 ] && [ "$package" != "${package%-v3}" ]; then
+  cat >> "$work/start" <<'START'
 if ! grep -qw avx2 /proc/cpuinfo 2>/dev/null; then
   message="This Lumtub package needs a CPU with AVX2. Please download the linux-x64 AppImage instead."
   echo "$message" >&2
   command -v notify-send > /dev/null && notify-send Lumtub "$message"
   exit 1
 fi
-CHECK
+START
+fi
+# Each folder under lib/spare is used only where the system lacks a library
+# in it, so a graphics driver still finds the libva it was built for.
+# libgtk-4.so.1.1400.5 is GTK 4.14.5. With the package's GTK the input
+# methods are still the system's.
+cat >> "$work/start" <<'START'
+line='
+'
+known="$line$({ ldconfig -p || /sbin/ldconfig -p; } 2> /dev/null | sed -n 's/.*\(x86-64\|AArch64\).* => //p')$line"
+# Sets $found to the system's library [1], or to nothing.
+find_library() {
+  found=
+  case $known in *"/$1$line"*)
+    found=${known%%"/$1$line"*}
+    found="${found##*"$line"}/$1"
+    return ;;
+  esac
+  for folder in "/usr/lib/$(uname -m)-linux-gnu" /usr/lib64 /usr/lib; do
+    [ -e "$folder/$1" ] && found="$folder/$1" && return
+  done
+}
+paths=
+for spare in "$HERE"/usr/lib/spare/*/; do
+  for file in "$spare"*; do
+    find_library "${file##*/}"
+    [ -n "$found" ] || { paths="$paths:${spare%/}"; break; }
+  done
+done
+find_library libgtk-4.so.1
+system=$(readlink -f "$found")
+system=${system##*.so.1.}
+if ! [ "${system%%.*}" -ge 1400 ] 2> /dev/null; then
+  paths=":$HERE/usr/lib/gtk$paths"
+  export GSETTINGS_SCHEMA_DIR="$HERE/usr/lib/gtk/schemas"
+  export GTK_PATH="/usr/lib/$(uname -m)-linux-gnu/gtk-4.0:/usr/lib64/gtk-4.0:/usr/lib/gtk-4.0${GTK_PATH:+:$GTK_PATH}"
+fi
+export LD_LIBRARY_PATH="$HERE/usr/lib/libmpv$paths${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+START
 # The last two arguments NSH passes are the AppDir and the image. The image
 # is written under its release name, which the .zsync records and which
 # zsyncmake writes to the current folder, then copied to the name NSH asked
@@ -58,25 +106,36 @@ cat > "$work/appimagetool" <<'WRAP'
 set -euo pipefail
 appdir=${*: -2:1}
 image=${*: -1}
-mkdir -p "$appdir/usr/lib/libmpv"
-cp -a "$LUMTUB_LIBMPV"/. "$appdir/usr/lib/libmpv/"
-mkdir -p "$appdir/usr/share/doc/lumtub"
+lib="$appdir/usr/lib"
+mkdir -p "$lib/libmpv" "$lib/gtk" "$lib/spare/libva"
+cp -a "$LUMTUB_GTK"/. "$lib/gtk/"
+for file in "$LUMTUB_LIBMPV"/*.so*; do
+  name=$(basename "$file")
+  case $name in
+    # Wayland's client is newer than most systems': libmpv asks for it.
+    libmpv* | libwayland*) cp -a "$file" "$lib/libmpv/" ;;
+    # The graphics driver's and the window system's.
+    libEGL* | libGL* | libdrm* | libgbm* | libX* | libxcb*) ;;
+    # Its parts call into each other, so one of these beside the system's
+    # others crashes.
+    libva*) cp -L "$file" "$lib/spare/libva/" ;;
+    *) mkdir "$lib/spare/$name" && cp -L "$file" "$lib/spare/$name/" ;;
+  esac
+done
+mkdir -p "$appdir/usr/share/doc/lumtub" "$appdir/usr/share/doc/libmpv"
+cp -R "$LUMTUB_LIBMPV"/{manifest.txt,licenses} "$appdir/usr/share/doc/libmpv/"
 cp "$LUMTUB_ROOT/LICENSE" "$LUMTUB_ROOT/NOTICE" "$appdir/usr/share/doc/lumtub/"
-sed -i '/^HERE=/a export LD_LIBRARY_PATH="$HERE/usr/lib/libmpv${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' "$appdir/AppRun"
+sed -i "/^HERE=/r $LUMTUB_START" "$appdir/AppRun"
 grep -q libmpv "$appdir/AppRun"
-if [ "$LUMTUB_PACKAGE" = nsh-linux-x64-v3 ]; then
-  sed -i "/^HERE=/r $LUMTUB_AVX2_CHECK" "$appdir/AppRun"
-  grep -q avx2 "$appdir/AppRun"
-fi
 cd "$(dirname "$LUMTUB_IMAGE")"
 "$LUMTUB_APPIMAGETOOL_REAL" "${@:1:$#-2}" --updateinformation "$LUMTUB_UPDATE_INFO" "$appdir" "$LUMTUB_IMAGE"
 cp "$LUMTUB_IMAGE" "$image"
 printf '%s' "$image" > "$LUMTUB_NSH_IMAGE"
 WRAP
 chmod +x "$work/appimagetool"
-LUMTUB_ROOT="$here/../.." LUMTUB_LIBMPV="$libmpv" \
+LUMTUB_ROOT="$here/../.." LUMTUB_LIBMPV="$libmpv" LUMTUB_GTK="$gtk" \
   LUMTUB_APPIMAGETOOL_REAL="$tool" LUMTUB_IMAGE="$out/$name" \
-  LUMTUB_UPDATE_INFO="$update_info" LUMTUB_AVX2_CHECK="$work/avx2" LUMTUB_NSH_IMAGE="$work/nsh-image" \
+  LUMTUB_UPDATE_INFO="$update_info" LUMTUB_START="$work/start" LUMTUB_NSH_IMAGE="$work/nsh-image" \
   NSH_APPIMAGETOOL="$work/appimagetool" \
   nsh package --target linux --format appimage --out "$out"
 # Only the release name is kept.
@@ -86,4 +145,14 @@ rm -f "$(cat "$work/nsh-image")"
 objcopy -O binary --only-section=.upd_info "$out/$name" "$work/upd_info"
 embedded=$(tr -d '\0' < "$work/upd_info")
 [ "$embedded" = "$update_info" ] || { echo "Embedded update information is '$embedded'" >&2; exit 1; }
+# Nothing in it may ask for a newer glibc than Ubuntu 22.04's. (objdump fails
+# on the scripts among them.)
+(cd "$work" && "$out/$name" --appimage-extract > /dev/null)
+newest=$({ find "$work/squashfs-root" -type f \( -name '*.so*' -o -perm -u+x \) -exec objdump -T {} + || true; } 2> /dev/null |
+  grep -o 'GLIBC_2\.[0-9]*' | sort -uV | tail -1)
+echo "Newest glibc asked for: $newest"
+if [ "$(printf '%s\n' "$newest" GLIBC_2.35 | sort -V | tail -1)" != GLIBC_2.35 ]; then
+  echo "::error::The AppImage needs $newest; Ubuntu 22.04 has GLIBC_2.35"
+  exit 1
+fi
 find "$out" -maxdepth 1 -name '*.AppImage*' -ls

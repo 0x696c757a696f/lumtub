@@ -3173,6 +3173,7 @@ dependencies = [
  "hickory-proto",
  "hkdf",
  "jni 0.22.5",
+ "libc",
  "lumtub-ffi",
  "ml-dsa",
  "reqwest",

@@ -151,6 +151,10 @@ void main() {
             .first as Map)['name'] as String;
     expect(name('linux-x64'), 'Lumtub_0.2.53-588804e_linux-x64.AppImage');
     expect(name('macos-arm64'), 'Lumtub_0.2.53-588804e_macos-arm64.dmg');
+    expect(
+        (releaseOfTag('v0.3.0-588804e', package: 'macos-arm64', portable: false)['assets'] as List)
+            .map((asset) => (asset as Map)['name']),
+        contains('Lumtub_0.3.0-588804e_macos14-arm64.dmg'));
     expect(name('android-arm64-v8a'), 'Lumtub_0.2.53-588804e_android-arm64-v8a.apk');
     expect(name('windows-x64'), 'Lumtub_0.2.53-588804e_windows-x64-setup.exe');
     expect(name('windows-x64', portable: true), 'Lumtub_0.2.53-588804e_windows-x64.zip');

@@ -289,6 +289,7 @@ pub fn error_kind(raw: &str, types: &ErrorTypes) -> (ErrorKind, Option<u16>) {
         || has("failed host lookup")
         || has("network is unreachable")
         || has("dns error")
+        || has("error sending request")
     {
         return (ErrorKind::Unreachable, None);
     }
@@ -388,6 +389,7 @@ pub fn download_error(raw: &str) -> DownloadError {
         || has("network is unreachable")
         || has("connection refused")
         || has("connection reset")
+        || has("error sending request")
         || has("unable to download")
     {
         return Unreachable;

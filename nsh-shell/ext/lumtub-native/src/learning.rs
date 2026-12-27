@@ -1108,6 +1108,7 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
         }
         Err(error) => {
             crate::app_error!("Could not download the {language} dictionary: {error}");
+            let error = crate::failures::fetched(&error);
             let _ = std::fs::remove_file(&part);
             let mut s = state();
             if !quiet {

@@ -114,6 +114,16 @@ pub(crate) fn file(text: &str) -> String {
     message(said, &[])
 }
 
+/// The sentence for a failure [text] of a file fetched from a server that is
+/// not YouTube's; what the server itself answered stays as it is.
+pub(crate) fn fetched(text: &str) -> String {
+    match failure::error_kind(text, &ErrorTypes::default()).0 {
+        ErrorKind::Unreachable => message("Couldn't connect. Check your network or proxy.", &[]),
+        ErrorKind::RateLimited | ErrorKind::Forbidden => text.to_owned(),
+        _ => file(text),
+    }
+}
+
 /// The sentence for a download that failed with yt-dlp's output [text].
 pub(crate) fn download(text: &str) -> String {
     let said = match failure::download_error(text) {
@@ -297,6 +307,17 @@ mod tests {
     fn a_timeout_has_its_sentence() {
         assert!(request("connection timed out").starts_with("The network timed out"));
         assert_eq!(request("something odd"), "something odd");
+    }
+
+    #[test]
+    fn a_file_from_another_server_does_not_blame_youtube() {
+        let lost = "error sending request for url (https://github.com/x/SHA256SUMS)";
+        assert_eq!(
+            fetched(lost),
+            "Couldn't connect. Check your network or proxy."
+        );
+        assert_eq!(fetched("HTTP 403"), "HTTP 403");
+        assert!(fetched("No space left on device (os error 28)").starts_with("The disk is full"));
     }
 
     #[test]

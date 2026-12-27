@@ -26,12 +26,16 @@ fi
 # shellcheck source=/dev/null
 . "$root/.github/pins.env"
 mkdir -p "$home"
-# ubuntu:22.04, by the digest build.yml has, from Amazon's copy of Docker's
-# official images.
+# ubuntu:22.04, by the digest build.yml has, from Amazon's or Google's copy of
+# Docker's official images, or from Docker: each turns runners away at times.
+for registry in public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library; do
+  image="$registry/ubuntu@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb"
+  docker pull --quiet "$image" && break
+done
 docker run -d --name "$name" --network host --user "$(id -u):$(id -g)" \
   -v "$root:$root" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$root/nsh-shell" \
   -e HOME="$home" -e RUNNER_TEMP="$RUNNER_TEMP" -e CARGO_INCREMENTAL=0 \
-  public.ecr.aws/docker/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb \
+  "$image" \
   sleep infinity > /dev/null
 
 # On Azure's mirror first, as build.yml: the main archive can crawl.

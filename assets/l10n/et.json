@@ -4832,5 +4832,6 @@
   "Send only the sound, without the picture": "Saada ainult heli, ilma pildita",
   "Play on {0} speakers": "Esita {0} kõlaril",
   "All speakers": "Kõik kõlarid",
-  "{0} could not play: {1}": "{0} ei saanud esitada: {1}"
+  "{0} could not play: {1}": "{0} ei saanud esitada: {1}",
+  "Fairly close": "Üsna lähedal"
 }

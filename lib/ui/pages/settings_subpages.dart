@@ -2022,7 +2022,7 @@ Future<void> openPrivacyConnections(BuildContext context, AppController controll
           tr('Encrypted DNS'),
           dns?.url ?? notInUse,
           tr('Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there'),
-          state: dns == null ? tr('Close') : tr('In use'),
+          state: dns == null ? tr('Off') : tr('In use'),
         ),
         row(
           AppIcons.userCircle,

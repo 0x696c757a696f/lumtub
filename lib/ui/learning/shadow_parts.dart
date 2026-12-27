@@ -105,7 +105,7 @@ class ShadowNote extends StatelessWidget {
   }
 }
 
-/// The take in one of three words (很像 / 接近 / 再练练), not a number.
+/// The take in one of three words (很像 / 比较像 / 再练练), not a number.
 class ShadowVerdict extends StatelessWidget {
   const ShadowVerdict({super.key, required this.shape});
 
@@ -121,7 +121,7 @@ class ShadowVerdict extends StatelessWidget {
     return score >= 80
         ? StateChip(tr('Very close'), color: LearningStyle.learning(colors))
         : score >= 55
-            ? StateChip(tr('Close'), color: LearningStyle.hard(colors))
+            ? StateChip(tr('Fairly close'), color: LearningStyle.hard(colors))
             : StateChip(tr('Keep practising'), color: colors.onSurfaceVariant);
   }
 }

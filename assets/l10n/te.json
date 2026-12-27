@@ -4832,5 +4832,6 @@
   "Send only the sound, without the picture": "చిత్రం లేకుండా ధ్వనిని మాత్రమే పంపండి",
   "Play on {0} speakers": "{0} స్పీకర్‌లలో ప్లే చేయండి",
   "All speakers": "అన్ని స్పీకర్‌లు",
-  "{0} could not play: {1}": "{0} ప్లే చేయలేకపోయింది: {1}"
+  "{0} could not play: {1}": "{0} ప్లే చేయలేకపోయింది: {1}",
+  "Fairly close": "కొంతవరకు దగ్గరగా"
 }

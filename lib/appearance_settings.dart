@@ -262,7 +262,7 @@ VideoLayout videoLayout = VideoLayout.grid;
 
 /// 护眼暖色: when the window is warmed.
 enum EyeCare {
-  off('Close'),
+  off('Off'),
   always('Always on'),
   sun('Sunset to sunrise'),
   hours('Set hours');

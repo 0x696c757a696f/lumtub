@@ -375,7 +375,7 @@ void main() {
     await tester.pump();
     await tester.tap(byTooltip('Subtitles'));
     await tester.pumpAndSettle();
-    expect(find.text('Close').hitTestable(), findsOneWidget, reason: 'the list has room');
+    expect(find.text('Off').hitTestable(), findsOneWidget, reason: 'the list has room');
     expect(tester.getSize(find.byType(ListView).last).height, greaterThan(200));
     for (final learning in ['Language learning', 'Pause after each line', 'Blur the translation']) {
       expect(find.text(learning), findsNothing, reason: learning);

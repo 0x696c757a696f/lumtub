@@ -68,9 +68,9 @@ POS = {
     'contraction': 'contr.',
 }
 
-# The word a reflexive verb's page and forms carry beside the verb (bać się,
-# boję się). In a line it stands anywhere, so the verb is found without it.
-REFLEXIVE = {'pl': ' się'}
+# The word a reflexive verb is written with (bać się). The English Wiktionary
+# has the verb without it, and in a line it can stand anywhere.
+REFLEXIVE = {'pl': 'się'}
 
 
 def clean(text):
@@ -157,12 +157,14 @@ def main():
                 if sense.get('form_of') or len(found) >= MAX_SENSES:
                     continue
                 gloss = simplified(gloss_of(sense))
+                if not gloss:
+                    continue
                 # A Korean word's hanja: the meaning a Chinese reader sees.
                 hanja = HANJA.match(gloss) if code == 'ko' else None
                 if hanja:
                     gloss = f'汉字词：{hanja.group(1)}'
                 gloss = with_pos(pos, gloss)
-                if gloss and gloss not in found:
+                if gloss not in found:
                     found.append(gloss)
     # WikDict's translations, for the words still without Chinese.
     for code, path in wikdicts.items():
@@ -237,20 +239,22 @@ def main():
                         gloss = with_pos(pos, gloss)
                         if gloss not in record['en']:
                             record['en'].append(gloss)
-                beside = REFLEXIVE.get(code, '')
-                if beside and text.endswith(beside):
-                    lemmas = word_of(text.removesuffix(beside))['lemmas']
-                    if text not in lemmas and len(lemmas) < 6:
-                        lemmas.append(text)
                 # Forms listed on the lemma's own page: hablo → hablar.
                 for form in entry.get('forms', []):
                     if set(form.get('tags', [])) & SKIP_FORM_TAGS:
                         continue
-                    other = clean(form.get('form', '')).removesuffix(beside)
+                    other = clean(form.get('form', ''))
                     if other and other != text and WORD.match(other):
                         lemmas = word_of(other)['lemmas']
                         if text not in lemmas and len(lemmas) < 6:
                             lemmas.append(text)
+
+        # Chinese meanings listed under bać się go to bać.
+        beside = REFLEXIVE.get(code)
+        for text in [t for t in chinese[code] if beside and t.endswith(f' {beside}')]:
+            verb = text.removesuffix(f' {beside}')
+            if text not in words and verb in words:
+                chinese[code][verb].extend(f'〔{beside}〕{line}' for line in chinese[code][text])
 
         kept = 0
         out_path = f'{out_dir}/{code}-wiktionary.tsv'

@@ -11,7 +11,7 @@ import unittest
 SCRIPT = pathlib.Path(__file__).parents[2] / 'learning' / 'wiktionary.py'
 
 
-def verb(word, meaning, forms):
+def verb(word, meaning, forms=()):
     return {
         'word': word,
         'lang_code': 'pl',
@@ -21,13 +21,13 @@ def verb(word, meaning, forms):
     }
 
 
-def built(entries):
-    """The base words of each word in the dictionary made of [entries]."""
+def built(english, chinese):
+    """The dictionary's lines, cut at tabs, by word."""
     with tempfile.TemporaryDirectory() as folder:
         out = pathlib.Path(folder)
-        lines = ''.join(json.dumps(e, ensure_ascii=False) + '\n' for e in entries)
-        (out / 'pl.jsonl').write_text(lines, encoding='utf-8')
-        (out / 'zh.jsonl').write_text('', encoding='utf-8')
+        for name, entries in {'pl': english, 'zh': chinese}.items():
+            lines = ''.join(json.dumps(e, ensure_ascii=False) + '\n' for e in entries)
+            (out / f'{name}.jsonl').write_text(lines, encoding='utf-8')
         subprocess.run(
             [sys.executable, SCRIPT, out / 'zh.jsonl', out, f'pl={out / "pl.jsonl"}'],
             check=True,
@@ -35,21 +35,24 @@ def built(entries):
             env={**os.environ, 'MIN_WORDS': '1'},
         )
         rows = (out / 'pl-wiktionary.tsv').read_text(encoding='utf-8').splitlines()
-    return {row.split('\t')[0]: row.split('\t')[6].split('|') for row in rows}
+    return {row.split('\t')[0]: row.split('\t') for row in rows}
 
 
-class ReflexiveVerbs(unittest.TestCase):
-    def test_a_polish_verb_is_found_without_its_sie(self):
+class PolishVerbs(unittest.TestCase):
+    def test_a_reflexive_verb_has_the_meanings_listed_with_its_sie(self):
         words = built(
-            [
-                verb('bać się', 'to be afraid', ['boję się', 'boisz się']),
-                verb('robić', 'to do', ['robię']),
-            ]
+            [verb('bać', 'to be afraid', ['boję', 'boi się']), verb('robić', 'to do', ['robię'])],
+            [verb('bać się', '害怕'), verb('robić', '做')],
         )
-        self.assertEqual(words['boję'], ['bać się'])
-        self.assertEqual(words['bać'], ['bać się'])
-        self.assertEqual(words['robię'], ['robić'])
-        self.assertNotIn('boję się', words)
+        self.assertEqual(words['bać'][4], '〔się〕v. 害怕')
+        self.assertEqual(words['robić'][4], 'v. 做')
+        self.assertEqual(words['boję'][6], 'bać')
+        self.assertNotIn('boi się', words)
+
+    def test_a_form_listed_without_a_meaning_has_none(self):
+        words = built([verb('robić', 'to do', ['robię'])], [verb('robię', '')])
+        self.assertEqual(words['robię'][4], '')
+        self.assertEqual(words['robię'][6], 'robić')
 
 
 if __name__ == '__main__':

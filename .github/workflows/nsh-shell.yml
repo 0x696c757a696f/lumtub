@@ -864,17 +864,14 @@ jobs:
   # (nsh-shell/ci/ios-package.sh); then built for the simulator and checked
   # to start there (nsh-shell/ci/ios-start.sh).
   ios:
-    name: iOS ${{ matrix.part == 'package' && 'IPA' || 'start' }}
+    name: iOS IPA
     if: ${{ inputs.packages_run == '' }}
-    # Two builds side by side, so the simulator's cannot hold up the IPA.
     strategy:
-      fail-fast: false
       matrix:
-        part: [package, start]
+        part: [package]
     runs-on: macos-15-intel
     timeout-minutes: 150
     outputs:
-      # Set by the package's build alone: the last value that is not empty.
       ipa: ${{ steps.ipa.outputs.artifact-id }}
     env: &ios-env
       APP_ID: io.github.lumtub.lumtub
@@ -998,6 +995,19 @@ jobs:
             ${{ runner.temp }}/start
             !${{ runner.temp }}/start/app
           if-no-files-found: ignore
+
+  # A job of its own beside the IPA's, which late-ios waits for: the
+  # simulator's build takes far longer.
+  ios-start:
+    name: iOS start
+    if: ${{ inputs.packages_run == '' }}
+    strategy:
+      matrix:
+        part: [start]
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env: *ios-env
+    steps: *ios-steps
 
   # The Mac's DMGs, as build.yml's macOS job makes the Flutter app's: the
   # app built once for Apple silicon and Intel, with libmpv from the same
@@ -1396,8 +1406,8 @@ jobs:
     permissions:
       actions: write
     steps:
-      # The iOS job is two builds; the IPA is ready when its artifact is
-      # there, whatever the simulator's build did.
+      # The IPA is ready when its artifact is there, whatever of its job
+      # failed after it.
       - name: Look for the packages
         id: packages
         env:

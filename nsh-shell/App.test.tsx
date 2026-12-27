@@ -2481,6 +2481,51 @@ test('the comments read while a video opens stay when its player changes', async
   expect(asked).toBe(1);
 });
 
+test('following says so at the foot of the page and leaves the channel its name', async () => {
+  const name = 'A channel with quite a long name';
+  const video = {
+    id: 'aaaaaaaaaaa',
+    title: 'Talk',
+    channel: name,
+    channelId: `UC${'x'.repeat(22)}`,
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...phone,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': () => Promise.reject(new Error('No stream')),
+        'YouTube.details': () => ({
+          title: video.title,
+          channel: {id: video.channelId, name, avatar: '', subscribers: ''},
+          description: '',
+          date: null,
+          published: null,
+          views: '',
+          likes: null,
+          chapters: [],
+          related: [],
+          chat: false,
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[Library]');
+  await app.press('text:Talk');
+  await app.waitFor('role:button[Follow]');
+  const room = () => app.layout(`role:button[${name}]`)!.width;
+  const before = room();
+  await app.press('role:button[Follow]');
+  await app.waitFor('text:Followed. New videos will appear in "Subscriptions"');
+  expect(room() >= before - 60).toBe(true);
+});
+
 test("a post's poll takes a vote and gives it back", async () => {
   const id = `UC${'x'.repeat(22)}`;
   const choice = (text: string, ratio: number) => ({

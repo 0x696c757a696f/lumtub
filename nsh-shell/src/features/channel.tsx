@@ -145,7 +145,6 @@ export function FollowButton(props: {
   /** Once followed, the tick alone, as beside the name on a narrow phone. */
   compact?: boolean;
 }) {
-  const status = signal('');
   const picking = signal(false);
   const toggle = () => {
     // Also on YouTube when signed in and the setting is on
@@ -154,7 +153,7 @@ export function FollowButton(props: {
     if (isFollowing(props.channel.id)) {
       unfollow(props.channel.id);
       if (youtube) void setSubscribed(props.channel.id, false);
-      status.set(
+      say(
         youtube
           ? tr('Unfollowed and unsubscribed on YouTube')
           : tr('Unfollowed'),
@@ -162,7 +161,7 @@ export function FollowButton(props: {
     } else {
       follow(props.channel);
       if (youtube) void setSubscribed(props.channel.id, true);
-      status.set(
+      say(
         youtube
           ? tr('Followed and subscribed on YouTube')
           : tr('Followed. New videos will appear in "Subscriptions"'),
@@ -181,9 +180,7 @@ export function FollowButton(props: {
         label={isFollowing(props.channel.id) ? tr('Following') : tr('Follow')}
         icon={isFollowing(props.channel.id) ? 'check' : 'plus'}
         iconOnly={props.compact && isFollowing(props.channel.id)}
-        variant={
-          props.compact && isFollowing(props.channel.id) ? 'tonal' : 'primary'
-        }
+        variant={isFollowing(props.channel.id) ? 'tonal' : 'primary'}
         onPress={toggle}
       />
       <If when={props.groups && isFollowing(props.channel.id)}>
@@ -200,15 +197,6 @@ export function FollowButton(props: {
             onClose={() => picking.set(false)}
           />
         </If>
-      </If>
-      <If when={status()}>
-        <Text
-          role="status"
-          class="text-muted-foreground"
-          style={{fontSize: type.caption}}
-        >
-          {status()}
-        </Text>
       </If>
     </View>
   );
@@ -863,7 +851,8 @@ const FRESH = 2 * 86400;
 const narrowed = signal<ChannelSummary | null>(null);
 
 /** A channel in search results (`ChannelResultTile`): its picture, name,
- * handle and subscribers, and Follow. */
+ * handle and subscribers, and Follow. On a phone the name has two lines and
+ * Following is a tick, or the button would leave the name no room. */
 export function ChannelRow(props: {result: VideoSummary}) {
   const channel = (): ChannelSummary => ({
     id: props.result.channelId,
@@ -878,14 +867,15 @@ export function ChannelRow(props: {result: VideoSummary}) {
     ]
       .filter(part => part)
       .join(' · ');
+  const room = () => (isPhone() ? space.md : space.lg);
   return (
     <View
       class="bg-panel border border-border rounded-(--radius-lg)"
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.lg,
-        paddingHorizontal: space.lg,
+        gap: room(),
+        paddingHorizontal: room(),
         paddingVertical: space.md,
         marginBottom: space.sm,
       }}
@@ -900,14 +890,18 @@ export function ChannelRow(props: {result: VideoSummary}) {
           flex: 1,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: space.lg,
+          gap: room(),
         }}
       >
-        <Avatar channel={channel()} size={60} />
+        <Avatar channel={channel()} size={isPhone() ? 48 : 60} />
         <View style={{flex: 1, gap: 2}}>
           <Text
             class="text-foreground"
-            style={{fontSize: type.title, fontWeight: '600', numberOfLines: 1}}
+            style={{
+              fontSize: type.title,
+              fontWeight: '600',
+              numberOfLines: isPhone() ? 2 : 1,
+            }}
           >
             {props.result.title || tr('YouTube channels')}
           </Text>
@@ -921,7 +915,11 @@ export function ChannelRow(props: {result: VideoSummary}) {
           </If>
         </View>
       </Pressable>
-      <FollowButton channel={channel()} />
+      <FollowButton
+        channel={channel()}
+        groups={!isPhone()}
+        compact={isPhone()}
+      />
     </View>
   );
 }

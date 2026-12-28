@@ -50,16 +50,6 @@ impl Lang {
     pub fn cjk(self) -> bool {
         self == Lang::Zh
     }
-
-    /// The tagline split into the pieces that light up one by one.
-    pub fn tagline_words(self) -> Vec<&'static str> {
-        let t = self.text().tagline;
-        if self.cjk() {
-            t.split('|').collect()
-        } else {
-            t.split(' ').collect()
-        }
-    }
 }
 
 pub struct Highlight {
@@ -70,7 +60,6 @@ pub struct Highlight {
 }
 
 pub struct Feature {
-    pub icon: &'static str,
     pub title: &'static str,
     pub body: &'static str,
 }
@@ -99,7 +88,7 @@ pub struct Learn {
     pub title: &'static str,
     pub lead: &'static str,
     pub demo_note: &'static str,
-    pub shots_alt: &'static [&'static str],
+    pub shots_alt: [&'static str; 3],
     pub shots_note: &'static str,
     pub pack_title: &'static str,
     pub pack: [&'static str; 8],
@@ -141,7 +130,6 @@ pub struct Text {
     /// The link to the skin preview for skin makers.
     pub skin_make: &'static str,
     pub mock: Mock,
-    pub tagline: &'static str,
     pub steps_title: &'static str,
     pub steps: [(&'static str, &'static str); 3],
     pub features_title: &'static str,
@@ -164,14 +152,11 @@ pub struct Text {
     pub privacy_more: &'static str,
     pub faq_title: &'static str,
     pub faq: [(&'static str, &'static str); 13],
-    pub final_title: &'static str,
-    pub final_body: &'static str,
     pub support_title: &'static str,
     pub support_body: &'static str,
     pub sponsor: &'static str,
     pub afdian: &'static str,
     pub kofi: &'static str,
-    pub support_eyebrow: &'static str,
     pub sponsor_note: &'static str,
     pub afdian_note: &'static str,
     pub kofi_note: &'static str,
@@ -338,7 +323,6 @@ pub static EN: Text = Text {
         ],
         status: "libmpv ready  ·  hardware decoding on",
     },
-    tagline: "Your feed, your languages, your hardware. Nothing on YouTube decides for you.",
     steps_title: "Up and running in a minute",
     steps: [
         (
@@ -359,12 +343,9 @@ pub static EN: Text = Text {
         title: "Learn languages from the videos you already love",
         lead: "No more pausing to copy a word into a dictionary. Click a word in the subtitles, see what it means, hear it, save it with its sentence and review it later with the line from the video. Offline dictionaries, one payment.",
         demo_note: "A real recording of Lumtub with sound, 45 seconds. Not a mock-up.",
-        shots_alt: &[
+        shots_alt: [
             "Click any word in the subtitles: reading, meaning and the original line, saved in one click",
-            "Kana above every kanji, in the video and in the transcript",
-            "Looking up a French word in a French video",
             "Study mode: four steps per section of a video",
-            "Vocabulary book: every word keeps its sentence, the video and the timestamp",
             "Review card that plays the real line from the video",
         ],
         shots_note: "Real screenshots with real YouTube videos, English interface.",
@@ -396,62 +377,50 @@ pub static EN: Text = Text {
     },
     features: [
         Feature {
-            icon: "play-circle",
             title: "Player",
             body: "Theater mode, mini player, borderless picture in picture, A to B loop, storyboard previews, the most replayed heatmap and skip silence. Volume balance evens out loud and quiet videos, and speed and volume are remembered per channel.",
         },
         Feature {
-            icon: "download-simple",
             title: "Downloads",
             body: "Any format YouTube serves, joined without encoding again, with subtitles, title and cover inside. Record lives as they air, then play offline.",
         },
         Feature {
-            icon: "television-simple",
             title: "Cast to your TV",
             body: "Chromecast and DLNA from 720p up to 8K, AirPlay in preview.",
         },
         Feature {
-            icon: "speaker-high",
             title: "Dubbed audio",
             body: "Original track by default, an optional dub in your language, and an audio language choice per video, on every system.",
         },
         Feature {
-            icon: "subtitles",
             title: "Subtitles and AI",
             body: "Bilingual subtitles with live styling, translation through any model that speaks the OpenAI API, speech to text subtitles and summaries with your own key.",
         },
         Feature {
-            icon: "shuffle",
             title: "Wander, and Explore",
             body: "Wander picks one video at a time, on your device, from collections real people made: pure chance, human curation, no profiling. No trending, rankings, infinite scroll or autoplay. Explore still sorts zones by spoken language.",
         },
         Feature {
-            icon: "skip-forward",
             title: "SponsorBlock and friends",
             body: "SponsorBlock, DeArrow and Return YouTube Dislike, all off until you turn them on. Hide Shorts, members only videos or channels on AI slop lists.",
         },
         Feature {
-            icon: "export",
             title: "Your library, backed up",
             body: "Export followed channels, groups, favorites, Watch later and playlists with your settings. Subscriptions also export as a NewPipe file.",
         },
         Feature {
-            icon: "lock-key",
             title: "Account only if you want it",
             body: "Sign in for likes, comments, playlists and members only videos. Credentials are encrypted with TPM, Windows Hello or the system keyring.",
         },
         Feature {
-            icon: "globe-hemisphere-west",
             title: "82 languages, made for everyone",
             body: "Right to left included, following your system language. Screen readers read every card, text grows to 200 %, and described audio plays when a video has it. Translations are open on Weblate.",
         },
         Feature {
-            icon: "shield-check",
             title: "Proxy and post quantum TLS",
             body: "System, HTTP or SOCKS5 proxies, so Tor works. Encrypted DNS, and connections that offer X25519MLKEM768 first.",
         },
         Feature {
-            icon: "arrows-clockwise",
             title: "Signed updates",
             body: "The app, yt-dlp and libmpv update themselves with signatures, and roll back if a new component breaks.",
         },
@@ -606,14 +575,11 @@ pub static EN: Text = Text {
             "Yes, until October 2026. Updating keeps your settings, library and sign in.",
         ),
     ],
-    final_title: "Ready when you are",
-    final_body: "Free, open source, and yours in a minute.",
     support_title: "Keep Lumtub free.",
     support_body: "No ads, no tracking, no subscriptions. Lumtub is built by one developer, in the open. Sponsors pay for the time it takes, and decide what comes next.",
     sponsor: "GitHub Sponsors",
     afdian: "Afdian",
     kofi: "Ko-fi",
-    support_eyebrow: "Support Lumtub",
     sponsor_note: "Monthly or one-time",
     afdian_note: "Alipay · WeChat Pay · no auto-renewal",
     kofi_note: "PayPal or card, no account",
@@ -720,7 +686,6 @@ pub static ZH: Text = Text {
         ],
         status: "libmpv 已就绪  ·  硬件解码已开启",
     },
-    tagline: "你的推荐，|你的语言，|你的硬件。|看什么、|怎么看，|由你|自己|决定。",
     steps_title: "一分钟就能用上",
     steps: [
         (
@@ -738,14 +703,11 @@ pub static ZH: Text = Text {
     ],
     features_title: "该有的都有，还多一些",
     learn: Learn {
-        title: "把喜欢的视频，变成自己的外语教材",
+        title: "把喜欢的视频，变\u{2060}成自己的外语教材",
         lead: "不用再暂停视频、复制单词、切去查词典。点字幕里的词就能看释义、听发音，连同原句存进生词本，之后用视频里的原声复习。离线词典，一次买断。",
         demo_note: "Lumtub 真实录屏，带声音，约 40 秒，不是效果图。",
-        shots_alt: &[
+        shots_alt: [
             "看日本视频，点字幕里的词就能查：读音、释义和原句，一键加入生词本",
-            "汉字上面自动标假名，视频字幕和字幕列表都有",
-            "英语视频也一样：难词标黄，点了就懂",
-            "看之前就知道这个视频你认识多少词，先学出现最多的生词",
             "精学：每段四步，盲听、带字幕精读、难句跟读、无字幕复听",
             "复习时听视频里的原声，按记忆曲线安排",
         ],
@@ -778,62 +740,50 @@ pub static ZH: Text = Text {
     },
     features: [
         Feature {
-            icon: "play-circle",
             title: "播放器",
             body: "剧场模式、小窗、无边框画中画、A-B 循环、进度条预览图、「最多重播」热度图和跳过静音。音量均衡让忽大忽小的视频听起来一样响，每个频道单独记住倍速和音量。",
         },
         Feature {
-            icon: "download-simple",
             title: "下载",
             body: "YouTube 提供的任何格式都能下，不重新编码直接合并，字幕、标题和封面写进文件。直播可以边播边录，下完离线播放。",
         },
         Feature {
-            icon: "television-simple",
             title: "投屏到电视",
             body: "Chromecast 和 DLNA 从 720p 到 8K，AirPlay 为预览版。",
         },
         Feature {
-            icon: "speaker-high",
             title: "配音音轨",
             body: "默认原声，可选你的语言的配音，每个视频还能单独选音轨语言，所有平台都支持。",
         },
         Feature {
-            icon: "subtitles",
             title: "字幕与 AI",
             body: "双语字幕样式实时可调，翻译可接任何兼容 OpenAI 接口的模型，用自己的 key 还能语音转字幕、生成视频摘要。",
         },
         Feature {
-            icon: "shuffle",
             title: "漫游与分区",
             body: "「漫游」在本机从真人整理的收藏集里，一次为你挑一个视频：纯粹的偶然，人类的选择，没有用户画像。没有热搜、排行、无限滚动和自动播放。分区照样能按实际语言筛选。",
         },
         Feature {
-            icon: "skip-forward",
             title: "SponsorBlock 等",
             body: "SponsorBlock、DeArrow 和 Return YouTube Dislike，全部需要手动开启。可隐藏 Shorts、会员专属视频和 AI 垃圾频道。",
         },
         Feature {
-            icon: "export",
             title: "媒体库备份",
             body: "导出设置时一并备份关注的频道、分组、收藏、稍后观看和自建播放列表；订阅还能单独导出成 NewPipe 文件。",
         },
         Feature {
-            icon: "lock-key",
             title: "想登录再登录",
             body: "登录后可点赞、评论、管理播放列表、看会员专属视频。凭据用 TPM、Windows Hello 或系统钥匙串加密保存。",
         },
         Feature {
-            icon: "globe-hemisphere-west",
             title: "82 种语言，人人能用",
             body: "包括从右到左的语言，默认跟随系统。读屏软件能读出每张卡片，字号最大 200%，视频有口述影像音轨时优先播放。翻译在 Weblate 上开放协作。",
         },
         Feature {
-            icon: "shield-check",
             title: "代理与抗量子加密",
             body: "支持系统代理、HTTP 和 SOCKS5（可接 Tor）、加密 DNS；连接优先使用 X25519MLKEM768 抗量子密钥交换。",
         },
         Feature {
-            icon: "arrows-clockwise",
             title: "签名自动更新",
             body: "程序本身、yt-dlp 和 libmpv 都会带签名自动更新，新组件出问题会自动回滚。",
         },
@@ -984,14 +934,11 @@ pub static ZH: Text = Text {
             "是的，2026 年 10 月改名。直接更新会保留设置、媒体库和登录状态。",
         ),
     ],
-    final_title: "现在就试试",
-    final_body: "免费、开源，一分钟装好。",
-    support_title: "让 Lumtub 一直免费下去",
+    support_title: "让 Lumtub 一\u{2060}直免费下去",
     support_body: "没有广告，没有追踪，没有订阅。Lumtub 由一个人开发，完全开源。赞助支付开发它的时间，也决定下一步做什么。",
     sponsor: "GitHub Sponsors",
     afdian: "爱发电",
     kofi: "Ko-fi",
-    support_eyebrow: "支持 Lumtub",
     sponsor_note: "按月或一次性",
     afdian_note: "支付宝 · 微信 · 不自动续费",
     kofi_note: "PayPal 或银行卡",

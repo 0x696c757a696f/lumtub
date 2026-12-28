@@ -136,7 +136,6 @@ pub static FR: Text = Text {
         ],
         status: "libmpv prêt  ·  décodage matériel activé",
     },
-    tagline: "Votre fil, vos langues, votre matériel. Rien sur YouTube ne décide à votre place.",
     steps_title: "Prêt en une minute",
     steps: [
         (
@@ -157,12 +156,9 @@ pub static FR: Text = Text {
         title: "Apprenez les langues avec les vidéos que vous aimez déjà",
         lead: "Fini de mettre la vidéo en pause pour copier un mot dans le dictionnaire. Cliquez sur un mot des sous-titres : voyez son sens, écoutez-le, gardez-le avec sa phrase et révisez-le plus tard avec la réplique de la vidéo. Dictionnaires hors ligne, un seul paiement.",
         demo_note: "Un vrai enregistrement de Lumtub avec le son, 45 secondes. Pas une maquette.",
-        shots_alt: &[
+        shots_alt: [
             "Cliquez sur n'importe quel mot des sous-titres : lecture, sens et réplique d'origine, enregistrés en un clic",
-            "Des kana au-dessus de chaque kanji, dans la vidéo et dans la transcription",
-            "Chercher un mot français dans une vidéo en français",
             "Mode étude : quatre étapes pour chaque partie d'une vidéo",
-            "Carnet de vocabulaire : chaque mot garde sa phrase, la vidéo et le moment",
             "Carte de révision qui joue la vraie réplique de la vidéo",
         ],
         shots_note: "Vraies captures avec de vraies vidéos YouTube, interface en anglais.",
@@ -194,62 +190,50 @@ pub static FR: Text = Text {
     },
     features: [
         Feature {
-            icon: "play-circle",
             title: "Lecteur",
             body: "Mode cinéma, mini-lecteur, image dans l'image sans bordure, boucle A-B, aperçus storyboard, carte thermique des passages les plus revus et saut des silences. L'équilibre du volume harmonise vidéos fortes et faibles, et la vitesse et le volume sont mémorisés par chaîne.",
         },
         Feature {
-            icon: "download-simple",
             title: "Téléchargements",
             body: "Tous les formats proposés par YouTube, assemblés sans nouvel encodage, avec sous-titres, titre et jaquette intégrés. Enregistrez les directs pendant leur diffusion, puis regardez-les hors ligne.",
         },
         Feature {
-            icon: "television-simple",
             title: "Diffusion sur votre TV",
             body: "Chromecast et DLNA de 720p jusqu'à 8K, AirPlay en préversion.",
         },
         Feature {
-            icon: "speaker-high",
             title: "Audio doublé",
             body: "Piste originale par défaut, doublage facultatif dans votre langue, et choix de la langue audio par vidéo, sur tous les systèmes.",
         },
         Feature {
-            icon: "subtitles",
             title: "Sous-titres et IA",
             body: "Sous-titres bilingues au style réglable en direct, traduction par tout modèle compatible avec l'API OpenAI, sous-titres par reconnaissance vocale et résumés avec votre propre clé.",
         },
         Feature {
-            icon: "shuffle",
             title: "Flânerie et Explorer",
             body: "Flânerie choisit une vidéo à la fois, sur votre appareil, dans des collections faites par de vraies personnes : pur hasard, choix humain, aucun profilage. Ni tendances, ni classements, ni défilement infini, ni lecture automatique. Explorer trie toujours les zones par langue parlée.",
         },
         Feature {
-            icon: "skip-forward",
             title: "SponsorBlock et compagnie",
             body: "SponsorBlock, DeArrow et Return YouTube Dislike, tous désactivés tant que vous ne les activez pas. Masquez les Shorts, les vidéos réservées aux membres ou les chaînes des listes de contenu IA de mauvaise qualité.",
         },
         Feature {
-            icon: "export",
             title: "Votre bibliothèque, sauvegardée",
             body: "Exportez chaînes suivies, groupes, favoris, À regarder plus tard et playlists avec vos réglages. Les abonnements s'exportent aussi en fichier NewPipe.",
         },
         Feature {
-            icon: "lock-key",
             title: "Un compte seulement si vous le voulez",
             body: "Connectez-vous pour les j'aime, commentaires, playlists et vidéos réservées aux membres. Les identifiants sont chiffrés avec TPM, Windows Hello ou le trousseau du système.",
         },
         Feature {
-            icon: "globe-hemisphere-west",
             title: "82\u{a0}langues, pour tout le monde",
             body: "De droite à gauche incluses, selon la langue de votre système. Les lecteurs d'écran lisent chaque carte, le texte grandit jusqu'à 200\u{a0}% et l'audiodescription passe quand la vidéo en a une. Les traductions sont ouvertes sur Weblate.",
         },
         Feature {
-            icon: "shield-check",
             title: "Proxy et TLS post-quantique",
             body: "Proxys système, HTTP ou SOCKS5, donc Tor fonctionne. DNS chiffré, et connexions qui proposent X25519MLKEM768 en premier.",
         },
         Feature {
-            icon: "arrows-clockwise",
             title: "Mises à jour signées",
             body: "L'application, yt-dlp et libmpv se mettent à jour seuls avec des signatures, et reviennent en arrière si un nouveau composant pose problème.",
         },
@@ -408,14 +392,11 @@ pub static FR: Text = Text {
             "Oui, jusqu'en octobre 2026. La mise à jour conserve vos réglages, votre bibliothèque et votre connexion.",
         ),
     ],
-    final_title: "Prêt quand vous l'êtes",
-    final_body: "Gratuit, open source, et à vous en une minute.",
     support_title: "Gardons Lumtub gratuit.",
     support_body: "Pas de pub, pas de pistage, pas d'abonnement. Lumtub est développé par une seule personne, au grand jour. Les soutiens financent le temps que cela demande, et décident de la suite.",
     sponsor: "GitHub Sponsors",
     afdian: "Afdian",
     kofi: "Ko-fi",
-    support_eyebrow: "Soutenir Lumtub",
     sponsor_note: "Mensuel ou ponctuel",
     afdian_note: "Alipay · WeChat Pay · sans renouvellement",
     kofi_note: "PayPal ou carte, sans compte",

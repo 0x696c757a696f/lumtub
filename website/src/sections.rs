@@ -12,6 +12,6 @@ pub use download::Download;
 pub use hero::Hero;
 pub use highlights::Highlights;
 pub use learning::Learning;
-pub use start::{Features, Steps, Tagline};
-pub use support::{Final, Support};
+pub use start::{Features, Steps};
+pub use support::Support;
 pub use trust::{Faq, Privacy};

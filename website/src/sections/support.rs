@@ -2,23 +2,7 @@ use leptos::prelude::*;
 
 use crate::links::{AFDIAN, KOFI, REPO, SPONSORS};
 use crate::text::{Lang, Text};
-use crate::ui::{Ctx, icon, primary_button};
-
-/// The last call to download before the page ends.
-#[component]
-pub fn Final(t: &'static Text, ctx: Ctx) -> impl IntoView {
-    view! {
-        <section class="section final">
-            <div class="wrap center reveal">
-                <img src="icon.png" alt="" width="72" height="72" class="final-icon"/>
-                <h2 class="heading-2">{t.final_title}</h2>
-                <p class="body-lead muted">{t.final_body}</p>
-                <div class="cta">{primary_button(t, ctx)}</div>
-                <p class="cta-sub caption-2"><a class="text-link" href="#download">{t.other_systems}</a></p>
-            </div>
-        </section>
-    }
-}
+use crate::ui::{icon, section_head};
 
 // The marks of the three places that take gifts, as 24 by 24 paths.
 const GITHUB_MARK: &str = "M17.625 1.499c-2.32 0-4.354 1.203-5.625 3.03-1.271-1.827-3.305-3.03-5.625-3.03C3.129 1.499 0 4.253 0 8.249c0 4.275 3.068 7.847 5.828 10.227a33.14 33.14 0 0 0 5.616 3.876l.028.017.008.003-.001.003c.163.085.342.126.521.125.179.001.358-.041.521-.125l-.001-.003.008-.003.028-.017a33.14 33.14 0 0 0 5.616-3.876C20.932 16.096 24 12.524 24 8.249c0-3.996-3.129-6.75-6.375-6.75zm-.919 15.275a30.766 30.766 0 0 1-4.703 3.316l-.004-.002-.004.002a30.955 30.955 0 0 1-4.703-3.316c-2.677-2.307-5.047-5.298-5.047-8.523 0-2.754 2.121-4.5 4.125-4.5 2.06 0 3.914 1.479 4.544 3.684.143.495.596.797 1.086.796.49.001.943-.302 1.085-.796.63-2.205 2.484-3.684 4.544-3.684 2.004 0 4.125 1.746 4.125 4.5 0 3.225-2.37 6.216-5.048 8.523z";
@@ -27,7 +11,6 @@ const AFDIAN_MARK: &str = "M9 14.234a.567.567 0 1 0 0 1.134.567.567 0 0 0 0-1.13
 
 /// One way to give: its mark, its name and what it takes.
 struct Give {
-    class: &'static str,
     href: &'static str,
     mark: &'static str,
     name: &'static str,
@@ -39,21 +22,18 @@ struct Give {
 #[component]
 pub fn Support(t: &'static Text, lang: Lang) -> impl IntoView {
     let sponsor = Give {
-        class: "github",
         href: SPONSORS,
         mark: GITHUB_MARK,
         name: t.sponsor,
         note: t.sponsor_note,
     };
     let afdian = Give {
-        class: "afdian",
         href: AFDIAN,
         mark: AFDIAN_MARK,
         name: t.afdian,
         note: t.afdian_note,
     };
     let kofi = Give {
-        class: "kofi",
         href: KOFI,
         mark: KOFI_MARK,
         name: t.kofi,
@@ -66,23 +46,16 @@ pub fn Support(t: &'static Text, lang: Lang) -> impl IntoView {
     };
     view! {
         <section id="support" class="section">
-            <div class="wrap reveal">
-                <div class="support-card">
-                    <div class="support-body">
-                        <img class="support-icon" src="icon.png" alt="" width="112" height="112"/>
-                        <div class="support-text">
-                            <p class="eyebrow">{icon("heart", 16)}{t.support_eyebrow}</p>
-                            <h2 class="support-title">{t.support_title}</h2>
-                            <p class="support-lead">{t.support_body}</p>
-                            <div class="goals">
-                                <span class="goals-label">{t.goals_label}</span>
-                                <ul>{t.goals.iter().map(|goal| view! { <li>{*goal}</li> }).collect_view()}</ul>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="give-row">
+            <div class="wrap">
+                {section_head(t.support_title, Some(t.support_body))}
+                <p class="goals body-6 muted">
+                    <strong>{t.goals_label}</strong>
+                    " · "
+                    {t.goals.join(" · ")}
+                </p>
+                <div class="give-row">
                         {ways.into_iter().map(|way| view! {
-                            <a class=format!("give {}", way.class) href=way.href>
+                            <a class="give" href=way.href>
                                 <svg class="give-mark" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true">
                                     <path d=way.mark></path>
                                 </svg>
@@ -94,7 +67,6 @@ pub fn Support(t: &'static Text, lang: Lang) -> impl IntoView {
                             </a>
                         }).collect_view()}
                     </div>
-                </div>
                 <p class="links caption-2">
                     <a class="text-link" href=format!("{REPO}/blob/main/SPONSORING.md")>{t.other_ways}</a>
                     <a class="text-link" href=REPO>{icon("star", 16)}{t.star}</a>

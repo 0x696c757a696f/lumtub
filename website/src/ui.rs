@@ -79,15 +79,10 @@ pub fn dims(name: &str) -> (u32, u32) {
     }
 }
 
-/// A section's heading: a small label, the title and an optional line under it.
-pub fn section_head(
-    eyebrow: &'static str,
-    title: &'static str,
-    lead: Option<&'static str>,
-) -> impl IntoView {
+/// A section's heading: the title and an optional line under it.
+pub fn section_head(title: &'static str, lead: Option<&'static str>) -> impl IntoView {
     view! {
-        <header class="section-head reveal">
-            <p class="eyebrow">{eyebrow}</p>
+        <header class="section-head">
             <h2 class="heading-3">{title}</h2>
             {lead.map(|lead| view! { <p class="body-3 muted">{lead}</p> })}
         </header>

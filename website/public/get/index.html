@@ -37,9 +37,10 @@
     });
     if (!answer.ok) throw new Error(String(answer.status));
     const release = await answer.json();
-    // From 0.3.0 on the Mac packages name the oldest macOS they run on.
-    const names = [wanted, wanted.replace(/^macos-/, "macos14-")];
-    const asset = (release.assets || []).find((a) => names.some((name) => a.name.endsWith("_" + name)));
+    // From 0.3.0 on the Mac packages name the oldest macOS they run on; the
+    // old name is then 0.2.96, for older copies to update through.
+    const file = (name) => (release.assets || []).find((a) => a.name.endsWith("_" + name));
+    const asset = file(wanted.replace(/^macos-/, "macos14-")) || file(wanted);
     if (!asset) {
       fail("Not in this release", wanted + " isn't part of the newest release. 最新版本里没有这个文件，请在发布页选择。");
       return;

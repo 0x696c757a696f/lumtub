@@ -37,7 +37,9 @@
     });
     if (!answer.ok) throw new Error(String(answer.status));
     const release = await answer.json();
-    const asset = (release.assets || []).find((a) => a.name.endsWith("_" + wanted));
+    // From 0.3.0 on the Mac packages name the oldest macOS they run on.
+    const names = [wanted, wanted.replace(/^macos-/, "macos14-")];
+    const asset = (release.assets || []).find((a) => names.some((name) => a.name.endsWith("_" + name)));
     if (!asset) {
       fail("Not in this release", wanted + " isn't part of the newest release. 最新版本里没有这个文件，请在发布页选择。");
       return;

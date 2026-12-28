@@ -4,7 +4,8 @@ name: Packages
 # WinGet and the AUR. Build's release job starts it with the new tag (a run
 # started with a workflow's token triggers no workflow_run). A pull request
 # touching packaging/ builds the Flatpak of the latest release, to test the
-# manifest, and sends nothing.
+# manifest, and sends nothing. From 0.3.0 on (NSH, branch nsh-shell) a release
+# brings its Flatpak bundles itself.
 on:
   workflow_dispatch:
     inputs:
@@ -28,6 +29,7 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       full: ${{ steps.tag.outputs.full }}
+      flatpak: ${{ steps.tag.outputs.flatpak }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -45,6 +47,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --silent
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "full=${tag#v}" >> "$GITHUB_OUTPUT"
+          first=$(printf '%s\n' 0.3.0 "${tag#v}" | sort -V | head -n 1)
+          [[ "$first" == 0.3.0 ]] || echo "flatpak=make" >> "$GITHUB_OUTPUT"
       - name: Fill in the manifests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,6 +63,7 @@ jobs:
   flatpak:
     name: Flatpak ${{ matrix.arch }}
     needs: manifests
+    if: needs.manifests.outputs.flatpak == 'make'
     strategy:
       fail-fast: false
       matrix:
@@ -181,9 +186,9 @@ jobs:
 
   publish:
     name: Send to ${{ matrix.target }}
-    # After the Flatpak built and passed Flathub's linter.
+    # After the Flatpak, where one is made here, built and passed Flathub's linter.
     needs: [manifests, flatpak]
-    if: github.event_name != 'pull_request'
+    if: ${{ !cancelled() && !failure() && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:

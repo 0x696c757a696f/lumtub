@@ -230,11 +230,13 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 
 | 系统 | 要求 | 处理器 | 状态 |
 |---|---|---|---|
-| **Windows** | Windows 10 或 11 | x64（支持 AVX2 的有更快的版本）、ARM64 | 正式版 |
-| **macOS** | macOS 12 及以上 | Apple 芯片、Intel | 正式版 |
+| **Windows** | Windows 10（1809 及以上）或 11 | x64（支持 AVX2 的有更快的版本）、ARM64 | 正式版 |
+| **macOS** | macOS 14 及以上 | Apple 芯片、Intel | 正式版 |
 | **Linux** | glibc 2.35 及以上（Ubuntu 22.04、Debian 12、Fedora 36） | x64（支持 AVX2 的有更快的版本）、ARM64 | 正式版，AppImage 或 Flatpak |
-| **Android**、Android TV | Android 7.0 及以上 | arm64、32 位 ARM、x86_64 | 预览版 |
+| **Android**、Android TV | Android 8.0 及以上 | arm64、32 位 ARM、x86_64 | 预览版 |
 | **iPhone、iPad** | iOS 15 及以上 | | 预览版，自签安装 |
+
+系统是 macOS 12、13，Android 7，或更旧的 Windows 10？最后能用的版本是 [Lumtub 0.2.96](https://github.com/0x696c757a696f/lumtub/releases?q=0.2.96&expanded=true)。
 
 最省事的办法是打开 [lumtub.app](https://lumtub.app/#download)，它会给出适合你系统的文件。全部文件按名称列在下面：
 
@@ -247,9 +249,9 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 | `linux-x64` AppImage | glibc 2.35 或更新的 64 位电脑（Ubuntu 22.04、Debian 12、Fedora 36 及以后） | [⬇ AppImage](https://lumtub.app/get/?linux-x64.AppImage) |
 | `linux-arm64` AppImage | ARM64 Linux，例如树莓派 5 | [⬇ AppImage](https://lumtub.app/get/?linux-arm64.AppImage) |
 | `linux-x64` / `linux-arm64` Flatpak | 同上，Flatpak 包（不会自动更新，新版本需要手动安装） | [发布页](https://github.com/0x696c757a696f/lumtub/releases/latest) |
-| `macos-arm64` DMG | Apple 芯片的 Mac（M1 及以后） | [⬇ DMG](https://lumtub.app/get/?macos-arm64.dmg) |
-| `macos-x64` DMG | Intel 芯片的 Mac | [⬇ DMG](https://lumtub.app/get/?macos-x64.dmg) |
-| `android-arm64-v8a` APK | 大多数 Android 手机、平板和电视（Android 7.0 及以上）。**不确定就选这个** | [⬇ APK](https://lumtub.app/get/?android-arm64-v8a.apk) |
+| `macos14-arm64` DMG | Apple 芯片的 Mac（M1 及以后） | [⬇ DMG](https://lumtub.app/get/?macos14-arm64.dmg) |
+| `macos14-x64` DMG | Intel 芯片的 Mac | [⬇ DMG](https://lumtub.app/get/?macos14-x64.dmg) |
+| `android-arm64-v8a` APK | 大多数 Android 手机、平板和电视（Android 8.0 及以上）。**不确定就选这个** | [⬇ APK](https://lumtub.app/get/?android-arm64-v8a.apk) |
 | `android-armeabi-v7a` APK | 较老的 32 位 Android 设备和不少廉价电视盒子 | [⬇ APK](https://lumtub.app/get/?android-armeabi-v7a.apk) |
 | `android-x86_64` APK | Android 模拟器和 x86 Chromebook | [⬇ APK](https://lumtub.app/get/?android-x86_64.apk) |
 | `ios` IPA | iOS 15 及以上的 iPhone 和 iPad（预览版，自签安装） | [⬇ IPA](https://lumtub.app/get/?ios.ipa) |

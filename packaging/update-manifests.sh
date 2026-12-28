@@ -43,6 +43,10 @@ for f in "${files[@]}"; do
   sha[$f]=$(sha256sum "$dir/$f" | cut -d' ' -f1)
 done
 sha[lumtub.png]=$(sha256sum "$here/aur/lumtub.png" | cut -d' ' -f1)
+# Made with NSH from 0.3.0 on, whose window names itself so.
+if [[ $(printf '%s\n' 0.3.0 "$base" | sort -V | head -n 1) == 0.3.0 ]]; then
+  sed -i 's/^StartupWMClass=.*/StartupWMClass=io.github.lumtub.nsh/' "$here/aur/io.github.lumtub.lumtub.desktop"
+fi
 sha[desktop]=$(sha256sum "$here/aur/io.github.lumtub.lumtub.desktop" | cut -d' ' -f1)
 # The release's day, else today (UTC): WinGet's ReleaseDate and the Flatpak's release entry.
 day=${RELEASE_DATE:-$(curl -fsSL "https://api.github.com/repos/$repo/releases/tags/$tag" 2>/dev/null | python3 -Ic 'import json,sys; print(json.load(sys.stdin)["published_at"][:10])' 2>/dev/null || date -u +%F)}
@@ -57,6 +61,8 @@ here, base, commit, full, tag, repo, day = (os.environ[k] for k in ("HERE", "BAS
 with open(os.environ["SUMS"]) as fh:
     sha = dict(line.split() for line in fh if line.strip())
 rel = f"https://github.com/{repo}/releases/download/{tag}"
+# Made with NSH instead of Flutter: a newer Windows, and GTK 4.
+nsh = tuple(map(int, base.split("."))) >= (0, 3, 0)
 
 def edit(path, fn):
     with open(path, encoding="utf-8", newline="") as fh:
@@ -72,6 +78,8 @@ for name in ("Lumtub.Lumtub.yaml", "Lumtub.Lumtub.locale.en-US.yaml", "Lumtub.Lu
         t = re.sub(r"(?m)^ReleaseNotesUrl: .*$", f"ReleaseNotesUrl: https://github.com/{repo}/releases/tag/{tag}", t)
         t = re.sub(r"(?m)^ReleaseDate: .*$", f"ReleaseDate: {day}", t)
         t = re.sub(r"(?m)^(\s*- DisplayVersion: ).*$", lambda m: m.group(1) + full, t)
+        if nsh:
+            t = re.sub(r"(?m)^MinimumOSVersion: .*$", "MinimumOSVersion: 10.0.17763.0", t)
         for arch in ("x64", "arm64"):
             f = f"Lumtub_{full}_windows-{arch}-setup.exe"
             t = re.sub(
@@ -100,6 +108,8 @@ def pkgbuild(t):
     t = re.sub(r"(?m)^pkgver=.*$", f"pkgver={base}", t)
     t = re.sub(r"(?m)^_commit=.*$", f"_commit={commit}", t)
     t = re.sub(r"(?m)^pkgrel=.*$", "pkgrel=1", t)
+    if nsh:
+        t = t.replace("'gtk3'", "'gtk4'")
     t = re.sub(r"(?m)^sha256sums=\('[0-9a-f]*'\n\s+'[0-9a-f]*'\)$",
                f"sha256sums=('{sha['lumtub.png']}'\n            '{sha['desktop']}')", t)
     for arch, pk in (("x86_64", "x64"), ("aarch64", "arm64")):
@@ -111,6 +121,8 @@ edit(os.path.join(here, "aur", "PKGBUILD"), pkgbuild)
 def srcinfo(t):
     t = re.sub(r"(?m)^(\tpkgver = ).*$", lambda m: m.group(1) + base, t)
     t = re.sub(r"Lumtub_[0-9.]+-[0-9a-f]{7}_linux", f"Lumtub_{full}_linux", t)
+    if nsh:
+        t = t.replace("\tdepends = gtk3\n", "\tdepends = gtk4\n")
     t = re.sub(r"releases/download/v[0-9.]+-[0-9a-f]{7}/", f"releases/download/{tag}/", t)
     lines = t.split("\n")
     out, icon_done = [], 0

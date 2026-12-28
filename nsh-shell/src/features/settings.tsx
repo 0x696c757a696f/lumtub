@@ -1224,7 +1224,8 @@ function SideRow(props: {
 const SIDE = {row: 40, icon: 20, name: type.body} as const;
 const TV_SIDE = {row: 56, icon: 24, name: type.title} as const;
 
-/** A group's name and what it holds, over its rows on a wide window. */
+/** A group's name over its rows on a wide window; the rows under it say
+ * what it holds. */
 function GroupTitle(props: {id: string}) {
   const group = () => CATEGORIES.find(c => c.id === props.id);
   return (
@@ -1233,7 +1234,6 @@ function GroupTitle(props: {id: string}) {
         style={{
           paddingHorizontal: space.xs,
           paddingBottom: space.lg,
-          gap: 2,
         }}
       >
         <Text
@@ -1247,14 +1247,6 @@ function GroupTitle(props: {id: string}) {
         >
           {tr(group()?.title ?? '')}
         </Text>
-        <If when={!tv()}>
-          <Text
-            class="text-muted-foreground"
-            style={{fontSize: type.body, lineHeight: 20}}
-          >
-            {tr(group()?.subtitle ?? '')}
-          </Text>
-        </If>
       </View>
     </SettingsColumn>
   );
@@ -1426,7 +1418,6 @@ function AdvancedOptions() {
       <SettingRow
         icon="slidersHorizontal"
         title={tr('Advanced libmpv options')}
-        subtitle={tr('See the options passed to libmpv, or restore defaults')}
         onPress={() => (
           options.set(Playback.options()),
           (expanding(EXPAND.tile, EASE_IN_POINTS), open.set(!open()))
@@ -2941,7 +2932,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="playFill"
               title={tr('Autoplay')}
-              subtitle={tr('Start playing as soon as a video opens')}
               checked={autoPlay()}
               onChange={on => useSwitch(autoPlay, on)}
             />
@@ -2954,9 +2944,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="network"
               title={tr('No autoplay on mobile data')}
-              subtitle={tr(
-                'On mobile data or a metered connection a video opens paused',
-              )}
               checked={autoPlayUnmeteredOnly()}
               disabled={!autoPlay()}
               onChange={on => useSwitch(autoPlayUnmeteredOnly, on)}
@@ -2991,9 +2978,7 @@ function groupEntries(id: string): Entry[] {
               title={tr('Resume from last position')}
               subtitle={
                 recordProgress()
-                  ? tr(
-                      'Jump to where you left off when reopening an unfinished video',
-                    )
+                  ? undefined
                   : tr('Needs Save playback position in Privacy settings')
               }
               checked={resumePlayback()}
@@ -3023,9 +3008,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="clock"
               title={tr('Remove from Watch later when finished')}
-              subtitle={tr(
-                'Videos in Watch later leave the list once played to the end',
-              )}
               checked={watchLaterAutoRemove()}
               onChange={on => useSwitch(watchLaterAutoRemove, on)}
             />
@@ -3038,9 +3020,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="slidersHorizontal"
               title={tr('Remember speed and volume per channel')}
-              subtitle={tr(
-                "The speed and volume you set on a channel's videos are used again the next time that channel plays",
-              )}
               checked={rememberChannelPlayback()}
               onChange={on => {
                 if (!on) forgetChannels();
@@ -3055,7 +3034,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="cornersOut"
               title={tr('Auto fullscreen')}
-              subtitle={tr('Go fullscreen when a video starts playing')}
               checked={autoFullscreen()}
               onChange={on => useSwitch(autoFullscreen, on)}
             />
@@ -3067,9 +3045,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="cornersIn"
               title={tr('Exit fullscreen automatically')}
-              subtitle={tr(
-                'Exit fullscreen when a video ends and nothing is next',
-              )}
               checked={exitFullscreenOnEnd()}
               onChange={on => useSwitch(exitFullscreenOnEnd, on)}
             />
@@ -3082,9 +3057,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="lightbulb"
               title={tr('Lights off while playing')}
-              subtitle={tr(
-                'Dims everything but the video while it plays, back when paused',
-              )}
               checked={autoLightsOff()}
               onChange={on => useSwitch(autoLightsOff, on)}
             />
@@ -3689,7 +3661,6 @@ function groupEntries(id: string): Entry[] {
             <SettingRow
               icon="listMagnifyingGlass"
               title={tr('Clear search history')}
-              subtitle={tr('Recent searches shown below the search box')}
               onPress={() =>
                 void confirmClear(
                   tr('Clear search history?'),
@@ -3840,7 +3811,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="playCircle"
               title={tr('Show "Continue watching" on Home')}
-              subtitle={tr('Unfinished videos')}
               checked={homeContinue()}
               onChange={on => useSwitch(homeContinue, on)}
             />
@@ -3894,7 +3864,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="personSimpleTaiChi"
               title={tr('Focus mode: hide the home page')}
-              subtitle={tr('The home page shows no videos, only search')}
               checked={focusHome()}
               onChange={on => useSwitch(focusHome, on)}
             />
@@ -3922,7 +3891,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="chatCircleSlash"
               title={tr('Focus mode: hide comments')}
-              subtitle={tr('The watch page neither shows nor loads comments')}
               checked={!showComments()}
               onChange={on => useSwitch(showComments, !on)}
             />
@@ -4102,9 +4070,6 @@ function groupEntries(id: string): Entry[] {
                     <SettingRow
                       icon="handTap"
                       title={tr('Touch gestures on the video')}
-                      subtitle={tr(
-                        'What each tap, swipe and pinch does, in and outside fullscreen',
-                      )}
                       onPress={showGestureHelp}
                     />
                   ),
@@ -4137,9 +4102,6 @@ function groupEntries(id: string): Entry[] {
                     <SettingRow
                       icon="handTap"
                       title={tr('Mouse and touch on the video')}
-                      subtitle={tr(
-                        'What clicks, the scroll wheel and a touch screen do on the video',
-                      )}
                       onPress={showMouseHelp}
                     />
                   ),
@@ -4182,7 +4144,6 @@ function groupEntries(id: string): Entry[] {
             <SettingRow
               icon="question"
               title={tr('Keyboard shortcuts help')}
-              subtitle={tr('View all player shortcuts')}
               onPress={() => shortcutHelpOpen.set(true)}
             />
           ),
@@ -4211,7 +4172,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="deviceMobile"
               title={tr('Hide all Shorts')}
-              subtitle={tr('No Shorts in search, channels, Home or Explore')}
               checked={hideShorts()}
               onChange={useHideShorts}
             />
@@ -4305,9 +4265,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="eyeSlash"
               title={tr('Hide members-only videos')}
-              subtitle={tr(
-                'Videos only channel members can watch are left out of lists',
-              )}
               checked={hideMembers()}
               onChange={on => useFilterSwitch(hideMembers, on)}
             />
@@ -4322,7 +4279,6 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="arrowsCounterClockwise"
               title={tr('Refresh automatically when opening Subscriptions')}
-              subtitle={tr('When off, updates only when you tap refresh')}
               checked={feedAutoRefresh()}
               onChange={on => useSwitch(feedAutoRefresh, on)}
             />
@@ -5558,9 +5514,6 @@ function groupEntries(id: string): Entry[] {
                   <SwitchRow
                     icon="sidebar"
                     title={tr('Hide the side rail while watching')}
-                    subtitle={tr(
-                      'The video gets its room, as on YouTube; theater mode always hides it',
-                    )}
                     checked={watchHidesRail()}
                     onChange={useWatchHidesRail}
                   />
@@ -5577,9 +5530,6 @@ function groupEntries(id: string): Entry[] {
                   <SwitchRow
                     icon="sidebar"
                     title={tr('Side rail icons only')}
-                    subtitle={tr(
-                      'Hides the page names so the rail is narrower; pointing at an icon shows its name',
-                    )}
                     checked={railIconsOnly()}
                     onChange={useRailIconsOnly}
                   />
@@ -5673,9 +5623,6 @@ function groupEntries(id: string): Entry[] {
                   <SwitchRow
                     icon="lineSegment"
                     title={tr('Show bottom status bar')}
-                    subtitle={tr(
-                      'libmpv version and status at the bottom of the window',
-                    )}
                     checked={showStatusBar()}
                     onChange={on => useWindowBar('status', on)}
                   />

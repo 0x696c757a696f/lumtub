@@ -946,7 +946,6 @@ export function learningEntries(): Entry[] {
         <SwitchRow
           icon="pauseCircle"
           title={tr('Pause after each line')}
-          subtitle={tr('Playback pauses as each subtitle line ends.')}
           checked={pauseEachLine()}
           onChange={on => useSwitch(pauseEachLine, on)}
         />

@@ -227,6 +227,25 @@ test('a settings group shows its rows in cards under their headings', async () =
   expect(app.shows('role:header[Mini player]')).toBe(false);
 });
 
+test("a setting's help line says what its name does not", async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.waitFor('role:switch[Autoplay]');
+  const need = 'text:Needs Save playback position in Privacy settings';
+  // What follows from a switch is said, its name is not said again.
+  expect(app.shows(need)).toBe(false);
+  expect(
+    app.shows(
+      'text:Keep the video playing in the mini player when leaving the watch page; off stops playback',
+    ),
+  ).toBe(true);
+  expect(app.shows('text:Start playing as soon as a video opens')).toBe(false);
+  await app.press('role:tab[Privacy settings]');
+  await app.press('role:switch[Save playback position]');
+  await app.press('role:tab[Playback settings]');
+  await app.waitFor(need);
+});
+
 test('the account switches start as the Flutter app has them and are kept', async () => {
   const app = await open('./App.tsx', desktop);
   // No bell without the browser sign-in.

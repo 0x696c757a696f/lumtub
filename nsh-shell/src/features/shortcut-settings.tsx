@@ -361,9 +361,6 @@ export function ShortcutsRow() {
       <SettingRow
         icon="keyboard"
         title={tr('Customize shortcuts')}
-        subtitle={tr(
-          'Choose the keys for seeking, volume, fullscreen and more',
-        )}
         onPress={() => open.set(true)}
       />
       <If when={open()}>

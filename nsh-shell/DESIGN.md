@@ -478,6 +478,11 @@ app keeps; the audit is in the project files
   points and then follow the window's area as in any player
   (`sub_style.rs` `SMALL_MOST`); Flutter keeps them at 5.5 % of the short
   side up to 32 points, twice a normal player's of that size.
+- **A setting's help line** stands only where it adds to the name: what
+  follows from the switch, what is sent to whom, the value now. Flutter also
+  has one where it says the name again ("Auto fullscreen: go fullscreen when
+  a video starts playing") and lists a page's contents under its heading;
+  those are left out.
 - **"For you" at a launch** is filled once: it starts with the videos ranked
   last time and never shown, and the new ones follow them
   (`home_feed.rs`), where Flutter shows the last feed and replaces it some

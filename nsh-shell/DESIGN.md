@@ -301,7 +301,9 @@ link), Android 8 and Windows 10 1809; the Flutter app runs on macOS 12 and
 Android 7. The core refuses a release from 0.3.0 on where the system is older
 (`runs_on` in `update.rs`), so those keep the last Flutter version. A Flutter
 app from before that rule cannot tell: the Mac packages are therefore named
-`macos14-arm64` and `macos14-x64`, which it does not find, and Android
+`macos14-arm64` and `macos14-x64`, which it does not look for. What it looks
+for, `macos-arm64` and `macos-x64`, is 0.2.96 in every formal release: that
+one knows the rule and goes on to this app where the system runs it. Android
 refuses the package itself. Linux needs no newer system: the packages are
 built in Ubuntu 22.04 (glibc 2.35, `ci/linux-jammy.sh`), and the AppImage
 carries GTK 4.14 with its libraries (`ci/linux-gtk.sh`, 26 MB, about 10 MB in

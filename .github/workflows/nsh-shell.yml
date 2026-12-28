@@ -1567,6 +1567,24 @@ jobs:
             exit 1
           fi
 
+      # Lumtub before 0.2.96 looks for the Mac packages of a release by the
+      # name without 14: it finds 0.2.96 there, which goes on to this release
+      # where its macOS is new enough. The last Flutter app, released by
+      # build.yml, by its SHA-256.
+      - name: Give older Mac copies 0.2.96 on the way
+        if: ${{ !endsWith(github.ref, '-nsh') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir older
+          while read -r hash cpu; do
+            file="older/Lumtub_${TAG#v}_macos-$cpu.dmg"
+            gh release download v0.2.96-b973ee8 --repo "$GITHUB_REPOSITORY" --pattern "*_macos-$cpu.dmg" --output "$file" < /dev/null
+            sha256sum --check --strict <<< "$hash  $file"
+          done <<< "5fc3daa995f7823861c8bc3818648a5a40b828536c2ff558a53ea5d5caa0d4c4 arm64
+          050fcbd45914b236e34ed57ed0a772a48eb76c9e65c6bbae5e7745704b7f00e8 x64"
+
       - name: Sign all packages
         env:
           LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
@@ -1578,8 +1596,9 @@ jobs:
             echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the release would not update itself."
             exit 1
           fi
+          shopt -s nullglob
           rustup update stable
-          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*
+          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/* older/*
 
       - name: Bill of materials, and the source for SideStore and AltStore
         if: ${{ !endsWith(github.ref, '-nsh') }}
@@ -1626,7 +1645,7 @@ jobs:
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
             --title "Lumtub $version" \
             --notes-file notes.md \
-            dist/*
+            dist/* older/*
 
   # WinGet and the AUR, from main, as build.yml starts it after a release of
   # the Flutter app.

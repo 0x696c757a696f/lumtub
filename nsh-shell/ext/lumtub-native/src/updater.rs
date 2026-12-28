@@ -380,12 +380,16 @@ fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
 
 /// The update [release] (GitHub's JSON) offers a build of [current] made
 /// at [built]: newer, with the file for [package] as a test build or a
-/// formal release names it. The core decides.
+/// formal release names it. The core decides. What a formal release has for
+/// `macos-arm64` is not for this build: 0.2.96, for Flutter copies that
+/// cannot go straight to this app.
 fn offer_of(release: &Value, current: &str, built: Option<i64>, package: &str) -> Option<Release> {
     let offer = update::offer(release, current, built, package, true)?;
     let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
     let ending = package_ending(package);
-    let ends = [package, &formal_name(package)].map(|name| format!("_{name}{ending}"));
+    let formal = formal_name(package);
+    let own = if is_test(package) { package } else { &formal };
+    let ends = [own, &formal].map(|name| format!("_{name}{ending}"));
     let assets = release.get("assets").and_then(Value::as_array);
     let found = assets.filter(|_| !package.is_empty()).and_then(|assets| {
         assets.iter().find(|asset| {
@@ -1583,6 +1587,7 @@ mod tests {
                 "windows-x64-setup.exe",
                 "windows-x64-v3-setup.exe",
                 "linux-arm64.AppImage",
+                "macos-arm64.dmg",
                 "macos14-arm64.dmg",
                 "android-arm64-v8a.apk",
                 "android-x86_64.apk",

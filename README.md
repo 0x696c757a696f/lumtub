@@ -229,11 +229,13 @@ These are also found in other YouTube clients, and all are opt-in here:
 
 | System | Needs | Processors | State |
 |---|---|---|---|
-| **Windows** | Windows 10 or 11 | x64 (a faster build for AVX2), ARM64 | Stable |
-| **macOS** | macOS 12 or newer | Apple silicon, Intel | Stable |
+| **Windows** | Windows 10 (version 1809 or newer) or 11 | x64 (a faster build for AVX2), ARM64 | Stable |
+| **macOS** | macOS 14 or newer | Apple silicon, Intel | Stable |
 | **Linux** | glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36) | x64 (a faster build for AVX2), ARM64 | Stable, as AppImage or Flatpak |
-| **Android**, Android TV | Android 7.0 or newer | arm64, 32-bit ARM, x86_64 | Preview |
+| **Android**, Android TV | Android 8.0 or newer | arm64, 32-bit ARM, x86_64 | Preview |
 | **iPhone, iPad** | iOS 15 or newer | | Preview, sideloaded |
+
+macOS 12 or 13, Android 7 or an older Windows 10? [Lumtub 0.2.96](https://github.com/0x696c757a696f/lumtub/releases?q=0.2.96&expanded=true) is the last version for them.
 
 The quickest way is [lumtub.app](https://lumtub.app/#download), which offers the file for your system. Every file, by name:
 
@@ -246,9 +248,9 @@ The quickest way is [lumtub.app](https://lumtub.app/#download), which offers the
 | `linux-x64` AppImage | 64-bit PCs with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and later) | [⬇ AppImage](https://lumtub.app/get/?linux-x64.AppImage) |
 | `linux-arm64` AppImage | ARM64 Linux, such as a Raspberry Pi 5 | [⬇ AppImage](https://lumtub.app/get/?linux-arm64.AppImage) |
 | `linux-x64` / `linux-arm64` Flatpak | The same, as a Flatpak bundle (no self-update: install the next one by hand) | [Release page](https://github.com/0x696c757a696f/lumtub/releases/latest) |
-| `macos-arm64` DMG | Macs with Apple silicon (M1 and later) | [⬇ DMG](https://lumtub.app/get/?macos-arm64.dmg) |
-| `macos-x64` DMG | Intel Macs | [⬇ DMG](https://lumtub.app/get/?macos-x64.dmg) |
-| `android-arm64-v8a` APK | Most Android phones, tablets and TVs (Android 7.0 or newer) — **pick this if unsure** | [⬇ APK](https://lumtub.app/get/?android-arm64-v8a.apk) |
+| `macos14-arm64` DMG | Macs with Apple silicon (M1 and later) | [⬇ DMG](https://lumtub.app/get/?macos14-arm64.dmg) |
+| `macos14-x64` DMG | Intel Macs | [⬇ DMG](https://lumtub.app/get/?macos14-x64.dmg) |
+| `android-arm64-v8a` APK | Most Android phones, tablets and TVs (Android 8.0 or newer) — **pick this if unsure** | [⬇ APK](https://lumtub.app/get/?android-arm64-v8a.apk) |
 | `android-armeabi-v7a` APK | Older 32-bit Android devices and many low-cost TV boxes | [⬇ APK](https://lumtub.app/get/?android-armeabi-v7a.apk) |
 | `android-x86_64` APK | Android emulators and x86 Chromebooks | [⬇ APK](https://lumtub.app/get/?android-x86_64.apk) |
 | `ios` IPA | iPhone and iPad with iOS 15 or newer (preview, sideloaded) | [⬇ IPA](https://lumtub.app/get/?ios.ipa) |
@@ -404,6 +406,8 @@ Lumtub is an independent project. It is not affiliated with, endorsed by or spon
 <summary><b>For developers: building, Google OAuth client, translations</b></summary>
 
 ### Building
+
+Lumtub 0.3.0 and later are made with NSH and Rust on the branch [`nsh-shell`](https://github.com/0x696c757a696f/lumtub/tree/nsh-shell/nsh-shell), whose README has the steps. `main` holds the Flutter app before it, up to 0.2.x, and the Rust core both share:
 
 Every push and pull request to `main` builds on GitHub Actions (`.github/workflows/build.yml`): the Rust core in `native/lumtub_core` (fat LTO), `flutter analyze` and the unit tests, then the packages: for Windows a verified libmpv per CPU, a portable ZIP and an Inno Setup installer for x64, x64-v3 and arm64; AppImages for Linux x64 and arm64; DMGs for macOS; an APK for Android and an IPA for iPhone and iPad. Releases are made by the Create release workflow and carry signed packages. Which platforms a change builds, and how to build one alone: [docs/CI.md](docs/CI.md).
 

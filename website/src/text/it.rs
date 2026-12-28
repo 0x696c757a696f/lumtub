@@ -260,7 +260,7 @@ pub static IT: Text = Text {
         package(
             8,
             "Android arm64 v8a",
-            "La maggior parte di telefoni, tablet e TV, Android 7.0 o più recente. Scegli questo se hai dubbi.",
+            "La maggior parte di telefoni, tablet e TV, Android 8.0 o più recente. Scegli questo se hai dubbi.",
         ),
         package(
             9,

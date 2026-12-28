@@ -52,14 +52,15 @@ impl Release {
     }
 
     pub fn asset(&self, suffix: &str) -> Option<String> {
-        // From 0.3.0 on the Mac packages name the oldest macOS they run on.
+        // From 0.3.0 on the Mac packages name the oldest macOS they run on;
+        // the old name is then 0.2.96, for older copies to update through.
         let newer = suffix.replacen("macos-", "macos14-", 1);
-        self.assets
+        [newer.as_str(), suffix]
             .iter()
-            .find(|(name, _)| {
-                name == suffix
-                    || name.ends_with(&format!("_{suffix}"))
-                    || name.ends_with(&format!("_{newer}"))
+            .find_map(|wanted| {
+                self.assets
+                    .iter()
+                    .find(|(name, _)| name == wanted || name.ends_with(&format!("_{wanted}")))
             })
             .map(|(_, url)| url.clone())
     }

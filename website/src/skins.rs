@@ -231,7 +231,6 @@ pub fn SkinPreview(t: &'static Text, lang: Lang, state: SkinState) -> impl IntoV
         }
         .into_any()
     };
-    let description = move || look.get().map(|l| l.description);
     view! {
         <div class="sk">
             <div class="sk-bar">
@@ -260,7 +259,6 @@ pub fn SkinPreview(t: &'static Text, lang: Lang, state: SkinState) -> impl IntoV
                 }}</span>
             </div>
             <div class="lp-frame">{window}</div>
-            <p class="sk-desc caption-1 muted">{description}</p>
             <div class="sk-group">
                 <span class="caption-3 sk-label">{t.skin_groups[0]}</span>
                 <div class="sk-row">{picker(false)}</div>
@@ -294,7 +292,6 @@ enum MenuAt {
 struct Look {
     css: String,
     label: String,
-    description: String,
     logo: String,
     title: bool,
     title_icon: bool,
@@ -1168,15 +1165,9 @@ impl Look {
             .or(raw["name"].as_str())
             .unwrap_or(id)
             .to_string();
-        let description = raw["descriptions"][name_key]
-            .as_str()
-            .or(raw["description"].as_str())
-            .unwrap_or("")
-            .to_string();
         Look {
             css,
             label,
-            description,
             logo: logo["text"].as_str().unwrap_or("Lumtub").to_string(),
             title: tb["enabled"] != false,
             title_icon: tb["icon"] == true,

@@ -25,9 +25,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = pathlib.Path(__file__).resolve().parent
 
-# The stage: the mint of the default skin's main button, from pale to full.
-STAGE_FROM = (223, 246, 236)
-STAGE_TO = (142, 232, 203)
+# The stage: a pale mint of the default skin, the one the website uses.
+STAGE = (217, 239, 229)
 # The ink of the default skin, for the shadow and the hairline.
 INK = (11, 19, 17)
 
@@ -79,15 +78,6 @@ WEBSITE = {
 LANGUAGES = {"en": "", "zh": "-zh-Hans"}
 
 
-def stage(width: int, height: int) -> Image.Image:
-    """A stage of the given size: the mint, pale at the top left."""
-    # Drawn small and stretched: a gradient has no detail to lose.
-    small = Image.new("RGB", (2, 2))
-    middle = tuple((a + b) // 2 for a, b in zip(STAGE_FROM, STAGE_TO, strict=True))
-    small.putdata([STAGE_FROM, middle, middle, STAGE_TO])
-    return small.resize((width, height), Image.Resampling.BILINEAR)
-
-
 def window_mask(width: int, height: int) -> Image.Image:
     """The shape of the window: a rectangle with rounded corners."""
     big = Image.new("L", (width * SMOOTH, height * SMOOTH), 0)
@@ -115,7 +105,7 @@ def frame(shot: Image.Image) -> Image.Image:
         shadow(size, mask, SHADOW_DROP, SHADOW_BLUR, SHADOW_ALPHA),
         shadow(size, mask, CONTACT_DROP, CONTACT_BLUR, CONTACT_ALPHA),
     )
-    result = Image.composite(Image.new("RGB", size, INK), stage(*size), shade)
+    result = Image.composite(Image.new("RGB", size, INK), Image.new("RGB", size, STAGE), shade)
 
     # The hairline: a window one pixel larger, under the picture.
     rim = Image.new("L", size, 0)

@@ -128,7 +128,6 @@ pub static IT: Text = Text {
         ],
         status: "libmpv pronto  ·  decodifica hardware attiva",
     },
-    tagline: "I tuoi consigli, le tue lingue, il tuo hardware. Su YouTube niente decide al posto tuo.",
     steps_title: "Pronto in un minuto",
     steps: [
         (
@@ -149,12 +148,9 @@ pub static IT: Text = Text {
         title: "Impara le lingue con i video che ami già",
         lead: "Basta mettere in pausa il video per copiare una parola nel dizionario. Fai clic su una parola nei sottotitoli: vedi cosa significa, ascoltala, salvala con la sua frase e ripassala poi con la battuta del video. Dizionari offline, un solo pagamento.",
         demo_note: "Una vera registrazione di Lumtub con l'audio, 45 secondi. Non è un mock-up.",
-        shots_alt: &[
+        shots_alt: [
             "Fai clic su qualsiasi parola nei sottotitoli: lettura, significato e la battuta originale, salvati con un clic",
-            "Kana sopra ogni kanji, nel video e nella trascrizione",
-            "Cercare una parola francese in un video in francese",
             "Modalità studio: quattro passaggi per ogni parte del video",
-            "Quaderno dei vocaboli: ogni parola conserva la sua frase, il video e il momento",
             "Scheda di ripasso che riproduce la vera battuta del video",
         ],
         shots_note: "Schermate reali con veri video di YouTube, interfaccia in inglese.",
@@ -186,62 +182,50 @@ pub static IT: Text = Text {
     },
     features: [
         Feature {
-            icon: "play-circle",
             title: "Player",
             body: "Modalità cinema, mini player, picture in picture senza bordi, loop da A a B, anteprime storyboard, la mappa dei momenti più rivisti e salto dei silenzi. Il bilanciamento del volume pareggia video forti e piano, e velocità e volume vengono ricordati per canale.",
         },
         Feature {
-            icon: "download-simple",
             title: "Download",
             body: "Qualsiasi formato offerto da YouTube, unito senza ricodificare, con sottotitoli, titolo e copertina inclusi. Registra le dirette mentre vanno in onda, poi guardale offline.",
         },
         Feature {
-            icon: "television-simple",
             title: "Trasmetti alla TV",
             body: "Chromecast e DLNA da 720p fino a 8K, AirPlay in anteprima.",
         },
         Feature {
-            icon: "speaker-high",
             title: "Audio doppiato",
             body: "Traccia originale per impostazione predefinita, doppiaggio facoltativo nella tua lingua e scelta della lingua audio per ogni video, su ogni sistema.",
         },
         Feature {
-            icon: "subtitles",
             title: "Sottotitoli e AI",
             body: "Sottotitoli bilingui con stile in tempo reale, traduzione con qualsiasi modello compatibile con l'API OpenAI, sottotitoli da riconoscimento vocale e riassunti con la tua chiave.",
         },
         Feature {
-            icon: "shuffle",
             title: "Passeggiata ed Esplora",
             body: "Passeggiata sceglie un video alla volta, sul tuo dispositivo, da raccolte fatte da persone vere: puro caso, scelta umana, nessuna profilazione. Niente tendenze, classifiche, scorrimento infinito o riproduzione automatica. Esplora ordina ancora le zone per lingua parlata.",
         },
         Feature {
-            icon: "skip-forward",
             title: "SponsorBlock e compagni",
             body: "SponsorBlock, DeArrow e Return YouTube Dislike, tutti spenti finché non li attivi. Nascondi Shorts, video per soli membri o canali presenti nelle liste di AI slop.",
         },
         Feature {
-            icon: "export",
             title: "La tua libreria, al sicuro",
             body: "Esporta canali seguiti, gruppi, preferiti, Guarda più tardi e playlist insieme alle impostazioni. Le iscrizioni si esportano anche come file NewPipe.",
         },
         Feature {
-            icon: "lock-key",
             title: "Account solo se vuoi",
             body: "Accedi per mi piace, commenti, playlist e video per soli membri. Le credenziali sono cifrate con TPM, Windows Hello o il portachiavi di sistema.",
         },
         Feature {
-            icon: "globe-hemisphere-west",
             title: "82 lingue, per tutti",
             body: "Con scrittura da destra a sinistra, seguendo la lingua del sistema. Gli screen reader leggono ogni scheda, il testo cresce fino al 200 % e l'audiodescrizione parte quando il video ce l'ha. Le traduzioni sono aperte su Weblate.",
         },
         Feature {
-            icon: "shield-check",
             title: "Proxy e TLS post quantistico",
             body: "Proxy di sistema, HTTP o SOCKS5, quindi funziona anche Tor. DNS cifrato e connessioni che propongono prima X25519MLKEM768.",
         },
         Feature {
-            icon: "arrows-clockwise",
             title: "Aggiornamenti firmati",
             body: "L'app, yt-dlp e libmpv si aggiornano da soli con firme digitali, e tornano indietro se un nuovo componente si rompe.",
         },
@@ -396,14 +380,11 @@ pub static IT: Text = Text {
             "Sì, fino a ottobre 2026. Aggiornando mantieni impostazioni, libreria e accesso.",
         ),
     ],
-    final_title: "Pronto quando vuoi tu",
-    final_body: "Gratuito, open source, e tuo in un minuto.",
     support_title: "Mantieni Lumtub gratuito.",
     support_body: "Niente pubblicità, niente tracciamento, nessun abbonamento. Lumtub è creato da un solo sviluppatore, alla luce del sole. Gli sponsor pagano il tempo necessario e decidono cosa arriva dopo.",
     sponsor: "GitHub Sponsors",
     afdian: "Afdian",
     kofi: "Ko-fi",
-    support_eyebrow: "Sostieni Lumtub",
     sponsor_note: "Mensile o una tantum",
     afdian_note: "Alipay · WeChat Pay · senza rinnovo",
     kofi_note: "PayPal o carta, senza account",

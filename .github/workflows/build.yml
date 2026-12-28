@@ -1108,7 +1108,7 @@ jobs:
         run: |
           message=$(git log -1 --format=%B HEAD^2 2> /dev/null || git log -1 --format=%B HEAD)
           if echo "$message" | grep -qF '[showcase]'; then
-            apt-install xdotool fonts-noto-core fonts-noto-cjk bc
+            apt-install xdotool fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji bc
             linux/packaging/showcase.sh Lumtub_*_linux-x64.AppImage "$RUNNER_TEMP/shots"
           fi
 

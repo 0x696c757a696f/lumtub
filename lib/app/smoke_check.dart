@@ -321,11 +321,14 @@ extension SmokeCheck on AppController {
 
     // The default skin's light side, as a new user first sees the app.
     await saveAppearance(appearance.copyWith(themeMode: ThemeMode.light));
-    // The pointer out of the way, where it raises no tooltip (Linux only).
-    await File('$_showcase/xdo-park').writeAsString('mousemove --window %W 1270 700');
     await part('home-reasons', () async {
       await refreshHomeFeed(force: true);
       navigate(PageMode.home);
+      await Future<void>.delayed(const Duration(seconds: 5));
+      // To the top of the page, which the tour leaves scrolled, then the
+      // pointer out of the way, where it raises no tooltip (Linux only).
+      await File('$_showcase/xdo-top').writeAsString('mousemove --window %W 640 420 '
+          'click --repeat 30 --delay 50 4 mousemove --window %W 1270 700');
       await shot('home-reasons$suffix', settle: const Duration(seconds: 30));
     });
     await part('explore-language', () async {

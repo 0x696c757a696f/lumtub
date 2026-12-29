@@ -53,11 +53,12 @@ jobs:
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
           key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
-      # libclang: bindgen for QuickJS.
-      - name: libclang
+      # libclang: bindgen for QuickJS. clang and llvm-ar: the C code the web
+      # runtime carries (zstd) is compiled for WebAssembly.
+      - name: clang and LLVM
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libclang-dev
+          sudo apt-get install -y --no-install-recommends libclang-dev clang llvm
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
         run: nsh-shell/fetch-nsh.sh --cli

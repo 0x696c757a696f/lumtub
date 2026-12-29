@@ -22,9 +22,13 @@ pub(crate) const FAST: [(&str, &str); 9] = [
 ];
 
 /// The fewest times a pass is measured before it counts.
-pub(crate) const MIN_FRAMES: u64 = 50;
+const MIN_FRAMES: u64 = 50;
+/// The fewest times when it takes [HOPELESS_SHARE] of a frame's time.
+const FEW_FRAMES: u64 = 8;
 /// The share of a frame's time that drawing may take.
 const BUSY_SHARE: f64 = 0.6;
+/// The share that needs no second look.
+const HOPELESS_SHARE: f64 = 1.5;
 /// The longest `vo-passes` answer read, in bytes.
 pub(crate) const MAX_PASSES: usize = 64 * 1024;
 
@@ -70,6 +74,34 @@ pub(crate) fn busy(draw: f64, fps: f64) -> bool {
     fps > 0.0 && draw > BUSY_SHARE * 1000.0 / fps
 }
 
+/// The milliseconds a frame takes to draw when that is too long for a video
+/// at [fps], from `vo-passes`; none when it is quick enough or not known
+/// yet. A few frames say it when each takes far longer than it is shown,
+/// as without a GPU; a close call waits for [MIN_FRAMES].
+pub(crate) fn slow_drawing(passes: &str, fps: f64) -> Option<f64> {
+    let far_too_slow = |draw: &f64| fps > 0.0 && *draw > HOPELESS_SHARE * 1000.0 / fps;
+    draw_time(passes, MIN_FRAMES)
+        .filter(|draw| busy(*draw, fps))
+        .or_else(|| draw_time(passes, FEW_FRAMES).filter(far_too_slow))
+}
+
+/// The width a picture is drawn at while its window is out of sight.
+#[cfg_attr(not(windows), allow(dead_code))]
+const UNSEEN_WIDTH: i32 = 320;
+
+/// The size a picture of [size] pixels is drawn at: small in its shape
+/// while nobody sees it. It plays on, so it is there at once when the
+/// window comes back, for a fraction of the drawing
+/// (lib/video_output_size.dart `hidden`).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn drawn_size(size: (i32, i32), unseen: bool) -> (i32, i32) {
+    let (width, height) = (size.0.clamp(1, 16_384), size.1.clamp(1, 16_384));
+    if !unseen || width <= UNSEEN_WIDTH {
+        return (width, height);
+    }
+    (UNSEEN_WIDTH, (height * UNSEEN_WIDTH / width).max(1))
+}
+
 /// Whether the processor decodes a picture so tall that it needs all the
 /// time it can get: above 1080p, on a phone or tablet from 1080p.
 pub(crate) fn decodes_heavily(decoder: &str, height: i64) -> bool {
@@ -101,6 +133,29 @@ mod tests {
         assert!(busy(drawn, 30.0));
         let new = r#"{"fresh":[{"desc":"scaling","avg":30000000,"count":10}]}"#;
         assert_eq!(draw_time(new, MIN_FRAMES), None);
+    }
+
+    #[test]
+    fn a_picture_far_too_slow_is_known_after_a_few_frames() {
+        let passes = |avg: u64, count: u64| {
+            format!(r#"{{"fresh":[{{"desc":"scaling","avg":{avg},"count":{count}}}]}}"#)
+        };
+        assert_eq!(slow_drawing(&passes(180_000_000, 8), 30.0), Some(180.0));
+        assert_eq!(slow_drawing(&passes(180_000_000, 7), 30.0), None);
+        // Half as long again as a frame lasts, or less, waits for more.
+        assert_eq!(slow_drawing(&passes(40_000_000, 49), 30.0), None);
+        assert_eq!(slow_drawing(&passes(40_000_000, 50), 30.0), Some(40.0));
+        assert_eq!(slow_drawing(&passes(15_000_000, 200), 30.0), None);
+        assert_eq!(slow_drawing(&passes(180_000_000, 200), 0.0), None);
+    }
+
+    #[test]
+    fn an_unseen_picture_is_drawn_small_in_its_shape() {
+        assert_eq!(drawn_size((1600, 900), false), (1600, 900));
+        assert_eq!(drawn_size((1600, 900), true), (320, 180));
+        assert_eq!(drawn_size((300, 200), true), (300, 200));
+        assert_eq!(drawn_size((4000, 1), true), (320, 1));
+        assert_eq!(drawn_size((0, 99_999), false), (1, 16_384));
     }
 
     #[test]

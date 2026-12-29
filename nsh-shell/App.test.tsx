@@ -1460,6 +1460,41 @@ test('a zone goes on with wider searches, is looked further in, and says when Yo
   await app.waitUntil(() => last()?.wider.length === 1);
 });
 
+test('a page pressed twice while it loads is loaded once, and later again', async () => {
+  let loads = 0;
+  let answer = () => {};
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'YouTube.explore': () => {
+          loads++;
+          return new Promise(done => {
+            answer = () =>
+              done({
+                videos: [],
+                continuation: null,
+                stopped: false,
+                read: 0,
+                refused: false,
+                partial: false,
+              });
+          });
+        },
+      },
+    },
+  });
+  await app.press('role:tab[Explore]');
+  await app.waitUntil(() => loads === 1);
+  await app.press('role:tab[Explore]');
+  await app.wait(300);
+  expect(loads).toBe(1);
+  answer();
+  await app.waitFor('text:/No videos in this category|were found/');
+  await app.press('role:tab[Explore]');
+  await app.waitUntil(() => loads === 2);
+});
+
 test("a zone takes sub-categories of the user's own, which are searched, hidden and deleted", async () => {
   const asked: string[][] = [];
   const app = await open('./App.tsx', {
@@ -3992,6 +4027,44 @@ test('a section left for another rests: coming back builds nothing and finds its
   expect([first()?.hidden, (first()?.y ?? 0) < 0]).toEqual([false, true]);
 });
 
+test('a page is built once, and the buttons under the pointer when it comes', async () => {
+  const videos = Array.from({length: 48}, (_, i) => ({
+    video: {
+      ...odd,
+      id: `once0000${String(i).padStart(3, '0')}`,
+      title: `Once ${i}`,
+    },
+    at: 100 - i,
+  }));
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify(videos)},
+  });
+  await app.wait(500);
+  const built = async (go: () => Promise<void>) => {
+    const before = app.workCounts().mountItems;
+    await go();
+    await app.wait(1500);
+    return app.workCounts().mountItems - before;
+  };
+  const history = await built(async () => {
+    await app.press('role:tab[History]');
+    await app.waitFor('text:Once 0');
+  });
+  // 7848 before, with every card's buttons built out of sight.
+  expect(history).toBeLessThan(6600);
+  const remove = 'label:Delete from history';
+  expect(app.shows(remove)).toBe(false);
+  await app.hover('text:Once 0');
+  await app.waitFor(remove);
+  const settings = await built(async () => {
+    await app.press('label:Settings >> nth=0');
+    await app.waitFor('role:tablist[Settings]');
+  });
+  // 2656 before, built as a phone's page first.
+  expect(settings).toBeLessThan(2000);
+});
+
 test("a video's menu says what it did and names a new playlist in a dialog", async () => {
   const app = await open('./App.tsx', withOdd);
   await app.press('role:tab[History]');
@@ -4536,6 +4609,7 @@ function roomOf(app: App, words: string): {width: number; whole: boolean} {
 
 test('long words keep their room on the sub pages of a narrow phone', async () => {
   const app = await open('./App.tsx', {...phone, storage: {language: 'de'}});
+  await app.waitFor('role:tab[Entdecken]');
   await app.press('role:tab[Entdecken]');
   await app.press('role:button[Verwalten]');
   await app.waitFor('role:dialog');
@@ -5206,6 +5280,8 @@ test('a pointed-at card saves for later and lines up from buttons on its picture
   });
   await app.press('role:tab[History]');
   await app.waitFor('text:Kept video');
+  await app.hover('text:Kept video >> nth=0');
+  await app.waitFor('label:Watch later');
   const picture = app.layout('label:Watch later');
   expect([picture?.width, picture?.height]).toEqual([26, 26]);
   await app.press('label:Watch later');

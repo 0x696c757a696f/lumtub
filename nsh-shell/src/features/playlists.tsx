@@ -83,6 +83,7 @@ import {
   HeadingLine,
   PageHeading,
 } from '../ui';
+import {measuredWidth} from '../ui/measured-width';
 
 /** About how tall a row of playlists is before it is measured, in points: a list
  * takes an unmeasured row for 50 and builds too many of them. */
@@ -214,7 +215,7 @@ const SIDE_SHADE = 96;
  * Favorites, Watch later and the user's own lists as cards, and New. */
 export function PlaylistsPage() {
   const naming = signal(false);
-  const width = signal(0);
+  const {width, measure} = measuredWidth('playlists');
   const arranging = signal(false);
   /** Favorites and Watch later, then the user's own in the order chosen. */
   const ordered = () => {
@@ -263,11 +264,11 @@ export function PlaylistsPage() {
   return (
     <View
       style={{flex: 1}}
-      onLayout={e => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}
+      onLayout={e => measure(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
       <List
         {...scrollKeys()}
-        each={rows()}
+        each={width() > 0 ? rows() : []}
         keyExtractor={row => row.map(l => l.id).join()}
         estimatedItemSize={ROW_ESTIMATE}
         header={header}

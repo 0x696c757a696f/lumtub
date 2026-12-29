@@ -1169,9 +1169,9 @@ jobs:
       - name: libmpv for macOS
         run: nsh-shell/ci/macos-libmpv.sh "$RUNNER_TEMP/libmpv"
 
-      - name: Type check
-        working-directory: nsh-shell
-        run: nsh check
+      # No type check here: the same TSX is checked in the Windows job, whose
+      # App tests go on with its build. On this runner it compiled every crate
+      # once more, in the dev profile, for 22 minutes and for nothing else.
 
       # The version and the commit's time.
       - name: Package version

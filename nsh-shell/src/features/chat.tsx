@@ -333,153 +333,162 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
     if (props.onSeek && l().offsetMs != null)
       props.onSeek(l().offsetMs! / 1000);
   };
+  /** The pointer or the keyboard has been on the line: only then is its
+   * button built, as a live chat has hundreds of lines. */
+  const visited = signal(false);
   return (
-    <Pressable
-      look="row"
-      accessibilityLabel={`${name()}: ${l().text || l().amount}`}
-      onPress={seek}
-      disabled={!props.onSeek || l().offsetMs == null}
-      style={{
-        flexDirection: 'row',
-        gap: space.sm,
-        marginHorizontal: space.md,
-        paddingHorizontal: space.xs,
-        paddingVertical: space.sm,
-        ...(tier()
-          ? {
-              backgroundColor: `${tier()}1f`,
-              borderLeftWidth: 3,
-              borderLeftColor: tier(),
-            }
-          : {}),
-      }}
+    <View
+      class="group"
+      onMouseEnter={() => visited.set(true)}
+      onFocusIn={() => visited.set(true)}
     >
-      <If
-        when={l().kind === 'system' || l().kind === 'mode'}
-        else={
-          <Pressable
-            look="round"
-            accessibilityLabel={name()}
-            disabled={!author()}
-            onPress={() => author() && openChannel(author()!)}
-          >
-            <Avatar
-              channel={{name: name().replace(/^@/, ''), avatar: l().avatar}}
-              size={AVATAR}
-            />
-          </Pressable>
-        }
+      <Pressable
+        look="row"
+        accessibilityLabel={`${name()}: ${l().text || l().amount}`}
+        onPress={seek}
+        disabled={!props.onSeek || l().offsetMs == null}
+        style={{
+          flexDirection: 'row',
+          gap: space.sm,
+          marginHorizontal: space.md,
+          paddingHorizontal: space.xs,
+          paddingVertical: space.sm,
+          ...(tier()
+            ? {
+                backgroundColor: `${tier()}1f`,
+                borderLeftWidth: 3,
+                borderLeftColor: tier(),
+              }
+            : {}),
+        }}
       >
-        <Icon
-          name={l().kind === 'mode' ? 'hourglassMedium' : 'info'}
-          size={20}
-          tone="muted-foreground"
-        />
-      </If>
-      <View style={{flex: 1, gap: space.xs}}>
-        <View
-          style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
+        <If
+          when={l().kind === 'system' || l().kind === 'mode'}
+          else={
+            <Pressable
+              look="round"
+              accessibilityLabel={name()}
+              disabled={!author()}
+              onPress={() => author() && openChannel(author()!)}
+            >
+              <Avatar
+                channel={{name: name().replace(/^@/, ''), avatar: l().avatar}}
+                size={AVATAR}
+              />
+            </Pressable>
+          }
         >
-          <If when={KIND_ICONS[l().kind]}>
-            <Icon
-              name={KIND_ICONS[l().kind]!}
-              size={14}
-              fill={l().kind === 'paidMessage'}
-              tone="muted-foreground"
-              color={tier()}
-            />
-          </If>
-          {/* The picture beside it is the one a screen reader presses. */}
+          <Icon
+            name={l().kind === 'mode' ? 'hourglassMedium' : 'info'}
+            size={20}
+            tone="muted-foreground"
+          />
+        </If>
+        <View style={{flex: 1, gap: space.xs}}>
           <View
-            onPress={author() && (() => openChannel(author()!))}
-            accessible={false}
-            style={{flexShrink: 1, cursor: author() ? 'pointer' : 'default'}}
+            style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}
           >
-            <Text
-              class="text-foreground"
-              style={{
-                fontSize: type.body,
-                fontWeight: '600',
-                numberOfLines: 1,
-              }}
+            <If when={KIND_ICONS[l().kind]}>
+              <Icon
+                name={KIND_ICONS[l().kind]!}
+                size={14}
+                fill={l().kind === 'paidMessage'}
+                tone="muted-foreground"
+                color={tier()}
+              />
+            </If>
+            {/* The picture beside it is the one a screen reader presses. */}
+            <View
+              onPress={author() && (() => openChannel(author()!))}
+              accessible={false}
+              style={{flexShrink: 1, cursor: author() ? 'pointer' : 'default'}}
             >
-              {name()}
-            </Text>
+              <Text
+                class="text-foreground"
+                style={{
+                  fontSize: type.body,
+                  fontWeight: '600',
+                  numberOfLines: 1,
+                }}
+              >
+                {name()}
+              </Text>
+            </View>
+            <View style={{flex: 1}} />
+            <If when={l().amount}>
+              <Text
+                class={tier() ? undefined : 'text-primary'}
+                style={{
+                  fontSize: type.caption,
+                  fontWeight: '700',
+                  ...(tier()
+                    ? {
+                        backgroundColor: tier(),
+                        color: onTier(l().color!),
+                        borderRadius: 6,
+                        paddingHorizontal: 6,
+                      }
+                    : {}),
+                }}
+              >
+                {l().amount}
+              </Text>
+            </If>
+            <If when={l().offsetMs != null}>
+              <Text
+                class="text-muted-foreground"
+                style={{fontSize: type.caption, fontVariant: ['tabular-nums']}}
+              >
+                {clock(l().offsetMs! / 1000)}
+              </Text>
+            </If>
           </View>
-          <View style={{flex: 1}} />
-          <If when={l().amount}>
-            <Text
-              class={tier() ? undefined : 'text-primary'}
-              style={{
-                fontSize: type.caption,
-                fontWeight: '700',
-                ...(tier()
-                  ? {
-                      backgroundColor: tier(),
-                      color: onTier(l().color!),
-                      borderRadius: 6,
-                      paddingHorizontal: 6,
-                    }
-                  : {}),
-              }}
-            >
-              {l().amount}
-            </Text>
+          <If when={l().text}>
+            <View onLongPress={() => asked.set(!asked())}>
+              <ChatTranslation
+                id={l().id}
+                text={l().text}
+                render={(text, look) => (
+                  <Text
+                    class={`${look || 'text-foreground'} select-text`}
+                    style={{fontSize: type.body}}
+                  >
+                    <If
+                      when={text === l().text && l().parts.length > 0}
+                      else={text}
+                    >
+                      <EmojiText parts={l().parts} />
+                    </If>
+                  </Text>
+                )}
+              />
+            </View>
           </If>
-          <If when={l().offsetMs != null}>
-            <Text
-              class="text-muted-foreground"
-              style={{fontSize: type.caption, fontVariant: ['tabular-nums']}}
-            >
-              {clock(l().offsetMs! / 1000)}
-            </Text>
+          <If when={l().sticker}>
+            <Image
+              src={l().sticker}
+              accessible={false}
+              style={{height: STICKER, width: STICKER, objectFit: 'contain'}}
+            />
           </If>
         </View>
-        <If when={l().text}>
-          <View onLongPress={() => asked.set(!asked())}>
-            <ChatTranslation
-              id={l().id}
-              text={l().text}
-              render={(text, look) => (
-                <Text
-                  class={`${look || 'text-foreground'} select-text`}
-                  style={{fontSize: type.body}}
-                >
-                  <If
-                    when={text === l().text && l().parts.length > 0}
-                    else={text}
-                  >
-                    <EmojiText parts={l().parts} />
-                  </If>
-                </Text>
-              )}
+        <If when={visited() && l().text.trim()}>
+          <View
+            class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+            style={{position: 'absolute', top: space.xs, right: space.xs}}
+          >
+            <Button
+              label={asked() ? tr('Show original') : tr('Translation')}
+              icon="translate"
+              iconOnly
+              variant="secondary"
+              size="sm"
+              onPress={() => asked.set(!asked())}
             />
           </View>
         </If>
-        <If when={l().sticker}>
-          <Image
-            src={l().sticker}
-            accessible={false}
-            style={{height: STICKER, width: STICKER, objectFit: 'contain'}}
-          />
-        </If>
-      </View>
-      <If when={l().text.trim()}>
-        <View
-          class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
-          style={{position: 'absolute', top: space.xs, right: space.xs}}
-        >
-          <Button
-            label={asked() ? tr('Show original') : tr('Translation')}
-            icon="translate"
-            iconOnly
-            variant="secondary"
-            size="sm"
-            onPress={() => asked.set(!asked())}
-          />
-        </View>
-      </If>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 

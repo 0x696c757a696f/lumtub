@@ -1145,6 +1145,15 @@ test('a time in a description seeks the video', async () => {
   await app.waitFor('text:at 3723');
 });
 
+test("a chat message's translate button is there once the pointer is on it", async () => {
+  const app = await open('./chat-app.tsx', desktop);
+  await app.waitFor('text:Message 2');
+  const buttons = () => app.count('role:button[Translation]');
+  expect(buttons()).toBe(0);
+  await app.hover('text:Message 2');
+  await app.waitUntil(() => buttons() === 1);
+});
+
 test('a progress tick lays out nothing of the bars while they are hidden', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');
@@ -1369,4 +1378,41 @@ test("the system's Next and Previous follow what was played and act on it", asyn
   expect([hasNext, hasPrevious]).toEqual([false, true]);
   await app.nativeEvent(player, 'button', {button: 'previous'});
   await app.waitFor('text:The one before');
+});
+
+test('a window nobody sees tells the player, and so does its return', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  const unseen = () =>
+    (app.nativeCommands(player) ?? [])
+      .filter(c => c.name === 'unseen')
+      .map(c => (c.args as {on: boolean}).on);
+  await app.setLifecycle('background');
+  await app.waitUntil(() => unseen().at(-1) === true);
+  await app.setLifecycle('active');
+  await app.waitUntil(() => unseen().at(-1) === false);
+});
+
+test('in the tray only the sound plays when Settings says so, and the picture comes back', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {
+      preferences: JSON.stringify({
+        closeToTray: true,
+        audioOnlyInBackground: true,
+      }),
+    },
+  });
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  const audioOnly = () =>
+    (app.nativeCommands(player) ?? [])
+      .filter(c => c.name === 'audioOnly')
+      .map(c => (c.args as {on: boolean}).on);
+  await app.window('main').pressClose();
+  expect(app.window('main').state()?.visible).toBe(false);
+  // A hidden window has no player to ask: what it was sent shows after.
+  await app.reopen();
+  expect(audioOnly()).toEqual([true, false]);
 });

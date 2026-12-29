@@ -433,6 +433,7 @@ import {
   SwitchRow,
 } from './setting-tiles';
 import type {Slide} from './slide-setting';
+import {measuredWidth} from '../ui/measured-width';
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -625,7 +626,7 @@ export function SettingsPage(props: {
   sub?: SettingsSub;
   group?: string;
 }) {
-  const width = signal(0);
+  const {width, measure} = measuredWidth('settings');
   // A wide window opens on the first group (Flutter's `initial`).
   const chosen = signal('play');
   const query = signal('');
@@ -837,12 +838,7 @@ export function SettingsPage(props: {
     scrolled(() => subEntries(sub), {own: 'sub'});
 
   return (
-    <View
-      style={{flex: 1}}
-      onLayout={e => {
-        width.set(e.bounds.size.width);
-      }}
-    >
+    <View style={{flex: 1}} onLayout={e => measure(e.bounds.size.width)}>
       <View
         style={{
           flex: 1,
@@ -862,7 +858,7 @@ export function SettingsPage(props: {
             </View>
           </View>
         </If>
-        <If when={!wide()}>{list()}</If>
+        <If when={width() > 0 && !wide()}>{list()}</If>
       </View>
       <If when={props.own}>
         <View style={{...PUSHED, display: props.sub ? 'none' : 'flex'}}>

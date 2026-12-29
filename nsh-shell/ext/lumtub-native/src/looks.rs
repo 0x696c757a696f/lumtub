@@ -58,6 +58,29 @@ impl Looks {
     pub fn read(kept: String) -> String {
         Value::Object(read_all(RULES, &object(&kept))).to_string()
     }
+
+    /// Keeps as many decoded pictures as [low_resource] mode and the device
+    /// leave room for; the ones shown always stay.
+    pub fn keep_pictures(low_resource: bool) {
+        nsh_core::image::budget().set_limit(
+            pictures_mib(
+                low_resource || lumtub_platform::memory::low(),
+                cfg!(any(target_os = "android", target_os = "ios")),
+            ) << 20,
+        );
+    }
+}
+
+/// How much of the pictures scrolled away stays decoded, in MiB, beside the
+/// ones shown: the disk cache brings them back quickly, so little (Flutter's
+/// `imageCache`). A computer keeps more than Flutter's 48, as Windows counts
+/// a picture's copy for the graphics too. Left alone, NSH keeps up to 256.
+fn pictures_mib(small: bool, phone: bool) -> usize {
+    match (small, phone) {
+        (true, _) => 24,
+        (false, true) => 32,
+        (false, false) => 64,
+    }
 }
 
 #[cfg(test)]
@@ -73,5 +96,14 @@ mod tests {
         assert_eq!(looks["layout"], "grid");
         assert_eq!(looks["compact"], true);
         assert_eq!(looks["showStatusBar"], true);
+    }
+
+    #[test]
+    fn pictures_scrolled_away_keep_little_memory() {
+        Looks::keep_pictures(false);
+        assert_eq!(nsh_core::image::budget().limit(), 64 << 20);
+        Looks::keep_pictures(true);
+        assert_eq!(nsh_core::image::budget().limit(), 24 << 20);
+        assert_eq!(pictures_mib(false, true), 32);
     }
 }

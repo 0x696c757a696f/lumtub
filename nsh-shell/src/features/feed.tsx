@@ -253,7 +253,10 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
     halted = now;
   });
 
-  pageRefresh(() => first.refetch());
+  // Pressing the page's button twice opens it and loads it once.
+  pageRefresh(() => {
+    if (!untracked(first.loading)) first.refetch();
+  });
 
   const head = untracked(() => props.header?.(videos, first.loading));
 

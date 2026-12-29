@@ -715,6 +715,11 @@ impl Engine {
         }
     }
 
+    /// Whether it takes a list of lines, each in a language of its own.
+    pub fn takes_lists(&self) -> bool {
+        self.batch_size() > 1
+    }
+
     /// How many characters of text to hand this service at a time.
     pub fn chunk_length(&self) -> usize {
         match self {

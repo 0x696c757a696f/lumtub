@@ -33,6 +33,7 @@ import {tr, trMessage, trn} from '../app/l10n';
 import {formatAgo} from '../app/ago';
 import {isPhone, textGrowth, touchFirst} from '../app/form';
 import {startOf} from '../app/schedule';
+import {tv} from '../app/tv';
 import {titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {withFacts} from '../app/video-facts';
@@ -145,6 +146,9 @@ export function VideoCard(props: {
    * (a quarter, half and three quarters of the way in); 0 for the
    * thumbnail. */
   const frame = signal(0);
+  /** The pointer or the keyboard has been on the card: only then are the
+   * buttons that show under it built, a third of a card's views. */
+  const visited = signal(false);
   const hidden = unseen();
   let resting: ReturnType<typeof setTimeout> | undefined;
   let stepping: ReturnType<typeof setInterval> | undefined;
@@ -152,6 +156,7 @@ export function VideoCard(props: {
    * is loaded in Low resource mode, for a live or for a playlist, and with
    * reduced motion the preview holds on its middle frame. */
   const preview = (over: boolean) => {
+    if (over) visited.set(true);
     if (resting) clearTimeout(resting);
     if (stepping) clearInterval(stepping);
     resting = stepping = undefined;
@@ -243,6 +248,7 @@ export function VideoCard(props: {
           onPress={open}
           onPressDown={press.down}
           onPressUp={press.up}
+          onFocus={tv() ? undefined : () => visited.set(true)}
           class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-primary"
           style={{width: inner()}}
         >
@@ -459,7 +465,7 @@ export function VideoCard(props: {
             />
           </View>
         </If>
-        <If when={!touchFirst && !playlist()}>
+        <If when={visited() && !touchFirst && !playlist()}>
           <View
             class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
             style={{
@@ -489,7 +495,7 @@ export function VideoCard(props: {
             </If>
           </View>
         </If>
-        <If when={props.onRemove}>
+        <If when={visited() ? props.onRemove : undefined}>
           {remove => (
             <View
               class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"

@@ -64,6 +64,7 @@ import {PickTile} from './pick-tile';
 import {showSavedWord} from './saved-word';
 import {ownLevel, packName, packSample, stopped} from './learning-settings';
 import {Dictionaries} from './dictionaries';
+import {measuredWidth} from '../ui/measured-width';
 
 /** Between the home's sections. */
 const GAP = space.xl;
@@ -1029,7 +1030,7 @@ function FirstSteps() {
  * videos and a level invitation first, today's review and the learner's
  * tools at the side. */
 export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
-  const width = signal(0);
+  const {width, measure} = measuredWidth('learning');
   refreshReview();
   const chinese = () => interfaceLanguage().startsWith('zh');
   const language = () => kept().language ?? studyLanguage(chinese());
@@ -1104,116 +1105,118 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
       {...scrollKeys()}
     >
       <View
-        onLayout={e => width.set(e.bounds.size.width)}
+        onLayout={e => measure(e.bounds.size.width)}
         style={{width: '100%', alignItems: 'center'}}
       >
-        <View style={{width: inner(), gap: GAP}}>
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: isPhone() ? 'center' : 'flex-end',
-              columnGap: space.xs,
-              rowGap: space.xs,
-              paddingTop: tv() ? 0 : space.sm,
-              // Level with the other pages' headings.
-              paddingHorizontal: isPhone() ? space.xl - space.lg : 0,
-              marginBottom: (tv() ? space.sm : space.lg) - GAP,
-            }}
-          >
-            <PageHeading
-              title={tr('Learning')}
-              subtitle={
-                s().licensed
-                  ? tr('{0} words in your vocabulary book', s().wordsSaved)
-                  : tr('Watch videos, learn languages')
-              }
-            />
+        <If when={width() > 0}>
+          <View style={{width: inner(), gap: GAP}}>
             <View
               style={{
                 flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.xs,
-                flexShrink: 1,
+                flexWrap: 'wrap',
+                alignItems: isPhone() ? 'center' : 'flex-end',
+                columnGap: space.xs,
+                rowGap: space.xs,
+                paddingTop: tv() ? 0 : space.sm,
+                // Level with the other pages' headings.
+                paddingHorizontal: isPhone() ? space.xl - space.lg : 0,
+                marginBottom: (tv() ? space.sm : space.lg) - GAP,
               }}
             >
-              <Choice
-                sheet
-                label={tr('Learning language')}
-                lead="translate"
-                changed={false}
-                strong
-                height={40}
-                items={[
-                  ...languages().map(l => ({value: l, title: label(l)})),
-                  {
-                    value: test,
-                    title:
-                      levelIn(language()) < 0
-                        ? tr('Start the test')
-                        : tr('Test again'),
-                  },
-                ]}
-                value={language()}
-                onChange={l =>
-                  l === test
-                    ? navigate({name: 'levelTest', language: language()})
-                    : keep({language: l})
+              <PageHeading
+                title={tr('Learning')}
+                subtitle={
+                  s().licensed
+                    ? tr('{0} words in your vocabulary book', s().wordsSaved)
+                    : tr('Watch videos, learn languages')
                 }
               />
-              <Button
-                label={tr('Learning settings')}
-                icon="gear"
-                iconOnly
-                iconSize={tv() ? 24 : 20}
-                variant="ghost"
-                onPress={() =>
-                  navigate({name: 'settings', category: 'learning'})
-                }
-              />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.xs,
+                  flexShrink: 1,
+                }}
+              >
+                <Choice
+                  sheet
+                  label={tr('Learning language')}
+                  lead="translate"
+                  changed={false}
+                  strong
+                  height={40}
+                  items={[
+                    ...languages().map(l => ({value: l, title: label(l)})),
+                    {
+                      value: test,
+                      title:
+                        levelIn(language()) < 0
+                          ? tr('Start the test')
+                          : tr('Test again'),
+                    },
+                  ]}
+                  value={language()}
+                  onChange={l =>
+                    l === test
+                      ? navigate({name: 'levelTest', language: language()})
+                      : keep({language: l})
+                  }
+                />
+                <Button
+                  label={tr('Learning settings')}
+                  icon="gear"
+                  iconOnly
+                  iconSize={tv() ? 24 : 20}
+                  variant="ghost"
+                  onPress={() =>
+                    navigate({name: 'settings', category: 'learning'})
+                  }
+                />
+              </View>
             </View>
-          </View>
-          <View
-            style={{flexDirection: 'row', alignItems: 'flex-start', gap: GAP}}
-          >
-            <View style={{flex: 1, gap: GAP}}>
-              <If when={s().licenseStopped}>
-                <Panel
-                  title={tr('The learning pack is stopped on this device')}
-                >
-                  <Text
-                    class="text-muted-foreground"
-                    style={{fontSize: type.body}}
+            <View
+              style={{flexDirection: 'row', alignItems: 'flex-start', gap: GAP}}
+            >
+              <View style={{flex: 1, gap: GAP}}>
+                <If when={s().licenseStopped}>
+                  <Panel
+                    title={tr('The learning pack is stopped on this device')}
                   >
-                    {stopped(s().stopReason)}
-                  </Text>
-                </Panel>
+                    <Text
+                      class="text-muted-foreground"
+                      style={{fontSize: type.body}}
+                    >
+                      {stopped(s().stopReason)}
+                    </Text>
+                  </Panel>
+                </If>
+                <ContinueCard width={videos()} onOpen={props.onOpen} />
+                <If when={hasBook() && reviewFirst()}>
+                  <ReviewCard />
+                </If>
+                <If when={askLevel()}>
+                  <LevelStart language={language()} />
+                </If>
+                <Picks
+                  language={language()}
+                  columns={columns()}
+                  width={videos()}
+                  onOpen={props.onOpen}
+                />
+                <If when={bench() === 0}>{workbench()}</If>
+              </View>
+              <If when={bench() > 0}>
+                <View style={{width: bench()}}>{workbench()}</View>
               </If>
-              <ContinueCard width={videos()} onOpen={props.onOpen} />
-              <If when={hasBook() && reviewFirst()}>
-                <ReviewCard />
-              </If>
-              <If when={askLevel()}>
-                <LevelStart language={language()} />
-              </If>
-              <Picks
-                language={language()}
-                columns={columns()}
-                width={videos()}
-                onOpen={props.onOpen}
-              />
-              <If when={bench() === 0}>{workbench()}</If>
             </View>
-            <If when={bench() > 0}>
-              <View style={{width: bench()}}>{workbench()}</View>
+            <If when={s().wordsSaved > 0}>
+              <RecentWords />
             </If>
+            <PackCard width={inner()} />
+            <AboutCard />
           </View>
-          <If when={s().wordsSaved > 0}>
-            <RecentWords />
-          </If>
-          <PackCard width={inner()} />
-          <AboutCard />
-        </View>
+        </If>
       </View>
     </Scroll>
   );

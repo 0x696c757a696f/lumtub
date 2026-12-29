@@ -58,9 +58,9 @@ fn cache(chosen: &Settings, light: bool, away: bool) -> [(&'static str, String);
     out
 }
 
-/// A phone's smaller cache while the app is away (`_backgroundCache`), and
-/// the full one again when it is back. A TV keeps the full one.
-#[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
+/// The smaller cache while a phone's app is away (`_backgroundCache`) or a
+/// paused video is long out of sight on a computer (crate::parking), and
+/// the full one again after it. A TV keeps the full one.
 pub(crate) fn background(mpv: &Mpv, away: bool) {
     if away && crate::tv::is_tv() {
         return;

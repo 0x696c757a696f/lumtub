@@ -108,6 +108,9 @@ struct Player {
     swap: Option<IDXGISwapChain1>,
     /// The size last asked of mpv, in pixels.
     asked: (i32, i32),
+    /// Nobody sees the window: it is minimised, in the tray or behind the
+    /// lock screen.
+    unseen: bool,
     placed: Option<Placement>,
     shown: Shown,
     /// Whether the swap chain is asked for HDR.
@@ -153,6 +156,7 @@ impl Player {
             visuals: None,
             swap: None,
             asked: FIRST_SIZE,
+            unseen: false,
             placed: None,
             shown: Shown::default(),
             hdr: false,
@@ -237,9 +241,10 @@ impl Player {
         });
     }
 
-    /// Asks mpv for a swap chain of the view's size in pixels.
+    /// Asks mpv for a swap chain of the view's size in pixels, a small one
+    /// while nobody sees it.
     fn resize(&mut self, size: (i32, i32)) {
-        let size = (size.0.clamp(1, 16_384), size.1.clamp(1, 16_384));
+        let size = crate::rendering::drawn_size(size, self.unseen);
         if size == self.asked {
             return;
         }
@@ -363,6 +368,12 @@ impl NativeComponent for Player {
     }
 
     fn command(&mut self, name: &str, args: &JsonValue) {
+        if name == "unseen" {
+            self.unseen = args.get("on").and_then(JsonValue::as_bool) == Some(true);
+            if let Some(at) = self.placed {
+                self.resize(at.size);
+            }
+        }
         if let Some(running) = &self.running {
             running.command(name, args);
         }

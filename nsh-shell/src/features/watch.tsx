@@ -75,7 +75,7 @@ import {
   type WatchTarget,
 } from '../app/nav';
 import {say} from '../app/say';
-import {raise} from '../app/tray';
+import {inTray, raise} from '../app/tray';
 import {playbackText} from '../app/failures';
 import {
   afterEnd,
@@ -2061,7 +2061,8 @@ function Playing(props: {
   );
 
   // Settings' "Pause when minimized / play when restored", else "Audio
-  // only when minimized": no picture is decoded while it cannot be seen.
+  // only when minimized", also in the tray: no picture is decoded while it
+  // cannot be seen.
   // Android's app in the background always plays only the sound, unless
   // it shows picture in picture, where it is not in the background
   // (Flutter's `setBackgroundAudioOnly`). A TV left for another app does
@@ -2088,7 +2089,25 @@ function Playing(props: {
       audioOnly = false;
     }
   }
-  cleanup(win.on('modeChange', e => hidden(e.minimized)));
+  const minimized = signal(false);
+  cleanup(win.on('modeChange', e => minimized.set(e.minimized)));
+  const outOfSight = computed(() => minimized() || inTray());
+  let wasOutOfSight = false;
+  effect(() => {
+    const now = outOfSight();
+    if (now === wasOutOfSight) return;
+    wasOutOfSight = now;
+    untracked(() => hidden(now));
+  });
+  // Nobody sees a computer's window, also with the screen locked: Windows
+  // draws the picture small then, and a long pause lets its cache go.
+  const unseen = computed(
+    () => !ANDROID && platform.os !== 'ios' && lifecycle() === 'background',
+  );
+  effect(() => {
+    const on = unseen();
+    player?.command('unseen', {on});
+  });
   effect(() => {
     if (!ANDROID) return;
     const away = lifecycle() === 'background';
@@ -2795,6 +2814,7 @@ function Playing(props: {
                   main: false,
                   second: false,
                 });
+              if (untracked(unseen)) node.command('unseen', {on: true});
             }}
             onAspect={e => {
               aspect.set(e.aspect);

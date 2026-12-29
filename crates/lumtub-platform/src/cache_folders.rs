@@ -2,9 +2,8 @@
 //! A chosen parent folder is never deleted or scanned as if it belonged to
 //! Lumtub.
 
-use std::fs;
-use std::io;
 use std::path::{Component, Path, PathBuf};
+use std::{fs, io};
 
 /// The folders Lumtub makes in its cache folder.
 pub const MANAGED: [&str; 5] = ["thumbnails", "temp", "yt-dlp", "mpv", "channels"];

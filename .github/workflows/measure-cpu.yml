@@ -69,48 +69,44 @@ jobs:
           done
           ls -l
 
-      - name: Trace
+      - name: Passes
         shell: pwsh
         run: |
-          foreach ($case in 'subs', 'none') {
-            $log = Join-Path $env:RUNNER_TEMP "mpv-$case.log"
-            $env:LUMTUB_NSH_BENCH_VIDEO = Join-Path $env:RUNNER_TEMP 'test.mp4'
-            $more = if ($case -eq 'subs') { ";sub-files=$env:RUNNER_TEMP\a.srt;sid=1" } else { '' }
-            $env:LUMTUB_NSH_BENCH_MPV = "log-file=$log;msg-level=all=trace$more"
-            $app = Start-Process $env:NEW_EXE -PassThru
-            Start-Sleep 45
-            taskkill /PID $app.Id /T /F
-            Start-Sleep 3
-            "LOGSIZE $case $((Get-Item $log -ErrorAction SilentlyContinue).Length)"
-          }
-
-      - name: Read
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          cat > "$RUNNER_TEMP/read.py" <<'P'
-          import collections, os, re, sys
+          @'
+          import json, os, subprocess, sys, time
+          tmp = os.environ['RUNNER_TEMP']
+          os.environ['LUMTUB_NSH_BENCH_VIDEO'] = os.path.join(tmp, 'test.mp4')
           for case in ('subs', 'none'):
-              path = os.path.join(os.environ['RUNNER_TEMP'], f'mpv-{case}.log')
-              if not os.path.exists(path):
-                  print(case, 'no log'); continue
-              spent = collections.defaultdict(list); other = collections.Counter(); keep = []
-              for line in open(path, encoding='utf-8', errors='replace'):
-                  m = re.match(r'\[\s*([\d.]+)\]\[(\w)\]\[([^\]]+)\] (.*)', line)
-                  if not m: continue
-                  at, level, name, text = float(m[1]), m[2], m[3], m[4]
-                  t = re.match(r'Spent ([\d.]+) ms on shader: (.*)', text)
-                  if t:
-                      spent[t[2][:90]].append((at, float(t[1]))); continue
-                  if 'gpu-next' in name or 'libplacebo' in name:
-                      key = re.sub(r'[\d.]+', '#', text)[:110]; other[key] += 1
-              print('CASE', case)
-              for name, values in sorted(spent.items(), key=lambda e: -sum(v for _, v in e[1]))[:25]:
-                  ms = [v for _, v in values]
-                  print(f'  PASS n={len(ms)} mean={sum(ms)/len(ms):.2f} max={max(ms):.1f} from={values[0][0]:.1f} to={values[-1][0]:.1f} {name}')
-              for key, n in other.most_common(30): print('  SAID', n, key)
-          P
-          python "$RUNNER_TEMP/read.py"
+              pipe = r'\\.\pipe\passes-' + case
+              more = f';sub-files={os.path.join(tmp, "a.srt")};sid=1' if case == 'subs' else ''
+              os.environ['LUMTUB_NSH_BENCH_MPV'] = 'input-ipc-server=' + pipe + more
+              app = subprocess.Popen([os.environ['NEW_EXE']])
+              start = time.time(); link = None
+              while time.time() - start < 32:
+                  time.sleep(2)
+                  if link is None:
+                      try: link = open(pipe, 'r+b', buffering=0)
+                      except OSError as e: print('no pipe', e); continue
+                  def get(name):
+                      link.write((json.dumps({'command': ['get_property', name], 'request_id': 7}) + chr(10)).encode())
+                      data = b''
+                      while True:
+                          while not data.endswith(b'\n'): data += link.read(65536)
+                          for line in data.splitlines():
+                              answer = json.loads(line)
+                              if answer.get('request_id') == 7 and 'error' in answer: return answer.get('data')
+                          data = b''
+                  asked = time.time(); passes = get('vo-passes'); took = time.time() - asked
+                  line = f'AT {case} {time.time()-start:5.1f} len={len(json.dumps(passes))} took={took*1000:.0f}ms '
+                  line += ' '.join(f'{n}={get(n)}' for n in ('time-pos', 'pause', 'paused-for-cache', 'seeking', 'eof-reached', 'scale', 'container-fps', 'frame-drop-count', 'sid'))
+                  if passes:
+                      line += ' | ' + '; '.join(f"{q['desc'][:30]} n={q['count']} {q['avg']/1e6:.1f}" for q in passes['fresh'])
+                      line += ' || redraw ' + '; '.join(f"{q['desc'][:20]} n={q['count']}" for q in passes['redraw'])
+                  print(line, flush=True)
+              subprocess.run(['taskkill', '/PID', str(app.pid), '/T', '/F'])
+              time.sleep(2)
+          '@ | Set-Content "$env:RUNNER_TEMP\passes.py"
+          python "$env:RUNNER_TEMP\passes.py"
 
       - name: Logs
         if: ${{ !cancelled() }}

@@ -133,7 +133,6 @@ pub static DE: Text = Text {
         ],
         status: "libmpv bereit  ·  Hardware-Dekodierung an",
     },
-    tagline: "Dein Feed, deine Sprachen, deine Hardware. Auf YouTube entscheidet nichts für dich.",
     steps_title: "In einer Minute startklar",
     steps: [
         (
@@ -154,12 +153,9 @@ pub static DE: Text = Text {
         title: "Sprachen lernen mit echten Videos",
         lead: "Nie mehr das Video anhalten, um ein Wort ins Wörterbuch zu kopieren. Klick auf ein Wort im Untertitel: Bedeutung sehen, Aussprache hören, mit seinem Satz speichern und später mit der Zeile aus dem Video wiederholen. Offline-Wörterbücher, einmal bezahlen.",
         demo_note: "Eine echte Aufnahme von Lumtub mit Ton, 45 Sekunden. Kein Mock-up.",
-        shots_alt: &[
+        shots_alt: [
             "Klick auf ein Wort im Untertitel: Lesung, Bedeutung und die Originalzeile, mit einem Klick gespeichert",
-            "Kana über jedem Kanji, im Video und in der Untertitelliste",
-            "Ein französisches Wort in einem französischen Video nachschlagen",
             "Lernmodus: vier Schritte pro Abschnitt eines Videos",
-            "Vokabelheft: jedes Wort behält seinen Satz, das Video und die Zeitmarke",
             "Wiederholungskarte, die die echte Zeile aus dem Video abspielt",
         ],
         shots_note: "Echte Screenshots mit echten YouTube-Videos, englische Oberfläche.",
@@ -191,62 +187,50 @@ pub static DE: Text = Text {
     },
     features: [
         Feature {
-            icon: "play-circle",
             title: "Player",
             body: "Kinomodus, Miniplayer, randloses Bild-in-Bild, A-B-Schleife, Vorschaubilder, Heatmap der meistgesehenen Stellen und Stille überspringen. Der Lautstärkeausgleich gleicht laute und leise Videos an, Tempo und Lautstärke merkt sich Lumtub pro Kanal.",
         },
         Feature {
-            icon: "download-simple",
             title: "Downloads",
             body: "Jedes Format, das YouTube liefert, ohne erneute Kodierung zusammengefügt, mit Untertiteln, Titel und Cover. Nimm Livestreams während der Sendung auf und schau sie offline.",
         },
         Feature {
-            icon: "television-simple",
             title: "Auf den Fernseher streamen",
             body: "Chromecast und DLNA von 720p bis 8K, AirPlay als Vorschau.",
         },
         Feature {
-            icon: "speaker-high",
             title: "Synchronisierter Ton",
             body: "Standardmäßig die Originalspur, optional eine Synchro in deiner Sprache und eine Tonspur-Wahl pro Video, auf jedem System.",
         },
         Feature {
-            icon: "subtitles",
             title: "Untertitel und KI",
             body: "Zweisprachige Untertitel mit Live-Styling, Übersetzung über jedes Modell mit OpenAI-API, Untertitel und Zusammenfassungen per Spracherkennung mit deinem eigenen Schlüssel.",
         },
         Feature {
-            icon: "shuffle",
             title: "Streifzug und Entdecken",
             body: "Der Streifzug wählt auf deinem Gerät jeweils ein Video aus Sammlungen, die echte Menschen zusammengestellt haben: purer Zufall, menschliche Auswahl, kein Profil. Keine Trends, keine Ranglisten, kein endloses Scrollen, kein Autoplay. Entdecken sortiert Bereiche weiterhin nach Sprache.",
         },
         Feature {
-            icon: "skip-forward",
             title: "SponsorBlock und mehr",
             body: "SponsorBlock, DeArrow und Return YouTube Dislike, alles aus, bis du es einschaltest. Blende Shorts, Videos nur für Mitglieder oder Kanäle auf KI-Spam-Listen aus.",
         },
         Feature {
-            icon: "export",
             title: "Deine Bibliothek, gesichert",
             body: "Exportiere abonnierte Kanäle, Gruppen, Favoriten, Später ansehen und Playlists samt Einstellungen. Abos lassen sich auch als NewPipe-Datei exportieren.",
         },
         Feature {
-            icon: "lock-key",
             title: "Konto nur, wenn du willst",
             body: "Melde dich für Likes, Kommentare, Playlists und Videos nur für Mitglieder an. Die Zugangsdaten werden mit TPM, Windows Hello oder dem System-Schlüsselbund verschlüsselt.",
         },
         Feature {
-            icon: "globe-hemisphere-west",
             title: "82 Sprachen, für alle gemacht",
             body: "Auch von rechts nach links, passend zur Systemsprache. Screenreader lesen jede Karte vor, Text wächst bis 200 %, und Audiodeskription läuft, wenn ein Video sie hat. Die Übersetzungen sind offen auf Weblate.",
         },
         Feature {
-            icon: "shield-check",
             title: "Proxy und Post-Quanten-TLS",
             body: "System-, HTTP- oder SOCKS5-Proxys, sodass auch Tor funktioniert. Verschlüsseltes DNS und Verbindungen, die zuerst X25519MLKEM768 anbieten.",
         },
         Feature {
-            icon: "arrows-clockwise",
             title: "Signierte Updates",
             body: "App, yt-dlp und libmpv aktualisieren sich selbst mit Signaturen und werden zurückgesetzt, wenn eine neue Komponente Probleme macht.",
         },
@@ -281,7 +265,7 @@ pub static DE: Text = Text {
         package(
             8,
             "Android arm64 v8a",
-            "Die meisten Handys, Tablets und TVs, Android 7.0 oder neuer. Im Zweifel nimm dieses.",
+            "Die meisten Handys, Tablets und TVs, Android 8.0 oder neuer. Im Zweifel nimm dieses.",
         ),
         package(
             9,
@@ -405,14 +389,11 @@ pub static DE: Text = Text {
             "Ja, bis Oktober 2026. Beim Update bleiben Einstellungen, Bibliothek und Anmeldung erhalten.",
         ),
     ],
-    final_title: "Bereit, wenn du es bist",
-    final_body: "Kostenlos, Open Source und in einer Minute deins.",
     support_title: "Halte Lumtub kostenlos.",
     support_body: "Keine Werbung, kein Tracking, kein Abo. Lumtub wird von einem Entwickler entwickelt, offen und transparent. Sponsoren bezahlen die nötige Zeit und bestimmen, was als Nächstes kommt.",
     sponsor: "GitHub Sponsors",
     afdian: "Afdian",
     kofi: "Ko-fi",
-    support_eyebrow: "Lumtub unterstützen",
     sponsor_note: "Monatlich oder einmalig",
     afdian_note: "Alipay · WeChat Pay · keine Verlängerung",
     kofi_note: "PayPal oder Karte, ohne Konto",

@@ -1109,7 +1109,7 @@ jobs:
         run: |
           message=$(git log -1 --format=%B HEAD^2 2> /dev/null || git log -1 --format=%B HEAD)
           if echo "$message" | grep -qF '[showcase]'; then
-            apt-install xdotool fonts-noto-core fonts-noto-cjk bc
+            apt-install xdotool fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji bc
             linux/packaging/showcase.sh Lumtub_*_linux-x64.AppImage "$RUNNER_TEMP/shots"
           fi
 
@@ -2182,6 +2182,11 @@ jobs:
           version="${TAG#v}"
           version="${version%%-*}"
           notes="release-notes/$version.md"
+          # From 0.3.0 on Lumtub is made with NSH (branch nsh-shell): a
+          # version made here after it is for older systems, not the latest.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          newest=$(printf '%s\n' "$version" "$(sed 's/^v//; s/-.*//' <<< "$latest")" | sort -V | tail -n 1)
+          place=(--latest="$([[ "$newest" == "$version" ]] && echo true || echo false)")
           # Every release ends with which file to download, and the package
           # managers that already list Lumtub.
           managers=()
@@ -2207,7 +2212,7 @@ jobs:
           PY
           if [[ -f "$notes" ]]; then
             cat "$notes" "$footer" > "$RUNNER_TEMP/notes.md"
-            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Lumtub $version" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" dist/* "${place[@]}" --repo "$GITHUB_REPOSITORY" --title "Lumtub $version" --notes-file "$RUNNER_TEMP/notes.md"
           else
             # GitHub writes the notes from the pull requests merged since the
             # last release, grouped and filtered by .github/release.yml
@@ -2217,12 +2222,15 @@ jobs:
             [[ -n "$previous" ]] && args+=(-f previous_tag_name="$previous")
             gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${args[@]}" --jq .body > "$RUNNER_TEMP/notes.md"
             cat "$footer" >> "$RUNNER_TEMP/notes.md"
-            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Lumtub $version" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" dist/* "${place[@]}" --repo "$GITHUB_REPOSITORY" --title "Lumtub $version" --notes-file "$RUNNER_TEMP/notes.md"
           fi
 
   packages:
     name: Start Packages
     needs: release
+    # Said outright: the builds a release reuses are skipped jobs before it,
+    # which would skip this one too.
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     # Runs started with this workflow's token trigger no workflow_run, so the
     # release starts Packages itself: Flatpak bundles, then WinGet and the AUR.
     runs-on: ubuntu-24.04

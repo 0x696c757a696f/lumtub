@@ -80,7 +80,7 @@ extension SmokeCheck on AppController {
             appearance.copyWith(themeMode: dark ? ThemeMode.dark : ThemeMode.light));
         final theme = dark ? 'dark' : 'light';
         navigate(PageMode.home);
-        await shot('home-$theme', settle: Duration(seconds: dark ? 8 : 40));
+        await shot('home-$theme', settle: Duration(seconds: dark ? 25 : 40));
         clearSearch();
         navigate(PageMode.explore);
         await shot('explore-$theme');
@@ -273,6 +273,8 @@ extension SmokeCheck on AppController {
     if (player == null) return;
     final before = appearance;
     try {
+      // Neither picture says where an earlier one left the film.
+      library?.clearProgress();
       await saveAppearance(before.copyWith(themeMode: ThemeMode.light));
       const item = VideoItem(
           id: 'aqz-KE-bpKQ',
@@ -285,8 +287,8 @@ extension SmokeCheck on AppController {
         await _intoFilm(player);
         await shot('watch-light$suffix', settle: const Duration(seconds: 12));
         await saveAppearance(before.copyWith(themeMode: ThemeMode.dark));
-        await shot('watch-dark$suffix', settle: const Duration(seconds: 4));
-        await player.stop();
+        await shot('watch-dark$suffix', settle: const Duration(seconds: 15));
+        stopWatching();
         return;
       }
       unawaited(play(item));
@@ -295,8 +297,8 @@ extension SmokeCheck on AppController {
       await player.seek(const Duration(minutes: 1, seconds: 40));
       await shot('watch-light$suffix', settle: const Duration(seconds: 12));
       await saveAppearance(before.copyWith(themeMode: ThemeMode.dark));
-      await shot('watch-dark$suffix', settle: const Duration(seconds: 4));
-      await player.stop();
+      await shot('watch-dark$suffix', settle: const Duration(seconds: 15));
+      stopWatching();
     } finally {
       await saveAppearance(before);
     }
@@ -319,11 +321,14 @@ extension SmokeCheck on AppController {
 
     // The default skin's light side, as a new user first sees the app.
     await saveAppearance(appearance.copyWith(themeMode: ThemeMode.light));
-    // The pointer out of the way, where it raises no tooltip (Linux only).
-    await File('$_showcase/xdo-park').writeAsString('mousemove --window %W 1270 700');
     await part('home-reasons', () async {
       await refreshHomeFeed(force: true);
       navigate(PageMode.home);
+      await Future<void>.delayed(const Duration(seconds: 5));
+      // To the top of the page, which the tour leaves scrolled, then the
+      // pointer out of the way, where it raises no tooltip (Linux only).
+      await File('$_showcase/xdo-top').writeAsString('mousemove --window %W 640 420 '
+          'click --repeat 30 --delay 50 4 mousemove --window %W 1270 700');
       await shot('home-reasons$suffix', settle: const Duration(seconds: 30));
     });
     await part('explore-language', () async {
@@ -374,7 +379,7 @@ extension SmokeCheck on AppController {
             (await _mpvText('secondary-sub-text')).trim().isNotEmpty;
         logInfo('Showcase subtitles of the film: ${both ? 'both shown' : 'not both'}');
         await shot('watch-subtitles$suffix', settle: const Duration(seconds: 2));
-        await player.stop();
+        stopWatching();
         return;
       }
       final found = await _showcaseSearch('Kurzgesagt In a Nutshell');
@@ -395,7 +400,7 @@ extension SmokeCheck on AppController {
       }
       logInfo('Showcase subtitles of ${video.id}: ${both ? 'both shown' : 'not both'}');
       await shot('watch-subtitles$suffix', settle: const Duration(milliseconds: 300));
-      await player.stop();
+      stopWatching();
     });
 
     // A live stream whose chat flies across the picture.
@@ -411,7 +416,7 @@ extension SmokeCheck on AppController {
       await _waitFor(
           () => player.state.position >= const Duration(seconds: 3), const Duration(seconds: 120));
       await shot('danmaku$suffix', settle: const Duration(seconds: 40));
-      await player.stop();
+      stopWatching();
     });
     await setDanmaku(danmakuBefore);
     await saveSettings(settingsBefore);

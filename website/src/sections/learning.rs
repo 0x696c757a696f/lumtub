@@ -4,22 +4,9 @@ use crate::links::{AFDIAN_PACK, KOFI_PACK};
 use crate::text::{Lang, Text};
 use crate::ui::{icon, section_head};
 
-const SHOTS_EN: [&str; 6] = [
-    "1-lookup-ja",
-    "2-kana",
-    "3-lookup-fr",
-    "4-study",
-    "5-vocab",
-    "6-review",
-];
-const SHOTS_ZH: [&str; 6] = [
-    "1-lookup-ja",
-    "2-kana",
-    "3-lookup-en",
-    "4-video-words",
-    "5-study",
-    "7-review",
-];
+/// Looking up a word, studying a video, reviewing: the three steps of learning.
+const SHOTS_EN: [&str; 3] = ["1-lookup-ja", "4-study", "6-review"];
+const SHOTS_ZH: [&str; 3] = ["1-lookup-ja", "5-study", "7-review"];
 
 /// The learning pack: the recorded demo, real screenshots, what the pack
 /// adds and costs, and what is free for everyone.
@@ -48,20 +35,20 @@ pub fn Learning(t: &'static Text, lang: Lang) -> impl IntoView {
     view! {
         <section id="learn" class="section alt">
             <div class="wrap">
-                {section_head(t.nav[0], l.title, Some(l.lead))}
-                <figure class="learn-demo reveal">
+                {section_head(l.title, Some(l.lead))}
+                <figure class="learn-demo">
                     <video class="shot" controls playsinline preload="none" poster=format!("screenshots/learning/demo-{dir}.jpg") width="1440" height="900">
                         <source src=format!("screenshots/learning/demo-{dir}.mp4") type="video/mp4"/>
                     </video>
                     <figcaption class="caption-2">{l.demo_note}</figcaption>
                 </figure>
-                <figure class="learn-shots reveal">
+                <figure class="learn-shots">
                     {names.iter().zip(l.shots_alt.iter()).map(|(name, alt)| view! {
                         <img class="shot" loading="lazy" src=format!("screenshots/learning/{dir}/{name}.jpg") alt=*alt width="1280" height="960"/>
                     }).collect_view()}
                     <figcaption class="caption-2">{l.shots_note}</figcaption>
                 </figure>
-                <div class="learn-grid reveal">
+                <div class="learn-grid">
                     <div class="card learn-pack">
                         <h3 class="title-1">{l.pack_title}</h3>
                         <ul class="ticks body-6">

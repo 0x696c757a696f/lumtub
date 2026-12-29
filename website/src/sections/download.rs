@@ -66,9 +66,9 @@ pub fn Download(t: &'static Text, ctx: Ctx) -> impl IntoView {
     };
     view! {
         <section id="download" class="section">
-            <div class="wrap narrow-2">
-                {section_head(t.nav[2], t.platforms_title, Some(t.platforms_body))}
-                <div class="picker reveal">
+            <div class="wrap">
+                {section_head(t.platforms_title, Some(t.platforms_body))}
+                <div class="picker">
                     <div class="tabs" role="group" aria-label=t.platforms_title>
                         {PLATFORMS.iter().zip(t.install_notes).enumerate().map(|(i, ((_, mark), (name, _)))| view! {
                             <button
@@ -84,7 +84,7 @@ pub fn Download(t: &'static Text, ctx: Ctx) -> impl IntoView {
                     </div>
                     {panel}
                 </div>
-                <p class="center after"><a class="text-link" href=RELEASES>{t.all_releases}{icon("arrow-right", 16)}</a></p>
+                <p class="after"><a class="text-link" href=RELEASES>{t.all_releases}{icon("arrow-right", 16)}</a></p>
             </div>
         </section>
     }

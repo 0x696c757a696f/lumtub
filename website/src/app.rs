@@ -6,7 +6,7 @@ use crate::links::{PRIVACY, REPO, WEBLATE};
 use crate::motion;
 use crate::release::Release;
 use crate::sections::{
-    Download, Faq, Features, Final, Hero, Highlights, Learning, Privacy, Steps, Support, Tagline,
+    Download, Faq, Features, Hero, Highlights, Learning, Privacy, Steps, Support,
 };
 use crate::skins::SkinState;
 use crate::text::Lang;
@@ -156,13 +156,11 @@ pub fn App() -> impl IntoView {
                 <Hero t=t ctx=ctx lang=l/>
                 <Learning t=t lang=l/>
                 <Highlights t=t lang=l skin=skin/>
-                <Tagline lang=l/>
                 <Steps t=t/>
                 <Features t=t/>
                 <Download t=t ctx=ctx/>
                 <Privacy t=t/>
                 <Faq t=t/>
-                <Final t=t ctx=ctx/>
                 <Support t=t lang=l/>
             </main>
             <footer class="footer">

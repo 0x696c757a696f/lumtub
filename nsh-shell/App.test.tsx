@@ -1460,6 +1460,41 @@ test('a zone goes on with wider searches, is looked further in, and says when Yo
   await app.waitUntil(() => last()?.wider.length === 1);
 });
 
+test('a page pressed twice while it loads is loaded once, and later again', async () => {
+  let loads = 0;
+  let answer = () => {};
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'YouTube.explore': () => {
+          loads++;
+          return new Promise(done => {
+            answer = () =>
+              done({
+                videos: [],
+                continuation: null,
+                stopped: false,
+                read: 0,
+                refused: false,
+                partial: false,
+              });
+          });
+        },
+      },
+    },
+  });
+  await app.press('role:tab[Explore]');
+  await app.waitUntil(() => loads === 1);
+  await app.press('role:tab[Explore]');
+  await app.wait(300);
+  expect(loads).toBe(1);
+  answer();
+  await app.waitFor('text:/No videos in this category|were found/');
+  await app.press('role:tab[Explore]');
+  await app.waitUntil(() => loads === 2);
+});
+
 test("a zone takes sub-categories of the user's own, which are searched, hidden and deleted", async () => {
   const asked: string[][] = [];
   const app = await open('./App.tsx', {
@@ -4574,6 +4609,7 @@ function roomOf(app: App, words: string): {width: number; whole: boolean} {
 
 test('long words keep their room on the sub pages of a narrow phone', async () => {
   const app = await open('./App.tsx', {...phone, storage: {language: 'de'}});
+  await app.waitFor('role:tab[Entdecken]');
   await app.press('role:tab[Entdecken]');
   await app.press('role:button[Verwalten]');
   await app.waitFor('role:dialog');

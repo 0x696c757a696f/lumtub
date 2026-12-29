@@ -13,7 +13,7 @@
 //! so closing a video never holds the window up.
 
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nsh_core::JsonValue;
@@ -100,14 +100,44 @@ struct Visuals {
     corners: IDCompositionRectangleClip,
 }
 
+/// The size mpv draws at: the view's, small while the window is minimised
+/// or in the tray. The interface sets the view's, the event thread looks
+/// whether the window can be seen.
+#[derive(Default)]
+struct DrawnSize(Mutex<Sizes>);
+
+#[derive(Default)]
+struct Sizes {
+    view: (i32, i32),
+    /// The size last asked of mpv.
+    asked: (i32, i32),
+}
+
+impl DrawnSize {
+    /// Has mpv draw at the size that fits now, for a new size of the view
+    /// or none.
+    fn follow(&self, mpv: &crate::mpv::Mpv, view: Option<(i32, i32)>) {
+        let mut sizes = self.0.lock().expect("lock poisoned by a panic");
+        sizes.view = view.unwrap_or(sizes.view);
+        if sizes.view.0 < 1 {
+            return;
+        }
+        let size = crate::rendering::drawn_size(sizes.view, crate::quit_guard::out_of_sight());
+        if size == sizes.asked {
+            return;
+        }
+        sizes.asked = size;
+        mpv.set_property("d3d11-composition-size", &format!("{}x{}", size.0, size.1));
+    }
+}
+
 struct Player {
     emit: Emit,
     running: Option<Running>,
     handoff: Arc<Handoff>,
     visuals: Option<Visuals>,
     swap: Option<IDXGISwapChain1>,
-    /// The size last asked of mpv, in pixels.
-    asked: (i32, i32),
+    drawn: Arc<DrawnSize>,
     placed: Option<Placement>,
     shown: Shown,
     /// Whether the swap chain is asked for HDR.
@@ -121,11 +151,13 @@ impl Player {
             Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
         };
         let handoff = Arc::new(Handoff::default());
+        let drawn = Arc::new(DrawnSize::default());
         let told = {
-            let handoff = Arc::clone(&handoff);
+            let (handoff, drawn) = (Arc::clone(&handoff), Arc::clone(&drawn));
             let last = AtomicUsize::new(0);
             Box::new(move |mpv: &crate::mpv::Mpv, moment: Moment| {
                 if !matches!(moment, Moment::Reconfigured) {
+                    drawn.follow(mpv, None);
                     return;
                 }
                 let address = mpv.int64("display-swapchain").unwrap_or(0) as usize;
@@ -152,7 +184,7 @@ impl Player {
             handoff,
             visuals: None,
             swap: None,
-            asked: FIRST_SIZE,
+            drawn,
             placed: None,
             shown: Shown::default(),
             hdr: false,
@@ -235,20 +267,6 @@ impl Player {
             mpv.set_property("vo", "null");
             mpv.set_property("vo", "gpu-next");
         });
-    }
-
-    /// Asks mpv for a swap chain of the view's size in pixels.
-    fn resize(&mut self, size: (i32, i32)) {
-        let size = (size.0.clamp(1, 16_384), size.1.clamp(1, 16_384));
-        if size == self.asked {
-            return;
-        }
-        self.asked = size;
-        if let Some(running) = &self.running {
-            running
-                .mpv
-                .set_property("d3d11-composition-size", &format!("{}x{}", size.0, size.1));
-        }
     }
 
     /// Puts the picture where the view was drawn: the swap chain scaled
@@ -347,7 +365,9 @@ impl NativeComponent for Player {
         self.follow_screen();
         self.placed = at;
         if let Some(at) = at {
-            self.resize(at.size);
+            if let Some(running) = &self.running {
+                self.drawn.follow(&running.mpv, Some(at.size));
+            }
             self.arrange(&at);
         }
     }

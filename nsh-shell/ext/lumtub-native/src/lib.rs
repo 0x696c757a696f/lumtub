@@ -240,6 +240,7 @@ mod sun;
 mod sun_zones;
 mod system_access;
 mod system_fonts;
+mod title_batches;
 mod titles;
 mod translate;
 mod translate_ai;

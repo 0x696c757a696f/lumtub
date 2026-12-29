@@ -3,7 +3,7 @@
 //!
 //! A title that stays for [DWELL] is queued; one scrolled past sooner is
 //! dropped before anything is sent. At most [MAX_IN_FLIGHT] titles are being
-//! translated at once. A refusal stops every title for a while, longer each
+//! translated at once, several to a request (`title_batches`). A refusal stops every title for a while, longer each
 //! time in a row, so a busy service is not asked again and again and
 //! subtitles keep its allowance. Each step costs O(1) per title, apart from
 //! `configure`, which goes once over the titles on screen.
@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use nsh_core::prelude::*;
 
-use crate::translate::translate_title;
+use crate::translate::translate_titles;
 use crate::translate_lang as lang;
 
 const DWELL: Duration = Duration::from_millis(250);
@@ -145,6 +145,7 @@ fn pump() {
     s.timer = false;
     let now = Instant::now();
     if s.paused_until.is_none_or(|until| now >= until) {
+        let mut sent = Vec::new();
         while s.in_flight.len() < MAX_IN_FLIGHT {
             let Some((text, since)) = s.queue.front().cloned() else {
                 break;
@@ -155,10 +156,15 @@ fn pump() {
             s.queue.pop_front();
             s.queued.remove(&text);
             s.in_flight.insert(text.clone());
+            sent.push(text);
+        }
+        if !sent.is_empty() {
             let (generation, target) = (s.generation, s.target.clone());
             lumtub_net::http::runtime().spawn(async move {
-                let result = translate_title(&text, &target).await;
-                answered(generation, &text, result.map_err(|e| e.message));
+                translate_titles(sent, &target, |text, result| {
+                    answered(generation, text, result.map_err(|e| e.message));
+                })
+                .await;
             });
         }
     }

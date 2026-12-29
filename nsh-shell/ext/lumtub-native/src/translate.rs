@@ -6,7 +6,7 @@
 //! `translate_ai`, what is kept on disk in `translate_store`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use nsh_core::prelude::*;
@@ -14,6 +14,7 @@ use serde_json::Value;
 
 use crate::church::{self, Rite};
 use crate::speech_service::{Kind, Recognizer};
+use crate::title_batches;
 use crate::translate_ai::is_local_url;
 use crate::translate_ai::{AI_PRESETS, TONES, prompt_presets};
 use crate::translate_config::{
@@ -517,17 +518,21 @@ pub(crate) fn subtitles_on_google() -> bool {
     config_now().service.subtitles_on_google()
 }
 
-/// A list title in `target`, through Google's free endpoint then
+/// What list titles are translated by: Google's free endpoint then
 /// Microsoft's while Google is chosen (never MyMemory, whose small daily
 /// allowance is kept for what is asked by hand), else the chosen service.
-pub(crate) async fn translate_title(text: &str, target: &str) -> Done<String> {
-    let config = config_now();
-    let keys = keys_now(&config);
-    let chain = if config.service == Service::Google {
+fn title_chain(config: &Config) -> Vec<Engine> {
+    if config.service == Service::Google {
         vec![Engine::Google, microsoft_free()]
     } else {
-        chains(&config, &keys).text
-    };
+        chains(config, &keys_now(config)).text
+    }
+}
+
+/// A list title in `target`, through [title_chain].
+pub(crate) async fn translate_title(text: &str, target: &str) -> Done<String> {
+    let config = config_now();
+    let chain = title_chain(&config);
     let scope = config.cache_scope();
     let target = lang::target_of(target);
     if let Some(hit) = store::cached(&scope, target, text) {
@@ -537,6 +542,80 @@ pub(crate) async fn translate_title(text: &str, target: &str) -> Done<String> {
     let result = run(&chain, text, target, from.as_deref(), &scope).await?;
     store::keep(&scope, target, text, &result);
     Ok(result)
+}
+
+/// Requests for titles under way at once, so that a page of them shows soon
+/// without asking a free service for all at the same moment.
+const TITLE_REQUESTS: usize = 3;
+
+/// The list titles `texts` in `target`, through [title_chain], several to a
+/// request ([title_batches]). Each is handed to `done` as soon as it is
+/// known. While every service rests from too many requests none is asked.
+pub(crate) async fn translate_titles(
+    texts: Vec<String>,
+    target: &str,
+    done: impl Fn(&str, Done<String>),
+) {
+    let config = config_now();
+    let chain = Arc::new(title_chain(&config));
+    let scope = config.cache_scope();
+    let target = lang::target_of(target);
+    let mut asked = Vec::new();
+    for text in texts {
+        match store::cached(&scope, target, &text) {
+            Some(hit) => done(&text, Ok(hit)),
+            None => asked.push(text),
+        }
+    }
+    let lines: Vec<(String, Option<String>)> = asked
+        .iter()
+        .map(|t| {
+            let line = t.split_whitespace().collect::<Vec<_>>().join(" ");
+            let language = lang::sure_language_of(&line);
+            (line, language)
+        })
+        .collect();
+    let (length, mixes) = chain
+        .first()
+        .map_or((0, false), |e| (e.chunk_length(), e.takes_lists()));
+    let mut waiting = title_batches::batches(&lines, length, mixes).into_iter();
+    let mut running = tokio::task::JoinSet::new();
+    loop {
+        while running.len() < TITLE_REQUESTS
+            && let Some(batch) = waiting.next()
+        {
+            let titles: Vec<String> = batch.iter().map(|&i| lines[i].0.clone()).collect();
+            let from = lines[batch[0]].1.clone();
+            let (chain, scope) = (chain.clone(), scope.clone());
+            running.spawn(async move {
+                let ask = |text: String| {
+                    let (chain, from, scope) = (&chain, &from, &scope);
+                    async move {
+                        if chain
+                            .iter()
+                            .all(|e| answers().rests(e.kind(), Instant::now()))
+                        {
+                            return Err(Failure::busy());
+                        }
+                        run(chain, &text, target, from.as_deref(), scope).await
+                    }
+                };
+                (batch, title_batches::translate(&titles, ask).await)
+            });
+        }
+        let Some(answered) = running.join_next().await else {
+            break;
+        };
+        let Ok((batch, results)) = answered else {
+            continue;
+        };
+        for (i, result) in batch.into_iter().zip(results) {
+            if let Ok(translation) = &result {
+                store::keep(&scope, target, &asked[i], translation);
+            }
+            done(&asked[i], result);
+        }
+    }
 }
 
 /// A language text can be translated into.

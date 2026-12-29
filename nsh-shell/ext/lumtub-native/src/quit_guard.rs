@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::IsWindow;
+use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindow, IsWindowVisible};
 
 /// How often the window is looked at while a video is open.
 const LOOK_EVERY: Duration = Duration::from_secs(2);
@@ -23,6 +23,18 @@ fn gone() -> bool {
     let window = HWND(WINDOW.load(Ordering::Relaxed) as *mut std::ffi::c_void);
     // SAFETY: the call takes any value and says whether it is a window.
     !window.is_invalid() && !unsafe { IsWindow(Some(window)) }.as_bool()
+}
+
+/// Whether the window a player is shown in is minimised or in the tray.
+pub(crate) fn out_of_sight() -> bool {
+    let window = HWND(WINDOW.load(Ordering::Relaxed) as *mut std::ffi::c_void);
+    // SAFETY: the calls take any value and answer no for one that is no
+    // window.
+    !window.is_invalid()
+        && unsafe {
+            IsIconic(window).as_bool()
+                || (IsWindow(Some(window)).as_bool() && !IsWindowVisible(window).as_bool())
+        }
 }
 
 /// Notes the window a player is shown in. UI thread.

@@ -11,7 +11,7 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 
 use crate::skin_parts::{self, SkinLogo, SkinPicture, SurfaceEdges};
-use crate::{fonts, skin_edit, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm};
+use crate::{design, fonts, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm};
 
 /// The largest skin file, as the app takes (`MAX_SKIN_FILE`).
 const MAX_SKIN_FILE: usize = 1 << 20;
@@ -103,6 +103,45 @@ pub struct SkinFacts {
     pub fonts: Vec<String>,
 }
 
+include!(concat!(env!("OUT_DIR"), "/built_in.rs"));
+
+/// A row of the Design panel: a colour, a number or a switch.
+#[derive(Debug, Clone, JsObject)]
+pub struct DesignRow {
+    pub section: String,
+    pub label: String,
+    /// What a change of this row names it by.
+    pub index: u32,
+    /// "color", "number" or "switch".
+    pub kind: String,
+    /// The colour shown, "" when the skin leaves it to Lumtub.
+    pub color: String,
+    /// The surface is a gradient, a picture or layers.
+    pub rich: bool,
+    pub number: f64,
+    pub min: f64,
+    pub max: f64,
+    pub on: bool,
+}
+
+/// The open skin's file written anew after `change`, without its comments.
+fn rewritten(change: impl FnOnce(&Value) -> Option<Value>) -> Result<String, String> {
+    with(|open| {
+        let skin = open.skin.as_ref().ok_or("no skin is open")?;
+        let changed = change(skin).ok_or("this is not a change the field takes")?;
+        serde_json::to_string_pretty(&changed).map_err(|e| e.to_string())
+    })
+}
+
+/// A skin that comes with Lumtub, for the "Start from" list.
+#[derive(Debug, Clone, JsObject)]
+pub struct BuiltIn {
+    pub id: String,
+    pub name: String,
+    /// A colour scheme keeps Lumtub's own shapes.
+    pub scheme: bool,
+}
+
 /// The file names in `value` under the key `image`, at any depth.
 fn images(value: &Value, out: &mut Vec<String>) {
     match value {
@@ -129,6 +168,18 @@ pub struct Skins;
 
 #[module]
 impl Skins {
+    /// The skins that come with Lumtub, in the app's order.
+    pub fn built_in() -> Vec<BuiltIn> {
+        BUILT_IN
+            .iter()
+            .map(|(id, name, scheme)| BuiltIn {
+                id: (*id).to_owned(),
+                name: (*name).to_owned(),
+                scheme: *scheme,
+            })
+            .collect()
+    }
+
     /// Opens skin.jsonc `text` in place of the skin shown; the pictures
     /// given before stay. Rejects with what is wrong when it cannot be
     /// read, and the skin shown before stays.
@@ -287,54 +338,58 @@ impl Skins {
         skin_parts::edges(&side_of(dark)?, &part, warm::warmth())
     }
 
-    /// What the skin's file says at `path` (`colors.page`,
-    /// `window.titleBar.surface`) on the side looked at, as JSON text;
-    /// "null" when it says nothing there.
-    pub fn field(path: String, dark: bool) -> String {
+    /// The Design panel's rows for the side looked at.
+    pub fn design(dark: bool) -> Vec<DesignRow> {
         with(|open| {
-            open.skin
-                .as_ref()
-                .and_then(|skin| skin_edit::get(skin, &path, dark))
-                .map_or_else(|| "null".into(), Value::to_string)
+            let Some(skin) = open.skin.as_ref() else {
+                return Vec::new();
+            };
+            design::rows(skin, dark)
+                .into_iter()
+                .map(|row| DesignRow {
+                    section: row.section.to_owned(),
+                    label: row.label.to_owned(),
+                    index: u32::try_from(row.index).unwrap_or(u32::MAX),
+                    kind: row.kind.to_owned(),
+                    color: row.color,
+                    rich: row.rich,
+                    number: row.number,
+                    min: row.min,
+                    max: row.max,
+                    on: row.on,
+                })
+                .collect()
         })
     }
 
-    /// The colour the paint or surface at `path` shows first, "" for none.
-    pub fn first_color(path: String, dark: bool) -> String {
-        with(|open| {
-            open.skin
-                .as_ref()
-                .and_then(|skin| skin_edit::get(skin, &path, dark))
-                .and_then(skin_edit::first_color)
-                .unwrap_or_default()
-                .to_owned()
-        })
+    /// The skin's file with a colour row set to `color` (`#rrggbb` or
+    /// `#rrggbbaa`). Like every change here, the answer is the new text for
+    /// the page to open; the skin shown stays until then.
+    pub fn with_color(index: u32, color: String, dark: bool) -> Result<String, String> {
+        rewritten(|skin| design::change(skin, index as usize, design::Change::Color(color), dark))
     }
 
-    /// Whether the surface at `path` is more than one plain colour: a
-    /// gradient, a picture or layers, which a colour field would flatten.
-    pub fn is_rich(path: String, dark: bool) -> bool {
-        with(|open| {
-            open.skin
-                .as_ref()
-                .and_then(|skin| skin_edit::get(skin, &path, dark))
-                .is_some_and(skin_edit::is_rich)
-        })
+    /// The skin's file with a number row set.
+    pub fn with_number(index: u32, number: f64, dark: bool) -> Result<String, String> {
+        rewritten(|skin| design::change(skin, index as usize, design::Change::Number(number), dark))
     }
 
-    /// The skin's file with `path` set to `value` (JSON text; `null` takes
-    /// it out) on the side looked at, written anew without its comments.
-    /// The skin shown stays until the page opens the answer.
-    pub fn edited(path: String, value: String, dark: bool) -> Result<String, String> {
-        if value.len() > MAX_SKIN_FILE {
-            return Err("the value is too large".into());
+    /// The skin's file with a switch row turned on or off.
+    pub fn with_switch(index: u32, on: bool, dark: bool) -> Result<String, String> {
+        rewritten(|skin| design::change(skin, index as usize, design::Change::Switch(on), dark))
+    }
+
+    /// The skin's file with a row left to what Lumtub draws by itself.
+    pub fn without(index: u32, dark: bool) -> Result<String, String> {
+        rewritten(|skin| design::change(skin, index as usize, design::Change::Leave, dark))
+    }
+
+    /// The skin's file with its `name`, `description` or `brightness`
+    /// ("light", "dark" or "auto") changed.
+    pub fn described(key: String, text: String) -> Result<String, String> {
+        if text.len() > 2000 {
+            return Err("the text is too long".into());
         }
-        let value: Value = serde_json::from_str(&value).map_err(|e| e.to_string())?;
-        with(|open| {
-            let skin = open.skin.as_ref().ok_or("no skin is open")?;
-            let changed = skin_edit::set(skin, &path, value, dark)
-                .ok_or_else(|| format!("{path} is not a place in a skin"))?;
-            serde_json::to_string_pretty(&changed).map_err(|e| e.to_string())
-        })
+        rewritten(|skin| design::describe(skin, &key, &text))
     }
 }

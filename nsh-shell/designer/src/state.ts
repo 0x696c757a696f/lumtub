@@ -1,7 +1,7 @@
 // What the designer shows: the skin open, how it is looked at, and what the
 // Rust side (`lumtub-designer`: the app's own skin drawing) says of it.
-import {signal} from 'nsh';
-import {type SkinFacts, Skins} from 'lumtub-designer';
+import {registerFont, signal} from 'nsh';
+import {type DesignRow, type SkinFacts, Skins} from 'lumtub-designer';
 
 export type Device = 'desktop' | 'tablet' | 'mobile' | 'tv';
 export type Page = 'home' | 'watch';
@@ -33,6 +33,8 @@ export const facts = signal<SkinFacts | null>(null);
 export const problem = signal('');
 /** The built-in skin the text came from, "" for the visitor's own. */
 export const builtIn = signal('mint');
+/** The Design panel's rows for the side looked at. */
+export const rows = signal<DesignRow[]>([]);
 /** Counts every change of what is drawn: the skin, its files, the device. */
 export const revision = signal(0);
 
@@ -55,6 +57,10 @@ export function num(name: string): number {
 /** The skin's font stacks (`font-sans`, `font-display`, `font-mono`). */
 export const faces = signal<Record<string, string>>({});
 
+function said(error: unknown): string {
+  return String(error instanceof Error ? error.message : error);
+}
+
 function redraw(): void {
   try {
     const theme = JSON.parse(Skins.theme()) as {
@@ -65,8 +71,9 @@ function redraw(): void {
     faces.set(theme.cssVars.theme);
     problem.set('');
   } catch (error) {
-    problem.set(String(error instanceof Error ? error.message : error));
+    problem.set(said(error));
   }
+  rows.set(Skins.design(dark()));
   revision.set(revision() + 1);
 }
 
@@ -76,11 +83,28 @@ export function show(text: string): void {
   source.set(text);
   try {
     const opened = Skins.open(text);
-    facts.set(opened);
     if (opened.sides !== 'both') dark.set(opened.sides === 'dark');
     redraw();
+    facts.set(opened);
   } catch (error) {
-    problem.set(String(error instanceof Error ? error.message : error));
+    problem.set(said(error));
+  }
+}
+
+/** Looks at the skin's dark or light side. */
+export function setDark(next: boolean): void {
+  if (facts()?.sides !== 'both' || next === dark()) return;
+  dark.set(next);
+  rows.set(Skins.design(next));
+}
+
+/** Shows what a change of the Design panel wrote: `change` answers with the
+ * file's new text, or throws when the field does not take the change. */
+export function edit(change: () => string): void {
+  try {
+    show(change());
+  } catch (error) {
+    problem.set(said(error));
   }
 }
 
@@ -118,4 +142,38 @@ export async function openBuiltIn(id: string): Promise<void> {
   await Promise.all(missing.map(name => fetchFile(id, name)));
   if (mine !== opening) return;
   show(text);
+}
+
+/** A file of the visitor's skin folder. */
+export interface OwnFile {
+  name: string;
+  bytes: Uint8Array;
+}
+
+const FONT = /\.(ttf|otf|woff2?)$/i;
+const SKIN = /\.jsonc?$/i;
+
+/** Opens the visitor's files: skin.jsonc becomes the skin shown, and the
+ * pictures and fonts beside it are kept for it. Files given without a skin
+ * file join the skin already open. The Rust side caps what is kept. */
+export async function openOwn(files: OwnFile[]): Promise<void> {
+  const mine = ++opening;
+  const skin =
+    files.find(file => file.name.toLowerCase() === 'skin.jsonc') ??
+    files.find(file => SKIN.test(file.name));
+  if (skin) Skins.forgetFiles();
+  for (const file of files) {
+    if (file === skin) continue;
+    if (!Skins.keepFile(file.name, file.bytes)) continue;
+    if (FONT.test(file.name)) {
+      try {
+        await registerFont(file.bytes);
+      } catch {
+        // Not a font the browser reads: the skin's text falls back.
+      }
+    }
+  }
+  if (mine !== opening) return;
+  if (skin) builtIn.set('');
+  show(skin ? new TextDecoder().decode(skin.bytes) : source());
 }

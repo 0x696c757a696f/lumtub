@@ -16,6 +16,9 @@ nsh-core = { path = "../../.nsh-src/crates/nsh-core" }
 # preserve_order: a skin rewritten by the designer keeps its author's order.
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 
+[build-dependencies]
+serde_json = "1.0.157"
+
 [profile.dev]
 debug = "line-tables-only"
 

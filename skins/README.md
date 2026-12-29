@@ -86,12 +86,10 @@ Lumtub 0.3 及以后（用 NSH 制作）和到 0.2.96 为止的 Lumtub 0.2（用
 0.3 的目标是把每个皮肤画得和 0.2 一样；如果哪里不一样，那是 bug，请到
 [Issues](https://github.com/0x696c757a696f/lumtub/issues) 反馈，不用在皮肤里绕开。
 
-The [skin designer](https://lumtub.app/skin-preview/) on the website and the
-`flutter test` check below draw with the Flutter app's code, on the branch
-`main`.
+The [skin designer](https://lumtub.app/skin-preview/) on the website draws
+with the code of Lumtub 0.3 (NSH), the same files the app is built from.
 
-网站上的 [皮肤设计页](https://lumtub.app/skin-preview/) 和下面的 `flutter test` 检查，用的是 `main`
-分支上 Flutter 版的绘制代码。
+网站上的 [皮肤设计页](https://lumtub.app/skin-preview/) 用的是 Lumtub 0.3（NSH 版）的绘制代码，和应用是同一份文件。
 
 ## Make a skin 制作皮肤
 
@@ -441,8 +439,9 @@ editors and checkers.
 
 The Skins page lists every warning, and so does the
 [skin preview](https://lumtub.app/skin-preview/) on the website. Every
-built-in skin is read in CI too (the tests of
-`nsh-shell/ext/lumtub-native/src/skins.rs` and `skin_theme.rs`).
+built-in skin is read and checked in CI too (the tests of
+`nsh-shell/ext/lumtub-native/src/skins.rs`, `skin_theme.rs` and
+`skin_check.rs`, where the warnings are written).
 
 皮肤页会列出所有警告，网站上的 [皮肤预览](https://lumtub.app/skin-preview/) 也会。所有内置皮肤在 CI 里也会检查。
 
@@ -596,7 +595,7 @@ open a pull request that adds `skins/<id>/` with:
 - `"author"` and a `"license"` that lets us ship it (CC0-1.0 or CC-BY-4.0
   for the skin; fonts under the SIL Open Font License with their licence
   file). 写上作者和允许我们分发的许可证；字体要带 OFL 许可文件。
-- No warnings (the tests of `nsh-shell/ext/lumtub-native/src/skins.rs` pass). 没有任何警告。
+- No warnings (the tests of `nsh-shell/ext/lumtub-native/src/skin_check.rs` pass). 没有任何警告。
 - An English `name` and `description` only: built-in skins carry no
   `names` or `descriptions` translations. 内置皮肤只写英文名称和简介，不带翻译。
 - The id added to `skins/order.txt`. 把 id 加进 `skins/order.txt`。

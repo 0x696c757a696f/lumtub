@@ -1,6 +1,6 @@
 // The side panel: which skin to start from, its fields (Design) or its
 // text (skin.jsonc), and what the check says of it.
-import {effect, Scroll, signal, Text, View} from 'nsh';
+import {linkedSignal, Scroll, signal, Text, View} from 'nsh';
 import {
   Button,
   ColorArea,
@@ -73,20 +73,12 @@ function StartFrom() {
 }
 
 function TextRow(props: {label: string; field: string; value: string}) {
-  const text = signal(props.value);
-  let sent = props.value;
-  // Another skin, or the file's text, changed it: show that. What the
-  // visitor typed and this row sent is already shown.
-  effect(() => {
-    if (props.value !== sent) {
-      sent = props.value;
-      text.set(props.value);
-    }
-  });
-  const typed = settled<string>(REST, value => {
-    sent = value;
-    edit(() => Skins.described(props.field, value));
-  });
+  // What is typed holds until the skin says otherwise: another skin, or
+  // the file's text changed.
+  const text = linkedSignal(() => props.value);
+  const typed = settled<string>(REST, value =>
+    edit(() => Skins.described(props.field, value)),
+  );
   return (
     <View class="mt-2 gap-1">
       <Text class="text-xs text-muted-foreground">{props.label}</Text>
@@ -104,18 +96,10 @@ function TextRow(props: {label: string; field: string; value: string}) {
 }
 
 function ColorRow(props: {row: DesignRow}) {
-  const picked = signal(props.row.color || '#808080');
-  let sent = props.row.color;
-  effect(() => {
-    if (props.row.color !== sent) {
-      sent = props.row.color;
-      picked.set(props.row.color || '#808080');
-    }
-  });
-  const chosen = settled<string>(DRAG, color => {
-    sent = color;
-    edit(() => Skins.withColor(props.row.index, color, dark()));
-  });
+  const picked = linkedSignal(() => props.row.color || '#808080');
+  const chosen = settled<string>(DRAG, color =>
+    edit(() => Skins.withColor(props.row.index, color, dark())),
+  );
   const said = () =>
     props.row.rich
       ? 'gradient or picture'
@@ -203,18 +187,10 @@ function ColorRow(props: {row: DesignRow}) {
 
 function NumberRow(props: {row: DesignRow}) {
   const fine = () => props.row.max <= 1;
-  const shown = signal(props.row.number);
-  let sent = props.row.number;
-  effect(() => {
-    if (props.row.number !== sent) {
-      sent = props.row.number;
-      shown.set(props.row.number);
-    }
-  });
-  const moved = settled<number>(DRAG, value => {
-    sent = value;
-    edit(() => Skins.withNumber(props.row.index, value, dark()));
-  });
+  const shown = linkedSignal(() => props.row.number);
+  const moved = settled<number>(DRAG, value =>
+    edit(() => Skins.withNumber(props.row.index, value, dark())),
+  );
   return (
     <View class="min-h-11 flex-row items-center gap-2">
       <Text class="flex-1 text-sm text-foreground">{props.row.label}</Text>

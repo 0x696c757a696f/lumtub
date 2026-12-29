@@ -78,9 +78,13 @@ jobs:
         run: cargo test --locked -- design:: skin_edit:: skin_check::
       - name: Build the skin designer
         run: nsh-shell/designer/package.sh website/dist/skin-preview
-      - name: Type check the skin designer
+      # The page itself, headless: a skin opens, the check speaks, a change
+      # of the Design panel reaches the file that is saved.
+      - name: Check the skin designer
         working-directory: nsh-shell/designer
-        run: nsh check
+        run: |
+          nsh check
+          nsh test App.test.tsx
       - name: Upload
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

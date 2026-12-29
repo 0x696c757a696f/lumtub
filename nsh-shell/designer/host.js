@@ -1,5 +1,5 @@
 // What the designer asks of the browser page it runs in: a folder of the
-// visitor's files, a file to save, and the page's address.
+// visitor's files, a file to save, and where the page is.
 
 const MAX_FILES = 64;
 const MAX_FILE = 16 * 1024 * 1024;
@@ -58,7 +58,14 @@ function save({name, text}) {
 const functions = new Map([
   ['page.folder', folder],
   ['page.save', save],
-  ['page.query', () => location.search],
+  // Where the page is: its query, and the built-in skins' folder beside it.
+  [
+    'page.address',
+    () => ({
+      query: location.search,
+      skins: new URL('skins/', location.href).href,
+    }),
+  ],
 ]);
 
 export async function createHost() {

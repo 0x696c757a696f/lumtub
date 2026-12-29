@@ -117,13 +117,18 @@ export function setDevice(next: Device): void {
   redraw();
 }
 
-/** Where the built-in skins are served from, beside the page. */
-const SKINS = 'skins';
+/** Where the built-in skins are served from: `skins/` beside the page,
+ * as the page says it (`address` in files.ts). */
+let skinsFolder = '';
+
+export function setSkinsFolder(url: string): void {
+  if (/^https?:\/\//.test(url)) skinsFolder = url.endsWith('/') ? url : `${url}/`;
+}
 
 /** The files a skin names are fetched at most this large in all. */
 async function fetchFile(id: string, name: string): Promise<void> {
   if (name.includes('/') || name.includes('\\') || name.startsWith('.')) return;
-  const answer = await fetch(`${SKINS}/${id}/${encodeURIComponent(name)}`);
+  const answer = await fetch(`${skinsFolder}${id}/${encodeURIComponent(name)}`);
   if (!answer.ok) return;
   Skins.keepFile(name, new Uint8Array(await answer.arrayBuffer()));
 }
@@ -134,7 +139,8 @@ let opening = 0;
  * time: a later choice wins over one still loading. */
 export async function openBuiltIn(id: string): Promise<void> {
   const mine = ++opening;
-  const answer = await fetch(`${SKINS}/${id}/skin.jsonc`);
+  if (skinsFolder === '' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(id)) return;
+  const answer = await fetch(`${skinsFolder}${id}/skin.jsonc`);
   if (!answer.ok || mine !== opening) return;
   const text = await answer.text();
   if (mine !== opening) return;

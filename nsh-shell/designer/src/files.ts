@@ -1,6 +1,6 @@
 // The visitor's own skin: picked, dropped, and saved back.
 import {host, Picker} from 'nsh';
-import {type OwnFile, openOwn, source} from './state';
+import {type OwnFile, openOwn, setSkinsFolder, source} from './state';
 
 /** The most one file of a skin holds; the Rust side keeps no larger one. */
 const MAX_FILE = 16 * 1024 * 1024;
@@ -59,10 +59,16 @@ export function save(): void {
   void host.call('page.save', {name: 'skin.jsonc', text: source()});
 }
 
-/** The page address's query, such as `?skin=aero`. */
-export async function query(): Promise<URLSearchParams> {
+/** Where the page is: its query, such as `?skin=aero`, and the folder
+ * the built-in skins are read from. */
+export async function address(): Promise<URLSearchParams> {
   try {
-    return new URLSearchParams(String(await host.call('page.query', {})));
+    const at = (await host.call('page.address', {})) as {
+      query: string;
+      skins: string;
+    };
+    setSkinsFolder(at.skins);
+    return new URLSearchParams(at.query);
   } catch {
     return new URLSearchParams();
   }

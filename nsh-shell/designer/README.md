@@ -47,6 +47,7 @@ opens the page on a built-in skin and a view.
 ../fetch-nsh.sh --cli        # once: NSH at the pinned commit, with its CLI
 ./package.sh /tmp/designer   # the site
 nsh check                    # types
+nsh test App.test.tsx        # the page, headless
 cd native && cargo test -- design:: skin_edit:: skin_check::
 ```
 

@@ -1,7 +1,7 @@
 import './src/fonts';
 import {mount, openUrl, Scroll, signal, Text, View, windowSize} from 'nsh';
 import {Button} from 'nsh/base';
-import {dropFiles, pickFiles, pickFolder, query, save} from './src/files';
+import {address, dropFiles, pickFiles, pickFolder, save} from './src/files';
 import {Panel} from './src/panel';
 import {Window} from './src/preview';
 import {Tv} from './src/tv';
@@ -26,7 +26,7 @@ const GUIDE =
 const WIDE = 960;
 
 async function start(): Promise<void> {
-  const asked = await query();
+  const asked = await address();
   const kind = DEVICES.find(d => d.id === asked.get('device'));
   if (kind) setDevice(kind.id);
   else if (windowSize().width < 600) setDevice('mobile');

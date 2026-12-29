@@ -16,6 +16,17 @@
       "schemes": [
         "https"
       ]
+    },
+    "network": {
+      "http": [
+        {
+          "host": "lumtub.app",
+          "methods": [
+            "GET"
+          ],
+          "pathPrefix": "/skin-preview/skins/"
+        }
+      ]
     }
   },
   "web": {

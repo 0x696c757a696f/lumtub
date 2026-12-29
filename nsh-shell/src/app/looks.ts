@@ -120,7 +120,8 @@ export function thumbnailFile(): ThumbnailQuality {
  * patterns or pictures. */
 const REDUCE_TRANSPARENCY = SystemSettings.access().reduceTransparency;
 
-/** Applies 低占用模式 and 减少动画 to the ui layer's motion. */
+/** Applies 低占用模式 and 减少动画 to the ui layer's motion, and the first
+ * to the pictures kept in memory. */
 function applyMotion(): void {
   const choice = motionPreference();
   motionChoice.set(
@@ -132,6 +133,7 @@ function applyMotion(): void {
   );
   plainSkin.set(lowResource());
   solidBackdrop.set(REDUCE_TRANSPARENCY);
+  Looks.keepPictures(lowResource());
 }
 
 const KEY = 'looks';

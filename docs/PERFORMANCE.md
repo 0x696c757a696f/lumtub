@@ -49,6 +49,7 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Pending video renders per output 每个画面待渲染帧 | **1**: the newest frame wins 只画最新帧 |
 | Subtitled picture-in-picture frames on iOS 画中画字幕帧 (`nsh-shell/ext/lumtub-native/src/pip_compose.rs`) | only while picture in picture is on: drawn from a pool, at most **720** lines tall 只在画中画时绘制：缓冲来自缓冲池，最高 720 行 |
 | Retries after a playback failure 播放失败重试 | **3 per 2 min**, recovery counts only after decoded progress 解码前进才算恢复 |
+| Decoded pictures scrolled away 滚出屏幕的已解码图片 (`nsh-shell/ext/lumtub-native/src/looks.rs` `keep_pictures`) | thumbnails and avatars, the copy for the graphics counted too: **64 MiB** on computers, **32 MiB** on phones, **24 MiB** in Low resource mode and on low-memory devices, the least recently used out first; pictures on screen always stay; all others go when the window hides on Windows 封面图和头像，显卡用的副本也算在内：电脑 64 MiB、手机 32 MiB、低占用模式和小内存设备 24 MiB，最久没用的先出；屏幕上的始终保留；Windows 上窗口隐藏时其余全部释放 |
 | Skin pictures 皮肤图片 | decoded at window size; none in Low resource mode 按窗口尺寸解码；低占用模式不画 |
 | Skin fills drawn 画好的皮肤表面 (`nsh-shell/src/ui/Surface.tsx`) | at most **160** fills, the least recently used out first 最多 160 个，按最近使用淘汰 |
 | AI requests at once AI 同时请求数 (`nsh-shell/ext/lumtub-native/src/speech.rs`, `summary.rs`) | recognition **2** parts 语音识别 2 段; summary **3** transcript parts 总结 3 段字幕 |

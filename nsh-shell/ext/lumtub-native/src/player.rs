@@ -1329,10 +1329,11 @@ impl MemoryNote {
             .filter(|name| mpv.int64(name).is_some())
             .count();
         crate::app_info!(
-            "player: the app holds {holds} MB, {} MB at most; the cache {} MB, {} MB of it ahead; {}x{} {} with {} as {}, drawn {}x{}; {subtitles} subtitles",
+            "player: the app holds {holds} MB, {} MB at most; the cache {} MB, {} MB of it ahead; pictures {} MB; {}x{} {} with {} as {}, drawn {}x{}; {subtitles} subtitles",
             self.most,
             mib("total-bytes"),
             mib("fw-bytes"),
+            nsh_core::image::budget().used() >> 20,
             count("width"),
             count("height"),
             text("video-codec"),

@@ -19,6 +19,7 @@ import {BackHandler} from 'nsh/mobile';
 import {
   AiFilter,
   Bench,
+  Diagnostics,
   FlutterImport,
   Formats,
   Logs,
@@ -496,7 +497,7 @@ function App() {
       untracked(() =>
         Logs.write(
           'info',
-          `Home 3 s after ready: ${page().name}, ${heroReasons().size} recommended, ${history().length} watched, window ${Math.round(windowWidth())} wide, ${lifecycle()}`,
+          `Home 3 s after ready: ${page().name}, ${heroReasons().size} recommended, ${history().length} watched, window ${Math.round(windowWidth())} wide, ${lifecycle()}, ${Diagnostics.memoryMb()} MB held`,
         ),
       ),
     3000,

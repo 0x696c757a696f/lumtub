@@ -67,46 +67,14 @@ jobs:
                 $((i + 1)) $((i * 2 / 60)) $((i * 2 % 60)) $(((i * 2 + 1) / 60)) $(((i * 2 + 1) % 60)) "$i" "$lang"
             done > "$lang.srt"
           done
+          ffmpeg -loglevel error -i test.mp4 -i a.srt -map 0 -map 1 -c copy -c:s srt -disposition:s:0 default subs.mkv
           ls -l
 
-      - name: Passes
+      - name: Measure
         shell: pwsh
         run: |
-          @'
-          import json, os, subprocess, sys, time
-          tmp = os.environ['RUNNER_TEMP']
-          os.environ['LUMTUB_NSH_BENCH_VIDEO'] = os.path.join(tmp, 'test.mp4')
-          for case in ('subs', 'none'):
-              pipe = r'\\.\pipe\passes-' + case
-              more = f';sub-files={os.path.join(tmp, "a.srt")};sid=1' if case == 'subs' else ''
-              os.environ['LUMTUB_NSH_BENCH_MPV'] = 'input-ipc-server=' + pipe + more
-              app = subprocess.Popen([os.environ['NEW_EXE']])
-              start = time.time(); link = None
-              while time.time() - start < 32:
-                  time.sleep(2)
-                  if link is None:
-                      try: link = open(pipe, 'r+b', buffering=0)
-                      except OSError as e: print('no pipe', e); continue
-                  def get(name):
-                      link.write((json.dumps({'command': ['get_property', name], 'request_id': 7}) + chr(10)).encode())
-                      data = b''
-                      while True:
-                          while not data.endswith(b'\n'): data += link.read(65536)
-                          for line in data.splitlines():
-                              answer = json.loads(line)
-                              if answer.get('request_id') == 7 and 'error' in answer: return answer.get('data')
-                          data = b''
-                  asked = time.time(); passes = get('vo-passes'); took = time.time() - asked
-                  line = f'AT {case} {time.time()-start:5.1f} len={len(json.dumps(passes))} took={took*1000:.0f}ms '
-                  line += ' '.join(f'{n}={get(n)}' for n in ('time-pos', 'pause', 'paused-for-cache', 'seeking', 'eof-reached', 'scale', 'container-fps', 'frame-drop-count', 'sid'))
-                  if passes:
-                      line += ' | ' + '; '.join(f"{q['desc'][:30]} n={q['count']} {q['avg']/1e6:.1f}" for q in passes['fresh'])
-                      line += ' || redraw ' + '; '.join(f"{q['desc'][:20]} n={q['count']}" for q in passes['redraw'])
-                  print(line, flush=True)
-              subprocess.run(['taskkill', '/PID', str(app.pid), '/T', '/F'])
-              time.sleep(2)
-          '@ | Set-Content "$env:RUNNER_TEMP\passes.py"
-          python "$env:RUNNER_TEMP\passes.py"
+          ./nsh-shell/ci/measure-rounds.ps1 -OldExe $env:NSH_EXE -NewExe $env:NEW_EXE -FlutterExe $env:FLUTTER_EXE `
+            -Video (Join-Path $env:RUNNER_TEMP 'test.mp4')
 
       - name: Logs
         if: ${{ !cancelled() }}

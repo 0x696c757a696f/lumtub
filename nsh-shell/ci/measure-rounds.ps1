@@ -10,7 +10,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $folder = Split-Path $Video
-$subs = "sub-files=$folder\a.srt;sub-files-append=$folder\b.srt;sid=1;secondary-sid=2"
+# The subtitles are in the file: with LUMTUB_NSH_BENCH_MPV set the app never
+# changes its scaling, so nothing measured with it says what a user gets.
+$withLines = Join-Path $folder 'subs.mkv'
 
 function Get-Tree([int] $RootId) {
     $all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId
@@ -36,8 +38,8 @@ function Get-Cpu([string] $Exe) {
 }
 
 $cases = [ordered]@{
-    'old, two subtitles' = @($OldExe, @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = $subs })
-    'new, two subtitles' = @($NewExe, @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = $subs })
+    'old, subtitles' = @($OldExe, @{ LUMTUB_NSH_BENCH_VIDEO = $withLines })
+    'new, subtitles' = @($NewExe, @{ LUMTUB_NSH_BENCH_VIDEO = $withLines })
     'new, no subtitles' = @($NewExe, @{ LUMTUB_NSH_BENCH_VIDEO = $Video })
     'Flutter, no subtitles' = @($FlutterExe, @{
             LUMTUB_SMOKE = (Join-Path $folder 'smoke.json'); LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '50'; LUMTUB_SMOKE_WATCH_PAGE = '1'

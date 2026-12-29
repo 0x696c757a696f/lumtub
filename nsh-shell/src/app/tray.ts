@@ -22,8 +22,12 @@ const MAC = platform.os === 'macos';
  * setting is on. */
 const hidden = signal(false);
 
+/** The window is in the tray now. */
+export const inTray = signal(false);
+
 /** Brings [win] forward, also out of the tray. */
 export function raise(win: WindowRef): void {
+  inTray.set(false);
   setBellVisible(true);
   win.show();
   win.focus();
@@ -33,6 +37,7 @@ export function raise(win: WindowRef): void {
 export function useTray(win: WindowRef): void {
   const hide = () => {
     hidden.set(true);
+    inTray.set(true);
     setBellVisible(false);
     win.hide();
   };

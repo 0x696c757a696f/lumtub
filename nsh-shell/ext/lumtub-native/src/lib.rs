@@ -150,6 +150,7 @@ mod mpv;
 mod network;
 mod notes;
 mod packs;
+mod parking;
 mod phone;
 mod picture_health;
 #[cfg(target_os = "ios")]

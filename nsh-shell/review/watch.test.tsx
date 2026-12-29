@@ -1379,3 +1379,40 @@ test("the system's Next and Previous follow what was played and act on it", asyn
   await app.nativeEvent(player, 'button', {button: 'previous'});
   await app.waitFor('text:The one before');
 });
+
+test('a window nobody sees tells the player, and so does its return', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  const unseen = () =>
+    (app.nativeCommands(player) ?? [])
+      .filter(c => c.name === 'unseen')
+      .map(c => (c.args as {on: boolean}).on);
+  await app.setLifecycle('background');
+  await app.waitUntil(() => unseen().at(-1) === true);
+  await app.setLifecycle('active');
+  await app.waitUntil(() => unseen().at(-1) === false);
+});
+
+test('in the tray only the sound plays when Settings says so, and the picture comes back', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {
+      preferences: JSON.stringify({
+        closeToTray: true,
+        audioOnlyInBackground: true,
+      }),
+    },
+  });
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  const audioOnly = () =>
+    (app.nativeCommands(player) ?? [])
+      .filter(c => c.name === 'audioOnly')
+      .map(c => (c.args as {on: boolean}).on);
+  await app.window('main').pressClose();
+  expect(app.window('main').state()?.visible).toBe(false);
+  // A hidden window has no player to ask: what it was sent shows after.
+  await app.reopen();
+  expect(audioOnly()).toEqual([true, false]);
+});

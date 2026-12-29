@@ -343,6 +343,8 @@ pub(crate) struct Running {
     stats_reading: Arc<AtomicBool>,
     /// The video held until its translated subtitles are loaded.
     held: Arc<crate::subtitle_hold::Hold>,
+    /// Nobody sees the window.
+    unseen: Arc<AtomicBool>,
     /// Danmaku over the picture.
     bullets: crate::danmaku::Bullets,
 }
@@ -435,9 +437,10 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     let media: Media = Arc::new(Mutex::new(None));
     let skips: Skips = Arc::new(Mutex::new(Vec::new()));
     let silence: Silence = Arc::default();
+    let unseen: Arc<AtomicBool> = Arc::default();
     let (done, finished) = mpsc::channel();
     let thread = {
-        let (mpv, stop, generation, media, emit, skips, silence) = (
+        let (mpv, stop, generation, media, emit, skips, silence, unseen) = (
             Arc::clone(&mpv),
             Arc::clone(&stop),
             Arc::clone(&generation),
@@ -445,6 +448,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
             Arc::clone(&emit),
             Arc::clone(&skips),
             Arc::clone(&silence),
+            Arc::clone(&unseen),
         );
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
@@ -456,6 +460,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
                         generation: &generation,
                         skips: &skips,
                         silence: &silence,
+                        unseen: &unseen,
                     },
                     &media,
                     &*emit,
@@ -478,6 +483,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
         emit,
         skips,
         silence,
+        unseen,
         stats_reading: Arc::new(AtomicBool::new(false)),
         held: Arc::default(),
     })
@@ -841,6 +847,12 @@ impl Running {
                 // video track comes back as it was.
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.mpv.set_property("vid", if on { "no" } else { "auto" });
+            }
+            // A desktop's window is minimised, in the tray or behind the
+            // lock screen.
+            "unseen" => {
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
+                self.unseen.store(on, Ordering::Relaxed);
             }
             "subtitlesShown" => {
                 // Picture in picture and the mini player may hide them; the
@@ -1439,12 +1451,13 @@ fn without_paths(text: &str) -> String {
     out
 }
 
-/// What the event thread reads of the file playing: its generation, and
-/// the parts of it to skip.
+/// What the event thread reads of the file playing: its generation, the
+/// parts of it to skip and whether nobody sees it.
 struct Playing<'a> {
     generation: &'a AtomicU64,
     skips: &'a Mutex<Vec<(f64, f64, String)>>,
     silence: &'a Mutex<crate::silence::Skipper>,
+    unseen: &'a AtomicBool,
 }
 
 /// Whether mpv sizes the subtitles by the whole player when the picture is
@@ -1504,6 +1517,7 @@ fn events(
         generation,
         skips,
         silence,
+        unseen,
     } = file;
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
@@ -1518,10 +1532,13 @@ fn events(
         looks: 0,
     };
     let mut memory = MemoryNote::new();
+    let mut parking = crate::parking::Parking::default();
     while !stop.load(Ordering::SeqCst) {
         let playing = seen.last_state == "playing";
         light.check(mpv, playing);
         memory.check(mpv, playing);
+        let idle = unseen.load(Ordering::Relaxed) && seen.last_state == "paused";
+        parking.check(mpv, idle);
         told(mpv, Moment::Passing { playing });
         let current = seen.generation == generation.load(Ordering::SeqCst);
         screen.set(

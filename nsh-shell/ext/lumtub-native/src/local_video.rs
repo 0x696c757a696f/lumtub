@@ -135,6 +135,7 @@ fn ready(id: &str, video: &LocalVideo, tracks: Vec<Track>) -> (Playable, Address
         loudness: None,
         storyboard: None,
         live: None,
+        ended: None,
     };
     (playable, addresses)
 }

@@ -2,6 +2,7 @@
 // these and never style `nsh/base` elements themselves (DESIGN.md).
 
 export {Avatar} from './Avatar';
+export {drawing, forgetDrawing} from './drawing';
 export {
   Button,
   ButtonRow,

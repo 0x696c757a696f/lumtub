@@ -145,6 +145,18 @@ impl Phone {
         drop(cx.run_on_main_thread(move || crate::android_phone::hide_navigation(hidden)));
     }
 
+    /// Shows the app at the screen's highest refresh rate, or with [on]
+    /// false at the system's choice, once the app has its window (Android,
+    /// not a TV's: it goes dark as its mode changes).
+    pub fn smooth_screen(on: bool, cx: &mut ModuleCx) {
+        #[cfg(target_os = "android")]
+        if !crate::tv::is_tv() {
+            drop(cx.run_on_main_thread(move || crate::android_phone::smooth_screen(on)));
+        }
+        #[cfg(not(target_os = "android"))]
+        let _ = (on, cx);
+    }
+
     /// Shows a sign-in's page [url] over the app until the sign-in ends or
     /// the user closes it, where the browser would stop the app (iOS);
     /// false where the browser is to open it.

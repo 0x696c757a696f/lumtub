@@ -4,7 +4,8 @@
 # simulator) and checks that it starts: the app's start line ("Lumtub
 # started", logged once the UI is mounted) appears in the unified log
 # under the app's id, no crash report of it is written, and its process
-# still runs a while later. Leaves the log and a picture of the screen in
+# still runs a while later. Then starts it again to see that the page of
+# the YouTube sign-in opens (an empty one, `ios_web_sign_in.rs`). Leaves the log and a picture of the screen in
 # the output folder. The simulator build carries neither libmpv nor
 # Python (both are built for devices only), so it checks the app, not
 # playback.
@@ -78,3 +79,16 @@ if ! running; then
   exit 1
 fi
 echo "$id started and keeps running"
+
+xcrun simctl io booted screenshot "$out/running.png" > /dev/null 2>&1 || true
+xcrun simctl terminate booted "$id"
+SIMCTL_CHILD_LUMTUB_NSH_CHECK_SIGN_IN=1 xcrun simctl launch booted "$id"
+for _ in $(seq 1 45); do
+  if lines | grep -q 'The sign-in page is open'; then
+    echo "The sign-in page opens"
+    exit 0
+  fi
+  sleep 2
+done
+echo "::error::The YouTube sign-in's page did not open"
+exit 1

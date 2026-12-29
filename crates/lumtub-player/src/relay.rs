@@ -55,7 +55,7 @@ pub struct Target {
     /// (`&sq=N` of [Target::url]): served as an HLS playlist of them, so
     /// it can be seeked (see [crate::relay_hls::fragment_playlist]).
     #[serde(default)]
-    pub fragments: Option<crate::relay_hls::Fragments>,
+    pub fragments: Option<crate::resolved::Fragments>,
 }
 
 fn chunk() -> u64 {
@@ -1677,7 +1677,7 @@ mod tests {
             .register(Target {
                 url: "https://r1.googlevideo.com/videoplayback?id=x&mime=video%2Fmp4&sq=9&sig=a%3D"
                     .into(),
-                fragments: Some(crate::relay_hls::Fragments {
+                fragments: Some(crate::resolved::Fragments {
                     count: 3,
                     seconds: 5.0,
                 }),

@@ -3,11 +3,14 @@ import {
   cleanup,
   colorScheme,
   computed,
+  effect,
   Image,
+  type ImageAsset,
   openUrl,
   Picker as FilePicker,
   platform,
   Scroll,
+  signal,
   token,
   View,
 } from 'nsh';
@@ -29,6 +32,8 @@ import {useSkinBackground, useSkinGlass} from '../app/looks';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
 import {
+  drawing,
+  forgetDrawing,
   Icon,
   LookCard,
   PageBar,
@@ -58,11 +63,31 @@ const SKIN_FILE_MAX = 32 << 20;
 const CARD_WIDTH = 168;
 const PREVIEW_HEIGHT = 104;
 
-/** Skin [id]'s side drawn as a tiny window, as a picture's address. */
-function previewOf(id: string, dark: boolean, width: number): string {
-  skinRevision();
-  const svg = Skins.preview(id, dark, width, PREVIEW_HEIGHT);
-  return svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
+/** Skin [id]'s side drawn as a tiny window; empty until it is drawn. */
+function Preview(props: {id: string; dark: boolean; width: number}) {
+  const picture = signal<ImageAsset | null>(null);
+  effect(() => {
+    skinRevision();
+    let shown = true;
+    let made: ImageAsset | null = null;
+    cleanup(() => {
+      shown = false;
+      forgetDrawing(made);
+    });
+    const {id, dark, width} = props;
+    void Skins.preview(id, dark, width, PREVIEW_HEIGHT).then(svg => {
+      if (!shown) return;
+      made = drawing(svg);
+      picture.set(made);
+    });
+  });
+  return (
+    <Image
+      src={picture() ?? ''}
+      accessible={false}
+      style={{width: props.width, height: PREVIEW_HEIGHT}}
+    />
+  );
 }
 
 /** A skin as a tiny window: its background, title bar, a card and a button;
@@ -92,13 +117,7 @@ function SkinCard(props: {skin: SkinName}) {
     >
       <View style={{flexDirection: 'row'}}>
         <Each of={halves()}>
-          {dark => (
-            <Image
-              src={previewOf(props.skin.id, dark(), width())}
-              accessible={false}
-              style={{width: width(), height: PREVIEW_HEIGHT}}
-            />
-          )}
+          {dark => <Preview id={props.skin.id} dark={dark()} width={width()} />}
         </Each>
       </View>
     </LookCard>

@@ -5,7 +5,7 @@ import {heldOk} from './held-ok';
 import {skinSurface} from './Surface';
 import {moving, space, type} from './tokens';
 import {Thumbnail} from './Thumbnail';
-import {WithVideoMenu} from './VideoMenu';
+import {WithTvVideoMenu} from './VideoMenu';
 import {MembersBadge, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {openFrom} from '../app/stage';
@@ -76,7 +76,7 @@ export function TvVideoCard(props: {
   const inner = () => Math.max(0, props.width - pad() * 2);
   const badge = () => statusOf(video()) || video().length;
   return (
-    <WithVideoMenu
+    <WithTvVideoMenu
       video={video()}
       width={props.width}
       onOpen={open}
@@ -161,6 +161,6 @@ export function TvVideoCard(props: {
           </Text>
         </View>
       </View>
-    </WithVideoMenu>
+    </WithTvVideoMenu>
   );
 }

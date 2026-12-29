@@ -34,7 +34,6 @@ import {
   Surface,
   TextInput,
   type,
-  tip,
 } from '../ui';
 import {account, syncAccount, syncing} from '../app/account';
 import {checkComponents, componentStatus} from '../app/components';
@@ -127,7 +126,7 @@ function AccountButton() {
         <Pressable
           look="round"
           accessibilityLabel={tr('Sign in (optional)')}
-          tooltip={tip(tr('Sign in (optional)'))}
+          tip={tr('Sign in (optional)')}
           onPress={settings}
           style={ACCOUNT}
         >

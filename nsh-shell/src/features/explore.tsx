@@ -77,8 +77,8 @@ import {
   SideRail,
   space,
   TextField,
-  tip,
   type,
+  fingers,
 } from '../ui';
 import {Feed} from './feed';
 import {WanderView} from './wander';
@@ -160,6 +160,14 @@ function nameOf(zone: Pick<ExploreZone, 'label' | 'custom'>): string {
 type Shown = Pick<ExploreZone, 'label' | 'icon'> &
   Partial<Pick<ExploreZone, 'fill' | 'custom'>>;
 
+/** Asks to delete a zone of the user's own, a firm knock with it. */
+const removal = (onRemove?: () => void) =>
+  onRemove &&
+  (() => {
+    knock();
+    onRemove();
+  });
+
 /** One zone in the left column: a bar marks the one shown (`_RailTile`). */
 function RailItem(props: {
   zone: Shown;
@@ -175,19 +183,14 @@ function RailItem(props: {
       testID="zone-tile"
       accessibilityLabel={props.label}
       selected={props.selected}
-      tooltip={tip(
+      tip={
         props.zone.custom
           ? tr('{0} (right-click or long-press to delete)', props.zone.label)
-          : props.label,
-      )}
-      onPress={props.onPress}
-      onContextMenu={
-        props.onRemove &&
-        (() => {
-          knock();
-          props.onRemove?.();
-        })
+          : props.label
       }
+      onPress={props.onPress}
+      onContextMenu={removal(props.onRemove)}
+      onLongPress={fingers() ? removal(props.onRemove) : undefined}
       style={{
         height: 42,
         flexDirection: 'row',
@@ -257,19 +260,14 @@ function TileItem(props: {
       testID="zone-tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
-      tooltip={tip(
+      tip={
         props.zone.custom
           ? tr('{0} (right-click or long-press to delete)', props.zone.label)
-          : props.label,
-      )}
-      onPress={props.onPress}
-      onContextMenu={
-        props.onRemove &&
-        (() => {
-          knock();
-          props.onRemove?.();
-        })
+          : props.label
       }
+      onPress={props.onPress}
+      onContextMenu={removal(props.onRemove)}
+      onLongPress={fingers() ? removal(props.onRemove) : undefined}
       style={{
         width: tileWidth(),
         height: 84 + 20 * (textGrowth() - 1),
@@ -705,28 +703,28 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const mixRound = signal(0);
 
   const half = (): ExploreSectionId => (isLive(section()) ? 'live' : 'popular');
-  const zones = () => zonesFor(section());
-  const zone = () => {
+  const zones = computed(() => zonesFor(section()));
+  const zone = computed(() => {
     const all = zones();
     // Every section starts with its "All" zone, so the list is never empty.
     return (
       all.find(z => z.key === picked()[section()]) ?? (all[0] as ExploreZone)
     );
-  };
+  });
   const sub = () => zone().subs.find(s => s.key === subKey());
   const inner = () => sub()?.subs.find(s => s.key === innerKey());
   /** The zone shown, as the place of its sub-categories. */
   const within = (): Place => ({section: section(), zone: zone().key});
-  const halfZones = () => zonesFor(half());
+  const halfZones = computed(() => zonesFor(half()));
   /** The zone marked in the half's column or strip: the one that leads to
    * the tabs shown, else the zone shown. */
-  const halfIndex = () => {
+  const halfIndex = computed(() => {
     const tabs = tabsOf(section());
     const marked = tabs
       ? halfZones().findIndex(z => z.opens && tabsOf(z.opens) === tabs)
       : halfZones().indexOf(zone());
     return Math.max(0, marked);
-  };
+  });
   const regionItems = computed(() =>
     REGIONS.map(r => ({value: r.gl || ANY, title: tr(r.label)})),
   );
@@ -979,6 +977,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     onExtra: id => extra(id, {section: from}, tr(sectionLabel(from))),
     onRemove: z => remove({section: from}, z),
   });
+  const halfList = computed(() => zoneList(half(), halfZones(), halfIndex()));
   /** What a row of the orders shows and does. */
   const orders = {
     label: (m: {label: string}) => tr(m.label),
@@ -1110,7 +1109,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       </If>
       <If when={!wide()}>
         <ZoneStrip
-          {...zoneList(half(), halfZones(), halfIndex())}
+          {...halfList()}
           onShowAll={i => {
             pickZone(half(), i);
             dialog.set('all');
@@ -1369,7 +1368,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           max={RAIL_MAX}
           label={tr('All categories')}
           onResize={useRailWidth}
-          rail={<ZoneRail {...zoneList(half(), halfZones(), halfIndex())} />}
+          rail={<ZoneRail {...halfList()} />}
         >
           {page}
         </SideRail>

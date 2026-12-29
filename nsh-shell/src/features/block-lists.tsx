@@ -24,13 +24,23 @@ export const blockListTitle = (media: boolean) =>
     ? tr('Block state propaganda media')
     : tr('Block controversial religious groups');
 
-const listOf = (media: boolean): BlockGroup[] => (
-  blockChoices(),
-  BlockLists.groups(media ? 'state-media' : 'religion', language())
-);
+/** The groups of a list by id, read once for all the rows that show them. */
+const groupsIn = (list: string) =>
+  computed(() => {
+    blockChoices();
+    return new Map(
+      BlockLists.groups(list, language()).map(group => [group.id, group]),
+    );
+  });
+const religion = groupsIn('religion');
+const stateMedia = groupsIn('state-media');
+const listOf = (media: boolean) => (media ? stateMedia() : religion());
 
-const groupOf = (media: boolean, id: string) =>
-  listOf(media).find(group => group.id === id);
+const groupOf = (media: boolean, id: string): BlockGroup | undefined =>
+  listOf(media).get(id);
+
+/** The entries unticked in any list. */
+const allowed = computed(() => new Set(allowedEntries()));
 
 export const blockGroupTitle = (media: boolean, id: string) =>
   groupOf(media, id)?.label ?? '';
@@ -77,7 +87,7 @@ export function blockListEntries(media: boolean): Entry[] {
           ),
     ),
     headerEntry(tr('Groups to block')),
-    ...listOf(media).map(group => ({
+    ...[...listOf(media).values()].map(group => ({
       title: group.label,
       id: group.id,
       row: () => <GroupRow id={group.id} media={media} />,
@@ -112,7 +122,6 @@ export function blockListEntries(media: boolean): Entry[] {
 /** A group: its box, what it holds, and the way to its entries. */
 function GroupRow(props: {id: string; media: boolean}) {
   const group = computed(() => groupOf(props.media, props.id));
-  const allowed = computed(() => new Set(allowedEntries()));
   const master = () => masterOf(props.media);
   const detail = ({entries, notByDefault}: BlockGroup) => {
     const unticked = entries.filter(e => allowed().has(e.key)).length;
@@ -204,7 +213,6 @@ const KINDS = [
 /** One group: its switch, then its entries by how they are matched. */
 export function BlockGroupPage(props: {media: boolean; id: string}) {
   const {media, id} = props;
-  const allowed = computed(() => new Set(allowedEntries()));
   const on = computed(() => groupOf(media, id)?.on ?? false);
   // Which entries a group has stays as it is; only the ticks change.
   const held = untracked(() => groupOf(media, id)?.entries) ?? [];

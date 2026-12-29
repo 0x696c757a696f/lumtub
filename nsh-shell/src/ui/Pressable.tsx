@@ -1,6 +1,5 @@
 import {split} from 'nsh';
-import {type ButtonProps} from 'nsh/base';
-import {RippleButton} from './Ripple';
+import {type PressTargetProps, RippleButton} from './Ripple';
 import {fingerSize, moving, STATE_LAYER} from './tokens';
 import {tv, tvStop} from '../app/tv';
 
@@ -60,7 +59,7 @@ const LOOK: Record<PressableLook, string> = {
  * places it and lays out its children; its colours, radius and states
  * come from [look]. */
 export function Pressable(
-  props: Omit<ButtonProps, 'class' | 'classList'> & {
+  props: Omit<PressTargetProps, 'class' | 'classList'> & {
     look?: PressableLook;
     /** Gives the caller whether a TV's remote is on it. */
     remote?: (on: () => boolean) => void;

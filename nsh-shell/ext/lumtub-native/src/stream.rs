@@ -230,6 +230,8 @@ pub(crate) struct Addresses {
     pub(crate) storyboard: Option<Storyboard>,
     /// A live stream's addresses; `video` is its HLS or split picture.
     pub(crate) live: Option<lumtub_player::playback_relay::Live>,
+    /// A live stream that has just ended, played from its fragments.
+    pub(crate) ended: Option<lumtub_player::playback_relay::Ended>,
 }
 
 impl Addresses {
@@ -384,6 +386,11 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .filter(|u| u.starts_with("https://"))
     }
     let live = lumtub_player::playback_relay::live(info, settings);
+    let ended = lumtub_player::playback_relay::ended(info);
+    // Without the fragments its addresses never get past the first seconds.
+    if ended.is_none() && lumtub_player::resolved::post_live(info) {
+        return None;
+    }
     let video = formats
         .into_iter()
         .flatten()
@@ -457,6 +464,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         loudness: None,
         storyboard: playable.storyboard.clone(),
         live,
+        ended,
     };
     Some((playable, addresses))
 }
@@ -581,6 +589,21 @@ mod tests {
     }
 
     #[test]
+    fn a_live_stream_that_just_ended_needs_its_fragments() {
+        let mut info = info();
+        info["live_status"] = json!("post_live");
+        assert!(pick(&info, &Settings::default()).is_none());
+        for format in info["requested_formats"].as_array_mut().expect("array") {
+            let url = "https://rr1.googlevideo.com/a?live=1";
+            format["url"] = json!(url);
+            format["fragments"] = json!([{"url": format!("{url}&sq=0")}]);
+        }
+        let (_, addresses) = pick(&info, &Settings::default()).expect("a pick");
+        assert_eq!(addresses.ended.expect("ended").streams.len(), 2);
+        assert!(addresses.live.is_none());
+    }
+
+    #[test]
     fn plain_http_and_missing_parts_are_refused() {
         let mut plain = info();
         plain["requested_formats"][0]["url"] = json!("http://v.example/video");
@@ -607,6 +630,7 @@ mod tests {
             loudness: None,
             storyboard: None,
             live: None,
+            ended: None,
         });
         for n in 1..=KEPT {
             keep(Addresses {
@@ -620,6 +644,7 @@ mod tests {
                 loudness: None,
                 storyboard: None,
                 live: None,
+                ended: None,
             });
         }
         assert!(addresses(first).is_none());

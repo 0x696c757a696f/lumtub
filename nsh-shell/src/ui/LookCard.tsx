@@ -4,7 +4,6 @@ import {type JSX, signal, Text, View} from 'nsh';
 import {tint} from './colors';
 import {Icon} from './Icon';
 import {Pressable} from './Pressable';
-import {tip} from './Tip';
 import {moving, space, type} from './tokens';
 
 /** The card of a look called [name], its picture [children] [width] by
@@ -29,7 +28,7 @@ export function LookCard(props: {
       role="button"
       selected={props.selected}
       accessibilityLabel={props.name}
-      tooltip={tip(props.note)}
+      tip={props.note}
       onPress={props.onPress}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}

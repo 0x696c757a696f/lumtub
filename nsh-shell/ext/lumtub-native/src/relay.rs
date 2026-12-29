@@ -729,6 +729,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             loudness: None,
             storyboard: None,
             live: None,
+            ended: None,
         },
     ))
 }

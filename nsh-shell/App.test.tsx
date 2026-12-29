@@ -1228,6 +1228,11 @@ test('a button of an icon alone is named where the pointer rests', async () => {
   await app.waitFor('text:Settings');
   await app.hover('role:tab[Home]');
   await app.waitUntil(() => !app.shows('text:Settings'));
+  // A press answers with the page, not with the name.
+  await app.hover('label:Settings');
+  await app.waitFor('text:Settings');
+  await app.press('label:Settings');
+  await app.waitUntil(() => !app.shows('role:tooltip'));
 });
 
 test('an explained line shows its parts and lights the words to learn', async () => {
@@ -4019,6 +4024,36 @@ test("a video's menu takes it off the list its card is in", async () => {
   await app.rightClick('text:Odd one');
   await app.press('text:Delete from history');
   await app.waitFor('text:No watch history yet');
+});
+
+test("a card's ⋮ and the keyboard open its menu, and Escape gives the card back", async () => {
+  // Headless, only Linux hands raw keys to the focused view.
+  const app = await open('./App.tsx', {...withOdd, platform: 'linux'});
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Odd one');
+  await app.press('label:More (Menu key)');
+  await app.waitFor('text:Play next');
+  await app.keyboard.press('escape');
+  await app.waitFor('text:Play next', {state: 'gone'});
+  // The keyboard's way to the card: Tab until Menu opens a video's menu.
+  for (let i = 0; i < 40 && !app.shows('text:Play next'); i++) {
+    await app.keyboard.press('tab');
+    await app.keyboard.press('shift+f10');
+  }
+  await app.waitFor('text:Play next');
+  await app.keyboard.press('escape');
+  await app.waitFor('text:Play next', {state: 'gone'});
+  await app.keyboard.press('shift+f10');
+  await app.waitFor('text:Play next');
+});
+
+test('a finger held on a card opens its menu and not the video', async () => {
+  const app = await open('./App.tsx', {...withOdd, ...phone});
+  await app.press('role:tab[Library]');
+  await app.waitFor('text:Odd one');
+  await app.longPress('text:Odd one');
+  await app.waitFor('text:Play next');
+  expect(app.shows('id:picture')).toBe(false);
 });
 
 test('blocking a channel takes its videos off the lists on screen', async () => {

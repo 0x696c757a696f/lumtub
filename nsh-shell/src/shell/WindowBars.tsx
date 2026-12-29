@@ -56,7 +56,7 @@ import {incognito, toggleIncognito} from '../app/preferences';
 import {say} from '../app/say';
 import {actionOf, keysOf} from '../app/shortcuts';
 import {openChannel} from '../features/channel';
-import {compact, Icon, Pressable, space, Surface, tip, type} from '../ui';
+import {compact, Icon, Pressable, space, Surface, type} from '../ui';
 import {RAIL_ENTRIES} from './Rail';
 import {focusSearch} from './TopBar';
 import {WindowButtons} from './WindowButtons';
@@ -591,7 +591,7 @@ export function WindowBars() {
       <Pressable
         look="bar"
         accessibilityLabel={tr('Show the menu bar')}
-        tooltip={tip(tr('Show the menu bar'))}
+        tip={tr('Show the menu bar')}
         onPress={() => peek.set(!peek())}
         style={{
           width: Math.max(token('window-button-width'), 24),

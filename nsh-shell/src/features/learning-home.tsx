@@ -41,6 +41,7 @@ import {say} from '../app/say';
 import {navigate} from '../app/nav';
 import {videoOf} from '../app/queue';
 import {tick} from '../app/haptics';
+import {firstFrameDrawn} from '../app/first-frame';
 import {grown, isPhone, textGrowth} from '../app/form';
 import {tv} from '../app/tv';
 import {
@@ -1031,6 +1032,7 @@ function FirstSteps() {
  * tools at the side. */
 export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
   const {width, measure} = measuredWidth('learning');
+  const drawn = firstFrameDrawn();
   refreshReview();
   const chinese = () => interfaceLanguage().startsWith('zh');
   const language = () => kept().language ?? studyLanguage(chinese());
@@ -1210,11 +1212,13 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
                 <View style={{width: bench()}}>{workbench()}</View>
               </If>
             </View>
-            <If when={s().wordsSaved > 0}>
-              <RecentWords />
+            <If when={drawn()}>
+              <If when={s().wordsSaved > 0}>
+                <RecentWords />
+              </If>
+              <PackCard width={inner()} />
+              <AboutCard />
             </If>
-            <PackCard width={inner()} />
-            <AboutCard />
           </View>
         </If>
       </View>

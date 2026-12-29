@@ -497,23 +497,26 @@ pub(crate) fn noise_tile(
         r#"<pattern id="{id}" patternUnits="userSpaceOnUse" width="{TILE}" height="{TILE}"{turn}>"#
     );
     let c = warm_color(color, warmth);
+    // Each strength is one path in tenths of a point, a grain the round cap
+    // of a line of no length: a page draws dozens of these documents, and a
+    // circle of its own for each grain made each 100 KB.
     for (strength, grains) in buckets.iter().enumerate() {
         let _ = write!(
             defs,
-            r#"<g fill="{}" fill-opacity="{}">"#,
+            r#"<path transform="scale(.1)" fill="none" stroke="{}" stroke-opacity="{}" stroke-width="{}" stroke-linecap="round" d="M0 0"#,
             Color { a: 1.0, ..c }.hex(),
-            (c.a * (0.25 + strength as f64 * 0.25) * 1000.0).round() / 1000.0
+            (c.a * (0.25 + strength as f64 * 0.25) * 1000.0).round() / 1000.0,
+            size * 10.0
         );
+        let mut last = (0, 0);
         for (x, y) in grains {
-            let _ = write!(
-                defs,
-                r#"<circle cx="{:.1}" cy="{:.1}" r="{}"/>"#,
-                x,
-                y,
-                size / 2.0
-            );
+            let at = ((x * 10.0).round() as i32, (y * 10.0).round() as i32);
+            let (dx, dy) = (at.0 - last.0, at.1 - last.1);
+            let gap = if dy < 0 { "" } else { " " };
+            let _ = write!(defs, "m{dx}{gap}{dy}h0");
+            last = at;
         }
-        defs.push_str("</g>");
+        defs.push_str(r#""/>"#);
     }
     defs.push_str("</pattern>");
 }

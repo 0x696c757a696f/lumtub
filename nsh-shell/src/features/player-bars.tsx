@@ -41,7 +41,6 @@ import {
   VideoSeekBar,
   VideoSelect,
   VideoSlider,
-  tip,
 } from '../ui';
 import {chapterAt, ChapterMenu} from './chapters';
 import {storyboardPreview} from './storyboard';
@@ -790,7 +789,7 @@ export function LearningEdge(props: {
       <Pressable
         look="edge"
         accessibilityLabel={tr('Learning')}
-        tooltip={tip(tr('Learning'))}
+        tip={tr('Learning')}
         hitSlop={slopFor(space.xl + space.sm)}
         disabled={props.disabled}
         onPress={props.onPress}
@@ -865,7 +864,7 @@ function LiveButton(props: {
     <Pressable
       look="video"
       accessibilityLabel={tr('Jump to the newest moment (End)')}
-      tooltip={tip(tr('Jump to the newest moment (End)'))}
+      tip={tr('Jump to the newest moment (End)')}
       disabled={props.disabled}
       onPress={props.onPress}
       style={{

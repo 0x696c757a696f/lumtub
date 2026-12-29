@@ -1,4 +1,4 @@
-import {type JSX, View, type ViewStyle} from 'nsh';
+import {computed, type JSX, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
 import {tip} from './Tip';
 import {fingers, pressTarget, space} from './tokens';
@@ -23,6 +23,15 @@ export function VideoSelect(props: {
   children: JSX.Element;
 }) {
   const ripple = createRipple();
+  // Kept, since a list and a spread are made anew each time they are read.
+  const pick = computed(() =>
+    pickLook({
+      items: props.items,
+      label: props.label,
+      sheet: true,
+      kind: 'video',
+    }),
+  );
   return (
     <Select
       disabled={props.disabled}
@@ -34,12 +43,7 @@ export function VideoSelect(props: {
       }
       offset={6}
       placement="top"
-      {...pickLook({
-        items: props.items,
-        label: props.label,
-        sheet: true,
-        kind: 'video',
-      })}
+      {...pick()}
       trigger={
         <View
           class="rounded-(--radius) hover:bg-on-video/15"

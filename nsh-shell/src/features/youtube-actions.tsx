@@ -79,7 +79,7 @@ export function RatingButton(props: {
     <StackedAction
       icon={props.rating === 'like' ? 'thumbsUp' : 'thumbsDown'}
       label={words()}
-      tooltip={tip()}
+      tip={tip()}
       selected={selected()}
       fill
       disabled={off()}
@@ -89,7 +89,7 @@ export function RatingButton(props: {
     <Pressable
       look="tonal"
       accessibilityLabel={tip()}
-      tooltip={tip()}
+      tip={tip()}
       disabled={off()}
       style={{
         flexDirection: 'row',

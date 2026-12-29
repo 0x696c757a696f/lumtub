@@ -12,7 +12,7 @@ use serde_json::Value;
 use crate::format_policy::Settings;
 use crate::relay::{CHUNK, Relay, Target};
 use crate::relay_hls;
-use crate::resolved::{Track, edl};
+use crate::resolved::{self, Fragments, Track, edl};
 use crate::stream_pick::{self, Hls};
 
 /// A live split that broke within this long of opening broke "at once".
@@ -79,6 +79,44 @@ pub fn files(
         None => None,
     };
     Some((picture, sound))
+}
+
+/// A live stream that has just ended: YouTube serves its picture and sound
+/// only fragment by fragment until it has made a normal video of them, and
+/// their addresses alone answer a single fragment.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ended {
+    pub streams: Vec<(String, Fragments)>,
+}
+
+/// [Ended] of yt-dlp's answer [info]; none for any other video.
+pub fn ended(info: &Value) -> Option<Ended> {
+    let streams = resolved::ended_streams(info)?
+        .into_iter()
+        .filter(|stream| youtube_stream(&stream.url))
+        .filter_map(|stream| Some((stream.url, stream.fragments?)))
+        .collect::<Vec<_>>();
+    (!streams.is_empty()).then_some(Ended { streams })
+}
+
+/// The address libmpv opens for [ended]: every fragment through [relay],
+/// joined to one video it can seek in.
+pub fn open_ended(relay: &Relay, ended: &Ended, via: &Via) -> Option<String> {
+    let tracks = ended
+        .streams
+        .iter()
+        .map(|(url, fragments)| {
+            let mut target = target(url, 0, via);
+            target.fragments = Some(*fragments);
+            Some(Track::Fragmented {
+                address: relay.register(target)?,
+                count: fragments.count,
+                seconds: fragments.seconds,
+                mime: query(url, "mime"),
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(edl(&tracks))
 }
 
 /// What a live stream can be played from.
@@ -363,6 +401,32 @@ mod tests {
         let direct = open_live(None, &found, None, true, "v-3").expect("direct");
         assert!(!direct.relayed && direct.url.ends_with("x.m3u8"));
         assert_eq!(live(&json!({"formats": []}), &Settings::default()), None);
+    }
+
+    #[test]
+    fn a_live_stream_that_just_ended_plays_from_its_fragments() {
+        let track = |itag: u32, mime: &str, count: usize| {
+            let url = format!("https://rr1.googlevideo.com/{itag}?live=1&mime={mime}");
+            let fragments: Vec<_> = (0..count)
+                .map(|n| json!({"url": format!("{url}&sq={n}")}))
+                .collect();
+            json!({"url": url, "protocol": "http_dash_segments", "target_duration": 5.0,
+                "fragments": fragments})
+        };
+        let mut info = json!({"live_status": "post_live", "duration": 15, "requested_formats":
+            [track(247, "video%2Fwebm", 3), track(251, "audio%2Fwebm", 3)]});
+        let relay = Relay::start(Arc::new(Upstream)).expect("a relay");
+        let found = ended(&info).expect("ended");
+        let url = open_ended(&relay, &found, &Via::default()).expect("an address");
+        assert_eq!(url.matches("!new_stream;!mp4_dash").count(), 2, "{url}");
+        assert_eq!(url.matches("http://127.0.0.1:").count(), 6, "{url}");
+        assert_eq!(url.matches(".webm,length=5.000").count(), 6, "{url}");
+        assert!(!url.contains("googlevideo"), "{url}");
+        // Without its fragments the address answers only one of them.
+        info["requested_formats"][0]["fragments"] = json!([]);
+        assert_eq!(ended(&info), None);
+        info["live_status"] = json!("was_live");
+        assert_eq!(ended(&info), None);
     }
 
     #[test]

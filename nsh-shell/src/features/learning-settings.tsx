@@ -1,4 +1,4 @@
-import {type JSX, Scroll, signal, Text, View} from 'nsh';
+import {computed, type JSX, Scroll, signal, Text, View} from 'nsh';
 import {KnownImport, Learning, type PackRow} from 'lumtub-native';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
@@ -916,7 +916,7 @@ export function learningEntries(): Entry[] {
             key={(p: PackRow) => p.language}
           >
             {p => {
-              const pick = () => levelPick(p().language);
+              const pick = computed(() => levelPick(p().language));
               return (
                 <PickRow
                   icon="graduationCap"

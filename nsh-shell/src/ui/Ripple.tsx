@@ -11,8 +11,9 @@ import {
   View,
   type ViewProps,
 } from 'nsh';
-import {Button as BaseButton, type ButtonProps} from 'nsh/base';
+import type {ButtonProps} from 'nsh/base';
 import {tv, tvStop} from '../app/tv';
+import {lazyTip} from './Tip';
 import {motionReduced} from './tokens';
 
 /** `InkRipple`'s times, in milliseconds. */
@@ -40,34 +41,22 @@ export function rippling(): boolean {
   return Number(token('press-ripple')) === 1 && !motionReduced();
 }
 
-type RippleButtonProps = ButtonProps & Pick<ViewProps, 'onFocus' | 'onBlur'>;
-
-/** The platform's button, drawing the skin's ripple in place of the flat
- * press where it has one. On a TV it is a stop of the remote, unless its
- * caller made one of it ([onFocus]) to draw the focus. */
-export function RippleButton(props: RippleButtonProps) {
-  const [heard, rest] = split(props, ['onFocus', 'onBlur']);
-  const stop =
-    tv() && !heard.onFocus
-      ? tvStop({off: () => props.disabled}).props
-      : undefined;
-  // The platform's button says only that the focus came into it.
-  return (
-    <If
-      when={rippling()}
-      else={
-        <BaseButton
-          {...rest}
-          {...(stop ? {ref: stop.ref} : undefined)}
-          onFocusIn={stop?.onFocus ?? heard.onFocus}
-          onFocusOut={stop?.onBlur ?? heard.onBlur}
-        />
-      }
-    >
-      <Rippled {...props} {...stop} />
-    </If>
-  );
-}
+/** What a press target takes. */
+export type PressTargetProps = Omit<
+  ButtonProps,
+  'tooltip' | 'accessibilityLabel' | 'accessibilityHint'
+> &
+  Pick<
+    ViewProps,
+    | 'onFocus'
+    | 'onBlur'
+    | 'onLongPress'
+    | 'accessibilityLabel'
+    | 'accessibilityHint'
+  > & {
+    /** Named in a bubble while the pointer rests on it. */
+    tip?: string;
+  };
 
 /** The corner classes of [classes], so the ripple is cut as the control is. */
 function corners(classes: string): string {
@@ -173,67 +162,105 @@ export function createRipple() {
   };
 }
 
-// A view rather than the button, whose press does not say where it was.
-function Rippled(props: RippleButtonProps) {
+/** The app's press target, drawing the skin's ripple in place of the flat
+ * press where it has one. On a TV it is a stop of the remote, unless its
+ * caller made one of it ([onFocus]) to draw the focus. A view rather than
+ * the platform's button, which says neither where it was pressed nor which
+ * view has the focus, and takes three times as long to make. */
+export function RippleButton(props: PressTargetProps) {
   const [, rest] = split(props, [
     'class',
-    'style',
     'selected',
     'selectedStyle',
     'busy',
     'expanded',
     'hasPopup',
     'role',
-    'accessibilityLabel',
-    'accessibilityHint',
     'accessibilityState',
+    'onFocus',
+    'onBlur',
+    'onFocusIn',
+    'onFocusOut',
+    'onMouseEnter',
+    'onMouseLeave',
     'onPress',
     'onPressDown',
     'onPressUp',
     'onLayout',
+    'style',
+    'tip',
     'children',
   ]);
-  const ripple = createRipple();
+  const stop =
+    tv() && !props.onFocus
+      ? tvStop({off: () => props.disabled}).props
+      : undefined;
+  // Made with the skin's first ripple: most skins have none.
+  let made: ReturnType<typeof createRipple> | undefined;
+  const ripple = () => (rippling() ? (made ??= createRipple()) : undefined);
+  const bubble = lazyTip(() => props.tip);
   // `selected:` is said by the state, not by the view.
-  const classes = () =>
-    ripple
-      .classes(String(props.class ?? ''))
-      .replace(/selected:(\S+)/g, (_, c: string) => (props.selected ? c : ''));
+  const classes = () => {
+    const all = String(props.class ?? '');
+    return (ripple()?.classes(all) ?? all).replace(
+      /selected:(\S+)/g,
+      (_, c: string) => (props.selected ? c : ''),
+    );
+  };
 
   return (
     <View
       // The rest goes to the view as it came: the TV remote's `ref`, focus
       // handlers, names and hit slop.
       {...rest}
+      {...(stop ? {ref: stop.ref} : undefined)}
       class={classes()}
       style={[props.style, props.selected ? props.selectedStyle : undefined]}
       role={props.role ?? 'button'}
-      accessibilityLabel={props.accessibilityLabel ?? undefined}
-      accessibilityHint={props.accessibilityHint ?? undefined}
       accessibilityState={{
         ...props.accessibilityState,
         selected: props.selected ?? props.accessibilityState?.selected,
         busy: props.busy ?? props.accessibilityState?.busy,
         expanded: props.expanded ?? props.accessibilityState?.expanded,
       }}
+      tooltip={bubble.bubble()}
+      onFocus={stop?.onFocus ?? props.onFocus}
+      onBlur={stop?.onBlur ?? props.onBlur}
+      onFocusIn={() => {
+        bubble.focus();
+        props.onFocusIn?.();
+      }}
+      onFocusOut={() => {
+        bubble.leave();
+        props.onFocusOut?.();
+      }}
+      onMouseEnter={e => {
+        bubble.enter();
+        props.onMouseEnter?.(e);
+      }}
+      onMouseLeave={e => {
+        bubble.leave();
+        props.onMouseLeave?.(e);
+      }}
       onPress={() => {
-        ripple.tap();
+        ripple()?.tap();
         props.onPress?.();
       }}
       onPressDown={e => {
-        ripple.down(e);
+        bubble.leave();
+        ripple()?.down(e);
         props.onPressDown?.();
       }}
       onPressUp={() => {
-        ripple.up();
+        ripple()?.up();
         props.onPressUp?.();
       }}
       onLayout={e => {
-        ripple.measure(e);
+        ripple()?.measure(e);
         props.onLayout?.(e);
       }}
     >
-      {ripple.layer(classes)}
+      {ripple()?.layer(classes)}
       {props.children}
     </View>
   );

@@ -243,20 +243,25 @@ pub(crate) fn text_bands(fill: &Value, count: usize, warmth: f64) -> Option<(Vec
 /// The marks of one pattern tile [extent] wide (`_patternTile`), or of the
 /// whole box for patterns that do not repeat.
 fn marks(out: &mut String, kind: &str, step: f64, size: f64, extent: f64, fill: &str) {
+    if kind == "grid" {
+        // Two paths: the lines cross in twice their colour.
+        marks(out, "lines", step, size, extent, fill);
+    }
+    let _ = write!(out, r#"<path {fill} d=""#);
+    let mut mark = |x: f64, y: f64, width: f64, height: f64| {
+        let _ = write!(out, "M{x} {y}h{width}v{height}h-{width}z");
+    };
     let mut y = 0.0;
     match kind {
-        "lines" | "scanlines" | "grid" => {
+        "lines" | "scanlines" => {
             while y < extent {
-                let _ = write!(
-                    out,
-                    r#"<rect y="{y}" width="{extent}" height="{size}" {fill}/>"#
-                );
-                if kind == "grid" {
-                    let _ = write!(
-                        out,
-                        r#"<rect x="{y}" width="{size}" height="{extent}" {fill}/>"#
-                    );
-                }
+                mark(0.0, y, extent, size);
+                y += step;
+            }
+        }
+        "grid" => {
+            while y < extent {
+                mark(y, 0.0, size, extent);
                 y += step;
             }
         }
@@ -265,12 +270,7 @@ fn marks(out: &mut String, kind: &str, step: f64, size: f64, extent: f64, fill: 
             while y <= extent + 0.001 {
                 let mut x = 0.0;
                 while x <= extent + 0.001 {
-                    let _ = write!(
-                        out,
-                        r#"<rect x="{}" y="{}" width="{size}" height="{size}" {fill}/>"#,
-                        x - half,
-                        y - half
-                    );
+                    mark(x - half, y - half, size, size);
                     x += step;
                 }
                 y += step;
@@ -281,10 +281,7 @@ fn marks(out: &mut String, kind: &str, step: f64, size: f64, extent: f64, fill: 
             while y < extent {
                 let mut x = if row % 2 == 1 { step } else { 0.0 };
                 while x < extent {
-                    let _ = write!(
-                        out,
-                        r#"<rect x="{x}" y="{y}" width="{step}" height="{step}" {fill}/>"#
-                    );
+                    mark(x, y, step, step);
                     x += step * 2.0;
                 }
                 y += step;
@@ -293,6 +290,7 @@ fn marks(out: &mut String, kind: &str, step: f64, size: f64, extent: f64, fill: 
         }
         _ => {}
     }
+    out.push_str(r#""/>"#);
 }
 
 /// A small, steady random sequence (the Flutter app's grain is seeded too).
@@ -1326,7 +1324,7 @@ mod tests {
                 if let Some(s) = surface(&side, part)
                     && let Some(svg) = svg(&s, 300.0, 200.0, false, 0.5, &|_| None)
                 {
-                    assert!(svg.len() < 512 * 1024, "{part}: {} bytes", svg.len());
+                    assert!(svg.len() < 64 * 1024, "{part}: {} bytes", svg.len());
                     drawn += 1;
                 }
             }

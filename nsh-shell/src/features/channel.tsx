@@ -67,7 +67,6 @@ import {
   HeadingLine,
   PageHeading,
   SkeletonGrid,
-  tip,
 } from '../ui';
 import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
@@ -942,7 +941,7 @@ function StripItem(props: {
       look="tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
-      tooltip={tip(props.label)}
+      tip={props.label}
       onPress={props.onPress}
       style={{
         width: props.width,

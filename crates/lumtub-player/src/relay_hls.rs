@@ -6,6 +6,7 @@
 //! playlist again as the stream grows, and every time it is fetched anew.
 
 use crate::relay::{Fetch, Target};
+use crate::resolved::Fragments;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
@@ -21,17 +22,6 @@ pub enum Hls {
     /// A segment, a key or anything else a playlist names, served as is.
     #[serde(skip)]
     Part,
-}
-
-/// A finished live stream's fragments: `&sq=0` to `&sq=count-1` of its
-/// address, each about [Fragments::seconds] long and whole on its own
-/// (each begins with its own header, as YouTube sends a live stream).
-/// The relay serves fragment N at its address with `/N.ext` added, and
-/// libmpv joins them in an EDL (see [crate::resolved::edl]).
-#[derive(serde::Deserialize, Clone, Copy, PartialEq, Debug)]
-pub struct Fragments {
-    pub count: u64,
-    pub seconds: f64,
 }
 
 /// The most fragments served: five days of one-second ones.

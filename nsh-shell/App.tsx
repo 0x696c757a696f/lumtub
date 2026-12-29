@@ -111,6 +111,7 @@ import {startExploreFilters} from './src/app/explore-filters';
 import {startExploreZones} from './src/app/explore-zones';
 import {
   darkWatchPage,
+  lowResource,
   navigationStyle,
   RAIL_MIN_WIDTH,
   showStatusBar,
@@ -378,6 +379,13 @@ function App() {
       Logs.write('info', `App ${now}`);
     });
   }
+
+  // The highest refresh rate the phone has (90, 120 Hz) while the app is
+  // looked at; the system's choice in Low resource mode.
+  if (platform.os === 'android')
+    effect(() => {
+      if (lifecycle() === 'active') Phone.smoothScreen(!lowResource());
+    });
 
   keymap.bind({
     f5: refreshPage,

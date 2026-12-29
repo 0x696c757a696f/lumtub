@@ -1070,6 +1070,11 @@ impl Account {
         if signed_in {
             http::runtime().spawn(read_web(false));
         }
+        // The start check of the packages opens the sign-in once.
+        #[cfg(target_os = "ios")]
+        if crate::ios_web_sign_in::checking() {
+            Account::web_sign_in(false);
+        }
         state().snapshot()
     }
 
@@ -1857,7 +1862,12 @@ fn web_start(
     }
     let run = make(Box::new(web_step));
     http::runtime().spawn(async move {
-        run.await;
+        // A task of its own, so that one that breaks does not leave the page
+        // waiting for a sign-in nobody can finish or close.
+        if let Err(broke) = http::runtime().spawn(run).await {
+            crate::app_warn!("The cookie sign-in broke: {broke}");
+            web_step(Event::Failed("did not start".to_owned()));
+        }
         let mut s = state();
         s.waiting = false;
         s.reading = false;

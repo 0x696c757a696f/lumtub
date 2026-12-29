@@ -1,5 +1,5 @@
 import {tick} from '../app/haptics';
-import {Text, View} from 'nsh';
+import {computed, Text, View} from 'nsh';
 import {Select} from 'nsh/base';
 import {Icon, type IconTone} from './Icon';
 import type {IconName} from './icons';
@@ -67,11 +67,21 @@ export function Choice(props: {
    * unless it is as tall as the buttons beside it. */
   says?: string;
 }) {
+  // Kept, since a list and a spread are made anew each time they are read.
+  const items = computed(() => props.items);
+  const pick = computed(() =>
+    pickLook({
+      items: items(),
+      label: props.label,
+      sheet: props.sheet,
+      kind: props.lead ? 'option' : 'menu',
+    }),
+  );
   const title = () => {
     if (props.says) return props.says;
-    const at = props.items.findIndex(item => item.value === props.value);
+    const at = items().findIndex(item => item.value === props.value);
     return (
-      (at > 0 || !props.any ? props.items[at]?.title : undefined) ?? props.label
+      (at > 0 || !props.any ? items()[at]?.title : undefined) ?? props.label
     );
   };
   const ripple = createRipple();
@@ -86,7 +96,7 @@ export function Choice(props: {
     : (props.height ?? (option ? control.chip : control.sm));
   const changed = () =>
     props.changed ??
-    (props.lead !== undefined && props.value !== props.items[0]?.value);
+    (props.lead !== undefined && props.value !== items()[0]?.value);
   // A TV's states (docs/TV.md section 2): under the remote the fill, one
   // that is set the accent's tint and line.
   const lit = () => !!stop?.focused() && !props.icon;
@@ -125,12 +135,7 @@ export function Choice(props: {
       }}
       // A chip's list opens under it, a button's over it.
       offset={props.lead ? 4 : -(props.icon && fingers() ? pressTarget : tall)}
-      {...pickLook({
-        items: props.items,
-        label: props.label,
-        sheet: props.sheet,
-        kind: props.lead ? 'option' : 'menu',
-      })}
+      {...pick()}
       trigger={
         <View
           {...stop?.props}

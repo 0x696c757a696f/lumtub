@@ -66,9 +66,9 @@ public final class WebSignInActivity extends Activity {
         view.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
-                // The sign-in is Google's, YouTube's and their static files' https pages; nothing else opens here.
-                Uri uri = request.getUrl();
-                return !("https".equals(uri.getScheme()) && signInHost(uri.getHost()));
+                // Every page of the sign-in is https, whatever its host: Google sends it through its domain of the
+                // country, and a work or school account through the organisation's own sign-in.
+                return !"https".equals(request.getUrl().getScheme());
             }
 
             @Override
@@ -100,15 +100,6 @@ public final class WebSignInActivity extends Activity {
         forget(() -> {
             if (!isDestroyed() && web == view) view.loadUrl(SIGN_IN);
         });
-    }
-
-    /** Whether {@code host} is google.com, youtube.com or gstatic.com, or a subdomain of one. */
-    private static boolean signInHost(String host) {
-        if (host == null) return false;
-        for (String name : new String[] {"google.com", "youtube.com", "gstatic.com"}) {
-            if (host.equals(name) || host.endsWith("." + name)) return true;
-        }
-        return false;
     }
 
     /** Takes the cookies once YouTube shows the account signed in. */

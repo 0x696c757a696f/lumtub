@@ -2207,11 +2207,11 @@ function Playing(props: {
   });
   const secondText = signal('');
   /** The languages of the subtitles showing. */
-  const lineLanguages = () => {
+  const lineLanguages = computed(() => {
     const of = (track: number) =>
       props.playable.subtitles[track]?.language ?? '';
     return {language: of(subtitle()), secondLanguage: of(secondShown())};
-  };
+  });
   // The word card, the subtitle list and the explanation of a line read the
   // lines and play them here.
   const lineReader: LinePlayer = {

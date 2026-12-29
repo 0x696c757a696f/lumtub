@@ -490,6 +490,17 @@ fn source(id: &str) -> Option<Cow<'static, str>> {
 #[module]
 pub struct Skins;
 
+fn preview_of(id: &str, dark: bool, width: f64, height: f64) -> String {
+    if id.is_empty() {
+        return skin_paint::legacy_preview(width, height);
+    }
+    own_side(id, dark)
+        .and_then(|(side, dark)| {
+            skin_paint::preview(&side, dark, width, height, &|name| picture(id, name))
+        })
+        .unwrap_or_default()
+}
+
 #[module]
 impl Skins {
     /// Draws the skins for this device, with its `overrides`: a TV (`tv`),
@@ -658,15 +669,14 @@ impl Skins {
     /// Skin `id` drawn as a tiny window `width` × `height` points (its
     /// background, bars, a card and two buttons: `SkinCard`), in the light
     /// or the dark appearance, as an SVG document. It keeps the skin's own
-    /// colours whatever accent is chosen.
-    pub fn preview(id: String, dark: bool, width: f64, height: f64) -> String {
-        if id.is_empty() {
-            return skin_paint::legacy_preview(width, height);
-        }
-        own_side(&id, dark)
-            .and_then(|(side, dark)| {
-                skin_paint::preview(&side, dark, width, height, &|name| picture(&id, name))
-            })
+    /// colours whatever accent is chosen. Drawn off the UI thread, two at a
+    /// time: a page shows a hundred.
+    pub async fn preview(id: String, dark: bool, width: f64, height: f64) -> String {
+        static DRAWING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+        let _turn = DRAWING.acquire().await;
+        lumtub_net::http::runtime()
+            .spawn_blocking(move || preview_of(&id, dark, width, height))
+            .await
             .unwrap_or_default()
     }
 
@@ -830,7 +840,7 @@ mod tests {
         let mut bytes = 0;
         for (id, _) in SKINS {
             for dark in [false, true] {
-                let svg = Skins::preview((*id).to_owned(), dark, 168.0, 104.0);
+                let svg = preview_of(id, dark, 168.0, 104.0);
                 bytes += svg.len();
                 assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"), "{id}");
                 assert_eq!(
@@ -847,9 +857,9 @@ mod tests {
             eprintln!("{bytes} bytes in {:?}", started.elapsed());
         }
         // The big button is in the skin's accent.
-        let plain = Skins::preview("high-contrast".to_owned(), false, 168.0, 104.0);
+        let plain = preview_of("high-contrast", false, 168.0, 104.0);
         assert!(plain.contains("#0047cc"));
-        let legacy = Skins::preview(String::new(), false, 168.0, 104.0);
+        let legacy = preview_of("", false, 168.0, 104.0);
         assert!(legacy.starts_with("<svg") && legacy.contains("#18181b"));
     }
 

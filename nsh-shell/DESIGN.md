@@ -415,7 +415,16 @@ app keeps; the audit is in the project files
   only as a wash, no leading-edge bar to mark a selection (the selected
   fill does), the default cursor on controls.
 - **A tooltip is an element**: `tooltip={tip(text)}` (`src/ui/Tip.tsx`).
-  Plain text there type-checks and shows nothing.
+  Plain text there type-checks and shows nothing. A control takes its text
+  as `tip="…"` (`RippleButton`, `Pressable`), made as the pointer rests on
+  it.
+- **A drawing goes to an `Image` as `drawing(svg)`** (`src/ui/drawing.ts`),
+  never as a `data:` address: without its size beside it, NSH reads the
+  whole SVG again on the UI thread for every view that shows it.
+- **What a view needs only once opened is made then**: the menus of a video
+  card, a page's rows below the window (`src/app/first-frame.ts`).
+- **A spread or a list made in JSX is a `computed`** (`{...look()}`,
+  `items={items()}`): the expression runs again on every read of a prop.
 - **An HDR picture on Wayland has square corners** (`square` in
   `src/features/watch.tsx`): GTK hands a picture to the compositor only
   where no rounded clip cuts it, and draws it in standard range otherwise.

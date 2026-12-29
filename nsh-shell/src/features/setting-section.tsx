@@ -12,6 +12,7 @@ import {
   View,
   windowSize,
 } from 'nsh';
+import {firstFrameDrawn} from '../app/first-frame';
 import {grown} from '../app/form';
 import {tr} from '../app/l10n';
 import {scrollKeys} from '../app/page-scroll';
@@ -290,6 +291,17 @@ function gapUnder(block: Block, next?: Block, apart?: boolean): number {
   return apart || kindOf(next) === 'heading' ? space.xl : space.md;
 }
 
+/** The first of [all] that fill the window. */
+function onScreen(all: Block[]): Block[] {
+  let room = untracked(windowSize).height;
+  const end = all.findIndex(block => {
+    if (room <= 0) return true;
+    room -= Math.max(1, block.rows.length) * ROW_ESTIMATE;
+    return false;
+  });
+  return end < 0 ? all : all.slice(0, end);
+}
+
 /** A page of settings that lies over the one it was opened from: a phone's
  * `category`, or the page behind one row (`sub`). Its column stands in the
  * window's middle. */
@@ -305,7 +317,9 @@ export function Rows(props: {
   start?: boolean;
 }) {
   const sub = () => props.own === 'sub';
-  const all = () => blocks(props.entries);
+  const all = computed(() => blocks(props.entries));
+  const drawn = firstFrameDrawn();
+  const shown = () => (drawn() ? all() : onScreen(all()));
   return (
     <>
       <If when={props.entries.length === 0}>
@@ -315,7 +329,7 @@ export function Rows(props: {
           </Text>
         </View>
       </If>
-      <Each of={all()} key={block => block.id}>
+      <Each of={shown()} key={block => block.id}>
         {(block, at) => (
           <SettingsColumn
             wide={kindOf(block()) === 'wide'}

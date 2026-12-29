@@ -634,6 +634,14 @@ impl Skins {
         })
     }
 
+    /// What is wrong with skin `id` on the side asked for that Lumtub
+    /// still draws, as lines for the skin's author; empty when it passes.
+    pub fn warnings(id: String, dark: bool) -> Vec<String> {
+        side_of(&id, dark)
+            .map(|side| crate::skin_check::warnings(&side))
+            .unwrap_or_default()
+    }
+
     /// Whether skin `id` has a background to turn off: pictures or a
     /// landscape behind the pages, or ornaments (`Skin background`).
     pub fn has_background(id: String, dark: bool) -> bool {

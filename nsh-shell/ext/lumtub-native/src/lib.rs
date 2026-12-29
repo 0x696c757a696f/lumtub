@@ -205,6 +205,7 @@ mod search_history;
 mod settings_rules;
 mod shortcuts;
 mod silence;
+mod skin_check;
 mod skin_paint;
 mod skin_parts;
 mod skin_player;

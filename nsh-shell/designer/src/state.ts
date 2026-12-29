@@ -35,6 +35,8 @@ export const problem = signal('');
 export const builtIn = signal('mint');
 /** The Design panel's rows for the side looked at. */
 export const rows = signal<DesignRow[]>([]);
+/** What the check says is wrong with the skin, a line each. */
+export const warnings = signal<string[]>([]);
 /** Counts every change of what is drawn: the skin, its files, the device. */
 export const revision = signal(0);
 
@@ -74,6 +76,7 @@ function redraw(): void {
     problem.set(said(error));
   }
   rows.set(Skins.design(dark()));
+  warnings.set(Skins.warnings());
   revision.set(revision() + 1);
 }
 

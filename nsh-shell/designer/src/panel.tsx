@@ -27,6 +27,7 @@ import {
   rows,
   show,
   source,
+  warnings,
 } from './state';
 import {Glyph, Section, Segments, settled} from './ui';
 
@@ -348,7 +349,12 @@ function File() {
 }
 
 function Check() {
-  const lines = () => (facts()?.missing ?? []).map(name => `${name} is not here: open it with the skin.`);
+  const lines = () => [
+    ...warnings(),
+    ...(facts()?.missing ?? []).map(
+      name => `${name} is named by the skin and not here: open it with the skin.`,
+    ),
+  ];
   const passed = () => problem() === '' && lines().length === 0;
   return (
     <View

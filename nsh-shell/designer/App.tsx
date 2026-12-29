@@ -4,6 +4,7 @@ import {Button} from 'nsh/base';
 import {dropFiles, pickFiles, pickFolder, query, save} from './src/files';
 import {Panel} from './src/panel';
 import {Window} from './src/preview';
+import {Tv} from './src/tv';
 import {
   type Device,
   DEVICES,
@@ -142,7 +143,12 @@ function Preview() {
                 boxShadow: '0 12px 32px #00000042',
               }}
             >
-              <Window width={size().width} height={size().height} />
+              <If
+                when={device() === 'tv'}
+                else={<Window width={size().width} height={size().height} />}
+              >
+                <Tv width={size().width} height={size().height} />
+              </If>
             </View>
           </View>
         </If>

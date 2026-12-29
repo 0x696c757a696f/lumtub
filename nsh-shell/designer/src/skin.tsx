@@ -85,6 +85,8 @@ export function SkinBox(props: {
   radius?: number;
   style?: ViewStyle;
   onPress?: () => void;
+  /** The pointer came over it. */
+  onEnter?: () => void;
   label?: string;
   children?: JSX.Element;
 }) {
@@ -130,7 +132,14 @@ export function SkinBox(props: {
           height: Math.round(e.bounds.size.height),
         })
       }
-      onMouseEnter={props.live ? () => over.set(true) : undefined}
+      onMouseEnter={
+        props.live || props.onEnter
+          ? () => {
+              if (props.live) over.set(true);
+              props.onEnter?.();
+            }
+          : undefined
+      }
       onMouseLeave={
         props.live
           ? () => {

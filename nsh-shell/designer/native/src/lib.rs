@@ -22,6 +22,8 @@ mod fonts;
 mod jsonc;
 mod design;
 mod skin_edit;
+#[path = "../../../ext/lumtub-native/src/skin_check.rs"]
+mod skin_check;
 #[allow(dead_code, reason = "the app's file, of which the designer uses a part")]
 #[path = "../../../ext/lumtub-native/src/skin_paint.rs"]
 mod skin_paint;

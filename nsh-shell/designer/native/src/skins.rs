@@ -11,9 +11,11 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 
 use crate::skin_parts::{self, SkinLogo, SkinPicture, SurfaceEdges};
-use crate::{design, fonts, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm};
+use crate::{design, fonts, skin_check, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm};
 
 /// The largest skin file, as the app takes (`MAX_SKIN_FILE`).
+/// The check's lines shown at most.
+const MAX_WARNINGS: usize = 64;
 const MAX_SKIN_FILE: usize = 1 << 20;
 /// The largest picture, as the app takes (`MAX_PICTURE`).
 const MAX_PICTURE: usize = 16 << 20;
@@ -336,6 +338,61 @@ impl Skins {
     /// The shadows, border and radius of `part`.
     pub fn edges(part: String, dark: bool) -> Option<SurfaceEdges> {
         skin_parts::edges(&side_of(dark)?, &part, warm::warmth())
+    }
+
+    /// What the check says of the open skin: what is wrong on a kind of
+    /// device and a side, such as "Phone, dark: ...".
+    pub fn warnings() -> Vec<String> {
+        const KINDS: [(&str, &str); 4] = [
+            ("desktop", "Desktop"),
+            ("tablet", "Tablet"),
+            ("mobile", "Phone"),
+            ("tv", "TV"),
+        ];
+        with(|open| {
+            let Some(skin) = open.skin.as_ref() else {
+                return Vec::new();
+            };
+            let modes: &[&str] = match skin.get("brightness").and_then(Value::as_str) {
+                Some("auto") => &["light", "dark"],
+                Some("dark") => &["dark"],
+                _ => &["light"],
+            };
+            // A warning is said once, with the devices and sides it is
+            // true of unless that is all of them.
+            let mut lines: Vec<(String, Vec<String>)> = Vec::new();
+            for (device, label) in KINDS {
+                for mode in modes {
+                    let place = if modes.len() > 1 {
+                        format!("{label}, {mode}")
+                    } else {
+                        label.to_owned()
+                    };
+                    let side = skin_tsx::side(skin, device, mode);
+                    for warning in skin_check::warnings(&side) {
+                        let at = lines.iter().position(|(text, _)| *text == warning);
+                        match at {
+                            Some(at) => lines[at].1.push(place.clone()),
+                            None if lines.len() < MAX_WARNINGS => {
+                                lines.push((warning, vec![place.clone()]));
+                            }
+                            None => {}
+                        }
+                    }
+                }
+            }
+            let everywhere = KINDS.len() * modes.len();
+            lines
+                .into_iter()
+                .map(|(warning, places)| {
+                    if places.len() == everywhere {
+                        warning
+                    } else {
+                        format!("{}: {warning}", places.join("; "))
+                    }
+                })
+                .collect()
+        })
     }
 
     /// The Design panel's rows for the side looked at.

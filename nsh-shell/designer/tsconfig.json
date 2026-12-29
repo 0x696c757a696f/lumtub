@@ -1,0 +1,5 @@
+{
+  "extends": "./.nsh/tsconfig.json",
+  "include": ["**/*.ts", "**/*.tsx", "../src/ui/icons.ts"],
+  "exclude": ["native", "target"]
+}

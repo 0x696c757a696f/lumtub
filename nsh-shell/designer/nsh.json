@@ -1,0 +1,35 @@
+{
+  "name": "Lumtub skin designer",
+  "id": "app.lumtub.skin-designer",
+  "version": "0.3.0",
+  "build": 300,
+  "rust": "native",
+  "theme": "../themes/mint.json",
+  "appearance": "system",
+  "icon": "../../packaging/icon/platform/linux.png",
+  "capabilities": {
+    "host": [
+      "page.*"
+    ],
+    "picker": true,
+    "openUrl": {
+      "schemes": [
+        "https"
+      ]
+    },
+    "network": {
+      "http": [
+        {
+          "host": "lumtub.app",
+          "methods": [
+            "GET"
+          ],
+          "pathPrefix": "/skin-preview/skins/"
+        }
+      ]
+    }
+  },
+  "web": {
+    "host": "./host.js"
+  }
+}

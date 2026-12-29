@@ -174,7 +174,7 @@ fn faded(color: Color, alpha: f64) -> Color {
 }
 
 /// `top` laid over `under`, both see-through (`Color.alphaBlend`).
-fn blended(top: Color, under: Color) -> Color {
+pub(crate) fn blended(top: Color, under: Color) -> Color {
     let a = top.a + under.a * (1.0 - top.a);
     if a == 0.0 {
         return top;
@@ -687,7 +687,7 @@ fn glass_floor(page: Color, texts: &[Color]) -> f64 {
 /// pages (`window.veil`), raised until [texts] read on every tone the
 /// backdrop's layers make (`Skin._readingVeil`); pictures and glass skins
 /// keep what they ask for.
-fn reading_veil(side: &Value, page: Color, texts: &[Color]) -> f64 {
+pub(crate) fn reading_veil(side: &Value, page: Color, texts: &[Color]) -> f64 {
     let window = side.get("window");
     let asked = window
         .and_then(|w| w.get("veil"))

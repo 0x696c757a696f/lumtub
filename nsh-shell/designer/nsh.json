@@ -6,7 +6,7 @@
   "rust": "native",
   "theme": "../themes/mint.json",
   "appearance": "system",
-  "icon": "../../linux/runner/resources/lumtub.png",
+  "icon": "../../packaging/icon/platform/linux.png",
   "capabilities": {
     "host": [
       "page.*"

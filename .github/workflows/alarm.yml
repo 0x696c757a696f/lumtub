@@ -8,7 +8,7 @@ name: Retry and report
 # closes it.
 on:
   workflow_run:
-    workflows: [Build, Checks, Refresh lockfiles, Audit, Create release, Block lists, Stream settings, YouTube canary, Upstream updates, Fuzz, Challenges, QuickJS gaps]
+    workflows: [Build, Checks, Refresh lockfiles, Audit, Block lists, Stream settings, YouTube canary, Upstream updates, Fuzz, Challenges, QuickJS gaps]
     types: [completed]
 
 permissions:
@@ -62,7 +62,7 @@ jobs:
               fi
               # A unit test that failed fails again on the same code: report
               # at once instead of building everything twice more.
-              tests=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name | select(endswith("run unit tests") or . == "Rust tests" or . == "Dart tests")] | length')
+              tests=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name | select(endswith("run unit tests") or . == "Rust tests")] | length')
               if [ "$ATTEMPT" -lt 3 ] && [ "$tests" = 0 ]; then
                 # Most failures here are a download or a runner that had a bad
                 # moment; give it time before trying again.

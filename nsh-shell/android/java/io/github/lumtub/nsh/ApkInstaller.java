@@ -50,8 +50,8 @@ public final class ApkInstaller {
                 while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
                 session.fsync(out);
             }
-            // The installer fills in its answer, so the intent cannot be immutable; it is explicit, to a receiver
-            // that is not exported.
+            // security-lint: allow mutable-intent (PackageInstaller fills in the result; the intent is explicit, to an
+            // unexported receiver)
             int flags = PendingIntent.FLAG_UPDATE_CURRENT
                     | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
             PendingIntent done = PendingIntent.getBroadcast(context, id, new Intent(context, InstallResult.class),

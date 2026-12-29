@@ -1,20 +1,18 @@
-"""Finds newer versions of the pieces build.yml pins; see upstream.yml.
+"""Finds newer versions of the pieces the builds pin; see upstream.yml.
 
-Pieces CI can judge on its own (libmpv for Linux and Windows, FFmpeg for macOS,
+Pieces CI can judge on its own (libmpv for Linux, Windows and Android,
 appimagetool, the yt-dlp the APK starts with) are moved to their newest
 version in .github/pins.env, which build.yml reads (the workflow token
 cannot push changes to workflow files);
-libmpv for Android and macOS is moved in its vendor/ copy. Each change is
+MPVKit's libmpv for iOS and macOS is moved in its vendor/ copy. Each change is
 described in $RUNNER_TEMP/upstream-commit.txt. Pieces that
-need reading first (the media_kit copies under vendor/, which carry Lumtub's
-own changes) are listed in $RUNNER_TEMP/upstream-notes.md.
+need reading first (another Python for iOS) are listed in $RUNNER_TEMP/upstream-notes.md.
 
 With the argument "daily" only the iOS and Windows libmpv are looked at:
 lumtub-media-builds builds the iOS one once a day from main's recipe and
 releases a Windows one most days, and upstream.yml
 pins them the same day instead of at the next weekly run, so every release
-ships the newest Windows libmpv. The platforms to build for what changed are
-written to $RUNNER_TEMP/upstream-platforms.txt, one per line.
+ships the newest Windows libmpv.
 """
 
 import glob
@@ -124,38 +122,6 @@ def macos_mpv(text, changes):
     return text
 
 
-def angle_prebuilt(text, changes):
-    """ANGLE for Windows on Arm from lumtub-media-builds, the newest release."""
-    pinned = re.search(r"^ANGLE_ARM64_RELEASE=(\S+)$", text, re.M)
-    if not pinned:
-        return text
-    for release in get(f"https://api.github.com/repos/{MEDIA_BUILDS}/releases?per_page=30"):
-        tag = release["tag_name"]
-        if (
-            release["draft"]
-            or release["prerelease"]
-            or not re.fullmatch(r"angle-arm64-windows-[0-9A-Za-z._-]+", tag)
-        ):
-            continue
-        assets = {a["name"]: a for a in release["assets"]}
-        if f"{tag}.tar.gz" in assets:
-            break
-    else:
-        print("lumtub-media-builds has no ANGLE for Windows on Arm yet; skipped.")
-        return text
-    if tag == pinned[1]:
-        return text
-    text = text.replace(pinned[0], f"ANGLE_ARM64_RELEASE={tag}")
-    text = re.sub(
-        r"^(ANGLE_ARM64_SHA256=)[0-9a-f]{64}$",
-        rf"\g<1>{sha256(assets[f'{tag}.tar.gz'])}",
-        text,
-        flags=re.M,
-    )
-    changes.append(f"ANGLE arm64 {pinned[1]} -> {tag}")
-    return text
-
-
 def windows_mpv(text, changes):
     """Windows libmpv from lumtub-media-builds, pinned by release and checksums."""
     pinned = re.search(r"^WINDOWS_MPV_RELEASE=(\S+)$", text, re.M)
@@ -242,61 +208,6 @@ def ios_libmpv(changes):
     changes.append(f"iOS libmpv {pinned[1]} -> {tag}")
 
 
-def ffmpeg(text, changes):
-    """macOS FFmpeg, built from a release tag."""
-    pinned = re.search(r"^FFMPEG_TAG=(n[\d.]+)$", text, re.M)
-    if not pinned:
-        return text
-    tags = subprocess.run(
-        [
-            "git",
-            "ls-remote",
-            "--tags",
-            "--refs",
-            "https://github.com/FFmpeg/FFmpeg.git",
-            "refs/tags/n*",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    releases = [t for t in re.findall(r"refs/tags/(n\d+\.\d+(?:\.\d+)?)$", tags, re.M)]
-    newest = max(releases, key=version)
-    if version(newest) <= version(pinned[1]):
-        return text
-    changes.append(f"macOS FFmpeg {pinned[1]} -> {newest}")
-    return text.replace(pinned[0], f"FFMPEG_TAG={newest}")
-
-
-def ffmpeg_prebuilt(text, changes):
-    """macOS FFmpeg for the smoke test, from dfloresc/ffmpeg-macos-builds, pinned by release
-    and checksum."""
-    pinned = re.search(r"^FFMPEG_RELEASE=(v[\w.-]+)$", text, re.M)
-    if not pinned:
-        return text
-    release = get("https://api.github.com/repos/dfloresc/ffmpeg-macos-builds/releases/latest")
-    tag = release["tag_name"]
-    if (
-        tag == pinned[1]
-        or not re.fullmatch(r"v\d+(\.\d+)*(-\d+)?", tag)
-        or version(tag) <= version(pinned[1])
-    ):
-        return text
-    sums = {}
-    for asset in release["assets"]:
-        if asset["name"] == f"ffmpeg-{tag[1:]}-lgpl-macos-arm64.tar.xz":
-            sums["arm64"] = sha256(asset)
-    if "arm64" not in sums:
-        print(f"ffmpeg-macos-builds {tag} lacks the LGPL arm64 archive; skipped.")
-        return text
-    text = text.replace(pinned[0], f"FFMPEG_RELEASE={tag}")
-    text = re.sub(
-        r"^(FFMPEG_ARM64_SHA256=)[0-9a-f]{64}$", rf"\g<1>{sums['arm64']}", text, flags=re.M
-    )
-    changes.append(f"macOS FFmpeg {pinned[1]} -> {tag}")
-    return text
-
-
 def appimagetool(text, changes):
     """appimagetool, pinned by release and checksums."""
     pinned = re.search(r"^APPIMAGETOOL_VERSION=([\d.]+)$", text, re.M)
@@ -337,7 +248,7 @@ def ytdlp(text, changes):
     """The yt-dlp zip app the APK starts with: the nightly the Stream settings
     workflow last found the released challenge solver to answer right with
     (streams.json `ytDlpPhone`), the newest one phones may update to. Its sum
-    is the one the nightly's SHA2-256SUMS lists; build.yml checks that file's
+    is the one the nightly's SHA2-256SUMS lists; android/packaging/python.sh checks that file's
     signature."""
     pinned = re.search(r"^YTDLP_VERSION=([\d.]+)$", text, re.M)
     if not pinned:
@@ -362,7 +273,6 @@ def ytdlp(text, changes):
     return text
 
 
-ANDROID_GRADLE = "vendor/media_kit_libs_android_video/android/build.gradle"
 MPVKIT_LOCKS = (
     "vendor/media_kit_libs_macos_video/macos/mpvkit.lock",
     "vendor/media_kit_libs_ios_video/ios/mpvkit.lock",
@@ -378,43 +288,40 @@ def rewrite(path, update):
             f.write(new)
 
 
-def android_libmpv(changes):
+def android_libmpv(text, changes):
     """Android libmpv jars from lumtub-media-builds, pinned by release and SHA-256."""
-
-    def update(text):
-        pinned = re.search(r'def libmpvRelease = "(libmpv-\d{8}-[0-9a-f]+)"', text)
-        if not pinned:
-            return text
-        abis = re.findall(r'^ *"([\w-]+)": "[0-9a-f]{64}",$', text, re.M)
-        releases = get(f"https://api.github.com/repos/{MEDIA_BUILDS}/releases?per_page=20")
-        for release in releases:
-            tag = release["tag_name"]
-            if (
-                release["draft"]
-                or release["prerelease"]
-                or not re.fullmatch(r"libmpv-\d{8}-[0-9a-f]+", tag)
-            ):
-                continue
-            assets = {a["name"]: a for a in release["assets"]}
-            names = {abi: f"libmpv-android-{abi}-{tag}.jar" for abi in abis}
-            if all(name in assets for name in names.values()):
-                break
-        else:
-            print("lumtub-media-builds has no release with every Android libmpv; skipped.")
-            return text
-        if tag == pinned[1]:
-            return text
-        for abi, name in names.items():
-            text = re.sub(
-                rf'^( *"{re.escape(abi)}": ")[0-9a-f]{{64}}(",)$',
-                rf"\g<1>{sha256(assets[name])}\g<2>",
-                text,
-                flags=re.M,
-            )
-        changes.append(f"Android libmpv {pinned[1]} -> {tag}")
-        return text.replace(pinned[0], f'def libmpvRelease = "{tag}"')
-
-    rewrite(ANDROID_GRADLE, update)
+    pinned = re.search(r"^ANDROID_MPV_RELEASE=(\S+)$", text, re.M)
+    keys = re.findall(r"^ANDROID_MPV_SHA256_(\w+)=", text, re.M)
+    if not pinned or not keys:
+        return text
+    abis = {key: "x86_64" if key == "X86_64" else key.lower().replace("_", "-") for key in keys}
+    releases = get(f"https://api.github.com/repos/{MEDIA_BUILDS}/releases?per_page=20")
+    for release in releases:
+        tag = release["tag_name"]
+        if (
+            release["draft"]
+            or release["prerelease"]
+            or not re.fullmatch(r"libmpv-\d{8}-[0-9a-f]+", tag)
+        ):
+            continue
+        assets = {a["name"]: a for a in release["assets"]}
+        names = {key: f"libmpv-android-{abi}-{tag}.jar" for key, abi in abis.items()}
+        if all(name in assets for name in names.values()):
+            break
+    else:
+        print("lumtub-media-builds has no release with every Android libmpv; skipped.")
+        return text
+    if tag == pinned[1]:
+        return text
+    for key, name in names.items():
+        text = re.sub(
+            rf"^(ANDROID_MPV_SHA256_{key}=)[0-9a-f]{{64}}$",
+            rf"\g<1>{sha256(assets[name])}",
+            text,
+            flags=re.M,
+        )
+    changes.append(f"Android libmpv {pinned[1]} -> {tag}")
+    return text.replace(pinned[0], f"ANDROID_MPV_RELEASE={tag}")
 
 
 def mpvkit(changes):
@@ -517,31 +424,8 @@ def ios_python(changes, notes):
     rewrite(IOS_PYTHON_LOCK, update)
 
 
-def vendored(notes):
-    """The media_kit packages copied under vendor/ with Lumtub's changes."""
-    for folder in sorted(os.listdir("vendor")):
-        pubspec = os.path.join("vendor", folder, "pubspec.yaml")
-        if not os.path.exists(pubspec):
-            continue
-        with open(pubspec, encoding="utf-8") as f:
-            text = f.read()
-        name = re.search(r"^name: *(\S+)", text, re.M)[1]
-        ours = re.search(r"^version: *([\d.]+)", text, re.M)[1]
-        try:
-            latest = get(f"https://pub.dev/api/packages/{name}")["latest"]["version"]
-        except Exception as e:  # noqa: BLE001, a missing package skips it.
-            print(f"pub.dev has no {name}: {e}")
-            continue
-        if version(latest) > version(ours):
-            notes.append(
-                f"- `{name}`: vendor/{folder} is a patched copy of {ours}; pub.dev has {latest} "
-                f"([changes](https://pub.dev/packages/{name}/changelog)). Move Lumtub's changes "
-                f"onto it."
-            )
-
-
 def daily():
-    changes, platforms = [], []
+    changes = []
     with open(BUILD, encoding="utf-8") as f:
         text = f.read()
     try:
@@ -552,19 +436,13 @@ def daily():
     if updated != text:
         with open(BUILD, "w", encoding="utf-8") as f:
             f.write(updated)
-        platforms.append("windows")
-    found = len(changes)
     try:
         ios_libmpv(changes)
     except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
         print(f"::warning::ios_libmpv: {e}")
-    if len(changes) > found:
-        platforms.append("ios")
     if changes:
         with open(os.path.join(TEMP, "upstream-commit.txt"), "w", encoding="utf-8") as f:
             f.write("Upstream updates: " + "; ".join(changes) + "\n")
-    with open(os.path.join(TEMP, "upstream-platforms.txt"), "w", encoding="utf-8") as f:
-        f.write("".join(f"{p}\n" for p in platforms))
     print("\n".join(changes) or "The iOS and Windows libmpv are current.")
 
 
@@ -575,10 +453,8 @@ def main():
     for check in (
         mpv_prebuilt,
         macos_mpv,
-        angle_prebuilt,
+        android_libmpv,
         windows_mpv,
-        ffmpeg,
-        ffmpeg_prebuilt,
         appimagetool,
         ytdlp,
     ):
@@ -589,7 +465,7 @@ def main():
     if changes:
         with open(BUILD, "w", encoding="utf-8") as f:
             f.write(text)
-    for check in (android_libmpv, mpvkit, ios_libmpv):
+    for check in (mpvkit, ios_libmpv):
         try:
             check(changes)
         except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
@@ -598,7 +474,6 @@ def main():
         ios_python(changes, notes)
     except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
         print(f"::warning::ios_python: {e}")
-    vendored(notes)
     if changes:
         with open(os.path.join(TEMP, "upstream-commit.txt"), "w", encoding="utf-8") as f:
             f.write("Upstream updates: " + "; ".join(changes) + "\n")

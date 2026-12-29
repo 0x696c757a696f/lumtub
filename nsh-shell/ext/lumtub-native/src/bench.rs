@@ -1,7 +1,7 @@
 //! The measured run on a build machine: with `LUMTUB_NSH_BENCH_VIDEO`
 //! naming a local video file, the shell opens it in the player at start,
 //! so its memory while playing can be compared with the Flutter app's
-//! smoke check playing the same file (`.github/workflows/nsh-shell.yml`).
+//! smoke check playing the same file (`.github/workflows/build.yml`).
 //! `LUMTUB_NSH_BENCH_MPV` (`name=value;name=value`) adds libmpv options to
 //! that run only, so one build can be measured with other video settings.
 

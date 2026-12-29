@@ -6,14 +6,6 @@ version: 2
 # updates, so one package's new major version (left for review) comes on
 # its own and never holds back the rest.
 updates:
-  - package-ecosystem: pub
-    directory: /
-    schedule:
-      interval: daily
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 5
-
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -30,20 +22,6 @@ updates:
       default-days: 7
     groups:
       rust:
-        patterns: ['*']
-        update-types: [minor, patch]
-    open-pull-requests-limit: 5
-
-  # The Android Gradle plugin, Kotlin and AndroidX; the Android job in Build
-  # judges them.
-  - package-ecosystem: gradle
-    directory: /android
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      android:
         patterns: ['*']
         update-types: [minor, patch]
     open-pull-requests-limit: 5

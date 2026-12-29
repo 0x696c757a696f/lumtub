@@ -420,14 +420,14 @@ editors and checkers.
     side. A `focused` look you write (a border or a glow) needs the same 3:1
     against what lies around it, must differ from `hover` by more than
     colour, and must keep `colors.text` at 4.5:1 on the card. Every built-in
-    skin is tested for this in both modes (`test/skin_theme_contrast_test.dart`).
+    skin is tested for this in both modes (`nsh-shell/ext/lumtub-native/src/skin_theme.rs`).
     More in [docs/ACCESSIBILITY.md](../docs/ACCESSIBILITY.md).
 
     **焦点必须看得见。** 用键盘或电视遥控器的人，只靠焦点知道自己在哪。焦点框取自
     `colors.accent`，会自动加深直到与页面对比度达到 3:1；卡片获焦时的边框就是强调色本身，
     所以浅色、深色两边的强调色与 `colors.page` 都要有 3:1。你自己写的 `focused` 样式
     （边框或光晕）也要和周围有 3:1，和 `hover` 的区别不能只是颜色，卡片上 `colors.text`
-    仍要保持 4.5:1。所有内置皮肤的两种模式都会在测试里检查（`test/skin_theme_contrast_test.dart`）。
+    仍要保持 4.5:1。所有内置皮肤的两种模式都会在测试里检查（`nsh-shell/ext/lumtub-native/src/skin_theme.rs`）。
     详见 [docs/ACCESSIBILITY.md](../docs/ACCESSIBILITY.md)。
 
 11. **Large text.** People may set text to 200 %. Don't rely on a label
@@ -440,20 +440,11 @@ editors and checkers.
 ## Check a skin 检查皮肤
 
 The Skins page lists every warning, and so does the
-[skin preview](https://lumtub.app/skin-preview/) on the website. From a copy
-of the source code you can also run:
+[skin preview](https://lumtub.app/skin-preview/) on the website. Every
+built-in skin is read in CI too (the tests of
+`nsh-shell/ext/lumtub-native/src/skins.rs` and `skin_theme.rs`).
 
-皮肤页会列出所有警告，网站上的 [皮肤预览](https://lumtub.app/skin-preview/) 也会。有源代码的话也可以运行：
-
-```sh
-SKIN=path/to/your-skin flutter test test/skin_check_test.dart
-```
-
-It reads the skin as a computer, phone, tablet and TV would, and fails on
-any warning. Every built-in skin passes the same check in CI
-(`test/skins_test.dart`).
-
-它会按电脑、手机、平板、电视分别读取皮肤，有任何警告就失败。所有内置皮肤在 CI 里都要通过同样的检查。
+皮肤页会列出所有警告，网站上的 [皮肤预览](https://lumtub.app/skin-preview/) 也会。所有内置皮肤在 CI 里也会检查。
 
 ## Phones, tablets and TVs 手机、平板和电视
 
@@ -605,11 +596,10 @@ open a pull request that adds `skins/<id>/` with:
 - `"author"` and a `"license"` that lets us ship it (CC0-1.0 or CC-BY-4.0
   for the skin; fonts under the SIL Open Font License with their licence
   file). 写上作者和允许我们分发的许可证；字体要带 OFL 许可文件。
-- No warnings (`test/skins_test.dart` passes). 没有任何警告。
+- No warnings (the tests of `nsh-shell/ext/lumtub-native/src/skins.rs` pass). 没有任何警告。
 - An English `name` and `description` only: built-in skins carry no
   `names` or `descriptions` translations. 内置皮肤只写英文名称和简介，不带翻译。
-- The id added to `builtInIds` in `lib/skins/skin_library.dart` and the
-  folder to `assets` in `pubspec.yaml`. 把 id 加进内置列表，文件夹加进 `pubspec.yaml`。
+- The id added to `skins/order.txt`. 把 id 加进 `skins/order.txt`。
 
 ## Built-in skins 内置皮肤
 

@@ -1,9 +1,11 @@
 # Explore: keeping faith zones to their tradition
 
 What the zones of 宗教与信仰 promise about the tradition of the videos they
-show, and how. Code: `lib/faith_traditions.dart`, `lib/faith_topics.dart`,
-`exploreTraditionNow` and `where` in `lib/app/explore_controller.dart`.
-Tests: `test/faith_traditions_test.dart`, `test/explore_page_test.dart`.
+show, and how. Code: `nsh-shell/ext/lumtub-native/src/faith.rs` and
+`nsh-shell/ext/lumtub-native/faith_words.txt`; `explore_topics.json` and
+`explore.rs` beside `faith.rs`; `tradition` in
+`nsh-shell/src/features/explore.tsx`. Tests: the `#[test]`s in `faith.rs`,
+and `a_strict_zone_needs_words_in_the_language_picked` in `explore.rs`.
 
 ## Promise
 

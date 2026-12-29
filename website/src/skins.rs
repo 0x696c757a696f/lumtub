@@ -1,7 +1,8 @@
 // The live skin preview: a small Lumtub window drawn with HTML and CSS from
 // the real skin files in skins/, which the site serves next to the page.
-// It follows lib/skins/skin.dart closely enough to show each skin's look;
-// decorations, the player and the glass slider are left out.
+// It follows the app (nsh-shell/ext/lumtub-native/src/skins.rs) closely
+// enough to show each skin's look; decorations, the player and the glass
+// slider are left out.
 
 use std::cell::RefCell;
 use std::collections::HashMap;

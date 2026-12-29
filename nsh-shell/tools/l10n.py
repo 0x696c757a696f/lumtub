@@ -27,14 +27,23 @@ def write(path, value):
     path.write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
 
 
-tags = sorted(p.stem for p in SOURCE.glob("*.json") if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", p.stem))
-translations = {tag: json.loads((SOURCE / f"{tag}.json").read_text(encoding="utf-8")) for tag in tags}
+tags = sorted(
+    p.stem
+    for p in SOURCE.glob("*.json")
+    if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", p.stem)
+)
+translations = {
+    tag: json.loads((SOURCE / f"{tag}.json").read_text(encoding="utf-8")) for tag in tags
+}
 keys = sorted({key for strings in translations.values() for key in strings})
 shutil.rmtree(PACKED, ignore_errors=True)
 PACKED.mkdir()
 write(PACKED / "keys.json.gz", keys)
 for tag, strings in translations.items():
-    write(PACKED / f"{tag}.json.gz", [s if isinstance(s := strings.get(key), str) else "" for key in keys])
+    write(
+        PACKED / f"{tag}.json.gz",
+        [s if isinstance(s := strings.get(key), str) else "" for key in keys],
+    )
 
 lines = [
     "// Written by tools/l10n.py from assets/l10n: do not edit.",
@@ -45,7 +54,12 @@ lines = [
 ]
 for i, tag in enumerate(tags):
     lines.append(f'import t{i} from "../../l10n/{tag}.json.gz?url";')
-lines += ["", "export const keysFile: string = keys;", "", "export const translationFiles: Record<string, string> = {"]
+lines += [
+    "",
+    "export const keysFile: string = keys;",
+    "",
+    "export const translationFiles: Record<string, string> = {",
+]
 for i, tag in enumerate(tags):
     lines.append(f'  "{tag}": t{i},')
 lines += ["};", ""]

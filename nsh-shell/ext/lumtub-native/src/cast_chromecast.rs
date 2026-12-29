@@ -175,6 +175,7 @@ fn load_request(media: &Media) -> Value {
 #[derive(Debug)]
 struct SelfSigned(WebPkiSupportedAlgorithms);
 
+// security-lint: allow tls-bypass (a Chromecast's certificate is self-signed)
 impl ServerCertVerifier for SelfSigned {
     fn verify_server_cert(
         &self,

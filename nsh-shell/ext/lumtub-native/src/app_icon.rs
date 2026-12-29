@@ -63,10 +63,10 @@ fn on_window(name: &str) {
 
     let file = match name {
         "tabor" => {
-            Some(&include_bytes!("../../../../windows/runner/resources/app_icon_tabor.ico")[..])
+            Some(&include_bytes!("../../../../packaging/icon/platform/windows-tabor.ico")[..])
         }
         "gold" => {
-            Some(&include_bytes!("../../../../windows/runner/resources/app_icon_gold.ico")[..])
+            Some(&include_bytes!("../../../../packaging/icon/platform/windows-gold.ico")[..])
         }
         _ => None,
     };
@@ -140,9 +140,9 @@ fn picture(file: &[u8], side: u32) -> Option<&[u8]> {
 fn on_window(name: &str) {
     use nsh_platform_linux::gtk4::{self as gtk, gdk, glib, prelude::*};
     let file: &'static [u8] = match name {
-        "tabor" => include_bytes!("../../../../linux/runner/resources/lumtub-tabor.png"),
-        "gold" => include_bytes!("../../../../linux/runner/resources/lumtub-gold.png"),
-        _ => include_bytes!("../../../../linux/runner/resources/lumtub.png"),
+        "tabor" => include_bytes!("../../../../packaging/icon/platform/linux-tabor.png"),
+        "gold" => include_bytes!("../../../../packaging/icon/platform/linux-gold.png"),
+        _ => include_bytes!("../../../../packaging/icon/platform/linux.png"),
     };
     let icon = match gdk::Texture::from_bytes(&glib::Bytes::from_static(file)) {
         Ok(icon) => icon,
@@ -197,8 +197,8 @@ mod tests {
     #[test]
     fn the_icon_file_gives_the_picture_nearest_above_the_size() {
         for file in [
-            &include_bytes!("../../../../windows/runner/resources/app_icon_tabor.ico")[..],
-            &include_bytes!("../../../../windows/runner/resources/app_icon_gold.ico")[..],
+            &include_bytes!("../../../../packaging/icon/platform/windows-tabor.ico")[..],
+            &include_bytes!("../../../../packaging/icon/platform/windows-gold.ico")[..],
         ] {
             for (side, width) in [(16, 16), (17, 20), (32, 32), (256, 256), (300, 256)] {
                 let png = picture(file, side).unwrap();

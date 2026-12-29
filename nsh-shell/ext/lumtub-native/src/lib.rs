@@ -235,6 +235,7 @@ mod subtitles;
 mod suggest;
 mod summary;
 mod sun;
+mod sun_zones;
 mod system_access;
 mod system_fonts;
 mod titles;

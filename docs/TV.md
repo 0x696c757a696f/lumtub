@@ -13,9 +13,10 @@ Guidelines (focus that grows 1.05–1.1, 56 pt targets) and the remote habits
 of TV YouTube clients (OK acts when let go, OK held opens a menu, Back goes
 to the menu before leaving). Values marked *project value* are Lumtub's own.
 
-Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
-`lib/ui/player_controls_tv.dart`, and the TV branches of `app_shell.dart`,
-`settings_page.dart`, `video_pages.dart` and `video_card.dart`.
+Code: `nsh-shell/src/app/tv.ts` (`tv`; `TV` holds the sizes),
+`nsh-shell/ext/lumtub-native/src/tv.rs` (the remote's moves),
+`nsh-shell/src/shell/TvNav.tsx`, `nsh-shell/src/ui/TvVideoCard.tsx`,
+`nsh-shell/src/features/player-tv.tsx` and `tv-search.tsx`.
 
 ## 1. Screen (屏幕)
 
@@ -23,12 +24,12 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
   1080p picture at a pixel ratio of 2, a 4K one at 4). Sizes on this page
   are in those pixels.
 - **MUST — safe area.** Nothing to read or press lies in the outer 5 % of
-  the screen (48 × 27 px), which some TVs crop. `WindowChrome` keeps the
-  pages inside it; the full-screen player keeps its bars inside
-  `TvLayout.safeArea` while the picture fills the screen.
+  the screen (48 × 27 px), which some TVs crop. `App.tsx` keeps the pages
+  inside it; the full-screen player keeps its bars inside
+  `TV.safeX` and `TV.safeY` while the picture fills the screen.
 - **MUST — full bleed.** The margin is not a frame. The page's background
   (the skin's picture and its veil, or the page colour), the side menu's
-  panel and the dimming under a sheet or dialog (`TvScrim`) all run to the
+  panel and the dimming under a sheet or dialog (the scrim) all run to the
   screen's edges; only words and controls keep inside the safe area. A
   page that ends in a rectangle 5 % in from the edges reads as a window on
   a desktop.
@@ -40,7 +41,7 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
 
 - **MUST — one clear focus.** Exactly one thing shows the remote's focus at
   any time, and it is seen at once: a focused card grows by
-  `TvLayout.focusScale` (1.06) and gets a 3 px ring in the text colour; a
+  `TV.focusScale` (1.06) and gets a 3 px ring in the text colour; a
   focused menu row, key or player button is filled with the text colour
   (on the side menu, the skin's menu text colour) and its words turn black
   or white, whichever reads on the fill; the app's standard rows (settings,
@@ -54,27 +55,26 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
   | --- | --- | --- |
   | Resting | the remote is elsewhere | quiet: a tint, a hairline or bare words on a tint; never a full fill |
   | Focused (待按下) | the remote is on it, OK not pressed | filled with the text colour, words black or white on it; a card grows by 1.06 with a 3 px ring |
-  | Pressed (按下中) | while OK is held | it sinks: scale `TvLayout.pressScale` (0.95; a card back to 1.0) and dims to `pressOpacity` (0.85); a themed button's fill dims; let go, it comes back |
+  | Pressed (按下中) | while OK is held | it sinks: scale `TV.pressScale` (0.95; a card back to 1.0) and dims to `pressOpacity` (0.85); a themed button's fill dims; let go, it comes back |
   | Chosen | it is the page shown or the option that is on | the skin's chosen look or the accent's tint with a 2 px accent line; never the full fill, which means focus |
 
-  `tvControls` (`lib/ui/tv/tv_theme.dart`) gives the theme's buttons,
-  chips, segments and menu rows these states, so a page written for a
-  computer gets them without code of its own; `TvPress` gives the pressed
-  look to Lumtub's own TV controls (menu rows, keyboard keys), and cards
-  and player buttons carry it themselves. Because a full fill means focus,
-  the one filled button a computer shows (`FilledButton`) rests as a tint
-  on a TV.
+  The shared controls (`src/ui/Button.tsx`, `Chips.tsx`, `Choice.tsx`) take
+  these states on a TV, so a page written for a computer gets them without
+  code of its own; `tvPress` (`src/app/tv.ts`) gives the pressed look to
+  Lumtub's own TV controls (menu rows, keyboard keys), and cards and player
+  buttons carry it themselves. Because a full fill means focus, the one
+  filled button a computer shows rests as a tint on a TV.
 - **MUST — worded buttons are pills.** A button or chip with words is
   56 px tall with 24 px at each side of its words, in 16 px type, with
   fully rounded ends; an icon alone is a 56 px circle with a ring when
   focused. A skin whose control radius is under 4 keeps square corners.
   The closed side menu's rows are 56 px circles; open, 56 px pills.
 - **MUST — where the remote starts.** A page opens with the focus on what
-  it shows (the first video; `TvContent`, `Device.tvStart`), not on the
+  it shows (the first video; a `home` stop in `tvStop`), not on the
   buttons above it. In the side menu, up and down step through its own
   rows and stop at its ends; they never jump to the page under it.
 - **MUST — targets.** Everything the remote can focus is at least
-  `TvLayout.focusMin` (56 px) in its smaller side: menu rows, keyboard keys,
+  `TV.focusMin` (56 px) in its smaller side: menu rows, keyboard keys,
   player buttons, sheet rows. A list with more rows than fit scrolls; rows
   never shrink below 56 px.
 - **MUST — keys.**
@@ -83,7 +83,7 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
   | --- | --- |
   | Arrows | Move the focus; in the player with the bars hidden, left and right seek and up or down show the bars. |
   | OK (Select, Enter, game A) | Acts when it is let go. |
-  | OK held 600 ms, or Menu/Info | Opens the focused item's menu (`TvLayout.holdForMenu`). |
+  | OK held 600 ms, or Menu/Info | Opens the focused item's menu (`TV.holdForMenu`). |
   | Back | Closes what is open; on a page, goes to the side menu; on the menu, leaves. |
 
 - **SHOULD — focus memory.** A row gives the focus back to the card it was
@@ -122,7 +122,7 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
 - **DEFAULT — home**: the focused video's details at the top (channel,
   title, facts, reason, picture fading into the page), then horizontal rows
   (Continue watching, Recent) and a grid of large cards, at least
-  `TvLayout.cardWidth` (180 px) wide.
+  `TV.cardWidth` (180 px) wide.
 - **DEFAULT — search**: an on-screen keyboard (a–z, 0–9, space, delete,
   clear) with recent searches or suggestions beside it, and a key that
   brings up the TV's own keyboard and voice input. Suggestions follow the
@@ -147,7 +147,7 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
 ## 5. Learning (学习)
 
 - **DEFAULT** — learning mode is off on a TV until turned on in Settings
-  (`AppPreferences.tv`). While it is off, nothing of it shows: no menu
+  (`nsh-shell/ext/lumtub-native/src/preferences.rs`). While it is off, nothing of it shows: no menu
   entry, no handle on the player's edge, no line buttons.
 
 ## 6. Skins (皮肤)
@@ -166,12 +166,12 @@ Code: `Device.tv`, `lib/ui/tv/` (`TvLayout` holds the sizes),
 
 ## 7. Checks (检查)
 
-- **MUST — tests** for TV behaviour: `test/tv_layout_test.dart` (OK on
-  release, OK held opens the menu, row widths, the menu opening at the page
-  shown, the pressed look, up and down inside the menu, where the remote
-  starts), `test/tv_theme_test.dart` (button sizes and the four states), the TV cases of `player_controls_test.dart`,
-  `narrow_layout_sweep_test.dart` (TV at text × 2) and
-  `settings_stores_test.dart` (learning off by default).
+- **MUST — tests** for TV behaviour: the TV cases of `nsh-shell/App.test.tsx`
+  (OK on release, OK held or Menu opens the menu, the side menu and safe
+  area, settings, explore, moving between rows and menu, the on-screen
+  keyboard), the TV player case of `nsh-shell/review/watch.test.tsx`, the
+  `#[test]`s of `tv.rs` (where the remote starts, up and down inside the
+  menu) and of `preferences.rs` (learning off by default).
 - **SHOULD — screenshots** of a TV change at 1920 × 1080 in more than one
   skin, light and dark, attached to the PR.
 - **MUST** — the PR says what CI cannot check: how it reads from 3 m on a

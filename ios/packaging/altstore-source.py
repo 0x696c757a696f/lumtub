@@ -17,7 +17,9 @@ ipa, tag, notes, out = sys.argv[1:5]
 repo = os.environ.get("GITHUB_REPOSITORY", "0x696c757a696f/lumtub")
 with zipfile.ZipFile(ipa) as app:
     # What the source says must be what the app says, or neither installs it.
-    info = next(entry for entry in app.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", entry))
+    info = next(
+        entry for entry in app.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", entry)
+    )
     info = plistlib.loads(app.read(info))
 name = info["CFBundleShortVersionString"]
 description = ""
@@ -58,7 +60,9 @@ source = {
             ],
             "appPermissions": {
                 "entitlements": [],
-                "privacy": {key: info[key] for key in sorted(info) if key.endswith("UsageDescription")},
+                "privacy": {
+                    key: info[key] for key in sorted(info) if key.endswith("UsageDescription")
+                },
             },
         }
     ],

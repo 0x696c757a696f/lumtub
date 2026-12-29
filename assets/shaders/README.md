@@ -1,7 +1,7 @@
 # Upscaling shaders
 
 mpv user shaders behind Settings › Picture › Picture enhancement
-(`lib/upscale_shaders.dart`). Each runs only while the picture is drawn at
+(`nsh-shell/ext/lumtub-native/src/upscale.rs`). Each runs only while the picture is drawn at
 least 1.2 to 1.4 times its own size.
 
 | Tier | File | Source | Licence |

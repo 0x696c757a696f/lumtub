@@ -24,7 +24,7 @@ Wander (Explore › Wander) shows one video at a time, picked at random on your 
 - Not labeled by YouTube as made with AI, and not from a channel on the KillSlop or AiSList AI channel lists. CI refuses both.
 - No channel on Lumtub's block lists, no advertising, nothing paid for.
 - `note` says what the video is, as a fact. It does not praise it.
-- `topics` on every entry, from the topic names the app knows (see `wanderTopicLabel` in [`lib/wander/wander_models.dart`](../lib/wander/wander_models.dart)).
+- `topics` on every entry, from the topic names the app knows (see `wanderTopicLabel` in [`nsh-shell/src/features/wander-cards.tsx`](../nsh-shell/src/features/wander-cards.tsx)).
 - `channels` lists whole channels a person vouches for. The app reads each one's public feed about twice a day and adds its newest uploads by itself (no Shorts, at most 150 per channel), so a collection grows without anyone editing it. CI checks that each channel still exists, is on no AI list, and that its newest videos carry no AI label; the app checks every video again against the user's block rules and AI filter before showing it.
 
 ## Suggesting a video

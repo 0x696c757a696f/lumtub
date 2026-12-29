@@ -9,7 +9,9 @@ use std::f64::consts::PI;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-include!(concat!(env!("OUT_DIR"), "/sun_zones.rs"));
+use crate::sun_zones::ZONES;
+#[cfg(any(windows, test))]
+use crate::sun_zones::WINDOWS_ZONES;
 
 const RAD: f64 = PI / 180.0;
 const DAY_MS: f64 = 86_400_000.0;

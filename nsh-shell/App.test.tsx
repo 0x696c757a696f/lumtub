@@ -1,6 +1,6 @@
 // `nsh test`: the app headless against the real crate, as a Windows
 // desktop window. No network: search and playback need YouTube and are
-// checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
+// checked by the Windows run in CI (.github/workflows/build.yml).
 import {expect, open, test, type App} from 'nsh/test';
 import {between} from './src/app/glide';
 import {placeIn} from './src/app/stage';

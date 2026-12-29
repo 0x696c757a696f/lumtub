@@ -13,13 +13,13 @@ flowchart TD
   N --> C
   C --> D[(本地有效清单与订阅状态)]
   D --> E[Rust 过滤与公平抽样]
-  E --> F[Flutter 探索页 Wander]
+  E --> F[NSH 探索页 Wander]
   F -->|用户明确播放| G[现有播放器]
   F -->|用户明确收藏| H[现有本地收藏服务]
 ```
 
 Rust：外部数据解析与验证、存储事务、候选过滤、去重与随机抽样；复用现有异步 FFI 和网络安全机制。
-Flutter：状态展示、设备布局、交互和焦点管理、调用现有播放器；不复制业务规则。任何具体文件路径须在实现前映射到实际仓库。
+界面（TSX）：状态展示、设备布局、交互和焦点管理、调用现有播放器；不复制业务规则。任何具体文件路径须在实现前映射到实际仓库。
 
 一个功能模块即可，不新增微服务、消息系统、用户账户、独立数据库引擎或推荐 ML 模型。内置清单由正式发布包提供；首版网络更新仅由用户主动触发。GitHub 社区清单作为普通外部数据，不被视为签名发布包的一部分。
 
@@ -158,8 +158,8 @@ This design was written before the code. Where Lumtub differs, the code is the r
 | Fetching subscribed collections | `crates/lumtub-discover/src/wander_fetch.rs` |
 | Followed channels (collections grow by themselves) | `wander.rs` (`Channel`, `with_followed`); `wander_store.rs` (`lumtub_wander_follow`): each channel's public feed every 12 hours, newest 150 kept, Shorts left out |
 | Postcards | `crates/lumtub-discover/src/postcard.rs`; `website/public/postcard/index.html` |
-| App state and persistence | `lib/wander/wander_controller.dart` (`wander.json` in the data folder) |
-| Pages | `lib/ui/wander/` |
+| App state and persistence | `nsh-shell/ext/lumtub-native/src/wander.rs`, `crates/lumtub-discover/src/wander_store.rs` (`wander.json` in the data folder) |
+| Pages | `nsh-shell/src/features/wander*.tsx` |
 | Built-in collections and their monthly check | [`wander/`](../wander/), `.github/workflows/wander.yml`, `.github/scripts/wander_check.py` |
 | Fuzzing | `native/lumtub_core/fuzz/fuzz_targets/wander.rs` |
 

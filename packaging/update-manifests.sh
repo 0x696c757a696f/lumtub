@@ -136,22 +136,5 @@ def srcinfo(t):
         out.append(line)
     return "\n".join(out)
 edit(os.path.join(here, "aur", ".SRCINFO"), srcinfo)
-
-# Flatpak: the AppImages it is made from, and the newest release in the metainfo
-def flatpak(t):
-    for pk in ("x64", "arm64"):
-        f = f"Lumtub_{full}_linux-{pk}.AppImage"
-        t = re.sub(rf"(        url: ).*_linux-{pk}\.AppImage\n(        sha256: ).*",
-                   lambda m: f"{m.group(1)}{rel}/{f}\n{m.group(2)}{sha[f]}", t)
-    return t
-edit(os.path.join(here, "flatpak", "io.github.lumtub.lumtub.yml"), flatpak)
-
-def metainfo(t):
-    entry = (f'    <release version="{base}" date="{day}">\n'
-             f'      <url type="details">https://github.com/{repo}/releases/tag/{tag}</url>\n'
-             f'    </release>\n')
-    t = re.sub(rf'    <release version="{re.escape(base)}" .*?</release>\n', "", t, flags=re.S)
-    return t.replace("  <releases>\n", "  <releases>\n" + entry, 1)
-edit(os.path.join(here, "flatpak", "io.github.lumtub.lumtub.metainfo.xml"), metainfo)
 PY
 echo "Updated manifests for $tag (version $base)."

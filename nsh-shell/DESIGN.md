@@ -310,25 +310,23 @@ carries GTK 4.14 with its libraries (`ci/linux-gtk.sh`, 26 MB, about 10 MB in
 the package) for systems whose own is older or missing, Ubuntu 22.04 and
 Debian 12 among them. AppRun takes it only there.
 
-**Making the formal release**, from the branch `nsh-shell`:
+**Making the formal release**, from `main`:
 
 1. `release-notes/<version>.md` is written (its README has the shape), and
    `_which-file.md` names every file.
-2. Run `nsh-shell.yml` on the branch with `formal`. Everything is built
+2. Run `build.yml` on `main` with `formal`. Everything is built
    under the formal names and updated to from the released app; nothing is
    published. Jobs that failed for want of a machine are run again.
-3. Once every job of that run passed, run `nsh-shell.yml` on the branch with
+3. Once every job of that run passed, run `build.yml` on `main` with
    `packages_run` set to its id. It tags the commit the run built
    `v<version>-<tree>`, and on that tag checks the run and that no package is
    missing, signs, adds the bill of materials (`sbom.py`) and
    `altstore-source.json`, publishes the latest release and starts
-   `packages.yml` on main (WinGet, the AUR).
+   `packages.yml` (WinGet, the AUR).
 
 The Flatpak of a formal release has the Flutter app's id,
 `io.github.lumtub.lumtub`: installed over that one, it finds its data. The
-window keeps the name `io.github.lumtub.nsh`. On main,
-`create-release.yml` still releases the Flutter app, by hand only: a 0.2.x
-made after 0.3.0 must not become the latest release.
+window keeps the name `io.github.lumtub.nsh`.
 
 ## Patches to NSH
 

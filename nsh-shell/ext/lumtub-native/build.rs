@@ -76,74 +76,26 @@ fn main() {
         }
     }
     out.push_str("];\n");
-    // The order Settings shows the skins in, and which are colour schemes
-    // (lib/skins/skin_ids.dart, the Flutter app's lists).
-    let ids_file = root.join("../lib/skins/skin_ids.dart");
-    println!("cargo::rerun-if-changed={}", ids_file.display());
-    let dart = std::fs::read_to_string(&ids_file).unwrap_or_default();
-    // `builtInSkinIds` starts with the colour schemes (`...colorSchemeSkinIds`)
-    // and lists the other skins after them.
-    for (name, list) in [
-        ("COLOR_SCHEME_IDS", "colorSchemeSkinIds"),
-        ("OTHER_SKIN_IDS", "builtInSkinIds"),
+    // The order Settings shows the skins in, and which are colour schemes.
+    let order = root.join("order.txt");
+    println!("cargo::rerun-if-changed={}", order.display());
+    let order = std::fs::read_to_string(&order).expect("skins/order.txt");
+    for (name, title) in [
+        ("COLOR_SCHEME_IDS", "[colour schemes]"),
+        ("OTHER_SKIN_IDS", "[skins]"),
     ] {
-        let body = dart
-            .split_once(&format!("const {list} = ["))
-            .and_then(|(_, rest)| rest.split_once("];"))
-            .map_or("", |(body, _)| body);
-        let mut ids: Vec<&str> = Vec::new();
-        for part in body.split('\'').skip(1).step_by(2) {
-            ids.push(part);
-        }
         out.push_str(&format!("pub(crate) static {name}: &[&str] = &[\n"));
-        for id in ids {
+        let lines = order.lines().map(str::trim);
+        for id in lines
+            .skip_while(|line| *line != title)
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+            .filter(|line| !line.is_empty())
+        {
             writeln!(out, "    {id:?},").expect("write");
         }
         out.push_str("];\n");
     }
     let dest = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("skins.rs");
     std::fs::write(dest, out).expect("write skins.rs");
-    sun_zones(&root.join("../lib/sun_zones.dart"));
-}
-
-/// Each time zone's main city and the IANA zone each Windows zone stands
-/// for (lib/sun_zones.dart, the Flutter app's tables), for `sun.rs`.
-fn sun_zones(file: &Path) {
-    println!("cargo::rerun-if-changed={}", file.display());
-    let dart = std::fs::read_to_string(file).unwrap_or_default();
-    let body = |name: &str| {
-        dart.split_once(&format!("const {name} = "))
-            .and_then(|(_, rest)| rest.split_once("};"))
-            .map_or("", |(body, _)| body)
-    };
-    let mut out = String::from(
-        "#[cfg_attr(not(any(windows, test)), allow(dead_code))]\npub(crate) static WINDOWS_ZONES: &[(&str, &str)] = &[\n",
-    );
-    for line in body("windowsZones").lines() {
-        let quoted: Vec<&str> = line.split('\'').skip(1).step_by(2).collect();
-        if let [windows, iana] = quoted[..] {
-            writeln!(out, "    ({windows:?}, {iana:?}),").expect("write");
-        }
-    }
-    out.push_str("];\npub(crate) static ZONES: &[(&str, f64, f64)] = &[\n");
-    for line in body("zoneCoordinates").lines() {
-        let Some((name, place)) = line.trim().split_once("': (") else {
-            continue;
-        };
-        let Some((lat, lon)) = place.trim_end_matches("),").split_once(", ") else {
-            continue;
-        };
-        let (Ok(lat), Ok(lon)) = (lat.parse::<f64>(), lon.parse::<f64>()) else {
-            continue;
-        };
-        writeln!(
-            out,
-            "    ({:?}, {lat:?}, {lon:?}),",
-            name.trim_start_matches('\'')
-        )
-        .expect("write");
-    }
-    out.push_str("];\n");
-    let dest = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("sun_zones.rs");
-    std::fs::write(dest, out).expect("write sun_zones.rs");
 }

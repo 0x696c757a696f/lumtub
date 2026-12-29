@@ -18,9 +18,10 @@ The Phosphor icon fonts (assets/fonts/phosphor, from the phosphor_flutter
 2.1.0 package) are Copyright 2020-2021 Phosphor Icons, licensed under the
 MIT License (assets/fonts/phosphor/LICENSE).
 
-Parts of the AI prompts in lib/video_summary.dart (the overview's chapters
-and key quotes, and making saved subtitle words a whole sentence) and the
-segment rule of AI translation in lib/translation_services.dart are adapted
+Parts of the AI prompts in nsh-shell/ext/lumtub-native/src/summary.rs
+(the overview's chapters and key quotes, and making saved subtitle words a
+whole sentence) and the segment rule of AI translation in
+nsh-shell/ext/lumtub-native/src/translate_ai.rs are adapted
 from YouTube Digest (https://github.com/zarazhangrui/youtube-digest):
 
   MIT License

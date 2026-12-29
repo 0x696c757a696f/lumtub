@@ -4,7 +4,7 @@ libmpv on iOS draws subtitles with these fonts and the app's own Noto Sans
 SC only (`sub-font-provider=none`), never looking through Core Text: on
 iOS 27 that search ran for seconds on mpv's video thread, which stalled
 playback and got the app killed. As on Android, the font is picked by the
-script of the text on screen (lib/android_subtitle_fonts.dart).
+script of the text on screen (crates/lumtub-subtitle/src/subtitle_fonts.rs).
 
 All are Noto fonts under the SIL Open Font License 1.1
 (assets/fonts/OFL.txt), Regular weight, copied unchanged from:

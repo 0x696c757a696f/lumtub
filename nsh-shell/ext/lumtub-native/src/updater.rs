@@ -12,7 +12,7 @@
 //! (arm64-v8a), `-armeabi-v7a.apk` and `-x86_64.apk`, each with its `.sig` beside it, built with
 //! `LUMTUB_PACKAGE` (`nsh-windows-x64` and so on, `nsh-macos` for both Mac packages,
 //! `nsh-linux-x64`, `nsh-android` or `nsh-android-<abi>`),
-//! `LUMTUB_VERSION` and `LUMTUB_BUILT` (.github/workflows/nsh-shell.yml). A
+//! `LUMTUB_VERSION` and `LUMTUB_BUILT` (.github/workflows/build.yml). A
 //! formal release's packages have no `nsh-`: they are named as the Flutter
 //! app's, which updates itself to them, and a test build moves on to them. A
 //! build made without them is never offered an update it could install. The
@@ -49,7 +49,7 @@ use crate::ytdlp::app_root;
 const REPOSITORY: &str = "0x696c757a696f/lumtub";
 
 /// How NSH test builds' tags end, `v<version>-nsh`: they ship as
-/// prereleases (nsh-shell.yml), which the Flutter app's updater, reading
+/// prereleases (build.yml), which the Flutter app's updater, reading
 /// `releases/latest`, never sees.
 const TAG_END: &str = "-nsh";
 

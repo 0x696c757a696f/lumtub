@@ -14,8 +14,8 @@ name: Merge dependency updates
 # stray backslashes and translations moved to other keys.
 on:
   workflow_run:
-    # Dependabot's pull requests always get the full Build; Weblate's get
-    # the quick Checks only (Build skips its packages for them).
+    # A pull request gets Checks, and Build's Linux and Windows packages when
+    # it changes something they carry.
     workflows: [Build, Checks]
     types: [completed]
 

@@ -3,9 +3,9 @@
 rules:
   cache-poisoning:
     ignore:
-      # Release tags skip every cache step (if: !startsWith(github.ref,
-      # 'refs/tags/')), which zizmor does not read; main's caches are filled
-      # only by main's own runs.
+      # A release tag's run builds nothing and reads no cache: it publishes
+      # the packages of a run on main, whose caches only main's own runs
+      # fill. zizmor does not read that from the jobs' conditions.
       - build.yml
   dangerous-triggers:
     ignore:

@@ -216,9 +216,9 @@ test('new codes and receipts are Ed448; older Ed25519 codes still work', async (
 test('the worker and the app hold the same Ed448 public key', () => {
   const numbers = (text, pattern) => text.match(pattern)[1].split(',').map((n) => n.trim()).filter(Boolean).map(Number);
   const worker = fs.readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
-  const app = fs.readFileSync(new URL('../../lib/learning/license.dart', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../../nsh-shell/ext/lumtub-native/src/learning_license.rs', import.meta.url), 'utf8');
   const inWorker = numbers(worker.replace(/\/\/.*$/gm, ''), /const PUBLIC_KEY_448 = new Uint8Array\(\[([^\]]*)\]\);/);
-  const inApp = numbers(app.replace(/\/\/.*$/gm, ''), /static const publicKey448 = \[([^\]]*)\];/);
+  const inApp = numbers(app.replace(/\/\/.*$/gm, ''), /const KEY_448: \[u8; 57\] = \[([^\]]*)\];/);
   assert.equal(inWorker.length, 57);
   assert.deepEqual(inApp, inWorker);
 });

@@ -4,8 +4,8 @@
 # armeabi-v7a): per ABI, a launcher (python-launcher.c, Py_BytesMain) as jniLibs/<abi>/libpython.so, CPython's
 # libpython3.x.so and the libraries it loads beside it, and the standard
 # library as jniLibs/<abi>/libpython.zip.so (usr/lib/python3.x, usr/etc/tls),
-# which PythonSetup.kt unpacks. Also res/raw/ytdlp, the yt-dlp zip app.
-# See lib/android_python.dart.
+# which PythonSetup.java unpacks. Also res/raw/ytdlp, the yt-dlp zip app.
+# See nsh-shell/ext/lumtub-native/src/android_python.rs.
 #
 #   python.sh <work folder>
 #

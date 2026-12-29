@@ -8,7 +8,7 @@ machine:
 
 - `zizmor` reads every workflow (settings in `.github/zizmor.yml`);
 - `.github/scripts/security_lint.py` looks for the patterns below;
-- `cargo deny`, the nightly fuzzers and the Dart and Rust tests do the rest.
+- `cargo deny`, the nightly fuzzers and the app and Rust tests do the rest.
 
 When a rule really has to be broken, say why on the line, so the exception is
 reviewed with the code: `security-lint: allow <rule> (<reason>)` within the

@@ -1,15 +1,7 @@
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-.pub-cache/
-.pub/
-build/
 *.iml
 .idea/
 .vscode/
 *.log
-/.linux-downloads/
 __pycache__/
 
 # The QuickJS gaps tools (.github/quickjs) install with npm ci in CI.

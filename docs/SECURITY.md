@@ -30,8 +30,9 @@ Every package on the Releases page comes with two independent proofs.
   ```
 
 Each release also lists its software bill of materials
-(`Lumtub_<version>_sbom.cdx.json`, CycloneDX): every Rust crate and Dart
-package by version and checksum, the Flutter SDK and the Linux libmpv build.
+(`Lumtub_<version>_sbom.cdx.json`, CycloneDX): NSH at the commit it is built
+from, every Rust crate by version and checksum, the TypeScript packages of
+`nsh.lock` and the Linux libmpv build.
 
 ## What the app does to stay safe
 

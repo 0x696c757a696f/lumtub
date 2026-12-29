@@ -2,10 +2,9 @@
 
 Lumtub from 0.3.0 on, for Windows, macOS, Linux, Android, Android TV and
 iOS: the interface in TSX on [NSH](https://github.com/longbridge/nsh)
-(NativeShell), over the Rust crates in `crates/`. It is made and released
-from this branch, `nsh-shell`; `main` holds the Flutter app, whose last
-version is 0.2.96. How a release is made: DESIGN.md, "Making the formal
-release".
+(NativeShell), over the Rust crates in `crates/`. The Flutter app before it,
+whose last version is 0.2.96, is on the branch `legacy`. How a release is
+made: DESIGN.md, "Making the formal release".
 
 - `App.tsx`, `src/features`: the pages. `src/ui`: the app's ui layer
   (DESIGN.md).
@@ -25,7 +24,7 @@ release".
   two QuickJS builds in one program bind each other's C symbols.
 - `NSH_COMMIT`: the NSH commit it builds against; `fetch-nsh.sh` checks it
   out into `.nsh-src` (and with `--cli` builds the `nsh` CLI from it).
-- `.github/workflows/nsh-shell.yml`: tests, the Windows package, pictures
+- `.github/workflows/build.yml`: tests, the Windows package, pictures
   and the measurement against a release of the Flutter app, and the
   Android, iOS and Mac packages (the Mac's DMGs from `ci/macos-*.sh`).
 

@@ -14,7 +14,7 @@ working on the real device it is for.
 - Android, Android TV, iOS, Windows, macOS and Linux are all built from
   TSX on NSH (UI), Rust (all logic) and libmpv (playback).
 - The NSH version is the released app from 0.3.0 on; 0.2.96 is the last
-  Flutter one. Flutter stays the reference until every row of section 3 is
+  Flutter one, on the branch `legacy`. Flutter stays the reference until every row of section 3 is
   **done** and every item of section 2.3 has been seen on a real device.
 - The NSH version looks and behaves 1:1 like Flutter: every page, every
   skin, every pressable's states, every gesture, every animation.

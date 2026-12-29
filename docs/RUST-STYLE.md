@@ -33,10 +33,10 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
 **Safety**
 
 - `unsafe` only where the work cannot be done safely, which in practice is
-  the FFI edge (Dart, Windows, Apple and system libraries). Keep each block
+  the FFI edge (the C ABI, Windows, Apple and system libraries). Keep each block
   as small as the call it wraps, away from the logic around it.
-- Every `pub unsafe extern "C" fn` has a `# Safety` section saying what Dart
-  must guarantee: pointers, lengths, UTF-8, who frees what.
+- Every `pub unsafe extern "C" fn` has a `# Safety` section saying what the
+  caller must guarantee: pointers, lengths, UTF-8, who frees what.
 - Never read through a poisoned lock (`PoisonError::into_inner`): its data
   may be half-changed. `lock().expect("lock poisoned by a panic")` is the
   form used here; release builds abort on panic, so it cannot fire there.
@@ -45,7 +45,7 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
 
 - `Option` for a simple, obvious miss; `Result` when the caller needs to
   know why; `panic!` only for bugs. Text from outside (YouTube, files,
-  devices, Dart) never panics: it returns `None` or an error.
+  devices, the app) never panics: it returns `None` or an error.
 - When an invariant the types cannot express makes a panic impossible, use
   `expect("<why it holds>")`, not `unwrap()`. Prefer `if let` / `let … else`
   over checking and then unwrapping.
@@ -105,7 +105,7 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
 
 - **Crates by function.** The code is split into the crates under `crates/`,
   each depending only on the ones below it. `native/lumtub_core` is the one
-  `cdylib` Dart loads: a facade that only re-exports them. It is also the
+  `cdylib` of the C ABI: a facade that only re-exports them. It is also the
   workspace's root, so the lockfile, the profiles, the third-party versions
   (`[workspace.dependencies]`) and `target/` are there; `cargo build`, `test`
   and `clippy` run from it cover every crate.

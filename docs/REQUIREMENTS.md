@@ -60,20 +60,21 @@ Contents:
 
 ## 1. Architecture (架构)
 
-- **MUST — FFI ownership.** Every function across the Dart–Rust edge says
+- **MUST — FFI ownership.** Every function across the native edge (the app
+  and Rust, and each C ABI call) says
   who allocates, who frees (and with which function), how long a pointer
   lives, which thread may call, and that strings are UTF-8 with a length.
   Errors come back as values, never as a pointer the caller must guess
   about. No pointer is used after it is freed or freed twice.
 - **MUST — panics stay in Rust.** Release builds abort on panic, so a panic
-  never unwinds into Dart. A callback from native code (mpv, the core's
+  never unwinds into its caller. A callback from native code (mpv, the core's
   threads) checks that its receiver still exists before it runs; nothing
-  calls into a disposed isolate, player or window.
+  calls into a disposed view, player or window.
 - **MUST — concurrency.** No lock is held across an `await` or a blocking
   call. Where two locks are taken, the order is written next to them. Every
   queue and channel has a bound. Background work has an owner that cancels
   it.
-- **MUST — cancellation reaches the bottom.** Cancelling in Dart stops the
+- **MUST — cancellation reaches the bottom.** Cancelling in the UI stops the
   Rust task behind it and kills the child process it started (yt-dlp,
   ffmpeg, Deno); nothing keeps running for a screen that is gone.
 - **MUST — child processes** belong to the process tree (Job Objects on
@@ -277,7 +278,7 @@ value*) says why.
   (fuzzy search, edit distance, subtitle alignment) is allowed with a size
   limit on its input, the reason, and a test that times the limit case.
 - **SHOULD — code.** One subject per file, named after it; split a file or
-  widget by responsibility and rebuild boundaries, not by length. A
+  component by responsibility and update boundaries, not by length. A
   function does one thing that its name says. No option, parameter or
   layer without a present use.
 - **DEFAULT — settings.** A new setting first tries to be a good default
@@ -334,18 +335,19 @@ Lumtub's look is flat and calm: content first, chrome quiet.
 - **DEFAULT — motion has a purpose**: show where something came from or
   went, a change of state, or keep the eye on what moved. Nothing loops for
   decoration.
-- **MUST** — every duration goes through `Motion.of`, so the system's
+- **MUST** — every duration goes through `motionReduced`, so the system's
   reduce-motion setting, Appearance › Motion and frame pressure turn it off.
 - **MUST** — animation never blocks input. An animation the user interrupts
   (a drag, a reverse, a new press) is redirected from where it is, not
   restarted and not finished first.
-- **DEFAULT — lengths** from `lib/ui/motion.dart`, by size and device:
+- **DEFAULT — lengths** from `nsh-shell/src/ui/tokens.ts` (`motion`) and
+  `nsh-shell/src/app/motion.ts`, by size and device:
 
   | Motion | Desktop | Phone, tablet, TV |
   | --- | --- | --- |
-  | Press feedback | 80–120 ms (`Ease.press` 120) | same |
-  | Fade, small change | 100–200 ms (`Ease.fade` 200) | 150–200 ms |
-  | Page or panel move | 150–250 ms | 200–350 ms (`Ease.move` 320) |
+  | Press feedback | 80–120 ms (`motion.fast` 120) | same |
+  | Fade, small change | 100–200 ms (`motion.normal` 200) | 150–200 ms |
+  | Page or panel move | 150–250 ms | 200–350 ms (`motion.slow` 320) |
 
   Exits are shorter than entrances. Ranges follow Material's and NN/g's
   guidance; the token values are *project values*.
@@ -472,8 +474,8 @@ left in an issue:
 ## 15. Reliability and data (可靠性和数据)
 
 - **MUST — writes that cannot leave a half file**: a temporary file in the
-  same folder, flushed, then replaced in one step (`writeFileAtomic` in
-  `lib/app_directories.dart`); the database uses transactions. Tests cover a write cut off half way.
+  same folder, flushed, then replaced in one step (`write_atomic` in
+  `crates/lumtub-platform/src/atomic.rs`); the database uses transactions. Tests cover a write cut off half way.
 - **MUST — reading saved data fails safely**: unknown fields are kept or
   ignored, missing ones take defaults, and a file that cannot be read
   (broken, a schema from a newer version, a lost key) is kept aside
@@ -629,7 +631,7 @@ a phone) is said in the FAQ, with how to back up.
 - [ ] Network: time limits, safe retries only, works offline.
 - [ ] Performance: limits kept, numbers for a speed change.
 - [ ] Every state that applies is designed; tokens for visual constants.
-- [ ] Animations through `Motion.of`, interruptible.
+- [ ] Animations through `motionReduced`, interruptible.
 - [ ] Accessible: names, focus, contrast, text ×2.
 - [ ] All platforms and all languages, or the gap is in an issue.
 - [ ] A change that shows on a TV meets [TV.md](TV.md), with shots in

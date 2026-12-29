@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts Python and yt-dlp into Runner.app: yt-dlp runs inside the app (an
-# iOS app may not start other programs), see lib/ios_python.dart.
+# iOS app may not start other programs), see nsh-shell/ext/lumtub-native/src/ios_python.rs.
 #
 #   python.sh <Runner.app> <work folder>
 #

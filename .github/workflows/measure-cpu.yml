@@ -1,0 +1,80 @@
+# Compares the CPU both released apps use while playing the same video on
+# one Windows machine (nsh-shell/ci/measure.ps1).
+name: Measure CPU
+
+on:
+  push:
+    branches: ['claude/measure-cpu-*']
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: The two released apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $apps = @(
+            @('nsh', 'v0.3.0-3a6134a', 'Lumtub_0.3.0-3a6134a_windows-x64.zip', '62b89dea6d52da5705329033c258fca6f3cefceaa5194a77b440d47874619bbc'),
+            @('flutter', 'v0.2.96-b973ee8', 'Lumtub_0.2.96-b973ee8_windows-x64.zip', 'd0d48173267373aca31ccc254c0266cc4dc541b6fbf8cea134f86dcbfe5ea5fd')
+          )
+          foreach ($app in $apps) {
+            $name, $tag, $file, $sum = $app
+            $zip = Join-Path $env:RUNNER_TEMP $file
+            gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern $file --output $zip
+            if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sum) { throw "$file is not the file expected" }
+            $folder = Join-Path $env:RUNNER_TEMP $name
+            Expand-Archive $zip $folder
+            $exe = Get-ChildItem $folder -Recurse -Filter 'lumtub.exe' | Select-Object -First 1
+            "$($name.ToUpper())_EXE=$($exe.FullName)" | Tee-Object -Append $env:GITHUB_ENV
+          }
+
+      - name: Test video and subtitles
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          command -v ffmpeg || choco install ffmpeg -y --no-progress > /dev/null
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1920x1080:rate=30 -f lavfi -i sine=frequency=300 \
+            -t 90 -c:v libx264 -preset veryfast -b:v 6M -pix_fmt yuv420p -c:a aac test.mp4
+          for lang in a b; do
+            for i in $(seq 0 44); do
+              printf '%d\n00:%02d:%02d,000 --> 00:%02d:%02d,900\nThis is line %d of subtitle %s, long enough to fill much of the width\n\n' \
+                $((i + 1)) $((i * 2 / 60)) $((i * 2 % 60)) $(((i * 2 + 1) / 60)) $(((i * 2 + 1) % 60)) "$i" "$lang"
+            done > "$lang.srt"
+          done
+          ls -l
+
+      - name: Measure
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'results'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          ./nsh-shell/ci/measure.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE `
+            -Video (Join-Path $env:RUNNER_TEMP 'test.mp4') -Out (Join-Path $out 'measure.json')
+
+      - name: Results
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'results'
+          Get-Content (Join-Path $out 'measure.json')
+          Get-ChildItem $env:RUNNER_TEMP, $env:LOCALAPPDATA, $env:APPDATA -Recurse -Filter 'lumtub.log' -ErrorAction SilentlyContinue |
+            ForEach-Object { "LOG $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem $out -Filter '*.png' | ForEach-Object {
+            $image = [System.Drawing.Image]::FromFile($_.FullName)
+            $small = New-Object System.Drawing.Bitmap $image, 640, ([int]($image.Height * 640 / $image.Width))
+            $stream = New-Object System.IO.MemoryStream
+            $small.Save($stream, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            "PICTURE $($_.BaseName) $([Convert]::ToBase64String($stream.ToArray()))"
+          }

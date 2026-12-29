@@ -278,12 +278,12 @@ $result = [ordered]@{
         flutterMiB = [math]::Round(((Get-ChildItem (Split-Path $FlutterExe) -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
     }
     idle = [ordered]@{
-        nsh = Measure-App 'NSH idle' $NshExe @{} @(10) 3
-        flutter = Measure-App 'Flutter idle' $FlutterExe @{} @(10) 3
+        nsh = Measure-App 'NSH idle' $NshExe @{} @(10, 20) 1
+        flutter = Measure-App 'Flutter idle' $FlutterExe @{} @(10, 20) 1
     }
     playing = [ordered]@{
         nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25, 35, 45) 1 (Join-Path (Split-Path $Out) 'nsh')
-        nshFull = Measure-App 'NSH playing, scaling never lightened' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = 'osd-level=0' } @(15, 25, 35, 45) 1
+        nshFull = Measure-App 'NSH playing, two subtitles' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = "sub-files=$(Split-Path $Video)\a.srt;sub-files-append=$(Split-Path $Video)\b.srt;sid=1;secondary-sid=2" } @(15, 25, 35, 45) 1 (Join-Path (Split-Path $Out) 'nsh-subs')
         flutter = Measure-App 'Flutter playing' $FlutterExe @{
             LUMTUB_SMOKE = $smoke; LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '50'
             LUMTUB_SMOKE_WATCH_PAGE = '1'
@@ -317,9 +317,9 @@ $rows = @(
     (Get-Row 'Playing at 25 s, working set (MiB)' $p.nsh.samples.at25s.workingSetMiB $p.flutter.samples.at25s.workingSetMiB),
     (Get-Row 'Playing at 25 s, private (MiB)' $p.nsh.samples.at25s.privateMiB $p.flutter.samples.at25s.privateMiB),
     (Get-Row 'CPU seconds from 15 s to 25 s of playing' (& $cpu $p.nsh) (& $cpu $p.flutter)),
-    (Get-Row 'Same, NSH never lightening the scaling' (& $cpu $p.nshFull) (& $cpu $p.flutter)),
+    (Get-Row 'Same, NSH with two subtitles' (& $cpu $p.nshFull) (& $cpu $p.flutter)),
     (Get-Row 'CPU seconds from 35 s to 45 s of playing' (& $late $p.nsh) (& $late $p.flutter)),
-    (Get-Row 'Same, NSH never lightening the scaling' (& $late $p.nshFull) (& $late $p.flutter)),
+    (Get-Row 'Same, NSH with two subtitles' (& $late $p.nshFull) (& $late $p.flutter)),
     (Get-Row 'GPU at 25 s of playing (%, busiest engine)' $p.nsh.samples.at25s.gpu.percent $p.flutter.samples.at25s.gpu.percent),
     (Get-Row 'GPU at 45 s of playing (%, busiest engine)' $p.nsh.samples.at45s.gpu.percent $p.flutter.samples.at45s.gpu.percent),
     (Get-Row 'GPU memory at 25 s, dedicated (MiB)' $p.nsh.samples.at25s.gpu.dedicatedMiB $p.flutter.samples.at25s.gpu.dedicatedMiB),
@@ -328,6 +328,11 @@ $rows = @(
 )
 $table = $rows -join "`n"
 Write-Host $table
+foreach ($app in 'nsh', 'flutter') {
+    Write-Host "CPU seconds by thread, $app, idle, 10 s to 20 s:"
+    $use = $i[$app].samples.threadsTo20s
+    if ($use) { foreach ($k in $use.Keys) { Write-Host ("  {0,-40} {1}" -f $k, $use[$k]) } }
+}
 foreach ($name in 'nsh', 'nshFull', 'flutter') {
     Write-Host "CPU seconds by thread, $name, 15 s to 25 s of playing:"
     $use = $p[$name].samples.threadsTo25s

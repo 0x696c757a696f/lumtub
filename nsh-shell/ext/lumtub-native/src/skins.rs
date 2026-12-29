@@ -12,6 +12,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::SystemTime;
 
+use crate::skin_parts::{self, SkinLogo, SkinPicture, SurfaceEdges};
 use crate::{font_packs, skin_paint, skin_theme};
 
 /// The side of a skin read last, by skin and appearance: every box of a
@@ -241,56 +242,6 @@ fn user_folder_of(id: &str) -> Option<PathBuf> {
             .find(|s| s.id == id)
             .map(|s| s.folder.clone())
     })
-}
-
-/// A picture a skin lays under a surface: what `Skins.pictures` answers.
-#[derive(Debug, Clone, JsObject)]
-pub struct SkinPicture {
-    /// The picture as a `data:` URL.
-    pub url: String,
-    /// "cover", "contain" or "fill".
-    pub fit: String,
-    pub opacity: f64,
-    /// What stays in view when it is cropped, each 0 to 1 from the top left.
-    pub focus_x: f64,
-    pub focus_y: f64,
-}
-
-/// A skin's logo (`logo`): what `Skins.logo` answers.
-#[derive(Debug, Clone, JsObject)]
-pub struct SkinLogo {
-    /// The name as the skin writes it, "" for the app's own.
-    pub text: String,
-    /// Its family, "" for the headings' one.
-    pub font: String,
-    pub size: f64,
-    /// The name's colour, "" for the page's text.
-    pub fill: String,
-    /// A gradient name's fill, as CSS for the text's own `backgroundImage`
-    /// (clipped to its glyphs); "" for a flat one.
-    pub gradient: String,
-    /// The colour of the light round the name, "" for none.
-    pub glow: String,
-    /// The colour of the name's shadow, just under it, "" for none.
-    pub shadow: String,
-    /// The badge's triangle's colour, "" for the one on the accent.
-    pub icon: String,
-}
-
-/// The edges of a skin's surface: what `Skins.edges` answers.
-#[derive(Debug, Clone, JsObject)]
-pub struct SurfaceEdges {
-    /// CSS `box-shadow`, "" for none.
-    pub shadow: String,
-    /// The border's colour, when it has one.
-    pub border: Option<String>,
-    /// The bottom and right border's colour, where it is not `border`'s.
-    pub border_end: Option<String>,
-    pub border_width: f64,
-    /// The sides the border is on; all four when empty.
-    pub sides: Vec<String>,
-    /// Its own corner radius, over the theme's.
-    pub radius: Option<f64>,
 }
 
 include!(concat!(env!("OUT_DIR"), "/skins.rs"));
@@ -769,20 +720,8 @@ impl Skins {
     /// fill; tiled ones are in `Skins.surface`), bottom first.
     pub fn pictures(id: String, part: String, dark: bool) -> Vec<SkinPicture> {
         side_of(&id, dark)
-            .and_then(|side| skin_paint::surface(&side, &part))
-            .map(|s| skin_paint::pictures(&s))
+            .map(|side| skin_parts::pictures(&side, &part, &|name| picture(&id, name)))
             .unwrap_or_default()
-            .into_iter()
-            .filter_map(|p| {
-                Some(SkinPicture {
-                    url: skin_paint::data_url(&p.name, &picture(&id, &p.name)?),
-                    fit: p.fit,
-                    opacity: p.opacity,
-                    focus_x: p.focus.0,
-                    focus_y: p.focus.1,
-                })
-            })
-            .collect()
     }
 
     /// The ornaments of skin `id` (`window.decorations`: bubbles,
@@ -801,61 +740,7 @@ impl Skins {
     /// Skin `id`'s logo under the warm light (`SkinWordmark`); none for a
     /// skin that keeps the app's.
     pub fn logo(id: String, dark: bool) -> Option<SkinLogo> {
-        let side = side_of(&id, dark)?;
-        let logo = side.get("logo").filter(|l| !l.is_null())?;
-        let text = |key: &str| {
-            logo.get(key)
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or_default()
-                .chars()
-                .take(64)
-                .collect::<String>()
-        };
-        let warmth = crate::warm::warmth();
-        let warmed = |c: crate::skin_theme::Color| crate::warm::warm_color(c, warmth).hex();
-        let fill = logo.get("fill");
-        // The gradient's colours along it, for what lies behind the name.
-        let (bands, across) = fill
-            .and_then(|f| skin_paint::text_bands(f, 8, warmth))
-            .unwrap_or_default();
-        let flat = fill.and_then(crate::skin_theme::fill_color).map(warmed);
-        // The fill covers the shadows too, and leaves them only their
-        // strength (`SkinWordmark`'s mask).
-        let behind = |key: &str, band: usize| {
-            let own = crate::skin_theme::Color::parse(&text(key))?;
-            let Some(over) = bands.get(band).or(flat.as_ref()) else {
-                return Some(warmed(own));
-            };
-            let over = crate::skin_theme::Color::parse(over)?;
-            Some(
-                crate::skin_theme::Color {
-                    a: over.a * own.a,
-                    ..over
-                }
-                .hex(),
-            )
-        };
-        let glow = behind("glow", bands.len() / 2).unwrap_or_default();
-        let shadow = behind("shadow", bands.len().saturating_sub(1)).unwrap_or_default();
-        Some(SkinLogo {
-            glow,
-            // Under a name of many colours across, no one colour fits.
-            shadow: if across { String::new() } else { shadow },
-            gradient: fill
-                .and_then(|f| skin_paint::text_gradient(f, warmth))
-                .unwrap_or_default(),
-            text: text("text"),
-            font: text("font"),
-            size: logo
-                .get("size")
-                .and_then(serde_json::Value::as_f64)
-                .unwrap_or(22.0)
-                .clamp(12.0, 40.0),
-            fill: flat.unwrap_or_default(),
-            icon: crate::skin_theme::Color::parse(&text("badgeIcon"))
-                .map(warmed)
-                .unwrap_or_default(),
-        })
+        skin_parts::logo(&side_of(&id, dark)?, crate::warm::warmth())
     }
 
     /// Whether skin `id` draws its own look for `part` in `state`.
@@ -873,38 +758,15 @@ impl Skins {
     /// column or a button (play, pause, back, forward, each also
     /// `:hover` or `:pressed`); "" when the skin has none.
     pub fn player_picture(id: String, part: String, dark: bool, width: f64) -> String {
-        use crate::skin_player as drawn;
-        let warmth = crate::warm::warmth();
         side_of(&id, dark)
-            .and_then(|side| match part.as_str() {
-                "body" => drawn::deck_body(&side, width, warmth),
-                "screen" => drawn::deck_screen(&side, width, warmth),
-                "groove" => drawn::deck_groove(&side, width, false, warmth),
-                "fill" => drawn::deck_groove(&side, width, true, warmth),
-                "knob" => drawn::deck_knob(&side, warmth),
-                "meter" => drawn::meter(&side, false, warmth),
-                "column" => drawn::meter(&side, true, warmth),
-                button => {
-                    let (kind, state) = button.split_once(':').unwrap_or((button, ""));
-                    drawn::deck_button(&side, kind, state, warmth)
-                }
-            })
+            .and_then(|side| skin_parts::player_picture(&side, &part, width, crate::warm::warmth()))
             .unwrap_or_default()
     }
 
     /// The shadows, border and radius of skin `id`'s `part`, as
     /// `Skins.surface` names parts; none when the skin has no such surface.
     pub fn edges(id: String, part: String, dark: bool) -> Option<SurfaceEdges> {
-        let side = side_of(&id, dark)?;
-        let e = skin_paint::edges(&skin_paint::surface(&side, &part)?, crate::warm::warmth());
-        Some(SurfaceEdges {
-            shadow: e.shadow,
-            border: e.border,
-            border_end: e.border_end,
-            border_width: e.border_width,
-            sides: e.sides,
-            radius: e.radius,
-        })
+        skin_parts::edges(&side_of(&id, dark)?, &part, crate::warm::warmth())
     }
 }
 

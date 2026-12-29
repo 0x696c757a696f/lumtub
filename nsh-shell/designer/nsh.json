@@ -1,0 +1,10 @@
+{
+  "name": "Lumtub skin designer",
+  "id": "app.lumtub.skin-designer",
+  "version": "0.3.0",
+  "build": 300,
+  "rust": "native",
+  "theme": "../themes/mint.json",
+  "appearance": "system",
+  "icon": "../../linux/runner/resources/lumtub.png"
+}

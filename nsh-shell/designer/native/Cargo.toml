@@ -1,0 +1,27 @@
+[package]
+name = "lumtub-designer"
+version = "0.3.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+description = "The skin drawing of Lumtub's NSH app for the skin designer on the web"
+publish = false
+
+[workspace]
+
+# The skin code is the app's own files (`../../ext/lumtub-native/src/skin_*.rs`
+# and lumtub-settings' `skin_tsx.rs`), compiled here without the rest of the
+# app, which does not build for a browser.
+[dependencies]
+nsh-core = { path = "../../.nsh-src/crates/nsh-core" }
+serde_json = "1.0.157"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

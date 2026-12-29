@@ -8,3 +8,6 @@
 /review/shots/
 /l10n/
 /.android/
+/designer/.nsh/
+/designer/native/target/
+/designer/target/

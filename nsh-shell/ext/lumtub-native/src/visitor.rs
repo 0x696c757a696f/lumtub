@@ -87,6 +87,20 @@ async fn of_page() -> Option<Visitor> {
     visitor
 }
 
+/// The visitor a start asks as now; none while the page has to be opened.
+fn in_use() -> Option<Visitor> {
+    let own = PLAYING.lock().expect("lock poisoned by a panic").clone();
+    own.or_else(|| from_page().flatten())
+}
+
+/// [forget], unless another start already took a new visitor in the place
+/// of [refused]: two starts at once would else each drop the other's.
+pub(crate) fn forget_only(refused: Option<&Visitor>) {
+    if in_use().as_ref() == refused {
+        forget();
+    }
+}
+
 /// Drops the visitors in use, so the next start opens the page for a new
 /// one (`YoutubePlayerProbe.forgetVisitor`).
 pub(crate) fn forget() {
@@ -246,7 +260,17 @@ mod tests {
             cookies: CONSENT.into(),
         };
         assert_eq!(from_refusal(&refusal, Some(&same)), None);
-        assert_eq!(from_refusal(&refusal, None), Some(same));
+        assert_eq!(from_refusal(&refusal, None), Some(same.clone()));
+        // Two starts whose streams would be cut short: the second leaves
+        // the visitor the first took meanwhile.
+        let old = Visitor {
+            data: "CgtPbGRWaXNpdG9y".into(),
+            cookies: CONSENT.into(),
+        };
+        forget_only(Some(&old));
+        assert_eq!(in_use(), Some(same.clone()));
+        forget_only(Some(&same));
+        assert_ne!(in_use(), Some(same));
         assert!(!bot_check(&json!({"playabilityStatus": {"status": "OK"}})));
     }
 }

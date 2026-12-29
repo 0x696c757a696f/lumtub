@@ -44,6 +44,18 @@ export interface IconProps {
   color?: string;
 }
 
+/** Marks of a few strokes, which the filled font cuts out of a solid box: a
+ * list of them would be a column of black squares. */
+const MARKS: ReadonlySet<IconName> = new Set<IconName>([
+  'check',
+  'dotsSixVertical',
+  'dotsThreeVertical',
+  'equals',
+  'minus',
+  'plus',
+  'x',
+]);
+
 /** A Phosphor icon in a theme colour, the Flutter app's icon font. A glyph
  * of a font made for icons, on a box of its size: it does not move with the
  * text's baseline, nor grow with the text size. Decorative: the control around it carries the label. */
@@ -53,10 +65,12 @@ export function Icon(props: IconProps) {
     props.name in fillOnly
       ? fillOnly[props.name as keyof typeof fillOnly]
       : icons[props.name as keyof typeof icons];
-  /** The skin's icon style and finish (`SkinIcons`): every icon filled,
-   * with its shadows, left out in Low resource mode. */
+  /** The skin's icon style and finish (`SkinIcons`): every icon filled but
+   * the marks, with its shadows, left out in Low resource mode. */
   const filled = () =>
-    props.fill || props.name in fillOnly || Number(token('icon-filled')) === 1;
+    props.fill ||
+    props.name in fillOnly ||
+    (!MARKS.has(props.name) && Number(token('icon-filled')) === 1);
   return (
     <Text
       accessible={false}

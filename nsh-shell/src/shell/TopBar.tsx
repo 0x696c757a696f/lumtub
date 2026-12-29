@@ -270,6 +270,8 @@ function Wordmark(props: {logo?: SkinLogo | null}) {
  * `_topBar`): the logo going home, the search box, and the page buttons. */
 export function TopBar() {
   const width = signal(0);
+  /** The search box's width, which the list under it takes. */
+  const boxWidth = signal(0);
   const text = signal('');
   /** The suggestion the arrow keys marked, -1 for none. */
   const picked = signal(-1);
@@ -381,6 +383,7 @@ export function TopBar() {
       <View style={{flex: 1, alignItems: 'center'}}>
         <View
           ref={node => (box = node)}
+          onLayout={e => boxWidth.set(e.bounds.size.width)}
           onFocusIn={() => focused.set(true)}
           onFocusOut={() => focused.set(false)}
           testID="top-search"
@@ -446,16 +449,9 @@ export function TopBar() {
             offset={4}
             closeOnPressOutside={false}
             onOpenChange={e => !e.open && focused.set(false)}
-            popupStyle={{
-              minWidth: Math.max(0, Math.min(320, width() - 2 * space.lg)),
-            }}
+            popupStyle={{width: boxWidth()}}
           >
-            <View
-              accessibilityLabel={tr('Recent searches')}
-              style={{
-                minWidth: Math.max(0, Math.min(320, width() - 2 * space.lg)),
-              }}
-            >
+            <View accessibilityLabel={tr('Recent searches')}>
               <Each of={options()}>
                 {(q, i) => (
                   <View
@@ -476,7 +472,8 @@ export function TopBar() {
                         flex: 1,
                         flexDirection: 'row',
                         alignItems: 'center',
-                        gap: space.sm,
+                        // The searches stand under the text typed.
+                        gap: space.lg + 4,
                         height: 36,
                       }}
                     >

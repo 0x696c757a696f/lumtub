@@ -95,7 +95,7 @@ windows = { version = "0.101.0", features = [
 jni = { version = "0.22.4", default-features = false }
 # QuickJS, for yt-dlp's challenge solver (js.rs).
 rquickjs = { version = "0.15", default-features = false, features = ["std"] }
-libc = "0.2.191"
+libc = "0.2.192"
 # The system's certificates as a file, for yt-dlp (roots::pem).
 rustls-native-certs = "0.8.5"
 cpal = "0.18"
@@ -156,7 +156,7 @@ memmap2 = "0.9"
 quickjs_jit = { package = "quickjs-jit", version = "=0.15.3", default-features = false, features = ["std"] }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
-sevenz-rust2 = { version = "0.28", default-features = false }
+sevenz-rust2 = { version = "0.29", default-features = false }
 # The sound sent to AirPlay speakers (airplay/decode.rs): AAC in MP4 decoded
 # in the core, as the app ships no ffmpeg. MPL-2.0, listed in NOTICE.
 symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4"] }

@@ -1454,7 +1454,7 @@ pub(crate) async fn found(
                 crate::app_warn!(
                     "YouTube would not play {id} ({kind:?}); trying Piped and Invidious"
                 );
-                match relay::resolve(rest, &id, &settings).await {
+                match relay_in_time(rest, &id, &settings).await {
                     Some(found) => found,
                     // What a yt-dlp behind YouTube's latest change looks
                     // like: the video is tried again with a newer one.
@@ -1473,6 +1473,23 @@ pub(crate) async fn found(
         Ok((playable, addresses))
     })
     .await
+}
+
+/// [relay::resolve], given up on after [RELAY_WAIT].
+async fn relay_in_time(
+    kinds: Vec<relay::Kind>,
+    id: &str,
+    settings: &lumtub_player::format_policy::Settings,
+) -> Option<(Playable, stream::Addresses)> {
+    let (id, settings) = (id.to_owned(), settings.clone());
+    let asked = tokio::spawn(async move { relay::resolve(kinds, &id, &settings).await });
+    match tokio::time::timeout(RELAY_WAIT, asked).await {
+        Ok(found) => found.ok()?,
+        Err(_) => {
+            crate::app_info!("Piped and Invidious took too long; not waiting for them");
+            None
+        }
+    }
 }
 
 /// YouTube's `/player` answer for [id] as the core's quick start asks it,
@@ -1532,27 +1549,59 @@ async fn player_as(
     innertube("player", &headers, &body).await
 }
 
+/// How long a live stream's playlist is waited for before yt-dlp is asked.
+const MASTER_TIMEOUT: Duration = Duration::from_secs(4);
+/// How long Piped and Invidious are waited for once YouTube refused a
+/// video; their servers go on being measured for the next one.
+const RELAY_WAIT: Duration = Duration::from_secs(12);
 /// How long quick starts stay off once two visitors in a row got addresses
 /// YouTube cuts short (`StreamResolver.quickRefusedFor`): yt-dlp's own
 /// clients play meanwhile.
-const CUT_FOR: Duration = Duration::from_secs(5 * 60);
+const CUT_FOR: Duration = Duration::from_secs(60);
 static CUT_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// [player], asked again as a new visitor when YouTube would cut its
 /// streams short; none when it would again.
 async fn uncut(id: &str) -> Option<Result<Value, String>> {
+    let asked_as = crate::visitor::for_start().await;
     let first = player(id).await;
     if !matches!(&first, Ok(answer) if quick::cut_short(answer)) {
         return Some(first);
     }
     crate::app_info!("YouTube cuts this visitor's streams short; starts ask as a new one");
-    crate::visitor::forget();
+    crate::visitor::forget_only(asked_as.as_ref());
     let again = player(id).await;
     if !matches!(&again, Ok(answer) if quick::cut_short(answer)) {
         return Some(again);
     }
     *CUT_UNTIL.lock().expect("lock poisoned by a panic") = Some(Instant::now() + CUT_FOR);
     None
+}
+
+/// The live stream [player] is about, from the playlist it names; none when
+/// it is not live or is left to yt-dlp.
+async fn live_start(
+    player: &Value,
+    settings: &lumtub_player::format_policy::Settings,
+) -> Option<(Playable, stream::Addresses)> {
+    use lumtub_extractor::{live_start, stream_config};
+    let address = live_start::manifest(player)?;
+    let answer = async {
+        let response = lumtub_net::http::client()
+            .get(address)
+            .header("User-Agent", stream_config::current().quick.user_agent())
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        lumtub_net::http::read_capped_to(response, live_start::MAX_BYTES).await
+    };
+    let master = tokio::time::timeout(MASTER_TIMEOUT, answer).await.ok()??;
+    let info = live_start::info(player, &String::from_utf8_lossy(&master), settings)?;
+    stream::log_range(info["id"].as_str().unwrap_or_default(), &info, settings);
+    stream::pick(&info, settings)
 }
 
 /// [id] as the core's quick start plays it; none when it is left to yt-dlp.
@@ -1572,6 +1621,13 @@ pub(crate) async fn quick_start(
     };
     match answer {
         Ok(player) => {
+            if let Some(found) = live_start(&player, settings).await {
+                crate::app_info!(
+                    "quick start of live {id} in {} ms",
+                    started.elapsed().as_millis()
+                );
+                return Some(found);
+            }
             if let Some(found) = stream::from_player(&player, settings) {
                 if let Some(info) = quick::info(&player, settings) {
                     stream::log_range(id, &info, settings);

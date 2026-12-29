@@ -5,19 +5,23 @@
 # review/upgrade-data.json and has kept all of it. Afterwards this app must
 # start in the same folder, have the library and the settings, and have left
 # none of the Flutter app's files; what the released app kept is unchanged.
+# Then the release before this one, made with NSH too, is updated both ways.
 #
-# Usage: nsh-shell/ci/windows-upgrade.ps1 -OldSetup <exe> -OldZip <zip> -Setup <exe> -Zip <zip>
+# Usage: nsh-shell/ci/windows-upgrade.ps1 -OldSetup <exe> -OldZip <zip> -LastSetup <exe> -LastZip <zip> -Setup <exe> -Zip <zip>
 # The new packages are the ones windows-package.ps1 makes for a formal
 # release. Run from the repository's root on a machine without Lumtub.
 param(
   [Parameter(Mandatory)][string]$OldSetup,
   [Parameter(Mandatory)][string]$OldZip,
+  [Parameter(Mandatory)][string]$LastSetup,
+  [Parameter(Mandatory)][string]$LastZip,
   [Parameter(Mandatory)][string]$Setup,
   [Parameter(Mandatory)][string]$Zip
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$OldSetup, $OldZip, $Setup, $Zip = $OldSetup, $OldZip, $Setup, $Zip | ForEach-Object { (Resolve-Path $_).Path }
+$OldSetup, $OldZip, $LastSetup, $LastZip, $Setup, $Zip = $OldSetup, $OldZip, $LastSetup, $LastZip, $Setup, $Zip |
+  ForEach-Object { (Resolve-Path $_).Path }
 $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F1C2E9A-3B7D-4C55-9E2A-8D4F1A7B9C31}_is1'
 
 # Runs [Exe] until the log in [Data], which both apps write, says once more
@@ -84,16 +88,36 @@ function Test-Update([string]$Name, [string]$Folder, [string]$Data, [string]$Sto
   if ($left) { throw "Left of the Flutter app: $($left -join ', ')" }
 }
 
+# The update of the last release's copy in [Folder], whose data the updates
+# from the Flutter app left, by [Update]; it makes its storage anew.
+function Test-NextUpdate([string]$Name, [string]$Folder, [string]$Data, [string]$Storage, [scriptblock]$Update) {
+  Write-Host "== $Name"
+  $exe = Join-Path $Folder 'lumtub.exe'
+  Remove-Item -LiteralPath $Storage -Recurse
+  Invoke-App $exe $Data
+  Invoke-Check check, $Storage | Write-Host
+  & $Update
+  Invoke-App $exe $Data
+  Invoke-Check check, $Storage | Write-Host
+}
+
+# The installer over the copy in [Folder], with the arguments
+# `setup_arguments` gives.
+function Invoke-Update([string]$Folder) {
+  $log = Join-Path $work 'update.log'
+  Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue
+  Invoke-Setup $Setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', "/DIR=`"$Folder`"", "/LOG=`"$work\setup.log`"", '/WAITPID=0', "/UPDATELOG=`"$log`""
+  if (-not (Select-String -LiteralPath $log -SimpleMatch 'updated' -Quiet)) { throw 'The installer noted no update.' }
+}
+
 $work = Join-Path $env:RUNNER_TEMP 'upgrade'
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 
-# An installed copy, updated with the arguments `setup_arguments` gives.
+# An installed copy.
 Invoke-Setup $OldSetup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
 $folder = (Get-ItemProperty $uninstall).InstallLocation.TrimEnd('\')
 Test-Update 'Installed copy' $folder (Join-Path $env:LOCALAPPDATA 'Lumtub') (Join-Path $env:APPDATA 'io.github.lumtub.nsh') {
-  $log = Join-Path $work 'update.log'
-  Invoke-Setup $Setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', "/DIR=`"$folder`"", "/LOG=`"$work\setup.log`"", '/WAITPID=0', "/UPDATELOG=`"$log`""
-  if (-not (Select-String -LiteralPath $log -SimpleMatch 'updated' -Quiet)) { throw 'The installer noted no update.' }
+  Invoke-Update $folder
 }
 $entry = Get-ItemProperty $uninstall
 $version = (Split-Path -Leaf $Setup) -replace '^Lumtub_([^_]+)_.*$', '$1'
@@ -112,4 +136,20 @@ Test-Update 'Portable copy' $portable $data (Join-Path $data 'nsh') {
 Invoke-Setup (Join-Path $folder 'unins000.exe') '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
 if (Test-Path $uninstall) { throw 'Lumtub is still listed after it was removed.' }
 if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Lumtub\data\lumtub.db'))) { throw 'Removing Lumtub took the data.' }
-Write-Host 'Both copies were updated and kept everything.'
+
+# The last release, installed and portable.
+Invoke-Setup $LastSetup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+$folder = (Get-ItemProperty $uninstall).InstallLocation.TrimEnd('\')
+Test-NextUpdate 'Installed copy of the last release' $folder (Join-Path $env:LOCALAPPDATA 'Lumtub') (Join-Path $env:APPDATA 'io.github.lumtub.nsh') {
+  Invoke-Update $folder
+}
+$listed = (Get-ItemProperty $uninstall).DisplayVersion
+if ($listed -ne $version) { throw "Windows lists Lumtub $listed, not $version." }
+$last = Join-Path $work 'last'
+Expand-Archive -LiteralPath $LastZip -DestinationPath $last
+Copy-Item -LiteralPath $data -Destination $last -Recurse
+$data = Join-Path $last 'userdata'
+Test-NextUpdate 'Portable copy of the last release' $last $data (Join-Path $data 'nsh') {
+  Expand-Archive -LiteralPath $Zip -DestinationPath $last -Force
+}
+Write-Host 'All copies were updated and kept everything.'

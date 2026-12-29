@@ -284,7 +284,8 @@ released app starts on a machine without Lumtub, gets
 does that itself. This app then has the library and the settings, and the
 released app's own files are as they were. On Windows that is done to an
 installed and to a portable copy, and none of the Flutter app's files may be
-left. The prerelease compares its APK with the released one: the same
+left. On Windows and Linux the latest release is then updated to this one on
+the same data. The prerelease compares its APK with the released one: the same
 package and key, a higher version code. A new file of the Flutter app's joins
 `upgrade-data.json`; one of its Windows package joins
 `ext/lumtub-native/flutter-files.txt`.

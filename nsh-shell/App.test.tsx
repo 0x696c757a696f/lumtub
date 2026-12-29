@@ -1916,6 +1916,10 @@ test('the search box offers recent searches, picks one and deletes one', async (
   await app.type('label:Search YouTube', 'greg');
   await app.waitFor('label:gregorian chant');
   expect(app.shows('label:byzantine liturgy')).toBe(false);
+  // The list is as wide as the box, less its own edge.
+  const wide = (name: string) => app.layout(name)?.width ?? 0;
+  const edge = wide('id:top-search') - wide('label:Recent searches');
+  expect(edge >= 0 && edge <= 12).toBe(true);
   await app.press('label:gregorian chant');
   expect(app.value('label:Search YouTube')).toBe('gregorian chant');
   await app.clear('label:Search YouTube');
@@ -2837,6 +2841,61 @@ test('a finished download plays when pressed, a waiting one does not', async () 
   expect(app.shows('role:button[Waiting one, Paused]')).toBe(false);
   await app.press('role:button[Big Buck Bunny, Completed · Best quality]');
   await app.waitFor('id:picture');
+});
+
+test('a video opened over another stops it once its answer is slow, and keeps nothing of it', async () => {
+  const video = (id: string, title: string) => ({
+    ...{id, title, channel: 'Channel', length: '10:00'},
+    ...{channelId: '', live: false, count: '', thumbnail: ''},
+  });
+  const [first, second] = [
+    video('aqz-KE-bpKQ', 'The first'),
+    video('aqz-KE-bpKR', 'The second'),
+  ];
+  let answer: (playable: object) => void = () => {};
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify(
+        [first, second].map(video => ({video, at: Date.now()})),
+      ),
+      looks: JSON.stringify({layout: 'text'}),
+      preferences: JSON.stringify(HOME_ROWS),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': (id: unknown) =>
+          id === first.id
+            ? {...SAVED, source: 1}
+            : new Promise(done => (answer = done)),
+      },
+    },
+  });
+  const player = (title: string) => `label:${title} >> nth=0`;
+  const source = (title: string) =>
+    (app.nativeProps(player(title))?.props as {source?: number} | undefined)
+      ?.source;
+  await app.press('role:tab[History]');
+  await app.press('text:The first');
+  await app.waitFor('id:picture');
+  expect(source('The first')).toBe(1);
+  await app.nativeEvent(player('The first'), 'state', {state: 'playing'});
+  await app.press('label:Back >> nth=0');
+  await app.press('text:The second');
+  await app.waitUntil(() => source('The second') === 0);
+  expect(app.shows('label:Loading…')).toBe(true);
+  // What the first still reports is not the second's.
+  await app.nativeEvent(player('The second'), 'state', {state: 'playing'});
+  await app.nativeEvent(player('The second'), 'progress', {
+    ...{position: 321, duration: 600, buffered: 0},
+    ...{time: '5:21', length: '10:00'},
+  });
+  answer({...SAVED, source: 2});
+  await app.waitUntil(() => source('The second') === 2);
+  await app.press('role:tab[Home]');
+  await app.press('label:Close the mini player and stop playback');
+  await app.waitFor('text:Recently watched');
+  expect(app.shows('text:Continue watching')).toBe(false);
 });
 
 test('a download in a codec the rules disable streams, and says so', async () => {

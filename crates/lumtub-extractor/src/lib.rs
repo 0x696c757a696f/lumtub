@@ -18,6 +18,7 @@ pub mod listing;
 pub mod lists;
 pub mod lists_update;
 pub mod live_chat;
+pub mod live_start;
 pub mod notifications;
 pub mod playlist_sync;
 pub mod posts;

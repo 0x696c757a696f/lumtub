@@ -363,6 +363,8 @@ const SHORTEST_LOOP = 0.5;
 const SKIPPED_SHOWN = 3000;
 /** How often where a video is gets remembered, in milliseconds. */
 const RECORD_EVERY = 5000;
+/** How long, in ms, the video before plays on while another is asked for. */
+const SLOW_ANSWER = 300;
 /** How long after its lines are read a video's difficulty is worked out, in ms. */
 const READ_AFTER = 4000;
 /** The room at the sides of a framed picture (`AppStyle.pagePadding`). */
@@ -497,10 +499,16 @@ export function WatchPage(props: {
     told = of + note;
     say(trMessage(note));
   };
+  /** The video [playable] holds the answer of: the one before while another
+   * is asked for. */
+  let answered = '';
   const playable = resource(
     () => [props.target, maxHeight(), audioPick()] as const,
     async ([target, height, pick]): Promise<Playable> => {
-      if ('playable' in target) return target.playable;
+      if ('playable' in target) {
+        answered = '';
+        return target.playable;
+      }
       const resolved = await YouTube.resolve(
         target.video.id,
         height,
@@ -511,9 +519,24 @@ export function WatchPage(props: {
       tellOnce(target.video.id, resolved.note);
       if (resolved.software && height === 0) void noteSoftwareQuality();
       useSavedSpeech(target.video.id, resolved);
+      answered = target.video.id;
       return resolved;
     },
   );
+  const id = () => ('video' in props.target ? props.target.video.id : '');
+  // The video before plays on while the next one's answer is on its way,
+  // as that mostly takes a tenth of a second. A slow answer stops it, so
+  // that the page does not play one video under the name of another.
+  /** The video whose answer is slow. */
+  const slow = signal('');
+  effect(() => {
+    const next = id();
+    if (!playable.loading() || next === answered) return;
+    const timer = setTimeout(() => slow.set(next), SLOW_ANSWER);
+    cleanup(() => clearTimeout(timer));
+  });
+  const leaving = () =>
+    playable.loading() && id() !== answered && slow() === id();
   // A stream or premiere that has not started waits behind a card and is
   // opened again at its start, else every half minute, then less often
   // (`_waitForStart`).
@@ -554,7 +577,6 @@ export function WatchPage(props: {
     resume.set(at);
     audioPick.set({id: id(), code});
   };
-  const id = () => ('video' in props.target ? props.target.video.id : '');
   const targetVideo = () =>
     'video' in props.target ? props.target.video : undefined;
   /** Where the channel's speed and volume are remembered; empty for none. */
@@ -587,6 +609,7 @@ export function WatchPage(props: {
   };
   let recorded = 0;
   const playedTo = (position: number, duration: number, playing: boolean) => {
+    if (id() !== answered) return;
     if ('video' in props.target) noteWatching(id(), position, duration);
     if ('video' in props.target && !incognito())
       Scrobble.observe(
@@ -970,7 +993,9 @@ export function WatchPage(props: {
                         const next = nextVideo(related());
                         if (next) props.onOpen(next);
                       }}
+                      leaving={leaving()}
                       onEnded={duration => {
+                        if (id() !== answered) return;
                         record(id(), duration, duration);
                         flush();
                         if (
@@ -1255,6 +1280,8 @@ function Playing(props: {
   /** The YouTube video's id; empty for a local file. */
   id: string;
   playable: Playable;
+  /** Another video was opened and is not there yet: this one stops. */
+  leaving: boolean;
   title: string;
   channel: string;
   /** Where the channel's speed and volume are remembered; empty for none. */
@@ -1309,7 +1336,8 @@ function Playing(props: {
   /** Whether this video showed its picture yet: until then the thumbnail
    * stands in for it, and only a later wait brings the circle. */
   const pictureFor = signal<number | null>(null);
-  const pictureUp = () => pictureFor() === props.playable.source;
+  const pictureUp = () =>
+    !props.leaving && pictureFor() === props.playable.source;
   /** Only the sound plays, so the video's still stands for the picture
    * (`noPictureOf`). */
   const soundOnly = () => panel().audioOnly || props.playable.soundOnly;
@@ -2837,7 +2865,7 @@ function Playing(props: {
             }}
             hasPrevious={hasPrevious()}
             hasNext={props.hasNext}
-            source={props.playable.source}
+            source={props.leaving ? 0 : props.playable.source}
             title={props.title}
             channel={props.channel}
             thumbnail={props.thumbnail}

@@ -598,11 +598,32 @@ async fn rank(kind: Kind) -> Vec<String> {
     publish(kind)
 }
 
-/// Servers to try, fastest first, measured again every few hours.
+/// How long a measurement that found [servers] stands: finding none takes
+/// half a minute, which not every refused video waits for anew.
+fn stands_for(servers: &[String]) -> Duration {
+    if servers.is_empty() {
+        PAUSE
+    } else {
+        RANKED_FOR
+    }
+}
+
+/// Servers to try, fastest first, measured again every few hours; videos
+/// refused at once share one measurement.
 async fn servers(kind: Kind) -> Vec<String> {
-    match with(kind, |s| s.ranked.clone()) {
-        Some((at, ranked)) if !ranked.is_empty() && at.elapsed() < RANKED_FOR => ranked,
-        _ => rank(kind).await,
+    static RANKING: [tokio::sync::Mutex<()>; 2] = [const { tokio::sync::Mutex::const_new(()) }; 2];
+    let known = || {
+        with(kind, |s| s.ranked.clone())
+            .filter(|(at, ranked)| at.elapsed() < stands_for(ranked))
+            .map(|(_, ranked)| ranked)
+    };
+    if let Some(ranked) = known() {
+        return ranked;
+    }
+    let _one = RANKING[kind as usize].lock().await;
+    match known() {
+        Some(ranked) => ranked,
+        None => rank(kind).await,
     }
 }
 
@@ -901,6 +922,12 @@ impl Relays {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finding_no_server_stands_for_a_while_too() {
+        assert_eq!(stands_for(&[]), PAUSE);
+        assert_eq!(stands_for(&["https://a.example".to_owned()]), RANKED_FOR);
+    }
 
     #[test]
     fn addresses_are_read_as_https_servers() {

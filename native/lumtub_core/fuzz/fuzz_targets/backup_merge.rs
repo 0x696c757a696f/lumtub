@@ -10,7 +10,13 @@ fuzz_target!(|data: &[u8]| {
     };
     let kept = ["preferences".to_string()];
     let none = |_, _| Default::default();
-    let merged = backup_merge::merge(document.clone(), &Default::default(), &kept, "Playlist", &none);
+    let merged = backup_merge::merge(
+        document.clone(),
+        &Default::default(),
+        &kept,
+        "Playlist",
+        &none,
+    );
     // Merged again onto its own result, it adds nothing.
     let here = merged
         .writes

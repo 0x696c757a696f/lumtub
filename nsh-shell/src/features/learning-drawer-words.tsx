@@ -617,7 +617,7 @@ export function Dictionary(props: {language: string}) {
         <ProgressBar
           value={Math.max(0, pack()?.progress ?? 0)}
           indeterminate={(pack()?.progress ?? -1) < 0}
-          label={tr('Downloading')}
+          label={tr('Downloading…')}
         />
       </If>
       <If when={pack()?.state === 'failed'}>

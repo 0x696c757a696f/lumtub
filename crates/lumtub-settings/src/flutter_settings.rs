@@ -200,13 +200,10 @@ fn preferences(app: Map<String, Value>, player: Map<String, Value>) -> Map<Strin
     let old_roots = mark("certificateRootsVersion") != Some(2);
     let old_style = mark("subtitleStyleVersion") != Some(2);
     // Before the V2 keys, 简体中文 and no second subtitle were the defaults.
-    let saved = player
-        .get("subtitleLanguageV2")
-        .and_then(name)
-        .or_else(|| {
-            let old = player.get("subtitleLanguage").and_then(name);
-            old.filter(|l| *l != "zh")
-        });
+    let saved = player.get("subtitleLanguageV2").and_then(name).or_else(|| {
+        let old = player.get("subtitleLanguage").and_then(name);
+        old.filter(|l| *l != "zh")
+    });
     let language = saved.map(|l| {
         let ours = LANGUAGES.iter().find(|(theirs, _)| *theirs == l);
         ours.map_or(l, |(_, ours)| ours).to_owned()
@@ -266,8 +263,8 @@ fn older_player(player: &Map<String, Value>) -> Map<String, Value> {
         }
     }
     // A preferred `codec` of "any", or no codec selection, meant best quality.
-    let any_codec = text("codec") == Some("any")
-        || player.get("autoSelectCodec") == Some(&Value::Bool(false));
+    let any_codec =
+        text("codec") == Some("any") || player.get("autoSelectCodec") == Some(&Value::Bool(false));
     if any_codec && !player.contains_key("strategy") {
         out.insert("strategy".to_owned(), "quality".into());
     }
@@ -295,7 +292,15 @@ fn kebab(camel: &str) -> String {
 /// use here (`_retiredHwdec`); the rest stay in order.
 fn without_retired(list: &str) -> String {
     let retired: &[&str] = if cfg!(windows) {
-        &["d3d12va", "nvdec", "cuda", "cuda-copy", "vulkan", "amf", "qsv"]
+        &[
+            "d3d12va",
+            "nvdec",
+            "cuda",
+            "cuda-copy",
+            "vulkan",
+            "amf",
+            "qsv",
+        ]
     } else if cfg!(target_os = "linux") {
         &["cuda", "cuda-copy", "vulkan"]
     } else {

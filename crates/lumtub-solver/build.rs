@@ -13,5 +13,8 @@ fn main() {
         .and_then(|_| lines.next())
         .and_then(|line| line.strip_prefix("version = \""))
         .expect("rquickjs-sys's version in Cargo.lock");
-    println!("cargo:rustc-env=LUMTUB_QUICKJS={}", version.trim_end_matches('"'));
+    println!(
+        "cargo:rustc-env=LUMTUB_QUICKJS={}",
+        version.trim_end_matches('"')
+    );
 }

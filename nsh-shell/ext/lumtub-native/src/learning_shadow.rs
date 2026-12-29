@@ -23,7 +23,7 @@ use crate::player::Emit;
 use crate::wander::core;
 
 /// What [Shadow::start] says when the microphone was refused.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const DENIED: &str = "denied";
 /// Shorter than this, a take is a slip of the key and is not kept.
 const SHORTEST: f64 = 0.1;

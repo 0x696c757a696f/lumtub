@@ -1243,7 +1243,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
                     }}
                   >
                     <Text
-                      class="text-destructive-foreground"
+                      class="text-on-video"
                       style={{fontSize: 11, lineHeight: 16, fontWeight: '600'}}
                     >
                       {String(filtersSet())}

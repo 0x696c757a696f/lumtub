@@ -22,6 +22,7 @@ import {
   reasons,
   refreshPicks,
 } from '../app/level-videos';
+import {exploreRegion} from '../app/explore-filters';
 import {navigate} from '../app/nav';
 import {notInterested} from '../app/not-interested';
 import {learningMode, useSwitch} from '../app/preferences';
@@ -181,6 +182,7 @@ export function LevelVideosPage(props: {
   const load = async (limit: number) => {
     loading.set(true);
     try {
+      LevelVideos.fromRegion(exploreRegion());
       const page = await findVideos(
         language(),
         kind(),
@@ -397,7 +399,9 @@ export function LevelVideosPage(props: {
               onPress={() =>
                 block() === 'learningOff'
                   ? useSwitch(learningMode, true)
-                  : void downloadPack(language())
+                  : learningState().unlocked
+                    ? void downloadPack(language())
+                    : showLocked()
               }
             />
           }
@@ -592,7 +596,10 @@ export function LevelVideosPage(props: {
                 : {
                     label: tr('Download'),
                     icon: 'downloadSimple',
-                    onPress: () => void downloadPack(language()),
+                    onPress: () =>
+                      learningState().unlocked
+                        ? void downloadPack(language())
+                        : showLocked(),
                   }
             }
           />

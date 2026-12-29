@@ -60,6 +60,9 @@ pub struct WatchDetails {
 
 /// The `/next` request for video [id] with the interface language [hl].
 pub(crate) fn request(id: &str, hl: &str) -> Value {
+    let hl = crate::web_session::youtube_hl(hl);
+    // The counts in the answer are written in this language.
+    lumtub_extractor::counts::set_language(&hl);
     json!({
         "context": {"client": {
             "clientName": "WEB",
@@ -395,7 +398,7 @@ mod tests {
     #[test]
     fn the_request_asks_in_the_interface_language() {
         let body = request("AAAAAAAAAAA", "zh-Hans");
-        assert_eq!(body["context"]["client"]["hl"], "zh-Hans");
+        assert_eq!(body["context"]["client"]["hl"], "zh-CN");
         assert_eq!(body["videoId"], "AAAAAAAAAAA");
     }
 }

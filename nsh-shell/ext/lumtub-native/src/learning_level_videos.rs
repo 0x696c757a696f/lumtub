@@ -11,6 +11,7 @@
 //! One pass reads at most [BUDGET] new videos' subtitles a round,
 //! [PARALLEL] at once, and stops when YouTube stops answering.
 
+use std::sync::Mutex;
 use std::time::Duration;
 
 use lumtub_learning::level;
@@ -38,8 +39,12 @@ use crate::youtube::{message, on_core, player_for_list};
 /// YouTube is known to keep.
 const BUDGET: i64 = 40;
 /// Videos read at once. Each may cost a `/player` request and a subtitle
-/// file.
-const PARALLEL: usize = 4;
+/// file; phones read fewer.
+const PARALLEL: usize = if cfg!(any(target_os = "android", target_os = "ios")) {
+    2
+} else {
+    4
+};
 /// Answers missed in a row before a pass stops: YouTube is refusing, and
 /// asking on would only keep it refusing, playback included.
 const REFUSALS_BEFORE_STOP: i64 = 5;
@@ -56,6 +61,50 @@ const LEAST_SAID: u64 = 40;
 const GIVE_UP_AFTER: i64 = 240;
 
 static READS: Semaphore = Semaphore::const_new(PARALLEL);
+
+/// The region picked in Explore, empty for none.
+static REGION: Mutex<String> = Mutex::new(String::new());
+
+/// The country to search from: the one picked, else the language's own.
+fn region_for(picked: &str, language: &str) -> Option<String> {
+    if picked.is_empty() {
+        home_country(language).map(str::to_owned)
+    } else {
+        Some(picked.to_owned())
+    }
+}
+
+/// `searches`, with lessons put into the explanation language where they
+/// are written in English; the level's own name stays as it is.
+async fn translated_searches(
+    queries: Vec<Vec<String>>,
+    explained_in: &str,
+    tag: Option<&str>,
+) -> Vec<Vec<String>> {
+    let Some(language) = languages::named(explained_in).filter(|_| explained_in != "en") else {
+        return queries;
+    };
+    let mut out = Vec::with_capacity(queries.len());
+    for step in queries {
+        let suffix = tag.map(|t| format!(" {t}")).unwrap_or_default();
+        let (bare, tagged): (Vec<String>, Vec<bool>) = step
+            .into_iter()
+            .map(|q| match q.strip_suffix(&suffix) {
+                Some(bare) if !suffix.is_empty() => (bare.to_owned(), true),
+                _ => (q, false),
+            })
+            .unzip();
+        let words = crate::explore_words::in_language(bare, language, false).await;
+        out.push(
+            words
+                .into_iter()
+                .zip(tagged)
+                .map(|(w, t)| if t { format!("{w}{suffix}") } else { w })
+                .collect(),
+        );
+    }
+    out
+}
 
 fn seconds() -> i64 {
     crate::learning_store::now_ms() / 1000
@@ -327,7 +376,7 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
     };
     let ask = Ask {
         hl: spoken.clone(),
-        gl: home_country(spoken).map(str::to_owned),
+        gl: region_for(&REGION.lock().expect("lock poisoned by a panic"), spoken),
         counts,
     };
     let target = languages::index_of(spoken);
@@ -343,7 +392,13 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
         ask.gl.as_deref().unwrap_or("-")
     );
     let tier_i = i64::from(tier);
+    let chinese = explained_in == "zh";
     on_core(async move {
+        let queries = if lessons && !chinese {
+            translated_searches(queries, &explained_in, tag.as_deref()).await
+        } else {
+            queries
+        };
         let mut listing = Listing::new(queries, &seeds, ask);
         let mut pool: Vec<Found> = Vec::new();
         let mut check = LevelCheck::default();
@@ -362,6 +417,7 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
                 .into_iter()
                 .filter(|v| v.kind == "video" && !v.live && !v.members)
                 .collect();
+            let batch = crate::portrait::without_portraits(batch).await;
             // Only videos heard in the language.
             let mut checks: JoinSet<(usize, Checked)> = JoinSet::new();
             for (at, video) in batch.iter().enumerate() {
@@ -651,6 +707,13 @@ impl LevelVideos {
         explained(picked, &interface_language)
     }
 
+    /// Searches from the region picked in Explore, `gl` empty for none.
+    pub fn from_region(gl: String) {
+        if gl.len() <= 2 {
+            *REGION.lock().expect("lock poisoned by a panic") = gl;
+        }
+    }
+
     /// Remembers the language picked and the lessons' language.
     pub fn choose(language: Option<String>, explained_in: Option<String>) {
         {
@@ -823,5 +886,17 @@ mod tests {
             assert!(!cues.is_empty(), "a video has English subtitles");
             assert!(cues.iter().all(|(start, end, _)| start <= end));
         });
+    }
+}
+
+#[cfg(test)]
+mod region_tests {
+    use super::region_for;
+
+    #[test]
+    fn the_region_picked_comes_before_the_languages_own() {
+        assert_eq!(region_for("US", "ja").as_deref(), Some("US"));
+        assert_eq!(region_for("", "ja").as_deref(), Some("JP"));
+        assert_eq!(region_for("", "en"), None);
     }
 }

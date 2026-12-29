@@ -110,6 +110,10 @@ impl Spoken {
 
 /// Explore's index of a learning language, for [Spoken::language].
 pub(crate) fn index_of(language: &str) -> Option<i64> {
+    named(language).map(|l| l as i64)
+}
+
+pub(crate) fn named(language: &str) -> Option<Language> {
     Some(match language {
         "zh" => Language::Zh,
         "ja" => Language::Ja,
@@ -123,7 +127,7 @@ pub(crate) fn index_of(language: &str) -> Option<i64> {
         "it" => Language::It,
         "pl" => Language::Pl,
         _ => return None,
-    } as i64)
+    })
 }
 
 #[derive(Default)]

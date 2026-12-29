@@ -188,13 +188,18 @@ async fn load(
 ) -> Option<(String, String)> {
     let second = std::ptr::eq(slot, &SECOND);
     let made = if translates_itself(url) {
-        path_for(player, generation, url).await.inspect_err(|e| {
-            let reason = plain(&e.message);
-            crate::app_warn!("subtitles: translating a track failed: {reason}");
-        })
+        path_for(player, generation, url).await
+    } else if let Some(source) = source_of(url) {
+        youtube_or_here(player, generation, url, &source).await
     } else {
         Err(unloaded())
     };
+    if let Err(e) = &made
+        && source_of(url).is_some()
+    {
+        let reason = plain(&e.message);
+        crate::app_warn!("subtitles: translating a track failed: {reason}");
+    }
     let (mut path, failure) = match made {
         Ok(path) => (path, unloaded()),
         Err(e) => (fetched(url).await.unwrap_or_else(|| url.to_owned()), e),
@@ -354,9 +359,17 @@ fn cues_of(source: &str) -> Option<Vec<core_cues::Cue>> {
     {
         return None;
     }
-    // Automatic captions roll: only their new lines are kept.
+    // Automatic and broadcast captions roll on fragment by fragment: shown in
+    // whole lines, as their translations are.
     let cues = if core_cues::rolls(&text) {
-        core_cues::cues(&text)
+        caption_lines::lines_of(&core_cues::cues(&text))
+            .into_iter()
+            .map(|l| core_cues::Cue {
+                start: l.start,
+                end: l.end,
+                text: l.text,
+            })
+            .collect()
     } else {
         core_cues::cues_in(&text, true)
     };
@@ -499,6 +512,11 @@ struct Source {
     url: String,
     target: String,
     from: String,
+}
+
+/// The address of the track [url] is a translation of.
+pub(crate) fn untranslated(url: &str) -> Option<String> {
+    source_of(url).map(|s| s.url)
 }
 
 fn source_of(url: &str) -> Option<Source> {
@@ -953,6 +971,45 @@ async fn youtube_translation(url: &str, original: &str) -> Result<String, u16> {
     })
 }
 
+/// YouTube's own translation at [url] of an uploaded track, in the lines
+/// of its original and the Church's words; translated here when YouTube
+/// refuses it or gives it back untranslated.
+async fn youtube_or_here(
+    player: &Player,
+    generation: u64,
+    url: &str,
+    source: &Source,
+) -> Done<String> {
+    if let Ok(text) = download(url).await {
+        let original = get(&source.url).await.ok();
+        let untranslated = !core_cues::may_be_written_in(&text, &source.target)
+            || !core_cues::in_other_script(&source.target)
+                && original
+                    .as_deref()
+                    .is_some_and(|o| core_cues::same_words(&text, o));
+        if !untranslated {
+            let lines = match &original {
+                Some(o) if core_cues::rolls(o) => {
+                    caption_lines::translation_lines(&core_cues::cues(o), &core_cues::cues(&text))
+                }
+                _ => Vec::new(),
+            };
+            let text = if lines.is_empty() {
+                text
+            } else {
+                write(&line_cues(&lines))
+            };
+            let text = church::apply(&text, &source.target, church::playing(), "");
+            if let Ok(file) = file_of(&format!("youtube\0{url}"))
+                && save(&file, &text).is_ok()
+            {
+                return Ok(file.to_string_lossy().into_owned());
+            }
+        }
+    }
+    path_for(player, generation, url).await
+}
+
 /// Makes the file of [url] and writes its first part.
 async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Done<String> {
     // Why a file could not be read or written is for the log only.
@@ -967,7 +1024,8 @@ async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Done<S
         .map_err(|status| internal(format!("the track was refused (HTTP {status})")))?;
     let file = file_of(key).map_err(|e| internal(e.to_string()))?;
     let path = file.to_string_lossy().into_owned();
-    let mut plan = Plan::new(&original, is_asr(&source.url), job.chunk_length());
+    let rolling = is_asr(&source.url) || core_cues::rolls(&original);
+    let mut plan = Plan::new(&original, rolling, job.chunk_length());
     if plan.groups.is_empty() {
         save(&file, &original).map_err(internal)?;
         return Ok(path);

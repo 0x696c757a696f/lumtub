@@ -19,7 +19,8 @@
 //! rotate, zoom}`), `fit` (`{fit, boxAspect}`), `audioTrack` (`{id}` of the `tracks` event),
 //! `screenshot` (`{path}`, a .png Screenshots.path named), `subSeek`
 //! (`{skip}`: -1 the line before, 1 the next, 0 the line shown again),
-//! `lineLoop` (loops the line shown, or ends a loop), `stats` (the
+//! `lineLoop` (loops the line shown, or ends a loop), `linePause` (`{on?,
+//! starts?, ends?}`: pauses as each of those lines ends), `stats` (the
 //! statistics once, as a `stats` event), `subtitlesShown` (`{on, main?, second?}`: `main` false hides only the
 //! first subtitle, `second` false only the second, as the app draws that line itself),
 //! `blurSecond` (`{on}`, the second subtitle mpv draws),
@@ -339,6 +340,7 @@ pub(crate) struct Running {
     skips: Skips,
     /// Whether silence is skipped, and the viewer's own speed.
     silence: Silence,
+    stops: Stops,
     /// The statistics are being read.
     stats_reading: Arc<AtomicBool>,
     /// The video held until its translated subtitles are loaded.
@@ -348,6 +350,59 @@ pub(crate) struct Running {
     /// Danmaku over the picture.
     bullets: crate::danmaku::Bullets,
 }
+
+/// How long before a line's end playback pauses at normal speed: libmpv
+/// takes that long to stop, and the next line may start where this ends.
+const LINE_LEAD: f64 = 0.12;
+/// A step longer than this between two positions is a seek.
+const LINE_SEEK: f64 = 1.5;
+/// The most lines kept to pause after.
+const MOST_STOPS: usize = 200_000;
+
+/// "Pause after each line" (`LinePause`): the lines of the video playing,
+/// in order of start, and where playback was last.
+#[derive(Default)]
+pub(crate) struct LineStops {
+    /// The video playing, which the lines and an A-B loop belong to.
+    video: String,
+    on: bool,
+    lines: Vec<(f64, f64)>,
+    last: Option<f64>,
+}
+
+impl LineStops {
+    /// Takes the video now playing; true when it is another one, whose
+    /// lines are then forgotten.
+    fn open(&mut self, video: &str) -> bool {
+        let other = self.video != video;
+        self.last = None;
+        if other {
+            video.clone_into(&mut self.video);
+            self.lines.clear();
+        }
+        other
+    }
+
+    /// Whether playback, now at `position`, passed where the line playing
+    /// at the last one pauses. A seek never pauses.
+    fn observe(&mut self, position: f64, rate: f64) -> bool {
+        let Some(last) = self.last.replace(position) else {
+            return false;
+        };
+        let speed = rate.clamp(0.25, 4.0);
+        if !self.on || position <= last || position - last > LINE_SEEK * speed {
+            return false;
+        }
+        let Some(index) = self.lines.partition_point(|l| l.0 <= last).checked_sub(1) else {
+            return false;
+        };
+        let (start, end) = self.lines[index];
+        let at = (end - LINE_LEAD * speed).max(start);
+        last < at && position >= at
+    }
+}
+
+type Stops = Arc<Mutex<LineStops>>;
 
 /// Skip silence's state, shared with the event thread.
 type Silence = Arc<Mutex<crate::silence::Skipper>>;
@@ -437,10 +492,11 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     let media: Media = Arc::new(Mutex::new(None));
     let skips: Skips = Arc::new(Mutex::new(Vec::new()));
     let silence: Silence = Arc::default();
+    let stops: Stops = Arc::default();
     let unseen: Arc<AtomicBool> = Arc::default();
     let (done, finished) = mpsc::channel();
     let thread = {
-        let (mpv, stop, generation, media, emit, skips, silence, unseen) = (
+        let (mpv, stop, generation, media, emit, skips, silence, unseen, stops) = (
             Arc::clone(&mpv),
             Arc::clone(&stop),
             Arc::clone(&generation),
@@ -449,6 +505,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
             Arc::clone(&skips),
             Arc::clone(&silence),
             Arc::clone(&unseen),
+            Arc::clone(&stops),
         );
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
@@ -461,6 +518,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
                         skips: &skips,
                         silence: &silence,
                         unseen: &unseen,
+                        stops: &stops,
                     },
                     &media,
                     &*emit,
@@ -483,6 +541,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
         emit,
         skips,
         silence,
+        stops,
         unseen,
         stats_reading: Arc::new(AtomicBool::new(false)),
         held: Arc::default(),
@@ -554,6 +613,29 @@ impl Running {
             drop(balance);
             if strength > 0 {
                 self.balance(strength, live);
+            }
+        }
+        // A loop, a turned or zoomed picture and the lines to pause after
+        // belong to the video they were set on.
+        let video = if addresses.id.is_empty() {
+            number.to_string()
+        } else {
+            addresses.id.clone()
+        };
+        if self
+            .stops
+            .lock()
+            .expect("lock poisoned by a panic")
+            .open(&video)
+        {
+            for (name, value) in [
+                ("ab-loop-a", "no"),
+                ("ab-loop-b", "no"),
+                ("vf", ""),
+                ("video-rotate", "0"),
+                ("video-zoom", "0"),
+            ] {
+                self.mpv.set_property(name, value);
             }
         }
         // A video opened again after a failure goes on where it stopped;
@@ -965,6 +1047,26 @@ impl Running {
                 let on = args.get("on").and_then(JsonValue::as_bool) == Some(true);
                 if crate::sub_style::set_blurred(on) {
                     subtitle_files::restyle(self.files());
+                }
+            }
+            "linePause" => {
+                let numbers = |key: &str| {
+                    args.get(key)
+                        .and_then(JsonValue::as_array)
+                        .map(Vec::as_slice)
+                        .unwrap_or_default()
+                        .iter()
+                        .take(MOST_STOPS)
+                        .map(|n| n.as_f64().unwrap_or(f64::NAN))
+                };
+                let mut stops = self.stops.lock().expect("lock poisoned by a panic");
+                if let Some(on) = args.get("on").and_then(JsonValue::as_bool) {
+                    stops.on = on;
+                }
+                // Without lines, only the switch changes.
+                if args.get("starts").is_some() {
+                    stops.lines = numbers("starts").zip(numbers("ends")).collect();
+                    stops.last = None;
                 }
             }
             "skips" => {
@@ -1455,6 +1557,7 @@ fn without_paths(text: &str) -> String {
 /// What the event thread reads of the file playing: its generation, the
 /// parts of it to skip and whether nobody sees it.
 struct Playing<'a> {
+    stops: &'a Mutex<LineStops>,
     generation: &'a AtomicU64,
     skips: &'a Mutex<Vec<(f64, f64, String)>>,
     silence: &'a Mutex<crate::silence::Skipper>,
@@ -1519,6 +1622,7 @@ fn events(
         skips,
         silence,
         unseen,
+        stops,
     } = file;
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
@@ -1543,7 +1647,9 @@ fn events(
         told(mpv, Moment::Passing { playing });
         let current = seen.generation == generation.load(Ordering::SeqCst);
         screen.set(
-            current && lumtub_player::engine::keeps_awake(seen.last_state, audio_only),
+            current
+                && !unseen.load(Ordering::Relaxed)
+                && lumtub_player::engine::keeps_awake(seen.last_state, audio_only),
             controls().as_deref(),
         );
         if current && seen.last_state != "error" {
@@ -1655,6 +1761,20 @@ fn events(
                                 !seen.paused && !seen.waiting && (seen.pictured || audio_only);
                             let rate = if seen.rate > 0.0 { seen.rate } else { 1.0 };
                             seen.watch.time(seen.position, playing, rate);
+                        }
+                        if number.is_some() {
+                            let mut stops = stops.lock().expect("lock poisoned by a panic");
+                            if seen.seeking || seen.paused || seen.waiting {
+                                stops.last = None;
+                            } else if stops.observe(seen.position, seen.rate)
+                                // A line looping plays again instead.
+                                && mpv.double("ab-loop-b").is_none()
+                            {
+                                mpv.set_property("pause", "yes");
+                                // This position reaches the page before the
+                                // pause does: a study moves on with it.
+                                seen.last_progress = None;
+                            }
                         }
                         if !seen.seeking
                             && let Some((end, category)) = crate::extras::skip_from(
@@ -1870,5 +1990,21 @@ mod tests {
         if let Ok(mpv) = Arc::try_unwrap(mpv) {
             mpv.destroy();
         }
+    }
+
+    #[test]
+    fn playback_pauses_as_a_line_ends_and_never_on_a_seek() {
+        let mut stops = super::LineStops {
+            on: true,
+            // Back to back, as automatic captions are.
+            lines: vec![(0.0, 2.0), (2.0, 4.0)],
+            ..Default::default()
+        };
+        assert!(!stops.observe(1.8, 1.0));
+        assert!(stops.observe(1.9, 1.0));
+        assert!(!stops.observe(2.0, 1.0));
+        assert!(!stops.observe(9.0, 1.0));
+        assert!(stops.open("another"));
+        assert!(stops.lines.is_empty() && !stops.open("another"));
     }
 }

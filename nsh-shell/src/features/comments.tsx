@@ -1,5 +1,6 @@
 import {
   computed,
+  effect,
   cleanup,
   Image,
   type InputRef,
@@ -9,6 +10,7 @@ import {
   openUrl,
   resource,
   signal,
+  untracked,
   Text,
   View,
 } from 'nsh';
@@ -126,10 +128,19 @@ export function Comments(props: {
     ...(first()?.comments ?? []),
     ...more(),
   ]);
+  /** The replies loaded under each comment, which the search looks in. */
+  const loaded = signal<ReadonlyMap<string, CommentRow[]>>(new Map());
+  const keepReplies = (id: string, replies: CommentRow[]) =>
+    untracked(() => loaded.set(new Map(loaded()).set(id, replies)));
   const shown = computed(() => {
     const all = comments();
     if (!searching() || !searched().trim()) return all;
-    return CommentSearch.find(all, searched()).map(at => all[at]);
+    const found = new Set(CommentSearch.find(all, searched()));
+    return all.filter((comment, at) => {
+      if (found.has(at)) return true;
+      const replies = loaded().get(comment.id);
+      return replies && CommentSearch.find(replies, searched()).length > 0;
+    });
   });
   const canWrite = () => !props.post && account().active;
   const publish = async (text: string): Promise<boolean> => {
@@ -402,6 +413,7 @@ export function Comments(props: {
           comment={comment()}
           creator={props.creator}
           post={props.post === true}
+          onReplies={keepReplies}
           video={canWrite() ? props.id : undefined}
           onSeek={props.onSeek}
         />
@@ -415,6 +427,8 @@ function CommentView(props: {
   comment: CommentRow;
   post: boolean;
   reply?: boolean;
+  /** Told the replies loaded under this comment. */
+  onReplies?: (id: string, replies: CommentRow[]) => void;
   video?: string;
   creator?: Creator;
   onSeek?: (seconds: number) => void;
@@ -422,6 +436,9 @@ function CommentView(props: {
   const open = signal(false);
   const replying = signal(false);
   const replies = signal<CommentRow[]>([]);
+  effect(() => {
+    if (replies().length > 0) props.onReplies?.(props.comment.id, replies());
+  });
   const next = signal<string | null>(null);
   const loading = signal(false);
   const failed = signal<unknown>(undefined);
@@ -561,7 +578,10 @@ function CommentView(props: {
         <View style={{paddingTop: space.xs}}>
           <Translatable
             text={props.comment.text}
-            rite={() => (props.post ? '' : Church.playing())}
+            rite={() =>
+              (props.post ? '' : Church.playing()) ||
+              Church.name(props.creator?.name ?? '')
+            }
             render={(text, look) => (
               <Text
                 class={`${look || 'text-foreground'} select-text`}

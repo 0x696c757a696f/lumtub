@@ -335,7 +335,8 @@ export function PlaylistsPage() {
 interface AccountList {
   id: string;
   title: string;
-  count: number;
+  /** Unknown for Watch later and Liked videos. */
+  count?: number;
   icon: IconName;
 }
 
@@ -344,11 +345,10 @@ interface AccountList {
 function YouTubeAccountLists(props: {width: number}) {
   ensureYoutubePlaylists();
   const lists = (): AccountList[] => [
-    {id: 'WL', title: tr('Watch later'), count: 0, icon: 'clock' as const},
+    {id: 'WL', title: tr('Watch later'), icon: 'clock' as const},
     {
       id: 'LL',
       title: tr('Liked videos'),
-      count: 0,
       icon: 'thumbsUp' as const,
     },
     ...youtubePlaylists().map(l => ({...l, icon: 'monitorPlay' as const})),
@@ -407,7 +407,11 @@ function YouTubeAccountLists(props: {width: number}) {
 }
 
 /** The row that opens the account's playlist [id]. */
-function remoteSummary(id: string, title: string, count: number): VideoSummary {
+function remoteSummary(
+  id: string,
+  title: string,
+  count?: number,
+): VideoSummary {
   return {
     id,
     kind: 'playlist',
@@ -440,7 +444,7 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
  * and number of videos, in a frame. */
 function ListCard(props: {
   name: string;
-  count: number;
+  count?: number;
   icon: IconName;
   thumbnail?: string;
   width: number;
@@ -452,7 +456,11 @@ function ListCard(props: {
   return (
     <Pressable
       look="card"
-      accessibilityLabel={`${props.name}, ${trn(props.count, '{0} video', '{0} videos')}`}
+      accessibilityLabel={
+        props.count === undefined
+          ? props.name
+          : `${props.name}, ${trn(props.count, '{0} video', '{0} videos')}`
+      }
       onPress={props.onOpen}
       style={{width: props.width}}
     >
@@ -512,7 +520,7 @@ function ListCard(props: {
                 fontWeight: '600',
               }}
             >
-              {String(props.count)}
+              {props.count === undefined ? '' : String(props.count)}
             </Text>
           </View>
         </View>
@@ -531,7 +539,9 @@ function ListCard(props: {
             {props.name}
           </Text>
           <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {trn(props.count, '{0} video', '{0} videos')}
+            {props.count === undefined
+              ? ''
+              : trn(props.count, '{0} video', '{0} videos')}
           </Text>
         </View>
       </View>
@@ -616,7 +626,7 @@ export function PlaylistView(props: {
       tr('Upload'),
       false,
     );
-    if (sure) void uploadPlaylist(listName(l), l.items);
+    if (sure) void uploadPlaylist(listName(l), shown(l));
   };
   /** Plays the list as shown, from [start] or its first video. */
   const play = (l: Playlist, start?: VideoSummary) =>

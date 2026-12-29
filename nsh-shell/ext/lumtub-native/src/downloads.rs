@@ -179,6 +179,9 @@ struct State {
     tasks: Vec<Task>,
     /// The downloads that ended since [Downloads::take_finished].
     finished: Vec<FinishedDownload>,
+    /// The tasks whose run has not ended, and for one cancelled or deleted
+    /// meanwhile the folder to clear of its files once it has.
+    running: std::collections::HashMap<String, Option<PathBuf>>,
 }
 
 fn state() -> &'static Mutex<State> {
@@ -320,6 +323,27 @@ pub(crate) fn finished_file(id: &str) -> Option<PathBuf> {
     Some(PathBuf::from(file))
 }
 
+/// Deletes what task [id] left in [folder]: now, or once its run has ended.
+fn wipe(state: &mut State, id: &str, folder: PathBuf) {
+    match state.running.get_mut(id) {
+        Some(slot) => *slot = Some(folder),
+        None => {
+            let id = id.to_owned();
+            http::runtime().spawn_blocking(move || delete_files(&folder, &id));
+        }
+    }
+}
+
+/// Whether a video listed with [status] may be queued anew: one that failed
+/// or was cancelled, or whose finished [file] is gone.
+fn replaceable(status: &str, file: Option<&str>) -> bool {
+    match status {
+        "failed" | "cancelled" => true,
+        "done" => !file.is_some_and(|f| Path::new(f).exists()),
+        _ => false,
+    }
+}
+
 /// Deletes every file Lumtub wrote for video [id] in [folder]: the video,
 /// partial data, the offline info and the subtitles, which all carry its
 /// id in their name (`_deleteFiles`).
@@ -446,8 +470,9 @@ fn pump(state: &mut State) {
     };
     let mut free = state.concurrent.saturating_sub(running(false));
     let mut free_live = MAX_RECORDINGS.saturating_sub(running(true));
-    for task in &mut state.tasks {
-        if task.status() != "queued" || task.stop.is_some() {
+    // New ones are listed first: the oldest starts first.
+    for task in state.tasks.iter_mut().rev() {
+        if task.status() != "queued" || state.running.contains_key(&task.id()) {
             continue;
         }
         let room = if task.live() {
@@ -459,6 +484,7 @@ fn pump(state: &mut State) {
             continue;
         }
         *room -= 1;
+        state.running.insert(task.id(), None);
         let stop = Arc::new(AtomicBool::new(false));
         task.stop = Some(Arc::clone(&stop));
         task.set("status", Some("downloading"));
@@ -564,6 +590,7 @@ fn finished(id: &str, result: Result<String, String>) {
     let file = result.as_ref().ok().cloned();
     let mut guard = state().lock().expect("lock poisoned by a panic");
     let state = &mut *guard;
+    let wiped = state.running.remove(id).flatten();
     if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
         task.stop = None;
         task.speed = None;
@@ -595,6 +622,10 @@ fn finished(id: &str, result: Result<String, String>) {
                 }
             }
         }
+    }
+    // Before a new run of the same video can start.
+    if let Some(folder) = wiped {
+        delete_files(&folder, id);
     }
     pump(state);
     save(state);
@@ -711,6 +742,7 @@ fn arguments(
     tools: &ytdlp::Tools,
     subtitles: Vec<String>,
     cookies: Option<&Path>,
+    private: &Path,
 ) -> Vec<String> {
     let mut args: Vec<String> = [
         "--no-warnings",
@@ -739,8 +771,7 @@ fn arguments(
     args.extend(["--paths".into(), directory.to_owned(), "-o".into()]);
     args.push(if joins { JOINED_PART } else { SINGLE }.to_owned());
     if joins {
-        // One sidecar and one set of subtitles for the joined file.
-        args.extend(["-o".into(), format!("infojson:{SINGLE}")]);
+        // One set of subtitles for the joined file.
         args.extend(["-o".into(), format!("subtitle:{SINGLE}")]);
     }
     args.extend([
@@ -749,6 +780,12 @@ fn arguments(
         "--print".into(),
         format!("after_move:{FILE_PREFIX}%(filepath)s"),
         "--write-info-json".into(),
+        // It holds the request's cookies: written apart, in a folder of the
+        // app's own that is removed after the run.
+        "--paths".into(),
+        format!("infojson:{}", private.display()),
+        "-o".into(),
+        "infojson:info".into(),
         "--format".into(),
         format,
         "--fixup".into(),
@@ -760,6 +797,58 @@ fn arguments(
     }
     args.extend(["--".into(), format!("https://www.youtube.com/watch?v={id}")]);
     args
+}
+
+/// The folder yt-dlp writes a video's full info into; removed when dropped.
+struct Private(PathBuf);
+
+impl Private {
+    fn new(folder: PathBuf) -> Result<Self, String> {
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).map_err(|e| format!("Could not save: {e}"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700));
+        }
+        Ok(Self(folder))
+    }
+
+    /// Saves the info written here as [file], without cookies.
+    fn keep(&self, file: &Path) {
+        let written = std::fs::read_dir(&self.0)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .find(|e| e.file_name().to_string_lossy().ends_with(".json"))
+            .and_then(|e| std::fs::read(e.path()).ok())
+            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+        if let Some(mut info) = written {
+            without_cookies(&mut info);
+            if let Err(e) = std::fs::write(file, info.to_string()) {
+                crate::app_warn!("downloads: the offline info could not be saved: {e}");
+            }
+        }
+    }
+}
+
+impl Drop for Private {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Drops every cookie and request header yt-dlp's info lists.
+fn without_cookies(info: &mut Value) {
+    match info {
+        Value::Object(map) => {
+            map.remove("cookies");
+            map.remove("http_headers");
+            map.values_mut().for_each(without_cookies);
+        }
+        Value::Array(list) => list.iter_mut().for_each(without_cookies),
+        _ => {}
+    }
 }
 
 /// A joined download's name without the stream's `.f<format>.<ext>`.
@@ -811,6 +900,7 @@ async fn run(
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
+    let private = Private::new(tools.cache.with_file_name("yt-dlp-info").join(id))?;
     let mut command = tools.command(route.ytdlp.as_deref());
     command
         .args(arguments(
@@ -820,6 +910,7 @@ async fn run(
             &tools,
             subtitle_args,
             cookies.as_deref(),
+            &private.0,
         ))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -898,6 +989,18 @@ async fn run(
         .and_then(|i| i.get("title"))
         .and_then(Value::as_str)
         .unwrap_or_default();
+    if let Some(first) = files.first() {
+        let beside = if joins {
+            stem(first).unwrap_or(first).to_owned()
+        } else {
+            Path::new(first)
+                .with_extension("")
+                .to_string_lossy()
+                .into_owned()
+        };
+        private.keep(Path::new(&format!("{beside}.info.json")));
+    }
+    drop(private);
     download_extras::finish(id, title, selection, files, joins, &container, stem).await
 }
 
@@ -1130,6 +1233,10 @@ impl Downloads {
             "cancel" if matches!(task.status(), "queued" | "downloading" | "paused") => {
                 halt(task);
                 task.set("status", Some("cancelled"));
+                (task.downloaded, task.total) = (0.0, None);
+                if let Some(folder) = task.text("directory").map(PathBuf::from) {
+                    wipe(&mut state, &id, folder);
+                }
             }
             _ => return false,
         }
@@ -1148,9 +1255,8 @@ impl Downloads {
         };
         let mut task = state.tasks.remove(at);
         halt(&mut task);
-        if delete_file && let Some(folder) = task.text("directory") {
-            let folder = PathBuf::from(folder);
-            http::runtime().spawn_blocking(move || delete_files(&folder, &id));
+        if delete_file && let Some(folder) = task.text("directory").map(PathBuf::from) {
+            wipe(&mut state, &id, folder);
         }
         pump(&mut state);
         save(&state);
@@ -1180,8 +1286,12 @@ fn queue(id: &str, title: &str, channel: &str, quality: &str, selection: Option<
     let id = id.to_owned();
     let mut state = state().lock().expect("lock poisoned by a panic");
     load(&mut state);
-    if state.tasks.iter().any(|t| t.id() == id) {
-        return false;
+    if let Some(at) = state.tasks.iter().position(|t| t.id() == id) {
+        let old = &state.tasks[at];
+        if !replaceable(old.status(), old.text("file")) {
+            return false;
+        }
+        state.tasks.remove(at);
     }
     let title: String = title.chars().take(300).collect();
     let channel: String = channel.chars().take(200).collect();
@@ -1408,5 +1518,14 @@ mod tests {
     fn days_become_dates() {
         assert_eq!(civil(0), (1970, 1, 1));
         assert_eq!(civil(20_437), (2025, 12, 15));
+    }
+
+    #[test]
+    fn a_failed_video_is_queued_anew_and_its_info_loses_the_cookies() {
+        assert!(replaceable("failed", None) && replaceable("done", Some("/no/such/file")));
+        assert!(!replaceable("paused", None));
+        let mut info = json!({"formats": [{"cookies": "a=b", "http_headers": {}, "url": "u"}]});
+        without_cookies(&mut info);
+        assert_eq!(info, json!({"formats": [{"url": "u"}]}));
     }
 }

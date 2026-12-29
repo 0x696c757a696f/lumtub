@@ -140,7 +140,19 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
         .map(|t| t.language.clone())
         .collect();
     let mut uploaded = read("subtitles", false);
-    if let Some(code) = code {
+    let by_text = match code {
+        None if spoken.is_empty() && dubbed.is_empty() => by_text(
+            &uploaded,
+            info.get("title")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+            info.get("description")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        ),
+        _ => None,
+    };
+    if let Some(code) = code.or(by_text.as_deref()) {
         uploaded.sort_by_key(|t| !same_base(&t.language, code));
     }
     uploaded
@@ -227,6 +239,36 @@ pub(crate) fn with_offers(mut tracks: Vec<Track>) -> Vec<Track> {
     }
     tracks.extend(offered);
     tracks
+}
+
+/// The language the video's text reads as, when a subtitle of the
+/// uploader's is in it (`_spokenBySubtitles`): their order says nothing.
+fn by_text(uploaded: &[Track], title: &str, description: &str) -> Option<String> {
+    let codes: Vec<&str> = uploaded.iter().map(|t| t.language.as_str()).collect();
+    lumtub_extractor::subtitle_language::spoken_by_text(&codes, title, description)
+}
+
+/// The language spoken in the video of [info]: what it says, else that of
+/// YouTube's own captions, else what its text reads as; empty when none
+/// tells.
+pub(crate) fn language_spoken(
+    info: &serde_json::Map<String, Value>,
+    menu: &[crate::stream::Subtitle],
+) -> String {
+    let said = |key| info.get(key).and_then(Value::as_str).unwrap_or_default();
+    if !said("language").is_empty() {
+        return said("language").to_owned();
+    }
+    if let Some(captions) = menu.iter().find(|s| s.kind == "automatic") {
+        return captions.language.clone();
+    }
+    let codes: Vec<&str> = menu
+        .iter()
+        .filter(|s| s.kind == "uploaded")
+        .map(|s| s.language.as_str())
+        .collect();
+    lumtub_extractor::subtitle_language::spoken_by_text(&codes, said("title"), said("description"))
+        .unwrap_or_default()
 }
 
 /// A `/player` name: `simpleText` or its `runs`.
@@ -331,7 +373,21 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
     let code = lumtub_extractor::innertube::spoken_caption_code(player)
         .filter(|code| spoken.iter().any(|t| same_base(&t.language, code)));
     let (spoken, dubbed) = by_spoken(spoken, code.as_deref());
-    if let Some(code) = &code {
+    let by_text = match &code {
+        None if spoken.is_empty() && dubbed.is_empty() => by_text(
+            &uploaded,
+            player
+                .pointer("/videoDetails/title")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+            player
+                .pointer("/videoDetails/shortDescription")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        ),
+        _ => None,
+    };
+    if let Some(code) = code.as_ref().or(by_text.as_ref()) {
         uploaded.sort_by_key(|t| !same_base(&t.language, code));
     }
     // Translations are of the captions in the language spoken, else of the
@@ -616,11 +672,12 @@ impl Subtitles {
     /// (`_autoSubtitles`), by Settings' mode: `off` none; `manual` (on when
     /// human-made subtitles exist) only the uploader's in `want`; `always`
     /// any in `want`, YouTube's captions included; `foreign` as `always`
-    /// unless the language spoken, the one of YouTube's captions, is one of
-    /// the `understood` languages. The video's own language stands in for
+    /// unless the language `spoken` (`Playable.language`) is one of the
+    /// `understood` languages. The video's own language stands in for
     /// `want` when `original_first` (Settings' "Video's own language"), or
     /// when the `second` subtitle is wanted in the same language (see
     /// [first_choice]). -1 for none.
+    #[allow(clippy::too_many_arguments)]
     pub fn auto(
         languages: Vec<String>,
         kinds: Vec<String>,
@@ -629,6 +686,7 @@ impl Subtitles {
         understood: Vec<String>,
         second: String,
         original_first: bool,
+        spoken: String,
     ) -> f64 {
         let languages: Vec<String> = languages.into_iter().take(MAX_TRACKS).collect();
         let choice = || first_choice(&languages, &kinds, &want, &second, original_first);
@@ -636,12 +694,7 @@ impl Subtitles {
             "manual" => choice().filter(|&i| kinds.get(i).is_some_and(|k| k == "uploaded")),
             "always" => choice(),
             "foreign" => {
-                let spoken_in = languages
-                    .iter()
-                    .zip(&kinds)
-                    .find(|(_, kind)| *kind == "automatic")
-                    .map(|(tag, _)| tag.as_str());
-                if spoken_in.is_some_and(|tag| understands(tag, &understood)) {
+                if !spoken.is_empty() && understands(&spoken, &understood) {
                     None
                 } else {
                     choice()
@@ -771,6 +824,7 @@ mod tests {
                 tags(known),
                 String::new(),
                 false,
+                "en".to_owned(),
             )
         };
         assert_eq!(auto("off", "en", &[]), -1.0);
@@ -791,6 +845,7 @@ mod tests {
             Vec::new(),
             String::new(),
             false,
+            "en".to_owned(),
         );
         assert_eq!(captions_only, -1.0);
         assert!(understands("zh-TW", &tags(&["zh-CN"])));
@@ -852,6 +907,7 @@ mod tests {
                 Vec::new(),
                 second.to_owned(),
                 original_first,
+                "ja".to_owned(),
             )
         };
         // Both wanted in Chinese: the first shows the language spoken.
@@ -1028,5 +1084,15 @@ mod tests {
     fn answers_without_subtitles_list_none() {
         assert!(from_info(&json!({})).is_empty());
         assert!(from_player(&json!({"captions": 3})).is_empty());
+    }
+
+    #[test]
+    fn uploaded_only_subtitles_are_ordered_by_the_language_of_the_text() {
+        let vtt = json!([{"ext": "vtt", "url": "https://example.com/a"}]);
+        let tracks = from_info(&json!({
+            "title": "Live at the Royal Albert Hall tonight",
+            "subtitles": {"ar": vtt, "en": vtt},
+        }));
+        assert_eq!(tracks[0].language, "en");
     }
 }

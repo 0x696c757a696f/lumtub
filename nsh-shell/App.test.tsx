@@ -2692,7 +2692,7 @@ test("a post's poll takes a vote and gives it back", async () => {
     storage: {follows: JSON.stringify([channel])},
     modules: {
       'lumtub-native': {
-        'YouTube.channel': (_: string, tab: string) => ({
+        'YouTube.channel': (_: string, _name: string, tab: string) => ({
           channel,
           videos: [],
           posts:
@@ -2829,6 +2829,7 @@ const SAVED = {
   heatmap: '',
   subtitles: [],
   audioLanguages: [],
+  language: '',
   soundOnly: false,
   note: '',
   software: false,

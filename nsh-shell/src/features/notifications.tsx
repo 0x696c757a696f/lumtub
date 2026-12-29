@@ -1,6 +1,7 @@
 // The bell: the account's YouTube notifications (lib/ui/notifications_panel.dart).
 // The top bar's bell shows while the browser sign-in is there, with how many
 // are new; it opens the list, and a press on one opens what it is about.
+import {openLink} from '../app/links';
 import {Image, openUrl, Scroll, signal, Text, View} from 'nsh';
 import type {Notice as YoutubeNotice} from 'lumtub-native';
 import {
@@ -98,7 +99,10 @@ export function openNotice(notice: YoutubeNotice): void {
       },
     });
   } else if (/^https:\/\/(?:www\.)?youtube\.com\//.test(link)) {
-    openUrl(link).catch(() => undefined);
+    // Posts, @handles and playlists open here too; the rest in the browser.
+    void openLink(link).then(async opened => {
+      if (!opened) await openUrl(link).catch(() => undefined);
+    });
   }
 }
 

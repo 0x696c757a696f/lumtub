@@ -155,6 +155,28 @@ pub struct ChannelPage {
     pub missing: bool,
 }
 
+impl ChannelPage {
+    /// Names the channel on the videos that leave it out, as those of its
+    /// own tabs do (`withChannel`). Only the first page says its name:
+    /// `known` is what the caller has it under.
+    pub(crate) fn named(mut self, id: &str, known: &str) -> Self {
+        let name = if self.channel.name.is_empty() {
+            cut(known)
+        } else {
+            self.channel.name.clone()
+        };
+        for video in self.videos.iter_mut().filter(|v| v.kind == "video") {
+            if video.channel.is_empty() {
+                video.channel.clone_from(&name);
+            }
+            if video.channel_id.is_empty() {
+                id.clone_into(&mut video.channel_id);
+            }
+        }
+        self
+    }
+}
+
 /// Whether [id] has the shape of a channel id, so it can go into a
 /// request and an address unchanged.
 pub(crate) fn is_channel_id(id: &str) -> bool {
@@ -664,5 +686,25 @@ mod tests {
         let titles: Vec<&str> = videos.iter().map(|v| v.title.as_str()).collect();
         assert_eq!(titles, vec!["New", "Between", "Old", "Undated"]);
         assert_eq!(videos[1].channel, "Page");
+    }
+
+    #[test]
+    fn videos_of_a_channels_tab_get_its_name() {
+        let video = VideoSummary {
+            kind: "video".into(),
+            ..VideoSummary::default()
+        };
+        let guest = VideoSummary {
+            channel: "Another".into(),
+            ..video.clone()
+        };
+        let page = ChannelPage {
+            videos: vec![video, guest],
+            ..ChannelPage::default()
+        }
+        .named("UC1", "Known");
+        assert_eq!(page.videos[0].channel, "Known");
+        assert_eq!(page.videos[0].channel_id, "UC1");
+        assert_eq!(page.videos[1].channel, "Another");
     }
 }

@@ -6,7 +6,7 @@
 //! [crate::learning_card]; the page asks `state` for what to show and
 //! polls its `revision` for what changed.
 
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -367,6 +367,14 @@ impl State {
     /// The pack's features are on: bought, or in the free trial.
     pub fn unlocked(&self) -> bool {
         self.licensed() || self.trial_total_left() > 0 || self.last_trial_card
+    }
+
+    /// Moves the trial's clock on to the server's `day`.
+    fn see_day(&mut self, day: String) {
+        if !self.licensed() && day > self.trial_seen {
+            self.trial_seen = day;
+            self.save();
+        }
     }
 
     fn trial_today(&self) -> String {
@@ -812,6 +820,13 @@ fn segmenter_of(language: &str) -> Option<String> {
     matches!(language, "ja" | "ko" | "zh").then(|| format!("{language}-segmenter.zip"))
 }
 
+/// Whether pack `at`'s broken segmenter has not been fetched again yet.
+fn first_refetch(at: usize) -> bool {
+    static REFETCHED: Mutex<BTreeSet<usize>> = Mutex::new(BTreeSet::new());
+    let mut refetched = REFETCHED.lock().expect("lock poisoned by a panic");
+    refetched.insert(at)
+}
+
 fn open_segmenter(at: usize) {
     let language = PACKS[at].0;
     let Some(name) = segmenter_of(language) else {
@@ -833,6 +848,10 @@ fn open_segmenter(at: usize) {
             return;
         }
         crate::app_warn!("Could not open the {language} segmenter: {answer}");
+        // One that will not open is fetched again only once a run.
+        if !first_refetch(at) {
+            return;
+        }
     }
     http::runtime().spawn(async move {
         if let Err(e) = download_segmenter(at, &name).await {
@@ -918,6 +937,21 @@ static SUMS: Mutex<Option<(Instant, Arc<SignedSums>)>> = Mutex::new(None);
 
 /// The published SHA256SUMS, checked against its signature. Kept for a few
 /// minutes, as one dictionary's download asks for it several times.
+/// The day of an HTTP `Date`, such as `Tue, 15 Nov 1994 08:12:31 GMT`.
+fn http_day(date: &str) -> Option<String> {
+    let mut parts = date.split_whitespace().skip(1);
+    let day: u32 = parts.next()?.parse().ok()?;
+    let month = parts.next()?;
+    let year: u32 = parts.next()?.parse().ok()?;
+    let month = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]
+    .iter()
+    .position(|m| *m == month)?
+        + 1;
+    Some(format!("{year:04}-{month:02}-{day:02}"))
+}
+
 pub(crate) async fn signed_sums() -> Result<Arc<SignedSums>, String> {
     if let Some((at, sums)) = SUMS.lock().expect("lock poisoned by a panic").as_ref()
         && at.elapsed() < Duration::from_secs(300)
@@ -933,6 +967,10 @@ pub(crate) async fn signed_sums() -> Result<Arc<SignedSums>, String> {
             let response = request.send().await.map_err(|e| e.to_string())?;
             if !response.status().is_success() {
                 return Err(format!("{name} HTTP {}", response.status().as_u16()));
+            }
+            let date = response.headers().get(reqwest::header::DATE);
+            if let Some(day) = date.and_then(|d| http_day(d.to_str().ok()?)) {
+                state().see_day(day);
             }
             http::read_capped(response)
                 .await
@@ -1146,6 +1184,9 @@ async fn update_all() {
         if state().packs[at].state == PackState::Downloading {
             continue;
         }
+        if crate::ahead::metered() {
+            return;
+        }
         crate::app_info!("A newer {} dictionary is out; updating it", language);
         let _ = download_pack(at, true).await;
     }
@@ -1268,7 +1309,11 @@ pub(crate) async fn check_in() {
         }
         Activation::Revoked => {
             s.blocked = true;
-            s.stop_reason = "revoked".into();
+            s.stop_reason = if s.last_refunded {
+                "refunded".into()
+            } else {
+                "revoked".into()
+            };
             crate::app_warn!("The learning pack code was revoked");
         }
         Activation::Devices => {
@@ -1846,5 +1891,17 @@ mod tests {
         );
         assert_eq!(segmenter_of("ja").as_deref(), Some("ja-segmenter.zip"));
         assert_eq!(segmenter_of("en"), None);
+    }
+}
+
+#[cfg(test)]
+mod date_tests {
+    use super::http_day;
+
+    #[test]
+    fn the_day_of_a_server_date() {
+        let day = http_day("Tue, 15 Nov 1994 08:12:31 GMT");
+        assert_eq!(day.as_deref(), Some("1994-11-15"));
+        assert_eq!(http_day("soon"), None);
     }
 }

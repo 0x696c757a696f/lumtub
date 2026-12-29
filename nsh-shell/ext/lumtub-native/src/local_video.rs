@@ -118,6 +118,7 @@ fn ready(id: &str, video: &LocalVideo, tracks: Vec<Track>) -> (Playable, Address
         qualities: Vec::new(),
         heatmap: String::new(),
         storyboard: None,
+        language: crate::subtitles::language_spoken(&video.info, &menu),
         subtitles: menu,
         audio_languages: Vec::new(),
         sound_only: video.sound_only(),

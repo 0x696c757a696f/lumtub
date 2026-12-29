@@ -24,7 +24,7 @@ const PIP_LEAST = 140;
 /** The least short side of a window in the shape of its video, in points. */
 const SHAPED_LEAST = 360;
 /** The window's least size the rest of the time (nsh.json `window.minSize`). */
-const WINDOW_MIN_SIZE = {width: 640, height: 420};
+const WINDOW_MIN_SIZE = {width: 480, height: 360};
 /** The bottom-right corner that resizes it (`PipView`'s 18 points). */
 const RESIZE_CORNER = 18;
 /** The buttons' backing, 70 % black. */
@@ -197,8 +197,15 @@ export function PipControls(props: {
     <View style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}>
       <View
         accessible={false}
+        testID="pip-press"
         desktop={{windowDrag: true}}
         style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}
+        // The first click of a double click has toggled already: the
+        // second puts it back.
+        onPress={e => {
+          props.onToggle();
+          if (e.clickCount === 2) props.onLeave();
+        }}
       />
       <View
         class={moving('transition-opacity duration-200')}

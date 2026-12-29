@@ -3,7 +3,9 @@
 // marking them and a video's difficulty counts them. Only words come in.
 import {type JSX, Picker, resource, signal, Text, View} from 'nsh';
 import {KnownImport, Reviews} from 'lumtub-native';
+import {touchFirst} from '../app/form';
 import {tr, trMessage} from '../app/l10n';
+import {tv} from '../app/tv';
 import {learningState, refreshLearning} from '../app/learning';
 import {askLearning} from '../app/learning-buy';
 import {say} from '../app/say';
@@ -62,7 +64,9 @@ function likelyLanguage(): string {
 
 /** Brings known words in from Anki or a word list (`_KnownImportDialog`). */
 export function KnownImportDialog() {
-  const source = signal<'anki' | 'file'>('anki');
+  // Anki cannot run on a phone or a TV.
+  const noAnki = touchFirst || tv();
+  const source = signal<'anki' | 'file'>(noAnki ? 'file' : 'anki');
   const language = signal(likelyLanguage());
   const deck = signal('');
   const field = signal('');
@@ -184,14 +188,16 @@ export function KnownImportDialog() {
             onChange={l => language.set(l)}
           />,
         )}
-        <Chips
-          items={['anki', 'file'] as const}
-          label={id =>
-            id === 'anki' ? tr('From Anki') : tr('From a word list')
-          }
-          selected={id => source() === id}
-          onPick={id => source.set(id)}
-        />
+        <If when={!noAnki}>
+          <Chips
+            items={['anki', 'file'] as const}
+            label={id =>
+              id === 'anki' ? tr('From Anki') : tr('From a word list')
+            }
+            selected={id => source() === id}
+            onPick={id => source.set(id)}
+          />
+        </If>
         <If
           when={anki()}
           else={

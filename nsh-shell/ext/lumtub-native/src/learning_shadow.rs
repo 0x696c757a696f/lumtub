@@ -315,8 +315,16 @@ impl Shadow {
         if !crate::android_phone::microphone_allowed().await {
             return Some(DENIED.to_owned());
         }
+        #[cfg(target_os = "ios")]
+        if !crate::apple_media::microphone(true).await {
+            return Some(DENIED.to_owned());
+        }
         let line = (start * 1000.0).round() as i64;
         let done = http::runtime().spawn_blocking(mic::start).await;
+        #[cfg(target_os = "ios")]
+        if !matches!(done, Ok(Ok(()))) {
+            crate::apple_media::microphone(false).await;
+        }
         match done {
             Ok(Ok(())) => {
                 held(|h| h.recording = Some(line));
@@ -331,7 +339,10 @@ impl Shadow {
     /// earlier one: its length in seconds; none when nothing was heard.
     pub async fn stop() -> Option<f64> {
         let line = held(|h| h.recording.take())?;
-        let heard = http::runtime().spawn_blocking(mic::stop).await.ok()??;
+        let heard = http::runtime().spawn_blocking(mic::stop).await.ok();
+        #[cfg(target_os = "ios")]
+        crate::apple_media::microphone(false).await;
+        let heard = heard??;
         let (samples, rate) = heard;
         if rate == 0 || samples.is_empty() {
             return None;

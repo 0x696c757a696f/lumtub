@@ -29,6 +29,7 @@ import {
   watchMoment,
 } from '../app/learning-study';
 import {askLearning, showLocked} from '../app/learning-buy';
+import {exploreRegion} from '../app/explore-filters';
 import {
   bandName,
   blockOf,
@@ -341,7 +342,7 @@ function Picks(props: {
   language: string;
   columns: number;
   width: number;
-  onOpen: (video: VideoSummary) => void;
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
 }) {
   const choice = signal(0);
   const band = signal(1);
@@ -372,7 +373,8 @@ function Picks(props: {
       answered.set([]);
       return kind() === 'native' && blocked()
         ? undefined
-        : findVideos(props.language, kind(), band(), 1, PAGE);
+        : (LevelVideos.fromRegion(exploreRegion()),
+          findVideos(props.language, kind(), band(), 1, PAGE));
     },
   );
   const fits = (v: LevelVideo) =>
@@ -565,7 +567,12 @@ function Picks(props: {
                     <PickTile
                       found={found()}
                       width={card()}
-                      onOpen={props.onOpen}
+                      onOpen={video =>
+                        props.onOpen(
+                          video,
+                          items().map(v => v.video),
+                        )
+                      }
                       onFelt={tooHard => felt(found().video, tooHard)}
                     />
                   )}
@@ -1030,7 +1037,9 @@ function FirstSteps() {
 /** Learning, the rail's page (lib/ui/learning/learning_home.dart): the
  * videos and a level invitation first, today's review and the learner's
  * tools at the side. */
-export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
+export function LearningHome(props: {
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
+}) {
   const {width, measure} = measuredWidth('learning');
   const drawn = firstFrameDrawn();
   refreshReview();
@@ -1191,6 +1200,13 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
                     >
                       {stopped(s().stopReason)}
                     </Text>
+                    <If when={s().stopReason === 'devices'}>
+                      <Button
+                        label={tr('Devices')}
+                        icon="key"
+                        onPress={() => askLearning({name: 'devices', code: ''})}
+                      />
+                    </If>
                   </Panel>
                 </If>
                 <ContinueCard width={videos()} onOpen={props.onOpen} />

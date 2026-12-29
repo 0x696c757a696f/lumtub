@@ -263,7 +263,7 @@ async fn page(source: &Source, next: Option<&str>, ask: &Ask) -> Result<SearchPa
             };
             let body = channel::request(&id, "videos", "", next);
             let answer = innertube("browse", &web_headers(), &body).await?;
-            let page = channel::page(&answer, &id, "videos", &ask.counts);
+            let page = channel::page(&answer, &id, "videos", &ask.counts).named(&id, handle);
             Ok(search::filtered(SearchPage {
                 videos: page.videos,
                 continuation: page.continuation,

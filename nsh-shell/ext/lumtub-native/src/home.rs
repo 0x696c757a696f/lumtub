@@ -6,6 +6,7 @@
 //! taste (`taste::recommend`) and mixed in its share (`feed_mix::mix`).
 
 use std::collections::HashSet;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use lumtub_discover::{feed_mix, taste};
 use nsh_core::prelude::*;
@@ -410,6 +411,7 @@ pub(crate) fn rank(
             .iter()
             .filter(|c| {
                 !taken.contains(c.video.id.as_str())
+                    && c.video.starts.is_none()
                     && shorts_penalty(&ask.shorts, &c.video).is_some()
                     && crate::filters::keep(&c.video)
             })
@@ -421,6 +423,9 @@ pub(crate) fn rank(
             ..ForYou::default()
         };
     }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64());
     // Each lane's picks: the video, and the reason of the candidate the
     // core chose to explain it (the same video from another source).
     let mut lanes: Vec<Vec<(&Candidate, &str)>> = vec![Vec::new(); LANES.len()];
@@ -428,6 +433,8 @@ pub(crate) fn rank(
         let (kept, penalties): (Vec<&Candidate>, Vec<f64>) = candidates
             .iter()
             .filter(|c| c.lane == lane && !taken.contains(c.video.id.as_str()))
+            // A stream not started yet has nothing to watch.
+            .filter(|c| c.video.starts.is_none())
             .filter_map(|c| Some((c, shorts_penalty(&ask.shorts, &c.video)?)))
             .unzip();
         let rows: Vec<Value> = kept
@@ -437,7 +444,8 @@ pub(crate) fn rank(
                 let key = channel_key(&c.video);
                 let hidden = ask.hidden_channels.iter().filter(|k| **k == key).count();
                 json!({"id": c.video.id, "k": key, "t": c.video.title, "s": c.weight,
-                    "p": 0.6 * hidden as f64 + penalty, "v": c.video.views, "d": c.video.seconds})
+                    "p": 0.6 * hidden as f64 + penalty, "v": c.video.views, "d": c.video.seconds,
+                    "a": c.video.published.map(|at| ((now - at) / 3600.0).max(0.0))})
             })
             .collect();
         let taste = if lane == RECENT { &tastes.1 } else { &tastes.0 };
@@ -648,5 +656,17 @@ mod tests {
     fn long_titles_are_cut_in_reasons() {
         assert_eq!(quote("short"), "short");
         assert_eq!(quote(&"a".repeat(50)).chars().count(), QUOTE + 1);
+    }
+
+    #[test]
+    fn streams_not_started_are_left_out() {
+        let mut ask = ask();
+        let mut soon = video("soon0000000", "Vespers", CHANNEL);
+        soon.starts = Some(2e12);
+        ask.subscriptions = vec![soon];
+        let tastes = tastes(&ask).expect("tastes");
+        let (candidates, _) = plan(&ask, &tastes.0, 0.0);
+        let feed = rank(&ask, &tastes, &candidates, 1, &HashSet::new());
+        assert!(feed.videos.is_empty());
     }
 }

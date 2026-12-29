@@ -49,7 +49,7 @@ export async function recognizeSpeech(
     if (stage > 0) speechJob.set({id, stage, done, total});
   }, PROGRESS_EVERY);
   try {
-    found.set({id, subtitle: await Speech.recognize(id, playable.source)});
+    found.set({id, subtitle: await Speech.recognize(id, playable.source, playable.language)});
     return withSpeech(id, playable).subtitles.length - 1;
   } finally {
     clearInterval(timer);

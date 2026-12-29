@@ -4,6 +4,7 @@
 // pointer rests on the line (悬停暂停).
 import {cleanup, effect, untracked, View} from 'nsh';
 import {Learning, SubtitleStyle, WordCards, type WordView} from 'lumtub-native';
+import {touchFirst} from '../app/form';
 import {tr} from '../app/l10n';
 import {learningState, noticePacks, refreshLearning} from '../app/learning';
 import {subtitleLook} from '../app/preferences';
@@ -22,6 +23,8 @@ const RESUME_AFTER = 350;
 /** How often the pack is asked whether what lines show changed, while the
  * video plays: a dictionary read, a word graded on another page. */
 const POLL = 1000;
+/** How far a finger moves across the line before it is a swipe. */
+const SWIPE = 24;
 
 export interface LearningLineProps {
   /** The subtitle line playing now. */
@@ -45,6 +48,9 @@ export interface LearningLineProps {
   bars: boolean;
   playing: boolean;
   onToggle: () => void;
+  /** A finger swiped across the line: -1 to the line before, 1 to the
+   * next. */
+  onSwipe?: (step: number) => void;
 }
 
 /** The second subtitle's line: what it says up to a blank line. */
@@ -191,7 +197,19 @@ export function LearningLine(props: LearningLineProps) {
             />
           }
         >
-          <View style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}>
+          <View
+            style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}
+            panActivation={
+              touchFirst && props.onSwipe
+                ? {activeOffsetX: SWIPE, failOffsetY: SWIPE}
+                : undefined
+            }
+            onPanEnd={
+              touchFirst && props.onSwipe
+                ? e => props.onSwipe?.(e.velocity.x < 0 ? 1 : -1)
+                : undefined
+            }
+          >
             <RubyLine
               words={words()}
               size={size()}

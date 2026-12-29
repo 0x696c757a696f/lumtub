@@ -4,10 +4,9 @@
 // everything learnt, without watch history. The Rust side (`BackupZip`) reads
 // and merges a picked file, so nothing on this device is lost.
 import {Picker, Storage} from 'nsh';
-import {Application} from 'nsh/desktop';
 import {BackupZip} from 'lumtub-native';
 import {tr, trFileMessage} from './l10n';
-import {SETTINGS_KEYS} from './local-data';
+import {SETTINGS_KEYS, takeUpStored} from './local-data';
 
 /** The largest file taken as a backup. */
 const MAX_FILE = 512 << 20;
@@ -82,7 +81,7 @@ export async function importBackup(): Promise<string | null> {
   }
   for (const {key, value} of got.writes) await Storage.setItem(key, value);
   // Lumtub starts again with what was brought in, after the message shows.
-  setTimeout(() => Application.restart(), RESTART_AFTER_MS);
+  await takeUpStored(RESTART_AFTER_MS);
   const {channels, videos, playlists, learnt} = got;
   return channels + videos + playlists + learnt > 0
     ? tr(

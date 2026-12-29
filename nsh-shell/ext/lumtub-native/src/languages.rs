@@ -229,6 +229,8 @@ impl Languages {
 
     /// The interface is shown in `language` from now on.
     pub fn show(language: String) {
+        // YouTube's counts are read as this language writes them.
+        lumtub_extractor::counts::set_language(&crate::web_session::youtube_hl(&language));
         *SHOWN.lock().expect("lock poisoned by a panic") = language;
     }
 

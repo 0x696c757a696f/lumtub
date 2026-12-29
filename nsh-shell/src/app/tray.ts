@@ -8,19 +8,16 @@
 // back too.
 import {effect, platform, signal} from 'nsh';
 import {Application, Tray, type WindowRef} from 'nsh/desktop';
-import {Playback} from 'lumtub-native';
+import {KeepAbove, Playback} from 'lumtub-native';
 import {setBellVisible} from './account';
 import {tr} from './l10n';
 import {closeToTray, minimizeToTray} from './preferences';
 import {appIconImage} from './app-icon';
 import {actionOf} from './shortcuts';
+import {quit, syncing} from './sync';
 import macIcon from './icons/tray-mac.svg';
 
 const MAC = platform.os === 'macos';
-
-/** The window was hidden to the tray once; the icon stays while either
- * setting is on. */
-const hidden = signal(false);
 
 /** The window is in the tray now. */
 export const inTray = signal(false);
@@ -35,29 +32,42 @@ export function raise(win: WindowRef): void {
 
 /** Hides [win] to the tray as the settings ask, and keeps the icon. */
 export function useTray(win: WindowRef): void {
-  const hide = () => {
-    hidden.set(true);
-    inTray.set(true);
+  // Where no tray shows icons (GNOME), the window stays minimised instead.
+  const hide = async (minimized: boolean) => {
     setBellVisible(false);
+    if (!(await KeepAbove.trayRuns())) {
+      if (!minimized) win.minimize();
+      return;
+    }
+    inTray.set(true);
     win.hide();
   };
-  effect(() => win.set({closeOnPress: !closeToTray()}));
+  effect(() => win.set({closeOnPress: !closeToTray() && !syncing()}));
   win.on('closePress', () => {
-    if (closeToTray()) hide();
+    if (closeToTray()) void hide(false);
+    // The red button quits on the Mac too, not only closes the window.
+    else if (MAC || syncing()) void quit(win);
     else Playback.hush();
   });
   win.on('modeChange', e => {
-    if (e.minimized && minimizeToTray()) hide();
+    if (e.minimized && minimizeToTray()) void hide(true);
     else setBellVisible(!e.minimized);
   });
+  // KDE under Wayland tells no program it was minimised; a KWin script does.
+  if (KeepAbove.needed()) {
+    effect(() => void KeepAbove.watchMinimize(minimizeToTray()));
+    void (async () => {
+      while (await KeepAbove.minimized())
+        if (minimizeToTray() && !inTray()) await hide(true);
+    })();
+  }
   const show = () => raise(win);
   // The Dock icon on the Mac; a second launch on Windows and Linux
   // (`singleInstance`, windows/runner/main.cpp) brings the window back too.
   Application.on('reopen', show);
   if (!MAC) Application.on('secondInstance', show);
   effect(() => {
-    if (!(hidden() || MAC) || !(closeToTray() || minimizeToTray()))
-      return Tray.set(null);
+    if (!(closeToTray() || minimizeToTray())) return Tray.set(null);
     Tray.set({
       icon: MAC ? macIcon : appIconImage(),
       tooltip: 'Lumtub',
@@ -67,7 +77,7 @@ export function useTray(win: WindowRef): void {
         {label: tr('Play/Pause'), onSelect: () => actionOf('playPause')?.()},
         {label: tr('Next'), onSelect: () => actionOf('next')?.()},
         {type: 'separator'},
-        {label: tr('Exit'), onSelect: () => Application.quit()},
+        {label: tr('Exit'), onSelect: () => void quit(win)},
       ],
     });
   });

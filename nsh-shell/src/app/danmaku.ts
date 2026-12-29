@@ -77,6 +77,10 @@ export function flyBullets(o: {
   });
   effect(() => {
     const {lines} = o.feed.fresh();
-    if (untracked(wanted) && untracked(o.chat)) add(lines);
+    // A live chat's first batch was said before it was opened: not flown.
+    const backlog = untracked(
+      () => !o.feed.replay() && o.feed.messages()[0]?.id === lines[0]?.id,
+    );
+    if (untracked(wanted) && untracked(o.chat) && !backlog) add(lines);
   });
 }

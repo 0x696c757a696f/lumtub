@@ -13,6 +13,7 @@ import {
   View,
 } from 'nsh';
 import {
+  Church,
   type Playable,
   type SubtitleLine,
   SubtitleList,
@@ -26,8 +27,10 @@ import {beside, linePlayer} from '../app/line-player';
 import {navigate, playing} from '../app/nav';
 import {say} from '../app/say';
 import {tr, trMessage, trFileMessage} from '../app/l10n';
+import {translateForeign, translateTarget} from '../app/translation';
 import {tv} from '../app/tv';
 import {
+  chineseAsOne,
   learningMode,
   SUBTITLE_LIST_MODES,
   type SubtitleListMode,
@@ -130,6 +133,7 @@ export function SubtitleLines(props: {
     async ([source, first, second, mode, sentences]) =>
       SubtitleList.lines(source, first, second, mode, sentences),
   );
+  const wholes = new Map<string, Promise<string>>();
   const typed = signal('');
   const query = signal('');
   let typing: ReturnType<typeof setTimeout> | undefined;
@@ -441,6 +445,11 @@ export function SubtitleLines(props: {
                       line={all()[i()]}
                       query={query()}
                       playing={i() === current()}
+                      whole={
+                        bySentence() && !subtitleListMode().startsWith('second')
+                          ? wholes
+                          : undefined
+                      }
                       onPointed={() => (pointed = i())}
                       onPress={() => (
                         follow.set(true),
@@ -509,6 +518,9 @@ const row = {
 };
 /** The time stands over the words in text this much larger. */
 const TIME_OVER = 1.55;
+/** The most sentence translations kept for the list. */
+const WHOLE_KEPT = 500;
+
 /** How strong the second words of the line playing are. */
 const PLAYING_SECOND = 0.85;
 
@@ -518,6 +530,8 @@ function Line(props: {
   line: SubtitleLine;
   query: string;
   playing: boolean;
+  /** Read by whole sentence: the sentences translated as a whole, kept. */
+  whole?: Map<string, Promise<string>>;
   /** The pointer or a finger is on it: its menu opens for this one. */
   onPointed: () => void;
   onPress: () => void;
@@ -537,6 +551,31 @@ function Line(props: {
       {clockAt(line().start)}
     </Text>
   );
+  const made = signal<{of: string; words: string}>({of: '', words: ''});
+  effect(() => {
+    const kept = props.whole;
+    const text = line().text;
+    if (!kept) return;
+    const target = translateTarget();
+    const key = `${target}|${text}`;
+    let job = kept.get(key);
+    if (!job) {
+      job = translateForeign(
+        text,
+        target,
+        [target],
+        chineseAsOne(),
+        true,
+        Church.playing(),
+      ).catch(() => '');
+      kept.set(key, job);
+      if (kept.size > WHOLE_KEPT) kept.delete(kept.keys().next().value!);
+    }
+    void job.then(words => made.set({of: text, words}));
+  });
+  /** The words under the line: the sentence's translation once it came. */
+  const under = () =>
+    (props.whole && made().of === line().text && made().words) || line().second;
   const over = () => fontScale() > TIME_OVER;
   const quiet = () =>
     props.playing
@@ -586,7 +625,7 @@ function Line(props: {
               props.playing ? token('selected-foreground') : token('foreground')
             }
           />
-          <If when={line().second}>
+          <If when={under()}>
             {second => (
               <LineWords
                 line={line()}

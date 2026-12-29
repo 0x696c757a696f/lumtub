@@ -64,7 +64,9 @@ export function clear(id: string): void {
 }
 
 export function add(id: string, video: VideoSummary): void {
-  change(id, l => withVideo(l.items, video));
+  // Favorites and Watch later take the newest first, own lists at the end.
+  const last = id !== FAVORITES && id !== WATCH_LATER;
+  change(id, l => withVideo(l.items, video, last));
 }
 
 export function remove(id: string, video: string): void {

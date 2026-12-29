@@ -224,8 +224,10 @@ export function PlayerBars(props: {
       {`${props.time} / ${props.total}`}
     </Text>
   );
+  // A video without subtitles keeps the button: speech recognition and a
+  // file of one's own are behind it.
   const subtitleButtons = () => (
-    <If when={!props.playable || props.playable.subtitles.length > 0}>
+    <If when={!props.live || (props.playable?.subtitles.length ?? 0) > 0}>
       <Button
         label={tr('Subtitles')}
         icon={props.subtitle >= 0 ? 'closedCaptioning' : 'subtitlesSlash'}

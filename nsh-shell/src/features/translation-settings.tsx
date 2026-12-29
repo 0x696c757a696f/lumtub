@@ -743,6 +743,8 @@ export function KeyRow(props: {
     }
     keysSaved.set(keysSaved() + 1);
   };
+  // Nothing typed keeps the saved key; only "Delete key" removes it.
+  const keep = () => (typed().trim() ? save(typed()) : open.set(false));
   return (
     <>
       <SettingRow
@@ -782,7 +784,7 @@ export function KeyRow(props: {
               variant="ghost"
               onPress={() => dismiss(() => open.set(false))}
             />
-            <Button label={tr('Save')} onPress={() => save(typed())} />
+            <Button label={tr('Save')} onPress={() => keep()} />
           </>
         }
       >
@@ -797,7 +799,7 @@ export function KeyRow(props: {
             autoCorrect={false}
             autoFocus
             onChange={e => typed.set(e.value)}
-            onSubmit={() => save(typed())}
+            onSubmit={() => keep()}
             style={{flex: 1}}
           />
           <If when={!props.plain}>

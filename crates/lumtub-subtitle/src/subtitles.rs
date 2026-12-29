@@ -392,6 +392,58 @@ pub unsafe extern "C" fn lumtub_looks_like(
     })
 }
 
+/// Whether `language` (a tag such as zh-Hans) is written in another script
+/// than Latin.
+pub fn in_other_script(language: &str) -> bool {
+    const OTHER: &str = "zh yue ja ko ru uk be bg mk el ar fa ur ps he yi hi bn pa gu mr ne \
+                         ta te kn ml si th lo km my ka hy am ti mn kk ky tg bo dv";
+    let base = language.split(['-', '_']).next().unwrap_or_default();
+    OTHER
+        .split_whitespace()
+        .any(|l| l.eq_ignore_ascii_case(base))
+}
+
+/// Whether `text` may be in `language`: false only when the language has a
+/// script of its own and next to none of the letters are outside Latin.
+pub fn may_be_written_in(text: &str, language: &str) -> bool {
+    if !in_other_script(language) {
+        return true;
+    }
+    let (mut letters, mut other) = (0usize, 0usize);
+    for c in text.chars().filter(|c| c.is_alphabetic()) {
+        letters += 1;
+        let latin = c < '\u{370}'
+            || ('\u{1e00}'..='\u{1eff}').contains(&c)
+            || ('\u{ff21}'..='\u{ff5a}').contains(&c);
+        other += usize::from(!latin);
+    }
+    letters < 40 || other * 10 >= letters
+}
+
+/// Whether the subtitle file `translated` holds the words of `original`: at
+/// least 30 words, seven in ten of them words of the original.
+pub fn same_words(translated: &str, original: &str) -> bool {
+    let words = |file: &str| -> Vec<String> {
+        cues(file)
+            .iter()
+            .flat_map(|c| {
+                c.text
+                    .to_lowercase()
+                    .split(|c: char| !c.is_alphabetic())
+                    .filter(|w| w.chars().nth(1).is_some())
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    let theirs = words(translated);
+    if theirs.len() < 30 {
+        return false;
+    }
+    let known: std::collections::HashSet<String> = words(original).into_iter().collect();
+    theirs.iter().filter(|w| known.contains(*w)).count() * 10 >= theirs.len() * 7
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -501,5 +553,16 @@ mod tests {
         .into_owned();
         let _ = cues(&source);
         assert_eq!(time("99999999999999999:00:00.000"), None);
+    }
+
+    #[test]
+    fn a_translation_given_back_untranslated_is_told() {
+        let file = format!(
+            "WEBVTT\n\n00:00.000 --> 00:02.000\n{}\n",
+            "the quick brown fox jumps over it ".repeat(6)
+        );
+        assert!(same_words(&file, &file));
+        assert!(!may_be_written_in(&"english words ".repeat(5), "zh-Hans"));
+        assert!(may_be_written_in(&"english words ".repeat(5), "de"));
     }
 }

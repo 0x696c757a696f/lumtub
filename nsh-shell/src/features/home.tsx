@@ -1,3 +1,4 @@
+import {formatAgo} from '../app/ago';
 import {
   computed,
   effect,
@@ -286,14 +287,17 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
           .slice(0, LOOK_BACK)
           .map(e => e.video)
           .filter(v => resumeAt(v.id) > 0)
-          .slice(0, 8)
+          // With the feed below, the history only needs a short row.
+          .slice(0, homeFeed() ? 4 : 8)
       : [];
   const recent = () =>
     homeRecent()
       ? history()
-          .slice(0, 12)
+          .slice(0, homeFeed() ? 6 : 12)
           .map(e => e.video)
       : [];
+  const watchedAt = () =>
+    new Map(history().map(e => [e.video.id, formatAgo(e.at)]));
   const shelves = () => (
     <View>
       <If when={unfinished().length > 0}>
@@ -301,6 +305,8 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
           title={tr('Continue watching')}
           subtitle={tr('Pick up where you left off')}
           videos={unfinished()}
+          watched={watchedAt()}
+          all
           onOpen={props.onOpen}
           onRemove={v => forgetProgress(v.id)}
           removeLabel={tr('Remove from Continue watching')}
@@ -311,6 +317,8 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
           title={tr('Recently watched')}
           subtitle={tr('From your watch history on this device')}
           videos={recent()}
+          watched={watchedAt()}
+          all
           onOpen={props.onOpen}
           onRemove={v => forget(v.id)}
           removeLabel={tr('Remove from watch history')}

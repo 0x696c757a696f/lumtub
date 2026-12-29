@@ -51,6 +51,7 @@ impl Bench {
             heatmap: String::new(),
             storyboard: None,
             subtitles: Vec::new(),
+            language: String::new(),
             audio_languages: Vec::new(),
             sound_only: false,
             note: String::new(),

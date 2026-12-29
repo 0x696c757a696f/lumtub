@@ -178,6 +178,20 @@ function saveNote(line: Line, close: () => void): void {
   });
 }
 
+/** The lines before and after [line], apart: read from its video's
+ * subtitles, else what it came with, taken as following it. */
+function aroundOf(line: Line): [string[], string[]] {
+  const player = linePlayer();
+  const lines = player?.id() === line.video ? player.lines() : [];
+  const i = lineAround(lines, line.at);
+  if (i < 0 || !line.around.length) return [[], line.around];
+  const texts = (from: number, to: number) =>
+    lines.slice(Math.max(0, from), to).map(l => l.text);
+  // A part of a line is explained with its whole line too.
+  const whole = lines[i]!.text === line.text ? [] : [lines[i]!.text];
+  return [[...texts(i - 3, i), ...whole], texts(i + 1, i + 4)];
+}
+
 const videoOf = (target: WatchTarget | undefined) =>
   target && ('video' in target ? target.video.id : target.playable);
 
@@ -191,8 +205,7 @@ async function ask(fresh: boolean): Promise<void> {
       line.text,
       language(),
       line.title,
-      [],
-      line.around,
+      ...aroundOf(line),
       fresh,
     );
     if (explained() !== line) return;

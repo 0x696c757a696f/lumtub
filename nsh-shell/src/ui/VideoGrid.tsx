@@ -358,6 +358,10 @@ export function VideoShelf(props: {
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
   action?: JSX.Element;
+  /** When each video was watched, by id, on a line under its card. */
+  watched?: Map<string, string>;
+  /** Every video, in as many rows as they take, not one row. */
+  all?: boolean;
 }) {
   const open = (video: VideoSummary) => props.onOpen(video, props.videos);
   return (
@@ -376,6 +380,7 @@ function TvShelf(props: {
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
   action?: JSX.Element;
+  watched?: Map<string, string>;
 }) {
   return (
     <View
@@ -406,6 +411,7 @@ function TvShelf(props: {
                   onOpen={props.onOpen}
                   onRemove={props.onRemove}
                   removeLabel={props.removeLabel}
+                  watched={props.watched?.get(video().id)}
                 />
               )}
             </Each>
@@ -424,6 +430,8 @@ function DesktopShelf(props: {
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
   action?: JSX.Element;
+  watched?: Map<string, string>;
+  all?: boolean;
 }) {
   const {width, measure} = measuredWidth('shelf');
   const columns = () => columnsIn(width());
@@ -454,12 +462,16 @@ function DesktopShelf(props: {
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           gap: gap(),
           paddingBottom: props.videos.length > 0 ? space.sm : 0,
         }}
       >
         <Each
-          of={props.videos.slice(0, width() > 0 ? columns() : 0)}
+          of={props.videos.slice(
+            0,
+            width() === 0 ? 0 : props.all ? props.videos.length : columns(),
+          )}
           key={(v: VideoSummary) => v.id}
         >
           {video => (
@@ -469,6 +481,7 @@ function DesktopShelf(props: {
               onOpen={props.onOpen}
               onRemove={props.onRemove}
               removeLabel={props.removeLabel}
+              watched={props.watched?.get(video().id)}
             />
           )}
         </Each>

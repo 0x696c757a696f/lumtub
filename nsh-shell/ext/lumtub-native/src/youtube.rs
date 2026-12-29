@@ -241,14 +241,9 @@ pub(crate) async fn read_source(
                 &channel::request(id, "videos", "", None),
             )
             .await?;
-            let page = channel::page(&answer, id, "videos", language);
-            let mut videos = page.videos;
-            // A channel's own tab does not name it on each video.
-            for video in videos.iter_mut().filter(|v| v.channel_id.is_empty()) {
-                video.channel.clone_from(&page.channel.name);
-                video.channel_id.clone_from(id);
-            }
-            videos
+            channel::page(&answer, id, "videos", language)
+                .named(id, "")
+                .videos
         }
         home::Fetch::Search(query) => {
             let body = search::request_with(query, None, weekly);
@@ -845,7 +840,8 @@ impl YouTube {
         .await
     }
 
-    /// Channel `id`'s name, picture and subscribers with the first page of
+    /// Channel `id`'s name (`name` until its page says it), picture and
+    /// subscribers with the first page of
     /// its `tab` (`videos`, `shorts`, `live`, `releases`, `playlists`,
     /// `posts`, or `search` for YouTube's channel search for `query`) in
     /// YouTube's order `sort` ("Popular", "Oldest", "Last video added";
@@ -857,8 +853,10 @@ impl YouTube {
     /// `length` (`short`, `medium`, `long`; `any` or none keeps all).
     /// Rejects with a sentence to show when YouTube cannot be reached or
     /// `id` is not a channel id.
+    #[allow(clippy::too_many_arguments)]
     pub async fn channel(
         id: String,
+        name: String,
         tab: String,
         sort: Option<String>,
         query: Option<String>,
@@ -919,7 +917,8 @@ impl YouTube {
                     _ => break,
                 }
             }
-            read.ok_or_else(|| message("Nothing found in this channel", &[]))
+            read.map(|page| page.named(&id, &name))
+                .ok_or_else(|| message("Nothing found in this channel", &[]))
         })
         .await
     }
@@ -936,6 +935,7 @@ impl YouTube {
     /// be read.
     pub async fn channel_ordered(
         id: String,
+        name: String,
         tab: String,
         sort: String,
         length: String,
@@ -956,7 +956,8 @@ impl YouTube {
                 videos,
                 continuation,
                 ..ChannelPage::default()
-            });
+            }
+            .named(&id, &name));
         }
         channel_order::reset_read();
         on_core(async move {
@@ -1000,8 +1001,9 @@ impl YouTube {
             }
             let whole = whole && known.is_empty();
             let key_kept = key.clone();
+            let of = id.clone();
             let ordered = tokio::task::spawn_blocking(move || {
-                let mut ordered = channel_order::order(&id, &tab, order, &found, whole, &language);
+                let mut ordered = channel_order::order(&of, &tab, order, &found, whole, &language);
                 ordered.retain(|v| channel_order::admits(&length, v.seconds));
                 channel_order::keep(key_kept, ordered);
             })
@@ -1013,7 +1015,7 @@ impl YouTube {
             let mut page = first.unwrap_or_default();
             page.videos = videos;
             page.continuation = continuation;
-            Ok(page)
+            Ok(page.named(&id, &name))
         })
         .await
     }

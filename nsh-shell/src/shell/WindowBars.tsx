@@ -52,10 +52,16 @@ import {
   type Page,
 } from '../app/nav';
 import {contains, toggle, WATCH_LATER} from '../app/playlists';
-import {incognito, toggleIncognito} from '../app/preferences';
+import {
+  danmaku,
+  incognito,
+  toggleIncognito,
+  useDanmaku,
+} from '../app/preferences';
 import {say} from '../app/say';
 import {actionOf, keysOf} from '../app/shortcuts';
-import {openChannel} from '../features/channel';
+import {quit} from '../app/sync';
+import {viewChannel} from '../features/video-menu';
 import {compact, Icon, Pressable, space, Surface, type} from '../ui';
 import {RAIL_ENTRIES} from './Rail';
 import {focusSearch} from './TopBar';
@@ -101,6 +107,11 @@ function playMenu(video: VideoSummary | undefined): Item[] {
     action('&Mute', 'mute'),
     action('&Audio only', 'audioOnly'),
     action('Picture in p&icture', 'pip'),
+    {
+      label: 'Bullet chat',
+      run: () => useDanmaku({enabled: !danmaku().enabled}),
+      checked: danmaku().enabled,
+    },
     action('Screenshot', 'screenshot'),
     'divider',
     ...(url && video
@@ -125,21 +136,8 @@ function playMenu(video: VideoSummary | undefined): Item[] {
           video.live
             ? {label: 'Record the live stream', run: () => recordLive(video)}
             : {label: 'Downloads', run: () => askDownload(video)},
-          {label: 'Cast'},
-          ...(video.channelId
-            ? [
-                {
-                  label: 'View channel',
-                  run: () =>
-                    openChannel({
-                      id: video.channelId,
-                      name: video.channel,
-                      avatar: '',
-                      subscribers: '',
-                    }),
-                },
-              ]
-            : []),
+          {label: 'Cast', run: actionOf('cast')},
+          {label: 'View channel', run: () => void viewChannel(video)},
         ]
       : []),
   ];
@@ -159,7 +157,7 @@ function menus(appMenu: boolean): SkinMenu[] {
   };
   const exit: Entry = {
     label: 'E&xit',
-    run: () => Application.quit(),
+    run: () => void quit(),
     key: appMenu ? `${primary}+q` : undefined,
   };
   const about: Entry = {

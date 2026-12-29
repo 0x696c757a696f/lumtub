@@ -234,6 +234,7 @@ type Heard = (u64, Value);
 async fn recognize_parts(
     recognizer: &Recognizer,
     parts: Vec<(PathBuf, f64)>,
+    language: Option<&str>,
 ) -> Result<Vec<Heard>, String> {
     let total = parts.len();
     set_progress(2, 0, total);
@@ -241,6 +242,7 @@ async fn recognize_parts(
     let mut tasks = JoinSet::new();
     for (i, (path, start)) in parts.into_iter().enumerate() {
         let (recognizer, permits) = (recognizer.clone(), Arc::clone(&permits));
+        let language = language.map(str::to_owned);
         tasks.spawn(async move {
             let _turn = permits.acquire().await;
             let heard = async {
@@ -256,7 +258,7 @@ async fn recognize_parts(
                             name: &name,
                             bytes: &bytes,
                         },
-                        None,
+                        language.as_deref(),
                     )
                     .await?;
                 recognizer.segments(&answer)
@@ -372,7 +374,17 @@ fn listed(source: f64, language: &str, path: String) -> Option<Subtitle> {
 }
 
 /// The 语音识别 of video [id] as it is made and kept.
-async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitle, String> {
+async fn make(
+    id: String,
+    source: f64,
+    spoken: String,
+    recognizer: Recognizer,
+) -> Result<Subtitle, String> {
+    let hint = spoken
+        .split('-')
+        .next()
+        .map(str::to_lowercase)
+        .filter(|l| !l.is_empty() && plain_tag(l));
     let _running = Running::start()
         .ok_or_else(|| message("Another video is being recognized, please wait", &[]))?;
     let folder = ytdlp::app_root()
@@ -382,7 +394,7 @@ async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitl
     set_progress(1, 0, 0);
     let done = async {
         let parts = fetch(&id, &folder).await?;
-        let heard = recognize_parts(&recognizer, parts).await?;
+        let heard = recognize_parts(&recognizer, parts, hint.as_deref()).await?;
         let vtt = vtt_of(&heard);
         if !vtt.contains("-->") {
             return Err(message("No speech was recognized", &[]));
@@ -390,6 +402,7 @@ async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitl
         let language = heard
             .first()
             .and_then(|(_, answer)| language_tag(answer.get("language")))
+            .or(hint)
             .unwrap_or_else(|| "und".to_owned());
         crate::app_info!("speech recognition: {id} in {} part(s)", heard.len());
         if let Some(db) = crate::summary::database()
@@ -454,10 +467,15 @@ impl Speech {
         listed(source, &found.lang, path)
     }
 
-    /// Makes subtitles for video [id] playing as [source] from its audio
+    /// Makes subtitles for video [id] playing as [source], in the language
+    /// `spoken` when known (`Playable.language`), from its audio
     /// and lists them after the others; rejects with a message to show.
     /// The audio goes to the service only now, when asked.
-    pub async fn recognize(id: String, source: f64) -> Result<Subtitle, String> {
+    pub async fn recognize(
+        id: String,
+        source: f64,
+        spoken: String,
+    ) -> Result<Subtitle, String> {
         if !is_video_id(&id) {
             return Err(message("No video is playing", &[]));
         }
@@ -467,7 +485,7 @@ impl Speech {
                 &[],
             ));
         };
-        on_core(make(id, source, recognizer)).await
+        on_core(make(id, source, spoken, recognizer)).await
     }
 }
 

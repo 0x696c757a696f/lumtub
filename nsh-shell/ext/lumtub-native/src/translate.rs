@@ -6,7 +6,7 @@
 //! `translate_ai`, what is kept on disk in `translate_store`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use nsh_core::prelude::*;
@@ -237,6 +237,78 @@ async fn run(
     Err(last.unwrap_or_else(Failure::unrecognized))
 }
 
+/// How long a short text waits for others to go with.
+const GATHER: Duration = Duration::from_millis(80);
+/// The most lines and characters of one batch, and of a text in one.
+const BATCH_LINES: usize = 25;
+const BATCH_CHARS: usize = 1800;
+const LINE_CHARS: usize = 400;
+
+type Waiting = Vec<(String, tokio::sync::oneshot::Sender<Done<String>>)>;
+
+/// The texts waiting to be sent, by cache scope and target.
+static GATHERING: LazyLock<Mutex<HashMap<(String, String), Waiting>>> =
+    LazyLock::new(Default::default);
+
+/// `text` translated in one request with the others asked within [GATHER].
+async fn gathered(chain: &[Engine], text: &str, target: &str, scope: &str) -> Done<String> {
+    let (done, answer) = tokio::sync::oneshot::channel();
+    let key = (scope.to_owned(), target.to_owned());
+    let (first, full) = {
+        let mut all = GATHERING.lock().expect("lock poisoned by a panic");
+        let queue = all.entry(key.clone()).or_default();
+        queue.push((text.to_owned(), done));
+        let chars: usize = queue.iter().map(|(t, _)| t.chars().count() + 1).sum();
+        (
+            queue.len() == 1,
+            queue.len() >= BATCH_LINES || chars >= BATCH_CHARS,
+        )
+    };
+    if first || full {
+        let chain = chain.to_vec();
+        // Its own task: a caller that gives up must not strand the others.
+        tokio::spawn(async move {
+            if !full {
+                tokio::time::sleep(GATHER).await;
+            }
+            let items = GATHERING
+                .lock()
+                .expect("lock poisoned by a panic")
+                .remove(&key);
+            if let Some(items) = items {
+                send(&chain, items, &key.1, &key.0).await;
+            }
+        });
+    }
+    answer
+        .await
+        .unwrap_or_else(|_| Err(Failure::unrecognized()))
+}
+
+/// The translations of `answer`, one for each of `count` lines sent; none
+/// when the service joined, split or dropped any.
+fn split_batch(answer: &str, count: usize) -> Option<Vec<String>> {
+    let lines: Vec<String> = answer.split('\n').map(|l| l.trim().to_owned()).collect();
+    (lines.len() == count && lines.iter().all(|l| !l.is_empty())).then_some(lines)
+}
+
+async fn send(chain: &[Engine], items: Waiting, target: &str, scope: &str) {
+    if items.len() > 1 {
+        let asked: Vec<&str> = items.iter().map(|(t, _)| t.as_str()).collect();
+        let answer = run(chain, &asked.join("\n"), target, None, scope).await;
+        if let Some(lines) = answer.ok().and_then(|a| split_batch(&a, asked.len())) {
+            for ((_, done), line) in items.into_iter().zip(lines) {
+                let _ = done.send(Ok(line));
+            }
+            return;
+        }
+    }
+    // One by one, each failing on its own if it must.
+    for (text, done) in items {
+        let _ = done.send(run(chain, &text, target, None, scope).await);
+    }
+}
+
 /// What a request translates with.
 pub(crate) struct Job {
     chains: Chains,
@@ -315,7 +387,14 @@ impl Job {
         if let Some(hit) = store::cached(&self.scope, &self.target, text) {
             return Ok(hit);
         }
-        let result = run(chain, text, &self.target, from, &self.scope).await?;
+        // Chat lines and comments whose language is not known share a
+        // request, as the Flutter app's batches did.
+        let result = if from.is_none() && !text.contains('\n') && text.chars().count() <= LINE_CHARS
+        {
+            gathered(chain, text, &self.target, &self.scope).await?
+        } else {
+            run(chain, text, &self.target, from, &self.scope).await?
+        };
         store::keep(&self.scope, &self.target, text, &result);
         Ok(result)
     }
@@ -1080,5 +1159,12 @@ mod tests {
         });
         let text = done.unwrap_or_else(|e| panic!("{e}"));
         assert!(text.contains("字幕"), "{text}");
+    }
+
+    #[test]
+    fn a_batch_answer_must_keep_its_lines() {
+        assert_eq!(split_batch("a \n b", 2), Some(vec!["a".into(), "b".into()]));
+        assert_eq!(split_batch("a b", 2), None);
+        assert_eq!(split_batch("a\n", 2), None);
     }
 }

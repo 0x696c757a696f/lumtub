@@ -990,12 +990,14 @@ function DevicesDialog(props: {code: string}) {
             {error()}
           </Text>
         </If>
-        <Text
-          class="text-muted-foreground select-text"
-          style={{fontSize: type.caption}}
-        >
-          {tr('Code ID: {0}', pending() ? '' : s().codeId)}
-        </Text>
+        <If when={!pending()}>
+          <Text
+            class="text-muted-foreground select-text"
+            style={{fontSize: type.caption}}
+          >
+            {tr('Code ID: {0}', s().codeId)}
+          </Text>
+        </If>
         <Button
           label={tr('Activation and privacy')}
           variant="ghost"

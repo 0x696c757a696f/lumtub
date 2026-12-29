@@ -8,7 +8,7 @@ import {chatView} from './preferences';
 export type {Pinned};
 
 /** How often what came in is taken. */
-const TAKE_EVERY = 1000;
+const TAKE_EVERY = 300;
 
 export interface ChatFeed {
   messages: Signal<ChatLine[]>;

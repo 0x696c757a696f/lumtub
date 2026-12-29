@@ -22,6 +22,7 @@ import {
   Diagnostics,
   FlutterImport,
   Formats,
+  GraphicsCard,
   Logs,
   Phone,
   Playback,
@@ -37,6 +38,7 @@ import {
   aiFilter,
   audioDescription,
   dubLanguage,
+  learningMode,
   logLevel,
   miniPlayer,
   startPreferences,
@@ -99,6 +101,7 @@ import {appVersion, startUpdates} from './src/app/updates';
 import {watchDownloads} from './src/app/download-toast';
 import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
+import {sleepLearning} from './src/app/learning';
 import {startSync} from './src/app/sync';
 import {startNotInterested} from './src/app/not-interested';
 import {keepForYou, startForYou} from './src/app/for-you';
@@ -319,8 +322,12 @@ function App() {
   const languageKnown = tvKnown.then(startLanguage);
   void languageKnown.then(startAppearance);
   void tvKnown.then(startPreferences);
+  if (platform.os === 'windows') void carried.then(() => GraphicsCard.adopt());
   startTvKeys();
   effect(() => Logs.setLevel(logLevel()));
+  effect(() => {
+    if (!learningMode()) sleepLearning();
+  });
   effect(() => void Formats.setDub(dubLanguage(language())));
   effect(() => Formats.setDescribed(audioDescription()));
   effect(() => Subtitles.setByService(subtitlesByService()));

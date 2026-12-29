@@ -39,6 +39,8 @@ export interface StudyHost {
   volume: () => number;
   seek: (seconds: number) => void;
   command: (name: string, args: object) => void;
+  /** Ends an A-B or line loop. */
+  clearLoop: () => void;
   /** Sets the speed without keeping it for the channel. */
   slow: (rate: number) => void;
 }
@@ -180,6 +182,8 @@ export function createStudy(host: StudyHost) {
       incognito(),
     );
     if (!move) return say(tr('Turn on a subtitle first'));
+    // A loop would keep jumping back out of the step.
+    host.clearLoop();
     apply(move);
   }
 

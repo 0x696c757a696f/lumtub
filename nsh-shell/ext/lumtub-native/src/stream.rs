@@ -53,6 +53,9 @@ pub struct Playable {
     /// The frames the seek bar previews; none for a video without them.
     pub storyboard: Option<Storyboard>,
     pub subtitles: Vec<Subtitle>,
+    /// The language spoken, as far as YouTube's answer tells; empty when it
+    /// does not.
+    pub language: String,
     /// The languages the sound comes in, the original first; empty when
     /// the video has one.
     pub audio_languages: Vec<AudioLanguage>,
@@ -435,6 +438,9 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         heatmap: lumtub_player::resolved::heatmap(info)
             .map_or_else(String::new, |values| heat_svg(&values)),
         storyboard: storyboard::of(info),
+        language: info
+            .as_object()
+            .map_or_else(String::new, |info| subtitles::language_spoken(info, &menu)),
         subtitles: menu,
         audio_languages: audio_languages(info, &settings.audio_language),
     };
@@ -525,9 +531,16 @@ pub(crate) fn screen() -> (u32, u32) {
 
 /// [pick] for YouTube's `/player` answer [player] under [settings].
 pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
-    let (mut playable, mut addresses) = pick(&quick::info(player, settings)?, settings)?;
+    let mut info = quick::info(player, settings)?;
+    if let Some(text) = player.pointer("/videoDetails/shortDescription") {
+        info["description"] = text.clone();
+    }
+    let (mut playable, mut addresses) = pick(&info, settings)?;
     (playable.subtitles, addresses.subtitles) =
         split(subtitles::with_offers(subtitles::from_player(player)));
+    if let Some(info) = info.as_object() {
+        playable.language = subtitles::language_spoken(info, &playable.subtitles);
+    }
     addresses.loudness = crate::volume_balance::loudness_in(player);
     Some((playable, addresses))
 }

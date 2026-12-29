@@ -20,7 +20,7 @@ use crate::mpv::Mpv;
 /// The overlay's id among libmpv's OSD overlays.
 const OVERLAY: &str = "61";
 /// How often the overlay is drawn again.
-const FRAME: Duration = Duration::from_millis(33);
+const FRAME: Duration = Duration::from_millis(16);
 /// Later than this past on time, a live message flies at once.
 const MOST_BEHIND_MS: f64 = 15_000.0;
 /// The most messages taken from one `danmakuAdd`.
@@ -460,6 +460,8 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
     let mut shown = false;
     let mut pictures_shown = 0;
     let mut last = Instant::now();
+    // What the overlay holds: a still picture (paused) is not sent again.
+    let mut sent = String::new();
     while !stop.load(Ordering::SeqCst) {
         std::thread::sleep(FRAME);
         let elapsed = last.elapsed().as_secs_f64() * 1000.0;
@@ -498,6 +500,9 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
         };
         match frame {
             Some((events, placed)) => {
+                if shown && placed.is_empty() && events == sent {
+                    continue;
+                }
                 let (w, h) = (WIDTH.to_string(), HEIGHT.to_string());
                 mpv.command(&[
                     "osd-overlay",
@@ -511,6 +516,7 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
                     "no",
                 ]);
                 draw_pictures(mpv, &placed, size, &mut pictures_shown);
+                sent = events;
                 shown = true;
             }
             None if shown => {

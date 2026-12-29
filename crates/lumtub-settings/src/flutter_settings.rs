@@ -230,6 +230,26 @@ fn part(from: &Map<String, Value>, keys: &[&str]) -> Map<String, Value> {
         .collect()
 }
 
+/// The `filters` entry. Channels blocked by name alone were a list of their
+/// own; they are blocked channels without an id.
+fn filters(app: &Map<String, Value>) -> Map<String, Value> {
+    let mut kept = part(app, &FILTER_KEYS);
+    let names = app.get("blockedChannelNames").and_then(Value::as_array);
+    let named: Vec<Value> = names
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|name| json!({"id": "", "name": name}))
+        .collect();
+    if !named.is_empty() {
+        let channels = kept.entry("blockedChannels").or_insert_with(|| json!([]));
+        if let Some(channels) = channels.as_array_mut() {
+            channels.extend(named);
+        }
+    }
+    kept
+}
+
 /// The skin in use (`AppearanceSettings.fromJson`): the one saved, the
 /// colour scheme of builds before skins, Mint where the old look was never
 /// chosen, else the Legacy look.
@@ -304,7 +324,7 @@ fn appearance(looks: &Map<String, Value>, writes: &mut Vec<(&'static str, String
 
 /// The entries `preferences.json` gives, `preferences` and `looks` aside.
 fn content(app: &Map<String, Value>, explore: &Explore, writes: &mut Vec<(&'static str, String)>) {
-    writes.push((FILTERS, Value::Object(part(app, &FILTER_KEYS)).to_string()));
+    writes.push((FILTERS, Value::Object(filters(app)).to_string()));
     let zones = json!({
         "order": app.get("exploreOrder"),
         "hidden": app.get("exploreHidden"),
@@ -606,5 +626,12 @@ mod tests {
         assert_eq!(of(json!({})), "mint");
         assert_eq!(of(json!({"accentIndex": 3})), "");
         assert_eq!(of(json!({"skin": "", "skinDefault": "mint"})), "");
+    }
+
+    #[test]
+    fn channels_blocked_by_name_stay_blocked() {
+        let app = json!({"blockedChannelNames": ["A"]});
+        let kept = filters(app.as_object().expect("an object"));
+        assert_eq!(kept["blockedChannels"], json!([{"id": "", "name": "A"}]));
     }
 }

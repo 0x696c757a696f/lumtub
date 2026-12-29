@@ -836,6 +836,16 @@ impl LearningSync {
         Vec::new()
     }
 
+    /// Whether something was changed here since the last sync.
+    pub async fn unsent() -> bool {
+        if link().storage.is_empty() {
+            return false;
+        }
+        let now = stored();
+        let mark = blocking(move || mark(&now)).await;
+        mark.is_some_and(|mark| pace().seen != mark)
+    }
+
     /// Something the devices share was put in storage.
     pub fn touched() {
         touched();

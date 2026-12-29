@@ -3,6 +3,7 @@ import {KnownImport, Learning, type PackRow} from 'lumtub-native';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
+import {touchFirst} from '../app/form';
 import {askLearning} from '../app/learning-buy';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {levelIn} from '../app/learning-study';
@@ -379,6 +380,15 @@ function PackRows() {
                 >
                   {stopped(learningState().stopReason)}
                 </Text>
+                <If when={learningState().stopReason === 'devices'}>
+                  <View style={{flexDirection: 'row'}}>
+                    <Button
+                      label={tr('Devices')}
+                      icon="key"
+                      onPress={() => askLearning({name: 'devices', code: ''})}
+                    />
+                  </View>
+                </If>
               </View>
             </View>
           </If>
@@ -716,21 +726,26 @@ export function learningEntries(): Entry[] {
         () => <PackRows />,
         '学习包 learning dictionary license 词典 授权码 设备',
       ),
-      entry(
-        tr('Pause while the mouse is on a subtitle line'),
-        () => (
-          <FlagRow
-            icon="pauseCircle"
-            flag="hoverPause"
-            title={tr('Pause while the mouse is on a subtitle line')}
-            subtitle={tr(
-              'Read and tap the words at ease; it plays on when the mouse leaves',
-            )}
-            checked={s().hoverPause}
-          />
-        ),
-        '悬停暂停 鼠标 字幕 hover pause',
-      ),
+      // A finger has no pointer to rest on a line.
+      ...(touchFirst
+        ? []
+        : [
+            entry(
+              tr('Pause while the mouse is on a subtitle line'),
+              () => (
+                <FlagRow
+                  icon="pauseCircle"
+                  flag="hoverPause"
+                  title={tr('Pause while the mouse is on a subtitle line')}
+                  subtitle={tr(
+                    'Read and tap the words at ease; it plays on when the mouse leaves',
+                  )}
+                  checked={s().hoverPause}
+                />
+              ),
+              '悬停暂停 鼠标 字幕 hover pause',
+            ),
+          ]),
       entry(
         tr('Show pinyin and kana above subtitles'),
         () => (

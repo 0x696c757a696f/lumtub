@@ -3,6 +3,7 @@
 //! per program (HKCU\Software\Microsoft\DirectX\UserGpuPreferences).
 
 use nsh_core::prelude::*;
+use nsh_core::storage::Storage;
 
 /// The choices: as Windows decides, integrated, dedicated.
 const CHOICES: [&str; 3] = ["system", "low-power", "high-performance"];
@@ -146,6 +147,25 @@ impl GraphicsCard {
     /// it is not offered or Windows refused it (elsewhere always).
     pub fn set(choice: String) -> bool {
         CHOICES.contains(&choice.as_str()) && registry::write(value_of(&choice))
+    }
+
+    /// The card chosen in the app before this one (`config\gpu.txt`), once;
+    /// a choice Windows holds already stays.
+    pub fn adopt() {
+        const MARK: &str = "gpuAdopted";
+        if !cfg!(windows) || Storage::get_item(MARK).is_some() {
+            return;
+        }
+        let kept = crate::ytdlp::app_root()
+            .and_then(|root| std::fs::read_to_string(root.join("config").join("gpu.txt")).ok());
+        if let Some(choice) = kept
+            && registry::read().is_empty()
+        {
+            Self::set(choice.trim().to_owned());
+        }
+        if Storage::set_item(MARK, "1").is_err() {
+            crate::app_warn!("could not mark the graphics card as brought over");
+        }
     }
 }
 

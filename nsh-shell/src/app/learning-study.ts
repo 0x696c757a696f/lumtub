@@ -70,7 +70,7 @@ export const resumeStudy = signal<string | null>(null);
 
 /** Opens [video] at the moment a word was heard, at [atMs] (`watchVocabularyMoment`). */
 export function watchMoment(video: string, title: string, atMs: number): void {
-  playFrom(video, Math.max(0, atMs / 1000));
+  playFrom(video, Math.max(0, atMs / 1000 - 1));
   navigate({name: 'watch', video: LearningHome.heardIn(video, title)});
 }
 
@@ -87,7 +87,15 @@ interface Kept {
 const KEPT = 'learning.picks';
 export const kept = signal<Kept>({asked: []});
 void Storage.getItem(KEPT)
-  .then(raw => raw && kept.set({asked: [], ...JSON.parse(raw)}))
+  .then(raw => {
+    // An earlier version kept both in `level-videos.json` only.
+    const view = LevelVideos.view();
+    kept.set({
+      language: view.language ?? undefined,
+      asked: view.asked,
+      ...(raw ? JSON.parse(raw) : {}),
+    });
+  })
   .catch(() => undefined);
 
 /** Keeps [change] of what the learning page remembers, in the file the

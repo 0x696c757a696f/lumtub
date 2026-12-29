@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
+use lumtub_extractor::ytdlp_tls;
 use lumtub_platform::process_tree;
 use lumtub_player::format_policy::Settings;
 use serde_json::Value;
@@ -265,6 +266,12 @@ fn arguments(
     if let Some(cookies) = cookies {
         args.push("--cookies".to_owned());
         args.push(cookies.to_string_lossy().into_owned());
+        // yt-dlp's own clients for signed-in users and the Samsung TV one,
+        // which gets through signed in where the others often do not.
+        if live.is_none() {
+            args.push("--extractor-args".to_owned());
+            args.push("youtube:player_client=default,tv_samsung".to_owned());
+        }
     }
     if let Some(deno) = deno {
         args.push("--js-runtimes".to_owned());
@@ -412,6 +419,23 @@ impl Tools {
         let mut command = self.python.command(&self.program);
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let mut command = Command::new(&self.program);
+        // Android's starts with them already, before its plugin folder.
+        #[cfg(not(target_os = "android"))]
+        command.args(ytdlp_tls::ISOLATION);
+        // Its own HTTPS follows the certificate and post-quantum settings.
+        let tls = ytdlp_tls::settings(
+            &self.temp.with_file_name("yt-dlp-tls"),
+            lumtub_net::tls::current(),
+        );
+        #[cfg(not(target_os = "ios"))]
+        if let Some(plugins) = &tls.plugins {
+            command.arg("--plugin-dirs").arg(plugins);
+        }
+        #[cfg(target_os = "ios")]
+        if let Some(plugin) = &tls.plugin {
+            command.env("LUMTUB_TLS_PLUGIN", plugin);
+        }
+        command.envs(tls.environment);
         if crate::ip_family::force_ipv4(proxy.is_some()) {
             command.arg("--force-ipv4");
         }
@@ -847,5 +871,19 @@ mod tests {
         let errors = b"WARNING: x\nERROR: [youtube] abc: Sign in https://x.y/z to confirm\n";
         assert_eq!(reason(errors), "[youtube] abc: Sign in to confirm");
         assert_eq!(reason(b""), "");
+    }
+
+    #[test]
+    fn a_signed_in_run_also_asks_the_samsung_tv_client() {
+        let args = arguments(
+            "abcdefghijk",
+            &Settings::default(),
+            None,
+            Path::new("/c"),
+            None,
+            Some(Path::new("/k")),
+            None,
+        );
+        assert!(args.contains(&"youtube:player_client=default,tv_samsung".to_owned()));
     }
 }

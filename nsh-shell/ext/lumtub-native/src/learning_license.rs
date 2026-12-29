@@ -243,6 +243,10 @@ pub(crate) fn device_label() -> &'static str {
         "Windows"
     } else if cfg!(target_os = "macos") {
         "macOS"
+    } else if cfg!(target_os = "android") {
+        "Android"
+    } else if cfg!(target_os = "ios") {
+        "iOS"
     } else {
         "Linux"
     }

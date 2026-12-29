@@ -335,6 +335,7 @@ export function ChannelView(props: {
     const order = sort() === LATEST || q !== null ? null : sort();
     return YouTube.channel(
       id,
+      untracked(known).name,
       asked,
       order,
       q,
@@ -346,6 +347,7 @@ export function ChannelView(props: {
   const orderedPart = (part: string | null) =>
     YouTube.channelOrdered(
       id,
+      untracked(known).name,
       tab(),
       sort(),
       byLength() ? length() : 'any',

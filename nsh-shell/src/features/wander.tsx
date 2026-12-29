@@ -51,6 +51,7 @@ import {
 import {changes} from './wander-page';
 import {PostcardOpener} from './wander-postcard';
 import {modeLabel, modeText, RulePanel} from './wander-rule';
+import {sideScrolled} from '../app/wheel-back';
 
 /** The stage's width from which the ways stand in a rail beside it, in
  * points (`useSideRail`); under it they are a strip over it. */
@@ -703,7 +704,12 @@ export function WanderView(props: {
             </View>
           }
         >
-          <Scroll horizontal scrollbar={false} style={{marginTop: space.lg}}>
+          <Scroll
+            horizontal
+            scrollbar={false}
+            onScroll={sideScrolled}
+            style={{marginTop: space.lg}}
+          >
             <View style={{flexDirection: 'row', gap: space.md}}>
               {filters()}
             </View>
@@ -847,6 +853,7 @@ export function WanderView(props: {
     <Scroll
       horizontal
       scrollbar={false}
+      onScroll={sideScrolled}
       accessibilityLabel={tr('Ways to wander')}
     >
       <View style={{flexDirection: 'row', gap: tv() ? space.md : space.sm}}>

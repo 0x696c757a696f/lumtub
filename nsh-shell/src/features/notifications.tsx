@@ -1,6 +1,7 @@
 // The bell: the account's YouTube notifications (lib/ui/notifications_panel.dart).
 // The top bar's bell shows while the browser sign-in is there, with how many
 // are new; it opens the list, and a press on one opens what it is about.
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {openLink} from '../app/links';
 import {Image, openUrl, Scroll, signal, Text, View} from 'nsh';
 import type {Notice as YoutubeNotice} from 'lumtub-native';
@@ -202,12 +203,15 @@ function NoticeRow(props: {notice: YoutubeNotice}) {
         </View>
         <If when={props.notice.picture}>
           {picture => (
-            <Image
-              src={picture()}
-              accessible={false}
-              class="rounded-(--radius)"
-              style={{width: 96, height: 54, objectFit: 'cover'}}
-            />
+            <View>
+              <Image
+                src={picture()}
+                accessible={false}
+                class="rounded-(--radius)"
+                style={{width: 96, height: 54, objectFit: 'cover'}}
+              />
+              <PictureWarmth />
+            </View>
           )}
         </If>
       </View>

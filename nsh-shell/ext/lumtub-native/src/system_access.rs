@@ -99,7 +99,10 @@ pub(crate) fn contrasted(theme: &mut serde_json::Value) {
         };
         side.insert("background".into(), page.into());
         side.insert("border".into(), text.clone());
-        side.insert("muted-foreground".into(), text);
+        side.insert("muted-foreground".into(), text.clone());
+        // Settings' cards are solid, with a firm edge.
+        side.insert("group".into(), page.into());
+        side.insert("group-line".into(), text);
     }
 }
 

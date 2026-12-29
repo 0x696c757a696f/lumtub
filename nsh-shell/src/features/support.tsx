@@ -278,7 +278,7 @@ function Hero() {
         <Button
           label={tr('Sponsor on GitHub')}
           icon="heart"
-          variant="primary"
+          variant="sponsor"
           onPress={() => void openUrl(SPONSORS)}
         />
         <Button

@@ -113,6 +113,24 @@ Open items only; what is not named is done by the last audits
 | Logging, diagnostics | done | — |
 | CI | partial | The Windows job starts the package and the Flutter app one after the other and keeps a picture of each (`ci/windows-look.ps1`, artifact `nsh-shell-windows-look`; the frame's colours are in its log). The App tests run on Windows only: GitHub's Intel Mac could not finish them (a step ends when the interface is idle, before work off its thread answers; a slow machine then presses what is not drawn yet), and they are not run on Linux. iOS "Start on a simulator" builds a second release and hits the job time limit. Wander "met every video" test flakes. |
 
+### 3.1 Read line by line (2026-12-29)
+
+All 412 Dart files of 0.2.96 were read to the last line and each branch,
+constant and timing looked up here. That found about 500 differences;
+they are fixed in 0.3.1 except these:
+
+| Open | Why |
+| --- | --- |
+| A theme change cross-fades | NSH gives an app no picture of the current frame |
+| Skin patterns leave when frames run late | NSH reports no frame times; asking for frames would wake an idle app |
+| The picture cache moves with "Cache location" | NSH fixes its folder before the app starts |
+| Blur behind the window on Linux | needs the compositors' own protocols in NSH |
+| Licence texts of the Rust and npm packages | no package carries them; LICENSE, NOTICE and libmpv's are shown |
+
+What this taught: a list of functions says what exists, not what is
+called; constants, time limits and state kept per video only show when
+the old file is read line by line.
+
 ## 4. Work order
 
 Finish a level before starting the next, except where a device check is

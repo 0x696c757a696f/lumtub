@@ -65,6 +65,8 @@ export type ButtonVariant =
   | 'picked'
   | 'soft'
   | 'stop'
+  // The sponsors' pink with white words, the same under every skin.
+  | 'sponsor'
   | 'sceneMain'
   | 'scene';
 
@@ -181,6 +183,7 @@ const surface: Record<ButtonVariant, string> = {
   picked: `${INVERSE} border border-foreground`,
   soft: SOFT,
   stop: 'bg-stop hover:bg-stop-hover active:bg-stop-active',
+  sponsor: 'bg-[#ea4aaa] hover:bg-[#ea4aaa]/92 active:bg-[#ea4aaa]/80',
   sceneMain: LEARN,
   scene: SOFT,
 };
@@ -235,6 +238,7 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   picked: INVERSE_INK,
   soft: VIDEO_INK,
   stop: VIDEO_INK,
+  sponsor: VIDEO_INK,
   sceneMain: LEARN_INK,
   scene: VIDEO_INK,
 };
@@ -251,7 +255,13 @@ const SKIN_PART: Partial<Record<ButtonVariant, string>> = {
 };
 /** The variants on a review's scene, and those on dark glass or a video. */
 const SCENE = new Set<ButtonVariant>(['sceneMain', 'scene']);
-const DARK = new Set<ButtonVariant>([...SCENE, 'video', 'soft', 'stop']);
+const DARK = new Set<ButtonVariant>([
+  ...SCENE,
+  'video',
+  'soft',
+  'stop',
+  'sponsor',
+]);
 
 /** The variants whose words keep their own colour where the skin draws no
  * button. */

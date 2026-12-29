@@ -168,7 +168,14 @@ fn reason(
     disabled: &str,
 ) -> String {
     let servers = tried.join(", ");
-    if post_quantum && kind == FailureKind::Unknown {
+    // Required post-quantum encryption is what keeps a connection from
+    // being made or a stream from being read (`underRequiredQuantum`).
+    if post_quantum
+        && matches!(
+            kind,
+            FailureKind::Network | FailureKind::Forbidden | FailureKind::Unknown
+        )
+    {
         return message(
             "Post-quantum encryption is set to Require, and YouTube's video servers don't offer it yet, so Lumtub refused to connect. Set Settings › Network › Post-quantum encryption to Prefer to play videos",
             &[],
@@ -301,6 +308,16 @@ impl Failures {
         tried: Vec<String>,
         disabled: String,
     ) -> PlaybackFailure {
+        let tried = if tried.is_empty() {
+            crate::youtube::servers_tried()
+        } else {
+            tried
+        };
+        let disabled = if disabled.is_empty() {
+            crate::formats::disabled_names()
+        } else {
+            disabled
+        };
         playback_failure(&messages, signed_in, post_quantum, &tried, &disabled)
     }
 }

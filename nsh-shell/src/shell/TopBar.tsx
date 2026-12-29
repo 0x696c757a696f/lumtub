@@ -225,6 +225,13 @@ function Logo(props: {name: boolean}) {
  * shadow and glow (`SkinWordmark`). A gradient fills a second copy of the
  * name over the first, whose shadow would else lie over it. */
 function Wordmark(props: {logo?: SkinLogo | null}) {
+  /** Where the copies of the name stand that outline it (a 1.2 stroke). */
+  const OUTLINE = [
+    [-0.6, 0],
+    [0.6, 0],
+    [0, -0.6],
+    [0, 0.6],
+  ];
   const logo = () => props.logo;
   const name = () => logo()?.text || 'Lumtub';
   const size = () => logo()?.size ?? type.titleLarge;
@@ -246,6 +253,26 @@ function Wordmark(props: {logo?: SkinLogo | null}) {
         : 'none';
   return (
     <View accessible={true} accessibilityLabel={name()}>
+      <If when={logo()?.stroke}>
+        {stroke => (
+          <Each of={OUTLINE}>
+            {at => (
+              <Text
+                accessible={false}
+                class="font-display"
+                style={{
+                  ...look(stroke()),
+                  position: 'absolute',
+                  left: at()[0],
+                  top: at()[1],
+                }}
+              >
+                {name()}
+              </Text>
+            )}
+          </Each>
+        )}
+      </If>
       <Text
         class="text-foreground font-display"
         style={{...look(logo()?.fill), textShadow: shadow()}}

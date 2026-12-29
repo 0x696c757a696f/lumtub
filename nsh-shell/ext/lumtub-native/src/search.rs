@@ -435,6 +435,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         }
         _ => return None,
     }
+    crate::church::note_description(id, &text("description"));
     let live = entry.get("live_status").and_then(Value::as_str) == Some("is_live");
     let views = entry
         .get("view_count")
@@ -513,6 +514,17 @@ pub(crate) fn page_where(
         videos,
         continuation: read.continuation,
     }
+}
+
+/// The rows of the entries yt-dlp listed, at most [MAX_ROWS], each id once.
+pub(crate) fn rows(entries: &[Value], language: &str) -> Vec<VideoSummary> {
+    let mut seen = HashSet::new();
+    entries
+        .iter()
+        .filter_map(|entry| summary(entry, language))
+        .filter(|v| seen.insert(v.id.clone()))
+        .take(MAX_ROWS)
+        .collect()
 }
 
 /// [page] with the videos Settings' filters hide left out
@@ -717,5 +729,14 @@ mod tests {
         assert_eq!(body["continuation"], "token");
         assert!(body.get("query").is_none());
         assert_eq!(request("cats", None)["query"], "cats");
+    }
+
+    #[test]
+    fn yt_dlp_entries_become_rows_once() {
+        let video = serde_json::json!({"ie_key": "Youtube", "id": "dQw4w9WgXcQ", "title": "A", "duration": 61});
+        let other = serde_json::json!({"ie_key": "Other", "id": "x"});
+        let rows = super::rows(&[video.clone(), video, other], "en");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].length, "1:01");
     }
 }

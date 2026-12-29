@@ -77,13 +77,13 @@ export const SHEET_SCRIM = 0.32;
  * screen's edges, at most 70 % of its height. */
 const sheetLook = () => ({
   presentation: 'sheet' as const,
-  popupClass: 'bg-dialog border border-border rounded-t-(--radius-lg)',
+  popupClass: 'bg-dialog border border-border rounded-t-(--radius-dialog)',
   popupStyle: {
     maxHeight: '70%' as const,
     paddingBottom: tv() ? space.sm : ('env(safe-area-inset-bottom)' as const),
     ...(tv() ? {left: TV.safeX, right: TV.safeX, bottom: TV.safeY} : {}),
   },
-  backdropClass: 'bg-scrim/32',
+  backdropClass: 'bg-scrim/54',
 });
 
 /** How a `Menu` or a `ContextMenu` looks, as a [sheet] or as a popup

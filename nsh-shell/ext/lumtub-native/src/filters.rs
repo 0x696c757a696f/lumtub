@@ -5,6 +5,7 @@
 //! not, as it was opened on purpose. The rules are also kept here as the
 //! app stores them, with what each change to them does.
 
+use lumtub_extractor::filter::fold_name;
 use lumtub_extractor::filter::{ShortInfo, is_short};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
@@ -95,8 +96,7 @@ pub(crate) fn keep_commenter(author: &str, id: Option<&str>) -> bool {
 
 fn commenter_blocked(rules: &Rules, author: &str, id: Option<&str>) -> bool {
     id.is_some_and(|id| rules.channel_ids.contains(id))
-        || (!rules.typed_names.is_empty()
-            && rules.typed_names.contains(author.to_lowercase().as_str()))
+        || (!rules.typed_names.is_empty() && rules.typed_names.contains(fold_name(author).as_str()))
 }
 
 /// The most ids remembered as Shorts; the oldest leave first.
@@ -131,7 +131,7 @@ fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
         || (!rules.typed_names.is_empty()
             && rules
                 .typed_names
-                .contains(video.channel.trim().to_lowercase().as_str()))
+                .contains(fold_name(video.channel.trim()).as_str()))
 }
 
 fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
@@ -139,7 +139,7 @@ fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
         return false;
     }
     if !rules.keywords.is_empty() {
-        let title = video.title.to_lowercase();
+        let title = fold_name(&video.title);
         if rules.keywords.iter().any(|k| title.contains(k.as_str())) {
             return false;
         }
@@ -437,9 +437,9 @@ impl Filters {
         let next = Rules {
             channel_ids: texts(channel_ids).collect(),
             channel_names: texts(channel_names).collect(),
-            typed_names: texts(typed_names).map(|n| n.to_lowercase()).collect(),
+            typed_names: texts(typed_names).map(|n| fold_name(&n)).collect(),
             unrecommended: texts(unrecommended).collect(),
-            keywords: texts(keywords).map(|k| k.to_lowercase()).collect(),
+            keywords: texts(keywords).map(|k| fold_name(&k)).collect(),
             hide_shorts,
             hide_members,
             min_seconds: min_minutes * 60.0,
@@ -587,10 +587,10 @@ impl Filters {
         }
         let id = channel_id(typed).unwrap_or_default();
         let added = if id.is_empty() {
-            let lower = typed.to_lowercase();
+            let lower = fold_name(typed);
             let there = channels
                 .iter()
-                .any(|c| c.id.is_empty() && c.name.to_lowercase() == lower);
+                .any(|c| c.id.is_empty() && fold_name(&c.name) == lower);
             (!there && channels.len() < MAX_ITEMS).then(|| {
                 let mut channels = channels;
                 channels.push(channel("", typed));
@@ -610,11 +610,11 @@ impl Filters {
     /// there already.
     pub fn add_keyword(keywords: Vec<String>, word: String) -> Option<Vec<String>> {
         let kept = word.trim();
-        let lower = kept.to_lowercase();
+        let lower = fold_name(kept);
         if kept.is_empty()
             || !fits(kept)
             || keywords.len() >= MAX_ITEMS
-            || keywords.iter().any(|k| k.to_lowercase() == lower)
+            || keywords.iter().any(|k| fold_name(k) == lower)
         {
             return None;
         }

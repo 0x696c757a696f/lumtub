@@ -125,6 +125,7 @@ mod learning_video;
 mod learning_voice;
 #[cfg(windows)]
 mod libmpv_copies;
+mod licenses;
 mod link;
 mod linked_text;
 #[cfg(target_os = "linux")]
@@ -136,7 +137,7 @@ mod local_video;
 mod looks;
 #[cfg(any(windows, target_os = "linux"))]
 mod media_art;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod memory_trim;
 mod mini_player;
 #[cfg(target_os = "linux")]
@@ -394,6 +395,7 @@ pub use crate::learning_video::{
     LearningLog, LogEntry, OftenWord, StudyResume, VideoDetail, VideoWords, VideoWordsView,
 };
 pub use crate::learning_voice::Said;
+pub use crate::licenses::Licenses;
 pub use crate::linked_text::{LinkedSpans, TextSpan};
 pub use crate::list_order::{ListOrder, PlaylistLength};
 pub use crate::local_files::{CacheCleared, LocalFiles};

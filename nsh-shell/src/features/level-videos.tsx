@@ -179,7 +179,10 @@ export function LevelVideosPage(props: {
       rounds(),
     ].join('|');
 
-  const load = async (limit: number) => {
+  /** The videos asked for so far: a part of them may still be on its way. */
+  let wanted = PAGE;
+  const load = async (limit: number, resume = false) => {
+    wanted = limit;
     loading.set(true);
     const asked = key();
     try {
@@ -190,6 +193,7 @@ export function LevelVideosPage(props: {
         band(),
         rounds(),
         limit,
+        resume,
       );
       // A search since left behind says nothing of the new one.
       if (asked === key()) found.set(page);
@@ -197,6 +201,7 @@ export function LevelVideosPage(props: {
       return {
         videos: page.videos.map(v => v.video).filter(v => !hidden.has(v.id)),
         continuation: page.more ? 'more' : null,
+        partial: page.partial,
       };
     } finally {
       loading.set(false);
@@ -278,7 +283,7 @@ export function LevelVideosPage(props: {
               height={pills() ? PILL : undefined}
               items={EXPLAINED.map(l => ({
                 value: l,
-                title: tr('Explained in {0}', packName(l)),
+                title: tr('Explained in {0}', tr(LevelVideos.explainedName(l))),
               }))}
               value={explainedIn()}
               changed={
@@ -635,11 +640,12 @@ export function LevelVideosPage(props: {
             skeletonRows={2}
             key={key()}
             first={() => load(PAGE)}
-            next={page => {
+            next={() => {
+              if (found()?.partial) return load(wanted, true);
               // Only Keep looking goes past the budget of new videos.
               const spent =
                 kind() !== 'graded' && (check()?.budgetSpent || refused());
-              return found()?.more && !spent ? load(PAGE * (page + 1)) : null;
+              return found()?.more && !spent ? load(wanted + PAGE) : null;
             }}
             items={(page: {videos: VideoSummary[]}) => page.videos}
             empty={empty()}

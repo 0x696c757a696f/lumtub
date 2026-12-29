@@ -263,6 +263,7 @@ import {
   useLongSeekSeconds,
   useSecondLook,
   useSecondScale,
+  SUBTITLE_COLORS,
   useSubtitleLanguage,
   PLAYBACK_SOURCES,
   playbackSource,
@@ -427,6 +428,7 @@ import {
   tipEntry,
 } from './setting-section';
 import {
+  InlineSlide,
   FactRow,
   IconPatch,
   PATCH_INSET,
@@ -1746,8 +1748,10 @@ function rangeLabels(
         : tr('Standard range');
   const primaries = f?.primaries ?? '';
   const video = primaries ? `${kind} · ${primaries.toUpperCase()}` : kind;
-  const screen =
-    f?.screenHdr === true
+  const kinds = f?.screenKinds;
+  const screen = kinds
+    ? kinds.join(', ') || tr('Standard range')
+    : f?.screenHdr === true
       ? 'HDR10, HLG'
       : f?.screenHdr === false
         ? tr('Standard range')
@@ -2072,7 +2076,7 @@ const OTHER_FONT = '\u0000other';
 
 /** One subtitle's font, size, colour and opacity
  * (`_subtitleStyleRows`). */
-export function subtitleFaceEntries(second: boolean): Entry[] {
+export function subtitleFaceEntries(second: boolean, inline = false): Entry[] {
   const i = second ? 1 : 0;
   const words = second
     ? tr('Second subtitle style')
@@ -2081,8 +2085,11 @@ export function subtitleFaceEntries(second: boolean): Entry[] {
   const scale = () => (second ? secondScale() : subtitleLook().scale);
   const color = () => (second ? secondColor() : subtitleLook().color);
   const opacity = () => (second ? secondOpacity() : subtitleLook().opacity);
-  const use = (change: {font?: string; color?: number; opacity?: number}) =>
-    second ? useSecondLook(change) : useSubtitleLook(change);
+  const use = (
+    change: {font?: string; color?: number; opacity?: number},
+    preview = false,
+  ) =>
+    second ? useSecondLook(change, preview) : useSubtitleLook(change, preview);
   loadInstalledFonts();
   const known = () =>
     SUBTITLE_FONTS.some(f => f.id === font()) ||
@@ -2141,24 +2148,33 @@ export function subtitleFaceEntries(second: boolean): Entry[] {
     {
       title: tr('Size'),
       words,
-      row: () => (
-        <SettingRow
-          icon="textAa"
-          title={tr('Size')}
-          subtitle={`${scale().toFixed(1)}×`}
-          slide={{
-            label: second ? `${words} · ${tr('Size')}` : tr('Subtitle size'),
-            value: scale(),
-            min: 0.5,
-            max: 3,
-            step: 0.1,
-            digits: 1,
-            suffix: '×',
-            onChange: v =>
-              second ? useSecondScale(v) : useSubtitleLook({scale: v}),
-          }}
-        />
-      ),
+      row: () => {
+        const change = (v: number, preview = false) =>
+          second
+            ? useSecondScale(v, preview)
+            : useSubtitleLook({scale: v}, preview);
+        const slide = (): Slide => ({
+          label: second ? `${words} · ${tr('Size')}` : tr('Subtitle size'),
+          value: scale(),
+          min: 0.5,
+          max: 3,
+          step: 0.1,
+          digits: 1,
+          suffix: '×',
+          onChange: v => change(v),
+          onPreview: v => change(v, true),
+        });
+        return inline ? (
+          <InlineSlide title={tr('Size')} slide={slide()} />
+        ) : (
+          <SettingRow
+            icon="textAa"
+            title={tr('Size')}
+            subtitle={`${scale().toFixed(1)}×`}
+            slide={slide()}
+          />
+        );
+      },
     },
     {
       title: tr('Color'),
@@ -2173,6 +2189,27 @@ export function subtitleFaceEntries(second: boolean): Entry[] {
           >
             <Swatch rgb={color()} label={colorLabel(color())} size={20} />
           </SettingRow>
+          <If when={inline}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: space.sm,
+                paddingHorizontal: space.md,
+              }}
+            >
+              <Each of={SUBTITLE_COLORS}>
+                {rgb => (
+                  <Swatch
+                    rgb={rgb()}
+                    label={colorLabel(rgb())}
+                    selected={rgb() === color()}
+                    onPress={felt(() => use({color: rgb()}))}
+                  />
+                )}
+              </Each>
+            </View>
+          </If>
           <If when={colorAsked[i]()}>
             <SubtitleColorDialog
               color={color()}
@@ -2191,69 +2228,87 @@ export function subtitleFaceEntries(second: boolean): Entry[] {
     {
       title: tr('Opacity'),
       words,
-      row: () => (
-        <SettingRow
-          icon="drop"
-          title={tr('Opacity')}
-          subtitle={`${Math.round(opacity() * 100)}%`}
-          slide={{
-            label: `${words} · ${tr('Opacity')}`,
-            value: Math.round(opacity() * 100),
-            min: 10,
-            max: 100,
-            step: 5,
-            suffix: '%',
-            onChange: v => use({opacity: v / 100}),
-          }}
-        />
-      ),
+      row: () => {
+        const slide = (): Slide => ({
+          label: `${words} · ${tr('Opacity')}`,
+          value: Math.round(opacity() * 100),
+          min: 10,
+          max: 100,
+          step: 5,
+          suffix: '%',
+          onChange: v => use({opacity: v / 100}),
+          onPreview: v => use({opacity: v / 100}, true),
+        });
+        return inline ? (
+          <InlineSlide title={tr('Opacity')} slide={slide()} />
+        ) : (
+          <SettingRow
+            icon="drop"
+            title={tr('Opacity')}
+            subtitle={`${Math.round(opacity() * 100)}%`}
+            slide={slide()}
+          />
+        );
+      },
     },
   ];
 }
 
 /** The style both subtitles share, and the way back to the defaults; a
  * change applies to a playing video at once. */
-export function subtitleStyleEntries(): Entry[] {
+export function subtitleStyleEntries(inline = false): Entry[] {
   const look = subtitleLook;
   return [
     {
       title: tr('Subtitle position'),
-      row: () => (
-        <SettingRow
-          icon="alignBottom"
-          title={tr('Subtitle position')}
-          subtitle={tr(
-            'Current: {0}% (100 is the bottom of the frame)',
-            look().position,
-          )}
-          slide={{
-            value: look().position,
-            min: 0,
-            max: 100,
-            step: 1,
-            suffix: '%',
-            onChange: v => useSubtitleLook({position: v}),
-          }}
-        />
-      ),
+      row: () => {
+        const slide = (): Slide => ({
+          value: look().position,
+          min: 0,
+          max: 100,
+          step: 1,
+          suffix: '%',
+          onChange: v => useSubtitleLook({position: v}),
+          onPreview: v => useSubtitleLook({position: v}, true),
+        });
+        return inline ? (
+          <InlineSlide title={tr('Subtitle position')} slide={slide()} />
+        ) : (
+          <SettingRow
+            icon="alignBottom"
+            title={tr('Subtitle position')}
+            subtitle={tr(
+              'Current: {0}% (100 is the bottom of the frame)',
+              look().position,
+            )}
+            slide={slide()}
+          />
+        );
+      },
     },
     {
       title: tr('Outline thickness'),
-      row: () => (
-        <SettingRow
-          icon="rectangleDashed"
-          title={tr('Outline thickness')}
-          subtitle={tr('Current: {0}', look().border.toFixed(1))}
-          slide={{
-            value: look().border,
-            min: 0,
-            max: 8,
-            step: 0.5,
-            digits: 1,
-            onChange: v => useSubtitleLook({border: v}),
-          }}
-        />
-      ),
+      row: () => {
+        const slide = (): Slide => ({
+          value: look().border,
+          min: 0,
+          max: 8,
+          step: 0.5,
+          digits: 1,
+          onChange: v => useSubtitleLook({border: v}),
+          onPreview: v => useSubtitleLook({border: v}, true),
+        });
+        return inline ? (
+          <InlineSlide title={tr('Outline thickness')} slide={slide()} />
+        ) : (
+          <SettingRow
+            icon="rectangleDashed"
+            title={tr('Outline thickness')}
+            subtitle={tr('Current: {0}', look().border.toFixed(1))}
+            slide={slide()}
+          />
+        );
+      },
     },
     {
       title: tr('Background box'),
@@ -4713,7 +4768,8 @@ function groupEntries(id: string): Entry[] {
               subtitle={tr(
                 'AGPLv3; playback is built on mpv, media_kit and yt-dlp',
               )}
-              onPress={() => void openUrl(`${REPOSITORY}/blob/main/NOTICE`)}
+              opens
+              onPress={() => navigate({name: 'licenses'})}
             />
           ),
         },

@@ -1,3 +1,4 @@
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {
   effect,
   Image,
@@ -336,6 +337,7 @@ function DownloadRow(props: {
           accessible={false}
           style={{width: '100%', height: '100%', objectFit: 'cover'}}
         />
+        <PictureWarmth />
       </View>
       <View style={{flex: 1, gap: space.xs}}>
         <Text

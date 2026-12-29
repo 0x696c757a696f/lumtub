@@ -98,6 +98,7 @@ export type Page =
   | {name: 'skins'}
   | {name: 'watchStats'}
   | {name: 'logs'}
+  | {name: 'licenses'}
   | {name: 'support'}
   | {name: 'gallery'}
   | {name: 'vocabulary'}
@@ -180,6 +181,7 @@ const SETTINGS_PAGES: Page['name'][] = [
   'settings',
   'skins',
   'logs',
+  'licenses',
   'support',
   'watchStats',
 ];

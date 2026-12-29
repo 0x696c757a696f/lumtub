@@ -84,6 +84,32 @@ pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
             ("gloss".to_owned(), 0.5.into()),
         ]));
     }
+    // What a skin leaves out of an LCD player or a menu bar still has its
+    // look: the dark display behind the letters, and the bar in the skin's
+    // chrome or card colour with a line below (`SkinMenuBar.parse`).
+    if state.is_none() && surface_at(side, name).is_none() {
+        if name == "playerLcd" && side.get("player").is_some_and(|p| !p.is_null()) {
+            return Some(Map::from_iter([("fill".to_owned(), "#050a06".into())]));
+        }
+        let colour = |key: &str| side.pointer(&format!("/colors/{key}")).cloned();
+        if name == "menuBar"
+            && side
+                .pointer("/window/menuBar")
+                .is_some_and(Value::is_object)
+        {
+            let fill = colour("chrome").or_else(|| colour("card"));
+            if let Some(fill) = fill.or_else(|| colour("page")) {
+                let mut bar = Map::from_iter([("fill".to_owned(), fill)]);
+                if let Some(line) = colour("border") {
+                    bar.insert(
+                        "border".into(),
+                        serde_json::json!({"color": line, "sides": ["bottom"]}),
+                    );
+                }
+                return Some(bar);
+            }
+        }
+    }
     // On a TV a skin without a focused look rings the focused box in its
     // accent with a glow (`SkinSurface._remoteFocus`).
     let ring = (state == Some("focused")
@@ -528,9 +554,20 @@ pub(crate) fn svg(
                         && let Some(bytes) = picture(name)
                         && let Some((w, h)) = picture_size(&bytes)
                     {
+                        // The warm light multiplies the tile by the lamp.
+                        let mut lit = String::new();
+                        if warmth > 0.0 {
+                            let lamp = crate::warm::tint(warmth);
+                            let _ = write!(
+                                defs,
+                                r#"<filter id="w{id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="{:.4} 0 0 0 0 0 {:.4} 0 0 0 0 0 {:.4} 0 0 0 0 0 1 0"/></filter>"#,
+                                lamp.r, lamp.g, lamp.b
+                            );
+                            lit = format!(r#" filter="url(#w{id})""#);
+                        }
                         let _ = write!(
                             defs,
-                            r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{w}" height="{h}"><image width="{w}" height="{h}" href="{}"/></pattern>"#,
+                            r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{w}" height="{h}"><image width="{w}" height="{h}"{lit} href="{}"/></pattern>"#,
                             data_url(&bytes)
                         );
                         let _ = write!(
@@ -563,10 +600,25 @@ pub(crate) fn svg(
             0.9 * gloss,
             0.12 * gloss
         );
+        // Inset and round as the box is (`SurfaceDecoration._gloss`).
+        let shine = height * 0.5 - 1.0;
+        let radius = num(surface.get("shineRadius").or_else(|| surface.get("radius")))
+            .unwrap_or(0.0)
+            .clamp(0.0, (height / 2.0).min(width / 2.0));
+        let inset = (width * 0.04).min(radius);
+        let right = width - inset;
+        let top = radius.min(shine).max(0.0);
+        let bottom = (radius / 2.0).min(shine - top).max(0.0);
         let _ = write!(
             body,
-            r#"<rect y="1" width="{width}" height="{}" fill="url(#gloss)"/>"#,
-            height * 0.5 - 1.0
+            r#"<path d="M{inset} {a}Q{inset} 1 {b} 1H{c}Q{right} 1 {right} {a}V{d}Q{right} {end} {e} {end}H{f}Q{inset} {end} {inset} {d}Z" fill="url(#gloss)"/>"#,
+            a = round(1.0 + top),
+            b = round(inset + top),
+            c = round(right - top),
+            d = round(1.0 + shine - bottom),
+            e = round(right - bottom),
+            f = round(inset + bottom),
+            end = round(1.0 + shine),
         );
     }
     if let Some(bevel) = surface.get("bevel") {
@@ -767,6 +819,27 @@ pub(crate) fn pictures(surface: &Map<String, Value>) -> Vec<Picture> {
         .collect()
 }
 
+/// The layers under a first picture that does not hide them (`contain`,
+/// or see-through), as a drawing to lay under the pictures; it stretches
+/// to any box. The warm light lies over it as over the pictures.
+pub(crate) fn under_pictures(surface: &Map<String, Value>) -> Option<String> {
+    let Some(Value::Array(layers)) = surface.get("fill") else {
+        return None;
+    };
+    let at = layers.iter().position(|l| {
+        l.get("image").is_some() && l.get("fit").and_then(Value::as_str) != Some("tile")
+    })?;
+    let first = &layers[at];
+    let shows = first.get("fit").and_then(Value::as_str) == Some("contain")
+        || num(first.get("opacity")).is_some_and(|o| o < 1.0);
+    if at == 0 || !shows {
+        return None;
+    }
+    let under = Map::from_iter([("fill".to_owned(), Value::Array(layers[..at].to_vec()))]);
+    let drawn = svg(&under, 1000.0, 1000.0, true, 0.0, &|_| None)?;
+    Some(drawn.replacen("<svg ", r#"<svg preserveAspectRatio="none" "#, 1))
+}
+
 /// The width and height of a PNG, a JPEG or a WebP, from its header.
 fn picture_size(bytes: &[u8]) -> Option<(u32, u32)> {
     let le = |at: usize, n: usize| {
@@ -813,6 +886,7 @@ pub(crate) fn data_url(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let kind = match bytes {
         [0x89, b'P', ..] => "png",
+        [b'<', ..] => "svg+xml",
         [b'R', b'I', b'F', b'F', ..] => "webp",
         _ => "jpeg",
     };
@@ -1394,5 +1468,16 @@ mod tests {
             }
         }
         assert!(drawn > 100, "only {drawn} surfaces drawn");
+    }
+
+    #[test]
+    fn layers_under_a_contained_picture_are_drawn_below_it() {
+        let surface = serde_json::json!({
+            "fill": ["#102030", {"image": "a.png", "fit": "contain"}]
+        });
+        let drawn = under_pictures(surface.as_object().unwrap()).unwrap();
+        assert!(drawn.contains("#102030"));
+        let covering = serde_json::json!({"fill": ["#102030", {"image": "a.png"}]});
+        assert!(under_pictures(covering.as_object().unwrap()).is_none());
     }
 }

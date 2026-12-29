@@ -24,6 +24,7 @@ import {
   type,
 } from '../ui';
 import {PlayerPanel} from './panel-parts';
+import type {AudioTrack} from './player-panel';
 import {SpeechOffer} from './speech-offer';
 import {subtitleFaceEntries, subtitleStyleEntries} from './settings';
 import {SubtitlePreview} from './subtitle-style';
@@ -100,6 +101,9 @@ export function SubtitlePanel(props: {
   onList: () => void;
   onStyle: () => void;
   onClose: () => void;
+  /** The subtitles the file itself holds, listed as loaded. */
+  fileTracks?: AudioTrack[];
+  onFileTrack?: (id: number) => void;
   /** Offered in place of the list for a video without subtitles. */
   offer?: {id: string; playable: Playable; onDone: (index: number) => void};
 }) {
@@ -209,8 +213,13 @@ export function SubtitlePanel(props: {
       ? tr('{0}: {1}', tr('Auto-translated'), tr(by))
       : tr('YouTube auto-translate');
   };
+  const loaded = () =>
+    (props.fileTracks ?? []).filter(t => matches(`${t.title} ${t.language}`));
   const nothing = () =>
-    searching() && groups().length === 0 && translated().length === 0;
+    searching() &&
+    loaded().length === 0 &&
+    groups().length === 0 &&
+    translated().length === 0;
 
   const row = (which: Side, index: number, text: string, icon?: IconName) => {
     const selected = () => index === chosen(which);
@@ -338,6 +347,43 @@ export function SubtitlePanel(props: {
         <If when={!searching()}>
           <Each of={near()}>
             {r => row(which, r().index, r().text, r().icon)}
+          </Each>
+        </If>
+        <If when={which === 'first' && loaded().length > 0}>
+          {heading(tr('Loaded'))}
+          <Each of={loaded()}>
+            {t => (
+              <Pressable
+                look="row"
+                selected={t().selected}
+                onPress={felt(() => props.onFileTrack?.(t().id))}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.sm,
+                  minHeight: tv() ? TV.focusMin : 38,
+                  marginHorizontal: space.sm,
+                  marginVertical: 2,
+                  paddingHorizontal: space.md,
+                  paddingVertical: space.sm,
+                }}
+              >
+                <Text
+                  class="text-popover-foreground"
+                  style={{
+                    flex: 1,
+                    fontSize: tv() ? type.title : type.body,
+                    fontWeight: t().selected ? '600' : '400',
+                    numberOfLines: 2,
+                  }}
+                >
+                  {t().title || t().language || String(t().id)}
+                </Text>
+                <If when={t().selected}>
+                  <Icon name="check" size={18} tone="primary" />
+                </If>
+              </Pressable>
+            )}
           </Each>
         </If>
         <Each of={groups()}>
@@ -500,12 +546,12 @@ export function SubtitleStylePanel(props: {
           />
           <Each of={[side()]} key={which => which}>
             {which => (
-              <Each of={subtitleFaceEntries(which() === 'second')}>
+              <Each of={subtitleFaceEntries(which() === 'second', true)}>
                 {e => e().row()}
               </Each>
             )}
           </Each>
-          <Each of={subtitleStyleEntries()}>{e => e().row()}</Each>
+          <Each of={subtitleStyleEntries(true)}>{e => e().row()}</Each>
         </View>
       </Scroll>
     </PlayerPanel>

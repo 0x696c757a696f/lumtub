@@ -868,7 +868,19 @@ impl Skins {
         plain: bool,
     ) -> String {
         side_of(&id, dark)
-            .and_then(|side| skin_paint::surface(&side, &part))
+            .and_then(|side| {
+                let mut s = skin_paint::surface(&side, &part)?;
+                // The shine follows the corners the theme rounds the box by.
+                let shape = match part.split(':').next() {
+                    Some("card" | "panel") => "/shape/cardRadius",
+                    _ => "/shape/controlRadius",
+                };
+                if !s.contains_key("radius") {
+                    let radius = side.pointer(shape).cloned().unwrap_or_else(|| 6.0.into());
+                    s.insert("shineRadius".into(), radius);
+                }
+                Some(s)
+            })
             .and_then(|s| {
                 skin_paint::svg(&s, width, height, plain, crate::warm::warmth(), &|name| {
                     picture(&id, name)

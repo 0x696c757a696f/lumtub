@@ -641,7 +641,7 @@ pub(crate) async fn translate_titles(
     let target = lang::target_of(target);
     let mut asked = Vec::new();
     for text in texts {
-        match store::cached(&scope, target, &text) {
+        match store::cached_title(&scope, target, &text) {
             Some(hit) => done(&text, Ok(hit)),
             None => asked.push(text),
         }
@@ -690,7 +690,7 @@ pub(crate) async fn translate_titles(
         };
         for (i, result) in batch.into_iter().zip(results) {
             if let Ok(translation) = &result {
-                store::keep(&scope, target, &asked[i], translation);
+                store::keep_title(&scope, target, &asked[i], translation);
             }
             done(&asked[i], result);
         }

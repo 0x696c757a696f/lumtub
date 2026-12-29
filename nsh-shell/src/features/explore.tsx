@@ -84,6 +84,7 @@ import {
 import {Feed} from './feed';
 import {WanderView} from './wander';
 import {measuredWidth} from '../ui/measured-width';
+import {sideScrolled} from '../app/wheel-back';
 
 /** The modes each half offers, the Flutter app's `ExploreMode`s; Selected
  * is only for the tabs of Religion & faith and Academia. */
@@ -433,6 +434,7 @@ function ZoneStrip(
         horizontal
         scrollbar={false}
         onScroll={e => {
+          sideScrolled();
           offset = e.offset.x;
           atStart.set(offset <= 0);
           at.set(offset);

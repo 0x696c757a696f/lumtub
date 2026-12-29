@@ -1,6 +1,7 @@
 //! What translation keeps on disk: the API keys, encrypted, in
 //! `<data>/translation-keys.bin` (lib/secure_store.dart `SecureJsonFile`),
-//! and the translations already made, in `<cache>/translations.json`
+//! and the translations already made, in `<cache>/translations.json` (list
+//! titles in `title-translations.json`)
 //! (lib/translation_cache.dart), the files the Flutter app writes.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -338,12 +339,23 @@ fn now_ms() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
-fn cache_file() -> Option<PathBuf> {
-    Some(
-        crate::ytdlp::app_root()?
-            .join("cache")
-            .join("translations.json"),
-    )
+/// What a kept translation is of: list titles have a cache of their own, so
+/// they do not push subtitles and comments out (`_titleCache`).
+#[derive(Clone, Copy)]
+enum Kind {
+    Lines = 0,
+    Titles = 1,
+}
+
+const KINDS: [Kind; 2] = [Kind::Lines, Kind::Titles];
+const MAX_TITLES: usize = 6000;
+
+fn cache_file(kind: Kind) -> Option<PathBuf> {
+    let name = match kind {
+        Kind::Lines => "translations.json",
+        Kind::Titles => "title-translations.json",
+    };
+    Some(crate::ytdlp::app_root()?.join("cache").join(name))
 }
 
 struct Shared {
@@ -351,53 +363,80 @@ struct Shared {
     loaded: bool,
 }
 
-static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
-static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
+static SHARED: [Mutex<Option<Shared>>; 2] = [Mutex::new(None), Mutex::new(None)];
+static SAVE_PENDING: [AtomicBool; 2] = [AtomicBool::new(false), AtomicBool::new(false)];
 
-fn shared<T>(f: impl FnOnce(&mut Shared) -> T) -> T {
-    let mut guard = SHARED.lock().expect("lock poisoned by a panic");
+fn shared<T>(kind: Kind, f: impl FnOnce(&mut Shared) -> T) -> T {
+    let mut guard = SHARED[kind as usize]
+        .lock()
+        .expect("lock poisoned by a panic");
     let shared = guard.get_or_insert_with(|| Shared {
-        cache: Cache::new(MAX_ENTRIES, MAX_AGE),
+        cache: Cache::new(
+            match kind {
+                Kind::Lines => MAX_ENTRIES,
+                Kind::Titles => MAX_TITLES,
+            },
+            MAX_AGE,
+        ),
         loaded: false,
     });
     if !shared.loaded {
         shared.loaded = true;
-        if let Some(bytes) = cache_file().and_then(|file| std::fs::read(file).ok()) {
+        if let Some(bytes) = cache_file(kind).and_then(|file| std::fs::read(file).ok()) {
             shared.cache.load(&bytes, now_ms());
         }
     }
     f(shared)
 }
 
-/// The translation kept for `text` in `target` under `scope`.
-pub(crate) fn cached(scope: &str, target: &str, text: &str) -> Option<String> {
+fn get(kind: Kind, scope: &str, target: &str, text: &str) -> Option<String> {
     let key = Cache::key_of(scope, target, text);
-    shared(|s| s.cache.get(&key, now_ms()))
+    shared(kind, |s| s.cache.get(&key, now_ms()))
 }
 
 /// Keeps `translation`, and writes the file a few seconds later.
-pub(crate) fn keep(scope: &str, target: &str, text: &str, translation: &str) {
+fn put(kind: Kind, scope: &str, target: &str, text: &str, translation: &str) {
     let key = Cache::key_of(scope, target, text);
-    let persist = shared(|s| {
+    let persist = shared(kind, |s| {
         s.cache.put(&key, translation.to_owned(), now_ms());
         s.cache.persist
     });
-    if persist && !SAVE_PENDING.swap(true, Ordering::AcqRel) {
-        lumtub_net::http::runtime().spawn(async {
+    if persist && !SAVE_PENDING[kind as usize].swap(true, Ordering::AcqRel) {
+        lumtub_net::http::runtime().spawn(async move {
             tokio::time::sleep(Duration::from_secs(3)).await;
-            SAVE_PENDING.store(false, Ordering::Release);
-            save();
+            SAVE_PENDING[kind as usize].store(false, Ordering::Release);
+            save(kind);
         });
     }
 }
 
-/// Writes the cache by way of a temporary file; the cache is only a saving,
+/// The translation kept for `text` in `target` under `scope`.
+pub(crate) fn cached(scope: &str, target: &str, text: &str) -> Option<String> {
+    get(Kind::Lines, scope, target, text)
+}
+
+/// Keeps `translation` of a subtitle line, comment or the like.
+pub(crate) fn keep(scope: &str, target: &str, text: &str, translation: &str) {
+    put(Kind::Lines, scope, target, text, translation);
+}
+
+/// [cached] for a title shown in a list.
+pub(crate) fn cached_title(scope: &str, target: &str, text: &str) -> Option<String> {
+    get(Kind::Titles, scope, target, text)
+}
+
+/// [keep] for a title shown in a list.
+pub(crate) fn keep_title(scope: &str, target: &str, text: &str, translation: &str) {
+    put(Kind::Titles, scope, target, text, translation);
+}
+
+/// Writes a cache by way of a temporary file; the cache is only a saving,
 /// so a failure costs nothing but translating again.
-fn save() {
-    let Some(file) = cache_file() else { return };
+fn save(kind: Kind) {
+    let Some(file) = cache_file(kind) else { return };
     // The write happens under the lock, so a clear cannot be followed by a
     // save of what it cleared.
-    shared(|s| {
+    shared(kind, |s| {
         if let Some(dir) = file.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
@@ -413,19 +452,23 @@ fn save() {
 /// Whether translations made from now on are written to the file; not in
 /// incognito mode.
 pub(crate) fn set_persist(on: bool) {
-    shared(|s| s.cache.persist = on);
+    for kind in KINDS {
+        shared(kind, |s| s.cache.persist = on);
+    }
 }
 
-/// Forgets every translation and deletes the file.
+/// Forgets every translation and deletes the files.
 pub(crate) fn clear() {
-    shared(|s| {
-        s.cache.clear();
-        if let Some(file) = cache_file() {
-            for path in [file.with_extension("json.tmp"), file] {
-                let _ = std::fs::remove_file(path);
+    for kind in KINDS {
+        shared(kind, |s| {
+            s.cache.clear();
+            if let Some(file) = cache_file(kind) {
+                for path in [file.with_extension("json.tmp"), file] {
+                    let _ = std::fs::remove_file(path);
+                }
             }
-        }
-    });
+        });
+    }
 }
 
 #[cfg(test)]

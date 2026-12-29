@@ -88,6 +88,7 @@ export function WaitingBars(props: {
         sleeping={false}
         onShow={IDLE}
         onHover={IDLE}
+        onFocus={IDLE}
         onToggle={IDLE}
         onNext={props.onNext}
         onSeek={IDLE}

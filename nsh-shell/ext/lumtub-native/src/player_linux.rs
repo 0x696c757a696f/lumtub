@@ -379,7 +379,10 @@ impl Drop for Player {
         }
         if let Some(running) = self.running.take() {
             match Rc::try_unwrap(running) {
-                Ok(running) => running.stop(),
+                Ok(running) => {
+                    running.stop();
+                    std::thread::spawn(crate::memory_trim::release_freed_memory);
+                }
                 Err(_) => crate::app_warn!("player: still in use; libmpv left running"),
             }
         }

@@ -13,13 +13,14 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use lumtub_extractor::filter::Language;
-use lumtub_extractor::innertube::spoken_language;
+use lumtub_extractor::innertube::{Spoken as Read, spoken_language};
 use serde_json::{Map, Value, json};
 use tokio::sync::Semaphore;
 
 use crate::learning_store::{read_object, write_atomic};
 use crate::search::VideoSummary;
 use crate::subtitles::{Kind, Track, from_player};
+use crate::youtube::App;
 
 /// Lookups running at once: phones, on mobile networks and shared
 /// addresses, ask half as many.
@@ -137,6 +138,8 @@ pub(crate) fn named(language: &str) -> Option<Language> {
 #[derive(Default)]
 struct Cache {
     loaded: bool,
+    /// Below zero: how often the other apps were asked and told nothing.
+    others_told: i32,
     known: HashMap<String, Spoken>,
     order: VecDeque<String>,
     published: HashMap<String, i64>,
@@ -314,6 +317,33 @@ pub(crate) fn tracks(id: &str) -> Option<Vec<Track>> {
     (at.elapsed() < TRACKS_FOR).then(|| tracks.clone())
 }
 
+/// How many times in a row the other apps may tell nothing before only one
+/// video in as many asks them (`_othersGiveUp`): most videos in many
+/// languages have no automatic captions in any app.
+const OTHERS_GIVE_UP: i32 = 20;
+
+fn told(read: &Read) -> bool {
+    matches!(read.source, "audio" | "captions")
+}
+
+/// An answer with the uploader's title, then one that plays, is the better.
+fn rank(read: &Read) -> u8 {
+    u8::from(!read.title.is_empty()) * 2 + u8::from(read.playable)
+}
+
+fn ask_others(read: &Option<Read>) -> bool {
+    // A title only guessed at is never left to.
+    let whole = read
+        .as_ref()
+        .is_some_and(|r| rank(r) == 3 && r.source != "guess");
+    let mut cache = cache();
+    if !whole || cache.others_told > -OTHERS_GIVE_UP {
+        return true;
+    }
+    cache.others_told -= 1;
+    cache.others_told % OTHERS_GIVE_UP == 0
+}
+
 /// The tracks that are a video's own: no machine translation.
 pub(crate) fn own_tracks(player: &Value) -> Vec<Track> {
     from_player(player)
@@ -392,11 +422,39 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
     if player.is_none() && crate::list_lookups::resting() {
         return None;
     }
-    let read = player.as_ref().and_then(spoken_language);
+    let mut read = player.as_ref().and_then(spoken_language);
+    let mut others = Vec::new();
+    // The other apps, when this one does not tell by captions or audio:
+    // YouTube gives them to one app and leaves them out for another.
+    if player.is_some() && !read.as_ref().is_some_and(told) && ask_others(&read) {
+        for app in [App::Tv, App::Web] {
+            let Some(answer) = crate::youtube::player_for_list_as(id, app).await else {
+                continue;
+            };
+            let next = spoken_language(&answer);
+            others.push(answer);
+            if next.as_ref().is_some_and(told) {
+                read = next;
+                cache().others_told = 0;
+                break;
+            }
+            if read.is_some() && next.is_some() {
+                cache().others_told -= 1;
+            }
+            if next.as_ref().map(rank) > read.as_ref().map(rank) {
+                read = next;
+            }
+        }
+    }
     let mut cache = cache();
     answered(&mut cache, read.is_some());
     let (player, read) = (player?, read?);
-    keep_tracks(&mut cache, id, own_tracks(&player));
+    // An app that lists none may only hold them back.
+    let tracks = std::iter::once(&player)
+        .chain(&others)
+        .map(own_tracks)
+        .find(|t| !t.is_empty());
+    keep_tracks(&mut cache, id, tracks.unwrap_or_default());
     let found = Spoken {
         language: match read.language {
             None => 0,

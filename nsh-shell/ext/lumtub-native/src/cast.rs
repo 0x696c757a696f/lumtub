@@ -589,6 +589,20 @@ struct Look {
     image: Option<String>,
 }
 
+/// Who a speaker names for yt-dlp's answer `info`: the song's artists,
+/// else `channel`, else the channel of the answer.
+fn shown_artist(info: &Value, channel: Option<&str>) -> Option<String> {
+    let names: Vec<&str> = match info["artists"].as_array() {
+        Some(list) => list.iter().filter_map(Value::as_str).collect(),
+        None => info["artist"].as_str().into_iter().collect(),
+    };
+    let names = names.join(", ");
+    Some(names)
+        .filter(|n| !n.trim().is_empty())
+        .or_else(|| channel.map(str::to_owned))
+        .or_else(|| info["channel"].as_str().map(str::to_owned))
+}
+
 /// What to cast of video [want] to [found]: the picture and sound streams
 /// joined by the core's cast server when YouTube has a better picture apart
 /// than together (up to its maximum height), else one progressive mp4 with
@@ -629,6 +643,10 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
             .as_ref()
             .and_then(|i| i.get("duration"))
             .and_then(Value::as_f64);
+        // A song goes by its artists, as the speaker's screen shows it.
+        let artist = info
+            .as_ref()
+            .and_then(|i| shown_artist(i, look.artist.as_deref()));
         return blocking(move || {
             let (_, port) = server()?;
             let joined = Arc::new(Joined {
@@ -647,7 +665,7 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
                 },
                 chromecast: false,
                 split: Mutex::new(split),
-                artist: look.artist,
+                artist,
                 image: look.image,
                 speakers: found.device.speakers().is_some(),
             });
@@ -1359,14 +1377,13 @@ impl Cast {
                 None => device.seek(position).map(|()| None),
             };
             let mut now = session();
-            let current = now
+            let mut current = now
                 .active
                 .as_mut()
-                .filter(|a| Arc::ptr_eq(&a.device, &device))
-                .map(|a| {
-                    a.seeking = false;
-                    a
-                });
+                .filter(|a| Arc::ptr_eq(&a.device, &device));
+            if let Some(active) = &mut current {
+                active.seeking = false;
+            }
             match (moved, current) {
                 (Ok(Some(next)), Some(active)) => {
                     active.status = Status {
@@ -1409,6 +1426,14 @@ impl Cast {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_speaker_names_the_song_s_artists() {
+        let song = serde_json::json!({"artists": ["A", "B"], "channel": "C - Topic"});
+        assert_eq!(shown_artist(&song, Some("C")).as_deref(), Some("A, B"));
+        let other = serde_json::json!({"channel": "C"});
+        assert_eq!(shown_artist(&other, None).as_deref(), Some("C"));
+    }
 
     #[test]
     fn a_hidden_window_asks_the_device_less_often() {

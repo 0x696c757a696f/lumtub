@@ -28,7 +28,16 @@ import {
   useSwitch,
 } from '../app/preferences';
 import {say} from '../app/say';
-import {Button, Chips, dismiss, Modal, space, type, ValueSlider} from '../ui';
+import {
+  Button,
+  Chips,
+  dismiss,
+  Modal,
+  smoothWheel,
+  space,
+  type,
+  ValueSlider,
+} from '../ui';
 import {
   Check,
   Choices,
@@ -85,6 +94,8 @@ export interface PanelState {
   rotation: number;
   zoom: number;
   audioTracks: AudioTrack[];
+  /** The subtitles the file itself holds. */
+  fileSubtitles: AudioTrack[];
   /** Minutes left of the sleep timer, [SLEEP_AFTER] to pause after this
    * video, [SLEEP_OFF] for none. */
   sleep: number;
@@ -209,7 +220,11 @@ export function MorePanel(props: {
   const codecsOpen = signal(false);
   return (
     <PlayerPanel title={tr('More settings')} onClose={a.close}>
-      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.lg}}>
+      <Scroll
+        smoothWheel={smoothWheel()}
+        style={{flex: 1}}
+        contentStyle={{paddingBottom: space.lg}}
+      >
         <View
           style={{
             flexDirection: 'row',
@@ -566,7 +581,11 @@ export function DanmakuPanel(props: {onClose: () => void}) {
       width={DANMAKU_WIDTH}
       onClose={props.onClose}
     >
-      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.lg}}>
+      <Scroll
+        smoothWheel={smoothWheel()}
+        style={{flex: 1}}
+        contentStyle={{paddingBottom: space.lg}}
+      >
         <Check
           label={tr('Show bullet chat')}
           detail={tr(

@@ -707,7 +707,7 @@ function StepMark(props: {done: boolean; turning: boolean}) {
         when={props.done}
         else={
           <View
-            class={`${props.turning && !hidden() ? 'animate-spin' : ''} motion-reduce:animate-none rounded-full`}
+            class={`${props.turning && !hidden() ? 'animate-spin' : ''} rounded-full`}
             style={{
               width: 18,
               height: 18,

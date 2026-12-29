@@ -439,6 +439,33 @@ pub(crate) fn hdr_kinds() -> HdrKinds {
     }
 }
 
+/// The pictures a second the screen shows now.
+pub(crate) fn refresh_rate() -> Option<f64> {
+    asked(|env, _| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let name = env.new_string("display")?;
+        let displays = env
+            .call_method(
+                &context,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[JValue::Object(&name)],
+            )?
+            .l()?;
+        let display = env
+            .call_method(
+                &displays,
+                "getDisplay",
+                "(I)Landroid/view/Display;",
+                &[JValue::Int(0)],
+            )?
+            .l()?;
+        env.call_method(&display, "getRefreshRate", "()F", &[])?.f()
+    })
+    .map(f64::from)
+    .filter(|rate| *rate > 0.0)
+}
+
 /// How much brighter than standard white the screen shows now; none where
 /// the system does not say.
 pub(crate) fn hdr_ratio() -> Option<f64> {

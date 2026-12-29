@@ -19,7 +19,7 @@ import {EdgeSheet} from './EdgeSheet';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {Plate} from './Panel';
-import {display, motionReduced, space, type} from './tokens';
+import {display, motionReduced, smoothWheel, space, type} from './tokens';
 import {
   DIALOG_FROM,
   DIALOG_FROM_PRESS,
@@ -261,6 +261,7 @@ function SheetModal(props: ModalProps & {bottom: boolean}) {
         when={props.filled}
         else={
           <Scroll
+            smoothWheel={smoothWheel()}
             style={{...room(), marginTop: -OVER}}
             contentStyle={{
               paddingTop: OVER,
@@ -390,11 +391,11 @@ function DialogModal(props: ModalProps) {
       closeOnEscape={false}
       closeOnBackdropPress={false}
       onCancel={() => leave(props.onClose)}
-      backdropClass="bg-scrim/40"
+      backdropClass="bg-scrim/54"
       class={
         props.bare
           ? 'bg-transparent'
-          : 'bg-dialog border border-border rounded-(--radius-lg)'
+          : 'bg-dialog border border-border rounded-(--radius-dialog)'
       }
       style={{
         margin: 'auto',
@@ -438,6 +439,7 @@ function DialogModal(props: ModalProps) {
                   when={props.filled}
                   else={
                     <Scroll
+                      smoothWheel={smoothWheel()}
                       style={{
                         flexShrink: 1,
                         marginTop: (props.rows ? space.md : space.lg) - OVER,
@@ -466,7 +468,9 @@ function DialogModal(props: ModalProps) {
             }
           >
             <Plate style={{flexShrink: 1}}>
-              <Scroll style={{flexShrink: 1}}>{props.children}</Scroll>
+              <Scroll smoothWheel={smoothWheel()} style={{flexShrink: 1}}>
+                {props.children}
+              </Scroll>
             </Plate>
           </If>
         </TvLayer.Provider>

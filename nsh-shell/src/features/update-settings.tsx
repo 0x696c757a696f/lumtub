@@ -1,4 +1,5 @@
 import {openUrl, platform, Text, View} from 'nsh';
+import {Reveal} from '../ui/Reveal';
 import type {} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
@@ -140,34 +141,40 @@ export function UpdateNotice() {
         : {label: tr('Open page'), run: () => void openUrl(u().page)};
   return (
     <If when={u().notice}>
-      <View
-        role="status"
-        class="bg-accent border border-border rounded-(--radius-lg)"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.md,
-          marginHorizontal: space.lg,
-          marginTop: space.sm,
-          paddingVertical: space.xs,
-          paddingLeft: space.md,
-          paddingRight: space.xs,
-        }}
-      >
-        <Icon name="arrowCircleDown" size={20} tone="primary" />
-        <Text class="text-foreground" style={{flex: 1, fontSize: type.body}}>
-          {text()}
-        </Text>
-        <Button label={action().label} variant="ghost" onPress={action().run} />
-        <Button
-          label={tr('Close')}
-          icon="x"
-          iconOnly
-          variant="ghost"
-          size="sm"
-          onPress={dismissUpdateNotice}
-        />
-      </View>
+      <Reveal>
+        <View
+          role="status"
+          class="bg-accent border border-border rounded-(--radius-lg)"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.md,
+            marginHorizontal: space.lg,
+            marginTop: space.sm,
+            paddingVertical: space.xs,
+            paddingLeft: space.md,
+            paddingRight: space.xs,
+          }}
+        >
+          <Icon name="arrowCircleDown" size={20} tone="primary" />
+          <Text class="text-foreground" style={{flex: 1, fontSize: type.body}}>
+            {text()}
+          </Text>
+          <Button
+            label={action().label}
+            variant="ghost"
+            onPress={action().run}
+          />
+          <Button
+            label={tr('Close')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            size="sm"
+            onPress={dismissUpdateNotice}
+          />
+        </View>
+      </Reveal>
     </If>
   );
 }

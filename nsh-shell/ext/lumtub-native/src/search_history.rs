@@ -76,10 +76,10 @@ impl Searches {
             let last = searches.into_iter().take(empty as usize);
             return last.map(|q| option(q, true)).collect();
         }
-        let lower = text.to_lowercase();
+        let lower = lumtub_extractor::filter::fold_name(text);
         let mine: Vec<String> = searches
             .into_iter()
-            .filter(|q| q != text && q.to_lowercase().starts_with(&lower))
+            .filter(|q| q != text && lumtub_extractor::filter::fold_name(q).starts_with(&lower))
             .take(RECENT_TYPING)
             .collect();
         let theirs: Vec<SearchOption> = suggested

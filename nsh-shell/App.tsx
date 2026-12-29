@@ -24,6 +24,7 @@ import {
   FlutterImport,
   Formats,
   GraphicsCard,
+  LocalFiles,
   Logs,
   Phone,
   Playback,
@@ -41,6 +42,7 @@ import {
   dubLanguage,
   learningMode,
   logLevel,
+  preferencesRead,
   miniPlayer,
   startPreferences,
   subtitlesByService,
@@ -71,6 +73,7 @@ import {NotificationsDialog} from './src/features/notifications';
 import {MINI_BAR, WatchPage, type WatchTarget} from './src/features/watch';
 import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
 import {EdgeSwipe} from './src/shell/EdgeSwipe';
+import {wheelBack} from './src/app/wheel-back';
 import {PageStack} from './src/shell/PageStack';
 import {SaidSnack} from './src/shell/SaidSnack';
 import {StatusBar} from './src/shell/StatusBar';
@@ -96,6 +99,7 @@ import {VocabularyPage} from './src/features/vocabulary';
 import {CollectionsPage} from './src/features/wander-collections';
 import {PoolPage} from './src/features/wander-pool';
 import {WatchStatsPage} from './src/features/watch-stats';
+import {LicensesPage} from './src/features/licenses';
 import {LogsPage} from './src/features/logs';
 import {SupportPage} from './src/features/support';
 import {ChannelView, SubscriptionsPage} from './src/features/channel';
@@ -262,6 +266,9 @@ function PageBody(props: {page: () => Page; railed: () => boolean}) {
       <If when={is('logs')}>
         <LogsPage />
       </If>
+      <If when={is('licenses')}>
+        <LicensesPage />
+      </If>
       <If when={is('support')}>
         <SupportPage />
       </If>
@@ -334,7 +341,14 @@ function App() {
   void tvKnown.then(startPreferences);
   if (platform.os === 'windows') void carried.then(() => GraphicsCard.adopt());
   startTvKeys();
-  effect(() => Logs.setLevel(logLevel()));
+  // Not before the settings are read: the default would turn a log that
+  // was off on again for the start.
+  const levelKnown = signal(false);
+  void preferencesRead.then(() => levelKnown.set(true));
+  effect(() => {
+    if (levelKnown()) Logs.setLevel(logLevel());
+  });
+  void preferencesRead.then(() => LocalFiles.tidyPictures());
   effect(() => {
     if (!learningMode()) sleepLearning();
   });
@@ -583,6 +597,8 @@ function App() {
         pressedAt(e.pageY, barsHeight());
       }}
       onLayout={e => windowWidth.set(e.bounds.size.width)}
+      // The player takes sideways swipes on the watch page.
+      onWheel={touchFirst || is('watch') ? undefined : wheelBack}
     >
       <EdgeSwipe follows={() => playing() === undefined}>
         <Surface

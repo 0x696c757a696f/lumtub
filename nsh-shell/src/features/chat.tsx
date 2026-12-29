@@ -49,6 +49,7 @@ import {
   chatMessageAsked,
   ImmersiveSwitch,
 } from './translatable';
+import {sideScrolled} from '../app/wheel-back';
 
 /** Scrolled up further than this from the newest message, a live chat
  * holds still (`LiveChatListState._scrolled`). */
@@ -268,6 +269,8 @@ function LiveList(props: {
         each={shown()}
         keyExtractor={m => m.id}
         initialScrollAtEnd
+        // A few messages stand above the input, not at the top.
+        alignment="bottom"
         style={{flex: 1}}
         onScroll={e => {
           const away = e.contentSize.height - e.offset.y - e.size.height > AWAY;
@@ -515,7 +518,12 @@ function SuperChatStrip(props: {pinned: Pinned[]}) {
       : [];
   return (
     <If when={items().length > 0}>
-      <Scroll horizontal scrollbar={false} style={{height: 32}}>
+      <Scroll
+        horizontal
+        scrollbar={false}
+        onScroll={sideScrolled}
+        style={{height: 32}}
+      >
         <View style={{flexDirection: 'row', gap: 6}}>
           <Each of={items()}>
             {item => (

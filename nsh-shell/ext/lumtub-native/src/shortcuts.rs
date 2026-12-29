@@ -279,14 +279,24 @@ fn defaults(mac: bool) -> Vec<(&'static str, Vec<Combo>)> {
     let command = |k: &str| key(k).with(!mac, false, false, mac);
     let chapter = |k: &str| key(k).with(!mac, mac, false, false);
     let shift = |k: &str| key(k).with(false, false, true, false);
+    // A remote's OK button, which arrives as Enter, plays and pauses; its up
+    // and down move to the controls, as a TV sets the volume itself.
+    let android = cfg!(target_os = "android");
+    let mut play = vec![key("space"), key("k")];
+    let (mut louder, mut quieter) = (vec![key("up")], vec![key("down")]);
+    if android {
+        play.push(key("enter"));
+        louder.clear();
+        quieter.clear();
+    }
     vec![
-        ("playPause", vec![key("space"), key("k")]),
+        ("playPause", play),
         ("seekBack", vec![key("left")]),
         ("seekForward", vec![key("right")]),
         ("longSeekBack", vec![key("j")]),
         ("longSeekForward", vec![key("l")]),
-        ("volumeUp", vec![key("up")]),
-        ("volumeDown", vec![key("down")]),
+        ("volumeUp", louder),
+        ("volumeDown", quieter),
         ("mute", vec![key("m")]),
         ("slower", vec![shift(",")]),
         ("faster", vec![shift(".")]),

@@ -179,6 +179,37 @@ export function RubyLine(props: RubyLineProps) {
     if (word.unknown) return 'dotted' as const;
     return listed() && word.saved ? ('solid' as const) : undefined;
   };
+  const readingGap = () =>
+    clamp(props.size * 0.07, 1, 3) - ruby() * (READING.box - READING.line);
+  /** The reading over [word]; [fitted] is kept within the word and half a
+   * letter each side. */
+  const reading = (word: WordView, fitted?: boolean) => {
+    const size = () =>
+      fitted
+        ? Math.min(
+            ruby(),
+            ((word.text.length + 1) * props.size) /
+              Math.max(1, word.reading?.length ?? 0),
+          )
+        : ruby();
+    return (
+      <OutlinedText
+        outline={(props.outline ?? 0) / 2}
+        flat={flat()}
+        style={{
+          ...base(),
+          fontSize: size(),
+          fontWeight: '500',
+          opacity: 0.92,
+          numberOfLines: 1,
+          lineHeight: ruby() * READING.box,
+          marginBottom: fitted ? 0 : readingGap(),
+        }}
+      >
+        {word.reading ?? ''}
+      </OutlinedText>
+    );
+  };
   return (
     <View
       onTouchMove={moved}
@@ -248,22 +279,29 @@ export function RubyLine(props: RubyLineProps) {
               }}
             >
               <If when={word().reading && !word().known}>
-                <OutlinedText
-                  outline={(props.outline ?? 0) / 2}
-                  flat={flat()}
-                  style={{
-                    ...base(),
-                    fontSize: ruby(),
-                    fontWeight: '500',
-                    opacity: 0.92,
-                    lineHeight: ruby() * READING.box,
-                    marginBottom:
-                      clamp(props.size * 0.07, 1, 3) -
-                      ruby() * (READING.box - READING.line),
-                  }}
-                >
-                  {word().reading ?? ''}
-                </OutlinedText>
+                <If when={word().language === 'ja'} else={reading(word())}>
+                  {/* A Japanese reading does not widen its word: it reaches
+                      half a letter past each side, else shrinks. */}
+                  <View
+                    style={{
+                      alignSelf: 'stretch',
+                      height: ruby() * READING.box,
+                      marginBottom: readingGap(),
+                    }}
+                  >
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: -props.size / 2,
+                        right: -props.size / 2,
+                        top: 0,
+                        alignItems: 'center',
+                      }}
+                    >
+                      {reading(word(), true)}
+                    </View>
+                  </View>
+                </If>
               </If>
               <OutlinedText
                 outline={props.outline ?? 0}

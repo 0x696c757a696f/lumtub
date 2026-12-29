@@ -35,12 +35,32 @@ pub(crate) fn read(mpv: &Arc<Mpv>, emit: &Emit, reading: &Arc<AtomicBool>) {
     }
 }
 
+fn screen_kinds() -> Option<Vec<&'static str>> {
+    #[cfg(target_os = "android")]
+    {
+        let kinds = crate::android_output::hdr_kinds();
+        let named = [(kinds.pq, "HDR10"), (kinds.hlg, "HLG")];
+        Some(named.iter().filter(|k| k.0).map(|k| k.1).collect())
+    }
+    #[cfg(not(target_os = "android"))]
+    None
+}
+
 /// Whether the picture goes out on an HDR surface of its own.
 fn hdr_surface() -> bool {
     #[cfg(target_os = "linux")]
     return crate::linux_hdr::shown();
     #[cfg(not(target_os = "linux"))]
     false
+}
+
+/// The screen's own rate, where mpv is not told it (Android's embedded
+/// outputs).
+fn screen_fps() -> Option<f64> {
+    #[cfg(target_os = "android")]
+    return crate::android_output::refresh_rate();
+    #[cfg(not(target_os = "android"))]
+    None
 }
 
 /// The way the picture takes to the screen here, with the screen as it is
@@ -99,6 +119,9 @@ fn figures(mpv: &Mpv) -> JsonValue {
         "path": gamma.map(|t| dynamic_range::path(t, way)),
         // Whether the screen shows HDR, null where the system does not say.
         "screenHdr": dynamic_range::screen_shows_hdr(way),
+        // Android names the kinds of HDR its screen shows, none for a
+        // standard one.
+        "screenKinds": screen_kinds(),
         // Whether the phone saves power, which turns its screen's HDR off.
         "savingPower": power_saving(),
         "hwdec": name("hwdec-current"),
@@ -109,7 +132,7 @@ fn figures(mpv: &Mpv) -> JsonValue {
         "decoderDropped": number("decoder-frame-drop-count"),
         "delayed": number("vo-delayed-frame-count"),
         "avsync": number("avsync"),
-        "displayFps": number("display-fps"),
+        "displayFps": number("display-fps").or_else(screen_fps),
         "videoBitrate": number("video-bitrate"),
         "audioBitrate": number("audio-bitrate"),
         "audioCodec": name("audio-codec-name"),

@@ -1,3 +1,4 @@
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {
   cleanup,
   Image,
@@ -38,6 +39,7 @@ import {Comments} from './comments';
 import {RatingButtons} from './rating-buttons';
 import type {ListOf} from './feed';
 import {ImmersiveSwitch, Translatable} from './translatable';
+import {sideScrolled} from '../app/wheel-back';
 
 /** About how tall a post is before it is measured, in points: a list
  * takes an unmeasured row for 50 and builds too many of them. */
@@ -58,16 +60,19 @@ const postUrl = (post: PostSummary) =>
 function PostPicture(props: {src: string}) {
   const width = signal(PICTURE);
   return (
-    <Image
-      src={props.src}
-      accessible={false}
-      onLoad={e => {
-        const {width: w, height: h} = e.size;
-        if (w > 0 && h > 0) width.set(Math.round((PICTURE * w) / h));
-      }}
-      class="bg-raised rounded-(--radius-thumbnail)"
-      style={{height: PICTURE, width: width(), objectFit: 'cover'}}
-    />
+    <View>
+      <Image
+        src={props.src}
+        accessible={false}
+        onLoad={e => {
+          const {width: w, height: h} = e.size;
+          if (w > 0 && h > 0) width.set(Math.round((PICTURE * w) / h));
+        }}
+        class="bg-raised rounded-(--radius-thumbnail)"
+        style={{height: PICTURE, width: width(), objectFit: 'cover'}}
+      />
+      <PictureWarmth />
+    </View>
   );
 }
 
@@ -200,7 +205,12 @@ function PostCard(props: {
         />
       </If>
       <If when={props.post.images.length > 0}>
-        <Scroll horizontal scrollbar={false} style={{height: PICTURE}}>
+        <Scroll
+          horizontal
+          scrollbar={false}
+          onScroll={sideScrolled}
+          style={{height: PICTURE}}
+        >
           <View style={{flexDirection: 'row', gap: space.sm}}>
             <Each of={props.post.images}>
               {src => <PostPicture src={src()} />}

@@ -44,6 +44,8 @@ pub struct SkinLogo {
     pub shadow: String,
     /// The badge's triangle's colour, "" for the one on the accent.
     pub icon: String,
+    /// The colour of the thin outline round the name's letters, "" for none.
+    pub stroke: String,
 }
 
 /// The edges of a skin's surface: what `Skins.edges` answers.
@@ -70,7 +72,18 @@ pub(crate) fn pictures(
     part: &str,
     picture: &dyn Fn(&str) -> Option<Cow<'static, [u8]>>,
 ) -> Vec<SkinPicture> {
-    skin_paint::surface(side, part)
+    let surface = skin_paint::surface(side, part);
+    let under = surface
+        .as_ref()
+        .and_then(skin_paint::under_pictures)
+        .map(|drawn| SkinPicture {
+            url: skin_paint::data_url(drawn.as_bytes()),
+            fit: "fill".to_owned(),
+            opacity: 1.0,
+            focus_x: 0.5,
+            focus_y: 0.5,
+        });
+    let above = surface
         .map(|s| skin_paint::pictures(&s))
         .unwrap_or_default()
         .into_iter()
@@ -82,8 +95,8 @@ pub(crate) fn pictures(
                 focus_x: p.focus.0,
                 focus_y: p.focus.1,
             })
-        })
-        .collect()
+        });
+    under.into_iter().chain(above).collect()
 }
 
 /// The logo of [side] under the warm light (`SkinWordmark`); none for a
@@ -139,6 +152,9 @@ pub(crate) fn logo(side: &Value, warmth: f64) -> Option<SkinLogo> {
             .clamp(12.0, 40.0),
         fill: flat.unwrap_or_default(),
         icon: Color::parse(&text("badgeIcon"))
+            .map(warmed)
+            .unwrap_or_default(),
+        stroke: Color::parse(&text("stroke"))
             .map(warmed)
             .unwrap_or_default(),
     })

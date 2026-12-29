@@ -369,6 +369,7 @@ async fn install_zip_app(components: &Path) -> Result<(), String> {
         return Ok(());
     }
     crate::app_info!("downloading yt-dlp {tag}");
+    set_step(message("Downloading yt-dlp {0}…", &[&tag]));
     let sha256 = signed_sha256(&tag, "yt-dlp").await?;
     let (_, url, _) = release.asset("yt-dlp")?;
     let partial = PathBuf::from(format!("{}.partial", dest.display()));
@@ -481,6 +482,7 @@ pub(crate) async fn newer_ytdlp() -> bool {
     if let Err(e) = install_ytdlp(&components).await {
         crate::app_warn!("could not look for a newer yt-dlp: {e}");
     }
+    set_step(String::new());
     CHECKING.store(false, Ordering::Relaxed);
     versions(&group).into_iter().next() != before
 }
@@ -512,6 +514,7 @@ async fn install_unpacked(components: &Path) -> Result<(), String> {
         }
     }
     crate::app_info!("downloading yt-dlp {tag}");
+    set_step(message("Downloading yt-dlp {0}…", &[&tag]));
     let asset = ytdlp_asset();
     let sha256 = signed_sha256(&tag, asset).await?;
     let (_, url, _) = release.asset(asset)?;
@@ -574,6 +577,7 @@ async fn install_deno(components: &Path) -> Result<(), String> {
         return Ok(());
     }
     crate::app_info!("downloading Deno {tag}");
+    set_step(message("Downloading Deno {0}…", &[&tag]));
     let (_, url, digest) = release.asset(package)?;
     let digest = digest
         .clone()
@@ -641,6 +645,14 @@ pub struct ComponentStatus {
     pub libmpv_next: Option<String>,
 }
 
+/// What is being fetched now, as the setup screen says it; empty between
+/// downloads.
+static STEP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+fn set_step(step: String) {
+    *STEP.lock().expect("lock poisoned by a panic") = step;
+}
+
 /// What libmpv says it is, kept once a player or [Components::libmpv] has
 /// asked.
 static LIBMPV: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -671,6 +683,11 @@ impl Components {
     /// Turns Windows' efficiency mode for Lumtub itself on or off.
     pub fn efficiency(on: bool) {
         lumtub_platform::process_tree::lumtub_efficiency_mode(on);
+    }
+
+    /// What is being downloaded now, to show as it is.
+    pub fn step() -> String {
+        STEP.lock().expect("lock poisoned by a panic").clone()
     }
 
     /// The versions in use.
@@ -765,6 +782,9 @@ impl Components {
             }
             let _ = std::fs::create_dir_all(&components);
             let mut errors = Vec::new();
+            if status.yt_dlp.is_none() {
+                set_step(message("First launch: installing yt-dlp…", &[]));
+            }
             if let Err(e) = install_ytdlp(&components).await {
                 errors.push(format!("yt-dlp: {e}"));
             }
@@ -777,6 +797,7 @@ impl Components {
                 errors.push(format!("libmpv: {e}"));
             }
             CHECKING.store(false, Ordering::Relaxed);
+            set_step(String::new());
             let now = format!("{:?}", SystemTime::now());
             if errors.is_empty() {
                 let _ = std::fs::write(&stamp, now);

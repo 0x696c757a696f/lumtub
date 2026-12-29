@@ -16,6 +16,8 @@ export interface PlayerFigures {
   /** The way it takes (`dynamic_range::path`). */
   path: string | null;
   screenHdr: boolean | null;
+  /** Android: the kinds of HDR its screen shows. */
+  screenKinds?: string[] | null;
   /** Whether the phone saves power, which turns its screen's HDR off. */
   savingPower: boolean;
   hwdec: string | null;

@@ -186,21 +186,27 @@ const MAX_SUB_TEXT: usize = 4096;
 const MAX_CACHE_STATE: usize = 64 * 1024;
 /// The longest `audio-files` read, in bytes (only whether there are any).
 const MAX_AUDIO_FILES: usize = 64 * 1024;
-/// The most audio tracks told to the page.
-const MAX_AUDIO_TRACKS: usize = 32;
+/// The most tracks of one kind told to the page.
+const MAX_TRACKS: usize = 32;
 /// The zoom levels and turns the picture takes (lib/picture_transform.dart).
 const MAX_ZOOM: f64 = 4.0;
 
-/// The audio tracks of mpv's track list as the page lists them: id,
-/// title, language and whether it plays.
-fn audio_tracks(mpv: &Mpv) -> Vec<serde_json::Value> {
+/// The audio tracks, and the subtitles the file itself holds (those added
+/// beside it are the page's own list), of mpv's track list: id, title,
+/// language and whether it plays.
+fn tracks(mpv: &Mpv) -> serde_json::Value {
     let list = mpv
         .string("track-list", MAX_TRACK_LIST)
         .and_then(|text| serde_json::from_str::<Vec<serde_json::Value>>(&text).ok())
         .unwrap_or_default();
+    json!({"audio": listed(&list, "audio"), "subtitles": listed(&list, "sub")})
+}
+
+fn listed(list: &[serde_json::Value], kind: &str) -> Vec<serde_json::Value> {
     list.iter()
-        .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some("audio"))
-        .take(MAX_AUDIO_TRACKS)
+        .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some(kind))
+        .filter(|t| t.get("external").and_then(serde_json::Value::as_bool) != Some(true))
+        .take(MAX_TRACKS)
         .map(|t| {
             let text = |key: &str| {
                 t.get(key)
@@ -894,6 +900,7 @@ impl Running {
             crate::app_debug!("player: no subtitle {index} for this video");
             return;
         };
+        let url = subtitle_files::from_first(url);
         // Added without taking the first subtitle's place, then shown as
         // the second: the newest track is the one just added.
         let show = |mpv: &Mpv| {
@@ -1234,6 +1241,11 @@ impl Running {
                 // A ratio stretches the picture to it, bordered in the box.
                 self.mpv.set_property("video-aspect-override", ratio);
             }
+            "fileSubtitle" => {
+                if let Some(id) = number("id").filter(|id| *id >= 1.0) {
+                    self.mpv.set_property("sid", &format!("{id:.0}"));
+                }
+            }
             "audioTrack" => {
                 if let Some(id) = number("id").filter(|id| *id >= 1.0) {
                     self.mpv.set_property("aid", &format!("{id:.0}"));
@@ -1337,7 +1349,12 @@ pub(crate) fn place_second(mpv: &Mpv) {
     let stretched = STRETCHES_LINES && mpv.string("keepaspect", 8).as_deref() == Some("no");
     let aspect = if stretched { width / height } else { aspect };
     let canvas = crate::sub_style::Canvas::of(width, height, aspect);
-    let position = crate::sub_style::style().second_position(&main, canvas);
+    let style = crate::sub_style::style();
+    let position = if subtitle_files::UNDER.load(Ordering::Relaxed) {
+        style.under_position(canvas)
+    } else {
+        style.second_position(&main, canvas)
+    };
     mpv.set_property("secondary-sub-pos", &format!("{position:.1}"));
 }
 
@@ -1911,7 +1928,9 @@ fn events(
                 let silent = mpv
                     .string("options/audio-files", MAX_AUDIO_FILES)
                     .is_some_and(|files| !files.is_empty())
-                    && audio_tracks(mpv).is_empty();
+                    && tracks(mpv)["audio"]
+                        .as_array()
+                        .is_none_or(|audio| audio.is_empty());
                 if !seen.watch.loaded(silent, emit) {
                     stopped(seen.watch.was_refused(), &said, emit);
                     seen.last_state = "error";
@@ -2024,11 +2043,17 @@ fn events(
                     SUB_TEXT => {
                         place_second(mpv);
                         let text = mpv::property_string(property, MAX_SUB_TEXT).unwrap_or_default();
+                        if crate::sub_style::cant_draw(&text, false) {
+                            emit("cantDraw", json!({}));
+                        }
                         emit("subText", json!({"text": text}));
                         continue;
                     }
                     SECOND_TEXT => {
                         let text = mpv::property_string(property, MAX_SUB_TEXT).unwrap_or_default();
+                        if crate::sub_style::cant_draw(&text, true) {
+                            emit("cantDraw", json!({}));
+                        }
                         emit("secondText", json!({"text": text}));
                         continue;
                     }
@@ -2037,7 +2062,7 @@ fn events(
                         continue;
                     }
                     TRACKS => {
-                        emit("tracks", json!({"audio": audio_tracks(mpv)}));
+                        emit("tracks", tracks(mpv));
                         continue;
                     }
                     LOOP_A | LOOP_B => {

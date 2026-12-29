@@ -1,3 +1,4 @@
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {Clipboard, Image, signal, Text, View} from 'nsh';
 import {Wander, type VideoSummary, type WanderCard} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
@@ -37,6 +38,7 @@ function Still(props: {id: string; slate: number}) {
         accessible={false}
         style={{...FILLED, objectFit: 'cover'}}
       />
+      <PictureWarmth />
     </View>
   );
 }

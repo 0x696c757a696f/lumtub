@@ -3,7 +3,7 @@
 
 import {YouTube} from 'lumtub-native';
 import {remember} from './history';
-import {trMessage} from './l10n';
+import {language, trMessage} from './l10n';
 import {navigate} from './nav';
 import {say} from './say';
 
@@ -11,7 +11,7 @@ import {say} from './say';
  * it is words to search for. */
 export async function openLink(query: string): Promise<boolean> {
   try {
-    const target = await YouTube.link(query);
+    const target = await YouTube.link(query, language());
     if (!target) return false;
     const {item, channel} = target;
     if (item?.kind === 'playlist') {

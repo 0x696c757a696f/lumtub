@@ -10,15 +10,18 @@ import {
   titleTranslation,
   translationConfig,
 } from './preferences';
-import {immersiveTarget} from './translation';
+import {answered, immersiveTarget} from './translation';
 
 const TAKE_EVERY = 300;
 const shown = new Map<string, {views: number; translation: Signal<string>}>();
 let timer: ReturnType<typeof setInterval> | undefined;
 
 function take(): void {
-  for (const text of Titles.take())
+  const came = Titles.take();
+  for (const text of came)
     shown.get(text)?.translation.set(Titles.lookup(text));
+  // A service may have begun or stopped refusing.
+  if (came.length > 0) answered();
   if (Titles.waiting() === 0 && timer !== undefined) {
     clearInterval(timer);
     timer = undefined;

@@ -246,6 +246,7 @@ async fn load(
     }
     if !second {
         main_font(&mpv);
+        restyle_second(player, generation);
     }
     added(&mpv);
     Some(source)
@@ -258,6 +259,39 @@ pub(crate) fn translated(url: &str) -> bool {
 
 /// The address of the first subtitle asked for last.
 static MAIN_URL: Mutex<String> = Mutex::new(String::new());
+
+/// [url], a second subtitle's, made from the first one shown when it is a
+/// translation, so that both say the same line for line (`translationOf`
+/// with `from`).
+pub(crate) fn from_first(url: String) -> String {
+    let main = MAIN_URL.lock().expect("lock poisoned by a panic").clone();
+    rebased(url, &main)
+}
+
+fn rebased(url: String, main: &str) -> String {
+    let Some(second) = source_of(&url) else {
+        return url;
+    };
+    let main = untranslated(main).unwrap_or_else(|| main.to_owned());
+    let base = |tag: &str| {
+        tag.split('-')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    match param(&main, "lang") {
+        // The same video's, in a language neither the target nor the one
+        // it is made from already.
+        Some(from)
+            if param(&main, "v") == param(&url, "v")
+                && base(from) != base(&second.target)
+                && base(from) != base(&second.from) =>
+        {
+            crate::subtitles::translated_url(&main, &second.target)
+        }
+        _ => url,
+    }
+}
 
 /// A translation to show instead of the uploaded track at [url], when what
 /// it holds is plainly not in its language: an uploader's English labelled
@@ -454,10 +488,44 @@ fn written(copy: &Path, text: &str) -> Option<(String, bool)> {
 /// language) as the style is now: its path, and whether it changed. None
 /// when there are no cues to copy.
 fn style_copy(mpv: &Mpv, (source, language): &(String, String)) -> Option<(String, bool)> {
-    let cues = cues_of(source)?;
+    let Some(cues) = cues_of(source) else {
+        UNDER.store(false, Ordering::Relaxed);
+        return None;
+    };
     let scaled = mpv.string("secondary-sub-scale", 32).is_some();
-    let ass = sub_style::second_ass(&lines(&cues), language, scaled);
+    // The first subtitle's lines, when the player shows its copy of them.
+    let main = MAIN_SOURCE
+        .lock()
+        .expect("lock poisoned by a panic")
+        .clone()
+        .filter(|(main, _)| {
+            main_copy_of(main).is_some_and(|c| !tracks_of(mpv, &c.to_string_lossy()).is_empty())
+        })
+        .and_then(|(main, _)| cues_of(&main));
+    let under = main.as_deref().map(lines).unwrap_or_default();
+    UNDER.store(!under.is_empty(), Ordering::Relaxed);
+    let ass = sub_style::second_ass(&lines(&cues), &under, language, scaled);
     written(&copy_of(source)?, &ass)
+}
+
+/// Whether the second subtitle's copy holds the first one's lines.
+pub(crate) static UNDER: AtomicBool = AtomicBool::new(false);
+
+/// Makes the second subtitle's copy again for the first one's lines now.
+fn restyle_second(player: &Player, generation: u64) {
+    let Some(mpv) = player.live(generation) else {
+        return;
+    };
+    let source = SECOND_SOURCE
+        .lock()
+        .expect("lock poisoned by a panic")
+        .clone();
+    if let Some(source) = source
+        && copy_of(&source.0).is_some_and(|c| !tracks_of(&mpv, &c.to_string_lossy()).is_empty())
+        && let Some((copy, true)) = style_copy(&mpv, &source)
+    {
+        reload_track(player, generation, &copy);
+    }
 }
 
 /// The same for the first subtitle, with its lines broken for the player now.
@@ -1284,6 +1352,9 @@ fn reload(player: &Player, generation: u64, path: &str) -> bool {
             main_copy(&source);
         }
         copied |= reload_track(player, generation, &copy);
+        if !second {
+            restyle_second(player, generation);
+        }
     }
     copied || reload_track(player, generation, path)
 }
@@ -1321,6 +1392,21 @@ fn reload_track(player: &Player, generation: u64, path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_second_translation_is_made_from_the_first_subtitle() {
+        let second = "https://y.example/t?v=1&lang=en&tlang=fr".to_owned();
+        let chinese = "https://y.example/t?v=1&lang=zh&fmt=vtt";
+        assert_eq!(
+            super::rebased(second.clone(), chinese),
+            "https://y.example/t?v=1&lang=zh&fmt=vtt&tlang=fr"
+        );
+        // The first is itself translated from the same source, or another video's.
+        let same = "https://y.example/t?v=1&lang=en&tlang=de";
+        assert_eq!(super::rebased(second.clone(), same), second);
+        let other = "https://y.example/t?v=2&lang=zh";
+        assert_eq!(super::rebased(second.clone(), other), second);
+    }
+
     use super::*;
 
     const OWN: &str = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello there, my\n\n00:00:02.000 --> 00:00:04.000\nfriend. How are you?\n\n00:00:10.000 --> 00:00:12.000\nFine & dandy.\n\n00:20:00.000 --> 00:20:02.000\nMuch later.\n";

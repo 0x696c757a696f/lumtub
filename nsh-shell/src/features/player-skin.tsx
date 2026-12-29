@@ -12,6 +12,7 @@ import {
   untracked,
   type ViewStyle,
   View,
+  screenReaderEnabled,
 } from 'nsh';
 import {Button, Slider} from 'nsh/base';
 import {type SkinPlayer, Skins} from 'lumtub-native';
@@ -300,7 +301,7 @@ function Deck(props: PlayingNow & {look: SkinPlayer}) {
               value={Math.min(at(), Math.max(props.length, 1))}
               min={0}
               max={Math.max(props.length, 1)}
-              step={1}
+              step={screenReaderEnabled() ? 10 : 1}
               disabled={props.length <= 0}
               onChange={e =>
                 dragging.set(Array.isArray(e.value) ? e.value[0] : e.value)

@@ -28,6 +28,8 @@ struct Shared {
     reopening: bool,
     /// How many times YouTube refused its addresses.
     refusals: u32,
+    /// Whether its address is one the TV app was given.
+    tv: bool,
     /// Until when quick start addresses are not asked for: they were refused
     /// for a new visitor too.
     quick_off: Option<Instant>,
@@ -43,13 +45,22 @@ pub(crate) enum Ask {
     NewVisitor,
     /// yt-dlp first (`_ytDlpAfterQuick`).
     YtDlp,
+    /// Refused every way here: Piped and Invidious first, as Settings
+    /// allow, else yt-dlp.
+    Servers,
 }
 
 /// The least time between two reopenings for broken data.
 const BROKEN_EVERY: Duration = Duration::from_secs(30);
 
+/// How many new visitors are asked before yt-dlp (`quickVisitorTries`).
+const VISITORS: u32 = 3;
+
 /// How long quick start stays off after that.
 const QUICK_OFF: Duration = Duration::from_secs(5 * 60);
+
+/// How often the player looks whether the plug moved.
+const POWER_EVERY: Duration = Duration::from_secs(5);
 
 impl Shared {
     const fn new() -> Self {
@@ -62,6 +73,7 @@ impl Shared {
             broken: None,
             reopening: false,
             refusals: 0,
+            tv: false,
             quick_off: None,
         }
     }
@@ -75,8 +87,11 @@ impl Shared {
         match self.refusals {
             _ if self.video != id => quick,
             0 => quick,
-            1 => Ask::NewVisitor,
-            _ => Ask::YtDlp,
+            // Each new visitor costs a fraction of a second, yt-dlp
+            // several, so a few are asked first.
+            1..=VISITORS => Ask::NewVisitor,
+            4 => Ask::YtDlp,
+            _ => Ask::Servers,
         }
     }
 
@@ -116,6 +131,11 @@ pub(crate) fn opened(id: &str) -> Option<f64> {
     shared().opened(id)
 }
 
+/// The page is given [address] for the video it opens.
+pub(crate) fn opened_with(address: &str) {
+    shared().tv = address.contains("c=TVHTML5");
+}
+
 /// How video [id] is to be resolved, after what its last addresses met.
 pub(crate) fn ask(id: &str) -> Ask {
     shared().ask(id)
@@ -152,6 +172,10 @@ pub(crate) struct Watch {
     /// [Watch::forbidden] was acted on.
     told: bool,
     decode: DecodeErrors,
+    /// Whether power was short when last looked, while the battery has a
+    /// strategy of its own.
+    power: Option<bool>,
+    power_looked: Option<Instant>,
     /// The page was asked to open the video again.
     pub(crate) sent: bool,
 }
@@ -215,15 +239,25 @@ impl Watch {
         if self.forbidden {
             // Not the relay's doing: other addresses are what is needed.
             shared.refusals += 1;
-            if shared.refusals == 2 {
+            // The first new visitors do not use up the reopenings, which
+            // yt-dlp and the other servers still need.
+            if shared.refusals < VISITORS {
+                shared.recovery.forgive();
+            }
+            if shared.refusals == VISITORS + 1 {
                 shared.quick_off = Some(now + QUICK_OFF);
                 // Not visionOS alone again: it was just refused.
-                if !cfg!(test) {
+                if !shared.tv && !cfg!(test) {
                     crate::ytdlp::ask_default_clients(Some(QUICK_OFF));
                 }
             }
+            // YouTube refuses the TV client's addresses for a while at a
+            // time: the next ones are asked for without it (`avoidTv`).
+            if shared.tv && !cfg!(test) && !crate::youtube::cut_short_now() {
+                crate::ytdlp::ask_default_clients(None);
+            }
             // A yt-dlp behind YouTube's latest change looks like this too.
-            if shared.refusals == 3 && !cfg!(test) {
+            if shared.refusals == VISITORS + 2 && !cfg!(test) {
                 lumtub_net::http::runtime().spawn(async { crate::published::newer().await });
             }
         } else {
@@ -307,6 +341,24 @@ impl Watch {
             return true;
         }
         let now = Instant::now();
+        // A paused video is left until it plays.
+        if !state.paused
+            && self
+                .power_looked
+                .is_none_or(|at| now.duration_since(at) >= POWER_EVERY)
+        {
+            self.power_looked = Some(now);
+            // The relay's lines while it streams, not at the next video.
+            crate::stream_relay::drain_log();
+            if self.plugged(crate::formats::battery_follows()) {
+                let mut shared = shared();
+                if !shared.video.is_empty() && !shared.live {
+                    let position = self.resume.before_failure(now);
+                    self.send(&mut shared, position, emit);
+                    return true;
+                }
+            }
+        }
         if state.paused {
             self.waiting_since = None;
             self.paused_since.get_or_insert(now);
@@ -342,6 +394,14 @@ impl Watch {
             return self.lost(emit);
         }
         true
+    }
+
+    /// Whether the plug came out or went in while the battery's strategy is
+    /// another one (`_followPower`): the video is then opened again. Turning
+    /// that strategy on or off is not this; the page follows Settings.
+    fn plugged(&mut self, saving: Option<bool>) -> bool {
+        let before = std::mem::replace(&mut self.power, saving);
+        matches!((before, saving), (Some(a), Some(b)) if a != b)
     }
 
     fn send(
@@ -392,18 +452,27 @@ mod tests {
     }
 
     #[test]
+    fn only_the_plug_opens_the_video_again() {
+        let mut watch = Watch::default();
+        let seen = [None, Some(false), Some(true), Some(true), None, Some(true)];
+        let moved = seen.map(|saving| watch.plugged(saving));
+        assert_eq!(moved, [false, false, true, false, false, false]);
+    }
+
+    #[test]
     fn refused_addresses_are_asked_for_another_way() {
         let emit = |_: &str, _: nsh_core::JsonValue| {};
         let state = Mutex::new(Shared::new());
         lock(&state).opened("refused-test");
         assert_eq!(lock(&state).ask("refused-test"), Ask::Quick);
-        for ask in [Ask::NewVisitor, Ask::YtDlp, Ask::YtDlp] {
+        use Ask::{NewVisitor, Servers, YtDlp};
+        for ask in [NewVisitor, NewVisitor, NewVisitor, YtDlp, Servers] {
             let mut watch = Watch::default();
             assert!(watch.said_in(&state, "curl", "HTTP error 403", false, &emit));
             assert!(watch.lost_in(&state, &emit));
             assert_eq!(lock(&state).ask("refused-test"), ask);
             // Refused for a new visitor too: no quick start for a while.
-            let other = if ask == Ask::NewVisitor {
+            let other = if ask == NewVisitor {
                 Ask::Quick
             } else {
                 Ask::YtDlp
@@ -414,7 +483,7 @@ mod tests {
         // Out of attempts, until the viewer tries again.
         assert!(!Watch::default().lost_in(&state, &emit));
         lock(&state).opened("refused-test");
-        assert_eq!(lock(&state).ask("refused-test"), Ask::YtDlp);
+        assert_eq!(lock(&state).ask("refused-test"), Ask::Servers);
         assert!(Watch::default().lost_in(&state, &emit));
         lock(&state).opened("another");
         assert_eq!(lock(&state).ask("another"), Ask::YtDlp);

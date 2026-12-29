@@ -61,7 +61,7 @@ export function EdgeSheet(props: {
       }}
       popupClass={
         props.bottom
-          ? 'bg-dialog border-t border-border rounded-t-(--radius-lg)'
+          ? 'bg-dialog border-t border-border rounded-t-(--radius-dialog)'
           : rtl()
             ? 'bg-dialog border-r border-border'
             : 'bg-dialog border-l border-border'

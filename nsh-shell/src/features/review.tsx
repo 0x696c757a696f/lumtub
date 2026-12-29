@@ -1,6 +1,7 @@
 // 复习生词 (lib/ui/learning/review_page.dart): the vocabulary book's words
 // that are due, one at a time, each in the line it was heard in, with that
 // line's own sound.
+import {Reveal} from '../ui/Reveal';
 import {
   cleanup,
   effect,
@@ -484,20 +485,22 @@ export function ReviewPage(props: {video?: string}) {
           else={column(<Done done={done()} main={main} />, true)}
         >
           {card => (
-            <View style={{flex: 1}} {...swipe.panHandlers}>
-              <If
-                when={card().video}
-                else={column(<PlainReview {...session(card)} />, false)}
-              >
-                <ReviewScene
-                  {...session(card)}
-                  autoplay={autoplay()}
-                  onAutoplay={useAutoplay}
-                  onExplain={explain}
-                  onAnki={touchFirst || tv() ? undefined : anki}
-                />
-              </If>
-            </View>
+            <Reveal fill>
+              <View style={{flex: 1}} {...swipe.panHandlers}>
+                <If
+                  when={card().video}
+                  else={column(<PlainReview {...session(card)} />, false)}
+                >
+                  <ReviewScene
+                    {...session(card)}
+                    autoplay={autoplay()}
+                    onAutoplay={useAutoplay}
+                    onExplain={explain}
+                    onAnki={touchFirst || tv() ? undefined : anki}
+                  />
+                </If>
+              </View>
+            </Reveal>
           )}
         </If>
       </If>

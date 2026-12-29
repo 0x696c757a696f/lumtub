@@ -58,9 +58,17 @@ const wanted = () =>
     .map(c => c.id)
     .join()} ${language()}`;
 
-/** Keeps the first videos for the next launch. */
+/** Keeps the first videos for the next launch, and as many again of the
+ * later ones that are live or scheduled, so their marks are not lost. */
 function keep(): void {
-  const videos = untracked(feedVideos).slice(0, KEPT);
+  const all = untracked(feedVideos);
+  const videos = [
+    ...all.slice(0, KEPT),
+    ...all
+      .slice(KEPT)
+      .filter(v => v.live || v.starts != null)
+      .slice(0, KEPT),
+  ];
   void Storage.setItem(KEPT_SUBSCRIPTIONS, JSON.stringify(videos));
 }
 

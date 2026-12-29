@@ -328,7 +328,7 @@ const Player = nativeComponent<
     subtitleCame: {second: boolean};
     /** The translation shown grew. */
     subtitleGrew: Record<string, never>;
-    tracks: {audio: AudioTrack[]};
+    tracks: {audio: AudioTrack[]; subtitles?: AudioTrack[]};
     subText: {text: string};
     loop: {a: number | null; b: number | null};
     stats: PlayerFigures;
@@ -341,6 +341,7 @@ const Player = nativeComponent<
     pip: {on: boolean};
     direct: {on: boolean};
     square: {on: boolean};
+    cantDraw: object;
   }
 >('lumtub.player', {
   props: ['source', 'title', 'channel', 'thumbnail', 'hasNext', 'hasPrevious'],
@@ -364,6 +365,7 @@ const Player = nativeComponent<
     'button',
     'pip',
     'direct',
+    'cantDraw',
     'square',
   ],
 });
@@ -768,9 +770,36 @@ export function WatchPage(props: {
     playerLayout() === 'theater' &&
     pageWidth() >= THEATER_BESIDE &&
     theaterPanelOpen();
+  // With no suggestion from YouTube, or no details at all, "Up next" is a
+  // search for the title (lib/app/video_details.dart `videosOr`).
+  const searched = resource(
+    () =>
+      showRelated() &&
+      !details.loading() &&
+      (details.error() || details()?.related.length === 0) &&
+      title()
+        ? id()
+        : '',
+    async of =>
+      of
+        ? {
+            of,
+            videos: await YouTube.relatedByTitle(
+              of,
+              untracked(title),
+              language(),
+            ),
+          }
+        : undefined,
+  );
+  const suggested = () => {
+    const own = details()?.related;
+    if (own?.length) return own;
+    const found = searched();
+    return found?.of === id() ? found.videos : [];
+  };
   // Hidden related videos are not played on to either.
-  const related = () =>
-    showRelated() ? withoutAi(details()?.related ?? []) : [];
+  const related = () => (showRelated() ? withoutAi(suggested()) : []);
   const upNext = (
     header?: JSX.Element,
     trailing?: JSX.Element,
@@ -781,7 +810,7 @@ export function WatchPage(props: {
         id={id()}
         related={related()}
         loading={details.loading()}
-        error={details.error()}
+        error={related().length ? undefined : details.error()}
         onOpen={props.onOpen}
         onRetry={() => details.refetch()}
         header={header}
@@ -1487,6 +1516,7 @@ function Playing(props: {
     return drawnLast;
   });
   const overBar = signal(false);
+  const barFocused = signal(false);
   const volumeOpen = signal(false);
   /** The last press on the picture was a finger's or a pen's (`_touched`). */
   const touched = signal(false);
@@ -1686,6 +1716,7 @@ function Playing(props: {
       if (
         (playing() || small) &&
         !overBar() &&
+        !barFocused() &&
         !volumeOpen() &&
         !videoMenuOpen() &&
         !beside()
@@ -1957,6 +1988,7 @@ function Playing(props: {
     rotation: 0,
     zoom: 1,
     audioTracks: [],
+    fileSubtitles: [],
     sleep: untracked(sleepLeft),
     subtitleText: '',
   });
@@ -2838,6 +2870,10 @@ function Playing(props: {
   /** Android decodes the picture straight into the screen's surface, which
    * mpv draws nothing over (`android_output.rs`). */
   const straight = signal(false);
+  /** The video whose subtitles no font of mpv's draws (Android): the app
+   * draws them (`libassCantDraw`). */
+  const undrawn = signal(-1);
+  const appDraws = () => straight() || undrawn() === props.playable.source;
   // The study hides the subtitles for its blind steps.
   effect(() => {
     const on = subtitlesShown() && !hiding();
@@ -2846,7 +2882,7 @@ function Playing(props: {
     const byMpv =
       on &&
       !ownLines() &&
-      !straight() &&
+      !appDraws() &&
       // The still of sound-only play would cover mpv's text.
       !soundOnly() &&
       (libassSubtitles() || systemPip());
@@ -3038,6 +3074,11 @@ function Playing(props: {
             loading={loadingTracks()}
             onFirst={setFirst}
             onSecond={setSecond}
+            fileTracks={panel().fileSubtitles}
+            onFileTrack={id => {
+              setSubtitle(-1);
+              player?.command('fileSubtitle', {id});
+            }}
             onList={() => (closePanel(), showList())}
             onStyle={() => beside.set('style')}
             onClose={closePanel}
@@ -3168,6 +3209,7 @@ function Playing(props: {
               fps.set(e.fps);
             }}
             onDirect={e => straight.set(e.on)}
+            onCantDraw={() => undrawn.set(props.playable.source)}
             onSquare={e => square.set(e.on)}
             onPip={e => {
               // Android shrinks the whole page into the window; iOS takes
@@ -3358,7 +3400,9 @@ function Playing(props: {
               })
             }
             onSubtitleGrew={() => subtitlesGrown.set(subtitlesGrown() + 1)}
-            onTracks={e => change({audioTracks: e.audio})}
+            onTracks={e =>
+              change({audioTracks: e.audio, fileSubtitles: e.subtitles ?? []})
+            }
             onSubText={e => {
               change({subtitleText: e.text});
               // Settings' "Read subtitles aloud".
@@ -3449,7 +3493,7 @@ function Playing(props: {
           >
             <If
               when={
-                (!libassSubtitles() || straight() || soundOnly()) &&
+                (!libassSubtitles() || appDraws() || soundOnly()) &&
                 !bar() &&
                 subtitlesShown() &&
                 !hiding() &&
@@ -3756,6 +3800,7 @@ function Playing(props: {
                 lineControls={lineControls}
                 onShow={showBars}
                 onHover={over => overBar.set(over)}
+                onFocus={inside => (barFocused.set(inside), showBars())}
                 onToggle={toggle}
                 onNext={() => props.onNext()}
                 onSeek={seek}

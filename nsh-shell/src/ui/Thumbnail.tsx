@@ -25,6 +25,18 @@ export function pictureAmong(
   return choices.find(choice => now >= (cool.get(choice) ?? 0)) ?? '';
 }
 
+/** [choices] with YouTube's WebP copy of a picture ahead of each JPEG: about a
+ * third smaller, and only a few old videos lack it. */
+export function smallerFirst(choices: readonly string[]): string[] {
+  return choices.flatMap(choice => {
+    const webp = choice.replace(
+      /^(https:\/\/i\.ytimg\.com\/vi)\/([\w-]+\/\w+)\.jpg$/,
+      '$1_webp/$2.webp',
+    );
+    return webp === choice ? [choice] : [webp, choice];
+  });
+}
+
 /** [address] failed to load at [now], with [message]. */
 function cooled(address: string, message: string, now: number): void {
   const wait = /HTTP 4\d\d/.test(message)
@@ -55,7 +67,11 @@ export function Thumbnail(props: {
       : ownThumbnail(props.video);
     const first = props.large ? own : thumbnailFor(props.video);
     const least = own.replace(/\/(maxres|sd)default\.jpg$/, '/hqdefault.jpg');
-    return pictureAmong([first, own, least], coolUntil, Date.now());
+    return pictureAmong(
+      smallerFirst([first, own, least]),
+      coolUntil,
+      Date.now(),
+    );
   };
   return (
     <If

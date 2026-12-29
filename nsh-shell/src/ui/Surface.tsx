@@ -11,6 +11,7 @@ import {
 } from 'nsh';
 import {type SkinPicture, Skins, type SurfaceEdges} from 'lumtub-native';
 import {skin, warmNow} from '../app/appearance';
+import {PictureWarmth} from './PictureWarmth';
 import {touchFirst} from '../app/form';
 import {glassAlpha, glassOn, glassState} from '../app/glass';
 import {drawing, forgetDrawing} from './drawing';
@@ -57,6 +58,7 @@ const GLASS_PARTS = new Set([
   'statusBar',
   'tabBar',
   'card',
+  'panel',
 ]);
 
 /** How much of a glass skin's page colour stays over its backdrop: all
@@ -281,6 +283,9 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
           />
         )}
       </Each>
+      <If when={picturesOf(part(), dark()).length > 0}>
+        <PictureWarmth />
+      </If>
       <If when={fill()}>
         {src => (
           <Image

@@ -138,6 +138,8 @@ export function PlayerBars(props: {
   lineControls?: (few: boolean, width: number) => JSX.Element;
   onShow: () => void;
   onHover: (over: boolean) => void;
+  /** The keyboard's focus is in a bar. */
+  onFocus: (inside: boolean) => void;
   onToggle: () => void;
   onNext: () => void;
   onSeek: (seconds: number) => void;
@@ -170,6 +172,8 @@ export function PlayerBars(props: {
   const bh = () => (fingers() ? 44 : 34);
   /** The top bar's are narrower under a pointer. */
   const tw = () => (fingers() ? 44 : 34);
+  /** The pointer is over a bar: a focus it brings is not the keyboard's. */
+  let pointed = false;
   const seekBar = () => (
     <VideoSeekBar
       label={tr('Playback progress')}
@@ -303,8 +307,16 @@ export function PlayerBars(props: {
           paddingBottom: space.lg,
           pointerEvents: 'box-none',
         }}
-        onMouseEnter={() => props.onHover(true)}
-        onMouseLeave={() => (props.onHover(false), props.onShow())}
+        onMouseEnter={() => ((pointed = true), props.onHover(true))}
+        onMouseLeave={() => (
+          (pointed = false),
+          props.onHover(false),
+          props.onShow()
+        )}
+        // A click presses without focusing: this is the keyboard's focus,
+        // but for a slider a pointer has hold of.
+        onFocusIn={() => !pointed && !tv() && props.onFocus(true)}
+        onFocusOut={() => props.onFocus(false)}
       >
         <View
           style={{
@@ -513,8 +525,16 @@ export function PlayerBars(props: {
                 : space.sm,
             pointerEvents: props.shown ? 'auto' : 'none',
           }}
-          onMouseEnter={() => props.onHover(true)}
-          onMouseLeave={() => (props.onHover(false), props.onShow())}
+          onMouseEnter={() => ((pointed = true), props.onHover(true))}
+          onMouseLeave={() => (
+            (pointed = false),
+            props.onHover(false),
+            props.onShow()
+          )}
+          // A click presses without focusing: this is the keyboard's focus,
+          // but for a slider a pointer has hold of.
+          onFocusIn={() => !pointed && !tv() && props.onFocus(true)}
+          onFocusOut={() => props.onFocus(false)}
         >
           <View
             style={{

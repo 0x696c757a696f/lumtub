@@ -47,13 +47,15 @@ export function blockOf(language: string): string {
 
 /** The videos for a learner of [language] (`spokenVideoList`,
  * `lessonVideoList`): [rounds] times the budget of new videos read at most,
- * [limit] videos at most. */
+ * [limit] videos at most. With [stream] the videos come in parts: false
+ * starts, true goes on. */
 export async function findVideos(
   language: string,
   kind: Kind,
   band: number,
   rounds: number,
   limit: number,
+  stream?: boolean,
 ): Promise<LevelFound> {
   const found = await LevelVideos.find(
     language,
@@ -64,6 +66,7 @@ export async function findVideos(
     explainedIn(),
     learningMode(),
     interfaceLanguage(),
+    stream ?? null,
   );
   refreshPicks();
   difficultyRevision.set(difficultyRevision() + 1);

@@ -1,10 +1,14 @@
-import {Text, View} from 'nsh';
-import {tr} from '../app/l10n';
+import {cleanup, signal, Text, View} from 'nsh';
+import {Components} from 'lumtub-native';
+import {tr, trMessage} from '../app/l10n';
 import {space, type, ProgressBar} from '../ui';
 
 /** What the first start shows while yt-dlp and Deno are downloaded
  * (lib/ui/app_shell.dart `_SetupView`). */
 export function ComponentSetup() {
+  const step = signal('');
+  const timer = setInterval(() => step.set(Components.step()), 500);
+  cleanup(() => clearInterval(timer));
   return (
     <View
       class="bg-background"
@@ -42,7 +46,7 @@ export function ComponentSetup() {
         >
           {tr(
             '{0}\nThe first run downloads components from GitHub; after that Lumtub can start offline.',
-            tr('Preparing components…'),
+            step() ? trMessage(step()) : tr('Preparing components…'),
           )}
         </Text>
         <View style={{width: 240}}>

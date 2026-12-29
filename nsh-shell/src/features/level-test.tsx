@@ -1,5 +1,6 @@
 // 水平测试 (lib/ui/learning/level_test_page.dart): the words a learner
 // knows, asked one at a time, and the level they point to.
+import {Reveal} from '../ui/Reveal';
 import {
   cleanup,
   effect,
@@ -358,12 +359,22 @@ function Asking(props: {
           style={{width: '100%', alignItems: 'center'}}
           onLayout={e => width.set(e.bounds.size.width)}
         >
-          <Text
-            class="text-foreground"
-            style={{fontSize: fitted(), fontWeight: '700', numberOfLines: 1}}
-          >
-            {shown()}
-          </Text>
+          <Each of={[props.view.word]} key={w => w}>
+            {() => (
+              <Reveal>
+                <Text
+                  class="text-foreground"
+                  style={{
+                    fontSize: fitted(),
+                    fontWeight: '700',
+                    numberOfLines: 1,
+                  }}
+                >
+                  {shown()}
+                </Text>
+              </Reveal>
+            )}
+          </Each>
           {/* Measures the word at its full size. */}
           <View
             accessible={false}
@@ -710,7 +721,10 @@ export function LevelTestPage(props: {language?: string}) {
               (stage() === 'done' ? WIDTH.done : WIDTH.page) - 2 * around(),
           }}
         >
-          {body()}
+          {/* A stage fades in over the one before. */}
+          <Each of={[stage()]} key={s => s}>
+            {() => <Reveal fill>{body()}</Reveal>}
+          </Each>
         </View>
       </View>
     </View>

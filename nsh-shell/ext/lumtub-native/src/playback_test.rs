@@ -149,7 +149,37 @@ pub(crate) fn resident_mb() -> u64 {
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "android", windows)))]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) fn resident_mb() -> u64 {
+    // SAFETY: all-zero is a valid `mach_task_basic_info`.
+    let mut info: libc::mach_task_basic_info = unsafe { std::mem::zeroed() };
+    let mut count = libc::MACH_TASK_BASIC_INFO_COUNT;
+    // SAFETY: this task's port and a struct of `count` words, which the call
+    // fills.
+    #[allow(deprecated)]
+    let read = unsafe {
+        libc::task_info(
+            libc::mach_task_self(),
+            libc::MACH_TASK_BASIC_INFO,
+            (&raw mut info).cast(),
+            &raw mut count,
+        )
+    };
+    if read == libc::KERN_SUCCESS {
+        let size = info.resident_size;
+        size >> 20
+    } else {
+        0
+    }
+}
+
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "android",
+    target_os = "macos",
+    target_os = "ios",
+    windows
+)))]
 pub(crate) fn resident_mb() -> u64 {
     0
 }

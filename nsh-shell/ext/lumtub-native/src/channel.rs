@@ -7,6 +7,7 @@
 //! channels (their public Atom feeds, read by the core's `feed::parse`, as
 //! lib/channel_feed.dart does).
 
+use lumtub_extractor::filter::fold_name;
 use std::collections::HashSet;
 
 use lumtub_extractor::{feed, listing, posts};
@@ -281,10 +282,10 @@ fn subscribers(text: Option<String>, language: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Whether [text] holds every one of [words] (lowercase), as
-/// `searchChannel` matches a tab's titles.
+/// Whether [text] holds every one of [words] (as [fold_name] leaves them),
+/// as `searchChannel` matches a tab's titles.
 pub(crate) fn matches(text: &str, words: &[String]) -> bool {
-    let text = text.to_lowercase();
+    let text = fold_name(text);
     words.iter().all(|w| text.contains(w.as_str()))
 }
 

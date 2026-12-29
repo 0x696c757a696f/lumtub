@@ -456,11 +456,11 @@ pub(crate) async fn tools() -> Result<Tools, String> {
 fn solver(temp: &Path) -> Option<(PathBuf, PathBuf)> {
     const PLUGIN: &str = include_str!("../../../../python/lumtub_jsc.py");
     let name = if cfg!(windows) {
-        "lumtub_core.dll"
+        "lumtub_solver.dll"
     } else if cfg!(target_os = "macos") {
-        "liblumtub_core.dylib"
+        "liblumtub_solver.dylib"
     } else {
-        "liblumtub_core.so"
+        "liblumtub_solver.so"
     };
     let exe = std::env::current_exe().ok()?;
     let folder = exe.parent()?;
@@ -651,6 +651,10 @@ async fn run(
 ) -> Result<Value, String> {
     let tools = tools().await?;
     let mut command = tools.command(proxy);
+    // The viewer waits for this answer: not below normal (`restorePriority`).
+    // One started to wait stays below until it is given a video.
+    #[cfg(windows)]
+    command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
     let mut args = arguments(
         id,
         settings,
@@ -731,7 +735,6 @@ fn listing_arguments(url: &str, count: usize, cache: &Path) -> Vec<String> {
 /// The entries of a search (`ytsearch20:words`), channel tab or playlist as
 /// yt-dlp lists them, for when YouTube's own listing fails or gives no
 /// videos; desktop and Android.
-#[allow(dead_code)]
 pub(crate) async fn listing(
     url: &str,
     count: usize,
@@ -810,12 +813,22 @@ mod standby {
         let line = format!("https://www.youtube.com/watch?v={id}\n");
         input.write_all(line.as_bytes()).await.ok()?;
         input.shutdown().await.ok()?;
+        #[cfg(windows)]
+        if let Some(process) = found.child.raw_handle() {
+            use windows_sys::Win32::System::Threading::{NORMAL_PRIORITY_CLASS, SetPriorityClass};
+            // SAFETY: the handle of a child this still holds.
+            unsafe { SetPriorityClass(process.cast(), NORMAL_PRIORITY_CLASS) };
+        }
         Some((found.child, found.tree))
     }
 
     /// Makes sure one with `key` waits, for [IDLE].
     pub(super) fn warm(tools: &Tools, proxy: Option<&str>, key: Vec<String>) {
-        if std::env::var_os("LUMTUB_NSH_NO_HARDWARE").is_some() {
+        // Not on battery or in Low resource mode: it holds some 60 MiB.
+        if std::env::var_os("LUMTUB_NSH_NO_HARDWARE").is_some()
+            || crate::looks::low_resource()
+            || crate::power::saving()
+        {
             return;
         }
         let mut now = waiting();

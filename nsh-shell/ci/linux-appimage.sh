@@ -101,6 +101,12 @@ START
 # zsyncmake writes to the current folder, then copied to the name NSH asked
 # for. The paths come in by environment, so no value is pasted into the
 # script.
+# yt-dlp solves YouTube's challenges with this instead of starting Deno
+# (ytdlp.rs `solver`).
+solver="$here/../../native/lumtub_core"
+cargo build --release --locked --manifest-path "$solver/Cargo.toml" -p lumtub-solver
+solver="$(cd "$solver" && pwd)/target/release/liblumtub_solver.so"
+[ -s "$solver" ] || { echo "No liblumtub_solver.so" >&2; exit 1; }
 cat > "$work/appimagetool" <<'WRAP'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -122,6 +128,9 @@ for file in "$LUMTUB_LIBMPV"/*.so*; do
     *) mkdir "$lib/spare/$name" && cp -L "$file" "$lib/spare/$name/" ;;
   esac
 done
+program=$(find "$lib" -maxdepth 2 -type f -name Lumtub -print -quit)
+[ -n "$program" ] || { echo "The AppDir has no Lumtub" >&2; exit 1; }
+cp "$LUMTUB_SOLVER" "$(dirname "$program")/"
 mkdir -p "$appdir/usr/share/doc/lumtub" "$appdir/usr/share/doc/libmpv"
 cp -R "$LUMTUB_LIBMPV"/{manifest.txt,licenses} "$appdir/usr/share/doc/libmpv/"
 cp "$LUMTUB_ROOT/LICENSE" "$LUMTUB_ROOT/NOTICE" "$appdir/usr/share/doc/lumtub/"
@@ -133,7 +142,7 @@ cp "$LUMTUB_IMAGE" "$image"
 printf '%s' "$image" > "$LUMTUB_NSH_IMAGE"
 WRAP
 chmod +x "$work/appimagetool"
-LUMTUB_ROOT="$here/../.." LUMTUB_LIBMPV="$libmpv" LUMTUB_GTK="$gtk" \
+LUMTUB_ROOT="$here/../.." LUMTUB_LIBMPV="$libmpv" LUMTUB_GTK="$gtk" LUMTUB_SOLVER="$solver" \
   LUMTUB_APPIMAGETOOL_REAL="$tool" LUMTUB_IMAGE="$out/$name" \
   LUMTUB_UPDATE_INFO="$update_info" LUMTUB_START="$work/start" LUMTUB_NSH_IMAGE="$work/nsh-image" \
   NSH_APPIMAGETOOL="$work/appimagetool" \

@@ -40,6 +40,32 @@ fn folder() -> Option<PathBuf> {
     Some(app_root()?.join("logs"))
 }
 
+/// There while logging is off, so that not even the next start writes
+/// before the settings are read.
+fn off_marker() -> Option<PathBuf> {
+    Some(folder()?.join("off"))
+}
+
+fn read_off_marker() {
+    static READ: std::sync::Once = std::sync::Once::new();
+    READ.call_once(|| {
+        if off_marker().is_some_and(|marker| marker.exists()) {
+            LEVEL.store(0, Ordering::Relaxed);
+        }
+    });
+}
+
+fn keep_off_marker(off: bool) {
+    let Some(marker) = off_marker() else {
+        return;
+    };
+    if !off {
+        let _ = std::fs::remove_file(marker);
+    } else if let Some(folder) = marker.parent() {
+        let _ = std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&marker, ""));
+    }
+}
+
 fn tag(level: Level) -> &'static str {
     match level {
         Level::Error => "ERROR",
@@ -94,6 +120,7 @@ fn now_seconds() -> u64 {
 
 /// Whether a line at [level] is written to Lumtub's log.
 fn kept(level: Level) -> bool {
+    read_off_marker();
     level as u8 <= LEVEL.load(Ordering::Relaxed)
 }
 
@@ -303,7 +330,9 @@ impl Logs {
             "debug" => 4,
             _ => 3,
         };
+        read_off_marker();
         LEVEL.store(value, Ordering::Relaxed);
+        keep_off_marker(value == 0);
         keep_panics();
         #[cfg(windows)]
         crate::crash_dump::install();

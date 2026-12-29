@@ -567,6 +567,31 @@ pub(crate) fn wander_language(code: &str) -> (Language, String) {
     }
 }
 
+/// Explore's language for a code ("tl", "fil", "nb"), none for one it does
+/// not offer.
+pub(crate) fn coded_language(code: &str) -> Option<Language> {
+    let (language, _) = wander_language(code);
+    (language != Language::Any).then_some(language)
+}
+
+/// The codes of the languages videos can be asked for in, in Explore's order.
+pub(crate) fn language_codes() -> Vec<String> {
+    LANGUAGES
+        .iter()
+        .skip(1)
+        .map(|(l, _)| format!("{l:?}").to_ascii_lowercase())
+        .collect()
+}
+
+/// The English name of the language coded `code`, empty for none.
+pub(crate) fn language_name(code: &str) -> &'static str {
+    let found = coded_language(code);
+    LANGUAGES
+        .iter()
+        .find(|(l, _)| Some(*l) == found)
+        .map_or("", |(_, name)| name)
+}
+
 /// The language of the interface tagged `ui` ("it", "pt-BR"), as far as
 /// Explore offers it; none for Chinese, whose words the zones are in.
 fn interface_language(ui: &str) -> Language {

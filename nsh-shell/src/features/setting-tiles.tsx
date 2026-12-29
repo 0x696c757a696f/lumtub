@@ -4,6 +4,7 @@ import {PHONE_BELOW} from '../app/form';
 import {rtl, tr} from '../app/l10n';
 import {tv, tvStop} from '../app/tv';
 import {
+  Button,
   compact,
   dismiss,
   Icon,
@@ -14,6 +15,7 @@ import {
   type PickerItem,
   Pressable,
   RadioMark,
+  smoothWheel,
   space,
   STATE_LAYER,
   TickBox,
@@ -135,6 +137,7 @@ export function SelectDialog(props: {
         }
       >
         <List
+          smoothWheel={smoothWheel()}
           each={props.items}
           keyExtractor={item => item.value}
           estimatedItemSize={48}
@@ -709,6 +712,49 @@ export function SlideRow(props: {icon: IconName; title: string; slide: Slide}) {
     >
       <SettingRow icon={props.icon} title={props.title} slide={props.slide} />
     </If>
+  );
+}
+
+/** A slider drawn where it stands, its value beside the name, over a
+ * playing video: each move shows and letting go keeps it. A TV's remote
+ * steps it with minus and plus. */
+export function InlineSlide(props: {title: string; slide: Slide}) {
+  const digits = () => props.slide.digits ?? 0;
+  const worded = () =>
+    `${props.slide.value.toFixed(digits())}${props.slide.suffix ?? ''}`;
+  const step = (by: number) => {
+    const {value, min, max, step, onChange} = props.slide;
+    onChange(+Math.min(Math.max(value + by * step, min), max).toFixed(2));
+  };
+  return (
+    <View style={{paddingHorizontal: space.md}}>
+      <Text style={{fontSize: type.body}}>
+        {props.title} · {worded()}
+      </Text>
+      <If
+        when={tv()}
+        else={
+          <View style={{flexDirection: 'row', height: 48}}>
+            <ValueSlider
+              label={props.slide.label ?? props.title}
+              value={props.slide.value}
+              min={props.slide.min}
+              max={props.slide.max}
+              step={props.slide.step}
+              onChange={v =>
+                (props.slide.onPreview ?? props.slide.onChange)(+v.toFixed(2))
+              }
+              onChangeEnd={v => props.slide.onChange(+v.toFixed(2))}
+            />
+          </View>
+        }
+      >
+        <View style={{flexDirection: 'row', gap: space.sm}}>
+          <Button label="−" variant="ghost" onPress={() => step(-1)} />
+          <Button label="+" variant="ghost" onPress={() => step(1)} />
+        </View>
+      </If>
+    </View>
   );
 }
 

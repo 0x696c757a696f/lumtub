@@ -1,3 +1,4 @@
+import {PictureWarmth} from './PictureWarmth';
 import {cleanup, Image, signal, Text, token, View, type ViewRef} from 'nsh';
 import {RippleButton} from './Ripple';
 import {Prefetch, type VideoSummary} from 'lumtub-native';
@@ -288,6 +289,7 @@ export function VideoCard(props: {
                     objectFit: 'cover',
                   }}
                 />
+                <PictureWarmth />
                 <View
                   testID="preview-steps"
                   accessible={false}

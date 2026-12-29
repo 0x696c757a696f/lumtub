@@ -63,6 +63,11 @@ impl Recovery {
         true
     }
 
+    /// Does not count the attempt just allowed.
+    pub fn forgive(&mut self) {
+        self.attempts.pop();
+    }
+
     /// Whether the reopened video has stood still for [STALL].
     pub fn stalled(&self, now: Instant) -> bool {
         self.watched

@@ -449,6 +449,11 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     );
     out.insert("radius".into(), json!(length(radius("controlRadius", 6.0))));
     out.insert("radius-lg".into(), json!(length(radius("cardRadius", 8.0))));
+    // Dialogs and bottom sheets are rounder where a skin names no radius.
+    out.insert(
+        "radius-dialog".into(),
+        json!(length(radius("cardRadius", 12.0))),
+    );
     out.insert(
         "radius-thumbnail".into(),
         json!(length(radius("thumbnailRadius", 8.0))),
@@ -1592,6 +1597,7 @@ mod tests {
             "progress",
             "radius",
             "radius-lg",
+            "radius-dialog",
             "radius-thumbnail",
             "titlebar",
             "titlebar-foreground",

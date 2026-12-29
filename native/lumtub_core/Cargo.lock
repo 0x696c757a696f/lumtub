@@ -1923,6 +1923,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumtub-solver"
+version = "0.1.0"
+dependencies = [
+ "lumtub-ffi",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "lumtub-subtitle"
 version = "0.1.0"
 dependencies = [

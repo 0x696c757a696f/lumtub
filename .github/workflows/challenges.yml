@@ -5,7 +5,7 @@ name: Challenges
 # current player. Weekly, since the player changes without Lumtub changing.
 on:
   pull_request:
-    paths: ['python/**', 'crates/lumtub-extractor/src/js.rs', 'native/lumtub_core/Cargo.lock', '.github/scripts/challenge_check.py', '.github/workflows/challenges.yml']
+    paths: ['python/**', 'crates/lumtub-extractor/src/js.rs', 'crates/lumtub-solver/**', 'native/lumtub_core/Cargo.lock', '.github/scripts/challenge_check.py', '.github/workflows/challenges.yml']
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:
@@ -24,8 +24,8 @@ jobs:
         with:
           workspaces: native/lumtub_core
           key: challenges
-      - name: Build the core
-        run: cargo build --release --lib --manifest-path native/lumtub_core/Cargo.toml
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path native/lumtub_core/Cargo.toml -p lumtub-solver
       - name: Install yt-dlp and Deno
         run: |
           pip install --quiet --upgrade --pre "yt-dlp[default]"
@@ -40,7 +40,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           export PATH="$RUNNER_TEMP/bin:$PATH"
-          export LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_core.so"
+          export LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_solver.so"
           status=0
           python .github/scripts/challenge_check.py "$RUNNER_TEMP/check" python/lumtub_jsc.py || status=$?
           if [ "$status" = 3 ] && [ "$EVENT" = pull_request ]; then

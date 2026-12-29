@@ -816,7 +816,7 @@ export function ResizeEdges() {
     ownTitle() &&
     platform.os === 'linux' &&
     currentWindow().state()?.mode === 'normal';
-  const EDGE = 4;
+  const EDGE = 5;
   const edges: {edge: ResizeEdge; style: ViewStyle}[] = [
     {edge: 'top', style: {top: 0, left: EDGE, right: EDGE, height: EDGE}},
     {edge: 'bottom', style: {bottom: 0, left: EDGE, right: EDGE, height: EDGE}},

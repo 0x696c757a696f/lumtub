@@ -22,6 +22,7 @@ import {
   Modal,
   Pressable,
   Prompt,
+  slopFor,
   space,
   Spinner,
   StackedAction,
@@ -91,6 +92,7 @@ export function RatingButton(props: {
       accessibilityLabel={tip()}
       tip={tip()}
       disabled={off()}
+      hitSlop={{top: slopFor(40), bottom: slopFor(40)}}
       style={{
         flexDirection: 'row',
         alignItems: 'center',

@@ -114,7 +114,7 @@ fn is_handle(text: &str) -> bool {
 
 /// Where [link] opens, asking YouTube for titles and ids; a sentence to
 /// show when a handle or post leads nowhere.
-pub(crate) async fn open(link: Link) -> Result<LinkTarget, String> {
+pub(crate) async fn open(link: Link, language: &str) -> Result<LinkTarget, String> {
     let target = |kind: &str, item, channel| LinkTarget {
         kind: kind.to_owned(),
         item,
@@ -156,7 +156,7 @@ pub(crate) async fn open(link: Link) -> Result<LinkTarget, String> {
             target("channel", None, Some(named(id, name)))
         }
         Link::Post(id) => {
-            let html = post_page(&id).await?;
+            let html = post_page(&id, language).await?;
             let facts = posts::page_facts(&html);
             let (Some(author), Some(found)) = (facts.author_id, linked_post(&html, &id)) else {
                 return Err(message("No community posts found", &[]));
@@ -258,9 +258,16 @@ fn linked_post(html: &str, id: &str) -> Option<posts::Post> {
 }
 
 /// The page of post [id].
-async fn post_page(id: &str) -> Result<String, String> {
-    let mut request = http::client().get(format!("https://www.youtube.com/post/{id}?hl=en"));
+async fn post_page(id: &str, language: &str) -> Result<String, String> {
+    let hl = crate::web_session::youtube_hl(language);
+    let accept = crate::web_session::accept_language(language);
+    let mut request = http::client().get(format!("https://www.youtube.com/post/{id}?hl={hl}"));
     for (key, value) in web_headers() {
+        let value = if key == "Accept-Language" {
+            accept.as_str()
+        } else {
+            value.as_str()
+        };
         request = request.header(key, value);
     }
     let response = request

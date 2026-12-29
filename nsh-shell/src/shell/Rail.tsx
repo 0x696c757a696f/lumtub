@@ -159,8 +159,11 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
         width: props.bottom
           ? undefined
           : (railIconsOnly() ? NARROW_RAIL_WIDTH : namedWidth()) - 2 * space.sm,
-        flex: props.bottom ? 1 : undefined,
-        paddingHorizontal: props.bottom ? 3 : 0,
+        flex: props.bottom && !atTop() ? 1 : undefined,
+        // Tabs at the top share the room, and scroll where it is too little.
+        flexGrow: props.bottom && atTop() ? 1 : undefined,
+        flexShrink: props.bottom && atTop() ? 0 : undefined,
+        paddingHorizontal: props.bottom ? (atTop() ? space.sm : 3) : 0,
         height: props.bottom ? '100%' : undefined,
         paddingVertical: props.bottom ? 3 : 0,
       }}
@@ -325,7 +328,18 @@ export function BottomBar() {
   // side bar's surface.
   return (
     <If when={tabs()} else={<View class="bg-background">{items()}</View>}>
-      <Surface part="tabBar">{items()}</Surface>
+      <Surface part="tabBar">
+        <If when={token('tabs-top') === 1} else={items()}>
+          <Scroll
+            horizontal
+            scrollbar={false}
+            style={{height: token('tab-height')}}
+            contentStyle={{flexGrow: 1}}
+          >
+            <View style={{flexGrow: 1}}>{items()}</View>
+          </Scroll>
+        </If>
+      </Surface>
     </If>
   );
 }

@@ -1,3 +1,4 @@
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {translatedTitle} from '../app/titles';
 import {
   cleanup,
@@ -504,6 +505,7 @@ function ListCard(props: {
               />
             )}
           </If>
+          <PictureWarmth />
           <View
             style={{
               position: 'absolute',

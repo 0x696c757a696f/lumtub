@@ -1,4 +1,12 @@
-import {colorScheme, Image, type JSX, signal, Text, token, View} from 'nsh';
+import {
+  colorScheme,
+  Image,
+  type JSX,
+  signal,
+  Text,
+  View,
+  screenReaderEnabled,
+} from 'nsh';
 import {Slider} from 'nsh/base';
 import {type ProgressStop, Skins} from 'lumtub-native';
 import {skin, warmNow} from '../app/appearance';
@@ -223,7 +231,8 @@ export function VideoSeekBar(props: {
         value={Math.min(props.position, props.length)}
         min={0}
         max={Math.max(props.length, 1)}
-        step={1}
+        // A screen reader moves 5 s a step (lib/widgets/video_progress_bar.dart).
+        step={screenReaderEnabled() ? 5 : 1}
         disabled={props.length <= 0}
         onChange={e =>
           dragged.set(Array.isArray(e.value) ? e.value[0] : e.value)

@@ -736,8 +736,9 @@ test('the warm light is chosen with its hours and colour temperature, and kept',
   await app.waitFor(
     'text:3700 K, lower is warmer; on a schedule it changes over an hour',
   );
-  const kept = JSON.parse(app.storage().warmLight ?? '{}');
-  expect(kept).toEqual({
+  const kept = () => JSON.parse(app.storage().warmLight ?? '{}');
+  await app.waitUntil(() => kept().warmth !== 0.4);
+  expect(kept()).toEqual({
     eyeCare: 'hours',
     warmth: (6500 - 3700) / 4600,
     eyeCareStart: 21,
@@ -2007,7 +2008,7 @@ test('the desktop shows through the window when asked, and the choice is kept', 
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('text:Appearance');
-  await app.press('label:See the desktop through the window');
+  await app.press('role:switch[See the desktop through the window]');
   await app.press('label:Skins');
   // Windows blurs what is behind, or with its transparency effects off
   // waits for a window made see-through; a headless Linux desktop cannot
@@ -4163,10 +4164,10 @@ test('a page is built once, and the buttons under the pointer when it comes', as
   });
   // 7848 before, with every card's buttons built out of sight.
   expect(history).toBeLessThan(6600);
-  const remove = 'label:Delete from history';
-  expect(app.shows(remove)).toBe(false);
+  const later = 'role:button[Watch later]';
+  expect(app.shows(later)).toBe(false);
   await app.hover('text:Once 0');
-  await app.waitFor(remove);
+  await app.waitFor(later);
   const settings = await built(async () => {
     await app.press('label:Settings >> nth=0');
     await app.waitFor('role:tablist[Settings]');
@@ -4320,6 +4321,7 @@ test('the subtitle font may be one typed in and the colour a typed #RRGGBB', asy
   await app.clear('role:dialog >> label:Other font');
   await app.type('role:dialog >> label:Other font', 'Fira Sans');
   await app.press('role:button[Save]');
+  await drawnBack(app);
   await app.press('role:button[Color] >> nth=0');
   await app.clear('label:Custom color');
   await app.type('label:Custom color', '#102030');

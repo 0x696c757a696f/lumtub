@@ -760,15 +760,43 @@ pub(crate) async fn info(
         }
         _ => false,
     };
-    if asks {
-        crate::app_info!("{id} is refused, asking again signed in");
-        if let Some(Ok(answer)) = signed_info(id, settings, proxy).await {
-            let note = (kind == FailureKind::BotCheck).then(by_account).flatten();
-            return Ok((answer, note));
-        }
+    let note = || (kind == FailureKind::BotCheck).then(by_account).flatten();
+    if !asks {
+        return match token_info(id, settings, proxy, false, &error).await {
+            Some(answer) => Ok((answer, None)),
+            None => Err(error),
+        };
     }
-    if let Some(answer) = token_info(id, settings, proxy, false, &error).await {
-        return Ok((answer, None));
+    crate::app_info!("{id} is refused, asking again signed in");
+    // The account and the other ways side by side, the first that gets the
+    // video through winning. The signed-in run is a task of its own, so it
+    // wipes its cookies even when it loses.
+    let mut account = tokio::spawn({
+        let (id, settings) = (id.to_owned(), settings.clone());
+        let proxy = proxy.map(str::to_owned);
+        async move { signed_info(&id, &settings, proxy.as_deref()).await }
+    });
+    {
+        let others = token_info(id, settings, proxy, false, &error);
+        tokio::pin!(others);
+        tokio::select! {
+            signed = &mut account => {
+                if let Ok(Some(Ok(answer))) = signed {
+                    return Ok((answer, note()));
+                }
+                if let Some(answer) = others.await {
+                    return Ok((answer, None));
+                }
+            }
+            answer = &mut others => {
+                if let Some(answer) = answer {
+                    return Ok((answer, None));
+                }
+                if let Ok(Some(Ok(answer))) = account.await {
+                    return Ok((answer, note()));
+                }
+            }
+        }
     }
     Err(error)
 }

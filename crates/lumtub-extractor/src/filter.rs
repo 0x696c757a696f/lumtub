@@ -1082,6 +1082,22 @@ impl Blocks {
     }
 }
 
+/// `text` lowercased to compare typed words with names: the Turkish dotted
+/// and dotless i (İ I ı i) are all `i`, so either keyboard finds the other's
+/// spelling. Linear.
+pub fn fold_name(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            'İ' | 'ı' => out.push('i'),
+            // The dot İ leaves when it was lowercased elsewhere.
+            '\u{307}' if out.ends_with('i') => {}
+            c => out.extend(c.to_lowercase()),
+        }
+    }
+    out
+}
+
 /// Whether channel [name] is [word] or starts with it as a whole word:
 /// "RT Documentary" for RT but not "RTL"; a Chinese name may run on
 /// ("央视新闻"). Both lower case.
@@ -1476,5 +1492,13 @@ mod tests {
         assert!(channel("Someone", None, Some("@ntd")));
         assert!(!channel("Someone", Some("UC2"), Some("other")));
         assert!(!channel("", None, None));
+    }
+
+    #[test]
+    fn the_turkish_i_forms_match_each_other() {
+        for text in ["İ", "I", "ı", "i", "i\u{307}"] {
+            assert_eq!(super::fold_name(text), "i", "{text}");
+        }
+        assert_eq!(super::fold_name("DİYARBAKIR Ö"), "diyarbakir ö");
     }
 }

@@ -7,7 +7,7 @@ on:
     branches: ['claude/measure-cpu-*']
 
 env:
-  NEW_RUN: '52506546517'
+  NEW_RUN: '52555224496'
 
 permissions:
   contents: read

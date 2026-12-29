@@ -1,5 +1,6 @@
 import {forYouVideos} from '../app/for-you';
 import {
+  cleanup,
   Clipboard,
   computed,
   effect,
@@ -720,6 +721,8 @@ function PhoneDetails(props: DetailsProps) {
 export const sideTab = signal<
   'next' | 'comments' | 'chat' | 'subtitles' | null
 >(null);
+/** The Subtitles tab shows; put false, the tab before it does again. */
+export const subtitlesTabShown = signal(false);
 
 /** What the Subtitles tab lists: the player publishes it while it plays,
  * so the tab shows only for a video with subtitles to read. */
@@ -1071,7 +1074,7 @@ export function UpNext(props: {
               marginVertical: -fingerMargin(DENSE_CHIP),
             }}
           >
-            <Scroll horizontal>
+            <Scroll horizontal scrollbar={false}>
               <View style={{flexDirection: 'row'}}>
                 <Chips
                   compact
@@ -1217,6 +1220,18 @@ export function WatchPanel(props: {
   };
   const shown = (): Id | undefined =>
     (tabs().find(t => t.id === tab())?.id ?? tabs()[0]?.id) as Id | undefined;
+  // The player's button shows that the subtitle list is open and closes it.
+  let before: Id | undefined;
+  effect(() => {
+    const now = shown();
+    if (now !== 'subtitles') before = now;
+    subtitlesTabShown.set(now === 'subtitles');
+  });
+  effect(() => {
+    if (subtitlesTabShown() || untracked(shown) !== 'subtitles') return;
+    untracked(() => tab.set(before ?? (tabs()[0]?.id as Id)));
+  });
+  cleanup(() => subtitlesTabShown.set(false));
   // A finger swipes between the tabs where the bar stays put over them
   // (`TabBarView`); elsewhere the bar scrolls with the list under it.
   const fixed = () => !!props.intro || (fingers() && !props.header);
@@ -1330,7 +1345,11 @@ export function WatchPanel(props: {
             <If when={shown() === 'chat' ? props.chat : undefined}>
               {chat => chat()(bar)}
             </If>
-            <If when={shown() === 'subtitles'}>{subtitles()}</If>
+            <If when={shown() === 'subtitles'}>
+              {/* Its search stays over the lines, and the tabs over it. */}
+              {bar}
+              {subtitles()}
+            </If>
           </View>
         }
       >

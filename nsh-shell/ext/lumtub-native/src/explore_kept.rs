@@ -8,8 +8,9 @@ use std::time::{Duration, Instant};
 
 use crate::explore::ExplorePage;
 
-/// The most pages kept, the oldest leaving first: about four lists.
-const PAGES_MOST: usize = 24;
+/// The most pages kept, the oldest leaving first: about four lists, a page
+/// checked for its language coming in several parts.
+const PAGES_MOST: usize = 48;
 
 /// How long a list can be shown again; streams start and end all the time.
 const KEEP: Duration = Duration::from_secs(15 * 60);
@@ -77,6 +78,7 @@ mod tests {
             stopped: false,
             read: 20.0,
             refused: false,
+            partial: false,
         };
         let full = page(vec![VideoSummary::default()]);
         keep("empty".into(), None, &page(Vec::new()));

@@ -32,7 +32,7 @@ pub const KEPT: &str = "streams.signed";
 pub const BUILT_VERSION: u64 = 1_795_824_000;
 
 /// The largest file read; the real one is under 1 KiB.
-const MAX_FILE: usize = 16 << 10;
+pub const MAX_FILE: usize = 16 << 10;
 
 /// The client the quick start asks as.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
@@ -210,6 +210,30 @@ fn load_with(keys: &[u8], folder: &Path, in_use: u64) -> Option<Config> {
     stored(keys, folder).filter(|config| config.version > in_use)
 }
 
+/// Uses the download kept in [folder] when it is newer than the values in
+/// use.
+pub fn load(folder: &Path) {
+    if let Some(config) = load_with(signing::PUBLIC_KEYS, folder, current().version) {
+        use_config(config);
+    }
+}
+
+/// Checks the downloaded [json] and [signature], keeps a newer one in
+/// [folder] and uses it from the next request on.
+pub fn take(json: &[u8], signature: &[u8], folder: &Path) -> Result<Taken, String> {
+    let (taken, config) = take_with(
+        signing::PUBLIC_KEYS,
+        json,
+        signature,
+        folder,
+        current().version,
+    )?;
+    if let Some(config) = config {
+        use_config(config);
+    }
+    Ok(taken)
+}
+
 /// What taking a download did.
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Taken {
@@ -284,13 +308,8 @@ pub unsafe extern "C" fn lumtub_streams_load(json: *const u8, length: usize) -> 
     let ask = serde_json::from_str::<Ask>(unsafe { text(json, length) });
     if let Ok(ask) = ask
         && !ask.folder.is_empty()
-        && let Some(config) = load_with(
-            signing::PUBLIC_KEYS,
-            Path::new(&ask.folder),
-            current().version,
-        )
     {
-        use_config(config);
+        load(Path::new(&ask.folder));
     }
     in_use()
 }
@@ -327,22 +346,10 @@ pub unsafe extern "C" fn lumtub_streams_take(json: *const u8, length: usize) -> 
         .and_then(|ask| {
             let file = read(&ask.file, MAX_FILE)?;
             let signature = read(&ask.signature, signing::SIGNATURE_LENGTH * 2)?;
-            let folder = Path::new(&ask.folder);
-            take_with(
-                signing::PUBLIC_KEYS,
-                &file,
-                &signature,
-                folder,
-                current().version,
-            )
+            take(&file, &signature, Path::new(&ask.folder))
         });
     match answer {
-        Ok((taken, config)) => {
-            if let Some(config) = config {
-                use_config(config);
-            }
-            give_json(&taken)
-        }
+        Ok(taken) => give_json(&taken),
         Err(error) => give_json(&Failed { error }),
     }
 }

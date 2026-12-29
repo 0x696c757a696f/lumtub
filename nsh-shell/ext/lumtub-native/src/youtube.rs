@@ -22,6 +22,7 @@ use crate::channel_order;
 use crate::comments::{self, CommentPage};
 use crate::details::{self, WatchDetails};
 use crate::explore;
+use crate::explore_listening::{self, Listening, Turn};
 use crate::faith;
 use crate::home;
 use crate::local_video::{self, Found};
@@ -86,11 +87,6 @@ const MAX_WIDER: usize = 32;
 /// tab can have no match on a page.
 const MAX_EMPTY_PAGES: usize = 5;
 
-/// How long one Explore load reads on once it found a video, and with none
-/// (`exploreBudget`, `exploreEmptyBudget`).
-const BUDGET: Duration = Duration::from_secs(15);
-const EMPTY_BUDGET: Duration = Duration::from_secs(40);
-
 /// What a search adds to its words to be answered only with videos
 /// published before generative AI (`beforeAiOperator`).
 const BEFORE_AI: &str = "before:2022-11-30";
@@ -125,7 +121,10 @@ pub(crate) fn plain(message: &str) -> String {
 pub(crate) async fn on_core<T: Send + 'static>(
     work: impl Future<Output = Result<T, String>> + Send + 'static,
 ) -> Result<T, String> {
-    let handle = http::runtime().spawn(work);
+    let handle = http::runtime().spawn(async {
+        crate::published::load();
+        work.await
+    });
     let _abort = Abort(handle.abort_handle());
     handle.await.map_err(|_| "Canceled".to_owned())?
 }
@@ -527,7 +526,7 @@ impl YouTube {
     /// the page after `continuation`, counts written for `language`.
     /// Several queries are the mixed "All", their videos taken in turn. A
     /// channel fills neither it nor a zone of Religion & faith
-    /// (`filters::few_per_channel`). A list shown lately comes from memory
+    /// (`filters::FewPerChannel`). A list shown lately comes from memory
     /// unless `options` ask for it anew (`explore_kept`).
     /// A faith zone's `tradition` (`catholic`, `zen`; empty for none) keeps
     /// the videos that say it at least as much as any other, a page read
@@ -574,6 +573,7 @@ impl YouTube {
                 options.key()
             )
         });
+        let turn = Turn::of(continuation.is_none());
         if let Some(list) = &list {
             if options.anew {
                 explore_kept::forget(list);
@@ -584,6 +584,8 @@ impl YouTube {
             }
         }
         let from = continuation.clone();
+        let (name, continuation) = explore_listening::split(continuation);
+        let kept = name.and_then(explore_listening::take);
         let tradition = faith::find(&tradition).filter(|_| !mixed);
         let strict = tradition.is_some_and(faith::is_strict) && plan.tells_traditions();
         let per_channel = match (mixed, options.faith) {
@@ -608,10 +610,10 @@ impl YouTube {
                 .map(|q| q.trim().chars().take(MAX_QUERY).collect())
                 .collect()
         };
-        let started = Instant::now();
+        let was_kept = name.is_some();
+        let searches_on = continuation.is_some();
         on_core(async move {
             let read = AtomicU64::new(0);
-            let mut heard = explore::Heard::default();
             // What is searched for `queries`, or for their words as written.
             let searched = async |queries: Vec<String>, as_written: bool| {
                 let queries = match words {
@@ -646,14 +648,20 @@ impl YouTube {
                     plan.admits(e, v)
                 }));
                 explore::soonest_first(&mut page.videos);
-                let videos = plan.spoken_only(page.videos, &mut heard).await;
-                plan.log_heard(&heard, started);
+                let mut list = Listening::new(None);
+                list.add(page.videos, 0);
+                let mut videos = plan.spoken_only(&mut list, turn).await;
+                while !list.done() && !list.late() && !turn.over() {
+                    videos.append(&mut plan.spoken_only(&mut list, turn).await);
+                }
+                plan.log_heard(&list);
                 return Ok(explore::ExplorePage {
                     videos: portrait::without_portraits(videos).await,
                     continuation: page.continuation,
                     stopped: false,
                     read: read.into_inner() as f64,
                     refused: plan.refused(),
+                    partial: false,
                 });
             }
             // The search in each of its periods, then the wider ones.
@@ -666,91 +674,113 @@ impl YouTube {
             });
             let mut words: Option<(usize, Vec<String>)> = None;
             let mut shown: Vec<VideoSummary> = Vec::new();
-            let mut stopped = false;
-            let mut more = true;
+            // A list no longer kept goes on with its search; one whose
+            // search had ended has nothing more.
+            let mut more = !was_kept || searches_on;
+            let mut heard = kept.unwrap_or_else(|| Listening::new(per_channel));
+            let mut lost = false;
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0.0, |d| d.as_secs_f64());
             for _ in 0..plan.pages() {
-                if asks.is_empty() {
-                    let search = explore::search_of(stage, periods.len());
-                    let put = match words.take() {
-                        Some((of, put)) if of == search => put,
-                        _ if search == 0 => searched(queries.clone(), false).await,
-                        _ => searched(vec![wider[search - 1].clone()], own).await,
-                    };
-                    asks = put.iter().cloned().map(Searched::Words).collect();
-                    words = Some((search, put));
-                }
-                let found = search_all(
-                    asks.clone(),
-                    params_of(stage),
-                    &language,
-                    (&hl, gl.as_deref()),
-                    &|e, v| {
-                        read.fetch_add(1, Ordering::Relaxed);
-                        plan.admits(e, v)
-                            && !(stage < periods.len()
-                                && explore::in_earlier_period(&periods, stage, v.published, now))
-                            && tradition.is_none_or(|t| {
-                                let description = e.get("description").and_then(Value::as_str);
-                                faith::admits(
-                                    t,
-                                    &v.title,
-                                    &v.channel,
-                                    description.unwrap_or(""),
-                                    strict,
-                                )
-                            })
-                    },
-                )
-                .await;
-                let found = match found {
-                    Ok(found) => found,
-                    Err(e) if shown.is_empty() => return Err(e),
-                    // What was found shows; reading on asks again.
-                    Err(_) => break,
-                };
-                let (videos, on): (Vec<_>, Vec<_>) = found
-                    .into_iter()
-                    .map(|p| (p.videos, p.continuation))
-                    .unzip();
-                let videos = plan
-                    .spoken_only(search::interleave(videos), &mut heard)
+                if heard.done() {
+                    if !more {
+                        break;
+                    }
+                    let searching = Instant::now();
+                    if asks.is_empty() {
+                        let search = explore::search_of(stage, periods.len());
+                        let put = match words.take() {
+                            Some((of, put)) if of == search => put,
+                            _ if search == 0 => searched(queries.clone(), false).await,
+                            _ => searched(vec![wider[search - 1].clone()], own).await,
+                        };
+                        asks = put.iter().cloned().map(Searched::Words).collect();
+                        words = Some((search, put));
+                    }
+                    let found = search_all(
+                        asks.clone(),
+                        params_of(stage),
+                        &language,
+                        (&hl, gl.as_deref()),
+                        &|e, v| {
+                            read.fetch_add(1, Ordering::Relaxed);
+                            plan.admits(e, v)
+                                && !(stage < periods.len()
+                                    && explore::in_earlier_period(
+                                        &periods,
+                                        stage,
+                                        v.published,
+                                        now,
+                                    ))
+                                && tradition.is_none_or(|t| {
+                                    let description = e.get("description").and_then(Value::as_str);
+                                    faith::admits(
+                                        t,
+                                        &v.title,
+                                        &v.channel,
+                                        description.unwrap_or(""),
+                                        strict,
+                                    )
+                                })
+                        },
+                    )
                     .await;
-                let mut videos = portrait::without_portraits(videos).await;
-                asks = on.into_iter().flatten().map(Searched::On).collect();
-                more = !asks.is_empty();
+                    let found = match found {
+                        Ok(found) => found,
+                        Err(e) if shown.is_empty() => {
+                            if let Some(name) = name {
+                                explore_listening::put_back(name, heard, turn);
+                            }
+                            return Err(e);
+                        }
+                        // What was found shows; reading on asks again.
+                        Err(_) => break,
+                    };
+                    let (videos, on): (Vec<_>, Vec<_>) = found
+                        .into_iter()
+                        .map(|p| (p.videos, p.continuation))
+                        .unzip();
+                    let mut videos = search::interleave(videos);
+                    // The best are asked about first, as they show first.
+                    if plan.listens() {
+                        plan.rank(&mut videos);
+                    }
+                    heard.add(videos, stage);
+                    heard.spend(searching.elapsed());
+                    asks = on.into_iter().flatten().map(Searched::On).collect();
+                    more = !asks.is_empty();
+                    // A period or a search read to its end is followed by
+                    // the next.
+                    if !more && stage + 1 < stages {
+                        stage += 1;
+                        more = true;
+                    }
+                }
+                let videos = plan.spoken_only(&mut heard, turn).await;
+                let looking = Instant::now();
+                let videos = portrait::without_portraits(videos).await;
+                heard.spend(looking.elapsed());
+                shown.append(&mut heard.few_of(videos));
                 // A search that brings another language's videos is read no
-                // further unasked.
-                let mut lost = heard.gives_up();
-                // A period or a search read to its end, or one that brings
-                // nothing in the language, is followed by the next.
-                if (!more || lost) && stage + 1 < stages {
-                    plan.log_heard(&heard, started);
-                    heard = explore::Heard::default();
+                // further unasked: the next one is.
+                lost = heard.done() && heard.stage == stage && heard.heard.gives_up();
+                if lost && stage + 1 < stages {
+                    plan.log_heard(&heard);
                     stage += 1;
                     asks.clear();
                     more = true;
                     lost = false;
                 }
-                videos.retain(|n| shown.iter().all(|v| v.id != n.id));
-                shown.append(&mut videos);
-                if let Some(most) = per_channel {
-                    filters::few_per_channel(&mut shown, most);
-                }
-                let over = started.elapsed()
-                    > if shown.is_empty() {
-                        EMPTY_BUDGET
-                    } else {
-                        BUDGET
-                    };
-                if shown.len() >= fill || !more || over || lost {
-                    stopped = (over || lost) && more && shown.len() < fill;
+                let enough = if plan.listens() {
+                    !shown.is_empty()
+                } else {
+                    shown.len() >= fill
+                };
+                if enough || !more && heard.done() || heard.late() || lost || turn.over() {
                     break;
                 }
             }
-            plan.log_heard(&heard, started);
             plan.rank(&mut shown);
             let on: Vec<String> = asks
                 .into_iter()
@@ -760,13 +790,32 @@ impl YouTube {
                 })
                 .collect();
             let on = Some(on.join("\n")).filter(|on| !on.is_empty());
+            let on = more.then(|| explore::bookmark(stage, on, stages)).flatten();
+            let goes_on = more || !heard.done();
+            let ends = heard.late() || lost;
+            let partial =
+                plan.listens() && goes_on && !ends && heard.found < explore_listening::ROUND;
+            let stopped = ends && goes_on && heard.found < fill;
+            if !partial {
+                plan.log_heard(&heard);
+                heard.begin_round();
+            }
+            let continuation = if plan.listens() && goes_on {
+                Some(explore_listening::keep(heard, on, turn))
+            } else {
+                on
+            };
             let page = explore::ExplorePage {
                 videos: shown,
-                continuation: more.then(|| explore::bookmark(stage, on, stages)).flatten(),
+                continuation,
                 stopped,
                 read: read.into_inner() as f64,
                 refused: plan.refused(),
+                partial,
             };
+            if turn.over() {
+                return Ok(page);
+            }
             if let Some(list) = list {
                 explore_kept::keep(list, from, &page);
             }
@@ -1405,7 +1454,18 @@ pub(crate) async fn found(
                 crate::app_warn!(
                     "YouTube would not play {id} ({kind:?}); trying Piped and Invidious"
                 );
-                relay::resolve(rest, &id, &settings).await.ok_or(e)?
+                match relay::resolve(rest, &id, &settings).await {
+                    Some(found) => found,
+                    // What a yt-dlp behind YouTube's latest change looks
+                    // like: the video is tried again with a newer one.
+                    None if matches!(kind, Challenge | Forbidden | Unknown)
+                        && crate::published::newer().await =>
+                    {
+                        let ytdlp = route.ytdlp.as_deref();
+                        from_youtube(&id, &settings, ytdlp, ask).await?
+                    }
+                    None => return Err(e),
+                }
             }
         };
         let (playable, mut addresses) = found;

@@ -456,6 +456,7 @@ export function ChannelView(props: {
         if (own) tabsRow = view;
       }}
       horizontal
+      scrollbar={false}
       contentOffset={{x: tabsMoved}}
       class="bg-background"
       style={{height: PHONE_TABS}}
@@ -492,7 +493,7 @@ export function ChannelView(props: {
   );
   /** A TV's tabs and orders in one line, so the videos start higher. */
   const tvRow = () => (
-    <Scroll horizontal>
+    <Scroll horizontal scrollbar={false}>
       <View style={{flexDirection: 'row', gap: space.sm}}>
         <Each of={shownTabs()}>{tabButton}</Each>
         <If when={sorts().length > 1}>
@@ -1073,7 +1074,7 @@ function ChannelStrip(props: {
       when={props.vertical}
       else={
         <View style={{flexDirection: 'row', alignItems: 'center'}}>
-          <Scroll horizontal style={{flex: 1}}>
+          <Scroll horizontal scrollbar={false} style={{flex: 1}}>
             <View style={{flexDirection: 'row'}}>{items}</View>
           </Scroll>
           {showAll}
@@ -1379,7 +1380,9 @@ export function SubscriptionsPage(props: {
       )}
     </If>
   );
-  const page = () => (
+  // Made once: with the column shown or folded away it is the same list,
+  // which made anew would be asked for again.
+  const page = (
     <VideoGrid
       videos={videos()}
       onOpen={props.onOpen}
@@ -1444,7 +1447,7 @@ export function SubscriptionsPage(props: {
           />
         }
       >
-        <If when={wide()} else={page()}>
+        <If when={wide()} else={page}>
           <SideRail
             width={railWidth()}
             min={RAIL_MIN}
@@ -1455,7 +1458,7 @@ export function SubscriptionsPage(props: {
             }
             rail={strip(true)}
           >
-            {page()}
+            {page}
           </SideRail>
         </If>
       </If>

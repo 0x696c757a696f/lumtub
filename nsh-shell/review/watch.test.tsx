@@ -266,6 +266,57 @@ test('the subtitle list opens from More settings and asks for a subtitle when no
   await app.waitFor('label:Search subtitles', {state: 'gone'});
 });
 
+test('the subtitle list is one of the tabs beside the video, and its button closes it again', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    width: 1500,
+    height: 900,
+    modules: {
+      'lumtub-native': {
+        'Bench.video': {
+          source: 1,
+          title: 'Test video',
+          height: 0,
+          codec: '',
+          seconds: null,
+          qualities: [],
+          heatmap: '',
+          storyboard: null,
+          subtitles: [{kind: 'automatic', language: 'it', name: 'Italian'}],
+          audioLanguages: [],
+          soundOnly: false,
+          note: '',
+          software: false,
+        },
+        'SubtitleList.lines': async () => [
+          {start: 0, end: 3, text: 'Ciao', second: null},
+        ],
+      },
+    },
+  });
+  await app.waitFor('role:tab[Up next]');
+  await app.press('role:tab[Up next]');
+  await app.press('label:More settings');
+  await app.press('label:Subtitles >> nth=0');
+  await app.press('text:Original: Italian (auto-generated) >> nth=0');
+  await app.keyboard.press('escape');
+  const list = 'role:button[Subtitle list]';
+  await app.waitFor(list);
+  await app.press(list);
+  await app.waitFor('text:Ciao');
+  // The tabs stay above the list, so each leads back.
+  expect(app.shows('role:tab[Up next]')).toBe(true);
+  await app.press(list);
+  await app.waitFor('text:Ciao', {state: 'gone'});
+  await app.waitUntil(
+    () => app.accessibility('role:tab[Up next]')?.selected === true,
+  );
+  await app.press(list);
+  await app.waitFor('text:Ciao');
+  await app.press('role:tab[Up next]');
+  await app.waitFor('text:Ciao', {state: 'gone'});
+});
+
 test('the video moves beside an open panel and back as it closes', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:More settings');

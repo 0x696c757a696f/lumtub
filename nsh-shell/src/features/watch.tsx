@@ -229,6 +229,7 @@ import {
 import {
   THEATER_BESIDE,
   sideTab,
+  subtitlesTabShown,
   subtitlesTab,
   THEATER_PANEL,
   theaterPanelOpen,
@@ -1686,14 +1687,24 @@ function Playing(props: {
   const closePanel = () => beside.set('');
   const turnPanel = (which: 'more' | 'danmaku') =>
     beside.set(beside() === which ? '' : which);
+  const listAsTab = () =>
+    props.listInTab && !props.mini && playerLayout() !== 'fill';
+  const listOpen = () =>
+    listAsTab() ? subtitlesTabShown() : beside() === 'list';
   /** The subtitle list: in the page's Subtitles tab where it has one, else
    * over the picture. */
   function showList() {
-    if (props.listInTab && !props.mini && playerLayout() !== 'fill') {
+    if (listAsTab()) {
       sideTab.set('subtitles');
     } else {
       beside.set('list');
     }
+  }
+  /** The bar's button opens the list and closes it. */
+  function turnList() {
+    if (!listOpen()) return showList();
+    if (listAsTab()) subtitlesTabShown.set(false);
+    else closePanel();
   }
   // The Subtitles tab lists the video's subtitles while the player is here.
   effect(() => {
@@ -3302,7 +3313,7 @@ function Playing(props: {
                 subtitle={subtitle()}
                 second={secondShown()}
                 captionsOpen={['subtitles', 'style'].includes(beside())}
-                listOpen={beside() === 'list'}
+                listOpen={listOpen()}
                 danmakuOpen={beside() === 'danmaku'}
                 moreOpen={beside() === 'more'}
                 pinned={panel().pinned}
@@ -3328,7 +3339,7 @@ function Playing(props: {
                     ? closePanel()
                     : showPanel('subtitles')
                 }
-                onList={showList}
+                onList={turnList}
                 onDanmakuPanel={() => turnPanel('danmaku')}
                 onMore={() => turnPanel('more')}
                 onCast={cast}

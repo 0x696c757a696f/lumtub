@@ -9,13 +9,13 @@
 //! Every signature covers the file's name and SHA-256, so a package cannot
 //! pass as one for another architecture.
 //!
-//! The three signatures go in one file, published as `.sig` (and, the same
-//! bytes, as `.sig3` for 0.2.79, which reads only that name); below, `.sig3`
-//! names this format. Ed448 took the place of Ed25519 after the December
-//! 2026 NSA/CISA advisory against 256-bit curves and EdDSA on them. Older
-//! formats were the `.sig2` (Ed25519, ML-DSA-65, SLH-DSA-SHAKE-256s) and the
-//! first `.sig` (Ed25519, ML-DSA-65); this version downloads only the
-//! current format, and reads an older one only on files it kept from before.
+//! The three signatures go in one file, published as `.sig`; below, `.sig3`
+//! names this format, after the name 0.2.79 read it under. Ed448 took the
+//! place of Ed25519 after the December 2026 NSA/CISA advisory against
+//! 256-bit curves and EdDSA on them. Older formats were the `.sig2`
+//! (Ed25519, ML-DSA-65, SLH-DSA-SHAKE-256s) and the first `.sig` (Ed25519,
+//! ML-DSA-65); this version downloads only the current format, and reads an
+//! older one only on files it kept from before.
 //!
 //! The release workflows sign with the private seeds in two secrets (see the
 //! `lumtub-sign` binary); the public keys ship in the core. The Ed448 key

@@ -90,7 +90,7 @@ export function RelayActions(props: {kind: Kind}) {
         label={tr('Speed test')}
         icon="gauge"
         iconOnly
-        variant="ghost"
+        variant="bar"
         disabled={busy() !== ''}
         onPress={() => void run(props.kind, false)}
       />
@@ -98,7 +98,7 @@ export function RelayActions(props: {kind: Kind}) {
         label={tr('Update list')}
         icon="arrowsClockwise"
         iconOnly
-        variant="ghost"
+        variant="bar"
         disabled={busy() !== ''}
         onPress={() => void run(props.kind, true)}
       />

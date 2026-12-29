@@ -208,7 +208,7 @@ function Exports(props: {empty: boolean}) {
         icon={locked() ? 'lock' : 'paperPlaneRight'}
         iconOnly={narrow()}
         iconSize={narrow() ? 20 : 18}
-        variant="ghost"
+        variant="bar"
         busy={working()}
         onPress={send}
       />
@@ -220,6 +220,7 @@ function Exports(props: {empty: boolean}) {
             icon="downloadSimple"
             iconSize={20}
             bare
+            onBar
             items={[
               {value: 'anki', title: 'Anki'},
               {value: 'csv', title: 'CSV'},
@@ -232,14 +233,14 @@ function Exports(props: {empty: boolean}) {
         <Button
           label="Anki"
           icon={locked() ? 'lock' : 'downloadSimple'}
-          variant="ghost"
+          variant="bar"
           disabled={working()}
           onPress={anki}
         />
         <Button
           label="CSV"
           icon="downloadSimple"
-          variant="ghost"
+          variant="bar"
           disabled={working()}
           onPress={csv}
         />

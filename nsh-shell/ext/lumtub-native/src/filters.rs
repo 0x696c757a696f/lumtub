@@ -336,13 +336,14 @@ pub(crate) const MIX_PER_CHANNEL: usize = 2;
 pub(crate) const FAITH_PER_CHANNEL: usize = 3;
 
 /// Takes a few videos of each channel, the first ones.
-struct FewPerChannel {
+#[derive(Default)]
+pub(crate) struct FewPerChannel {
     most: usize,
     taken: HashMap<String, usize>,
 }
 
 impl FewPerChannel {
-    fn new(most: usize) -> Self {
+    pub(crate) fn new(most: usize) -> Self {
         FewPerChannel {
             most,
             taken: HashMap::new(),
@@ -351,7 +352,7 @@ impl FewPerChannel {
 
     /// Whether `video` is among its channel's first few; so is one that
     /// names no channel.
-    fn takes(&mut self, video: &VideoSummary) -> bool {
+    pub(crate) fn takes(&mut self, video: &VideoSummary) -> bool {
         if video.channel_id.is_empty() && video.channel.is_empty() {
             return true;
         }
@@ -359,12 +360,13 @@ impl FewPerChannel {
         *taken += 1;
         *taken <= self.most
     }
-}
 
-/// `videos` with at most `most` of each channel, in their order. Linear.
-pub(crate) fn few_per_channel(videos: &mut Vec<VideoSummary>, most: usize) {
-    let mut few = FewPerChannel::new(most);
-    videos.retain(|v| few.takes(v));
+    /// Whether `video`'s channel has its few already.
+    pub(crate) fn full(&self, video: &VideoSummary) -> bool {
+        self.taken
+            .get(&home::channel_key(video))
+            .is_some_and(|taken| *taken >= self.most)
+    }
 }
 
 /// The list filters handed over from Settings.

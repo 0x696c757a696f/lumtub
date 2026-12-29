@@ -384,7 +384,11 @@ function TvShelf(props: {
         {props.action}
       </View>
       <If when={props.videos.length > 0}>
-        <Scroll horizontal style={{marginHorizontal: -TV.gap}}>
+        <Scroll
+          horizontal
+          scrollbar={false}
+          style={{marginHorizontal: -TV.gap}}
+        >
           <View style={{flexDirection: 'row', gap: TV.gap, padding: TV.gap}}>
             <Each of={props.videos} key={(v: VideoSummary) => v.id}>
               {video => (

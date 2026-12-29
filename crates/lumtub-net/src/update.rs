@@ -219,7 +219,7 @@ pub fn check_package(name: &str, offered: &str, current: &str) -> Result<(), Str
 }
 
 /// The signature file published next to [asset]: its `.sig`, with all
-/// three signatures (a `.sig3` beside it is the same file, for 0.2.79).
+/// three signatures.
 pub fn signature_of<'a>(release: &'a Value, asset: &Value) -> Option<&'a Value> {
     let name = format!("{}.sig", asset.get("name")?.as_str()?);
     release

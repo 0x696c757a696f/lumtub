@@ -200,6 +200,8 @@ export function ChipMenu(props: {
   icon: IconName;
   /** Shows the icon alone, as a toolbar's buttons (`label` is read out). */
   iconOnly?: boolean;
+  /** It stands in a page's bar and takes its ink. */
+  onBar?: boolean;
   children: JSX.Element;
 }) {
   const ripple = createRipple();
@@ -247,9 +249,11 @@ export function ChipMenu(props: {
             tone={
               lit()
                 ? 'tv-focus-foreground'
-                : props.iconOnly
-                  ? 'foreground'
-                  : 'primary'
+                : props.onBar
+                  ? 'topbar-foreground'
+                  : props.iconOnly
+                    ? 'foreground'
+                    : 'primary'
             }
           />
           <If when={!props.iconOnly}>

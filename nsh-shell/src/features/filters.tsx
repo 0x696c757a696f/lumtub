@@ -77,7 +77,7 @@ export function AddBlocked() {
       <Button
         label={tr('Add')}
         icon="plus"
-        variant="ghost"
+        variant="bar"
         onPress={() => asking.set(true)}
       />
       <If when={asking()}>

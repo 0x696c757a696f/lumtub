@@ -500,7 +500,7 @@ function SuperChatStrip(props: {pinned: Pinned[]}) {
       : [];
   return (
     <If when={items().length > 0}>
-      <Scroll horizontal style={{height: 32}}>
+      <Scroll horizontal scrollbar={false} style={{height: 32}}>
         <View style={{flexDirection: 'row', gap: 6}}>
           <Each of={items()}>
             {item => (

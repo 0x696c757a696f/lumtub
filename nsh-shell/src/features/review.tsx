@@ -451,7 +451,7 @@ export function ReviewPage(props: {video?: string}) {
               }
               icon="filmStrip"
               iconOnly
-              variant="ghost"
+              variant="bar"
               active={quiet()}
               onPress={toggleQuiet}
             />

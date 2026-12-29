@@ -1224,9 +1224,9 @@ struct Lightening {
 }
 
 impl Lightening {
-    /// While a video plays, reads how long its frames take to draw and
-    /// switches to the lighter scaling once for good when that is most of
-    /// their time ([crate::rendering]).
+    /// While a video plays, switches to the lighter scaling once for good
+    /// when the processor decodes a tall picture or drawing a frame takes
+    /// most of its time ([crate::rendering]).
     fn check(&mut self, mpv: &Mpv, playing: bool) {
         if !self.allowed || !playing || Instant::now() < self.next {
             return;
@@ -1235,16 +1235,22 @@ impl Lightening {
         // On battery at once, as the Flutter app; else once drawing is slow.
         let why = if crate::power::saving() {
             "On battery".to_owned()
+        } else if crate::rendering::decodes_heavily(
+            &mpv.string("hwdec-current", 32).unwrap_or_default(),
+            mpv.int64("height").unwrap_or(0),
+        ) {
+            "player: the processor decodes the picture".to_owned()
         } else {
-            let Some((draw, count)) = mpv
+            let Some(draw) = mpv
                 .string("vo-passes", crate::rendering::MAX_PASSES)
-                .as_deref()
-                .and_then(crate::rendering::draw_time)
+                .and_then(|passes| {
+                    crate::rendering::draw_time(&passes, crate::rendering::MIN_FRAMES)
+                })
             else {
                 return;
             };
             let fps = mpv.double("container-fps").unwrap_or(0.0);
-            if !crate::rendering::busy(draw, count, fps) {
+            if !crate::rendering::busy(draw, fps) {
                 return;
             }
             format!("player: frames take {draw:.1} ms to draw")
@@ -1376,7 +1382,7 @@ fn behind(mpv: &Mpv) -> String {
     let passes = mpv
         .string("vo-passes", crate::rendering::MAX_PASSES)
         .unwrap_or_default();
-    let draw = crate::rendering::draw_time(&passes).map_or(0.0, |(draw, _)| draw);
+    let draw = crate::rendering::draw_time(&passes, 0).unwrap_or(0.0);
     let slowest: Vec<String> = crate::rendering::slowest(&passes, 4)
         .iter()
         .map(|(name, took)| format!("{name} {took:.1}"))

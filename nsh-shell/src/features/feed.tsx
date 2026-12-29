@@ -28,6 +28,8 @@ import {withoutAi} from '../app/ai-filter';
 /** A page of a paged list: its items are read by the list's `items`. */
 interface Paged {
   continuation?: string | null;
+  /** The first of what was asked for: the next page is on its way. */
+  partial?: boolean;
 }
 
 /** How a paged list shows its items, made once: [items] as they load,
@@ -180,9 +182,17 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       if (props.key !== asked) return page;
       continuation.set(page.continuation ?? null);
       shownKey.set(asked);
+      goesOn = !!page.partial;
       return page;
     },
   );
+  /** The last page was the first part of what was asked for: the rest is
+   * read as soon as it shows. */
+  let goesOn = false;
+  effect(() => {
+    if (!first.loading() && !first.error() && goesOn)
+      untracked(() => void loadMore());
+  });
 
   const loaded = (): T[] => {
     const page = first();
@@ -213,17 +223,22 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       return;
     const call = props.next(pages(), continuation());
     if (!call) return done.set(!props.live);
+    goesOn = false;
     loadingMore.set(true);
     try {
-      const page = await call;
-      if (props.key !== asked || props.live) return;
-      const seen = new Set(loaded().map(v => v.id));
-      const fresh = props.items(page).filter(v => !seen.has(v.id));
-      more.set([...more(), ...fresh]);
-      continuation.set(page.continuation ?? null);
-      pages.set(pages() + 1);
-      // A load that stopped to be asked is gone on with (Keep looking).
-      if (fresh.length === 0 && !props.halt?.()) done.set(true);
+      let part: Promise<P> | null = call;
+      while (part) {
+        const page: P = await part;
+        if (props.key !== asked || props.live) return;
+        const seen = new Set(loaded().map(v => v.id));
+        const fresh = props.items(page).filter(v => !seen.has(v.id));
+        more.set([...more(), ...fresh]);
+        continuation.set(page.continuation ?? null);
+        pages.set(pages() + 1);
+        part = page.partial ? props.next(pages(), continuation()) : null;
+        // A load that stopped to be asked is gone on with (Keep looking).
+        if (!part && fresh.length === 0 && !props.halt?.()) done.set(true);
+      }
     } catch (error) {
       if (props.key === asked) moreError.set(error);
     } finally {

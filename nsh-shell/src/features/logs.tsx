@@ -132,7 +132,7 @@ export function LogsPage() {
       <PageBar
         title={tr('Logs')}
         trailing={
-          <ChipMenu label={tr('More')} icon="dotsThreeVertical" iconOnly>
+          <ChipMenu label={tr('More')} icon="dotsThreeVertical" iconOnly onBar>
             <LineMenuItem
               label={tr('Copy log')}
               onSelect={() => void copyLog()}

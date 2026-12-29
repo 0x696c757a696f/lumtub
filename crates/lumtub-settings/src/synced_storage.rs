@@ -536,12 +536,13 @@ const SAME: [(&str, &str, &[&str]); 7] = [
 ];
 /// The settings kept under another name here: the Flutter app's, the entry
 /// and the name in it.
-const RENAMED: [(&str, &str, &str); 8] = [
+const RENAMED: [(&str, &str, &str); 9] = [
     ("preferences.homeContinue", PREFERENCES, "homeShowContinue"),
     ("preferences.homeRecent", PREFERENCES, "homeShowRecent"),
     ("preferences.exploreOrder", EXPLORE_ZONES, "order"),
     ("preferences.exploreHidden", EXPLORE_ZONES, "hidden"),
     ("preferences.exploreCustomTopics", EXPLORE_ZONES, "custom"),
+    ("preferences.exploreCustomSubs", EXPLORE_ZONES, "customSubs"),
     ("appearance.accentIndex", ACCENT, "index"),
     ("appearance.schemeVariant", ACCENT, "variant"),
     ("appearance.systemAccent", ACCENT, "system"),

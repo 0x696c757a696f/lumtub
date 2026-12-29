@@ -237,7 +237,7 @@ export function FittingTabs(props: {
           <If
             when={fills()}
             else={
-              <Scroll horizontal>
+              <Scroll horizontal scrollbar={false}>
                 <View style={{flexDirection: 'row'}}>
                   <Each of={props.tabs} key={(t: TabItem) => t.id}>
                     {tab}

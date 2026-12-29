@@ -23,7 +23,7 @@ use crate::subtitles::{Kind, Track, from_player};
 
 /// Lookups running at once: phones, on mobile networks and shared
 /// addresses, ask half as many.
-const PARALLEL: usize = if cfg!(any(target_os = "ios", target_os = "android")) {
+pub(crate) const PARALLEL: usize = if cfg!(any(target_os = "ios", target_os = "android")) {
     4
 } else {
     8

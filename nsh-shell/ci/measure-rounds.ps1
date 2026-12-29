@@ -1,4 +1,4 @@
-# CPU seconds each app uses from 35 s to 45 s of playing the same video,
+# CPU seconds each app uses from 28 s to 38 s of playing the same video,
 # in rounds: every app once a round, so what drifts on the machine meets
 # all of them alike.
 param(
@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)] [string] $NewExe,
     [Parameter(Mandatory)] [string] $FlutterExe,
     [Parameter(Mandatory)] [string] $Video,
-    [int] $Rounds = 5
+    [int] $Rounds = 3
 )
 $ErrorActionPreference = 'Stop'
 $folder = Split-Path $Video
@@ -37,18 +37,68 @@ function Get-Cpu([string] $Exe) {
     (Get-Tree $app.Id | ForEach-Object { $_.TotalProcessorTime.TotalSeconds } | Measure-Object -Sum).Sum
 }
 
+Add-Type @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class Windows {
+    public delegate bool EnumProc(IntPtr hwnd, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr data);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int how);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder text, int max);
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    static List<IntPtr> Of(uint pid) {
+        var found = new List<IntPtr>();
+        EnumWindows((hwnd, data) => {
+            uint owner; RECT r;
+            GetWindowThreadProcessId(hwnd, out owner);
+            if (owner == pid && IsWindowVisible(hwnd) && GetWindowRect(hwnd, out r) && r.Right - r.Left >= 200 && r.Bottom - r.Top >= 150) found.Add(hwnd);
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+    static string Text(IntPtr hwnd) {
+        var name = new System.Text.StringBuilder(200); RECT r;
+        GetClassName(hwnd, name, 200); GetWindowRect(hwnd, out r);
+        return name + " " + (r.Right - r.Left) + "x" + (r.Bottom - r.Top);
+    }
+    static IntPtr Main(uint pid) {
+        IntPtr best = IntPtr.Zero; long most = 0;
+        foreach (var hwnd in Of(pid)) { RECT r; GetWindowRect(hwnd, out r); long area = (long)(r.Right - r.Left) * (r.Bottom - r.Top); if (area > most) { most = area; best = hwnd; } }
+        return best;
+    }
+    public static void Resize(uint pid, int w, int h) { SetWindowPos(Main(pid), IntPtr.Zero, 0, 0, w, h, 0x0016); }
+    public static void Minimise(uint pid) { ShowWindow(Main(pid), 6); }
+    public static string List(uint pid) {
+        var all = new List<string>();
+        foreach (var hwnd in Of(pid)) {
+            all.Add(Text(hwnd));
+            EnumChildWindows(hwnd, (child, data) => { if (IsWindowVisible(child)) all.Add("- " + Text(child)); return true; }, IntPtr.Zero);
+        }
+        return string.Join(", ", all);
+    }
+}
+'@
+
+$nsh = @{ LUMTUB_NSH_BENCH_VIDEO = $Video }
+$flutter = @{ LUMTUB_SMOKE = (Join-Path $folder 'smoke.json'); LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '50'; LUMTUB_SMOKE_WATCH_PAGE = '1' }
 $cases = [ordered]@{
-    'old, subtitles' = @($OldExe, @{ LUMTUB_NSH_BENCH_VIDEO = $withLines })
-    'new, subtitles' = @($NewExe, @{ LUMTUB_NSH_BENCH_VIDEO = $withLines })
-    'new, no subtitles' = @($NewExe, @{ LUMTUB_NSH_BENCH_VIDEO = $Video })
-    'Flutter, no subtitles' = @($FlutterExe, @{
-            LUMTUB_SMOKE = (Join-Path $folder 'smoke.json'); LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '50'; LUMTUB_SMOKE_WATCH_PAGE = '1'
-        })
+    'NSH 1280x800' = @($NewExe, $nsh, 1280, 800)
+    'Flutter 1280x800' = @($FlutterExe, $flutter, 1280, 800)
+    'NSH 1196x740' = @($NewExe, $nsh, 1196, 740)
+    'Flutter 1364x800' = @($FlutterExe, $flutter, 1364, 800)
+    'NSH minimised' = @($NewExe, $nsh, 0, 0)
+    'Flutter minimised' = @($FlutterExe, $flutter, 0, 0)
 }
 $found = @{}
 for ($round = 1; $round -le $Rounds; $round++) {
     foreach ($name in $cases.Keys) {
-        $exe, $environment = $cases[$name]
+        $exe, $environment, $width, $height = $cases[$name]
         Stop-Mine $exe
         $info = [System.Diagnostics.ProcessStartInfo]::new($exe)
         $info.UseShellExecute = $false
@@ -56,7 +106,11 @@ for ($round = 1; $round -le $Rounds; $round++) {
         foreach ($key in $environment.Keys) { $info.Environment[$key] = $environment[$key] }
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
         [System.Diagnostics.Process]::Start($info) | Out-Null
-        Start-Sleep -Milliseconds (35000 - $clock.ElapsedMilliseconds)
+        Start-Sleep -Milliseconds (15000 - $clock.ElapsedMilliseconds)
+        $id = (Get-Mine $exe | Select-Object -First 1).Id
+        if ($id) { if ($width) { [Windows]::Resize($id, $width, $height) } else { [Windows]::Minimise($id) } }
+        Start-Sleep -Milliseconds (28000 - $clock.ElapsedMilliseconds)
+        if ($round -eq 1 -and $id) { Write-Host "SIZES $name $([Windows]::List($id))" }
         $before = Get-Cpu $exe
         $from = $clock.Elapsed.TotalSeconds
         Start-Sleep -Seconds 10

@@ -81,4 +81,4 @@ jobs:
         shell: pwsh
         run: |
           Get-ChildItem $env:RUNNER_TEMP, $env:LOCALAPPDATA, $env:APPDATA -Recurse -Filter 'lumtub.log' -ErrorAction SilentlyContinue |
-            ForEach-Object { "LOG $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+            ForEach-Object { "LOG $($_.FullName)"; Get-Content $_.FullName | Select-String 'drawn|under the window|scaling' | Select-Object -Last 80 }

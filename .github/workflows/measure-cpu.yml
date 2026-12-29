@@ -51,7 +51,7 @@ jobs:
           $folder = Join-Path $env:RUNNER_TEMP 'new'
           gh run download $env:NEW_RUN --repo $env:GITHUB_REPOSITORY --name Lumtub-nsh-windows-x64-v3-release --dir $folder
           Get-ChildItem $folder -Recurse -Filter '*.zip' | Select-Object -First 1 | ForEach-Object { Expand-Archive $_.FullName $folder }
-          $exe = Get-ChildItem $folder -Recurse -Filter 'lumtub*.exe' | Select-Object -First 1
+          $exe = Get-ChildItem $folder -Recurse -Filter 'lumtub*.exe' | Where-Object { $_.Name -notlike '*setup*' } | Select-Object -First 1
           "NEW_EXE=$($exe.FullName)" | Tee-Object -Append $env:GITHUB_ENV
 
       - name: Test video and subtitles

@@ -306,6 +306,7 @@ pub static IT: Text = Text {
     copy: "Copia",
     copied: "Copiato",
     all_releases: "Tutte le release e le note di rilascio",
+    generations: "Lumtub 0.3 e successivi sono fatti con NSH e Rust e richiedono Windows 10 versione 1809, macOS 14 o Android 8. La versione Flutter precedente si è fermata alla 0.2.96, che resta l'ultima per i sistemi più vecchi.",
     privacy_title: "Privato per impostazione predefinita",
     privacy_body: "Nessun account proprio, nessuna telemetria, e non legge mai i cookie o i profili del tuo browser.",
     stays_title: "Resta sul tuo dispositivo",

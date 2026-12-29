@@ -12,6 +12,10 @@
 // 格式是带注释的 JSON（JSONC）：可以写 // 和 /* */ 注释，结尾多一个逗号也没关系。
 // skins/skin.schema.json 让 VS Code 等编辑器能自动补全和检查；skins/README.md 有完整说明。
 //
+// The same file works in Lumtub 0.3 and later (made with NSH) and in
+// Lumtub 0.2 up to 0.2.96 (made with Flutter).
+// 同一个文件在 Lumtub 0.3 及以后（NSH）和到 0.2.96 为止的 Lumtub 0.2（Flutter）里都能用。
+//
 // Everything is optional except "lumtubSkin", "id", "name" and "brightness".
 // Leave a part out and Lumtub draws it its usual way.
 // 除了 "lumtubSkin"、"id"、"name"、"brightness"，其余字段都可以不写；

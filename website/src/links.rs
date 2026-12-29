@@ -2,6 +2,9 @@
 
 pub const REPO: &str = "https://github.com/0x696c757a696f/lumtub";
 pub const RELEASES: &str = "https://github.com/0x696c757a696f/lumtub/releases/latest";
+/// The last version made with Flutter, for systems 0.3 does not run on.
+pub const LAST_FLUTTER: &str =
+    "https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.96-b973ee8";
 pub const SPONSORS: &str = "https://github.com/sponsors/0x696c757a696f";
 pub const AFDIAN: &str = "https://afdian.com/a/linmuqingfeng";
 /// The learning pack on Afdian (Alipay, WeChat Pay).

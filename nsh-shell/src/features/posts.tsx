@@ -169,7 +169,7 @@ function PostCard(props: {
         />
       </If>
       <If when={props.post.images.length > 0}>
-        <Scroll horizontal style={{height: PICTURE}}>
+        <Scroll horizontal scrollbar={false} style={{height: PICTURE}}>
           <View style={{flexDirection: 'row', gap: space.sm}}>
             <Each of={props.post.images}>
               {src => (

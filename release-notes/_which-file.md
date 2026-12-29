@@ -12,6 +12,6 @@
 
 **Already have Lumtub?** It updates itself on Windows, macOS, Android and from the AppImage; a Flatpak bundle does not, so install the next one by hand. **First install?** The steps for each system are in [Get it](https://github.com/0x696c757a696f/lumtub#get-it).
 
-<sub>Each file has a `.sig` next to it, which Lumtub checks before it installs an update (the `.sig3` is the same file, for Lumtub 0.2.79). Lumtub 0.2.76 and older can't check it: download this version by hand once.</sub>
+<sub>Each file has a `.sig` next to it, which Lumtub checks before it installs an update. Lumtub 0.2.79 and older can't check it: download this version by hand once.</sub>
 
 Like Lumtub? A ⭐ on [GitHub](https://github.com/0x696c757a696f/lumtub) costs nothing and helps more people find it.

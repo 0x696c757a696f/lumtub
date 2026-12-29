@@ -687,7 +687,7 @@ export function WanderView(props: {
             </View>
           }
         >
-          <Scroll horizontal style={{marginTop: space.lg}}>
+          <Scroll horizontal scrollbar={false} style={{marginTop: space.lg}}>
             <View style={{flexDirection: 'row', gap: space.md}}>
               {filters()}
             </View>
@@ -828,7 +828,11 @@ export function WanderView(props: {
 
   /** The ways in a strip that scrolls, over the stage. */
   const strip = () => (
-    <Scroll horizontal accessibilityLabel={tr('Ways to wander')}>
+    <Scroll
+      horizontal
+      scrollbar={false}
+      accessibilityLabel={tr('Ways to wander')}
+    >
       <View style={{flexDirection: 'row', gap: tv() ? space.md : space.sm}}>
         <Each of={WAYS}>
           {item => {

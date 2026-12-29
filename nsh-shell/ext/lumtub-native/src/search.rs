@@ -3,6 +3,8 @@
 //! the core's listing parser (`lumtub_extractor::listing::page`) turned into the
 //! rows the search page shows.
 
+use std::collections::HashSet;
+
 use lumtub_extractor::listing;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
@@ -520,6 +522,7 @@ pub(crate) fn searched(mut page: SearchPage, query: &str) -> SearchPage {
 /// [lists] taken in turn, one from each, each video once.
 pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
     let mut out: Vec<VideoSummary> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     let mut lists: Vec<std::vec::IntoIter<VideoSummary>> =
         lists.into_iter().map(Vec::into_iter).collect();
     loop {
@@ -527,7 +530,7 @@ pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
         for list in &mut lists {
             if let Some(video) = list.next() {
                 any = true;
-                if out.iter().all(|v| v.id != video.id) {
+                if seen.insert(video.id.clone()) {
                     out.push(video);
                 }
             }

@@ -901,7 +901,7 @@ function subActions(sub: SettingsSub, group?: string): JSX.Element {
       return (
         <Button
           label={tr('Reset all')}
-          variant="ghost"
+          variant="bar"
           onPress={resetAdjustments}
         />
       );

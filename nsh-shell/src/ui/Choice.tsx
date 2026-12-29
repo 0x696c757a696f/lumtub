@@ -26,6 +26,7 @@ const INK_TEXT: Partial<Record<IconTone, string>> = {
   'muted-foreground': 'text-muted-foreground',
   'chip-selected-foreground': 'text-chip-selected-foreground',
   'chip-foreground': 'text-chip-foreground',
+  'topbar-foreground': 'text-topbar-foreground',
 };
 
 /** A small menu of a few choices, its trigger showing the one chosen (the
@@ -58,6 +59,8 @@ export function Choice(props: {
   iconSize?: number;
   /** An [icon] with no box round it, as Flutter's `IconButton`. */
   bare?: boolean;
+  /** It stands in a page's bar and takes its ink. */
+  onBar?: boolean;
   /** Its choices come up as a sheet on a phone too (`pickFromSheet`). */
   sheet?: boolean;
   /** What it says in place of its choice's title, on a quiet ground: small,
@@ -98,6 +101,7 @@ export function Choice(props: {
     if (lit()) return 'tv-focus-foreground';
     if (props.says) return small() ? 'muted-foreground' : 'foreground';
     if (stop) return 'foreground';
+    if (props.onBar) return 'topbar-foreground';
     return changed() ? 'chip-selected-foreground' : 'chip-foreground';
   };
   const rest = () =>

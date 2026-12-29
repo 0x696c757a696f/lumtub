@@ -1330,7 +1330,8 @@ test("a wide explore page lists the zones down the left and keeps the user's own
   expect(app.shows('label:Scroll left')).toBe(false);
   await app.press('role:button[Religion & faith]');
   await app.waitFor('role:button[Culture & art]');
-  await app.press('role:button[Add] >> nth=0');
+  // The column's buttons come first, then those of the row of traditions.
+  await app.press('role:button[Add] >> nth=1');
   await app.type('label:Name', 'Gregorian chant');
   await app.press('role:button[Add] >> nth=0');
   await app.waitFor('role:button[Gregorian chant]');
@@ -1457,6 +1458,91 @@ test('a zone goes on with wider searches, is looked further in, and says when Yo
   }
   await app.press('role:button[Universe]');
   await app.waitUntil(() => last()?.wider.length === 1);
+});
+
+test("a zone takes sub-categories of the user's own, which are searched, hidden and deleted", async () => {
+  const asked: string[][] = [];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    width: 1500,
+    height: 900,
+    modules: {
+      'lumtub-native': {
+        'YouTube.explore': (...args: unknown[]) => {
+          asked.push(args[0] as string[]);
+          return {videos: [], stopped: false, read: 0, refused: false};
+        },
+      },
+    },
+  });
+  const kept = () => JSON.parse(app.storage().exploreZones ?? '{}');
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Science] >> nth=0');
+  await app.waitFor('role:button[Universe]');
+  // The first pair of buttons is the column's, the second the row's.
+  await app.press('role:button[Add] >> nth=1');
+  await app.waitFor('role:dialog[Add category]');
+  expect(app.shows('role:button[Live] >> nth=1')).toBe(false);
+  await app.type('label:Name', 'Volcanoes');
+  await app.type('label:Search terms (optional)', 'volcano eruption');
+  await app.press('role:button[Add] >> nth=0');
+  await app.waitFor('role:button[Volcanoes]');
+  await app.waitUntil(() => asked.some(q => q.join().includes('volcano')));
+  expect(kept().customSubs).toEqual([
+    {
+      label: 'Volcanoes',
+      query: 'volcano eruption',
+      section: 'popular/Science',
+    },
+  ]);
+  expect(app.shows('role:button[Universe]')).toBe(true);
+  await app.press('role:button[Manage] >> nth=1');
+  await app.press('role:switch[Universe]');
+  await app.press('role:button[Save]');
+  await app.waitFor('role:button[Universe]', {state: 'gone'});
+  expect(app.shows('role:button[Volcanoes]')).toBe(true);
+});
+
+test('a page that is still being checked shows its videos and goes on by itself', async () => {
+  const asked: (string | null)[] = [];
+  const video = (n: number) => ({
+    id: `partial000${n}`,
+    kind: 'video',
+    title: `Checked video ${n}`,
+    channel: `Channel ${n}`,
+    channelId: '',
+    live: false,
+    members: false,
+    length: '4:05',
+    count: '',
+    thumbnail: '',
+  });
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'YouTube.explore': (...args: unknown[]) => {
+          const from = args[3] as string | null;
+          asked.push(from);
+          const nth = from ? Number(from.slice(5)) : 0;
+          return {
+            videos: [video(nth)],
+            continuation: nth < 2 ? `part ${nth + 1}` : undefined,
+            stopped: false,
+            read: 20,
+            refused: false,
+            partial: nth < 2,
+          };
+        },
+      },
+    },
+  });
+  await app.press('role:tab[Explore]');
+  await app.waitFor('text:Checked video 0');
+  await app.waitFor('text:Checked video 2');
+  // Each page once: the list is made once for the page, not anew as the
+  // window's width is known.
+  expect(asked).toEqual([null, 'part 1', 'part 2']);
 });
 
 test('a narrow explore page shows the zones in a strip and All lays them out', async () => {

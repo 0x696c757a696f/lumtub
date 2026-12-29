@@ -467,6 +467,24 @@ async fn install_ytdlp(components: &Path) -> Result<(), String> {
     install_unpacked(components).await
 }
 
+/// Installs a newer yt-dlp now, unless a check runs already; whether the
+/// one used from the next run on is another.
+pub(crate) async fn newer_ytdlp() -> bool {
+    let Some(components) = app_root().map(|root| root.join("components")) else {
+        return false;
+    };
+    if CHECKING.swap(true, Ordering::Relaxed) {
+        return false;
+    }
+    let group = components.join("yt-dlp");
+    let before = versions(&group).into_iter().next();
+    if let Err(e) = install_ytdlp(&components).await {
+        crate::app_warn!("could not look for a newer yt-dlp: {e}");
+    }
+    CHECKING.store(false, Ordering::Relaxed);
+    versions(&group).into_iter().next() != before
+}
+
 /// The unpacked build for this computer (yt-dlp_win.zip and the like):
 /// the single-file one unpacks itself on every start.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]

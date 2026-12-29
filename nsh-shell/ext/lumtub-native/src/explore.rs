@@ -11,6 +11,7 @@ use lumtub_settings::flutter_settings;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use crate::explore_listening::{Listening, Turn};
 use crate::faith;
 use crate::home::{self, ForYouAsk};
 use crate::learning_level_language as languages;
@@ -164,6 +165,9 @@ pub struct ExplorePage {
     /// A language is picked and YouTube refuses to be asked for now, so
     /// the listings decide.
     pub refused: bool,
+    /// What was found so far: the rest of what was asked for is still
+    /// looked for, and the next page is asked for at once.
+    pub partial: bool,
 }
 
 /// The filters of the Explore page besides the zone and the mode.
@@ -375,7 +379,8 @@ impl Plan {
 
     /// Writes what a load's language check went over to the log, as the
     /// Flutter app does: an Explore page that stays empty shows why.
-    pub(crate) fn log_heard(&self, heard: &Heard, started: std::time::Instant) {
+    pub(crate) fn log_heard(&self, list: &Listening) {
+        let heard = &list.heard;
         let Some(spoken) = self.spoken_name() else {
             return;
         };
@@ -383,60 +388,46 @@ impl Plan {
             "Language {spoken}: kept {} of {} videos in {:.1} s, {} told by audio or captions, {} left out by their channel, {} read by their listing while YouTube refuses",
             heard.kept,
             heard.asked,
-            started.elapsed().as_secs_f64(),
+            list.took.as_secs_f64(),
             heard.heard,
             heard.by_channel,
             heard.unanswered
         );
     }
 
-    /// Those of `videos` spoken in the language picked, in their order;
-    /// all of them when none is. A listing's titles are machine
-    /// translations, so each video is asked (`VideoLanguages.only`): its
-    /// audio or automatic captions tell, else its own texts. While YouTube
-    /// refuses and none is asked, its listing does
-    /// ([search_words::listed_in]), so that the page is not left empty.
-    /// `tally` counts what was gone over. One request a video not asked
-    /// before, as many at once as the check allows.
-    pub(crate) async fn spoken_only(
-        &self,
-        videos: Vec<VideoSummary>,
-        tally: &mut Heard,
-    ) -> Vec<VideoSummary> {
-        if self.spoken == Language::Any {
-            return videos;
+    /// The next videos of `list` spoken in the language picked, the first
+    /// told first ([Listening::hear]); all of them when none is. A
+    /// listing's titles are machine translations, so each video is asked
+    /// (`VideoLanguages.only`): its audio or automatic captions tell, else
+    /// its own texts. While YouTube refuses and none is asked, its listing
+    /// does ([search_words::listed_in]), so that the page is not left empty.
+    pub(crate) async fn spoken_only(&self, list: &mut Listening, turn: Turn) -> Vec<VideoSummary> {
+        if !self.listens() {
+            return list.all();
         }
         let target = self.spoken as i64;
-        let mut checks = tokio::task::JoinSet::new();
-        // A channel or a playlist among the results is in no language.
-        let mut passed: Vec<bool> = videos.iter().map(|v| v.kind != "video").collect();
-        for (at, video) in videos.iter().enumerate().filter(|(_, v)| v.kind == "video") {
-            let video = video.clone();
-            checks.spawn(async move { (at, languages::check(&video, target).await) });
-        }
-        while let Some(Ok((at, checked))) = checks.join_next().await {
-            let kept = if checked.unanswered {
-                search_words::listed_in(&videos[at].title, &videos[at].channel, self.spoken)
-            } else {
-                checked.kept
-            };
-            tally.asked += 1;
-            tally.kept += usize::from(kept);
-            tally.heard += usize::from(checked.heard);
-            tally.by_channel += usize::from(checked.by_channel);
-            tally.unanswered += usize::from(checked.unanswered);
-            passed[at] = kept;
-        }
-        let mut passed = passed.into_iter();
-        videos
-            .into_iter()
-            .filter(|_| passed.next().unwrap_or(false))
-            .collect()
+        let ask = |video: VideoSummary| async move {
+            // A channel or a playlist among the results is in no language.
+            if video.kind != "video" {
+                return languages::Checked {
+                    kept: true,
+                    ..Default::default()
+                };
+            }
+            languages::check(&video, target).await
+        };
+        let listed = |v: &VideoSummary| search_words::listed_in(&v.title, &v.channel, self.spoken);
+        list.hear(turn, ask, listed).await
+    }
+
+    /// Whether each video is asked what it is spoken in.
+    pub(crate) fn listens(&self) -> bool {
+        self.spoken != Language::Any
     }
 
     /// Whether the language check goes by the listings for now.
     pub(crate) fn refused(&self) -> bool {
-        self.spoken != Language::Any && languages::rests()
+        self.listens() && languages::rests()
     }
 
     /// How many videos a load looks for before it shows a page.
@@ -1310,11 +1301,12 @@ mod tests {
         assert!(plan.admits(&json!({}), &chinese));
         let all = Plan::new(Mode::Popular, &ExploreOptions::default());
         let videos = vec![chinese];
-        let mut tally = Heard::default();
+        let mut list = Listening::new(None);
+        list.add(videos.clone(), 0);
         let kept =
-            lumtub_net::http::runtime().block_on(all.spoken_only(videos.clone(), &mut tally));
+            lumtub_net::http::runtime().block_on(all.spoken_only(&mut list, Turn::of(false)));
         assert_eq!(kept, videos);
-        assert_eq!(tally, Heard::default());
+        assert_eq!(list.heard, Heard::default());
     }
 
     #[test]

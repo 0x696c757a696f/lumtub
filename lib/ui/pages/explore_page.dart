@@ -695,7 +695,7 @@ class _AddTopicDialogState extends State<_AddTopicDialog> {
                   autofocus: true,
                   maxLength: 24,
                   decoration:
-                      InputDecoration(labelText: tr('Name'), hintText: tr('e.g. Catholic music')),
+                      InputDecoration(labelText: tr('Name'), hintText: tr('e.g. {0}', [tr('Jazz')])),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _submit(),
                 ),
@@ -703,7 +703,7 @@ class _AddTopicDialogState extends State<_AddTopicDialog> {
                   controller: _query,
                   decoration: InputDecoration(
                       labelText: tr('Search terms (optional)'),
-                      hintText: tr('Leave empty to search by name, e.g. Gregorian chant')),
+                      hintText: tr('Leave empty to search by name')),
                   onSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 16),

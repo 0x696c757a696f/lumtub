@@ -1,8 +1,10 @@
 import {
   type ScrollRef,
   computed,
+  effect,
   Scroll,
   signal,
+  untracked,
   Text,
   View,
   windowSize,
@@ -11,12 +13,15 @@ import {textGrowth} from '../app/form';
 import {Explore, YouTube, type VideoSummary} from 'lumtub-native';
 import {
   addZone,
+  type Arranged,
+  arrangedAt,
   arrangeZones,
-  defaultZones,
+  defaultsAt,
   type ExploreSectionId,
   type ExploreSub,
   type ExploreZone,
   isHidden,
+  type Place,
   isLive,
   MAX_ZONE_NAME,
   mixQueries,
@@ -146,8 +151,8 @@ const tileWidth = () => TILE_WIDTH * textGrowth();
 const ARROW_SLOT = {width: 32, alignItems: 'center'} as const;
 
 /** A zone's name: the user's own as typed, the others translated. */
-function nameOf(zone: ExploreSub | ExploreZone): string {
-  return 'custom' in zone && zone.custom ? zone.label : tr(zone.label);
+function nameOf(zone: Pick<ExploreZone, 'label' | 'custom'>): string {
+  return zone.custom ? zone.label : tr(zone.label);
 }
 
 /** What a zone's row or tile draws. */
@@ -421,6 +426,7 @@ function ZoneStrip(
       <Scroll
         ref={(r: ScrollRef) => (scroll = r)}
         horizontal
+        scrollbar={false}
         onScroll={e => {
           offset = e.offset.x;
           atStart.set(offset <= 0);
@@ -469,21 +475,23 @@ function ZoneStrip(
   );
 }
 
-/** Asks for a zone's name and the words to search for (`_AddTopicDialog`). */
+/** Asks for the name of a zone, or of a sub-category of one, and the words
+ * to search for (`_AddTopicDialog`); [onClose] hears the one added. */
 function AddZone(props: {
-  section: ExploreSectionId;
-  onClose: (added?: string) => void;
+  place: Place;
+  onClose: (added?: {place: Place; key: string}) => void;
 }) {
   const name = signal('');
   const words = signal('');
-  const tabs =
-    tabsOf(props.section) ?? (['popular', 'live'] as ExploreSectionId[]);
-  const into = signal(props.section);
+  const {section, zone} = untracked(() => props.place);
+  const tabs = tabsOf(section) ?? (['popular', 'live'] as ExploreSectionId[]);
+  const into = signal(section);
   const add = () => {
     const label = name().trim();
     if (!label) return;
-    addZone({label, query: words().trim() || label, section: into()});
-    props.onClose(`custom:${label}`);
+    const place = {section: into(), zone};
+    addZone(place, label, words().trim() || label);
+    props.onClose({place, key: `custom:${label}`});
   };
   return (
     <Modal
@@ -510,7 +518,7 @@ function AddZone(props: {
       <View style={{gap: space.xs}}>
         <TextField
           label={tr('Name')}
-          placeholder={tr('e.g. Catholic music')}
+          placeholder={tr('e.g. {0}', tr('Jazz'))}
           value={name()}
           limit={MAX_ZONE_NAME}
           autoFocus
@@ -519,21 +527,23 @@ function AddZone(props: {
         />
         <TextField
           label={tr('Search terms (optional)')}
-          placeholder={tr(
-            'Leave empty to search by name, e.g. Gregorian chant',
-          )}
+          placeholder={tr('Leave empty to search by name')}
           value={words()}
           onChange={words.set}
           onSubmit={add}
         />
       </View>
-      <Chips
-        segmented
-        items={tabs}
-        label={s => tr(sectionLabel(s))}
-        selected={s => s === into()}
-        onPick={s => into.set(s)}
-      />
+      <If when={zone === undefined}>
+        <View style={{paddingTop: space.lg}}>
+          <Chips
+            segmented={tabs.length < 4}
+            items={tabs}
+            label={s => tr(sectionLabel(s))}
+            selected={s => s === into()}
+            onPick={s => into.set(s)}
+          />
+        </View>
+      </If>
     </Modal>
   );
 }
@@ -542,30 +552,33 @@ function AddZone(props: {
  * icons out, so their names have room. */
 const NARROW = 400;
 
-/** Puts [section]'s zones in order, pins them to the top or hides them
- * (`_ManageTopicsDialog`). */
-function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
-  const order = signal(zonesFor(props.section, true));
+/** Puts the zones or the sub-categories at [place], called [name], in
+ * order, pins them to the top or hides them (`_ManageTopicsDialog`). */
+function ManageZones(props: {place: Place; name: string; onClose: () => void}) {
+  const place = untracked(() => props.place);
+  const order = signal(untracked(() => arrangedAt(place)));
   const hidden = signal(
     new Set(
       order()
-        .filter(z => isHidden(props.section, z))
-        .map(z => z.key),
+        .map(z => z.key)
+        .filter(key => isHidden(place, key)),
     ),
   );
+  /** Sub-categories may all be hidden: "All" stays before them. */
+  const fewest = place.zone === undefined ? 1 : 0;
   const move = (from: number, to: number) => {
     const next = [...order()];
     next.splice(to, 0, ...next.splice(from, 1));
     order.set(next);
   };
-  const toggle = (zone: ExploreZone) => {
+  const toggle = (zone: Arranged) => {
     const next = new Set(hidden());
     if (!next.delete(zone.key)) next.add(zone.key);
-    if (next.size < order().length) hidden.set(next);
+    if (order().length - next.size >= fewest) hidden.set(next);
   };
   const save = () => {
     arrangeZones(
-      props.section,
+      place,
       order().map(z => z.key),
       [...hidden()],
     );
@@ -576,7 +589,7 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
       open
       width={468}
       filled
-      title={tr('Manage {0} categories', tr(sectionLabel(props.section)))}
+      title={tr('Manage {0} categories', props.name)}
       onClose={props.onClose}
       actions={
         <>
@@ -584,7 +597,7 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
             label={tr('Restore default')}
             variant="ghost"
             onPress={() => {
-              order.set(defaultZones(props.section));
+              order.set(defaultsAt(place));
               hidden.set(new Set());
             }}
           />
@@ -612,7 +625,7 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
       <ReorderList
         items={order()}
         keyOf={z => z.key}
-        labelOf={nameOf}
+        labelOf={z => nameOf(z)}
         rowHeight={48}
         height={ARRANGED}
         onMove={move}
@@ -620,13 +633,15 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
           const on = () => !hidden().has(item().key);
           return (
             <>
-              <If when={windowSize().width >= NARROW}>
-                <Icon
-                  name={item().icon}
-                  size={20}
-                  fill={item().fill}
-                  tone="muted-foreground"
-                />
+              <If when={windowSize().width >= NARROW ? item().icon : undefined}>
+                {icon => (
+                  <Icon
+                    name={icon()}
+                    size={20}
+                    fill={item().fill}
+                    tone="muted-foreground"
+                  />
+                )}
               </If>
               <Text
                 class={on() ? 'text-foreground' : 'text-muted-foreground'}
@@ -654,7 +669,7 @@ function ManageZones(props: {section: ExploreSectionId; onClose: () => void}) {
                 label={nameOf(item())}
                 checked={on()}
                 // One zone always shows.
-                disabled={on() && hidden().size === order().length - 1}
+                disabled={on() && order().length - hidden().size <= fewest}
                 onChange={() => toggle(item())}
               />
             </>
@@ -675,13 +690,16 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const wandering = signal(false);
   /** The zone shown in each section, by key. */
   const picked = signal<Partial<Record<ExploreSectionId, string>>>({});
-  const sub = signal<ExploreSub | null>(null);
-  const inner = signal<ExploreSub | null>(null);
+  /** The sub-category chosen, and the one in it, by key. */
+  const subKey = signal<string | null>(null);
+  const innerKey = signal<string | null>(null);
   const mode = signal('popular');
   const period = signal('any');
   const duration = signal('any');
   const width = signal(0);
-  const dialog = signal<'add' | 'manage' | 'all' | 'filters' | null>(null);
+  const dialog = signal<
+    {add: Place} | {manage: Place; name: string} | 'all' | 'filters' | null
+  >(null);
   /** How many times "All" was opened: each time mixes other zones. */
   const mixRound = signal(0);
 
@@ -694,6 +712,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       all.find(z => z.key === picked()[section()]) ?? (all[0] as ExploreZone)
     );
   };
+  const sub = () => zone().subs.find(s => s.key === subKey());
+  const inner = () => sub()?.subs.find(s => s.key === innerKey());
+  /** The zone shown, as the place of its sub-categories. */
+  const within = (): Place => ({section: section(), zone: zone().key});
   const halfZones = () => zonesFor(half());
   /** The zone marked in the half's column or strip: the one that leads to
    * the tabs shown, else the zone shown. */
@@ -726,22 +748,30 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   });
   /** What a sub-category searches for. */
   const words = (of: ExploreSub) =>
-    Explore.subQuery(
-      of.query,
-      of.local,
-      exploreRegion(),
-      exploreLanguage(),
-      language(),
-    );
+    of.custom
+      ? of.query
+      : Explore.subQuery(
+          of.query,
+          of.local,
+          exploreRegion(),
+          exploreLanguage(),
+          language(),
+        );
+  /** What is searched for is the user's own. */
+  const own = () => sub()?.custom ?? zone().custom;
   /** What is searched once the zone runs out. */
   const wider = () => {
     const around = sub();
-    if (zone().mix || zone().custom) return [];
+    if (zone().mix || own()) return [];
     return Explore.wider(
       queries()[0] ?? '',
       zone().query,
       inner() && around ? words(around) : '',
-      around ? [] : zone().subs.map(words),
+      around
+        ? []
+        : zone()
+            .subs.filter(s => !s.opensLearning)
+            .map(words),
       faith(),
       exploreFormat(),
       exploreView(),
@@ -837,8 +867,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     const alike = tabsOf(next) === tabsOf(now) && isLive(next) === isLive(now);
     wandering.set(false);
     section.set(next);
-    sub.set(null);
-    inner.set(null);
+    subKey.set(null);
+    innerKey.set(null);
     if (!alike || !modes().some(m => m.value === mode()))
       mode.set(defaultMode(next));
   };
@@ -850,18 +880,51 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     picked.set({...picked(), [from]: next.key});
     showSection(from);
   };
-  const remove = async (zone: ExploreZone) => {
+  /** Shows what was added at [place]. */
+  const open = (place: Place, key: string) => {
+    if (place.zone !== undefined) {
+      subKey.set(key);
+      innerKey.set(null);
+      return;
+    }
+    picked.set({...picked(), [place.section]: key});
+    if (place.section !== section()) showSection(place.section);
+  };
+  const adding = () => {
+    const now = dialog();
+    return typeof now === 'object' && now && 'add' in now ? now.add : undefined;
+  };
+  const managing = () => {
+    const now = dialog();
+    return typeof now === 'object' && now && 'manage' in now ? now : undefined;
+  };
+  const remove = async (place: Place, zone: Arranged) => {
     const sure = await confirm(
       tr('Delete category'),
       tr('Delete custom category "{0}"?', zone.label),
       tr('Delete'),
       false,
     );
-    if (sure) removeZone(isLive(section()) ? half() : section(), zone.label);
+    if (sure) removeZone(place, zone.label);
   };
-  const extra = (id: 'add' | 'manage') => dialog.set(id);
-  /** The section Add and Manage work on: the tabs' when they are shown. */
-  const arranged = () => (tabsOf(section()) ? section() : half());
+  /** Opens Add or Manage for [place], called [name]. */
+  const extra = (id: 'add' | 'manage', place: Place, name: string) =>
+    dialog.set(id === 'add' ? {add: place} : {manage: place, name});
+  /** The two buttons after a row of zones or sub-categories. */
+  const Extras = (at: {place: Place; name: string}) => (
+    <Each of={EXTRAS}>
+      {item => (
+        <Button
+          label={tr(item().zone.label)}
+          icon={item().zone.icon}
+          iconOnly
+          variant="ghost"
+          size="sm"
+          onPress={() => extra(item().id, at.place, at.name)}
+        />
+      )}
+    </Each>
+  );
 
   const Halves = () => (
     <Chips<'popular' | 'live' | 'wander'>
@@ -912,8 +975,8 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     zones: list,
     selected,
     onPick: i => pickZone(from, i),
-    onExtra: extra,
-    onRemove: remove,
+    onExtra: id => extra(id, {section: from}, tr(sectionLabel(from))),
+    onRemove: z => remove({section: from}, z),
   });
   /** What a row of the orders shows and does. */
   const orders = {
@@ -1030,27 +1093,15 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
               selected={z => z === zone()}
               onPick={z => pickZone(section(), zones().indexOf(z))}
               onHold={z =>
-                z.custom ? () => (knock(), void remove(z)) : undefined
+                z.custom
+                  ? () => (knock(), void remove({section: section()}, z))
+                  : undefined
               }
               trailing={
-                <>
-                  <Button
-                    label={tr('Add')}
-                    icon="plus"
-                    iconOnly
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => extra('add')}
-                  />
-                  <Button
-                    label={tr('Manage')}
-                    icon="slidersHorizontal"
-                    iconOnly
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => extra('manage')}
-                  />
-                </>
+                <Extras
+                  place={{section: section()}}
+                  name={tr(sectionLabel(section()))}
+                />
               }
             />
           </View>
@@ -1065,20 +1116,24 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           }}
         />
       </If>
-      <If when={zone().subs.length > 0}>
+      <If when={!zone().mix}>
         <View style={{paddingTop: space.xs}}>
           <ChipStrip<ExploreSub | null>
             items={[null, ...zone().subs]}
-            label={s => (s ? tr(s.label) : tr('All'))}
+            label={s => (s ? nameOf(s) : tr('All'))}
             icon={s => (s?.opensLearning ? 'graduationCap' : undefined)}
-            selected={s => s === sub()}
+            selected={s => (s?.key ?? null) === (sub()?.key ?? null)}
             onPick={s => {
               // Videos by language and level, which no search by its words
               // would find.
               if (s?.opensLearning) return navigate({name: 'levelVideos'});
-              sub.set(s);
-              inner.set(null);
+              subKey.set(s?.key ?? null);
+              innerKey.set(null);
             }}
+            onHold={s =>
+              s?.custom ? () => (knock(), void remove(within(), s)) : undefined
+            }
+            trailing={<Extras place={within()} name={nameOf(zone())} />}
           />
         </View>
       </If>
@@ -1086,12 +1141,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         <View style={{paddingTop: space.sm}}>
           <ChipStrip<ExploreSub | null>
             items={[null, ...(sub()?.subs ?? [])]}
-            label={s =>
-              s ? tr(s.label) : tr('All {0}', tr(sub()?.label ?? ''))
-            }
+            label={s => (s ? nameOf(s) : tr('All {0}', tr(sub()?.label ?? '')))}
             compact
-            selected={s => s === inner()}
-            onPick={s => inner.set(s)}
+            selected={s => (s?.key ?? null) === (inner()?.key ?? null)}
+            onPick={s => innerKey.set(s?.key ?? null)}
           />
         </View>
       </If>
@@ -1145,6 +1198,10 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     `explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${exploreQuality()}:${beforeAi()}:${language()}:${tradition()}`;
   /** The list last asked for: asked for again, it is searched anew. */
   let asked = '';
+  // Coming back from Wander shows the list kept, not a new search.
+  effect(() => {
+    if (wandering()) asked = '';
+  });
   /** Videos left out: "Not interested", and for finding more in the mixed
    * "All", what was watched or shows on the home page. A stream goes on
    * after it was watched. */
@@ -1156,8 +1213,9 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   ];
   /** A page of the zone shown under the filters. */
   const explore = async (continuation: string | null) => {
-    const anew = !continuation && asked === listKey();
-    asked = listKey();
+    const key = listKey();
+    const anew = !continuation && asked === key;
+    if (!continuation) asked = key;
     const page = await YouTube.explore(
       queries(),
       mode(),
@@ -1176,11 +1234,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         ask: mode() === 'forYou' || mode() === 'fresh' ? forYouAsk() : null,
         faith: faith(),
         wider: wider(),
-        own: zone().custom,
+        own: own(),
         leftOut: leftOut(),
         anew,
       },
     );
+    // Another list was opened meanwhile.
+    if (listKey() !== key) return page;
     stopped.set(page.stopped);
     read.set((continuation ? read() : 0) + page.read);
     refused.set(page.refused);
@@ -1295,10 +1355,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       />
     </If>
   );
+  // Made once: with the column shown or folded away it is the same list,
+  // which made anew would be asked for again.
+  const page = untracked(feed);
   return (
     <View style={{flex: 1}} onLayout={e => width.set(e.bounds.size.width)}>
       {/* Wander has no categories: it takes the whole page. */}
-      <If when={wide() && !wandering()} else={feed()}>
+      <If when={wide() && !wandering()} else={page}>
         <SideRail
           width={railWidth()}
           min={RAIL_MIN}
@@ -1307,17 +1370,19 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           onResize={useRailWidth}
           rail={<ZoneRail {...zoneList(half(), halfZones(), halfIndex())} />}
         >
-          {feed()}
+          {page}
         </SideRail>
       </If>
-      <If when={dialog() === 'add'}>
-        <AddZone
-          section={arranged()}
-          onClose={added => {
-            dialog.set(null);
-            if (added) picked.set({...picked(), [arranged()]: added});
-          }}
-        />
+      <If when={adding()}>
+        {place => (
+          <AddZone
+            place={place()}
+            onClose={added => {
+              dialog.set(null);
+              if (added) open(added.place, added.key);
+            }}
+          />
+        )}
       </If>
       <If when={dialog() === 'filters'}>
         <Modal
@@ -1337,8 +1402,14 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           </View>
         </Modal>
       </If>
-      <If when={dialog() === 'manage'}>
-        <ManageZones section={arranged()} onClose={() => dialog.set(null)} />
+      <If when={managing()}>
+        {it => (
+          <ManageZones
+            place={it().manage}
+            name={it().name}
+            onClose={() => dialog.set(null)}
+          />
+        )}
       </If>
       <If when={dialog() === 'all'}>
         <Modal
@@ -1368,7 +1439,9 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
                     zone={e().zone}
                     label={tr(e().zone.label)}
                     selected={false}
-                    onPress={() => extra(e().id)}
+                    onPress={() =>
+                      extra(e().id, {section: half()}, tr(sectionLabel(half())))
+                    }
                   />
                 )}
               </Each>

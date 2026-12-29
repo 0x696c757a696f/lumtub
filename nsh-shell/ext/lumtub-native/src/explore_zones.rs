@@ -2,7 +2,9 @@
 //! academic_topics.dart, as tools/explore.py writes them out) and how the
 //! user arranged them, kept as the Flutter app keeps them
 //! (lib/app/explore_controller.dart `exploreOrder`, `exploreHidden`,
-//! `exploreCustomTopics`, `exploreRailWidth`).
+//! `exploreCustomTopics`, `exploreRailWidth`). A zone's sub-categories are
+//! arranged and added to in the same way, under the section and the zone's
+//! key ([scope]).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
@@ -65,7 +67,9 @@ static TABLE: LazyLock<Value> = LazyLock::new(|| {
 /// A sub-category of a zone.
 #[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct ExploreSub {
-    /// Its name in English.
+    /// Names it in the saved order and hidden lists.
+    pub key: String,
+    /// Its name: in English, or as the user typed it.
     pub label: String,
     /// The words searched for.
     pub query: String,
@@ -76,6 +80,8 @@ pub struct ExploreSub {
     pub tradition: String,
     /// Opens the learning page's videos instead of a search.
     pub opens_learning: bool,
+    /// Added by the user; it can be deleted.
+    pub custom: bool,
     /// Narrower sub-categories.
     pub subs: Vec<ExploreSub>,
 }
@@ -117,7 +123,13 @@ pub struct ZoneLimits {
     pub max_name: u32,
 }
 
-/// A zone the user added (`CustomTopic`).
+/// What the saved lists of `zone`'s sub-categories in `section` are under.
+fn scope(section: &str, zone: &str) -> String {
+    format!("{section}/{zone}")
+}
+
+/// A zone the user added (`CustomTopic`), or a sub-category of one, its
+/// section then a [scope].
 #[derive(Debug, Clone, PartialEq)]
 struct Custom {
     label: String,
@@ -135,8 +147,11 @@ struct Kept {
 
 static KEPT: RwLock<Kept> = RwLock::new(Kept::new());
 
+/// Whether zones can be under `section`: one of [SECTIONS], or the [scope]
+/// of a zone in it.
 fn known(section: &str) -> bool {
-    SECTIONS.iter().any(|(id, _)| *id == section)
+    let (section, zone) = section.split_once('/').unwrap_or((section, "zone"));
+    !zone.is_empty() && SECTIONS.iter().any(|(id, _)| *id == section)
 }
 
 fn text(value: &Value, field: &str) -> String {
@@ -156,11 +171,13 @@ fn subs(value: &Value, chinese: bool) -> Vec<ExploreSub> {
             _ => true,
         })
         .map(|s| ExploreSub {
+            key: text(s, "label"),
             label: text(s, "label"),
             query: text(s, "query"),
             local: s["audience"] == "local",
             tradition: text(s, "tradition"),
             opens_learning: s["opensLearning"] == true,
+            custom: false,
             subs: subs(s, chinese),
         })
         .collect()
@@ -192,19 +209,20 @@ impl Kept {
                 })
                 .collect()
         };
-        let custom = value["custom"].as_array().map_or_else(Vec::new, |list| {
-            list.iter()
-                .filter_map(|c| {
-                    let custom = Custom {
-                        label: c["label"].as_str()?.to_owned(),
-                        query: c["query"].as_str()?.to_owned(),
-                        section: c["section"].as_str()?.to_owned(),
-                    };
-                    (!custom.label.trim().is_empty() && known(&custom.section)).then_some(custom)
-                })
-                .take(MAX_CUSTOM)
-                .collect()
-        });
+        let custom = ["custom", "customSubs"]
+            .iter()
+            .filter_map(|field| value[*field].as_array())
+            .flatten()
+            .filter_map(|c| {
+                let custom = Custom {
+                    label: c["label"].as_str()?.to_owned(),
+                    query: c["query"].as_str()?.to_owned(),
+                    section: c["section"].as_str()?.to_owned(),
+                };
+                (!custom.label.trim().is_empty() && known(&custom.section)).then_some(custom)
+            })
+            .take(MAX_CUSTOM)
+            .collect();
         Kept {
             rail_width: value["railWidth"]
                 .as_f64()
@@ -216,16 +234,20 @@ impl Kept {
     }
 
     fn stored(&self) -> String {
-        let custom: Vec<Value> = self
-            .custom
-            .iter()
-            .map(|c| json!({"label": c.label, "query": c.query, "section": c.section}))
-            .collect();
+        // Apart: the Flutter app reads the zones and knows no others.
+        let (subs, custom): (Vec<&Custom>, Vec<&Custom>) =
+            self.custom.iter().partition(|c| c.section.contains('/'));
+        let written = |list: Vec<&Custom>| -> Vec<Value> {
+            list.into_iter()
+                .map(|c| json!({"label": c.label, "query": c.query, "section": c.section}))
+                .collect()
+        };
         json!({
             "railWidth": self.rail_width,
             "order": self.order,
             "hidden": self.hidden,
-            "custom": custom,
+            "custom": written(custom),
+            "customSubs": written(subs),
         })
         .to_string()
     }
@@ -257,10 +279,76 @@ impl Kept {
         built_in.chain(own).collect()
     }
 
+    /// The built-in sub-categories of the zone `key` in `section`, then the
+    /// user's own, in their first order.
+    fn all_subs(&self, section: &str, key: &str, chinese: bool) -> Vec<ExploreSub> {
+        let built_in = TABLE[section].as_array().into_iter().flatten();
+        let mut all = built_in
+            .filter(|z| z["label"] == key)
+            .flat_map(|z| subs(z, chinese))
+            .collect();
+        self.add_own(&mut all, &scope(section, key));
+        all
+    }
+
+    /// The user's own sub-categories under `scope`, after the rest.
+    fn add_own(&self, subs: &mut Vec<ExploreSub>, scope: &str) {
+        let own = self.custom.iter().filter(|c| c.section == scope);
+        subs.extend(own.map(|c| ExploreSub {
+            key: format!("custom:{}", c.label),
+            label: c.label.clone(),
+            query: c.query.clone(),
+            custom: true,
+            ..ExploreSub::default()
+        }));
+    }
+
+    /// The sub-categories of the zone `key` in `section` in the user's
+    /// order, the hidden ones left out unless `keep_hidden`.
+    fn subs(&self, section: &str, key: &str, chinese: bool, keep_hidden: bool) -> Vec<ExploreSub> {
+        let all = self.all_subs(section, key, chinese);
+        self.arranged(&scope(section, key), all, |s| &s.key, keep_hidden)
+    }
+
     /// `section`'s zones in the user's order, the hidden ones left out
     /// unless `keep_hidden`, never none (`arrangeTopics`).
     fn zones(&self, section: &str, chinese: bool, keep_hidden: bool) -> Vec<ExploreZone> {
-        let mut all = self.all(section, chinese);
+        let arranged = |keep_hidden| {
+            self.arranged(section, self.all(section, chinese), |z| &z.key, keep_hidden)
+        };
+        let mut shown = arranged(keep_hidden);
+        if shown.is_empty() {
+            shown = arranged(true);
+            shown.truncate(1);
+        }
+        // Only a zone with something of the user's differs from the table.
+        let touched: HashSet<&str> = self
+            .custom
+            .iter()
+            .map(|c| c.section.as_str())
+            .chain(self.order.keys().map(String::as_str))
+            .chain(self.hidden.keys().map(String::as_str))
+            .collect();
+        for zone in &mut shown {
+            let scope = scope(section, &zone.key);
+            if touched.contains(scope.as_str()) {
+                self.add_own(&mut zone.subs, &scope);
+                zone.subs =
+                    self.arranged(&scope, std::mem::take(&mut zone.subs), |s| &s.key, false);
+            }
+        }
+        shown
+    }
+
+    /// `all` in the user's order for `section`, the hidden ones left out
+    /// unless `keep_hidden`. n log n.
+    fn arranged<T>(
+        &self,
+        section: &str,
+        mut all: Vec<T>,
+        key: impl Fn(&T) -> &String,
+        keep_hidden: bool,
+    ) -> Vec<T> {
         let rank: HashMap<&str, usize> = self
             .order
             .get(section)
@@ -270,15 +358,10 @@ impl Kept {
             .map(|(at, key)| (key.as_str(), at))
             .collect();
         // Zones the order does not name keep their places after the rest.
-        all.sort_by_key(|z| rank.get(z.key.as_str()).copied().unwrap_or(usize::MAX));
-        if keep_hidden {
-            return all;
-        }
-        let hide: HashSet<&String> = self.hidden.get(section).into_iter().flatten().collect();
-        if all.iter().all(|z| hide.contains(&z.key)) {
-            all.truncate(1);
-        } else {
-            all.retain(|z| !hide.contains(&z.key));
+        all.sort_by_key(|z| rank.get(key(z).as_str()).copied().unwrap_or(usize::MAX));
+        if !keep_hidden {
+            let hide: HashSet<&String> = self.hidden.get(section).into_iter().flatten().collect();
+            all.retain(|z| !hide.contains(key(z)));
         }
         all
     }
@@ -304,8 +387,11 @@ impl Kept {
 
     fn remove(&mut self, section: &str, label: &str) {
         let key = format!("custom:{label}");
+        let subs = scope(section, &key);
         self.custom
-            .retain(|c| !(c.section == section && c.label == label));
+            .retain(|c| c.section != subs && !(c.section == section && c.label == label));
+        self.order.remove(&subs);
+        self.hidden.remove(&subs);
         Self::drop_key(&mut self.order, section, &key);
         Self::drop_key(&mut self.hidden, section, &key);
     }
@@ -405,6 +491,28 @@ impl ExploreZones {
         read().zones(&section, chinese, keep_hidden)
     }
 
+    /// The sub-categories of the zone named `zone`, as [ExploreZones::zones]
+    /// gives the zones.
+    pub fn subs(
+        section: String,
+        zone: String,
+        chinese: bool,
+        keep_hidden: bool,
+    ) -> Vec<ExploreSub> {
+        read().subs(&section, &zone, chinese, keep_hidden)
+    }
+
+    /// The sub-categories of the zone named `zone` in their first order.
+    pub fn sub_defaults(section: String, zone: String, chinese: bool) -> Vec<ExploreSub> {
+        read().all_subs(&section, &zone, chinese)
+    }
+
+    /// What `add`, `remove`, `arrange` and `is_hidden` take as the section
+    /// for the sub-categories of the zone named `zone`.
+    pub fn sub_scope(section: String, zone: String) -> String {
+        scope(&section, &zone)
+    }
+
     /// The section's zones in their first order.
     pub fn defaults(section: String, chinese: bool) -> Vec<ExploreZone> {
         read().all(&section, chinese)
@@ -462,6 +570,9 @@ impl ExploreZones {
                     return zone.query;
                 }
                 let sub = &zone.subs[(seed() % zone.subs.len() as u64) as usize];
+                if sub.custom {
+                    return sub.query.clone();
+                }
                 Explore::sub_query(
                     sub.query.clone(),
                     sub.local,
@@ -527,6 +638,47 @@ mod tests {
         let everything = keys(&first).into_iter().map(str::to_owned).collect();
         kept.hidden.insert("popular".into(), everything);
         assert_eq!(keys(&kept.zones("popular", false, false)), ["custom:Chant"]);
+    }
+
+    #[test]
+    fn a_zone_takes_sub_categories_of_the_users_own() {
+        let mut kept = Kept::new();
+        let first = kept.subs("popular", "Music & dance", false, false);
+        assert!(!first.is_empty());
+        let music = scope("popular", "Music & dance");
+        kept.add(Custom {
+            section: music.clone(),
+            ..own("Lute")
+        });
+        kept.add(own("Chant"));
+        kept.add(Custom {
+            section: scope("popular", "custom:Chant"),
+            ..own("Byzantine")
+        });
+        let of = |kept: &Kept, zone: &str| -> Vec<String> {
+            let zones = kept.zones("popular", false, false);
+            let zone = zones.into_iter().find(|z| z.key == zone).expect("a zone");
+            zone.subs.into_iter().map(|s| s.key).collect()
+        };
+        assert_eq!(of(&kept, "Music & dance").len(), first.len() + 1);
+        assert_eq!(of(&kept, "Music & dance").last().unwrap(), "custom:Lute");
+        assert_eq!(of(&kept, "custom:Chant"), ["custom:Byzantine"]);
+        kept.order.insert(music.clone(), vec!["custom:Lute".into()]);
+        let everything: Vec<String> = first.iter().map(|s| s.key.clone()).collect();
+        kept.hidden.insert(music, everything);
+        assert_eq!(of(&kept, "Music & dance"), ["custom:Lute"]);
+        assert_eq!(
+            kept.subs("popular", "Music & dance", false, true)[0].key,
+            "custom:Lute"
+        );
+        // The Flutter app is given only the zones.
+        let stored: Value = serde_json::from_str(&kept.stored()).unwrap();
+        assert_eq!(stored["custom"].as_array().unwrap().len(), 1);
+        let again = Kept::parse(&kept.stored());
+        assert_eq!(of(&again, "Music & dance"), ["custom:Lute"]);
+        kept.remove("popular", "Chant");
+        assert_eq!(kept.custom.len(), 1);
+        assert!(!known("popular/") && !known("nowhere/Music"));
     }
 
     #[test]

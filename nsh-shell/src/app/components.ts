@@ -1,15 +1,17 @@
 // yt-dlp and Deno, kept current by the Rust side (lib/tool_manager.dart
 // `checkUpdates`): checked a few seconds after the start once a day with
 // "Check for component updates automatically", and always when one is
-// missing.
+// missing. What Lumtub publishes between releases is looked for with it.
 import {signal, untracked} from 'nsh';
-import {Components, Logs, type ComponentStatus} from 'lumtub-native';
+import {Components, Logs, Published, type ComponentStatus} from 'lumtub-native';
 import {tr} from './l10n';
 import {autoCheckUpdates} from './preferences';
 import {say} from './say';
 
 /** How long after the start the first check runs. */
 const FIRST_CHECK_MS = 8000;
+/** How often an app left open looks again. */
+const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
 
 export const componentStatus = signal<ComponentStatus>(Components.status());
 /** Whether the first start still waits for yt-dlp (`_SetupView`). */
@@ -53,13 +55,15 @@ export async function checkComponents(force: boolean): Promise<void> {
   }
 }
 
-/** Starts the daily check. */
+/** Starts the checks. */
 export function startComponents(): void {
   sayReady();
-  setTimeout(
-    () => void checkComponents(false),
-    settingUp() ? 0 : FIRST_CHECK_MS,
-  );
+  const look = () => {
+    void checkComponents(false);
+    void Published.check(autoCheckUpdates());
+  };
+  setTimeout(look, settingUp() ? 0 : FIRST_CHECK_MS);
+  setInterval(look, CHECK_EVERY_MS);
 }
 
 /** Tries the first installation again. */

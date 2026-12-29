@@ -90,6 +90,7 @@ export function ChipStrip<T>(props: {
       <Scroll
         ref={(view: ScrollRef) => (scroll = view)}
         horizontal
+        scrollbar={false}
         fadingEdgeLength={FADE}
         onLayout={e => room.set(e.bounds.size.width)}
         style={{flexShrink: 1}}

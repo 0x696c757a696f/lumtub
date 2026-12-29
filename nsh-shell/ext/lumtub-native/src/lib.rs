@@ -71,6 +71,7 @@ mod emoji_pictures;
 mod engine_options;
 mod explore;
 mod explore_kept;
+mod explore_listening;
 mod explore_words;
 mod explore_zones;
 mod extras;
@@ -179,6 +180,7 @@ mod portrait;
 mod power;
 mod preferences;
 mod proxy;
+mod published;
 mod queue;
 #[cfg(windows)]
 mod quit_guard;
@@ -362,6 +364,7 @@ pub use crate::playback_test::{PlaybackSample, PlaybackStart, PlaybackStep};
 pub use crate::playlists::{NewList, Playlist, Playlists};
 pub use crate::power::Power;
 pub use crate::preferences::Preferences;
+pub use crate::published::Published;
 pub use crate::queue::{Enqueued, Queue};
 pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::reminder::Reminder;
@@ -437,6 +440,7 @@ fn native(registry: &mut Registry) {
         .module::<AppIcon>()
         .module::<Appearance>()
         .module::<Components>()
+        .module::<Published>()
         .module::<Packs>()
         .module::<FontPacks>()
         .module::<Updater>()

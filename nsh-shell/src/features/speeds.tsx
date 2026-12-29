@@ -189,6 +189,6 @@ export function SpeedReset() {
     if (sure) resetSpeeds();
   };
   return (
-    <Button label={tr('Reset')} variant="ghost" onPress={() => void reset()} />
+    <Button label={tr('Reset')} variant="bar" onPress={() => void reset()} />
   );
 }

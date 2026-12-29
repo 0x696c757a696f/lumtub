@@ -1036,6 +1036,8 @@ mod tests {
             let file: Map<String, Value> = serde_json::from_str(text).unwrap();
             theirs.extend(file.into_iter().map(|(k, v)| (format!("{section}.{k}"), v)));
         }
+        // The one setting the Flutter app never had.
+        theirs.insert("preferences.exploreCustomSubs".into(), json!([]));
         for (name, value) in &ours {
             let theirs = theirs
                 .get(name)

@@ -5,9 +5,9 @@
 //! already made. The services themselves are in `translate_services` and
 //! `translate_ai`, what is kept on disk in `translate_store`.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use nsh_core::prelude::*;
 use serde_json::Value;
@@ -105,21 +105,53 @@ fn chains(config: &Config, keys: &HashMap<String, String>) -> Chains {
     Chains { text, subtitles }
 }
 
+/// How long a service that had too many requests is not asked while another
+/// can translate, longer each time it says so again (`_cooldowns`).
+const COOL_DOWNS: [Duration; 4] = [
+    Duration::from_secs(5),
+    Duration::from_secs(15),
+    Duration::from_secs(45),
+    Duration::from_mins(2),
+];
+
 /// Which services refused their last text, and which answered last, by
 /// `Engine::kind` (`FallbackTranslator.refusing`).
 struct Answers {
     refusing: BTreeSet<&'static str>,
     last: Option<&'static str>,
+    /// Those that had too many requests: how often in a row, and until when
+    /// they are left alone.
+    resting: BTreeMap<&'static str, (usize, Instant)>,
 }
 
 impl Answers {
     fn note(&mut self, kind: &'static str, answered: bool) {
         if answered {
             self.refusing.remove(kind);
+            self.resting.remove(kind);
             self.last = Some(kind);
         } else {
             self.refusing.insert(kind);
         }
+    }
+
+    /// Whether `kind` is left alone at `now`.
+    fn rests(&self, kind: &'static str, now: Instant) -> bool {
+        self.resting
+            .get(kind)
+            .is_some_and(|(_, until)| now < *until)
+    }
+
+    /// `kind` had too many requests: how long it is left alone, none when it
+    /// was already (requests sent before that come back refused too).
+    fn busy(&mut self, kind: &'static str, now: Instant) -> Option<Duration> {
+        if self.rests(kind, now) {
+            return None;
+        }
+        let before = self.resting.get(kind).map_or(0, |(times, _)| *times);
+        let pause = COOL_DOWNS[before.min(COOL_DOWNS.len() - 1)];
+        self.resting.insert(kind, (before + 1, now + pause));
+        Some(pause)
     }
 
     /// While the free service `chosen` refuses, which one translates
@@ -149,13 +181,15 @@ impl Answers {
 static ANSWERS: Mutex<Answers> = Mutex::new(Answers {
     refusing: BTreeSet::new(),
     last: None,
+    resting: BTreeMap::new(),
 });
 
+fn answers() -> std::sync::MutexGuard<'static, Answers> {
+    ANSWERS.lock().expect("lock poisoned by a panic")
+}
+
 fn note(kind: &'static str, answered: bool) {
-    ANSWERS
-        .lock()
-        .expect("lock poisoned by a panic")
-        .note(kind, answered);
+    answers().note(kind, answered);
 }
 
 async fn run(
@@ -166,7 +200,10 @@ async fn run(
     scope: &str,
 ) -> Done<String> {
     let mut last = None;
-    for engine in chain {
+    for (at, engine) in chain.iter().enumerate() {
+        if at + 1 < chain.len() && answers().rests(engine.kind(), Instant::now()) {
+            continue;
+        }
         match engine.translate(text, target, from, scope).await {
             Ok(done) => {
                 note(engine.kind(), true);
@@ -174,11 +211,24 @@ async fn run(
             }
             Err(e) => {
                 note(engine.kind(), false);
-                crate::app_info!(
-                    "{} could not translate, passing on: {}",
-                    engine.kind(),
-                    e.message
-                );
+                let pause = if e.busy {
+                    answers().busy(engine.kind(), Instant::now())
+                } else {
+                    None
+                };
+                if let Some(pause) = pause {
+                    crate::app_info!(
+                        "{} had too many requests; others translate for {} s",
+                        engine.kind(),
+                        pause.as_secs()
+                    );
+                } else if !e.busy {
+                    crate::app_info!(
+                        "{} could not translate, passing on: {}",
+                        engine.kind(),
+                        e.message
+                    );
+                }
                 last = Some(e);
             }
         }
@@ -594,10 +644,7 @@ impl Translate {
     /// as a message to show; none while it answers (`standInNotice`).
     pub fn stand_in() -> Option<String> {
         let chosen = config_now().service;
-        ANSWERS
-            .lock()
-            .expect("lock poisoned by a panic")
-            .stand_in(chosen)
+        answers().stand_in(chosen)
     }
 
     /// The services with label (English l10n key), needs_key, kind text,
@@ -856,10 +903,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_service_with_too_many_requests_is_left_alone_longer_each_time() {
+        let mut answers = Answers {
+            refusing: BTreeSet::new(),
+            last: None,
+            resting: BTreeMap::new(),
+        };
+        let mut now = Instant::now();
+        for pause in COOL_DOWNS.into_iter().chain([COOL_DOWNS[3]]) {
+            assert!(!answers.rests("hunyuan", now));
+            assert_eq!(answers.busy("hunyuan", now), Some(pause));
+            assert_eq!(answers.busy("hunyuan", now), None);
+            assert!(answers.rests("hunyuan", now) && !answers.rests("google", now));
+            now += pause;
+        }
+        answers.note("hunyuan", true);
+        assert_eq!(answers.busy("hunyuan", now), Some(COOL_DOWNS[0]));
+    }
+
+    #[test]
     fn a_refusing_service_names_the_one_that_stands_in() {
         let mut answers = Answers {
             refusing: BTreeSet::new(),
             last: None,
+            resting: BTreeMap::new(),
         };
         assert_eq!(answers.stand_in(Service::Google), None);
         answers.note("google", false);

@@ -21,29 +21,27 @@ pub(crate) const FAST: [(&str, &str); 9] = [
     ("glsl-shaders", ""),
 ];
 
-/// The fewest frames measured before deciding.
-const MIN_FRAMES: u64 = 50;
+/// The fewest times a pass is measured before it counts.
+pub(crate) const MIN_FRAMES: u64 = 50;
 /// The share of a frame's time that drawing may take.
 const BUSY_SHARE: f64 = 0.6;
 /// The longest `vo-passes` answer read, in bytes.
 pub(crate) const MAX_PASSES: usize = 64 * 1024;
 
-/// The average time a fresh frame takes to draw, in milliseconds, and the
-/// fewest times any of its passes was measured, from libmpv's `vo-passes`
-/// (pass times in nanoseconds); none when it has no fresh passes.
-pub(crate) fn draw_time(passes: &str) -> Option<(f64, u64)> {
+/// The average time a fresh frame takes to draw, in milliseconds, by its
+/// passes measured at least [least] times, from libmpv's `vo-passes` (pass
+/// times in nanoseconds); none when it has no such passes. The pass that
+/// lays subtitles over the picture starts its count again with every new
+/// line, so the others are read without waiting for it.
+pub(crate) fn draw_time(passes: &str, least: u64) -> Option<f64> {
     let passes: Value = serde_json::from_str(passes).ok()?;
-    let fresh = passes.get("fresh")?.as_array()?;
-    if fresh.is_empty() {
-        return None;
+    let mut total = None;
+    for pass in passes.get("fresh")?.as_array()? {
+        if pass.get("count")?.as_u64()? >= least {
+            total = Some(total.unwrap_or(0.0) + pass.get("avg")?.as_f64()? / 1_000_000.0);
+        }
     }
-    let mut total = 0.0;
-    let mut count = u64::MAX;
-    for pass in fresh {
-        total += pass.get("avg")?.as_f64()?;
-        count = count.min(pass.get("count")?.as_u64()?);
-    }
-    Some((total / 1_000_000.0, count))
+    total
 }
 
 /// The [most] passes of a fresh frame that take longest to draw, the
@@ -66,10 +64,21 @@ pub(crate) fn slowest(passes: &str, most: usize) -> Vec<(String, f64)> {
     timed
 }
 
-/// Whether frames of a video at [fps] that take [draw] milliseconds,
-/// measured [count] times, leave too little time for anything else.
-pub(crate) fn busy(draw: f64, count: u64, fps: f64) -> bool {
-    fps > 0.0 && count >= MIN_FRAMES && draw > BUSY_SHARE * 1000.0 / fps
+/// Whether frames of a video at [fps] that take [draw] milliseconds leave
+/// too little time for anything else.
+pub(crate) fn busy(draw: f64, fps: f64) -> bool {
+    fps > 0.0 && draw > BUSY_SHARE * 1000.0 / fps
+}
+
+/// Whether the processor decodes a picture so tall that it needs all the
+/// time it can get: above 1080p, on a phone or tablet from 1080p.
+pub(crate) fn decodes_heavily(decoder: &str, height: i64) -> bool {
+    let most = if cfg!(any(target_os = "android", target_os = "ios")) {
+        1079
+    } else {
+        1080
+    };
+    decoder == "no" && height > most
 }
 
 #[cfg(test)]
@@ -79,9 +88,19 @@ mod tests {
     #[test]
     fn sums_the_fresh_passes() {
         let passes = r#"{"fresh":[{"desc":"a","avg":4000000,"count":120},{"desc":"b","avg":2500000,"count":60}],"redraw":[]}"#;
-        assert_eq!(draw_time(passes), Some((6.5, 60)));
-        assert_eq!(draw_time(r#"{"fresh":[],"redraw":[]}"#), None);
-        assert_eq!(draw_time("not json"), None);
+        assert_eq!(draw_time(passes, 0), Some(6.5));
+        assert_eq!(draw_time(r#"{"fresh":[],"redraw":[]}"#, 0), None);
+        assert_eq!(draw_time("not json", 0), None);
+    }
+
+    #[test]
+    fn a_new_subtitle_line_does_not_hold_the_measuring_up() {
+        let passes = r#"{"fresh":[{"desc":"scaling","avg":30000000,"count":120},{"desc":"subtitles","avg":2500000,"count":3}],"redraw":[]}"#;
+        let drawn = draw_time(passes, MIN_FRAMES).expect("the scaling was measured");
+        assert_eq!(drawn, 30.0);
+        assert!(busy(drawn, 30.0));
+        let new = r#"{"fresh":[{"desc":"scaling","avg":30000000,"count":10}]}"#;
+        assert_eq!(draw_time(new, MIN_FRAMES), None);
     }
 
     #[test]
@@ -96,9 +115,15 @@ mod tests {
 
     #[test]
     fn busy_only_past_most_of_a_frame() {
-        assert!(busy(25.0, 100, 30.0));
-        assert!(!busy(15.0, 100, 30.0));
-        assert!(!busy(25.0, 10, 30.0));
-        assert!(!busy(25.0, 100, 0.0));
+        assert!(busy(25.0, 30.0));
+        assert!(!busy(15.0, 30.0));
+        assert!(!busy(25.0, 0.0));
+    }
+
+    #[test]
+    fn a_tall_picture_on_the_processor_is_heavy() {
+        assert!(decodes_heavily("no", 2160));
+        assert!(!decodes_heavily("no", 720));
+        assert!(!decodes_heavily("d3d11va", 2160));
     }
 }

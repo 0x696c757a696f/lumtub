@@ -184,14 +184,10 @@ export function BlockGroupActions(props: {media: boolean; id: string}) {
   };
   return (
     <>
-      <Button
-        label={tr('Tick all')}
-        variant="ghost"
-        onPress={() => set(true)}
-      />
+      <Button label={tr('Tick all')} variant="bar" onPress={() => set(true)} />
       <Button
         label={tr('Untick all')}
-        variant="ghost"
+        variant="bar"
         onPress={() => set(false)}
       />
     </>

@@ -52,6 +52,20 @@ export const railWidth = signal(ExploreZones.railWidth());
 const arranged = signal(0);
 const lists = new Map<string, ExploreZone[]>();
 
+/** Where zones, or a zone's sub-categories, are arranged and added to: a
+ * section, or a zone in it by its key. */
+export interface Place {
+  section: ExploreSectionId;
+  zone?: string;
+}
+
+/** What the Rust side keeps [place]'s lists under. */
+function scopeOf(place: Place): string {
+  return place.zone === undefined
+    ? place.section
+    : ExploreZones.subScope(place.section, place.zone);
+}
+
 function changed(stored: string): void {
   void keep(KEY, stored);
   lists.clear();
@@ -91,16 +105,26 @@ export function zonesFor(
   return list;
 }
 
-/** [section]'s zones in their first order. */
-export function defaultZones(section: ExploreSectionId): ExploreZone[] {
-  return ExploreZones.defaults(section, chinese()) as ExploreZone[];
+/** A zone or a sub-category to arrange. */
+export type Arranged = Pick<ExploreZone, 'key' | 'label' | 'custom'> &
+  Partial<Pick<ExploreZone, 'icon' | 'fill'>>;
+
+/** What stands at [place], the hidden ones too, in the user's order. */
+export function arrangedAt(place: Place): Arranged[] {
+  return place.zone === undefined
+    ? zonesFor(place.section, true)
+    : ExploreZones.subs(place.section, place.zone, chinese(), true);
 }
 
-export function isHidden(
-  section: ExploreSectionId,
-  zone: ExploreZone,
-): boolean {
-  return ExploreZones.isHidden(section, zone.key);
+/** What stands at [place] in the first order. */
+export function defaultsAt(place: Place): Arranged[] {
+  return place.zone === undefined
+    ? (ExploreZones.defaults(place.section, chinese()) as ExploreZone[])
+    : ExploreZones.subDefaults(place.section, place.zone, chinese());
+}
+
+export function isHidden(place: Place, key: string): boolean {
+  return ExploreZones.isHidden(scopeOf(place), key);
 }
 
 /** The searches of the mixed "All", in a random order. */
@@ -115,27 +139,23 @@ export function mixQueries(section: ExploreSectionId): string[] {
   );
 }
 
-/** Adds a zone of the user's own. */
-export function addZone(zone: {
-  label: string;
-  query: string;
-  section: ExploreSectionId;
-}): void {
-  changed(ExploreZones.add(zone.section, zone.label, zone.query));
+/** Adds a zone or a sub-category of the user's own at [place]. */
+export function addZone(place: Place, label: string, query: string): void {
+  changed(ExploreZones.add(scopeOf(place), label, query));
 }
 
-/** Deletes the user's zone [label] of [section]. */
-export function removeZone(section: ExploreSectionId, label: string): void {
-  changed(ExploreZones.remove(section, label));
+/** Deletes what the user added as [label] at [place]. */
+export function removeZone(place: Place, label: string): void {
+  changed(ExploreZones.remove(scopeOf(place), label));
 }
 
-/** Keeps [section]'s zones in [keys]' order with [hide] hidden. */
+/** Keeps what stands at [place] in [keys]' order with [hide] hidden. */
 export function arrangeZones(
-  section: ExploreSectionId,
+  place: Place,
   keys: string[],
   hide: string[],
 ): void {
-  changed(ExploreZones.arrange(section, keys, hide));
+  changed(ExploreZones.arrange(scopeOf(place), keys, hide));
 }
 
 export function useRailWidth(width: number): void {

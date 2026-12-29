@@ -1,11 +1,10 @@
 # Explore: before generative AI
 
 What Explore's "Before generative AI" choice promises and how it keeps
-the page full. Code: `beforeAiOperator`, `publishedAfterAi`,
-`exploreWhens` and `exploreParams` in `lib/explore_topics.dart`;
-`setExplore` and `_loadExplore` in `lib/app/explore_controller.dart`; the
-time list in `lib/ui/pages/explore_page.dart`. Tests:
-`test/explore_filters_test.dart`.
+the page full. Code: `BEFORE_AI` in `nsh-shell/ext/lumtub-native/src/youtube.rs`;
+`published_after_ai` and `Plan` in `explore.rs` beside it; the time list in
+`nsh-shell/src/features/explore.tsx`. Tests: the `#[test]`
+`before_ai_leaves_out_what_is_surely_newer` in `explore.rs`.
 
 ## Promise
 

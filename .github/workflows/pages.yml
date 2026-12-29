@@ -3,14 +3,14 @@ name: Website
 # The project website on GitHub Pages: a Leptos app compiled to WebAssembly
 # with Trunk, from website/, using the README screenshots in docs/ and the
 # skin files in skins/ for the live skin preview; and at /skin-preview/ the
-# skin preview for skin makers, lib/skin_preview built with Flutter for the
-# web, which draws skins with the app's own code.
+# skin preview for skin makers, built from the branch `legacy` with the skins
+# of this one until the NSH version of it is ready.
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'docs/screenshots/**', 'skins/**', 'pubspec.yaml', 'lib/**', 'web/**', '.github/workflows/pages.yml']
+    paths: ['website/**', 'docs/screenshots/**', 'skins/**', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['website/**', 'skins/**', 'lib/skin_preview/**', 'web/**', '.github/workflows/pages.yml']
+    paths: ['website/**', 'skins/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -38,7 +38,13 @@ jobs:
       - name: Build
         working-directory: website
         run: trunk build --release --locked
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: legacy
+          path: legacy
       - name: Install Flutter
+        working-directory: legacy
         run: |
           version=$(tr -d '[:space:]' < .flutter-version)
           curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$version-stable.tar.xz"
@@ -46,10 +52,13 @@ jobs:
           tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Build the skin preview
+        working-directory: legacy
         run: |
+          rm -rf skins
+          cp -R ../skins skins
           flutter --disable-analytics
           flutter pub get
-          website/skin-preview.sh website/dist
+          website/skin-preview.sh ../website/dist
       - name: Upload
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

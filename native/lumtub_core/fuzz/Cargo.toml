@@ -215,3 +215,10 @@ path = "fuzz_targets/airplay_audio.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "backup_merge"
+path = "fuzz_targets/backup_merge.rs"
+test = false
+doc = false
+bench = false

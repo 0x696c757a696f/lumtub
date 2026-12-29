@@ -1,0 +1,17 @@
+[package]
+name = "lumtub-database"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../native/lumtub_core"
+description = "Lumtub's SQLite database"
+
+[lints]
+workspace = true
+
+[dependencies]
+lumtub-ffi = { path = "../lumtub-ffi" }
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true

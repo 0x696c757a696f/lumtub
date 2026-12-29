@@ -1,0 +1,114 @@
+diff --git a/crates/nsh-windows-app/src/lib.rs b/crates/nsh-windows-app/src/lib.rs
+index 680536215..b3d2a2fbd 100644
+--- a/crates/nsh-windows-app/src/lib.rs
++++ b/crates/nsh-windows-app/src/lib.rs
+@@ -104,6 +104,10 @@ fn setup() -> (std::path::PathBuf, nsh_platform_windows::AppOptions) {
+     options.data_dir = field("dataDir")
+         .as_deref()
+         .and_then(nsh_engine::resolve_data_dir);
++    // A portable copy keeps its data beside the program.
++    if !developing && let Some(data) = dir.parent().and_then(portable_data) {
++        options.data_dir = Some(data);
++    }
+     // `nsh.json` `"logDir"`: where the log files go, apart from `dataDir`.
+     let log_dir = field("logDir")
+         .as_deref()
+@@ -147,6 +151,38 @@ fn setup() -> (std::path::PathBuf, nsh_platform_windows::AppOptions) {
+     (dir, options)
+ }
+ 
++/// The data directory of a portable copy, `userdata\nsh` in the program's
++/// `folder`: one with a `portable.txt` in a folder that can be written.
++///
++/// An update unpacked over a copy that was not portable brings the marker
++/// too; that copy goes on using the data it has, so the marker is removed.
++/// It is told by the `nsh` folder, which the update left in place and which
++/// is then much older than the marker; unpacked for the first time, both
++/// are made together.
++#[cfg(windows)]
++fn portable_data(folder: &std::path::Path) -> Option<std::path::PathBuf> {
++    const UNPACKING: std::time::Duration = std::time::Duration::from_secs(30 * 60);
++    let marker = folder.join("portable.txt");
++    let made = |path: &std::path::Path| std::fs::metadata(path).and_then(|m| m.created()).ok();
++    let marked = made(&marker)?;
++    let userdata = folder.join("userdata");
++    if !userdata.exists()
++        && made(&folder.join("nsh"))
++            .and_then(|program| marked.duration_since(program).ok())
++            .is_some_and(|between| between > UNPACKING)
++    {
++        // Left in place it would be judged the same at the next start.
++        let _ = std::fs::remove_file(&marker);
++        return None;
++    }
++    let data = userdata.join("nsh");
++    std::fs::create_dir_all(&data).ok()?;
++    let probe = data.join(format!(".write-test-{}", std::process::id()));
++    std::fs::write(&probe, b"").ok()?;
++    let _ = std::fs::remove_file(probe);
++    Some(data)
++}
++
+ /// Installs the runners' logger (`nsh_engine::logging`): `RUST_LOG`'s
+ /// levels or the default ones, and the rolling file in the app's data
+ /// directory. A GUI program has no console: the lines also go to the
+diff --git a/crates/nsh-platform-windows/src/app.rs b/crates/nsh-platform-windows/src/app.rs
+--- a/crates/nsh-platform-windows/src/app.rs
++++ b/crates/nsh-platform-windows/src/app.rs
+@@ -841,6 +841,7 @@
+     }
+     if let crate::linking::Start::Forwarded = crate::linking::start(
+         &options.app_id,
++        options.data_dir.as_deref(),
+         &options.title,
+         &options.schemes,
+         &options.file_types,
+diff --git a/crates/nsh-platform-windows/src/linking.rs b/crates/nsh-platform-windows/src/linking.rs
+--- a/crates/nsh-platform-windows/src/linking.rs
++++ b/crates/nsh-platform-windows/src/linking.rs
+@@ -112,6 +112,7 @@
+ /// schemes, file types or `single_instance`.
+ pub(crate) fn start(
+     id: &str,
++    data_dir: Option<&std::path::Path>,
+     name: &str,
+     schemes: &[String],
+     file_types: &[FileType],
+@@ -144,9 +145,10 @@
+         .skip(1)
+         .filter_map(|arg| launch_url(&arg, cwd.as_deref(), schemes, file_types))
+         .collect();
+-    let property = property(id);
++    let instance = instance(id, data_dir);
++    let property = property(&instance);
+     PROPERTY.with(|p| *p.borrow_mut() = Some(property.clone()));
+-    let mutex = HSTRING::from(format!("Local\\nsh-app-{}", sanitize(id)));
++    let mutex = HSTRING::from(format!("Local\\nsh-app-{}", sanitize(&instance)));
+     // SAFETY: default security, not owned, a valid name. The handle is
+     // kept for the process's life (the system closes it at exit), so the
+     // mutex marks the running instance.
+@@ -401,9 +403,21 @@
+     search.found
+ }
+ 
+-/// The window property naming the app `id`.
+-fn property(id: &str) -> HSTRING {
+-    HSTRING::from(format!("nsh.app.{}", sanitize(id)))
++/// The window property naming the running `instance` of the app.
++fn property(instance: &str) -> HSTRING {
++    HSTRING::from(format!("nsh.app.{}", sanitize(instance)))
++}
++
++/// What the running instance is known by: the app `id` and its data
++/// directory, so that a portable copy runs beside the installed app.
++fn instance(id: &str, data_dir: Option<&std::path::Path>) -> String {
++    use std::hash::{DefaultHasher, Hash, Hasher};
++    let Some(dir) = data_dir else {
++        return id.to_owned();
++    };
++    let mut hash = DefaultHasher::new();
++    dir.to_string_lossy().to_lowercase().hash(&mut hash);
++    format!("{id}-{:016x}", hash.finish())
+ }
+ 
+ /// `id` with only characters safe in kernel object and property names.

@@ -9,7 +9,60 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[target.'cfg(windows)'.dependencies]
+# The facade's lints are in src/lib.rs; the crates under crates/ take the
+# workspace's.
+[lints]
+
+# Dev and test builds keep line tables for the workspace's crates (file:line in
+# backtraces and debugger steps) and no debug info for dependencies.
+# Measured on Linux: a clean dev build of the library took 2.4 GB and 97 s
+# with full debug info, 1.4 GB and 76 s with this. Release builds and CI
+# (which always pass --release) are not affected.
+# Set CARGO_PROFILE_DEV_DEBUG=true for full debug info in these crates.
+# `quickjs`: QuickJS in the core (js.rs). An embedder that links a QuickJS
+# of its own (the NSH shell) leaves it out: two QuickJS builds in one
+# program share C symbol names, and the linker binds one engine's calls to
+# the other's code. `quickjs-jit` runs js.rs on that embedder's own
+# engine instead (NSH's quickjs-jit, the same API under another name), for
+# the phones whose yt-dlp has no Deno.
+[features]
+default = ["quickjs"]
+quickjs = ["lumtub-extractor/quickjs"]
+quickjs-jit = ["lumtub-extractor/quickjs-jit"]
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]
+members = ["../../crates/*"]
+default-members = [".", "../../crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+# The lints of lib.rs, for every crate under crates/.
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"
+needless_for_each = "warn"
+redundant_clone = "warn"
+
+# Every third-party crate and its version, for the crates under crates/; each
+# takes the ones it uses, on the targets it uses them.
+[workspace.dependencies]
 windows-sys = { version = "0.101", features = [
   "Wdk_System_SystemServices",
   "Win32_Foundation",
@@ -39,54 +92,15 @@ windows = { version = "0.101.0", features = [
   "Win32_Graphics_Dxgi",
   "Win32_Graphics_Dxgi_Common",
 ] }
-
-# Android's own certificate check runs in the JVM: tls.rs hands the
-# verifier the app's context (MainActivity.initTls).
-[target.'cfg(target_os = "android")'.dependencies]
 jni = { version = "0.22.4", default-features = false }
-
-# rquickjs ships no prebuilt bindings for the phone targets; bindgen makes
-# them from QuickJS's header at build time (needs libclang).
-[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-rquickjs = { version = "0.15", default-features = false, features = ["std", "bindgen"] }
-
-[target.'cfg(unix)'.dependencies]
+# QuickJS, for yt-dlp's challenge solver (js.rs).
+rquickjs = { version = "0.15", default-features = false, features = ["std"] }
 libc = "0.2.191"
-
-[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
 # The system's certificates as a file, for yt-dlp (roots::pem).
 rustls-native-certs = "0.8.5"
-
-# Shadowing recordings (mic.rs); Linux and Android load their audio library themselves.
-[target.'cfg(any(windows, target_os = "macos", target_os = "ios"))'.dependencies]
 cpal = "0.18"
-
-[target.'cfg(target_os = "macos")'.dependencies]
 security-framework = { version = "3.7.0", features = ["OSX_10_15"] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
 oo7 = { version = "0.7.0", default-features = false, features = ["tokio", "native_crypto"] }
-
-# Dev and test builds keep line tables for this crate (file:line in
-# backtraces and debugger steps) and no debug info for dependencies.
-# Measured on Linux: a clean dev build of the library took 2.4 GB and 97 s
-# with full debug info, 1.4 GB and 76 s with this. Release builds and CI
-# (which always pass --release) are not affected.
-# Set CARGO_PROFILE_DEV_DEBUG=true for full debug info in this crate.
-[profile.dev]
-debug = "line-tables-only"
-
-[profile.dev.package."*"]
-debug = false
-
-[profile.release]
-opt-level = 3
-lto = "fat"
-codegen-units = 1
-panic = "abort"
-strip = true
-
-[dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["http2", "gzip", "brotli", "deflate", "socks", "system-proxy", "rustls-no-provider"] }
 # Every HTTPS connection the core makes is rustls with aws-lc-rs, which
 # offers the X25519MLKEM768 hybrid first (tls.rs). ring stays for AirPlay.
@@ -138,8 +152,8 @@ lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }
 # Read-only maps of the learning dictionaries' indexes (mapped.rs); the
 # version Lindera already uses.
 memmap2 = "0.9"
-# QuickJS inside the core, for yt-dlp's challenge solver (js.rs).
-rquickjs = { version = "0.15", default-features = false, features = ["std"] }
+# NSH's own QuickJS for js.rs, at the exact version the NSH checkout pins.
+quickjs_jit = { package = "quickjs-jit", version = "=0.15.3", default-features = false, features = ["std"] }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
 sevenz-rust2 = { version = "0.28", default-features = false }
@@ -147,10 +161,19 @@ sevenz-rust2 = { version = "0.28", default-features = false }
 # in the core, as the app ships no ffmpeg. MPL-2.0, listed in NOTICE.
 symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4"] }
 
-[dev-dependencies]
-# seven_zip.rs tests write their own archives.
-sevenz-rust2 = { version = "0.28", default-features = false, features = ["compress"] }
-
-[build-dependencies]
-# build.rs deflates the language name tables (language_names.rs).
-flate2 = "1.1"
+# The facade: every export comes from a crate below (src/lib.rs).
+[dependencies]
+lumtub-ffi = { path = "../../crates/lumtub-ffi" }
+lumtub-net = { path = "../../crates/lumtub-net" }
+lumtub-platform = { path = "../../crates/lumtub-platform" }
+lumtub-database = { path = "../../crates/lumtub-database" }
+lumtub-subtitle = { path = "../../crates/lumtub-subtitle" }
+lumtub-player = { path = "../../crates/lumtub-player" }
+lumtub-extractor = { path = "../../crates/lumtub-extractor" }
+lumtub-cast = { path = "../../crates/lumtub-cast" }
+lumtub-downloads = { path = "../../crates/lumtub-downloads" }
+lumtub-learning = { path = "../../crates/lumtub-learning" }
+lumtub-settings = { path = "../../crates/lumtub-settings" }
+lumtub-discover = { path = "../../crates/lumtub-discover" }
+# The command-line tools under src/bin.
+serde_json.workspace = true

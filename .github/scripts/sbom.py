@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Writes a CycloneDX 1.6 SBOM of a Lumtub release: the Rust crates in the
-core's Cargo.lock, the Dart packages in pubspec.lock, the Flutter SDK and
+"""Writes a CycloneDX 1.6 SBOM of a Lumtub release: NSH at the commit it is
+built from, the Rust crates in the Cargo.lock of the app's extension and of
+NSH (in nsh-shell/.nsh-src), the TypeScript packages in nsh.lock and
 the libmpv build the Linux packages carry. yt-dlp, Deno and FFmpeg are not
 in it: the app downloads them on first use, verified by checksum.
 
@@ -9,7 +10,6 @@ Usage: sbom.py <version> <output.json>
 
 import datetime
 import json
-import re
 import sys
 import tomllib
 import uuid
@@ -33,39 +33,20 @@ def cargo(path):
         yield component
 
 
-def pub(path):
-    name = source = version = digest = None
-    entries = []
-
-    def flush():
-        if name and source == "hosted" and version:
-            component = {
-                "type": "library",
-                "name": name,
-                "version": version,
-                "purl": f"pkg:pub/{name}@{version}",
-            }
-            if digest:
-                component["hashes"] = [{"alg": "SHA-256", "content": digest}]
-            entries.append(component)
-
-    with open(path, encoding="utf-8") as f:
-        for raw in f:
-            line = raw.rstrip("\n")
-            if m := re.match(r"^  ([A-Za-z0-9_]+):$", line):
-                flush()
-                name, source, version, digest = m.group(1), None, None, None
-            elif m := re.match(r"^    source: (\w+)$", line):
-                source = m.group(1)
-            elif m := re.match(r'^    version: "([^"]+)"$', line):
-                version = m.group(1)
-            elif m := re.match(r"^      sha256: ([0-9a-f]{64})$", line):
-                digest = m.group(1)
-            elif line and not line.startswith(" "):
-                flush()
-                name = None
-    flush()
-    return entries
+def nsh_lock(path):
+    with open(path, encoding="utf-8") as file:
+        packages = json.load(file)["packages"]
+    for package in packages:
+        if package.get("source") != "crates.io":
+            continue
+        name, version = package["name"], package["version"]
+        yield {
+            "type": "library",
+            "name": name,
+            "version": version,
+            "purl": f"pkg:cargo/{name}@{version}",
+            "hashes": [{"alg": "SHA-256", "content": package["checksum"].removeprefix("sha256-")}],
+        }
 
 
 def pins(path):
@@ -79,15 +60,15 @@ def pins(path):
 
 
 def main(version, output):
-    with open(".flutter-version", encoding="utf-8") as f:
-        flutter = f.read().strip()
+    with open("nsh-shell/NSH_COMMIT", encoding="utf-8") as f:
+        nsh = f.read().strip()
     pinned = pins(".github/pins.env")
     components = [
         {
             "type": "framework",
-            "name": "flutter",
-            "version": flutter,
-            "purl": f"pkg:github/flutter/flutter@{flutter}",
+            "name": "nsh",
+            "version": nsh,
+            "purl": f"pkg:github/longbridge/nsh@{nsh}",
         }
     ]
     if mpv := pinned.get("MPV_RELEASE"):
@@ -105,8 +86,12 @@ def main(version, output):
                 ],
             }
         )
-    components += list(cargo("native/lumtub_core/Cargo.lock"))
-    components += pub("pubspec.lock")
+    found = [
+        *cargo("nsh-shell/ext/lumtub-native/Cargo.lock"),
+        *cargo("nsh-shell/.nsh-src/Cargo.lock"),
+        *nsh_lock("nsh-shell/nsh.lock"),
+    ]
+    components += {component["purl"]: component for component in found}.values()
     bom = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",

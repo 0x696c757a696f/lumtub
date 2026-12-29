@@ -1,0 +1,123 @@
+{
+  "entry": [
+    [
+      "history",
+      "aaaaaaaaaaa",
+      {
+        "id": "aaaaaaaaaaa",
+        "title": "Watched last",
+        "channel": "A channel",
+        "channel_id": "UC0000000000000000000000",
+        "duration": 600,
+        "view_count": 1234567,
+        "watched_at": "2026-12-20T10:00:00.000Z"
+      }
+    ],
+    [
+      "history",
+      "bbbbbbbbbbb",
+      {
+        "id": "bbbbbbbbbbb",
+        "title": "Watched before",
+        "channel": "A channel",
+        "channel_id": "UC0000000000000000000000",
+        "duration": 60,
+        "watched_at": "2026-12-19T10:00:00.000Z"
+      }
+    ],
+    ["progress", "aaaaaaaaaaa", [120, 600]],
+    [
+      "channels",
+      "UC0000000000000000000000",
+      {"id": "UC0000000000000000000000", "name": "A channel"}
+    ],
+    ["groups", "News", ["UC0000000000000000000000"]],
+    [
+      "favorites",
+      "ccccccccccc",
+      {
+        "id": "ccccccccccc",
+        "title": "A favorite",
+        "channel": "A channel",
+        "duration": 60
+      }
+    ],
+    [
+      "watchLater",
+      "ddddddddddd",
+      {
+        "id": "ddddddddddd",
+        "title": "For later",
+        "channel": "A channel",
+        "duration": 60
+      }
+    ],
+    ["playlists", "list-1", {"name": "Mine"}],
+    [
+      "playlist:list-1",
+      "eeeeeeeeeee",
+      {
+        "id": "eeeeeeeeeee",
+        "title": "In a playlist",
+        "channel": "A channel",
+        "duration": 60
+      }
+    ]
+  ],
+  "files": {
+    "data/search_history.json": ["one", "two"],
+    "data/not_interested.json": {
+      "videos": ["fffffffffff"],
+      "channels": {"name:Loud": 2}
+    },
+    "data/channel_playback.json": {
+      "UC0000000000000000000000": {"rate": 1.5, "volume": 80}
+    },
+    "data/vocabulary.json": {
+      "words": [
+        {
+          "word": "sweat",
+          "language": "en",
+          "meaning": "to perspire",
+          "sentence": "Don't let them see you sweat.",
+          "added": "2026-12-20T10:00:00.000Z"
+        }
+      ]
+    },
+    "data/downloads.json": {
+      "directory": "/tmp/lumtub-upgrade",
+      "concurrent": 3,
+      "tasks": [
+        {
+          "item": {
+            "id": "ggggggggggg",
+            "title": "Downloaded",
+            "channel": "A channel",
+            "duration": 60
+          },
+          "quality": "best",
+          "directory": "/tmp/lumtub-upgrade",
+          "status": "done",
+          "file": "/tmp/lumtub-upgrade/Downloaded [ggggggggggg].mp4",
+          "added": "2026-12-20T10:00:00.000Z"
+        }
+      ]
+    },
+    "config/appearance.json": {
+      "skin": "aero",
+      "themeMode": "dark",
+      "textScale": 1.1,
+      "language": "en"
+    },
+    "config/player_settings.json": {
+      "maxHeight": 1440,
+      "defaultSpeed": 1.25,
+      "sponsorBlock": true
+    },
+    "config/preferences.json": {
+      "blockedKeywords": ["spoiler"],
+      "autoPlay": false,
+      "seekSeconds": 15
+    }
+  }
+}

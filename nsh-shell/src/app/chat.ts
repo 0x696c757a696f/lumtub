@@ -1,0 +1,106 @@
+// The playing video's live chat or chat replay (lib/app/chat_actions.dart),
+// read on the Rust side and taken here once a second: the messages for the
+// panel beside the video, and each new batch for 弹幕.
+import {cleanup, effect, signal, untracked, type Signal} from 'nsh';
+import {Chat, type ChatLine, type Pinned} from 'lumtub-native';
+import {chatView} from './preferences';
+
+export type {Pinned};
+
+/** How often what came in is taken. */
+const TAKE_EVERY = 1000;
+
+export interface ChatFeed {
+  messages: Signal<ChatLine[]>;
+  /** A live chat's Super Chats still pinned over it, newest first. */
+  ticker: Signal<Pinned[]>;
+  /** The newest batch, for 弹幕; `serial` changes with each. */
+  fresh: Signal<{serial: number; lines: ChatLine[]}>;
+  replay: Signal<boolean>;
+  /** The chat offers Top chat and All messages. */
+  views: Signal<boolean>;
+  restricted: Signal<string | null>;
+  /** The last change of the chat's mode, such as slow mode turned on. */
+  mode: Signal<string>;
+  loading: Signal<boolean>;
+  error: Signal<string | null>;
+  /** The video has no public chat. */
+  none: Signal<boolean>;
+  /** A replay message pressed: where to seek, in seconds. */
+  seek: Signal<number | null>;
+  retry: () => void;
+}
+
+/** Follows the chat of [id] while it is set and the owner lives. */
+export function followChat(id: () => string | undefined): ChatFeed {
+  const feed: ChatFeed = {
+    messages: signal<ChatLine[]>([]),
+    ticker: signal<Pinned[]>([]),
+    fresh: signal({serial: 0, lines: [] as ChatLine[]}),
+    replay: signal(false),
+    views: signal(false),
+    restricted: signal<string | null>(null),
+    mode: signal(''),
+    loading: signal(false),
+    error: signal<string | null>(null),
+    none: signal(false),
+    seek: signal<number | null>(null),
+    retry: () => tries.set(tries() + 1),
+  };
+  const tries = signal(0);
+  effect(() => {
+    const video = id();
+    const all = chatView() === 'all';
+    tries();
+    untracked(() => {
+      feed.messages.set([]);
+      feed.ticker.set([]);
+      feed.mode.set('');
+      feed.error.set(null);
+      feed.none.set(false);
+      feed.loading.set(Boolean(video));
+    });
+    if (!video) return;
+    let number: number;
+    try {
+      number = Chat.open(video, all);
+    } catch (error) {
+      feed.error.set(String(error));
+      feed.loading.set(false);
+      return;
+    }
+    const take = () => {
+      const update = Chat.take(number);
+      feed.replay.set(update.replay);
+      feed.views.set(update.views);
+      feed.restricted.set(update.restricted ?? null);
+      feed.none.set(update.none);
+      if (update.error) feed.error.set(update.error);
+      if (update.messages.length > 0 || update.done) feed.loading.set(false);
+      if (update.repinned) feed.ticker.set(update.pinned);
+      if (
+        update.messages.length === 0 &&
+        update.gone.length === 0 &&
+        update.dropped === 0
+      )
+        return;
+      const gone = new Set(update.gone);
+      const all = [...feed.messages(), ...update.messages];
+      const kept = gone.size > 0 ? all.filter((_, i) => !gone.has(i)) : all;
+      feed.messages.set(kept.slice(update.dropped));
+      const mode = update.messages.findLast(m => m.kind === 'mode');
+      if (mode) feed.mode.set(mode.text);
+      if (update.messages.length > 0)
+        feed.fresh.set({
+          serial: feed.fresh().serial + 1,
+          lines: update.messages,
+        });
+    };
+    const timer = setInterval(take, TAKE_EVERY);
+    cleanup(() => {
+      clearInterval(timer);
+      Chat.close(number);
+    });
+  });
+  return feed;
+}

@@ -1,10 +1,8 @@
 name: Checks
 
-# The quick checks every pull request gets: analysis, formatting, clippy, and
-# the Rust and Dart tests on Linux and Windows x64. They don't wait for other
-# runs, so pull requests are checked side by side. The full build of every
-# package (Build) runs on main after the merge, and on a pull request only
-# when asked for (see build.yml). On main, these runs also keep the caches
+# The quick checks every pull request gets: formatting, clippy, the scripts,
+# the translations and the Rust crates' tests on Linux and Windows x64. The
+# app itself is checked by Build. On main, these runs also keep the caches
 # that pull requests start from.
 on:
   push:
@@ -152,16 +150,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Flutter
-        run: |
-          version=$(tr -d '[:space:]' < .flutter-version)
-          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$version-stable.tar.xz"
-          echo "$(grep -E '^FLUTTER_SHA256_LINUX=' .github/pins.env | cut -d= -f2)  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
-          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-
       - name: Rust formatting
-        run: cargo fmt --manifest-path native/lumtub_core/Cargo.toml --check
+        run: cargo fmt --manifest-path native/lumtub_core/Cargo.toml --all --check
 
       # rustfmt.toml's import, hex and macro options exist only in nightly
       # rustfmt; stable ignores them. Nightly is used for this check only.
@@ -171,27 +161,8 @@ jobs:
           RUSTFMT_NIGHTLY: nightly-2026-11-26
         run: |
           rustup toolchain install "$RUSTFMT_NIGHTLY" --profile minimal --component rustfmt --no-self-update
-          cargo "+$RUSTFMT_NIGHTLY" fmt --manifest-path native/lumtub_core/Cargo.toml --check
+          cargo "+$RUSTFMT_NIGHTLY" fmt --manifest-path native/lumtub_core/Cargo.toml --all --check
           cargo "+$RUSTFMT_NIGHTLY" fmt --manifest-path native/lumtub_core/fuzz/Cargo.toml --check
-
-      - name: C++ formatting (Google's style, .clang-format)
-        run: |
-          python3 -m venv "$RUNNER_TEMP/clang-format"
-          cat > "$RUNNER_TEMP/clang-format.txt" <<'PINS'
-          clang-format==18.1.3 --hash=sha256:059f2c2e7166f97cf06f78d9bd31d83a9c0416527845cb397296daa43bd2c6e2
-          PINS
-          "$RUNNER_TEMP/clang-format/bin/pip" install -q --require-hashes --only-binary=:all: -r "$RUNNER_TEMP/clang-format.txt"
-          find windows/runner windows/shader_cache linux/runner \( -name '*.cpp' -o -name '*.cc' -o -name '*.h' \) -exec "$RUNNER_TEMP/clang-format/bin/clang-format" --dry-run --Werror {} +
-
-      - name: Get packages
-        run: flutter pub get
-
-      - name: Analyze the Dart sources
-        run: flutter analyze
-
-      # 100 columns, from analysis_options.yaml.
-      - name: Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
 
   linux:
     name: Tests (Linux)
@@ -201,14 +172,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Install Flutter
-        run: |
-          version=$(tr -d '[:space:]' < .flutter-version)
-          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$version-stable.tar.xz"
-          echo "$(grep -E '^FLUTTER_SHA256_LINUX=' .github/pins.env | cut -d= -f2)  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
-          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
       - name: Install the Rust toolchain
         run: |
@@ -229,7 +192,7 @@ jobs:
       - name: Rust tests
         run: cargo test --manifest-path native/lumtub_core/Cargo.toml --release
 
-      - name: Build the Rust core for the Dart tests
+      - name: Build the Rust core
         run: |
           cargo build --manifest-path native/lumtub_core/Cargo.toml --release --lib
           echo "LUMTUB_CORE_DLL=$PWD/native/lumtub_core/target/release/liblumtub_core.so" >> "$GITHUB_ENV"
@@ -250,12 +213,6 @@ jobs:
           LUMTUB_TEST_CORE="$LUMTUB_CORE_DLL" \
             cargo test --manifest-path native/lumtub_core/Cargo.toml --release --lib python::tests -- --nocapture
 
-      - name: Get packages
-        run: flutter pub get
-
-      - name: Dart tests
-        run: flutter test
-
   windows:
     name: Tests (Windows x64)
     runs-on: windows-latest
@@ -264,20 +221,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Install Flutter
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $version = (Get-Content .flutter-version -Raw).Trim()
-          $archive = Join-Path $env:RUNNER_TEMP "flutter_windows_$version-stable.zip"
-          $destination = Join-Path $env:RUNNER_TEMP 'flutter-sdk'
-          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$version-stable.zip" -OutFile $archive
-          $expected = ((Select-String -LiteralPath .github/pins.env -Pattern '^FLUTTER_SHA256_WINDOWS=(.+)$').Matches[0].Groups[1].Value).Trim()
-          $sum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($sum -ne $expected) { throw "The Flutter SDK has SHA-256 $sum; pins.env has $expected." }
-          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
-          (Join-Path $destination 'flutter/bin') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Install the Rust toolchain
         shell: pwsh
@@ -292,20 +235,8 @@ jobs:
           workspaces: native/lumtub_core
           key: checks-windows
 
-      - name: Rust tests and the core for the Dart tests
+      - name: Rust tests
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $manifest = 'native/lumtub_core/Cargo.toml'
-          cargo test --manifest-path $manifest --release
-          if ($LASTEXITCODE -ne 0) { throw 'Rust core tests failed.' }
-          cargo build --manifest-path $manifest --release --lib
-          if ($LASTEXITCODE -ne 0) { throw 'Rust core build failed.' }
-          $dll = (Resolve-Path 'native/lumtub_core/target/release/lumtub_core.dll').Path
-          "LUMTUB_CORE_DLL=$dll" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: Get packages
-        run: flutter pub get
-
-      - name: Dart tests
-        run: flutter test
+          cargo test --manifest-path native/lumtub_core/Cargo.toml --release
+          exit $LASTEXITCODE

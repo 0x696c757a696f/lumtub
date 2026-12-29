@@ -1,21 +1,20 @@
 # Package manager manifests
 
-Manifests for WinGet, Scoop, the AUR and Flatpak, filled in for the latest release.
+Manifests for WinGet, Scoop and the AUR, filled in for the latest release.
 
 After each release, Build's release job starts the **Packages** workflow (`.github/workflows/packages.yml`) with the new tag. It fills the manifests in for that release and:
 
-- before 0.3.0, builds a Flatpak bundle for x86_64 and aarch64 and adds `Lumtub_<version>_linux-<arch>.flatpak` with its `.sig` and `.sig3` (signed like every other package) to the release;
 - opens a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) for the new version;
 - pushes the new version to the AUR package `lumtub-bin`.
 
-The last three need secrets in the repository settings (Settings › Secrets and variables › Actions); without one, that step is skipped:
+Both need a secret in the repository settings (Settings › Secrets and variables › Actions); without one, that step is skipped:
 
 | Secret | For | What it is |
 |---|---|---|
 | `PACKAGES_TOKEN` | WinGet | A classic personal access token of the account the pull requests come from, with the scopes `public_repo` and `workflow`. The workflow forks winget-pkgs into that account. |
 | `AUR_SSH_KEY` | AUR | The private SSH key whose public key is in your aur.archlinux.org account: ed25519, or a post-quantum hybrid `mldsa44-ed25519` key if the AUR accepts one (that step runs in an Arch Linux container with the newest OpenSSH). Variables `AUR_NAME` and `AUR_EMAIL` fill the PKGBUILD's Maintainer line. |
 
-To send a release again, run **Packages** by hand with its tag. A pull request that changes `packaging/` builds the Flatpak of the latest release without sending anything.
+To send a release again, run **Packages** by hand with its tag. A pull request that changes `packaging/` fills them in for the latest release without sending anything.
 
 ## Where Lumtub is listed
 
@@ -23,7 +22,7 @@ To send a release again, run **Packages** by hand with its tag. A pull request t
 |---|---|
 | WinGet (`Lumtub.Lumtub`) | **Not yet.** The first request ([winget-pkgs#482133](https://github.com/microsoft/winget-pkgs/pull/482133), 0.2.49) waited a month for a moderator and was closed on 2026-12-16 because that release's installers had been deleted by then. Each release sends a new request until one is merged. |
 | Scoop Extras (`extras/lumtub`) | **Not yet.** The first request ([Extras#19396](https://github.com/ScoopInstaller/Extras/pull/19396)) was closed on 2026-11-17: Extras takes projects that are reasonably well known (on GitHub, at least 100 stars or 50 forks). Once Lumtub is there, open a package request issue first, and send the manifest only after a maintainer agrees. Until then, Scoop users can install the manifest straight from this repository (see Scoop below). |
-| Flatpak bundles | On every release since 0.2.49; from 0.3.0 on the release brings them itself (branch `nsh-shell`). |
+| Flatpak bundles | On every release since 0.2.49; the release brings them itself. |
 | AUR (`lumtub-bin`) | **Not yet.** AUR sign-ups were closed on 2026-11-17. To do: register at aur.archlinux.org, add the public key of `ssh-keygen -t mldsa44-ed25519` (or ed25519 if the AUR refuses it) to the account, save the private key as the `AUR_SSH_KEY` secret, then run **Packages** by hand. |
 | Flathub | **Not planned.** Flathub's [generative AI policy](https://docs.flathub.org/docs/for-app-authors/requirements#generative-ai-policy) rules out this repository's packaging; the first request (flathub/flathub#11236) was closed on 2026-11-17. Linux users get the Flatpak bundles and AppImages from the releases. |
 
@@ -71,11 +70,11 @@ The Scoop version is `<version>-<commit>`, because the commit is part of the dow
 
 ## Flatpak
 
-`flatpak/io.github.lumtub.lumtub.yml` puts the AppImage's files under `/app/lumtub` on the freedesktop runtime and starts them through `AppRun`. Inside the Flatpak, Lumtub's own updater stays off: it only replaces an AppImage. Install a bundle from the release with `flatpak install --user Lumtub_<version>_linux-x64.flatpak`.
+`nsh-shell/ci/linux-flatpak.sh` makes the bundles, each from the AppImage of the same build (`nsh-shell/ci/linux-flatpak.yml`), on the freedesktop runtime. Inside the Flatpak, Lumtub's own updater stays off: it only replaces an AppImage. Install a bundle from the release with `flatpak install --user Lumtub_<version>_linux-x64.flatpak`.
 
 The Flatpak sees the Downloads, Videos and Pictures folders only, so signing in from a browser's cookies does not find the browser's data.
 
-Lumtub is not sent to Flathub (see the table above). The manifest is used only to build the bundles attached to each release.
+Lumtub is not sent to Flathub (see the table above).
 
 ## AUR
 

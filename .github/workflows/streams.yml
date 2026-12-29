@@ -1,15 +1,16 @@
 name: Stream settings
 
 # Follows yt-dlp's YouTube client table so the quick start keeps working
-# without an app release (see native/lumtub_core/src/stream_config.rs).
+# without an app release (see crates/lumtub-extractor/src/stream_config.rs).
 # Every six hours it copies the client named in streams/source.json from
 # the newest yt-dlp nightly into a new streams.json, and when that differs
 # from the one published, plays a few videos with it. Only a file that
 # played is signed and put on the `streams` release, which Lumtub checks
 # twice a day and right after a video fails.
 #
-# The same run checks the newest nightly against the latest app release's
-# own challenge solver (the core's QuickJS, used on Android and iOS), the
+# The same run checks the newest nightly against the challenge solver of the
+# latest app release (the core's QuickJS, used on Android and iOS, built from
+# the release's tag), the
 # way the Challenges workflow checks main's. When it answers like Deno,
 # that nightly becomes `ytDlpPhone` in the file: phones and tablets update
 # yt-dlp only up to it, so a yt-dlp change that breaks the solver never
@@ -28,10 +29,10 @@ on:
     branches: [main]
     paths:
       - 'streams/**'
-      - 'native/lumtub_core/src/stream_config.rs'
+      - 'crates/lumtub-extractor/src/stream_config.rs'
       - 'native/lumtub_core/src/bin/lumtub-streams.rs'
       # Signed again when the update keys change.
-      - 'native/lumtub_core/keys/update.pub'
+      - 'crates/lumtub-net/keys/update.pub'
       - 'native/lumtub_core/src/bin/lumtub-sign.rs'
   workflow_dispatch:
 
@@ -110,27 +111,26 @@ jobs:
         run: |
           set -euo pipefail
           tag=$(python3 -I "$RUNNER_TEMP/yt-dlp" --version)
-          release="$RUNNER_TEMP/release"
-          mkdir -p "$release" "$RUNNER_TEMP/bin"
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_linux-x64.AppImage' --dir "$release"
-          appimage=$(ls "$release"/*_linux-x64.AppImage)
-          chmod +x "$appimage"
-          (cd "$release" && "$appimage" --appimage-extract > /dev/null)
-          app="$release/squashfs-root/usr/bin"
+          released=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          app="$RUNNER_TEMP/released"
+          git fetch --quiet --depth 1 origin "refs/tags/$released"
+          git worktree add --quiet --detach "$app" FETCH_HEAD
+          cargo build --manifest-path "$app/native/lumtub_core/Cargo.toml" --release --lib
+          mkdir -p "$RUNNER_TEMP/bin"
           curl -fsSL --retry 4 -o "$RUNNER_TEMP/deno.zip" https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
           unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/bin"
           # The zip app goes first on the path, so its yt-dlp and the solver
           # scripts bundled with it are the ones checked.
           status=0
           PATH="$RUNNER_TEMP/bin:$PATH" PYTHONPATH="$RUNNER_TEMP/yt-dlp" \
-            LUMTUB_CORE="$app/lib/liblumtub_core.so" \
+            LUMTUB_CORE="$app/native/lumtub_core/target/release/liblumtub_core.so" \
             python3 .github/scripts/challenge_check.py "$RUNNER_TEMP/check" \
-            "$app/data/flutter_assets/python/lumtub_jsc.py" || status=$?
+            "$app/python/lumtub_jsc.py" || status=$?
           if [ "$status" = 0 ]; then
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
-            echo "yt-dlp $tag works with $(basename "$appimage")'s solver." >> "$GITHUB_STEP_SUMMARY"
+            echo "yt-dlp $tag works with Lumtub $released's solver." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::yt-dlp $tag does not work with $(basename "$appimage")'s challenge solver (exit $status); phones keep the yt-dlp allowed before."
+            echo "::warning::yt-dlp $tag does not work with Lumtub $released's challenge solver (exit $status); phones keep the yt-dlp allowed before."
           fi
 
       - name: Make streams.json and check it plays
@@ -232,7 +232,7 @@ jobs:
             gh release create streams --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Stream settings' --notes 'What Lumtub asks YouTube as, copied from yt-dlp and checked to play, then signed. Lumtub checks this release twice a day; it is not an app release.'
           fi
-          gh release upload streams "$RUNNER_TEMP/out/streams.json" "$RUNNER_TEMP/out/streams.json.sig" "$RUNNER_TEMP/out/streams.json.sig3" --repo "$GITHUB_REPOSITORY" --clobber
-          # The .sig2 was for 0.2.76, which no longer updates by itself.
-          gh release delete-asset streams streams.json.sig2 --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release upload streams "$RUNNER_TEMP/out/streams.json" "$RUNNER_TEMP/out/streams.json.sig" --repo "$GITHUB_REPOSITORY" --clobber
+          # The .sig3 was for 0.2.79, which no longer updates by itself.
+          gh release delete-asset streams streams.json.sig3 --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
           echo "Published stream settings version $(jq .version "$RUNNER_TEMP/out/streams.json")" | tee -a "$GITHUB_STEP_SUMMARY"

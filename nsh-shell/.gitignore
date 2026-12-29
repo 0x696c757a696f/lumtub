@@ -1,0 +1,10 @@
+/.nsh-src
+/.nsh-cli
+/.nsh/
+/target/
+/ext/*/target/
+/dist/
+/shots/
+/review/shots/
+/l10n/
+/.android/

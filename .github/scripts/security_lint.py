@@ -15,80 +15,40 @@ import sys
 RULES = [
     # (name, file globs, pattern, why)
     (
-        'shell-string',
-        ['lib/**.dart'],
-        r'runInShell:\s*true',
-        'a command line goes through a shell; pass the program and a list of arguments',
-    ),
-    (
-        'shell-interpolation',
-        ['lib/**.dart'],
-        r"""['"]-(?:c|Command)['"]\s*,\s*(?:"[^"]*\$|'[^']*\$)""",
-        "text is spliced into a shell or PowerShell command; use a raw string and pass values as "
-        "arguments or environment variables",
-    ),
-    (
-        'ytdlp-separator',
-        ['lib/**.dart'],
-        r"""(?:\[\s*|(?<!'--'),\s*)'https://www\.youtube\.com/watch\?v=\$""",
-        "a video address in an argument list without '--', right before it on the same line",
-    ),
-    (
-        'windows-bare-program',
-        ['lib/**.dart'],
-        r"""Process\.(?:start|run|runSync)\(\s*['"](?:[\w.-]+\.exe|reg|cmd|tar|powershell|explorer|rundll32|where)['"]""",
-        "a Windows program started by bare name is looked for in the current folder first; use "
-        "windowsProgram()",
-    ),
-    (
-        'device-reply',
-        ['lib/cast/**.dart'],
-        r'utf8\.decodeStream\(',
-        'a reply from the network is read without a size limit; use readDeviceReply',
-    ),
-    (
         'tls-bypass',
-        [
-            'lib/**.dart',
-            'native/**.rs',
-            'android/**.kt',
-            'macos/**.swift',
-            'ios/**.swift',
-            'linux/**.cc',
-            'windows/**.cpp',
-        ],
-        r'badCertificateCallback|onBadCertificate|danger_accept_invalid|dangerous\(\)|\.dangerous_c'
+        ['crates/**.rs', 'native/**.rs', 'nsh-shell/**.rs', 'nsh-shell/**.java'],
+        r'danger_accept_invalid|dangerous\(\)|\.dangerous_c'
         r'onfiguration|ServerCertVerifier for|onReceivedSslError|ALLOW_ALL_HOSTNAME|setHostnameVeri'
         r'fier',
         'certificate checks are turned off or replaced',
     ),
     (
         'webview-bridge',
-        ['android/**.kt'],
+        ['nsh-shell/**.java'],
         r'addJavascriptInterface|allowFileAccess\s*=\s*true|allowUniversalAccessFromFileURLs|allowFileAccessFromFileURLs|setAllowFileAccess\(true\)',
         'a web page gets access to the app or to files',
     ),
     (
         'world-readable',
-        ['android/**.kt'],
+        ['nsh-shell/**.java'],
         r'MODE_WORLD_(?:READABLE|WRITEABLE)',
         'a file is opened to every app',
     ),
     (
         'mutable-intent',
-        ['android/**.kt'],
+        ['nsh-shell/**.java'],
         r'FLAG_MUTABLE',
         'a PendingIntent another app can fill in',
     ),
     (
         'exported',
-        ['android/**/AndroidManifest.xml'],
+        ['nsh-shell/**.xml', 'nsh-shell/**.json'],
         r'android:exported="true"',
         'a component other apps can start',
     ),
     (
         'rust-unsafe-fn',
-        ['native/lumtub_core/src/**.rs'],
+        ['native/lumtub_core/src/**.rs', 'crates/**.rs', 'nsh-shell/**.rs'],
         r'#!\[allow\(unsafe_op_in_unsafe_fn\)\]',
         'unsafe operations hidden inside unsafe fns',
     ),
@@ -109,7 +69,9 @@ RULES = [
 ALLOW = re.compile(r'security-lint:\s*allow\s+([\w-]+)')
 SKIP = (
     'vendor/',
-    'test/',
+    'crates/lumtub-extractor/testdata/',
+    'crates/lumtub-net/testdata/',
+    'crates/lumtub-subtitle/testdata/',
     'native/lumtub_core/testdata/',
     'website/',
     'native/lumtub_core/fuzz/corpus/',
@@ -118,7 +80,7 @@ SKIP = (
 
 
 def matches(path, globs):
-    # fnmatch's * also crosses '/', so 'lib/**.dart' is every Dart file under lib.
+    # fnmatch's * also crosses '/', so 'crates/**.rs' is every Rust file under crates.
     return any(fnmatch.fnmatchcase(path, g) for g in globs)
 
 

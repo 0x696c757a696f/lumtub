@@ -1,0 +1,147 @@
+[package]
+name = "lumtub-native"
+version = "0.3.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+description = "Lumtub's Rust for the NSH test shell: search, streams, skins and the libmpv player"
+publish = false
+
+[workspace]
+
+# The NSH crates come from the checkout `nsh-shell/NSH_COMMIT` names, at
+# `nsh-shell/.nsh-src` (git-ignored; `nsh-shell/fetch-nsh.sh` makes it), the
+# same source the `nsh` CLI is built from, as the CLI requires.
+[dependencies]
+nsh-core = { path = "../../.nsh-src/crates/nsh-core" }
+# The logic, in the crates Lumtub's core is split into (crates/).
+lumtub-ffi = { path = "../../../crates/lumtub-ffi" }
+lumtub-net = { path = "../../../crates/lumtub-net" }
+lumtub-platform = { path = "../../../crates/lumtub-platform" }
+lumtub-database = { path = "../../../crates/lumtub-database" }
+lumtub-subtitle = { path = "../../../crates/lumtub-subtitle" }
+lumtub-player = { path = "../../../crates/lumtub-player" }
+lumtub-extractor = { path = "../../../crates/lumtub-extractor" }
+lumtub-cast = { path = "../../../crates/lumtub-cast" }
+lumtub-downloads = { path = "../../../crates/lumtub-downloads" }
+lumtub-learning = { path = "../../../crates/lumtub-learning" }
+lumtub-settings = { path = "../../../crates/lumtub-settings" }
+lumtub-discover = { path = "../../../crates/lumtub-discover" }
+ed25519-dalek = { version = "3.0.0", default-features = false }
+base64 = "0.23"
+flate2 = "1.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+log = "0.4"
+reqwest = { version = "0.13", default-features = false }
+# The Chromecast's TLS (cast_chromecast.rs); the version and provider the core's HTTPS uses.
+rustls = { version = "0.23.31", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+serde_json = "1.0.157"
+sha1 = "0.11"
+sha2 = "0.11"
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "sync", "process", "io-util", "time", "macros"] }
+
+# The installed fonts Settings lists (system_fonts.rs), on the desktops.
+[target.'cfg(any(windows, target_os = "linux", target_os = "macos"))'.dependencies]
+fontdb = "0.24"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nsh-platform-linux = { path = "../../.nsh-src/crates/nsh-platform-linux" }
+libc = "0.2"
+# HDR video (linux_hdr.rs, wayland_screen.rs): GL textures of our own, and
+# what the compositor says about the screen. libwayland is opened when first
+# used, so an X11-only system still starts.
+glow = "0.17"
+wayland-client = { version = "0.31", features = ["system", "dlopen"] }
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+
+# On macOS: the player's view is AppKit's (nsh-platform-macos), libmpv's
+# avfoundation video output shows its pictures in an
+# AVSampleBufferDisplayLayer as the Flutter app's macOS build does, and Now
+# Playing and the media keys go through MediaPlayer (apple_media.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+nsh-platform-macos = { path = "../../.nsh-src/crates/nsh-platform-macos", default-features = false }
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSDictionary", "NSValue", "NSObject", "NSArray"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "NSView", "NSResponder"] }
+block2 = "0.6.2"
+dispatch2 = "0.3.1"
+libc = "0.2"
+
+# On Android: the Java VM and the app's Context (libmpv's MediaCodec, the
+# app's files folder) through NSH's JNI.
+[target.'cfg(target_os = "android")'.dependencies]
+nsh_android = { package = "nsh-platform-android", path = "../../.nsh-src/crates/nsh-platform-android", default-features = false }
+# QuickJS in this library: yt-dlp's challenge plugin calls it from the
+# APK's Python (android_python.rs), as no Deno runs on Android.
+lumtub-extractor = { path = "../../../crates/lumtub-extractor", features = ["quickjs-jit"] }
+ndk-context = "0.1.1"
+libc = "0.2"
+
+# On iOS: the player's view is UIKit's (nsh-platform-ios), libmpv's
+# avfoundation video output shows its pictures in an
+# AVSampleBufferDisplayLayer, and yt-dlp runs in the app's own Python
+# (ios_python.rs), whose challenge plugin calls the core's QuickJS here.
+[target.'cfg(target_os = "ios")'.dependencies]
+nsh-platform-ios = { path = "../../.nsh-src/crates/nsh-platform-ios", default-features = false }
+lumtub-extractor = { path = "../../../crates/lumtub-extractor", features = ["quickjs-jit"] }
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSDictionary", "NSValue", "NSObject", "NSArray"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-ui-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "UIView", "UIResponder"] }
+block2 = "0.6.2"
+dispatch2 = "0.3.1"
+libc = "0.2"
+
+# The app's Frameworks folder on the search path (Python's modules load
+# Python.framework through it).
+[package.metadata.nsh.ios]
+linkerArgs = ["-Wl,-rpath,@executable_path/Frameworks"]
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Media",
+  "Storage_Streams",
+  "Win32_Devices_Display",
+  "Win32_Foundation",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_System_LibraryLoader",
+  "Win32_System_WinRT",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
+nsh-platform-windows = { path = "../../.nsh-src/crates/nsh-platform-windows" }
+windows-sys = { version = "0.101", features = [
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinSock",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Kernel",
+  "Win32_System_Memory",
+  "Win32_System_SystemInformation",
+  "Win32_Security_Cryptography",
+  "Win32_System_Threading",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_Time",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

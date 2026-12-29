@@ -1,0 +1,1 @@
+rollup-captions.vtt: half a minute of a broadcast's roll-up captions as YouTube serves them (`English - CC1`, letters timed in pairs, each line scrolled up on its own for a moment), for the caption line tests (src/subtitles.rs, src/caption_lines.rs, test/vtt_core_test.dart).

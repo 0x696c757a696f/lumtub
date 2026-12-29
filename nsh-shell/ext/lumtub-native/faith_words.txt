@@ -1,0 +1,1171 @@
+# christianity null
++christ$
++christian
++christianity
++jesus
++cristiano$
++cristiana$
++cristianos$
++cristianas$
++cristiani$
++cristianismo
++cristianesimo
++crista$
++cristao$
++cristaos$
++chretien
++christlich
++chrzescij
++kristiyano
++χριστιαν
++христиан
++христос
++иисус
++基督
++耶稣
++耶穌
++キリスト
++그리스도
++예수
+-kristen$
+-bible
+-biblical
+-gospel
+-church
+-chiesa
+-iglesia
+-igreja
+-eglise
+-kirche
+-kosciol
+-церков
+-圣经
+-聖經
+-福音
+-教会
+-教會
+-教堂
+-聖書
+-성경
+# catholic christianity strict
++catholic
++catholicism
++cattolic
++catolic
++catholique
++katho
++katolick
++katolik
++katoliko
++καθολικ
++католи
++vatican
++vaticano
++vatikan
++watykan
++pope$
++popes$
++papal
++pontifex
++papa francesco
++papa francisco
++papa leone
++papa leon
++pope leo
++pope francis
++pope benedict
++papst
++pape$
++papes$
++papiez
++il papa$
++el papa$
++o papa$
++do papa$
++del papa$
++al papa$
++dal papa$
++papa leao
++leo xiv$
++leone xiv$
++leon xiv$
++leao xiv$
++santa sede
++saint siege
++heiliger stuhl
++heiligen stuhl
++stolica apostolska
++santo padre
++ojciec swiety
++ojca swietego
++latin mass
++tridentine
++jesuit
++gesuit
++jesuita
++opus dei
++ewtn
++word on fire
++bishop barron
++ascension presents
++catholic answers
++pints with aquinas
++radio veritas
++vatican news
++katalik
++katolsk
++công giáo
++giáo hoàng
++paus franciscus
++paus leo
++papez
++popiez
++ватикан
++папа римск
++كاثوليك
++الفاتيكان
++कैथोलिक
++バチカン
++ローマ教皇
++바티칸
++교황
++天主教
++天主
++教宗
++梵蒂冈
++梵蒂岡
++思高
++耶稣会
++耶穌會
++光启社
++光啟社
++真理电台
++真理電台
++カトリック
++천주교
++가톨릭
+-holy mass
+-santa messa
+-santa misa
+-santa missa
+-sainte messe
+-heilige messe
+-msza swieta
+-misa$
+-rosary
+-rosario
+-rosaire
+-rosenkranz
+-rozaniec
+-eucharistic adoration
+-adorazione eucaristica
+-our lady
+-marian
+-virgen
+-nossa senhora
+-notre dame
+-novena
+-gregorian
+-gregorien
+-gregorianisch
+-liturgy of the hours
+-divine office
+-breviary
+-compline
+-额我略
+-額我略
+-格里高利圣咏
+-格列高利
+-日课
+-日課
+-parish
+-parrocchia
+-parroquia
+-paroquia
+-paroisse
+-parafia
+-pfarrei
+-diocese
+-diocesi
+-diocesis
+-archdiocese
+-franciscan
+-francescan
+-franciscano
+-dominican order
+-benedictine
+-carmelite
+-carmelitan
+-salesian
+-salesiani
+-magisterium
+-catechism of the catholic church
+-homily
+-homili
+-homelie
+-omeli
+-solemnity
+-solennita
+-solemnidad
+-solenidade
+-solennite
+-hochfest
+-uroczystosc
+-avvento$
+-quaresima
+-cuaresma
+-quaresma
+-careme$
+-wielki post
+-immacolata
+-inmaculada
+-imaculada
+-immaculee
+-niepokalan
+-immaculate conception
+-maria assunta
+-via crucis
+-stations of the cross
+-droga krzyzowa
+-teologia morale
+-friar
+-frati$
+-frate$
+-cappuccin
+-capuchin
+-ksiadz
+-ksiedza
+-heilige mis
+-parochie
+-rozenkrans
+-bisdom
+-mse svata
+-svata omsa
+-farnost
+-ruzenec
+-ruzanec
+-dieceze
+-szentmise
+-plebania
+-rozsafuzer
+-egyhazmegye
+-nagybojt
+-krunica
+-biskupija
+-zupnija
+-misios
+-parapija
+-vyskupija
+-thánh lễ
+-linh mục
+-giáo xứ
+-giáo phận
+-đức mẹ
+-mân côi
+-mùa chay
+-mùa vọng
+-santo rosaryo
+-mahal na birhen
+-parokya
+-paroki
+-keuskupan
+-bunda maria
+-месса
+-розарий
+-ксендз
+-ロザリオ
+-묵주
+-강론
+-성모
+-弥撒
+-彌撒
+-神父
+-圣母
+-聖母
+-玫瑰经
+-玫瑰經
+-修女
+-圣体
+-聖體
+-告解
+-要理问答
+-要理問答
+-公教报
+-公教報
+-教皇
+-教区
+-教區
+-堂区
+-堂區
+-方济各
+-方濟各
+-道明会
+-道明會
+-圣言会
+-聖言會
+-慈幼会
+-慈幼會
+-ミサ
+-미사
+-신부님
+-성당
+# easternCatholic catholic strict
++eastern catholic
++byzantine catholic
++greek catholic
++ukrainian catholic
++ruthenian
++ugcc$
++maronite
++melkite
++chaldean
++syro malabar
++syro malankara
++syriac catholic
++coptic catholic
++armenian catholic
++ethiopian catholic
++eritrean catholic
++greckokatolick
++грекокатол
++греко католи
++cattolica bizantina
++cattolici di rito orientale
++italo albanes
++italo greca
++东方礼
++東方禮
++东仪
++東儀
++希腊礼
++希臘禮
++拜占庭礼
++拜占庭禮
++马龙派
++馬龍派
++默基特
++迦勒底礼
++迦勒底禮
+# orthodox christianity strict
++eastern orthodox
++orthodox church
++orthodox christian
++orthodox faith
++orthodox priest
++orthodox monk
++greek orthodox
++russian orthodox
++serbian orthodox
++romanian orthodox
++bulgarian orthodox
++georgian orthodox
++ukrainian orthodox
++antiochian
++mount athos
++athos
++阿索斯
++ancient faith
++ortodoss
++ortodox
++orthodoxe
++prawoslaw
++православ
++ορθοδοξ
++ορθόδοξ
++东正教
++東正教
++正教会
++正教會
++정교회
+-orthodox
+-divine liturgy
+-theotokos
+-hesychasm
+-jesus prayer
+-монастыр
+-батюшк
+-литурги
+-神甫
+-圣像
+-聖像
+-事奉圣礼
+-事奉聖禮
+# orientalOrthodox christianity strict
++oriental orthodox
++coptic
++copt$
++copts$
++armenian apostolic
++armenian church
++syriac orthodox
++ethiopian orthodox
++tewahedo
++eritrean orthodox
++malankara orthodox
++indian orthodox
++copto
++copte
++kopt
++копт
++ኦርቶዶክስ
++ተዋሕዶ
++հայ առաքելական
++科普特
++亚美尼亚使徒
++亞美尼亞使徒
++叙利亚正教
++敘利亞正教
++埃塞俄比亚正教
++衣索比亚正教
++衣索比亞正教
++东方正统
++東方正統
++东方正教会
++東方正教會
+-pope tawadros
+-pope shenouda
+-abune
+-qurbana
+-kidase
+# protestant christianity strict
++protestan
++evangelic
++evangeliq
++evangelisch
++ewangelick
++евангелич
++reformation
++adventist
++avventist
++adventista
++mennonite
++quaker
++moravian
++salvation army
++desiring god
++ligonier
++grace to you
++gospel coalition
++hillsong
++elevation worship
++elevation church
++bethel music
++maverick city
++saddleback
++bibleproject
++bible project
++新教
++基督教
++基督新教
++更正教
++复临
++復臨
++救世军
++救世軍
++赞美之泉
++讚美之泉
++小羊诗歌
++小羊詩歌
++灵粮堂
++靈糧堂
++良友电台
++良友電台
++远东广播
++遠東廣播
++宣道会
++宣道會
++中华基督教会
++中華基督教會
++基督徒聚会
++基督徒聚會
++プロテスタント
++개신교
++기독교
++복음주의
+-pastor$
+-pastors$
+-pastores$
+-pastore$
+-pasteur$
+-пастор
+-sermon
+-worship
+-praise and worship
+-megachurch
+-altar call
+-sola scriptura
+-kjv$
+-niv$
+-esv$
+-牧师
+-牧師
+-传道人
+-傳道人
+-讲道
+-講道
+-证道
+-證道
+-主日崇拜
+-主日信息
+-主日学
+-主日學
+-敬拜
+-团契
+-團契
+-灵修
+-靈修
+-和合本
+-赞美诗
+-讚美詩
+-上帝
+-弟兄姊妹
+-목사
+-설교
+-찬양
+-예배
+-교회
+# lutheran protestant strict
++lutheran
++luther
++luteran
++lutherien
++lutherisch
++лютеран
++路德
++信义
++信義
++ルーテル
++루터
+# reformed protestant strict
++reformed
++calvin
++presbyterian
++puritan
++westminster confession
++heidelberg catechism
++reformiert
++riformat
++reformad
++kalwin
++改革宗
++归正
++歸正
++长老会
++長老會
++加尔文
++加爾文
++清教徒
++장로
++개혁
+# anglican protestant strict
++anglican
++episcopal
++church of england
++archbishop of canterbury
++book of common prayer
++anglikan
++anglicano
++англикан
++圣公会
++聖公會
++安立甘
++聖公会
++성공회
+-evensong
+-choral evensong
+# methodist protestant strict
++methodist
++wesley
++metodist
++methodiste
++methodistisch
++методист
++卫理
++衛理
++循道
++メソジスト
++감리
+# baptist protestant strict
++baptist
++bautista
++batista
++baptiste
++battista
++baptyst
++баптист
++浸信
++浸礼会
++浸禮會
++バプテスト
++침례
+# pentecostal protestant strict
++pentecostal
++charismatic
++assemblies of god
++assembly of god
++pentecostale
++pfingst
++pentecost church
++пятидесятн
++五旬节
++五旬節
++灵恩
++靈恩
++神召会
++神召會
++순복음
++오순절
+# evangelical protestant strict
++evangelical
++evangelikal
++evangelicals
++福音派
++복음주의
+# otherChurches christianity strict
++latter day saint
++latter day saints
++mormon
++book of mormon
++lds$
++jehovahs witness
++jw.org
++jw broadcasting
++watchtower
++iglesia ni cristo
++christian science
++christadelphian
++unitarian
++oneness pentecostal
++true jesus church
++living stream
++摩门
++摩門
++后期圣徒
++後期聖徒
++耶和华见证人
++耶和華見證人
++守望台
++真耶稣教会
++真耶穌教會
++地方召会
++地方召會
++召会
++召會
++水流职事
++水流職事
++基督科学
++基督科學
++一位论
++一位論
+# messianic christianity
++messianic
++jews for jesus
++yeshua
++弥赛亚犹太
++彌賽亞猶太
++弥赛亚信徒
++彌賽亞信徒
+# islam null
++islam
++muslim
++moslem
++musulman
++musulmano
++quran
++qur an
++koran
++coran
++mosque
++masjid
++moschea
++mezquita
++khutbah
++hadith
++seerah
++sunnah
++tafsir
++الإسلام
++إسلام
++القرآن
++مسجد
++ислам
++мусульман
++伊斯兰
++伊斯蘭
++穆斯林
++回教
++古兰经
++古蘭經
++可兰经
++可蘭經
++清真寺
++圣训
++聖訓
++イスラム
++이슬람
+-allah
+-imam$
+-sheikh
+-ramadan
+-ramadhan
+-eid$
+-halal
+-nasheed
+-jumuah
+-jummah
+-dua$
+-真主
+-先知穆罕默德
+-斋月
+-齋月
+# sunni islam
++sunni
++ahlus sunnah
++ahl al sunnah
++salafi
++逊尼
++遜尼
+-hanafi
+-maliki
+-shafi
+-hanbali
+-deobandi
+-barelvi
+# shia islam
++shia$
++shiite
++shi a$
++ahlul bayt
++ahl al bayt
++imam hussain
++imam husayn
++imam ali
++karbala
++twelver
++شيعة
++شيعي
++什叶
++什葉
+-muharram
+-ashura
+-majlis
+-noha
+-nauha
+-ayatollah
+# ahmadiyya islam
++ahmadiyya
++ahmadi$
++ahmadis$
++mta international
++khalifatul masih
++艾哈迈迪
++艾哈邁迪
+# buddhism null
++buddhism
++buddhist
++buddha
++budis
++buddismo
++budismo
++bouddh
++будд
++พุทธ
++phat giao
++phật
++佛教
++佛法
++佛陀
++佛经
++佛經
++佛学
++佛學
++菩萨
++菩薩
++仏教
++불교
++부처
+-dharma
+-sutra
+-sangha
+-bhikkhu
+-bhikkhuni
+-bodhisattva
+-nirvana
+-mantra
+-法师
+-法師
+-开示
+-開示
+-寺院
+-经忏
+-經懺
+-居士
+-念经
+-念經
+-诵经
+-誦經
+-禅修
+-禪修
+-스님
+# chineseBuddhism buddhism
++chinese buddhism
++汉传
++漢傳
++人间佛教
++人間佛教
++佛光山
++法鼓山
++慈济
++慈濟
++中台禅寺
++中台禪寺
+# zen buddhism
++zen$
++chan buddhism
++soto$
++rinzai
++zazen
++禅宗
++禪宗
++禅师
++禪師
++曹洞
++临济
++臨濟
++坐禅
++坐禪
++公案
++禅寺
++禪寺
++선불교
+-koan
+# pureLand buddhism
++pure land
++amitabha
++amida
++nembutsu
++jodo$
++jodo shinshu
++shin buddhism
++净土
++淨土
++念佛
++阿弥陀
++阿彌陀
++浄土
++念仏
+-往生
+# tibetanBuddhism buddhism
++tibetan buddhism
++tibetan buddhist
++vajrayana
++rinpoche
++dalai lama
++karmapa
++dzogchen
++mahamudra
++nyingma
++kagyu
++gelug
++sakya
++藏传
++藏傳
++仁波切
++喇嘛
++活佛
++达赖
++達賴
++噶玛巴
++噶瑪巴
++金刚乘
++金剛乘
++大圆满
++大圓滿
++格鲁派
++格魯派
++宁玛
++寧瑪
++噶举
++噶舉
++萨迦
++薩迦
+-lama$
+-tibetan
+-密宗
+-上师
+-上師
+-西藏
+# theravada buddhism
++theravada
++thai forest
++ajahn
++bhante
++pali canon
++therav
++南传
++南傳
++上座部
++阿姜
+-vipassana
+-satipatthana
+-anapanasati
+-内观
+-內觀
+-四念处
+-四念處
+-巴利
+# nichiren buddhism
++nichiren
++soka gakkai
++sgi$
++nam myoho
++daimoku
++日莲
++日蓮
++创价
++創價
++南无妙法莲华经
++南無妙法蓮華經
++創価
+# chineseReligion null
++chinese religion
++chinese folk religion
++国学
++國學
++易经
++易經
++周易
++中国神话
++中國神話
+-传统文化
+-傳統文化
+# taoism chineseReligion
++taoism
++taoist
++daoism
++daoist
++tao te ching
++dao de jing
++laozi
++lao tzu
++zhuangzi
++chuang tzu
++道教
++道观
++道觀
++道长
++道長
++道德经
++道德經
++庄子
++莊子
++内丹
++內丹
++天师
++天師
++道家
+-qigong
+-neidan
+-炼丹
+-煉丹
+-符箓
+-符籙
+-养生
+-養生
+# confucianism chineseReligion
++confucian
++confucius
++mencius
++analects
++儒家
++儒学
++儒學
++儒教
++孔子
++孟子
++论语
++論語
++朱熹
++王阳明
++王陽明
+# folkReligion chineseReligion
++mazu
++matsu
++妈祖
++媽祖
++城隍
++关公
++關公
++关帝
++關帝
++土地公
++庙会
++廟會
++民间信仰
++民間信仰
++绕境
++遶境
++进香
++進香
+# yiguandao null
++yiguandao
++i kuan tao
++一贯道
++一貫道
+# hinduism null
++hindu
++hinduism
++sanatan
++vedanta
++vedic
++bhagavad
++gita$
++upanishad
++krishna
++shiva
++vishnu
++iskcon
++hare krishna
++ramayana
++mahabharata
++mandir
++puja
++aarti
++hindou
++induis
++индуи
++हिन्दू
++हिंदू
++सनातन
++कृष्ण
++शिव
++印度教
++毗湿奴
++毗濕奴
++湿婆
++濕婆
++薄伽梵歌
++奥义书
++奧義書
++ヒンドゥー
++힌두
+-swami
+-bhajan
+-mantra
+-yoga
+-guru$
+-ganesh
+-durga
+-hanuman
+-diwali
+-brahman
+-atman
+-भगवान
+-瑜伽
+# judaism null
++jewish
++judaism
++judaic
++torah
++talmud
++rabbi
++synagogue
++shabbat
++chabad
++mishnah
++halacha
++kabbalah
++ebraic
++judio
++judaismo
++juif
++judaique
++judisch
++judentum
++zydow
++еврей
++иудаи
++יהוד
++תורה
++רבי
++犹太
++猶太
++妥拉
++塔木德
++拉比
++犹太会堂
++猶太會堂
++ユダヤ
++유대
+-hebrew
+-kosher
+-passover
+-hanukkah
+-yom kippur
+-rosh hashanah
+-parsha
+-shul$
+-yiddish
+-希伯来
+-希伯來
+-逾越节
+-逾越節
+# sikhism null
++sikh$
++sikhs$
++sikhism
++gurbani
++waheguru
++gurdwara
++gurudwara
++guru nanak
++guru granth
++khalsa
++ਵਾਹਿਗੁਰੂ
++ਗੁਰਬਾਣੀ
++锡克
++錫克
+-kirtan
+-shabad
+-katha
+# jainism null
++jain$
++jains$
++jainism
++jaina
++mahavira
++tirthankara
++jinvani
++जैन
++耆那
+# shinto null
++shinto
++jinja
++kami$
++神道
++神社
++神宮
++神宫
+-shrine
+-torii
+-鳥居
+-鸟居
+# bahai null
++bahai
++bahaullah
++abdul baha
++巴哈伊
++巴哈欧拉
++巴哈歐拉
++バハイ
+# zoroastrianism null
++zoroastrian
++zarathustra
++zoroaster
++zarathushtra
++parsi$
++avesta
++琐罗亚斯德
++瑣羅亞斯德
++祆教
++拜火教

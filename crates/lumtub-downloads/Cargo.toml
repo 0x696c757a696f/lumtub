@@ -1,0 +1,19 @@
+[package]
+name = "lumtub-downloads"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../native/lumtub_core"
+description = "Downloads"
+
+[lints]
+workspace = true
+
+[dependencies]
+lumtub-cast = { path = "../lumtub-cast" }
+lumtub-ffi = { path = "../lumtub-ffi" }
+lumtub-player = { path = "../lumtub-player" }
+lumtub-subtitle = { path = "../lumtub-subtitle" }
+serde.workspace = true
+serde_json.workspace = true

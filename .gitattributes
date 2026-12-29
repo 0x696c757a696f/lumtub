@@ -3,3 +3,7 @@
 *.sh text eol=lf
 *.py text eol=lf
 /vendor/** -text
+# The Rust code compiles in lists, certificates and signed test files, which
+# must be the same bytes on every system.
+/crates/** -text
+/native/** -text

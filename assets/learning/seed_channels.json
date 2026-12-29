@@ -805,6 +805,90 @@
    "handle": "UtopiaShow",
    "id": null,
    "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 0,
+   "handle": "ThinkInPolish",
+   "id": "UCoQSVlV8NfSm1IFK4hNAB9A",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 0,
+   "handle": "LearnPolishwithMichal",
+   "id": "UC1_2FI_b2656nTtAEdpceMA",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 0,
+   "handle": "SlowPolishCreator",
+   "id": "UCvEmqIqCLebsgqAHNJmOo-g",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 0,
+   "handle": "SlowPolishPodcast",
+   "id": "UCXwAM23t7pX2SMlJfCYHIlQ",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 1,
+   "handle": "EasyPolish",
+   "id": "UCPG9JpJITL7xETpVylMyrqA",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 1,
+   "handle": "polishwithkamil",
+   "id": "UC-PVeQYDVXYd4lY9wtQ4wwA",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 1,
+   "handle": "plynniepopolsku",
+   "id": "UCM1vdTt_oFZw5rD0wCLC4dA",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 1,
+   "handle": "PolishListeningRoom",
+   "id": "UCce4gEu9hcE3OHvCCy2ZeuA",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 2,
+   "handle": "RadioNaukowe",
+   "id": "UCA3eFuPG9YK6aUj5pXa0Nxw",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 2,
+   "handle": "WielkaHistoria",
+   "id": "UCtFkBM5iLV55Mh1B42ZANnw",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 2,
+   "handle": "naukatolubie",
+   "id": "UCtcUMxUSMWUNBfOaKUv5cjg",
+   "status": "unchecked"
+  },
+  {
+   "language": "pl",
+   "tier": 2,
+   "handle": "naukowy.belkot",
+   "id": "UC_7PqixGIdE-jjoHKMPYpGA",
+   "status": "unchecked"
   }
  ]
 }

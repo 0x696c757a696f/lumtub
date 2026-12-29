@@ -1,7 +1,7 @@
 # Rust style
 
-Rust in this repository (the core in `native/lumtub_core`, its fuzzers and
-the website) follows [Google's Rust style guide][guide], which builds on the
+Rust in this repository (the crates in `crates/`, the core's facade and
+fuzzers in `native/lumtub_core`, and the website) follows [Google's Rust style guide][guide], which builds on the
 official [Rust Style Guide][rust-style] and [API Guidelines][api]. This page
 lists what is checked by machine, the rules to keep in mind when writing new
 code, and where Lumtub reads the guide in its own way. The safety rules in
@@ -19,7 +19,7 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
   literals, formatted macro matchers. The last three exist only in nightly
   rustfmt, so Checks runs a pinned nightly for them; stable rustfmt ignores
   them with a warning. Format with `cargo +nightly fmt`.
-- **clippy** with `-D warnings`, plus these lints from `lib.rs`:
+- **clippy** with `-D warnings`, plus these lints from the workspace and the facade's `lib.rs`:
   - `undocumented_unsafe_blocks`: every `unsafe` block and `unsafe impl`
     starts with a `// SAFETY:` comment saying why it is sound;
   - `unwrap_used`: library code never calls `unwrap()`; tests may
@@ -33,10 +33,10 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
 **Safety**
 
 - `unsafe` only where the work cannot be done safely, which in practice is
-  the FFI edge (Dart, Windows, Apple and system libraries). Keep each block
+  the FFI edge (the C ABI, Windows, Apple and system libraries). Keep each block
   as small as the call it wraps, away from the logic around it.
-- Every `pub unsafe extern "C" fn` has a `# Safety` section saying what Dart
-  must guarantee: pointers, lengths, UTF-8, who frees what.
+- Every `pub unsafe extern "C" fn` has a `# Safety` section saying what the
+  caller must guarantee: pointers, lengths, UTF-8, who frees what.
 - Never read through a poisoned lock (`PoisonError::into_inner`): its data
   may be half-changed. `lock().expect("lock poisoned by a panic")` is the
   form used here; release builds abort on panic, so it cannot fire there.
@@ -45,7 +45,7 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
 
 - `Option` for a simple, obvious miss; `Result` when the caller needs to
   know why; `panic!` only for bugs. Text from outside (YouTube, files,
-  devices, Dart) never panics: it returns `None` or an error.
+  devices, the app) never panics: it returns `None` or an error.
 - When an invariant the types cannot express makes a panic impossible, use
   `expect("<why it holds>")`, not `unwrap()`. Prefer `if let` / `let … else`
   over checking and then unwrapping.
@@ -93,7 +93,7 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
 **Comments**
 
 - `///` on items, `//!` at the top of a module, `//` inside code. Full
-  sentences that say what the code does not. Public functions of the crate
+  sentences that say what the code does not. Public functions of a crate
   are documented.
 - Code, comments, `expect` and error messages are in English. Chinese may
   follow the English, such as an interface name in brackets, but never
@@ -103,11 +103,15 @@ other languages are in [CODE-STYLE.md](CODE-STYLE.md).
 
 ## Where Lumtub differs
 
-- **One crate.** Google prefers many small crates; the core is one
-  `cdylib` so Dart loads a single library, with one file per subject.
+- **Crates by function.** The code is split into the crates under `crates/`,
+  each depending only on the ones below it. `native/lumtub_core` is the one
+  `cdylib` of the C ABI: a facade that only re-exports them. It is also the
+  workspace's root, so the lockfile, the profiles, the third-party versions
+  (`[workspace.dependencies]`) and `target/` are there; `cargo build`, `test`
+  and `clippy` run from it cover every crate.
 - **Tests use `#[test]`.** The guide's test-framework rules are about
   Google's own build systems.
 - **Threads and `async`** are allowed (the guide forbids them only in
   Chromium).
 - **`#[non_exhaustive]` and `missing_docs`** are not used: nothing outside
-  this repository uses the crate's Rust API.
+  this repository uses the crates' Rust APIs.

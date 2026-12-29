@@ -1,12 +1,10 @@
 //! Signs Lumtub's update packages for the release workflows.
 //!
 //! `lumtub-sign FILE...` writes FILE.sig (Ed448, ML-DSA-65 and
-//! SLH-DSA-SHAKE-256s) next to each file, and the same bytes as FILE.sig3
-//! for 0.2.79, which reads only that name. The keys are in
-//! LUMTUB_UPDATE_KEY (128 hex digits: the Ed25519 seed, then the ML-DSA-65
-//! seed) and LUMTUB_UPDATE_SLH_KEY (192 hex
-//! digits: the SLH-DSA seeds SK.seed, SK.prf and PK.seed); the Ed448 key is
-//! derived from the SLH-DSA seeds.
+//! SLH-DSA-SHAKE-256s) next to each file. The keys are in LUMTUB_UPDATE_KEY
+//! (128 hex digits: the Ed25519 seed, then the ML-DSA-65 seed) and
+//! LUMTUB_UPDATE_SLH_KEY (192 hex digits: the SLH-DSA seeds SK.seed, SK.prf
+//! and PK.seed); the Ed448 key is derived from the SLH-DSA seeds.
 //! `lumtub-sign --public OUT` writes those keys' public keys to OUT.
 
 use lumtub_core::hashes::file_sha256;
@@ -63,10 +61,8 @@ fn run() -> Result<(), String> {
         if !signing::verify_with(signing::PUBLIC_KEYS, name, &sha256, &signature) {
             return Err(format!("{file}: the new signature does not verify"));
         }
-        for ending in ["sig", "sig3"] {
-            std::fs::write(format!("{file}.{ending}"), &signature)
-                .map_err(|e| format!("{file}.{ending}: {e}"))?;
-        }
+        std::fs::write(format!("{file}.sig"), &signature)
+            .map_err(|e| format!("{file}.sig: {e}"))?;
         println!("Signed {name}");
     }
     Ok(())

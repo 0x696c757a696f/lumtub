@@ -1,7 +1,7 @@
 """Checks yt-dlp's SHA2-256SUMS against its OpenPGP signature (SHA2-256SUMS.sig)
-with the key the core pins (native/lumtub_core/keys/yt-dlp.pub, fingerprint
+with the key the core pins (crates/lumtub-extractor/keys/yt-dlp.pub, fingerprint
 below), the same check the app makes before installing a yt-dlp update
-(native/lumtub_core/src/ytdlp_signature.rs). Standard library only.
+(crates/lumtub-extractor/src/ytdlp_signature.rs). Standard library only.
 
 Usage: ytdlp_sums_verify.py SHA2-256SUMS SHA2-256SUMS.sig
 """
@@ -16,8 +16,8 @@ KEY = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
     "..",
     "..",
-    "native",
-    "lumtub_core",
+    "crates",
+    "lumtub-extractor",
     "keys",
     "yt-dlp.pub",
 )

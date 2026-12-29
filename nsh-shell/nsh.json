@@ -1,0 +1,110 @@
+{
+  "name": "Lumtub",
+  "id": "io.github.lumtub.nsh",
+  "version": "0.3.0",
+  "build": 300,
+  "dependencies": {
+    "lumtub-native": {
+      "path": "ext/lumtub-native"
+    },
+    "nsh-m3": "^0.3.0",
+    "nsh-extra": { "version": "^0.11.1", "features": ["share"] }
+  },
+  "icon": {
+    "android": "../packaging/icon/platform/android.png",
+    "windows": "../packaging/icon/platform/linux.png",
+    "linux": "../packaging/icon/platform/linux.png",
+    "ios": "../packaging/icon/platform/ios.png",
+    "macos": "../packaging/icon/platform/macos.png"
+  },
+  "locales": ["en", "de", "es", "fa", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sv", "th", "tr", "vi", "zh-Hans", "zh-Hant"],
+  "theme": "themes/mint.json",
+  "appearance": "system",
+  "singleInstance": true,
+  "window": {
+    "title": "Lumtub",
+    "defaultSize": { "width": 1280, "height": 800 },
+    "minSize": { "width": 640, "height": 420 },
+    "restoreBounds": true,
+    "titleBar": { "style": "hidden", "height": 32 }
+  },
+  "android": {
+    "allowBackup": false,
+    "extractNativeLibs": true,
+    "libraries": [".android/libmpv.aar", ".android/python.aar", ".android/lumtub-java.jar"],
+    "permissions": [
+      "FOREGROUND_SERVICE",
+      "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "POST_NOTIFICATIONS",
+      "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+      "RECORD_AUDIO",
+      "REQUEST_INSTALL_PACKAGES",
+      "ACCESS_LOCAL_NETWORK",
+      "ACCESS_WIFI_STATE",
+      "CHANGE_WIFI_MULTICAST_STATE",
+      "WRITE_EXTERNAL_STORAGE"
+    ],
+    "application": [
+      "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",
+      "<service android:name=\"io.github.lumtub.nsh.SignInService\" android:exported=\"false\" android:foregroundServiceType=\"shortService\" />",
+      "<activity android:name=\"io.github.lumtub.nsh.WebSignInActivity\" android:exported=\"false\" android:configChanges=\"orientation|screenSize|keyboardHidden\" />",
+      "<receiver android:name=\"io.github.lumtub.nsh.ApkInstaller$InstallResult\" android:exported=\"false\" />",
+      "<activity-alias android:name=\"io.github.lumtub.nsh.ClassicIcon\" android:targetActivity=\"com.longbridge.nsh.AppActivity\" android:exported=\"true\" android:enabled=\"true\" android:icon=\"@mipmap/ic_launcher\" android:banner=\"@drawable/banner\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /><category android:name=\"android.intent.category.LEANBACK_LAUNCHER\" /></intent-filter></activity-alias>",
+      "<activity-alias android:name=\"io.github.lumtub.nsh.TaborIcon\" android:targetActivity=\"com.longbridge.nsh.AppActivity\" android:exported=\"true\" android:enabled=\"false\" android:icon=\"@mipmap/ic_launcher_tabor\" android:banner=\"@drawable/banner_tabor\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /><category android:name=\"android.intent.category.LEANBACK_LAUNCHER\" /></intent-filter></activity-alias>",
+      "<activity-alias android:name=\"io.github.lumtub.nsh.GoldIcon\" android:targetActivity=\"com.longbridge.nsh.AppActivity\" android:exported=\"true\" android:enabled=\"false\" android:icon=\"@mipmap/ic_launcher_gold\" android:banner=\"@drawable/banner_gold\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /><category android:name=\"android.intent.category.LEANBACK_LAUNCHER\" /></intent-filter></activity-alias>"
+    ]
+  },
+  "ios": {
+    "infoPlist": {
+      "CADisableMinimumFrameDurationOnPhone": true,
+      "CFBundleLocalizations": ["en", "af", "am", "ar", "as", "az", "be", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "eo", "es", "et", "eu", "fa", "fi", "fil", "fr", "gl", "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "jv", "ka", "kk", "km", "kn", "ko", "ky", "la", "lo", "lt", "lv", "mk", "ml", "mn", "mr", "ms", "my", "nb", "ne", "nl", "or", "pa", "pl", "pt", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sr-Latn", "su", "sv", "sw", "ta", "te", "th", "ti", "tk", "tr", "uk", "ur", "uz", "vi", "zh-HK", "zh-Hans", "zh-Hant", "zu"],
+      "ITSAppUsesNonExemptEncryption": false,
+      "LSSupportsOpeningDocumentsInPlace": true,
+      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+      "NSBonjourServices": ["_googlecast._tcp", "_airplay._tcp", "_raop._tcp"],
+      "NSLocalNetworkUsageDescription": "Lumtub looks for TVs and speakers on your network to cast videos to.",
+      "NSMicrophoneUsageDescription": "Lumtub records you saying a subtitle line, only when you ask, so you can compare it with the video. The recording stays on this device.",
+      "UIBackgroundModes": ["audio"],
+      "UIFileSharingEnabled": true
+    }
+  },
+  "macos": {
+    "infoPlist": {
+      "LSApplicationCategoryType": "public.app-category.video",
+      "NSBonjourServices": ["_googlecast._tcp", "_airplay._tcp", "_raop._tcp"],
+      "NSLocalNetworkUsageDescription": "Lumtub looks for TVs and speakers on your network to cast videos to.",
+      "NSMicrophoneUsageDescription": "Lumtub records you saying a subtitle line, only when you ask, so you can compare it with the video. The recording stays on this device.",
+      "NSSupportsAutomaticGraphicsSwitching": true
+    },
+    "entitlements": {
+      "com.apple.security.device.audio-input": true
+    }
+  },
+  "capabilities": {
+    "application": true,
+    "picker": true,
+    "clipboard": true,
+    "share": true,
+    "fs": { "read": ["${dataDir}/exports"] },
+    "webview": {
+      "hosts": [
+        "accounts.google.com",
+        "*.google.com",
+        "*.youtube.com",
+        "*.gstatic.com",
+        "*.googleusercontent.com"
+      ]
+    },
+    "openUrl": { "schemes": ["https"] },
+    "windows": { "kinds": ["normal"], "levels": ["floating"], "max": 0 },
+    "network": {
+      "hosts": [
+        "*.ytimg.com",
+        "*.ggpht.com",
+        "yt3.googleusercontent.com",
+        "www.gstatic.com",
+        "dearrow-thumb.ajay.app"
+      ]
+    }
+  }
+}

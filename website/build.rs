@@ -1,5 +1,5 @@
 // Lists the built-in skins for the live preview: their ids in the order the
-// app ships them (pubspec.yaml), names in the languages the site has, and the two
+// app ships them (skins/order.txt), names in the languages the site has, and the two
 // colours on each picker button. The preview reads the skin files themselves
 // at run time.
 
@@ -14,13 +14,11 @@ use serde_json::Value;
 
 fn main() {
     println!("cargo:rerun-if-changed=../skins");
-    println!("cargo:rerun-if-changed=../pubspec.yaml");
-    let pubspec = fs::read_to_string("../pubspec.yaml").expect("pubspec.yaml");
-    let ids: Vec<&str> = pubspec
+    let order = fs::read_to_string("../skins/order.txt").expect("skins/order.txt");
+    let ids = order
         .lines()
-        .filter_map(|l| l.trim().strip_prefix("- skins/")?.strip_suffix('/'))
-        .filter(|id| *id != "template" && *id != "fonts")
-        .collect();
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with(['#', '[']));
     let mut out = String::from("pub static SKINS: &[SkinInfo] = &[\n");
     for id in ids {
         let path = format!("../skins/{id}/skin.jsonc");

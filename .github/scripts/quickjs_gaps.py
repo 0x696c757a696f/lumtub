@@ -1,6 +1,6 @@
 """Finds what yt-dlp's challenge solver and today's YouTube player use that
 the core's QuickJS lacks, and writes core-js polyfills for exactly that into
-native/lumtub_core/src/js_polyfills.js (see quickjs-gaps.yml).
+crates/lumtub-extractor/src/js_polyfills.js (see quickjs-gaps.yml).
 
 1. The script the phones run is built as yt-dlp builds it (the solver's
    library and core scripts around the player, through Lumtub's provider),
@@ -57,7 +57,7 @@ from youtube_player import player_url
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TOOLS = os.path.join(ROOT, ".github", "quickjs")
-POLYFILLS = os.path.join(ROOT, "native", "lumtub_core", "src", "js_polyfills.js")
+POLYFILLS = os.path.join(ROOT, "crates", "lumtub-extractor", "src", "js_polyfills.js")
 if any(a.startswith("--pretend-missing=") for a in sys.argv[3:]):
     POLYFILLS = os.path.join(sys.argv[1], "polyfills.js")
     os.makedirs(sys.argv[1], exist_ok=True)

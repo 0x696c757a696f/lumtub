@@ -49,7 +49,7 @@ export default [
     rules,
   },
   {
-    // The page PO tokens are made in (lib/po_token.dart).
+    // The page PO tokens are made in (crates/lumtub-extractor/src/pot.rs).
     files: ['assets/botguard/**/*.js'],
     languageOptions: {sourceType: 'script', globals: workerGlobals},
     rules,

@@ -24,7 +24,7 @@ Wander (Explore › Wander) shows one video at a time, picked at random on your 
 - Not labeled by YouTube as made with AI, and not from a channel on the KillSlop or AiSList AI channel lists. CI refuses both.
 - No channel on Lumtub's block lists, no advertising, nothing paid for.
 - `note` says what the video is, as a fact. It does not praise it.
-- `topics` on every entry, from the topic names the app knows (see `wanderTopicLabel` in [`lib/wander/wander_models.dart`](../lib/wander/wander_models.dart)).
+- `topics` on every entry, from the topic names the app knows (see `wanderTopicLabel` in [`nsh-shell/src/features/wander-cards.tsx`](../nsh-shell/src/features/wander-cards.tsx)).
 - `channels` lists whole channels a person vouches for. The app reads each one's public feed about twice a day and adds its newest uploads by itself (no Shorts, at most 150 per channel), so a collection grows without anyone editing it. CI checks that each channel still exists, is on no AI list, and that its newest videos carry no AI label; the app checks every video again against the user's block rules and AI filter before showing it.
 
 ## Suggesting a video
@@ -35,7 +35,7 @@ Wander (Explore › Wander) shows one video at a time, picked at random on your 
 
 ## How picks are made
 
-Nothing here weighs a video by views, likes, watch history or payment. The rules are in [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) and in the code (`native/lumtub_core/src/wander.rs`); the app's Pool and rules page shows each one's exact chances.
+Nothing here weighs a video by views, likes, watch history or payment. The rules are in [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) and in the code (`crates/lumtub-discover/src/wander.rs`); the app's Pool and rules page shows each one's exact chances.
 
 ---
 
@@ -61,4 +61,4 @@ Nothing here weighs a video by views, likes, watch history or payment. The rules
 
 ## 怎么抽
 
-抽取不按播放量、点赞、观看记录或付费给视频加权。规则写在 [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) 和代码里（`native/lumtub_core/src/wander.rs`）；App 的“内容池与规则”页面会显示每个视频的精确概率。
+抽取不按播放量、点赞、观看记录或付费给视频加权。规则写在 [`docs/WANDER-DESIGN.md`](../docs/WANDER-DESIGN.md) 和代码里（`crates/lumtub-discover/src/wander.rs`）；App 的“内容池与规则”页面会显示每个视频的精确概率。

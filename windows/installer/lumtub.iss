@@ -1,4 +1,5 @@
-﻿; Inno Setup script for the Lumtub installer, built by .github/workflows/build.yml:
+﻿; Inno Setup script for the Lumtub installer, built by
+;   nsh-shell/ci/windows-package.ps1:
 ;   iscc /DAppVersion=0.1.0 /DSourceDir=<release folder> /DOutputDir=<folder> lumtub.iss
 ; Installs for the current user only, so no administrator rights are needed,
 ; the same as the portable ZIP.
@@ -7,10 +8,10 @@
   #define AppVersion "0.0.0"
 #endif
 #ifndef SourceDir
-  #define SourceDir "..\..\build\windows\x64\runner\Release"
+  #define SourceDir "..\..\nsh-shell\dist\Lumtub"
 #endif
 #ifndef OutputDir
-  #define OutputDir "..\..\build\installer"
+  #define OutputDir "..\..\nsh-shell\dist"
 #endif
 #ifndef PackageArch
   #define PackageArch "x64"
@@ -36,7 +37,7 @@ ArchitecturesAllowed={#InstallArch}
 ArchitecturesInstallIn64BitMode={#InstallArch}
 MinVersion=10.0
 LicenseFile={#SourceDir}\LICENSE
-SetupIconFile=..\runner\resources\app_icon.ico
+SetupIconFile=..\..\packaging\icon\platform\windows.ico
 UninstallDisplayIcon={app}\lumtub.exe
 OutputDir={#OutputDir}
 OutputBaseFilename=Lumtub_{#AppVersion}_windows-{#PackageArch}-setup

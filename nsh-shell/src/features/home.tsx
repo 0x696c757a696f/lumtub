@@ -1,0 +1,420 @@
+import {
+  computed,
+  effect,
+  type JSX,
+  Scroll,
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
+import {HomeFeed, Logs, YouTube, type VideoSummary} from 'lumtub-native';
+import {
+  forYou,
+  forYouAsk,
+  youtubeOnly,
+  forYouVideos,
+  moreForYou,
+  readForYou,
+  readingForYou,
+  restoreForYou,
+  takeStep,
+} from '../app/for-you';
+import {stillListed} from '../app/filters';
+import {touchFirst} from '../app/form';
+import {focusSearch} from '../shell/TopBar';
+import {forget, history} from '../app/history';
+import {language, tr, trMessage} from '../app/l10n';
+import {navigate} from '../app/nav';
+import {dismiss, notInterested} from '../app/not-interested';
+import {
+  focusHome,
+  feedSource,
+  homeAutoRefresh,
+  preferencesRead,
+  homeContinue,
+  homeFeed,
+  homeRecent,
+  useSwitch,
+} from '../app/preferences';
+import {forget as forgetProgress, resumeAt} from '../app/progress';
+import {
+  Button,
+  display,
+  Notice,
+  space,
+  type,
+  VideoGrid,
+  VideoShelf,
+  Thumbnail,
+} from '../ui';
+import {tvFocusedVideo} from '../ui/TvVideoCard';
+import {age, audience, readReason, ReasonTag} from '../ui/VideoCard';
+import {titleFor} from '../app/dearrow';
+import {tv, TV} from '../app/tv';
+import {Feed, PagedList} from './feed';
+
+/** Each run's home feed starts somewhere else in the topics. */
+const seed = Math.floor(Date.now() / 1000) % 100_000;
+/** The most videos looked through for unfinished ones. */
+const LOOK_BACK = 200;
+
+/** "For you" (lib/app/home_feed.dart): picked on this device from the
+ * history, Favorites, the followed channels and what YouTube suggests next
+ * to them, each with why. It scrolls on; Shuffle turns to a new page, and
+ * "Not interested" hides a video. */
+function ForYouFeed(props: {
+  onOpen: (video: VideoSummary) => void;
+  header: () => JSX.Element;
+}) {
+  const round = signal(0);
+  let gatheredRound = 0;
+  const reasons = computed(
+    () =>
+      new Map(forYou().videos.map((v, i) => [v.id, forYou().reasons[i] ?? ''])),
+  );
+  effect(() => {
+    const now = reasons();
+    const videos = forYou().videos;
+    untracked(() => {
+      heroReasons.set(now);
+      forYouVideos.set(videos);
+    });
+  });
+  /** Reads behind the videos shown; a failure leaves them. */
+  const behind = (read: Promise<void>) =>
+    void read.catch(error =>
+      Logs.write('warn', `For you: ${trMessage(error)}`),
+    );
+  const first = async () => {
+    await preferencesRead;
+    await restoreForYou();
+    const asked = untracked(round) !== gatheredRound;
+    gatheredRound = untracked(round);
+    const step = HomeFeed.open(forYouAsk(), homeAutoRefresh());
+    const read = takeStep(asked ? {...step, gather: 'anew'} : step);
+    // With nothing to show the page waits, and says why it failed.
+    if (forYou().videos.length === 0) await read;
+    else behind(read);
+    return {continuation: null};
+  };
+  const shuffle = async () => {
+    if (readingForYou()) return;
+    behind(HomeFeed.shuffle(forYouAsk()).then(takeStep));
+  };
+  const heading = (_: () => unknown, loading: () => boolean) => (
+    <View>
+      {props.header()}
+      <VideoShelf
+        title={tr('For you')}
+        subtitle={
+          (loading() || readingForYou()) && forYou().videos.length === 0
+            ? tr('Picking from your watch history…')
+            : touchFirst
+              ? undefined
+              : youtubeOnly()
+                ? tr(
+                    "What YouTube recommends to your account, in YouTube's order",
+                  )
+                : tr(
+                    'Picked on this device from what you watch; right-click a video for "Not interested"',
+                  )
+        }
+        videos={[]}
+        onOpen={props.onOpen}
+        action={
+          <Button
+            label={tr('Shuffle')}
+            icon="shuffle"
+            variant="ghost"
+            disabled={readingForYou() || forYou().videos.length === 0}
+            onPress={() => void shuffle()}
+          />
+        }
+      />
+    </View>
+  );
+  return (
+    <PagedList
+      key={`for-you:${language()}:${feedSource()}:${round()}`}
+      live
+      failure={why => tr("Couldn't load recommendations: {0}", why)}
+      skeletonRows={2}
+      first={first}
+      next={() => moreForYou().then(() => ({continuation: null}))}
+      items={() => forYou().videos}
+      shown={videos => stillListed(videos, 'feed')}
+      list={(videos, onEnd, header, footer) => (
+        <VideoGrid
+          onRefresh={() => behind(readForYou('ahead'))}
+          refreshing={readingForYou()}
+          wholeRows={forYou().canGrow || readingForYou()}
+          seenFrom={forYou().seenFrom}
+          videos={videos().filter(v => !notInterested().videos.includes(v.id))}
+          onOpen={props.onOpen}
+          onEnd={onEnd}
+          onRemove={dismiss}
+          removeLabel={tr('Not interested')}
+          reasons={reasons()}
+          header={header}
+          footer={footer}
+        />
+      )}
+      empty={
+        <Notice
+          icon="playCircle"
+          title={tr('No new videos yet')}
+          action={{
+            label: tr('Pick again'),
+            icon: 'arrowsClockwise',
+            onPress: () => round.set(round() + 1),
+          }}
+        />
+      }
+      header={heading}
+    />
+  );
+}
+
+/** Why "For you" picked each video, for the TV's details above the rows. */
+export const heroReasons = signal(new Map<string, string>());
+
+/** What the focused card is about, above a TV's rows (`TvHero`): its
+ * picture large at the right, faded out at two sides, and its whole title,
+ * channel, views, length and why it was picked at the left; [first] until
+ * a card takes the focus. */
+function TvHero(props: {first: VideoSummary}) {
+  const video = () => tvFocusedVideo() ?? props.first;
+  const facts = () =>
+    [audience(video()), age(video()), video().live ? '' : video().length]
+      .filter(part => part)
+      .join(' · ');
+  const picture = (TV.heroHeight * 16) / 9;
+  return (
+    <View style={{height: TV.heroHeight, justifyContent: 'flex-end'}}>
+      <View
+        accessible={false}
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: picture,
+          maskImage: 'linear-gradient(to right, transparent, #000 50%)',
+        }}
+      >
+        <View
+          style={{maskImage: 'linear-gradient(to top, transparent, #000 45%)'}}
+        >
+          <Thumbnail video={video()} />
+        </View>
+      </View>
+      <View
+        style={{
+          paddingLeft: space.xl,
+          paddingRight: picture * 0.55,
+          paddingBottom: space.sm + 2,
+          gap: space.xs,
+        }}
+      >
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.body, fontWeight: '600', numberOfLines: 1}}
+        >
+          {video().channel}
+        </Text>
+        <Text
+          class="text-foreground font-display"
+          style={{
+            fontSize: display.sm,
+            fontWeight: '600',
+            lineHeight: 32,
+            marginBottom: space.xs,
+            numberOfLines: 2,
+          }}
+        >
+          {titleFor(video())}
+        </Text>
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+        >
+          <If when={facts()}>
+            <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+              {facts()}
+            </Text>
+          </If>
+          <If when={readReason(heroReasons().get(video().id))}>
+            {reason => <ReasonTag label={reason().text} wide />}
+          </If>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** What a first start shows in place of videos (`_Welcome`): what to do,
+ * and the button that goes to the search box. */
+function Welcome() {
+  return (
+    <Notice
+      icon="magnifyingGlass"
+      title={tr('What do you want to watch?')}
+      detail={
+        touchFirst
+          ? tr('Search YouTube, or paste a video link')
+          : tr(
+              'Search YouTube, or paste a video link to play it. Press Ctrl+K to search anytime.',
+            )
+      }
+      action={{
+        label: tr('Start searching'),
+        icon: 'magnifyingGlass',
+        onPress: focusSearch,
+      }}
+    />
+  );
+}
+
+/** The home page (lib/ui/pages/video_pages.dart `HomeFeedPage`): videos
+ * left unfinished, then the last ones watched, then the feed; before there
+ * is any history, the Flutter app's start topics
+ * (assets/search_phrases.json), a few at a time. */
+export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
+  const unfinished = () =>
+    homeContinue()
+      ? history()
+          .slice(0, LOOK_BACK)
+          .map(e => e.video)
+          .filter(v => resumeAt(v.id) > 0)
+          .slice(0, 8)
+      : [];
+  const recent = () =>
+    homeRecent()
+      ? history()
+          .slice(0, 12)
+          .map(e => e.video)
+      : [];
+  const shelves = () => (
+    <View>
+      <If when={unfinished().length > 0}>
+        <VideoShelf
+          title={tr('Continue watching')}
+          subtitle={tr('Pick up where you left off')}
+          videos={unfinished()}
+          onOpen={props.onOpen}
+          onRemove={v => forgetProgress(v.id)}
+          removeLabel={tr('Remove from Continue watching')}
+        />
+      </If>
+      <If when={recent().length > 0}>
+        <VideoShelf
+          title={tr('Recently watched')}
+          subtitle={tr('From your watch history on this device')}
+          videos={recent()}
+          onOpen={props.onOpen}
+          onRemove={v => forget(v.id)}
+          removeLabel={tr('Remove from watch history')}
+          action={
+            <Button
+              label={tr('View all')}
+              variant="ghost"
+              size="sm"
+              onPress={() => navigate({name: 'history'})}
+            />
+          }
+        />
+      </If>
+    </View>
+  );
+  const focus = (
+    <Notice
+      icon="personSimpleTaiChi"
+      title={tr('Focus mode')}
+      detail={tr(
+        'No videos on the home page. Search for what you want to watch, or open Subscriptions and Watch later.',
+      )}
+      action={{
+        label: touchFirst ? tr('Search') : tr('Search (Ctrl+K)'),
+        icon: 'magnifyingGlass',
+        onPress: focusSearch,
+      }}
+      extra={
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: space.sm,
+          }}
+        >
+          <Button
+            label={tr('Subscriptions')}
+            variant="ghost"
+            onPress={() => navigate({name: 'subscriptions'})}
+          />
+          <Button
+            label={tr('Watch later and playlists')}
+            variant="ghost"
+            onPress={() => navigate({name: 'playlists'})}
+          />
+          <Button
+            label={tr('Show the home page')}
+            variant="ghost"
+            onPress={() => useSwitch(focusHome, false)}
+          />
+        </View>
+      }
+    />
+  );
+  const page = () => (
+    <If when={!focusHome()} else={focus}>
+      <If
+        when={homeFeed()}
+        else={
+          <If
+            when={unfinished().length > 0 || recent().length > 0}
+            else={<Welcome />}
+          >
+            <Scroll
+              style={{flex: 1}}
+              contentStyle={{
+                paddingHorizontal: space.xl,
+                paddingBottom: space.xl,
+              }}
+            >
+              {shelves()}
+            </Scroll>
+          </If>
+        }
+      >
+        <If
+          when={history().length === 0}
+          else={<ForYouFeed onOpen={props.onOpen} header={shelves} />}
+        >
+          <Feed
+            key={`home:${language()}`}
+            rules="feed"
+            skeletonRows={2}
+            first={() => YouTube.home(seed, 0, language())}
+            next={page =>
+              page < 20 ? YouTube.home(seed, page, language()) : null
+            }
+            onOpen={props.onOpen}
+            empty={<Notice icon="house" title={tr('Nothing found')} />}
+            header={shelves}
+          />
+        </If>
+      </If>
+    </If>
+  );
+  // A TV's home: what the focused card is about above, the rows under it.
+  const first = () => unfinished()[0] ?? recent()[0] ?? forYouVideos()[0];
+  return (
+    <View style={{flex: 1}}>
+      <If when={tv() ? first() : undefined}>
+        {video => <TvHero first={video()} />}
+      </If>
+      <View style={{flex: 1}}>{page()}</View>
+    </View>
+  );
+}

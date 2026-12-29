@@ -4,19 +4,24 @@
 # armeabi-v7a): per ABI, a launcher (python-launcher.c, Py_BytesMain) as jniLibs/<abi>/libpython.so, CPython's
 # libpython3.x.so and the libraries it loads beside it, and the standard
 # library as jniLibs/<abi>/libpython.zip.so (usr/lib/python3.x, usr/etc/tls),
-# which PythonSetup.kt unpacks. Also res/raw/ytdlp, the yt-dlp zip app.
-# See lib/android_python.dart.
+# which PythonSetup.java unpacks. Also res/raw/ytdlp, the yt-dlp zip app.
+# See nsh-shell/ext/lumtub-native/src/android_python.rs.
 #
 #   python.sh <work folder>
 #
 # Needs ANDROID_NDK_HOME and the PYTHON_ANDROID_* and YTDLP_* pins of
 # .github/pins.env in the environment. Each download is checked against its
-# SHA-256 and kept in <work folder>/downloads.
+# SHA-256 and kept in <work folder>/downloads. PYTHON_ABIS (space
+# separated), PYTHON_JNI (the jniLibs folder) and YTDLP_OUT (the zip app's
+# file) change what is made and where; the NSH build packs them as an
+# Android library (nsh-shell/ci/android-python.sh).
 set -euo pipefail
 work=$1
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-jni="$root/android/app/src/main/jniLibs"
+jni=${PYTHON_JNI:-$root/android/app/src/main/jniLibs}
+ytdlp_out=${YTDLP_OUT:-$root/android/app/src/main/res/raw/ytdlp}
+abis=" ${PYTHON_ABIS:-arm64-v8a armeabi-v7a x86_64} "
 clang_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
 downloads="$work/downloads"
 mkdir -p "$downloads"
@@ -38,6 +43,7 @@ unpinned=
 minor=${version%.*}
 build_abi() { # abi triple clang-triple pin ("built" = made by python-arm32.sh)
   local abi=$1 triple=$2 clang=$3 pin=$4
+  case "$abis" in *" $abi "*) ;; *) return 0 ;; esac
   local url="https://www.python.org/ftp/python/$version/python-$version-$triple.tar.gz"
   local tarball="$downloads/python-$version-$triple.tar.gz"
   if [ "$pin" = built ]; then
@@ -84,8 +90,8 @@ build_abi() { # abi triple clang-triple pin ("built" = made by python-arm32.sh)
   find "$stdlib/lib-dynload" \( -name '_test*' -o -name 'xx*' -o -name '_ctypes_test*' -o -name '_xxtestfuzz*' -o -name '_tkinter*' \) -delete
   find "$stage" -name '__pycache__' -prune -exec rm -rf {} +
   # The certificates Python's OpenSSL trusts: the Chrome Root Store list
-  # the core can use as well (native/lumtub_core/roots).
-  cp "$root/native/lumtub_core/roots/chrome.pem" "$stage/usr/etc/tls/cert.pem"
+  # the core can use as well (crates/lumtub-net/roots).
+  cp "$root/crates/lumtub-net/roots/chrome.pem" "$stage/usr/etc/tls/cert.pem"
   rm -f "$jni/$abi/libpython.zip.so"
   (cd "$stage" && zip -qry -9 "$jni/$abi/libpython.zip.so" usr)
   ls -l "$jni/$abi"
@@ -106,6 +112,6 @@ curl -fsSL --retry 5 --retry-all-errors -o "$downloads/SHA2-256SUMS-$YTDLP_VERSI
 python3 -I "$root/.github/scripts/ytdlp_sums_verify.py" "$downloads/SHA2-256SUMS-$YTDLP_VERSION" "$downloads/SHA2-256SUMS-$YTDLP_VERSION.sig"
 listed=$(awk '$2 == "yt-dlp" { print $1 }' "$downloads/SHA2-256SUMS-$YTDLP_VERSION")
 [ "$listed" = "$YTDLP_SHA256" ] || { echo "yt-dlp $YTDLP_VERSION: SHA2-256SUMS lists '$listed', pinned $YTDLP_SHA256" >&2; exit 1; }
-mkdir -p "$root/android/app/src/main/res/raw"
-cp "$downloads/yt-dlp-$YTDLP_VERSION" "$root/android/app/src/main/res/raw/ytdlp"
-unzip -p "$root/android/app/src/main/res/raw/ytdlp" yt_dlp/version.py 2> /dev/null | grep '^__version__' || true
+mkdir -p "$(dirname "$ytdlp_out")"
+cp "$downloads/yt-dlp-$YTDLP_VERSION" "$ytdlp_out"
+unzip -p "$ytdlp_out" yt_dlp/version.py 2> /dev/null | grep '^__version__' || true

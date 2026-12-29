@@ -1,18 +1,16 @@
 name: Upstream updates
 
-# Once a week, looks for newer versions of what .github/pins.env pins (libmpv for
-# Linux, FFmpeg for macOS, appimagetool, the yt-dlp nightly the APK starts
-# with) and of libmpv for Android
-# (lumtub-media-builds' jars) and macOS (MPVKit), pinned in their vendor/ copies. Those go to the deps/upstream
-# branch, Build checks them there, smoke tests included, and Merge
-# dependency updates brings them into main once it passes. The media_kit
-# copies under vendor/ carry Lumtub's own changes, so a newer media_kit
-# opens an issue instead.
+# Once a week, looks for newer versions of what .github/pins.env pins (libmpv
+# for Linux, Windows and Android, appimagetool, the yt-dlp nightly the APK
+# starts with) and of MPVKit's libmpv for iOS and macOS, pinned under
+# vendor/. Those go to the deps/upstream branch, Build checks them there,
+# and Merge dependency updates brings them into main once it passes. A newer
+# minor version of Python for iOS opens an issue instead.
 #
 # Every day, after lumtub-media-builds' daily run (04:47) has built the iOS
 # libmpv of main's recipe, the iOS and Windows libmpv alone are pinned too,
 # so a recipe change is in use the next day and every release ships the
-# newest Windows libmpv; only the platforms that changed are built for it.
+# newest Windows libmpv.
 # Weekly updates whose build already ended without being merged (a failure,
 # or main moved on) are looked for again from main instead of waiting for
 # the next week.
@@ -71,7 +69,6 @@ jobs:
         if: steps.look.outputs.mode != 'none'
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ steps.look.outputs.mode }}
         run: |
           set -euo pipefail
           if git diff --quiet; then exit 0; fi
@@ -81,14 +78,7 @@ jobs:
           git switch -c deps/upstream
           git commit -qaF "$RUNNER_TEMP/upstream-commit.txt"
           git push --force origin deps/upstream
-          # The daily pins build only the platforms they change; both at
-          # once build everything, so one build decides the merge.
-          platforms=all
-          if [[ "$MODE" == daily ]]; then
-            mapfile -t changed < "$RUNNER_TEMP/upstream-platforms.txt"
-            if [[ ${#changed[@]} == 1 ]]; then platforms=${changed[0]}; fi
-          fi
-          gh workflow run build.yml --ref deps/upstream -f platforms="$platforms"
+          gh workflow run build.yml --ref deps/upstream
       - name: Report what needs reading
         if: steps.look.outputs.mode == 'full'
         env:
@@ -96,14 +86,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          title='Newer media_kit to merge into vendor/'
+          title='Newer pinned pieces to read first'
           issue=$(gh issue list --state open --label automation --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
           notes="$RUNNER_TEMP/upstream-notes.md"
           if [ ! -s "$notes" ]; then
-            if [ -n "$issue" ]; then gh issue close "$issue" --comment 'vendor/ is current again.'; fi
+            if [ -n "$issue" ]; then gh issue close "$issue" --comment 'Everything pinned is current again.'; fi
             exit 0
           fi
-          body=$(printf 'These packages are vendored with Lumtub'"'"'s changes (see each LUMTUB.md), so they are not updated by themselves:\n\n%s\n' "$(cat "$notes")")
+          body=$(printf 'These are not updated by themselves:\n\n%s\n' "$(cat "$notes")")
           if [ -n "$issue" ]; then
             gh issue edit "$issue" --body "$body"
           else

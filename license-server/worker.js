@@ -581,7 +581,7 @@ async function referralCheck(request, env) {
 const DEVICES_PER_CODE = 5;
 const OLD_MAX_DEVICES = 5;
 
-// The public half of LICENSE_KEY, as in the app (lib/learning/license.dart).
+// The public half of LICENSE_KEY, as in the app (nsh-shell/ext/lumtub-native/src/learning_license.rs).
 const PUBLIC_KEY = new Uint8Array([
   92, 203, 159, 16, 74, 151, 175, 115, 174, 26, 30, 150, 154, 75, 64, 178,
   245, 5, 87, 31, 181, 23, 50, 133, 133, 226, 91, 128, 111, 232, 16, 148,

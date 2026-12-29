@@ -411,12 +411,12 @@ Lumtub 是独立项目，与 YouTube 或 Google 无关，未获得其认可或�
 
 ---
 
-开发者说明（构建、Google OAuth 客户端、翻译）见[英文 README](README.md) 末尾的 “For developers” 部分。0.3 及以后的版本用 NSH 和 Rust 制作，在 [`nsh-shell`](https://github.com/0x696c757a696f/lumtub/tree/nsh-shell/nsh-shell) 分支；`main` 分支是到 0.2.96 为止的 Flutter 版，以及两者共用的 Rust 内核。
+开发者说明（构建、Google OAuth 客户端、翻译）见[英文 README](README.md) 末尾的 “For developers” 部分。Lumtub 用 NSH（TypeScript）和 Rust 制作，界面在 [`nsh-shell`](nsh-shell)；之前的 Flutter 版（到 0.2.96 为止）在 [`legacy`](https://github.com/0x696c757a696f/lumtub/tree/legacy) 分支。
 
 ## 许可与致谢
 
 Lumtub 以 GNU Affero 通用公共许可证第 3 版或更新版本（`AGPL-3.0-or-later`）发布。修改后的 Lumtub 如果作为网络服务提供给别人使用，也必须向这些用户提供源代码。0.2.51 及更早的版本以 `GPL-3.0-or-later` 发布。
 
-`vendor/media_kit_video/` 是修改过的 media_kit_video（见其中的 `LUMTUB.md`）。
+`vendor/` 里 iOS 和 macOS 的 libmpv 构建脚本来自 media_kit 的库包（见各自的 `LUMTUB.md`）。
 
 基于 [media_kit](https://github.com/media-kit/media-kit)、[mpv](https://mpv.io)、[yt-dlp](https://github.com/yt-dlp/yt-dlp) 和 [FFmpeg](https://ffmpeg.org) 构建。AI 频道名单来自 [KillSlop](https://killslop.app)（CC BY-SA 4.0）和 [AiSList](https://github.com/Override92/AiSList)（CC BY-NC 4.0），在运行时下载，不随 Lumtub 分发。内置的 Noto Sans SC 字体采用 SIL Open Font License 1.1（`assets/fonts/OFL.txt`）；Phosphor 图标字体采用 MIT 许可证（`assets/fonts/phosphor/LICENSE`）。其他软件包和组件保留各自的许可证；再分发前请参阅 `NOTICE`。

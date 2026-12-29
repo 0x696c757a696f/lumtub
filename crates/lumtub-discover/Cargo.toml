@@ -1,0 +1,23 @@
+[package]
+name = "lumtub-discover"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../native/lumtub_core"
+description = "What to watch next"
+
+[lints]
+workspace = true
+
+[dependencies]
+lumtub-extractor = { path = "../lumtub-extractor" }
+lumtub-ffi = { path = "../lumtub-ffi" }
+lumtub-net = { path = "../lumtub-net" }
+lumtub-platform = { path = "../lumtub-platform" }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+getrandom.workspace = true

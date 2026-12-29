@@ -416,18 +416,9 @@ Lumtub is an independent project. It is not affiliated with, endorsed by or spon
 
 ### Building
 
-Lumtub 0.3.0 and later are made with NSH and Rust on the branch [`nsh-shell`](https://github.com/0x696c757a696f/lumtub/tree/nsh-shell/nsh-shell), whose README has the steps. `main` holds the Flutter app before it, up to 0.2.96, and the Rust core both share. What follows builds the Flutter app:
+Lumtub is made with NSH (TypeScript) and Rust: the interface in [`nsh-shell`](nsh-shell), whose README has the steps, over the crates in [`crates`](crates). The Flutter app before it, up to 0.2.96, is on the branch [`legacy`](https://github.com/0x696c757a696f/lumtub/tree/legacy).
 
-Every push and pull request to `main` builds on GitHub Actions (`.github/workflows/build.yml`): the Rust core in `native/lumtub_core` (fat LTO), `flutter analyze` and the unit tests, then the packages: for Windows a verified libmpv per CPU, a portable ZIP and an Inno Setup installer for x64, x64-v3 and arm64; AppImages for Linux x64 and arm64; DMGs for macOS; an APK for Android and an IPA for iPhone and iPad. Releases are made by the Create release workflow and carry signed packages. Which platforms a change builds, and how to build one alone: [docs/CI.md](docs/CI.md).
-
-Locally you need Flutter 3.50.1 (the version CI uses is pinned in `.flutter-version`), the current stable Rust (CI always builds with the newest stable), and for Windows Visual Studio with the C++ desktop workload:
-
-```powershell
-flutter pub get
-cargo build --release --manifest-path native/lumtub_core/Cargo.toml
-flutter test
-flutter build windows --release
-```
+Every push to `main` builds on GitHub Actions (`.github/workflows/build.yml`): the tests, then signed packages for Windows (a portable ZIP and an installer for x64, x64-v3 and arm64), Linux (AppImage and Flatpak), macOS (DMG), Android (APK) and iPhone and iPad (IPA). What runs when: [docs/CI.md](docs/CI.md). How a release is made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Your own Google OAuth client
 
@@ -445,6 +436,6 @@ Source strings are English wrapped in `tr('…')`; translations, simplified Chin
 
 Lumtub is licensed under the GNU Affero General Public License, version 3 or later (`AGPL-3.0-or-later`). Anyone who runs a modified Lumtub as a network service must also offer its source code to the people who use it. Versions up to and including 0.2.51 were released under `GPL-3.0-or-later`.
 
-`vendor/media_kit_video/` is a modified copy of media_kit_video (see its `LUMTUB.md`).
+The recipes in `vendor/` for libmpv on iOS and macOS come from media_kit's library packages (see each `LUMTUB.md`).
 
 Built on [media_kit](https://github.com/media-kit/media-kit), [mpv](https://mpv.io), [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org). AI channel lists come from [KillSlop](https://killslop.app) (CC BY-SA 4.0) and [AiSList](https://github.com/Override92/AiSList) (CC BY-NC 4.0), downloaded at runtime and not shipped with Lumtub. The bundled Noto Sans SC font is under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`); the Phosphor icon fonts are under the MIT License (`assets/fonts/phosphor/LICENSE`). Other packages and components keep their own licenses; see `NOTICE` before redistributing.

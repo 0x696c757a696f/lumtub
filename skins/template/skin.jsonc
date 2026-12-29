@@ -128,9 +128,8 @@
 //      decorations. 低占用模式不画图片和装饰，也要能看清。
 //
 // Check a skin before sharing it 分享前检查：
-//    SKIN=path/to/your/skin flutter test test/skin_check_test.dart
-// or look under Settings › Appearance › Skins, which lists every warning.
-// 或者在 设置 › 外观 › 皮肤 里看，所有警告都会列出来。
+//    Settings › Appearance › Skins lists every warning.
+//    设置 › 外观 › 皮肤 里会列出所有警告。
 // ─────────────────────────────────────────────────────────────────────────
 {
   // Lets editors complete and check this file. 让编辑器自动补全和检查。

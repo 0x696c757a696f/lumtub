@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/wander/schema.json",
   "title": "Lumtub Wander collection",
-  "description": "A list of videos one person or group chose, for Lumtub's Wander. Lumtub's core (native/lumtub_core/src/wander.rs) checks the same rules and more: the file is at most 1 MiB and nested at most 8 deep, text holds no control characters except new lines and tabs and no bidirectional marks, and no video is listed twice.",
+  "description": "A list of videos one person or group chose, for Lumtub's Wander. Lumtub's core (crates/lumtub-discover/src/wander.rs) checks the same rules and more: the file is at most 1 MiB and nested at most 8 deep, text holds no control characters except new lines and tabs and no bidirectional marks, and no video is listed twice.",
   "type": "object",
   "required": [
     "schema_version",

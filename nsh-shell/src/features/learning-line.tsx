@@ -1,0 +1,213 @@
+// The subtitle line while learning: its words one by one with their
+// readings, a press on a word opening its card
+// (lib/ui/pages/watch_page.dart `subtitleViewFor`). Playback waits while the
+// pointer rests on the line (悬停暂停).
+import {cleanup, effect, untracked, View} from 'nsh';
+import {Learning, SubtitleStyle, WordCards, type WordView} from 'lumtub-native';
+import {tr} from '../app/l10n';
+import {learningState, noticePacks, refreshLearning} from '../app/learning';
+import {subtitleLook} from '../app/preferences';
+import type {Rect} from '../app/stage';
+import {onGlass, Pressable, RubyLine} from '../ui';
+import {
+  LINE_WIDTH,
+  subtitleColor,
+  subtitleSizes,
+  SubtitleText,
+} from './ui-subtitle';
+import {openedIn, openWord} from './word-card';
+
+/** How long playback waits after the pointer leaves the line, in ms. */
+const RESUME_AFTER = 350;
+/** How often the pack is asked whether what lines show changed, while the
+ * video plays: a dictionary read, a word graded on another page. */
+const POLL = 1000;
+
+export interface LearningLineProps {
+  /** The subtitle line playing now. */
+  text: string;
+  /** The second subtitle now, over the first; blurred until pointed at or
+   * pressed when [blur]. */
+  second: string;
+  /** The languages of the two. */
+  language: string;
+  secondLanguage: string;
+  blur: boolean;
+  /** The translation was pressed to show plainly, until another line comes. */
+  revealed: boolean;
+  onRevealed: (on: boolean) => void;
+  /** The line is drawn with its words to press (a dictionary is ready),
+   * else as plain text. */
+  words: boolean;
+  /** The picture's height. */
+  height: number;
+  /** The player's bars show. */
+  bars: boolean;
+  playing: boolean;
+  onToggle: () => void;
+}
+
+/** The second subtitle's line: what it says up to a blank line. */
+const cleaned = (text: string) => text.split(/\n\s*\n/)[0].trim();
+
+/** A line as one gap-free piece, for a language with no dictionary yet. */
+const plain = (text: string): WordView[] => [
+  {
+    text,
+    reading: null,
+    isWord: false,
+    language: '',
+    hard: false,
+    known: false,
+    learning: false,
+    unknown: false,
+    hidden: false,
+    saved: false,
+  },
+];
+
+export function LearningLine(props: LearningLineProps) {
+  /** The line the translation was pressed to show on. */
+  let pressedOn = '';
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  /** The pointer on the line stopped playback, which goes on after. */
+  let held = false;
+
+  // A paused video asks nothing: no timer wakes the app for it.
+  effect(() => {
+    if (!props.playing) return;
+    const timer = setInterval(() => {
+      const kept = untracked(() => learningState().revision);
+      if (Learning.revision() !== kept) refreshLearning();
+    }, POLL);
+    cleanup(() => clearInterval(timer));
+  });
+  cleanup(() => {
+    if (waiting) clearTimeout(waiting);
+  });
+
+  const words = () => {
+    const cut = (learningState().revision, WordCards.line(props.text));
+    if (!cut) noticePacks();
+    return cut ?? plain(props.text);
+  };
+  const look = () => subtitleLook();
+  const sizes = () => subtitleSizes(props.height, false, props.bars);
+  const size = () => sizes().size;
+
+  const hover = (over: boolean) => {
+    if (waiting) clearTimeout(waiting);
+    if (!learningState().hoverPause) return;
+    if (!over) {
+      waiting = setTimeout(() => {
+        if (!held) return;
+        held = false;
+        if (!props.playing) props.onToggle();
+      }, RESUME_AFTER);
+    } else if (!held && props.playing) {
+      held = true;
+      props.onToggle();
+    }
+  };
+  /** Opens the card of the words [first] to [last], which goes on with the
+   * playback the pointer stopped (`takeHoverPause`). */
+  const open = (first: number, last: number, anchor?: Rect) => {
+    if (waiting) clearTimeout(waiting);
+    const opening = openWord({
+      sentence: props.text,
+      first,
+      last,
+      translation: cleaned(props.second),
+      translationShown: true,
+      anchor,
+      resume: held,
+    });
+    if (opening) held = false;
+  };
+
+  // A new translation hides the one pressed to show (模糊翻译).
+  effect(() => {
+    const clean = cleaned(props.second);
+    untracked(() => {
+      if (!props.revealed) pressedOn = '';
+      else if (clean && clean !== pressedOn) {
+        if (pressedOn) props.onRevealed(false);
+        else pressedOn = clean;
+      }
+    });
+  });
+  const reveal = () => {
+    pressedOn = cleaned(props.second);
+    props.onRevealed(!props.revealed);
+  };
+
+  return (
+    <View
+      accessible={false}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: sizes().bottom,
+        alignItems: 'center',
+        gap: sizes().gap,
+        pointerEvents: 'box-none',
+      }}
+    >
+      <If when={cleaned(props.second)}>
+        {text => {
+          const line = () => (
+            <SubtitleText
+              second
+              text={text()}
+              language={props.secondLanguage}
+              size={size()}
+              outline={sizes().outline}
+            />
+          );
+          return (
+            <If when={props.blur} else={line()}>
+              <Pressable
+                look={props.revealed ? 'plain' : 'blurred'}
+                accessibilityLabel={tr('Show the translation')}
+                onPress={reveal}
+                style={{alignItems: 'center'}}
+              >
+                {line()}
+              </Pressable>
+            </If>
+          );
+        }}
+      </If>
+      <If when={props.text}>
+        <If
+          when={props.words}
+          else={
+            <SubtitleText
+              text={props.text}
+              language={props.language}
+              size={size()}
+              outline={sizes().outline}
+            />
+          }
+        >
+          <View style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}>
+            <RubyLine
+              words={words()}
+              size={size()}
+              color={subtitleColor(look().color)}
+              bold={look().bold}
+              font={SubtitleStyle.face(look().font, props.language)}
+              ground={onGlass}
+              outline={sizes().outline}
+              background={look().background}
+              chosen={openedIn(props.text)}
+              onWords={open}
+              onHover={hover}
+            />
+          </View>
+        </If>
+      </If>
+    </View>
+  );
+}

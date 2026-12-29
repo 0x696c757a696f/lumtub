@@ -156,7 +156,8 @@ DRAW = {"classic": classic, "tabor": tabor, "gold": gold}
 # Where each icon goes: (path, size, inset as a fraction of the size, drop shadow).
 # The macOS shape is 824/1024 of the canvas with a soft shadow, as Apple's template has.
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-ANDROID = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+PLATFORM = "packaging/icon/platform"
+ANDROID_RES = "nsh-shell/android/res"
 MAC = 100 / 1024
 
 
@@ -165,52 +166,27 @@ def jobs(work):
     for name in NAMES:
         suffix = "" if name == "classic" else "_" + name
         out.append((name, f"assets/app_icons/{name}.png", 128, 0, False))
-        for density, size in ANDROID.items():
-            out.append(
-                (
-                    name,
-                    f"android/app/src/main/res/mipmap-{density}/ic_launcher{suffix}.png",
-                    size,
-                    0,
-                    False,
-                )
-            )
-        out.append(
-            (
-                name,
-                f"linux/runner/resources/{'lumtub' if name == 'classic' else 'lumtub-' + name}.png",
-                256,
-                0,
-                False,
-            )
+        # NSH makes the other sizes of the first Android icon itself.
+        android = (
+            f"{PLATFORM}/android.png"
+            if name == "classic"
+            else f"{ANDROID_RES}/mipmap-xxxhdpi/ic_launcher{suffix}.png"
         )
+        out.append((name, android, 192, 0, False))
+        linux = "linux" if name == "classic" else f"linux-{name}"
+        out.append((name, f"{PLATFORM}/{linux}.png", 256, 0, False))
         out.append((name, os.path.join(work, f"banner-{name}.png"), 96, 0, False))
         for size in ICO_SIZES:
             out.append((name, os.path.join(work, f"ico-{name}-{size}.png"), size, 0, False))
         if name != "classic":
             out.append((name, f"assets/app_icons/{name}-mac.png", 512, MAC, True))
-    for size in [16, 32, 64, 128, 256, 512, 1024]:
-        out.append(
-            (
-                "classic",
-                f"macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{size}.png",
-                size,
-                MAC,
-                True,
-            )
-        )
     out += [
         ("classic", "packaging/aur/lumtub.png", 256, 12 / 256, False),
         ("classic", "docs/cards/icon.png", 128, 13 / 128, False),
         ("classic", "website/public/icon.png", 256, 25 / 256, False),
         ("classic", "website/public/favicon.png", 64, 6 / 64, False),
-        (
-            "classic-square",
-            "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
-            1024,
-            0,
-            False,
-        ),
+        ("classic", f"{PLATFORM}/macos.png", 1024, MAC, True),
+        ("classic-square", f"{PLATFORM}/ios.png", 1024, 0, False),
     ]
     return out
 
@@ -277,9 +253,7 @@ def export():
     )
 
     # iOS wants no alpha channel.
-    ios = os.path.join(
-        ROOT, "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png"
-    )
+    ios = os.path.join(ROOT, PLATFORM, "ios.png")
     Image.open(ios).convert("RGB").save(ios, optimize=True)
 
     banner_text = text_strip(work)
@@ -289,7 +263,7 @@ def export():
             Image.open(os.path.join(work, f"ico-{name}-{size}.png")).convert("RGBA")
             for size in ICO_SIZES
         ]
-        ico = os.path.join(ROOT, f"windows/runner/resources/app_icon{suffix}.ico")
+        ico = os.path.join(ROOT, PLATFORM, f"windows{suffix.replace('_', '-')}.ico")
         images[-1].save(
             ico, format="ICO", sizes=[(s, s) for s in ICO_SIZES], append_images=images[:-1]
         )
@@ -298,7 +272,7 @@ def export():
         banner.paste(icon, (21, 42), icon)
         banner.paste(banner_text, (0, 0), banner_text)
         banner.save(
-            os.path.join(ROOT, f"android/app/src/main/res/drawable-xhdpi/banner{suffix}.png"),
+            os.path.join(ROOT, ANDROID_RES, f"drawable-xhdpi/banner{suffix}.png"),
             optimize=True,
         )
     shutil.rmtree(work)

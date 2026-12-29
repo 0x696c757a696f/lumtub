@@ -1,0 +1,140 @@
+// The subscription feed, kept for the session (lib/library_controller.dart
+// `refreshFeed`): opening Subscriptions again within Settings' interval, or
+// with automatic refresh off, shows what was read last instead of asking
+// YouTube again. Its first videos are kept for the next launch, which shows
+// them while it reads.
+import {computed, signal, Storage, untracked} from 'nsh';
+import {ListOrder, VideoFacts, type VideoSummary, YouTube} from 'lumtub-native';
+import {fillPictures, follows} from './follows';
+import {language} from './l10n';
+import {lowResource} from './looks';
+import {feedAutoRefresh, feedRefreshMinutes} from './preferences';
+
+/** Where the feed's first videos are kept, and how many. */
+export const KEPT_SUBSCRIPTIONS = 'subscriptionFeed';
+const KEPT = 60;
+/** How many videos are asked at a time whether they are live, each answer
+ * showing before the next are asked. */
+const LOOKS = 12;
+
+const read = signal<VideoSummary[]>([]);
+/** The videos found live: the channels' feeds do not say. */
+const liveNow = signal<ReadonlySet<string>>(new Set());
+export const feedVideos = computed(() => {
+  const live = liveNow();
+  return live.size === 0
+    ? read()
+    : read().map(v => (live.has(v.id) ? {...v, live: true} : v));
+});
+/** Each channel's place in the feed by its newest video, 0 for the newest
+ * (`rankInFeed`). */
+export function feedRank(): Map<string, number> {
+  return new Map(
+    ListOrder.feedRank(feedVideos().map(v => v.channelId)).map((id, at) => [
+      id,
+      at,
+    ]),
+  );
+}
+export const feedLoading = signal(false);
+export const feedError = signal<unknown>(undefined);
+/** The followed channels the last read got no feed from. */
+export const feedFailures = signal<string[]>([]);
+/** What the feed was read for: the channels and the language. */
+let readFor = '';
+/** When it was read, in milliseconds; 0 for never. */
+let readAt = 0;
+let reading = 0;
+
+const wanted = () =>
+  `${follows()
+    .map(c => c.id)
+    .join()} ${language()}`;
+
+/** Keeps the first videos for the next launch. */
+function keep(): void {
+  const videos = untracked(feedVideos).slice(0, KEPT);
+  void Storage.setItem(KEPT_SUBSCRIPTIONS, JSON.stringify(videos));
+}
+
+/** Shows what the last launch kept of the channels still followed, when
+ * nothing was read yet. */
+async function restore(): Promise<void> {
+  try {
+    const kept: unknown = JSON.parse(
+      (await Storage.getItem(KEPT_SUBSCRIPTIONS)) ?? '[]',
+    );
+    if (!Array.isArray(kept) || read().length > 0) return;
+    const followed = new Set(follows().map(c => c.id));
+    const videos = (kept as VideoSummary[]).filter(v =>
+      followed.has(v?.channelId),
+    );
+    liveNow.set(new Set(videos.filter(v => v.live).map(v => v.id)));
+    read.set(videos.map(v => ({...v, live: false})));
+  } catch {
+    // Nothing kept, or unreadable: the page waits for the feed.
+  }
+}
+
+/** Forgets the feed shown and what is kept of it. */
+export async function forgetFeed(): Promise<void> {
+  reading++;
+  readFor = '';
+  feedLoading.set(false);
+  read.set([]);
+  liveNow.set(new Set());
+  await Storage.removeItem(KEPT_SUBSCRIPTIONS);
+}
+
+/** Asks which of the feed's newest videos are live now (`_markLive`), until
+ * the feed is read again. */
+async function lookForLive(serial: number): Promise<void> {
+  if (lowResource()) return;
+  const ids = VideoFacts.toLook(read(), [...liveNow()]);
+  for (let i = 0; i < ids.length; i += LOOKS) {
+    const {live, over} = await VideoFacts.live(ids.slice(i, i + LOOKS));
+    if (serial !== reading) return;
+    const now = liveNow();
+    if (live.some(id => !now.has(id)) || over.some(id => now.has(id))) {
+      const next = new Set([...now, ...live]);
+      for (const id of over) next.delete(id);
+      liveNow.set(next);
+      keep();
+    }
+  }
+}
+
+/** Reads the feed from YouTube now. */
+export async function refreshFeed(): Promise<void> {
+  const key = wanted();
+  const ids = follows().map(c => c.id);
+  const serial = ++reading;
+  feedLoading.set(true);
+  feedError.set(undefined);
+  try {
+    const {videos, failed} =
+      ids.length > 0
+        ? await YouTube.subscriptions(ids, language())
+        : {videos: [], failed: []};
+    if (serial !== reading) return;
+    read.set(videos);
+    feedFailures.set(failed);
+    readFor = key;
+    readAt = Date.now();
+    keep();
+    void lookForLive(serial);
+    if (!lowResource()) void fillPictures();
+  } catch (e) {
+    if (serial === reading) feedError.set(e);
+  } finally {
+    if (serial === reading) feedLoading.set(false);
+  }
+}
+
+/** Subscriptions opened: reads the feed when it was never read for these
+ * channels, or when automatic refresh is on and the interval has passed. */
+export async function openFeed(): Promise<void> {
+  if (readAt === 0 && read().length === 0) await restore();
+  const stale = Date.now() - readAt > feedRefreshMinutes() * 60_000;
+  if (readFor !== wanted() || (feedAutoRefresh() && stale)) await refreshFeed();
+}

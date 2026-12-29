@@ -1,0 +1,117 @@
+//! A video that keeps dropping frames (lib/app/picture_health.dart
+//! `_stepDownIfDropping`): with automatic quality, a tenth of the frames
+//! dropped in each of three windows of 10 seconds in a row lowers the
+//! quality one step.
+
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use nsh_core::prelude::*;
+
+/// How long a window of drops is.
+const WINDOW: Duration = Duration::from_secs(9);
+
+/// Windows in a row that dropped a tenth of the frames or more.
+const STREAK: u32 = 3;
+
+/// The lowest quality stepped down to.
+const LOWEST: f64 = 360.0;
+
+#[derive(Default)]
+struct Watch {
+    last: Option<(Instant, f64)>,
+    streak: u32,
+}
+
+fn watch() -> &'static Mutex<Watch> {
+    static WATCH: OnceLock<Mutex<Watch>> = OnceLock::new();
+    WATCH.get_or_init(Mutex::default)
+}
+
+/// The next quality below [height] among [available], at least 360p; none
+/// when there is not one (`stepDownHeight`).
+fn step_down(height: f64, available: &[f64]) -> Option<f64> {
+    available
+        .iter()
+        .copied()
+        .filter(|h| (LOWEST..height).contains(h))
+        .max_by(f64::total_cmp)
+}
+
+/// Counts a window that [added] frames were dropped in at [fps]; whether
+/// the streak is long enough now.
+fn count(watch: &mut Watch, added: f64, fps: f64) -> bool {
+    watch.streak = if fps > 0.0 && added >= fps {
+        watch.streak + 1
+    } else {
+        0
+    };
+    if watch.streak < STREAK {
+        return false;
+    }
+    watch.streak = 0;
+    true
+}
+
+/// Frame drops of the video playing.
+#[module]
+pub struct PictureHealth;
+
+#[module]
+impl PictureHealth {
+    /// Takes the total of frames [dropped] so far by a video of [fps]
+    /// frames a second and [height] tall, which may be lowered to the
+    /// [available] heights. A window is read once in 9 seconds. The height
+    /// to lower to when frames kept dropping, else 0.
+    pub fn dropping(dropped: f64, fps: f64, height: f64, available: Vec<f64>) -> f64 {
+        let mut watch = watch().lock().expect("lock poisoned by a panic");
+        let now = Instant::now();
+        let Some((at, before)) = watch.last else {
+            watch.last = Some((now, dropped));
+            return 0.0;
+        };
+        if now.duration_since(at) < WINDOW {
+            return 0.0;
+        }
+        watch.last = Some((now, dropped));
+        // libmpv counts again from 0 when the video is reloaded.
+        let added = if dropped < before {
+            dropped
+        } else {
+            dropped - before
+        };
+        if !count(&mut watch, added, fps) {
+            return 0.0;
+        }
+        step_down(height, &available).unwrap_or(0.0)
+    }
+
+    /// Starts counting again, as a new video opens.
+    pub fn reset() {
+        *watch().lock().expect("lock poisoned by a panic") = Watch::default();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn steps_down_one_quality_but_not_below_360p() {
+        let heights = [2160.0, 1440.0, 1080.0, 720.0, 480.0, 360.0, 240.0];
+        assert_eq!(step_down(1080.0, &heights), Some(720.0));
+        assert_eq!(step_down(360.0, &heights), None);
+        assert_eq!(step_down(720.0, &[]), None);
+    }
+
+    #[test]
+    fn three_windows_in_a_row_make_a_streak() {
+        let mut watch = Watch::default();
+        assert!(!count(&mut watch, 30.0, 30.0));
+        assert!(!count(&mut watch, 40.0, 30.0));
+        assert!(count(&mut watch, 30.0, 30.0));
+        assert!(!count(&mut watch, 30.0, 30.0));
+        assert!(!count(&mut watch, 5.0, 30.0));
+        assert_eq!(watch.streak, 0);
+    }
+}

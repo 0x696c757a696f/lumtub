@@ -15,12 +15,11 @@ Every package on the Releases page comes with two independent proofs.
   rest on unrelated problems (an elliptic curve, a structured lattice and a
   hash function), so a forged package needs all three broken. Ed448 replaced
   Ed25519 after the December 2026 NSA/CISA advisory against 256-bit curves.
-  From 0.2.80 on this is the only signature, published as `.sig`; a
-  `<package>.sig3` beside it is the same file, for 0.2.79, which reads only
-  that name. Up to 0.2.79 the `.sig` held Ed25519 and ML-DSA-65 and a
-  `.sig2` added SLH-DSA; versions that read those (0.2.76 and older) install
-  0.2.80 by hand once. Block lists, packs, stream settings and the trust
-  policy are signed the same way.
+  From 0.2.80 on this is the only signature, published as `.sig`. Up to
+  0.2.79 the `.sig` held Ed25519 and ML-DSA-65, a `.sig2` added SLH-DSA and
+  0.2.79 read a `.sig3`; none of these is published any more, so 0.2.79 and
+  older install a newer version by hand once. Block lists, packs, stream
+  settings and the trust policy are signed the same way.
 - **Build provenance**: a Sigstore-signed statement that the file was built by
   this repository's `Build` workflow from a given commit. Check it with the
   GitHub CLI:
@@ -30,8 +29,9 @@ Every package on the Releases page comes with two independent proofs.
   ```
 
 Each release also lists its software bill of materials
-(`Lumtub_<version>_sbom.cdx.json`, CycloneDX): every Rust crate and Dart
-package by version and checksum, the Flutter SDK and the Linux libmpv build.
+(`Lumtub_<version>_sbom.cdx.json`, CycloneDX): NSH at the commit it is built
+from, every Rust crate by version and checksum, the TypeScript packages of
+`nsh.lock` and the Linux libmpv build.
 
 ## What the app does to stay safe
 
@@ -55,7 +55,7 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   ytimg.com, ggpht.com, googleapis.com, googleusercontent.com, gstatic.com,
   google.com and their subdomains) are reached only through a chain that holds
   one of Google's own keys: the "google" key pins Chromium ships, refreshed
-  with the lockfiles (`native/lumtub_core/roots/update-pins.sh`). A key is
+  with the lockfiles (`crates/lumtub-net/roots/update-pins.sh`). A key is
   matched anywhere in the verified chain, so Google's backup key and
   cross-signed roots count, and a certificate a server merely sends along does
   not. The pins stop being enforced a year after Chromium last changed them,
@@ -76,7 +76,7 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   beyond, from at least two log operators, at least one from a log still
   usable. A certificate forged with a trusted authority's key but never
   logged is refused. The log list is refreshed with the lockfiles
-  (`native/lumtub_core/roots/update-ct-logs.sh`) and by the trust policy; a
+  (`crates/lumtub-net/roots/update-ct-logs.sh`) and by the trust policy; a
   list more than 70 days old is no longer enforced, as in Chrome. Not with
   the system's store, whose private roots are never logged.
 - **The trust policy** (`lumtub-trust-policy.json` on the `trust-policy`
@@ -100,6 +100,12 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   The shader cache's stand-in compiler (`shader-cache\d3dcompiler_47.dll`)
   is loaded by its full path and loads the system's compiler from System32
   by its full path; a kept shader is used only when its SHA-256 matches.
+- **Android**: the browser sign-in for cookies (`WebSignInActivity`) opens
+  only https pages of google.com, youtube.com and gstatic.com and their
+  subdomains, with no file or content access. It drops the `; wv` that marks
+  a WebView from its user agent, because Google turns such pages away from
+  sign-in; the page is the same one a phone's own browser gets, shown for
+  the sign-in only and wiped afterwards.
 - **Linux**: stack protection, fortified libc calls and read-only relocations.
 - **Dependencies**: GitHub Actions are pinned by commit; new versions of
   dependencies wait a week before they are taken; `cargo deny` checks the

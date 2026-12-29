@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Holds back packages released less than a week ago from a lockfile refresh.
 
-Run after `flutter pub upgrade` and `cargo update`, before committing. Each
-package whose version changed is looked up on crates.io or pub.dev; a
-version younger than COOLDOWN_DAYS goes back to the version main had
-(`cargo update --precise`). When that is not possible, as for a package
-that is new to the lockfile or for pubspec.lock, which has no per-package
-downgrade, the whole lockfile stays as it was and the next run tries again.
+The lockfiles are the two Cargo.lock files and nsh-shell/nsh.lock.
+
+Run after `cargo update`, before committing. Each package whose version
+changed is looked up on crates.io; a version younger than COOLDOWN_DAYS goes
+back to the version main had (`cargo update --precise`). When that is not
+possible, as for a package that is new to the lockfile, the whole lockfile
+stays as it was and the next run tries again.
 A poisoned release is usually found and pulled within days; this keeps it
 out of main for that long, as Dependabot's cooldown does for direct
 dependencies.
@@ -15,7 +16,6 @@ dependencies.
 import datetime
 import json
 import os
-import re
 import subprocess
 import sys
 import tomllib
@@ -23,9 +23,13 @@ import urllib.parse
 import urllib.request
 
 COOLDOWN_DAYS = int(os.environ.get("COOLDOWN_DAYS", "7"))
-CARGO_MANIFEST = "native/lumtub_core/Cargo.toml"
-CARGO_LOCK = "native/lumtub_core/Cargo.lock"
-PUB_LOCK = "pubspec.lock"
+CARGOS = [
+    ("native/lumtub_core/Cargo.toml", "native/lumtub_core/Cargo.lock"),
+    ("nsh-shell/ext/lumtub-native/Cargo.toml", "nsh-shell/ext/lumtub-native/Cargo.lock"),
+]
+NSH_LOCK = "nsh-shell/nsh.lock"
+# Owner-approved exceptions to the cooldown (nsh-shell/DESIGN.md): (name, version) -> last day.
+ALLOWED = {("nsh-m3", "0.1.0"): datetime.date(2026, 12, 27)}
 AGENT = "lumtub-lockfile-cooldown (github.com/0x696c757a696f/lumtub)"
 
 
@@ -47,17 +51,13 @@ def cargo_versions(text):
     return found
 
 
-def pub_versions(text):
+def nsh_versions(text):
+    if not text:
+        return {}
     found = {}
-    name = None
-    hosted = False
-    for line in text.splitlines():
-        if m := re.match(r"^  ([A-Za-z0-9_]+):$", line):
-            name, hosted = m.group(1), False
-        elif name and re.match(r"^    source: hosted$", line):
-            hosted = True
-        elif name and (m := re.match(r'^    version: "([^"]+)"$', line)) and hosted:
-            found.setdefault(name, set()).add(m.group(1))
+    for package in json.loads(text).get("packages", []):
+        if package.get("source") == "crates.io":
+            found.setdefault(package["name"], set()).add(package["version"])
     return found
 
 
@@ -69,18 +69,13 @@ def fetch(url):
         return json.load(response)
 
 
-def published(kind, name, version):
+def published(name, version):
     quoted = urllib.parse.quote(name), urllib.parse.quote(version)
-    if kind == "cargo":
-        stamp = fetch("https://crates.io/api/v1/crates/{}/{}".format(*quoted))["version"][
-            "created_at"
-        ]
-    else:
-        stamp = fetch("https://pub.dev/api/packages/{}/versions/{}".format(*quoted))["published"]
+    stamp = fetch("https://crates.io/api/v1/crates/{}/{}".format(*quoted))["version"]["created_at"]
     return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
 
 
-def too_young(kind, before, after):
+def too_young(before, after):
     """(name, new version, old versions) of each changed package that is
     younger than the cooldown; unknown ages count as young."""
     limit = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=COOLDOWN_DAYS)
@@ -88,14 +83,18 @@ def too_young(kind, before, after):
     for name, versions in sorted(after.items()):
         old = before.get(name, set())
         for version in sorted(versions - old):
+            until = ALLOWED.get((name, version))
+            if until and datetime.datetime.now(datetime.UTC).date() <= until:
+                print(f"{name} {version}: allowed until {until}")
+                continue
             try:
-                when = published(kind, name, version)
+                when = published(name, version)
             except Exception as error:  # noqa: BLE001, an unknown release time holds the version back.
-                print(f"{kind} {name} {version}: release time unknown ({error}); held back")
+                print(f"{name} {version}: release time unknown ({error}); held back")
                 young.append((name, version, old))
                 continue
             if when > limit:
-                print(f"{kind} {name} {version}: released {when:%Y-%m-%d}, held back")
+                print(f"{name} {version}: released {when:%Y-%m-%d}, held back")
                 young.append((name, version, old))
     return young
 
@@ -110,12 +109,12 @@ def read(path):
         return f.read()
 
 
-def cargo():
-    before = cargo_versions(at_head(CARGO_LOCK))
-    young = too_young("cargo", before, cargo_versions(read(CARGO_LOCK)))
+def cargo(manifest, lock):
+    before = cargo_versions(at_head(lock))
+    young = too_young(before, cargo_versions(read(lock)))
     for name, version, old in young:
         if len(old) != 1:
-            restore(CARGO_LOCK)
+            restore(lock)
             return
         (back,) = old
         step = subprocess.run(
@@ -123,7 +122,7 @@ def cargo():
                 "cargo",
                 "update",
                 "--manifest-path",
-                CARGO_MANIFEST,
+                manifest,
                 "-p",
                 f"{name}@{version}",
                 "--precise",
@@ -132,19 +131,22 @@ def cargo():
             check=False,
         )
         if step.returncode != 0:
-            restore(CARGO_LOCK)
+            restore(lock)
             return
-    if young and too_young("cargo", before, cargo_versions(read(CARGO_LOCK))):
-        restore(CARGO_LOCK)
+    if young and too_young(before, cargo_versions(read(lock))):
+        restore(lock)
 
 
-def pub():
-    before = pub_versions(at_head(PUB_LOCK))
-    if too_young("pub", before, pub_versions(read(PUB_LOCK))):
-        restore(PUB_LOCK)
+def nsh():
+    before = nsh_versions(at_head(NSH_LOCK))
+    if too_young(before, nsh_versions(read(NSH_LOCK))):
+        restore(NSH_LOCK)
 
 
 if __name__ == "__main__":
-    pub()
-    cargo()
+    for manifest, lock in CARGOS:
+        if os.path.exists(lock):
+            cargo(manifest, lock)
+    if os.path.exists(NSH_LOCK):
+        nsh()
     sys.exit(0)

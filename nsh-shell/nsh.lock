@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "lumtub-native",
+      "version": "0.3.0",
+      "path": "ext/lumtub-native",
+      "module": "lumtub-native"
+    },
+    {
+      "name": "nsh-extra",
+      "version": "0.11.1",
+      "path": ".nsh-src/crates/nsh-extra",
+      "module": "nsh-extra"
+    },
+    {
+      "name": "nsh-m3",
+      "version": "0.3.0",
+      "source": "crates.io",
+      "checksum": "sha256-2bb3e5d0742ac92128e5f08baa4c6f99110df517347e6e502089a9e390b98e33",
+      "dir": "nsh-m3/0.3.0",
+      "module": "nsh-m3",
+      "exports": {
+        "nsh-m3/icons": "src/icon/tsx/index.ts",
+        "nsh-m3/icons/filled": "src/icon/tsx/filled.ts",
+        "nsh-m3/icons/outlined": "src/icon/tsx/outlined.ts",
+        "nsh-m3/icons/rounded": "src/icon/tsx/rounded.ts",
+        "nsh-m3/icons/rounded-filled": "src/icon/tsx/rounded_filled.ts",
+        "nsh-m3/icons/sharp": "src/icon/tsx/sharp.ts",
+        "nsh-m3/icons/sharp-filled": "src/icon/tsx/sharp_filled.ts"
+      }
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 # Explore: language filter
 
 What the Language filter on the Explore page promises, and how it keeps
-that promise. Code: `lib/video_languages.dart`, `lib/youtube_player_probe.dart`,
-`lib/app/explore_controller.dart`, `spoken_language` in
-`native/lumtub_core/src/innertube.rs`. Tests: `test/video_languages_test.dart`,
-`test/explore_filters_test.dart`.
+that promise. Code: `nsh-shell/ext/lumtub-native/src/learning_level_language.rs`,
+`explore.rs` beside it, `crates/lumtub-discover/src/list_lookups.rs`,
+`spoken_language` in `crates/lumtub-extractor/src/innertube.rs`. Tests: the
+`#[test]`s in `innertube.rs`, `list_lookups.rs` and `explore.rs`.
 
 ## Promise
 
@@ -111,7 +111,7 @@ translated with it (kept as a name, Italian Christianity searched
 "Christianity" and kept 0 of 240, 2026-11-19).
 
 The zones' Chinese keywords are not translated themselves: each has its
-English in `native/lumtub_core/src/search_pivots.json`, which is translated
+English in `crates/lumtub-discover/src/search_pivots.json`, which is translated
 instead, a run of English words at a time, and which an English search
 takes as it is. Translated one by one from Chinese, keywords lost their
 sense (体育 → "educazione fisica", 后端 → "rear end"). `直播` and other
@@ -237,7 +237,7 @@ each of its videos still has to be heard.
 ## Keeping answers
 
 Answers told by audio or captions are kept in memory and in
-`cache/heard_languages.json` (up to 20 000). Answers told by the video's
+`cache/heard_languages_2.json` (up to 20 000). Answers told by the video's
 texts are kept in `cache/text_languages.json` for the language they were
 asked in, for a week, then asked again, as YouTube may have made captions
 by then. Answers that told nothing are kept in memory only, until Lumtub

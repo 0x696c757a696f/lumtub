@@ -9,6 +9,8 @@ yanked = "deny"
 
 [bans]
 multiple-versions = "allow"
+# The workspace's own crates depend on each other by path alone.
+allow-wildcard-paths = true
 wildcards = "deny"
 
 [sources]

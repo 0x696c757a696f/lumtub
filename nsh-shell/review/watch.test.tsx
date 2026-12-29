@@ -1145,6 +1145,15 @@ test('a time in a description seeks the video', async () => {
   await app.waitFor('text:at 3723');
 });
 
+test("a chat message's translate button is there once the pointer is on it", async () => {
+  const app = await open('./chat-app.tsx', desktop);
+  await app.waitFor('text:Message 2');
+  const buttons = () => app.count('role:button[Translation]');
+  expect(buttons()).toBe(0);
+  await app.hover('text:Message 2');
+  await app.waitUntil(() => buttons() === 1);
+});
+
 test('a progress tick lays out nothing of the bars while they are hidden', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');

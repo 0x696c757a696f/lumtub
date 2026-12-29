@@ -5,6 +5,7 @@ import {isPhone} from '../app/form';
 import {scrollKeys} from '../app/page-scroll';
 import {tv} from '../app/tv';
 import {PageBar, space, type} from '../ui';
+import {measuredWidth} from '../ui/measured-width';
 
 /** The widest the pages read, their margins with them. */
 const PAGE_WIDTH = 960;
@@ -21,7 +22,7 @@ export function WanderPage(props: {
   title: string;
   children: (width: () => number) => JSX.Element;
 }) {
-  const width = signal(0);
+  const {width, measure} = measuredWidth('wander');
   const sides = () => (tv() ? space.xxl : isPhone() ? space.lg : space.xl);
   return (
     <View style={{flex: 1}}>
@@ -37,7 +38,7 @@ export function WanderPage(props: {
         }}
       >
         <View
-          onLayout={e => width.set(e.bounds.size.width)}
+          onLayout={e => measure(e.bounds.size.width)}
           style={{width: '100%', maxWidth: PAGE_WIDTH - 2 * sides()}}
         >
           {props.children(width)}

@@ -142,9 +142,11 @@ fn progress_every() -> u64 {
 
 /// How often the media controls' timeline moves.
 const TIMELINE_EVERY: Duration = Duration::from_secs(1);
-/// How long a video plays before its drawing time is first read, and how
-/// often it is read again until the scaling was lightened.
-const DRAW_CHECK_AFTER: Duration = Duration::from_secs(8);
+/// How often a video's drawing time is read until the scaling was
+/// lightened: often while it starts, where a picture far too slow shows at
+/// once, then seldom.
+const DRAW_CHECK_SOON: Duration = Duration::from_secs(1);
+const DRAW_CHECKS_SOON: u32 = 8;
 const DRAW_CHECK_EVERY: Duration = Duration::from_secs(5);
 
 /// How often the memory in use is read while a video plays, how often it
@@ -1221,6 +1223,7 @@ impl Seen {
 struct Lightening {
     allowed: bool,
     next: Instant,
+    looks: u32,
 }
 
 impl Lightening {
@@ -1231,28 +1234,33 @@ impl Lightening {
         if !self.allowed || !playing || Instant::now() < self.next {
             return;
         }
-        self.next = Instant::now() + DRAW_CHECK_EVERY;
+        self.looks += 1;
+        self.next = Instant::now()
+            + if self.looks <= DRAW_CHECKS_SOON {
+                DRAW_CHECK_SOON
+            } else {
+                DRAW_CHECK_EVERY
+            };
         // On battery at once, as the Flutter app; else once drawing is slow.
         let why = if crate::power::saving() {
             "On battery".to_owned()
-        } else if crate::rendering::decodes_heavily(
-            &mpv.string("hwdec-current", 32).unwrap_or_default(),
-            mpv.int64("height").unwrap_or(0),
-        ) {
+        } else if self.looks > 1
+            && crate::rendering::decodes_heavily(
+                // Asked a second into the video: libmpv says "no" until the
+                // first picture is out.
+                &mpv.string("hwdec-current", 32).unwrap_or_default(),
+                mpv.int64("height").unwrap_or(0),
+            )
+        {
             "player: the processor decodes the picture".to_owned()
         } else {
+            let fps = mpv.double("container-fps").unwrap_or(0.0);
             let Some(draw) = mpv
                 .string("vo-passes", crate::rendering::MAX_PASSES)
-                .and_then(|passes| {
-                    crate::rendering::draw_time(&passes, crate::rendering::MIN_FRAMES)
-                })
+                .and_then(|passes| crate::rendering::slow_drawing(&passes, fps))
             else {
                 return;
             };
-            let fps = mpv.double("container-fps").unwrap_or(0.0);
-            if !crate::rendering::busy(draw, fps) {
-                return;
-            }
             format!("player: frames take {draw:.1} ms to draw")
         };
         self.allowed = false;
@@ -1506,12 +1514,8 @@ fn events(
     let mut crop = String::new();
     let mut light = Lightening {
         allowed: lighten,
-        next: Instant::now()
-            + if crate::power::saving() {
-                Duration::ZERO
-            } else {
-                DRAW_CHECK_AFTER
-            },
+        next: Instant::now(),
+        looks: 0,
     };
     let mut memory = MemoryNote::new();
     while !stop.load(Ordering::SeqCst) {

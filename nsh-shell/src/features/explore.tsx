@@ -82,6 +82,7 @@ import {
 } from '../ui';
 import {Feed} from './feed';
 import {WanderView} from './wander';
+import {measuredWidth} from '../ui/measured-width';
 
 /** The modes each half offers, the Flutter app's `ExploreMode`s; Selected
  * is only for the tabs of Religion & faith and Academia. */
@@ -696,7 +697,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const mode = signal('popular');
   const period = signal('any');
   const duration = signal('any');
-  const width = signal(0);
+  const {width, measure} = measuredWidth('explore');
   const dialog = signal<
     {add: Place} | {manage: Place; name: string} | 'all' | 'filters' | null
   >(null);
@@ -1359,7 +1360,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   // which made anew would be asked for again.
   const page = untracked(feed);
   return (
-    <View style={{flex: 1}} onLayout={e => width.set(e.bounds.size.width)}>
+    <View style={{flex: 1}} onLayout={e => measure(e.bounds.size.width)}>
       {/* Wander has no categories: it takes the whole page. */}
       <If when={wide() && !wandering()} else={page}>
         <SideRail

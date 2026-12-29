@@ -3992,6 +3992,44 @@ test('a section left for another rests: coming back builds nothing and finds its
   expect([first()?.hidden, (first()?.y ?? 0) < 0]).toEqual([false, true]);
 });
 
+test('a page is built once, and the buttons under the pointer when it comes', async () => {
+  const videos = Array.from({length: 48}, (_, i) => ({
+    video: {
+      ...odd,
+      id: `once0000${String(i).padStart(3, '0')}`,
+      title: `Once ${i}`,
+    },
+    at: 100 - i,
+  }));
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify(videos)},
+  });
+  await app.wait(500);
+  const built = async (go: () => Promise<void>) => {
+    const before = app.workCounts().mountItems;
+    await go();
+    await app.wait(1500);
+    return app.workCounts().mountItems - before;
+  };
+  const history = await built(async () => {
+    await app.press('role:tab[History]');
+    await app.waitFor('text:Once 0');
+  });
+  // 7848 before, with every card's buttons built out of sight.
+  expect(history).toBeLessThan(6600);
+  const remove = 'label:Delete from history';
+  expect(app.shows(remove)).toBe(false);
+  await app.hover('text:Once 0');
+  await app.waitFor(remove);
+  const settings = await built(async () => {
+    await app.press('label:Settings >> nth=0');
+    await app.waitFor('role:tablist[Settings]');
+  });
+  // 2656 before, built as a phone's page first.
+  expect(settings).toBeLessThan(2000);
+});
+
 test("a video's menu says what it did and names a new playlist in a dialog", async () => {
   const app = await open('./App.tsx', withOdd);
   await app.press('role:tab[History]');
@@ -5206,6 +5244,8 @@ test('a pointed-at card saves for later and lines up from buttons on its picture
   });
   await app.press('role:tab[History]');
   await app.waitFor('text:Kept video');
+  await app.hover('text:Kept video >> nth=0');
+  await app.waitFor('label:Watch later');
   const picture = app.layout('label:Watch later');
   expect([picture?.width, picture?.height]).toEqual([26, 26]);
   await app.press('label:Watch later');

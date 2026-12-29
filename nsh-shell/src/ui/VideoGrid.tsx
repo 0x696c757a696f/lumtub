@@ -11,6 +11,7 @@ import {PageHeading} from './PageHeading';
 import {tr} from '../app/l10n';
 import {reflow, reflowTransition} from '../app/reflow';
 import {VideoRow} from './VideoRow';
+import {measuredWidth} from './measured-width';
 import {compact, space} from './tokens';
 
 /** The narrowest card, in points (the Flutter app's `cardWidth`), and the
@@ -117,7 +118,7 @@ export function VideoGrid(props: {
   if (untracked(() => props.onRefresh)) {
     pageRefresh(() => props.onRefresh?.());
   }
-  const width = signal(0);
+  const {width, measure} = measuredWidth('grid');
   const columns = () => columnsIn(width());
   const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
   /** The rows of cards; the line "You were here last time" is a row
@@ -167,16 +168,47 @@ export function VideoGrid(props: {
   return (
     <View
       style={{flex: 1}}
-      onLayout={e => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}
+      onLayout={e => measure(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
       <If when={!tv()} else={<TvGrid {...props} onOpen={open} />}>
-        <If
-          when={layout() === 'grid'}
-          else={
+        {/* Cards built for a width not known yet would be built twice. */}
+        <If when={width() > 0}>
+          <If
+            when={layout() === 'grid'}
+            else={
+              <List
+                each={videos()}
+                keyExtractor={v => v.id}
+                estimatedItemSize={layout() === 'text' ? TEXT_ROW : PICTURE_ROW}
+                onLoadMore={props.onEnd}
+                header={props.header}
+                footer={props.footer}
+                onRefresh={pulling.onRefresh}
+                refreshing={pulling.refreshing}
+                style={{flex: 1}}
+                contentClass="px-6 pb-6"
+                ref={keys.ref}
+                onScroll={scroll}
+              >
+                {video => (
+                  <VideoRow
+                    video={video()}
+                    text={layout() === 'text'}
+                    number={numbers()?.get(video().id)}
+                    onOpen={open}
+                    onRemove={remove()}
+                    removeLabel={props.removeLabel}
+                    reason={reasons()?.get(video().id)}
+                    watched={watched()?.get(video().id)}
+                  />
+                )}
+              </List>
+            }
+          >
             <List
-              each={videos()}
-              keyExtractor={v => v.id}
-              estimatedItemSize={layout() === 'text' ? TEXT_ROW : PICTURE_ROW}
+              each={rows()}
+              keyExtractor={row => row.map(v => v.id).join() || 'seen'}
+              estimatedItemSize={rowHeight()}
               onLoadMore={props.onEnd}
               header={props.header}
               footer={props.footer}
@@ -187,78 +219,50 @@ export function VideoGrid(props: {
               ref={keys.ref}
               onScroll={scroll}
             >
-              {video => (
-                <VideoRow
-                  video={video()}
-                  text={layout() === 'text'}
-                  number={numbers()?.get(video().id)}
-                  onOpen={open}
-                  onRemove={remove()}
-                  removeLabel={props.removeLabel}
-                  reason={reasons()?.get(video().id)}
-                  watched={watched()?.get(video().id)}
-                />
+              {row => (
+                <If
+                  when={row().length > 0}
+                  else={
+                    <View style={{paddingBottom: rowGap()}}>
+                      <Button
+                        label={tr('You were here last time · Tap to refresh')}
+                        icon="arrowsClockwise"
+                        variant="secondary"
+                        onPress={() => props.onRefresh?.()}
+                      />
+                    </View>
+                  }
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      gap: gap(),
+                      paddingBottom: rowGap(),
+                    }}
+                  >
+                    <Each of={row()} key={(v: VideoSummary) => v.id}>
+                      {video => (
+                        <View
+                          sharedElement={flow + video().id}
+                          sharedTransition={reflowTransition()}
+                        >
+                          <VideoCard
+                            video={video()}
+                            width={cardWidth()}
+                            onOpen={open}
+                            onRemove={remove()}
+                            removeLabel={props.removeLabel}
+                            reason={reasons()?.get(video().id)}
+                            watched={watched()?.get(video().id)}
+                          />
+                        </View>
+                      )}
+                    </Each>
+                  </View>
+                </If>
               )}
             </List>
-          }
-        >
-          <List
-            each={rows()}
-            keyExtractor={row => row.map(v => v.id).join() || 'seen'}
-            estimatedItemSize={rowHeight()}
-            onLoadMore={props.onEnd}
-            header={props.header}
-            footer={props.footer}
-            onRefresh={pulling.onRefresh}
-            refreshing={pulling.refreshing}
-            style={{flex: 1}}
-            contentClass="px-6 pb-6"
-            ref={keys.ref}
-            onScroll={scroll}
-          >
-            {row => (
-              <If
-                when={row().length > 0}
-                else={
-                  <View style={{paddingBottom: rowGap()}}>
-                    <Button
-                      label={tr('You were here last time · Tap to refresh')}
-                      icon="arrowsClockwise"
-                      variant="secondary"
-                      onPress={() => props.onRefresh?.()}
-                    />
-                  </View>
-                }
-              >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    gap: gap(),
-                    paddingBottom: rowGap(),
-                  }}
-                >
-                  <Each of={row()} key={(v: VideoSummary) => v.id}>
-                    {video => (
-                      <View
-                        sharedElement={flow + video().id}
-                        sharedTransition={reflowTransition()}
-                      >
-                        <VideoCard
-                          video={video()}
-                          width={cardWidth()}
-                          onOpen={open}
-                          onRemove={remove()}
-                          removeLabel={props.removeLabel}
-                          reason={reasons()?.get(video().id)}
-                          watched={watched()?.get(video().id)}
-                        />
-                      </View>
-                    )}
-                  </Each>
-                </View>
-              </If>
-            )}
-          </List>
+          </If>
         </If>
       </If>
     </View>
@@ -286,7 +290,7 @@ function TvGrid(props: {
   const videos = computed(() => props.videos);
   const reasons = computed(() => props.reasons);
   const watched = computed(() => props.watched);
-  const width = signal(0);
+  const {width, measure} = measuredWidth('tv-grid');
   const columns = () =>
     Math.max(1, Math.floor((width() + TV.gap) / (TV.cardWidth + TV.gap)));
   const cardWidth = () => (width() - TV.gap * (columns() - 1)) / columns();
@@ -312,9 +316,12 @@ function TvGrid(props: {
       {props.header}
       <View
         style={{gap: TV.gap * 1.5, paddingVertical: TV.gap}}
-        onLayout={e => width.set(e.bounds.size.width)}
+        onLayout={e => measure(e.bounds.size.width)}
       >
-        <Each of={rows()} key={(row: VideoSummary[]) => row[0].id}>
+        <Each
+          of={width() > 0 ? rows() : []}
+          key={(row: VideoSummary[]) => row[0].id}
+        >
           {row => (
             <View style={{flexDirection: 'row', gap: TV.gap}}>
               <Each of={row()} key={(v: VideoSummary) => v.id}>
@@ -418,7 +425,7 @@ function DesktopShelf(props: {
   removeLabel?: string;
   action?: JSX.Element;
 }) {
-  const width = signal(0);
+  const {width, measure} = measuredWidth('shelf');
   const columns = () => columnsIn(width());
   const cardWidth = () => (width() - gap() * (columns() - 1)) / columns();
   return (
@@ -428,7 +435,7 @@ function DesktopShelf(props: {
         paddingTop: isPhone() ? space.sm + 1 : space.sm,
         gap: isPhone() ? space.lg - 1 : space.lg,
       }}
-      onLayout={e => width.set(e.bounds.size.width)}
+      onLayout={e => measure(e.bounds.size.width)}
     >
       <View
         style={{
@@ -452,7 +459,7 @@ function DesktopShelf(props: {
         }}
       >
         <Each
-          of={props.videos.slice(0, columns())}
+          of={props.videos.slice(0, width() > 0 ? columns() : 0)}
           key={(v: VideoSummary) => v.id}
         >
           {video => (

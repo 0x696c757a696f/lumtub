@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)] [string] $NewExe,
     [Parameter(Mandatory)] [string] $FlutterExe,
     [Parameter(Mandatory)] [string] $Video,
-    [int] $Rounds = 3
+    [int] $Rounds = 5
 )
 $ErrorActionPreference = 'Stop'
 $folder = Split-Path $Video
@@ -88,13 +88,13 @@ public static class Windows {
 $nsh = @{ LUMTUB_NSH_BENCH_VIDEO = $Video }
 $flutter = @{ LUMTUB_SMOKE = (Join-Path $folder 'smoke.json'); LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '50'; LUMTUB_SMOKE_WATCH_PAGE = '1' }
 $cases = [ordered]@{
-    'NSH 1280x800' = @($NewExe, $nsh, 1280, 800)
-    'Flutter 1280x800' = @($FlutterExe, $flutter, 1280, 800)
-    'NSH 1196x740' = @($NewExe, $nsh, 1196, 740)
-    'Flutter 1364x800' = @($FlutterExe, $flutter, 1364, 800)
-    'NSH minimised' = @($NewExe, $nsh, 0, 0)
-    'Flutter minimised' = @($FlutterExe, $flutter, 0, 0)
+    'NSH new' = @($NewExe, $nsh, 1280, 800)
+    'NSH 0.3.0' = @($OldExe, $nsh, 1280, 800)
+    'Flutter' = @($FlutterExe, $flutter, 1280, 800)
+    'NSH new minimised' = @($NewExe, $nsh, 0, 0)
+    'NSH 0.3.0 minimised' = @($OldExe, $nsh, 0, 0)
 }
+$held = @{}
 $found = @{}
 for ($round = 1; $round -le $Rounds; $round++) {
     foreach ($name in $cases.Keys) {
@@ -116,15 +116,20 @@ for ($round = 1; $round -le $Rounds; $round++) {
         Start-Sleep -Seconds 10
         $after = Get-Cpu $exe
         $span = $clock.Elapsed.TotalSeconds - $from
+        $memory = [math]::Round((Get-Mine $exe | Select-Object -First 1).WorkingSet64 / 1MB)
         Stop-Mine $exe
         if ($null -eq $before -or $null -eq $after) { Write-Host "ROUND $round $name exited"; continue }
         $value = [math]::Round(($after - $before) * 10 / $span, 2)
         $found[$name] = @($found[$name] | Where-Object { $_ -ne $null }) + $value
-        Write-Host "ROUND $round $name $value"
+        $held[$name] = @($held[$name] | Where-Object { $_ -ne $null }) + $memory
+        Write-Host "ROUND $round $name $value s, $memory MiB"
     }
 }
 Write-Host "CPU $((Get-CimInstance Win32_Processor | Select-Object -First 1).Name), $([Environment]::ProcessorCount) threads"
 foreach ($name in $cases.Keys) {
     $sorted = @($found[$name] | Sort-Object)
     if ($sorted.Count) { Write-Host "RESULT $name median $($sorted[[int][math]::Floor($sorted.Count / 2)]) from $($sorted[0]) to $($sorted[-1]) of $($sorted.Count)" }
+    $memory = @($held[$name] | Sort-Object)
+    if ($memory.Count) { Write-Host "MEMORY $name median $($memory[[int][math]::Floor($memory.Count / 2)]) MiB from $($memory[0]) to $($memory[-1])" }
 }
+exit 0

@@ -121,8 +121,7 @@ jobs:
         working-directory: nsh-shell/ext/lumtub-native
         run: cargo test --locked installs_ytdlp_and_deno_from_github -- --ignored
 
-      # The same kind of clip as build.yml's: 1080p30 H.264 with sound,
-      # made with Ubuntu's own ffmpeg.
+      # 1080p30 H.264 with sound, made with Ubuntu's own ffmpeg.
       - name: Test video
         run: |
           sudo apt-get install -y --no-install-recommends ffmpeg
@@ -280,7 +279,7 @@ jobs:
             ${{ runner.temp }}/mpv.log
           if-no-files-found: ignore
 
-      # The version the package updates itself from, as build.yml makes it.
+      # The version the package updates itself from.
       - name: Package version
         run: |
           base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
@@ -302,7 +301,7 @@ jobs:
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: ${{ env.TEST }}linux-${{ matrix.package_arch }}
         run: |
-          # As build.yml: the x64-v3 package's Rust is built for AVX2 CPUs.
+          # The x64-v3 package's Rust is built for AVX2 CPUs.
           if [ "${LUMTUB_PACKAGE%-v3}" != "$LUMTUB_PACKAGE" ]; then export RUSTFLAGS='-C target-cpu=x86-64-v3'; fi
           ci/linux-jammy.sh ci/linux-appimage.sh "$RUNNER_TEMP/libmpv-all" "$RUNNER_TEMP/gtk/bundle" \
             "$RUNNER_TEMP/appimage" "$LUMTUB_VERSION"
@@ -577,7 +576,7 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
-      # The version the package updates itself from, as build.yml makes it.
+      # The version the package updates itself from.
       - name: Package version
         shell: bash
         run: |
@@ -750,8 +749,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
-      # The SDK parts the package is built with, pinned as build.yml pins
-      # its own: NSH and the app's own Java compile against API 36 (NSH's
+      # The SDK parts the package is built with, pinned: NSH and the app's own Java compile against API 36 (NSH's
       # targetSdk), and the NDK is r28c, which aligns libraries for 16 KB
       # pages.
       ANDROID_PLATFORM: platforms;android-36
@@ -851,7 +849,7 @@ jobs:
       - name: Java for Android
         run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_PLATFORM#platforms;}/android.jar"
 
-      # The version the package updates itself from, as build.yml makes it.
+      # The version the package updates itself from.
       - name: Package version
         run: |
           base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
@@ -885,9 +883,9 @@ jobs:
             package="${TEST}android-$abi"
             [[ "$package" == nsh-android-arm64-v8a ]] && package=nsh-android
             LUMTUB_PACKAGE="$package" nsh package --target android --abi "$abi" --id "$APP_ID" --out "dist/$abi"
-            built=$(ls "dist/$abi"/*.apk | head -1)
+            built=("dist/$abi"/*.apk)
             apk="$PWD/dist/Lumtub-$package.apk"
-            mv "$built" "$apk"
+            mv "${built[0]}" "$apk"
             echo "$(basename "$apk"): $(stat -c %s "$apk") bytes"
             unzip -l "$apk" | grep -E 'lib/.*\.so$'
             "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS#build-tools;}/zipalign" -c -P 16 -v 4 "$apk" | grep -E '\.so|Verification' | tail -8
@@ -931,8 +929,7 @@ jobs:
           path: ${{ runner.temp }}/start
           if-no-files-found: ignore
 
-  # The unsigned IPA for iPhone and iPad, as build.yml's iOS job makes the
-  # Flutter app's: its libmpv (nsh-shell/ci/ios-libmpv.sh), Python and
+  # The unsigned IPA for iPhone and iPad: its libmpv (nsh-shell/ci/ios-libmpv.sh), Python and
   # yt-dlp (ios/packaging/python.sh) under the Flutter app's bundle id,
   # signed ad hoc for SideStore, AltStore and Sideloadly
   # (nsh-shell/ci/ios-package.sh); then built for the simulator and checked
@@ -1003,8 +1000,7 @@ jobs:
       - name: Read the pinned downloads
         run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
 
-      # Built here only when the recipe has no release yet (build.yml's
-      # cache of it, under the same key).
+      # Built here only when the recipe has no release yet.
       - name: Cache the patched libmpv
         if: matrix.part == 'package'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1020,8 +1016,7 @@ jobs:
       # and here it built the whole development host first, 15 to 23
       # minutes in each of the two parts, for nothing the package uses.
 
-      # The version and the commit's time, as build.yml makes them; the
-      # package's name says which packs suit it (packs.rs).
+      # The version and the commit's time; the package's name says which packs suit it (packs.rs).
       - name: Package version
         run: |
           base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
@@ -1164,7 +1159,7 @@ jobs:
       - name: Read the pinned downloads
         run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
 
-      # The MPVKit libraries mpvkit.lock names, under build.yml's key.
+      # The MPVKit libraries mpvkit.lock names.
       - name: Cache MPVKit downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1178,7 +1173,7 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
-      # The version and the commit's time, as build.yml makes them.
+      # The version and the commit's time.
       - name: Package version
         run: |
           base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
@@ -1402,7 +1397,7 @@ jobs:
   # finds it. The "release" environment, which holds the update signing key,
   # takes only v* tags: this job tags the commit v<version>-nsh and starts
   # this workflow on that tag with this run's packages, which the prerelease
-  # job signs (as build.yml's Release does) and publishes.
+  # job signs and publishes.
   tag:
     name: Tag the prerelease
     needs: [windows, windows-packages, linux, android]
@@ -1596,8 +1591,7 @@ jobs:
 
       # Lumtub before 0.2.96 looks for the Mac packages of a release by the
       # name without 14: it finds 0.2.96 there, which goes on to this release
-      # where its macOS is new enough. The last Flutter app, released by
-      # build.yml, by its SHA-256.
+      # where its macOS is new enough. The last Flutter app, by its SHA-256.
       - name: Give older Mac copies 0.2.96 on the way
         if: ${{ !endsWith(github.ref, '-nsh') }}
         env:
@@ -1674,8 +1668,7 @@ jobs:
             --notes-file notes.md \
             dist/* older/*
 
-  # WinGet and the AUR, from main, as build.yml starts it after a release of
-  # the Flutter app.
+  # WinGet and the AUR, from main, after a formal release.
   release-packages:
     name: Start Packages
     needs: prerelease

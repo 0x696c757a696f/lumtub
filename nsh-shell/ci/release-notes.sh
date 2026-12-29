@@ -2,7 +2,7 @@
 # Writes the notes of a formal release to stdout: release-notes/<version>.md
 # and which file suits which device (release-notes/_which-file.md), each file
 # linked to that release's own copy, with the package managers that list
-# Lumtub, as build.yml does for the Flutter app.
+# Lumtub.
 #
 #   release-notes.sh <tag>      with GH_TOKEN set, from the repository's root
 set -euo pipefail

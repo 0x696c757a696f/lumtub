@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs a command in Ubuntu 22.04, whose glibc 2.35 sets the oldest Linux the
-# packages run on: the oldest Ubuntu LTS in standard support, as build.yml
-# builds the Flutter app's. The container stays for the whole job; this
+# packages run on: the oldest Ubuntu LTS in standard support.
+# The container stays for the whole job; this
 # repository and RUNNER_TEMP are at the paths they have outside it, and what
 # it writes belongs to the user who calls this.
 #
@@ -26,7 +26,7 @@ fi
 # shellcheck source=/dev/null
 . "$root/.github/pins.env"
 mkdir -p "$home"
-# ubuntu:22.04, by the digest build.yml has, from Amazon's or Google's copy of
+# ubuntu:22.04, by its digest, from Amazon's or Google's copy of
 # Docker's official images, or from Docker: each turns runners away at times.
 for registry in public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library; do
   image="$registry/ubuntu@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb"
@@ -38,7 +38,7 @@ docker run -d --name "$name" --network host --user "$(id -u):$(id -g)" \
   "$image" \
   sleep infinity > /dev/null
 
-# On Azure's mirror first, as build.yml: the main archive can crawl.
+# On Azure's mirror first: the main archive can crawl.
 docker exec -i --user root -e DEBIAN_FRONTEND=noninteractive "$name" bash -s > "$RUNNER_TEMP/jammy.log" <<'TOOLS' ||
 set -eu
 echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80retries

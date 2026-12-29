@@ -1,5 +1,4 @@
-# The Windows packages of one processor, as build.yml makes the Flutter
-# app's: the package folder of `nsh package` gets libmpv and its licences,
+# The Windows packages of one processor: the package folder of `nsh package` gets libmpv and its licences,
 # the Visual C++ runtime, LICENSE and NOTICE, and becomes the zip
 # Lumtub_<version>_<package>.zip and the installer
 # Lumtub_<version>_<package>-setup.exe in Out.

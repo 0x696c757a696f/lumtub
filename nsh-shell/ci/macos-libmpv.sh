@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Makes Mpv.framework for the Mac (Apple silicon and Intel in one) as the
-# Flutter app's macOS build does (build.yml's macOS job,
-# vendor/media_kit_libs_macos_video): the lumtub-media-builds release
+# Makes Mpv.framework for the Mac (Apple silicon and Intel in one): the lumtub-media-builds release
 # pinned by checksum in .github/pins.env (MACOS_MPV_RELEASE,
 # MACOS_MPV_SHA256), whose libmpv has the avfoundation video output and
 # the gpu-next renderer and whose FFmpeg replaces MPVKit's, linked with the

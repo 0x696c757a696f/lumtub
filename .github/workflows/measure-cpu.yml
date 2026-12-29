@@ -6,14 +6,18 @@ on:
   push:
     branches: ['claude/measure-cpu-*']
 
+env:
+  NEW_RUN: '52506546517'
+
 permissions:
   contents: read
+  actions: read
 
 jobs:
   measure:
     name: Windows
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -25,8 +29,8 @@ jobs:
         shell: pwsh
         run: |
           $apps = @(
-            @('nsh', 'v0.3.0-3a6134a', 'Lumtub_0.3.0-3a6134a_windows-x64.zip', '62b89dea6d52da5705329033c258fca6f3cefceaa5194a77b440d47874619bbc'),
-            @('flutter', 'v0.2.96-b973ee8', 'Lumtub_0.2.96-b973ee8_windows-x64.zip', 'd0d48173267373aca31ccc254c0266cc4dc541b6fbf8cea134f86dcbfe5ea5fd')
+            @('nsh', 'v0.3.0-3a6134a', 'Lumtub_0.3.0-3a6134a_windows-x64-v3.zip', '34fd02e4f4d05bd8d9d27e6ca701da50b10456eddb92acb4b765bf3b487ee0ac'),
+            @('flutter', 'v0.2.96-b973ee8', 'Lumtub_0.2.96-b973ee8_windows-x64-v3.zip', '5c096ffa86083040e67e04c2a68201d55fefd0d76d7968f6bd8d99db266c7f61')
           )
           foreach ($app in $apps) {
             $name, $tag, $file, $sum = $app
@@ -38,6 +42,17 @@ jobs:
             $exe = Get-ChildItem $folder -Recurse -Filter 'lumtub.exe' | Select-Object -First 1
             "$($name.ToUpper())_EXE=$($exe.FullName)" | Tee-Object -Append $env:GITHUB_ENV
           }
+
+      - name: The new package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'new'
+          gh run download $env:NEW_RUN --repo $env:GITHUB_REPOSITORY --name Lumtub-nsh-windows-x64-v3-release --dir $folder
+          Get-ChildItem $folder -Recurse -Filter '*.zip' | Select-Object -First 1 | ForEach-Object { Expand-Archive $_.FullName $folder }
+          $exe = Get-ChildItem $folder -Recurse -Filter 'lumtub*.exe' | Select-Object -First 1
+          "NEW_EXE=$($exe.FullName)" | Tee-Object -Append $env:GITHUB_ENV
 
       - name: Test video and subtitles
         shell: bash
@@ -57,24 +72,12 @@ jobs:
       - name: Measure
         shell: pwsh
         run: |
-          $out = Join-Path $env:RUNNER_TEMP 'results'
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          ./nsh-shell/ci/measure.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE `
-            -Video (Join-Path $env:RUNNER_TEMP 'test.mp4') -Out (Join-Path $out 'measure.json')
+          ./nsh-shell/ci/measure-rounds.ps1 -OldExe $env:NSH_EXE -NewExe $env:NEW_EXE -FlutterExe $env:FLUTTER_EXE `
+            -Video (Join-Path $env:RUNNER_TEMP 'test.mp4')
 
-      - name: Results
+      - name: Logs
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
-          $out = Join-Path $env:RUNNER_TEMP 'results'
-          Get-Content (Join-Path $out 'measure.json')
           Get-ChildItem $env:RUNNER_TEMP, $env:LOCALAPPDATA, $env:APPDATA -Recurse -Filter 'lumtub.log' -ErrorAction SilentlyContinue |
             ForEach-Object { "LOG $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
-          Add-Type -AssemblyName System.Drawing
-          Get-ChildItem $out -Filter '*.png' | ForEach-Object {
-            $image = [System.Drawing.Image]::FromFile($_.FullName)
-            $small = New-Object System.Drawing.Bitmap $image, 640, ([int]($image.Height * 640 / $image.Width))
-            $stream = New-Object System.IO.MemoryStream
-            $small.Save($stream, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-            "PICTURE $($_.BaseName) $([Convert]::ToBase64String($stream.ToArray()))"
-          }

@@ -291,6 +291,7 @@ figcaption { color: var(--muted); margin-top: var(--s-100); }
 .section.alt { background: var(--bg-alt); }
 .section-head { max-width: 720px; margin-bottom: var(--s-600); display: grid; gap: var(--s-200); }
 .after { margin-top: var(--s-400); }
+.generations { margin-top: var(--s-300); max-width: 68ch; }
 
 .highlight {
   display: grid; grid-template-columns: 5fr 7fr; gap: var(--s-700); align-items: center;

@@ -236,7 +236,16 @@ Lumtub 免费开源，没有广告，没有自己的账号体系，也不收集�
 | **Android**、Android TV | Android 8.0 及以上 | arm64、32 位 ARM、x86_64 | 预览版 |
 | **iPhone、iPad** | iOS 15 及以上 | | 预览版，自签安装 |
 
-系统是 macOS 12、13，Android 7，或更旧的 Windows 10？最后能用的版本是 [Lumtub 0.2.96](https://github.com/0x696c757a696f/lumtub/releases?q=0.2.96&expanded=true)。
+Lumtub 有两代，共用同一个 Rust 内核、同一套皮肤和你的数据：
+
+| | Lumtub 0.3 及以后 | Lumtub 0.2（到 0.2.96 为止） |
+|---|---|---|
+| 界面用什么做 | NSH | Flutter |
+| 系统要求 | 见上表 | Windows 10、macOS 12、Android 7.0、iOS 15、glibc 2.35 的 Linux |
+| 还出新版吗 | 出 | 不出了，[0.2.96](https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.96-b973ee8) 是最后一版 |
+| 更新 | 自动更新 | 系统够新就自动升到 0.3，不够新就留在 0.2.96 |
+
+从 0.2 升到 0.3，片库、设置、下载、学习进度和登录都会保留。系统是 macOS 12、13，Android 7，或早于 1809 的 Windows 10，请用 0.2.96。
 
 最省事的办法是打开 [lumtub.app](https://lumtub.app/#download)，它会给出适合你系统的文件。全部文件按名称列在下面：
 
@@ -402,7 +411,7 @@ Lumtub 是独立项目，与 YouTube 或 Google 无关，未获得其认可或�
 
 ---
 
-开发者说明（构建、Google OAuth 客户端、翻译）见[英文 README](README.md) 末尾的 “For developers” 部分。
+开发者说明（构建、Google OAuth 客户端、翻译）见[英文 README](README.md) 末尾的 “For developers” 部分。0.3 及以后的版本用 NSH 和 Rust 制作，在 [`nsh-shell`](https://github.com/0x696c757a696f/lumtub/tree/nsh-shell/nsh-shell) 分支；`main` 分支是到 0.2.96 为止的 Flutter 版，以及两者共用的 Rust 内核。
 
 ## 许可与致谢
 

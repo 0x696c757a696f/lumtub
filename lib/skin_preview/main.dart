@@ -43,6 +43,10 @@ class PreviewScreen extends StatefulWidget {
   State<PreviewScreen> createState() => _PreviewPageState();
 }
 
+/// Which Lumtub the preview is drawn by, and that the file is for both.
+const _generations =
+    'Drawn as Lumtub 0.2 (Flutter) draws it. Lumtub 0.3 and later (NSH) read the same file.';
+
 /// The folder name a picked or dropped skin's files are kept under.
 const _dropped = 'dropped';
 
@@ -494,6 +498,8 @@ class _Panel extends StatelessWidget {
         const SizedBox(height: Space.xs),
         Text('Or open your own skin above, or drop skin.jsonc with its pictures and fonts here.',
             style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+        const SizedBox(height: Space.xs),
+        Text(_generations, style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: Space.s),
         Expanded(
           child: DefaultTabController(

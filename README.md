@@ -235,7 +235,16 @@ These are also found in other YouTube clients, and all are opt-in here:
 | **Android**, Android TV | Android 8.0 or newer | arm64, 32-bit ARM, x86_64 | Preview |
 | **iPhone, iPad** | iOS 15 or newer | | Preview, sideloaded |
 
-macOS 12 or 13, Android 7 or an older Windows 10? [Lumtub 0.2.96](https://github.com/0x696c757a696f/lumtub/releases?q=0.2.96&expanded=true) is the last version for them.
+Lumtub comes in two generations. They share the Rust core, the skins and your data:
+
+| | Lumtub 0.3 and later | Lumtub 0.2, up to 0.2.96 |
+|---|---|---|
+| Interface made with | NSH | Flutter |
+| Needs | the systems in the table above | Windows 10, macOS 12, Android 7.0, iOS 15, Linux with glibc 2.35 |
+| New versions | Yes | No, [0.2.96](https://github.com/0x696c757a696f/lumtub/releases/tag/v0.2.96-b973ee8) is the last |
+| Updating | By itself | Goes on to 0.3 by itself where the system runs it, and stays on 0.2.96 where it does not |
+
+Your library, settings, downloads, learning progress and sign-in are kept when 0.2 becomes 0.3. On macOS 12 or 13, Android 7 or a Windows 10 older than version 1809, use 0.2.96.
 
 The quickest way is [lumtub.app](https://lumtub.app/#download), which offers the file for your system. Every file, by name:
 
@@ -407,7 +416,7 @@ Lumtub is an independent project. It is not affiliated with, endorsed by or spon
 
 ### Building
 
-Lumtub 0.3.0 and later are made with NSH and Rust on the branch [`nsh-shell`](https://github.com/0x696c757a696f/lumtub/tree/nsh-shell/nsh-shell), whose README has the steps. `main` holds the Flutter app before it, up to 0.2.x, and the Rust core both share:
+Lumtub 0.3.0 and later are made with NSH and Rust on the branch [`nsh-shell`](https://github.com/0x696c757a696f/lumtub/tree/nsh-shell/nsh-shell), whose README has the steps. `main` holds the Flutter app before it, up to 0.2.96, and the Rust core both share. What follows builds the Flutter app:
 
 Every push and pull request to `main` builds on GitHub Actions (`.github/workflows/build.yml`): the Rust core in `native/lumtub_core` (fat LTO), `flutter analyze` and the unit tests, then the packages: for Windows a verified libmpv per CPU, a portable ZIP and an Inno Setup installer for x64, x64-v3 and arm64; AppImages for Linux x64 and arm64; DMGs for macOS; an APK for Android and an IPA for iPhone and iPad. Releases are made by the Create release workflow and carry signed packages. Which platforms a change builds, and how to build one alone: [docs/CI.md](docs/CI.md).
 

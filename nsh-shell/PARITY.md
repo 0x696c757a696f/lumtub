@@ -13,9 +13,9 @@ working on the real device it is for.
 
 - Android, Android TV, iOS, Windows, macOS and Linux are all built from
   TSX on NSH (UI), Rust (all logic) and libmpv (playback).
-- The Flutter app is retired once every row of section 3 is **done** and
-  every item of section 2.3 has been seen on a real device. Until then
-  Flutter stays the released app and the reference.
+- The NSH version is the released app from 0.3.0 on; 0.2.96 is the last
+  Flutter one. Flutter stays the reference until every row of section 3 is
+  **done** and every item of section 2.3 has been seen on a real device.
 - The NSH version looks and behaves 1:1 like Flutter: every page, every
   skin, every pressable's states, every gesture, every animation.
 - TypeScript holds UI only. A rule, a threshold, a filter, a sort, a
@@ -136,7 +136,7 @@ pending.
    `Chips`, `Choice`, `Menu` rows, cards) against Flutter's states and
    timing; ripple for skins that ask for it. One place, every page gains.
 2. Skin grid: Flutter pictures for all 48 skins x 4 forms (home, watch,
-   settings), then fix skin by skin; wordmark effects, top tabs.
+   settings), then fix skin by skin; wordmark effects.
 3. Motion: sheets, the watch page's entrance, reveals and tab label blending as Flutter's.
 4. Second subtitle colour; subtitle panel memory.
 5. Compare round 4 on equal terms (section 2.1) for every page in the

@@ -1,9 +1,11 @@
-# Lumtub on NSH (test shell)
+# Lumtub on NSH
 
-An experiment, never merged into main: Lumtub's search and watch pages in
-TSX on [NSH](https://github.com/longbridge/nsh) (NativeShell), over the same
-Rust core as the Flutter app (`native/lumtub_core`), to compare start-up
-time and memory with the Flutter app.
+Lumtub from 0.3.0 on, for Windows, macOS, Linux, Android, Android TV and
+iOS: the interface in TSX on [NSH](https://github.com/longbridge/nsh)
+(NativeShell), over the Rust crates in `crates/`. It is made and released
+from this branch, `nsh-shell`; `main` holds the Flutter app, whose last
+version is 0.2.96. How a release is made: DESIGN.md, "Making the formal
+release".
 
 - `App.tsx`, `src/features`: the pages. `src/ui`: the app's ui layer
   (DESIGN.md).
@@ -24,7 +26,7 @@ time and memory with the Flutter app.
 - `NSH_COMMIT`: the NSH commit it builds against; `fetch-nsh.sh` checks it
   out into `.nsh-src` (and with `--cli` builds the `nsh` CLI from it).
 - `.github/workflows/nsh-shell.yml`: tests, the Windows package, pictures
-  and the measurement against the Flutter app's latest release, and the
+  and the measurement against a release of the Flutter app, and the
   Android, iOS and Mac packages (the Mac's DMGs from `ci/macos-*.sh`).
 
 ## Run it
@@ -48,11 +50,9 @@ libmpv there; run with `LD_LIBRARY_PATH=<folder>`.
 
 ## Not done yet
 
-- yt-dlp is the Flutter app's copy (its components folder): open Lumtub once
-  to install it. The proxy is always the system's; there is no setting to
-  turn it off or enter one yet.
+What still differs from the Flutter app, page by page, is in PARITY.md.
+
 - On the Mac the picture always stays in the system video layer: picture
   settings, upscaling and the other mpv renderer options, which the Flutter
   app moves the picture into its texture for, do not reach it. The Mac
   build needs macOS 14 (NSH's own minimum), the Flutter app 12.
-- Settings has only the skin, the interface language and the font so far.

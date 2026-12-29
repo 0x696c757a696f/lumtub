@@ -1,6 +1,6 @@
 # Lumtub on NSH: design
 
-The test shell draws every control through its own `ui` layer (`src/ui`),
+The app draws every control through its own `ui` layer (`src/ui`),
 as NSH's design guide asks; pages compose it and never import or style
 `nsh/base` elements themselves (see "NSH rules" at the end). It looks like
 the Flutter app's default skin, Mint, and takes any other skin while it
@@ -40,8 +40,8 @@ segmented` joins them into one control, the chosen part on `selected`.
   skin's `navSelected` fill and border, else `selected`). The bottom bar is
   the skin's `window.tabs` when it has bottom tabs (its bar, `selected`
   surface, colours, height and `indicator` line, as `SkinTabBar`), else
-  Material's: a `selected` pill behind the icon (`NavigationBar`). Top tabs
-  are not drawn yet; such skins get the plain bar.
+  Material's: a `selected` pill behind the icon (`NavigationBar`). A skin
+  whose tabs stand at the top gets them under the top bar.
 - **Press targets.** On desktops, controls smaller than 40 points widen their
   target with `hitSlop` and keep their drawn size. On phones and tablets every
   control takes a 48-point place (Material's, as the Flutter app): icon buttons

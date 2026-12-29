@@ -45,7 +45,7 @@ if [[ $previous =~ ^v[0-9][0-9A-Za-z.+_-]*-nsh$ ]]; then
 fi
 
 cat <<EOF
-Test build of the next Lumtub: the same app on NSH and Rust, without Flutter. It is for trying out, not yet for every day. It updates itself from the next NSH test build, and the released Lumtub never offers it.
+Test build of the next Lumtub. It is for trying out, not for every day. It updates itself from the next NSH test build, and the released Lumtub never offers it.
 
 EOF
 

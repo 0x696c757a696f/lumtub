@@ -43,17 +43,6 @@ jobs:
             "$($name.ToUpper())_EXE=$($exe.FullName)" | Tee-Object -Append $env:GITHUB_ENV
           }
 
-      - name: The new package
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: pwsh
-        run: |
-          $folder = Join-Path $env:RUNNER_TEMP 'new'
-          gh run download $env:NEW_RUN --repo $env:GITHUB_REPOSITORY --name Lumtub-nsh-windows-x64-v3-release --dir $folder
-          Get-ChildItem $folder -Recurse -Filter '*.zip' | Select-Object -First 1 | ForEach-Object { Expand-Archive $_.FullName $folder }
-          $exe = Get-ChildItem $folder -Recurse -Filter 'lumtub*.exe' | Where-Object { $_.Name -notlike '*setup*' } | Select-Object -First 1
-          "NEW_EXE=$($exe.FullName)" | Tee-Object -Append $env:GITHUB_ENV
-
       - name: Test video and subtitles
         shell: bash
         run: |
@@ -61,24 +50,24 @@ jobs:
           command -v ffmpeg || choco install ffmpeg -y --no-progress > /dev/null
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=1920x1080:rate=30 -f lavfi -i sine=frequency=300 \
             -t 90 -c:v libx264 -preset veryfast -b:v 6M -pix_fmt yuv420p -c:a aac test.mp4
-          for lang in a b; do
-            for i in $(seq 0 44); do
-              printf '%d\n00:%02d:%02d,000 --> 00:%02d:%02d,900\nThis is line %d of subtitle %s, long enough to fill much of the width\n\n' \
-                $((i + 1)) $((i * 2 / 60)) $((i * 2 % 60)) $(((i * 2 + 1) / 60)) $(((i * 2 + 1) % 60)) "$i" "$lang"
-            done > "$lang.srt"
-          done
-          ffmpeg -loglevel error -i test.mp4 -i a.srt -map 0 -map 1 -c copy -c:s srt -disposition:s:0 default subs.mkv
+          ffmpeg -loglevel error -f lavfi -i "nullsrc=s=640x360:r=30,geq=random(1)*255:128:128" -t 60 -c:v mpeg4 -b:v 25M -g 30 big.mkv
           ls -l
 
-      - name: Measure
+      - name: Memory of libmpv alone
         shell: pwsh
         run: |
-          ./nsh-shell/ci/measure-rounds.ps1 -OldExe $env:NSH_EXE -NewExe $env:NEW_EXE -FlutterExe $env:FLUTTER_EXE `
-            -Video (Join-Path $env:RUNNER_TEMP 'test.mp4')
+          $dll = Get-ChildItem (Split-Path $env:NSH_EXE) -Recurse -Filter 'libmpv*.dll' | Select-Object -First 1
+          python -I ./nsh-shell/ci/mpv-memory.py $dll.FullName (Join-Path $env:RUNNER_TEMP 'test.mp4') (Join-Path $env:RUNNER_TEMP 'big.mkv')
+
+      - name: Memory of the apps
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          ./nsh-shell/ci/measure-memory.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE -Video (Join-Path $env:RUNNER_TEMP 'test.mp4')
 
       - name: Logs
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           Get-ChildItem $env:RUNNER_TEMP, $env:LOCALAPPDATA, $env:APPDATA -Recurse -Filter 'lumtub.log' -ErrorAction SilentlyContinue |
-            ForEach-Object { "LOG $($_.FullName)"; Get-Content $_.FullName | Select-String 'drawn|under the window|scaling' | Select-Object -Last 80 }
+            ForEach-Object { "LOG $($_.FullName)"; Get-Content $_.FullName | Select-String 'holds|drawn|under the window' | Select-Object -Last 80 }
